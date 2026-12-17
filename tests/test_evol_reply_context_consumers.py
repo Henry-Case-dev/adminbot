@@ -336,7 +336,7 @@ class TestQuoteAuthorIsAPerson:
 
     def _rows(self):
         quoting = dict(_row(TG_CHILD, uid=20, name="Марина", text="разбор",
-                            ts=TS2, reply_to_db=TG_ROOT + 10_000))
+                            ts=TS2, reply_to_db=TG_ROOT))
         quoting.update({"quote_text": "у мышц свои волокна",
                         "quote_author_id": self.AUTHOR_UID,
                         "quote_position": 0, "quote_is_manual": 1})
@@ -694,7 +694,7 @@ class TestInitiativeWriterWindow:
         projection = SpeechProjection(run_id="init")
         rows = [_row(TG_ROOT, text="вопрос", db_id=10_000),
                 _row(TG_CHILD, text="ответ", ts=TS2, db_id=10_001,
-                     reply_to_db=10_000)]
+                     reply_to_db=TG_ROOT)]
         lines = direct_l1.render_window_lines(
             rows, 12, with_ids=True, projection=projection)
         payload = "\n".join(lines)
@@ -707,7 +707,7 @@ class TestInitiativeWriterWindow:
     def test_window_lines_raw_without_projection(self):
         rows = [_row(TG_ROOT, text="вопрос", db_id=10_000),
                 _row(TG_CHILD, text="ответ", ts=TS2, db_id=10_001,
-                     reply_to_db=10_000)]
+                     reply_to_db=TG_ROOT)]
         lines = direct_l1.render_window_lines(rows, 12, with_ids=True)
         assert lines[0].startswith("[msg:10000] [user:10]")
         assert "(ответ на msg:10000)" in lines[1]

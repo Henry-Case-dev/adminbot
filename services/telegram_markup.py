@@ -869,48 +869,73 @@ def _reply_target_gone(exc: Exception) -> bool:
 
 
 async def _send_html_once(bot, chat_id: int, text: str,
-                          reply_to: int | None):
+                          reply_to: int | None, *, receipt=None):
+    from services.outgoing_delivery_links import (
+        declared_receipt_kwargs, mark_reply_not_applied, observe_sent_message,
+    )
     kwargs: dict[str, Any] = {"parse_mode": "HTML"}
     if reply_to:
         kwargs["reply_to_message_id"] = reply_to
     try:
-        return await send_text(bot, chat_id, text, **kwargs)
+        sent = await send_text(
+            bot, chat_id, text,
+            **declared_receipt_kwargs(send_text, receipt), **kwargs)
+        observe_sent_message(receipt, sent, requested_reply_to=reply_to)
+        return sent
     except TelegramBadRequest as exc:
         if reply_to and _reply_target_gone(exc):
+            mark_reply_not_applied(receipt, "target_gone")
             kwargs.pop("reply_to_message_id", None)
-            return await send_text(bot, chat_id, text, **kwargs)
+            sent = await send_text(
+                bot, chat_id, text,
+                **declared_receipt_kwargs(send_text, receipt), **kwargs)
+            observe_sent_message(receipt, sent, requested_reply_to=None)
+            return sent
         raise
 
 
 async def _send_plain_once(bot, chat_id: int, text: str,
-                           reply_to: int | None):
+                           reply_to: int | None, *, receipt=None):
+    from services.outgoing_delivery_links import (
+        declared_receipt_kwargs, mark_reply_not_applied, observe_sent_message,
+    )
     kwargs: dict[str, Any] = {}
     if reply_to:
         kwargs["reply_to_message_id"] = reply_to
     try:
-        return await send_text(bot, chat_id, text, **kwargs)
+        sent = await send_text(
+            bot, chat_id, text,
+            **declared_receipt_kwargs(send_text, receipt), **kwargs)
+        observe_sent_message(receipt, sent, requested_reply_to=reply_to)
+        return sent
     except TelegramBadRequest as exc:
         if reply_to and _reply_target_gone(exc):
+            mark_reply_not_applied(receipt, "target_gone")
             kwargs.pop("reply_to_message_id", None)
-            return await send_text(bot, chat_id, text, **kwargs)
+            sent = await send_text(
+                bot, chat_id, text,
+                **declared_receipt_kwargs(send_text, receipt), **kwargs)
+            observe_sent_message(receipt, sent, requested_reply_to=None)
+            return sent
         raise
 
 
-async def _with_retry_after(sender, *args):
+async def _with_retry_after(sender, *args, **kwargs):
     try:
-        return await sender(*args)
+        return await sender(*args, **kwargs)
     except TelegramRetryAfter as exc:
         logger.warning(
             "telegram_markup: retry_after=%.1fs — one retry | chat_id=%s",
             exc.retry_after, args[1])
         await asyncio.sleep(exc.retry_after)
-        return await sender(*args)
+        return await sender(*args, **kwargs)
 
 
 async def send_structured(bot, chat_id: int, text: str = "",
                           reply_to: int | None = None, *,
                           document=None,
-                          limit: int = DEFAULT_CHUNK_LIMIT) -> int | None:
+                          limit: int = DEFAULT_CHUNK_LIMIT,
+                          receipt=None) -> int | None:
     """Отправить структурный ответ; plain-путь делегируется SmartModule.
 
     ``document`` (ResponseDocument) имеет приоритет: используется
@@ -929,7 +954,7 @@ async def send_structured(bot, chat_id: int, text: str = "",
         # Обычный текст остаётся байт-в-байт; снимаются только escape-маркеры
         # намеренно буквальной разметки.
         return await send_chunked_reply(
-            bot, chat_id, render_plain(source), reply_to)
+            bot, chat_id, render_plain(source), reply_to, receipt=receipt)
 
     html = render_telegram_html(source)
     chunks = [chunk for chunk in split_telegram_html(html, limit)
@@ -939,13 +964,21 @@ async def send_structured(bot, chat_id: int, text: str = "",
 
     delay = float(hot.get("limits.summary_chunk_delay",
                           settings.SUMMARY_CHUNK_DELAY) or 0)
+    from services.outgoing_delivery_links import new_receipt
+    if receipt is None and reply_to is not None:
+        receipt = new_receipt(channel="html", requested_reply_to=reply_to)
+    elif getattr(receipt, "requested_reply_to", None) is None and reply_to:
+        receipt.requested_reply_to = int(reply_to)
+    if receipt is not None and not getattr(receipt, "channel", ""):
+        receipt.channel = "html"
     sent_id = None
 
     for index, chunk in enumerate(chunks):
         reply_id = reply_to if index == 0 else None
         try:
             sent = await _with_retry_after(
-                _send_html_once, bot, chat_id, chunk, reply_id)
+                _send_html_once, bot, chat_id, chunk, reply_id,
+                receipt=receipt)
         except TelegramBadRequest as exc:
             logger.warning(
                 "telegram_markup: HTML chunk rejected — plain fallback | "
@@ -954,7 +987,7 @@ async def send_structured(bot, chat_id: int, text: str = "",
             try:
                 sent = await _with_retry_after(
                     _send_plain_once, bot, chat_id,
-                    html_to_plain(chunk), reply_id)
+                    html_to_plain(chunk), reply_id, receipt=receipt)
             except TelegramBadRequest as fallback_exc:
                 logger.error(
                     "telegram_markup: plain fallback failed — stop | "
