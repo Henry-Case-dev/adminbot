@@ -180,7 +180,10 @@ def test_grep_audit_counts_are_stable():
     # hotfix: handlers/moderation_join.py, services/moderation_deferred.py and
     # services/moderation_restoration.py (no prompt constants) -> 405 files /
     # 96 candidates / 94 closed / 2 allowlist / 0 outside.
-    assert files == 405, (
+    # Release 2.58.362 adds services/self_capability_truth.py (read-only
+    # capability truth projection, no prompt constants) -> 406 files /
+    # 96 candidates / 94 closed / 2 allowlist / 0 outside.
+    assert files == 406, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

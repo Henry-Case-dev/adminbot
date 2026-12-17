@@ -352,6 +352,9 @@ SQLite lock contention — `services/sqlite_write_gate.py`, P0C — `services/pr
 (durable-исполнение модерации отсутствующей цели и восстановление,
 prompt-констант нет) — 405 файлов / 96 кандидатов / 94 закрыто
 code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.362 добавил `services/self_capability_truth.py` (read-only
+проекция возможностей из существующих реестров, prompt-констант нет) — 406
+файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
