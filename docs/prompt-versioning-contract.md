@@ -355,6 +355,10 @@ code_source / 2 allowlist / 0 вне реестра.
 Релиз 2.58.362 добавил `services/self_capability_truth.py` (read-only
 проекция возможностей из существующих реестров, prompt-констант нет) — 406
 файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.363 добавил `services/chat_delivery_decision.py`,
+`services/outgoing_delivery_links.py` и `services/turn_message_refs.py`
+(доставка/социальные ссылки прямого чата, prompt-констант нет) — 409 файлов /
+96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

@@ -183,7 +183,11 @@ def test_grep_audit_counts_are_stable():
     # Release 2.58.362 adds services/self_capability_truth.py (read-only
     # capability truth projection, no prompt constants) -> 406 files /
     # 96 candidates / 94 closed / 2 allowlist / 0 outside.
-    assert files == 406, (
+    # Release 2.58.363 adds services/chat_delivery_decision.py,
+    # services/outgoing_delivery_links.py and services/turn_message_refs.py
+    # (direct-chat social/delivery plumbing, no prompt constants) -> 409
+    # files / 96 candidates / 94 closed / 2 allowlist / 0 outside.
+    assert files == 409, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

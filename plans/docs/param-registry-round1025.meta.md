@@ -1,7 +1,7 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
-- **APP_VERSION:** `2.58.362`
-- **HEAD (short):** `756de6e6d`
+- **APP_VERSION:** `2.58.363`
+- **HEAD (short):** `629d9cee7`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
 - **Счётчики каталога:** REGISTRY **769** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
 - **Реестр:** 769 строк == REGISTRY.
