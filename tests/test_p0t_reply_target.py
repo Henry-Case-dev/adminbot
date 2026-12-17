@@ -331,15 +331,14 @@ async def test_plan_target_trigger_is_honoured(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_own_quoted_parent_redirects_to_current_message(
+async def test_own_quoted_parent_target_is_not_reassigned(
         tmp_path, monkeypatch):
-    """SEM-P0 live 2.58.317: a fresh question threaded by replying to the
-    person's OWN previous message answers the CURRENT message.
+    """A valid explicit L1 target is never silently rewritten to the trigger.
 
-    The user replies to their own earlier prompt (the quoted parent) only to
-    make the new turn addressed in the group. L1 may select that anchor; the
-    delivered answer must still thread to the turn's own ``message_id``
-    (795 must reply to 793, not to 792).
+    Even when the user replies to their own earlier message and L1 chose that
+    quoted anchor, the resolver keeps the chosen target (no hidden
+    reassignment); if it is unavailable the effective form is plain with a
+    recorded reason instead.
     """
     db = await _db(tmp_path)
     parent_row = await _insert(db, tg_id=700, user_id=AUDIO_AUTHOR,
@@ -356,9 +355,10 @@ async def test_own_quoted_parent_redirects_to_current_message(
         tmp_path, monkeypatch, plan=plan, tg_id=701, user_id=AUDIO_AUTHOR,
         reply=parent)
     assert bot.sent, "ответ должен быть доставлен"
-    assert _reply_of(bot.sent[0]) == 701, (
-        "ответ на собственную ветку должен прийти на текущее сообщение")
-    assert _reply_of(bot.sent[0]) != 700
+    # New contract: a valid explicit target is never silently reassigned to
+    # the current trigger (even when it is the speaker's own quoted parent).
+    assert _reply_of(bot.sent[0]) == 700
+    assert _reply_of(bot.sent[0]) != 701
 
 
 # ═══ 8. fallback / L1 OFF — байт-паритет: reply на триггер ══════════════════

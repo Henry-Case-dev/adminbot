@@ -294,6 +294,9 @@ from services import direct_llm_react as _llm_react
 # ── ASAP 7 (F1, §1.1–§1.5): pre-tool L1 Planner + capability allowlist. ────
 from services import direct_l1 as _l1
 from services import direct_capabilities as _caps
+from services import chat_delivery_decision as _cdd
+from services import outgoing_delivery_links as _odl
+from services import turn_message_refs as _tmrefs
 # ── UNIFIED-REPLY UR-A (§2.1): фрозен-контракты одного хода (TurnRequest). ──
 from services import turn_types as _tt
 # ── ASAP 8 v6 (D04, §18C.7): execution modes / orchestrator / evidence. ────
@@ -2997,7 +3000,8 @@ async def _direct_delivery_live_gate(chat_id) -> bool:
 
 async def _send_traced(bot, chat_id: int, text: str, reply_to, *,
                        correlation_id, op_name: str, channel: str = "plain",
-                       reason: str = ""):
+                       reason: str = "", receipt=None,
+                       delivery_resolution=None):
     """Plain-доставка + трасса (§7): рендер → egress-guard → факт отправки.
 
     Регистрирует операции с digest'ом после каждой и ИТОГ доставки с реальными
@@ -3006,10 +3010,13 @@ async def _send_traced(bot, chat_id: int, text: str, reply_to, *,
     _ttrace.note_op(correlation_id, op_name, text)
     _ttrace.note_op(correlation_id, _ttrace.OP_EGRESS_SANITIZE,
                     _delivered_payload(text))
+    if receipt is not None and channel:
+        receipt.channel = str(channel)
     # Без трассы хода (нет correlation_id) вызов доставки остаётся
     # БАЙТ-в-БАЙТ прежним: лишний kwarg не появляется.
     sent_ids: list = []
     extra = {"sent_ids": sent_ids} if correlation_id else {}
+    extra.update(_odl.declared_receipt_kwargs(send_chunked_reply, receipt))
     first = await send_chunked_reply(bot, chat_id, text, reply_to, **extra)
     _ttrace.note_delivery(
         correlation_id,
@@ -3017,7 +3024,8 @@ async def _send_traced(bot, chat_id: int, text: str, reply_to, *,
         tg_message_ids=(sent_ids or ([first] if isinstance(first, int)
                                      else [])),
         chunks=(len(sent_ids) or None), channel=channel,
-        reason=(reason or ("" if first is not None else "send_failed")))
+        reason=(reason or ("" if first is not None else "send_failed")),
+        receipt=receipt, delivery_resolution=delivery_resolution)
     return first
 
 
@@ -4340,7 +4348,8 @@ def _project_delivered_turn(snapshot, style_outcome=None) -> None:
 
 async def _social_frame_for_turn(chat_id, message=None, *, bundle=None,
                                  window=None, opportunity=None,
-                                 requester_user_id=None):
+                                 requester_user_id=None,
+                                 trusted_refs=None):
     """EVOL social (доп. директива §§1–3): кадр текущего хода.
 
     Дешёвый ДЕТЕРМИНИРОВАННЫЙ адаптер: собирает `SocialTurnFrame` из уже
@@ -4372,7 +4381,8 @@ async def _social_frame_for_turn(chat_id, message=None, *, bundle=None,
         return await _stf.build_social_turn_frame(
             chat_id=chat_id, message=message, bundle=bundle, window=window,
             opportunity=opportunity, relations=relations,
-            relation_skip_user_id=requester_user_id)
+            relation_skip_user_id=requester_user_id,
+            trusted_refs=trusted_refs)
     except Exception:
         logger.warning("[social] frame unavailable — legacy path | chat=%s",
                        chat_id, exc_info=True)
@@ -6306,18 +6316,19 @@ class DirectChatService:
     async def remember_bot_reply(self, chat_id: int, tg_message_id: int,
                                  text: str,
                                  parent_tg_message_id: int | None = None) -> None:
-        """UPSERT ответа бота в bot_replies ПОСЛЕ успешной отправки (58.6).
-        Раунд 8 (D3/T-800): + parent-линк «на какое сообщение отвечал бот»
-        (bot_reply_parents) — thread-walk продолжает цепочку сквозь бот-ответы.
-        Fail-open: ошибка БД — WARNING, цепочка просто не запомнится."""
-        try:
-            await self.db.upsert_bot_reply(chat_id, tg_message_id, text, time.time())
-            await self.db.set_bot_reply_parent(
-                chat_id, tg_message_id, parent_tg_message_id, time.time())
-        except Exception:
-            logger.warning(
-                "direct: bot_replies persist failed | chat=%s msg=%s",
-                chat_id, tg_message_id, exc_info=True)
+        """Thin delegate: parent is persisted only when actually applied.
+
+        ``parent_tg_message_id`` here is the caller-verified actual Telegram
+        reply parent (``None`` when no reply was applied).
+        """
+        rcpt = _odl.new_receipt()
+        if parent_tg_message_id is not None:
+            rcpt.requested_reply_to = int(parent_tg_message_id)
+            rcpt.reply_applied = True
+            rcpt.reply_parent_tg_id = int(parent_tg_message_id)
+        await _odl.persist_bot_reply_links(
+            self.db, chat_id, tg_message_id, text, rcpt,
+            now=time.time())
 
     async def _bot_reply_parent(self, chat_id: int,
                                 tg_message_id: int) -> int | None:
@@ -8336,6 +8347,41 @@ class DirectChatService:
                     slot=str(l1_meta.get("slot") or ""),
                     memory_scope=str(getattr(l1_plan, "memory_scope",
                                             "auto") or "auto"))
+            # Resolve the semantic delivery once before Writer/evidence/tools.
+            # Explicit chat/reply, unresolved and legacy are distinct; a failed
+            # target yields effective plain with a reason and never reassigns.
+            _resolved_delivery = None
+            if direct_l1_on and l1_plan is not None:
+                _delivery_refs = l1_meta.get("_turn_refs")
+                if _delivery_refs is None:
+                    try:
+                        _delivery_refs = await _tmrefs.build_turn_message_refs(
+                            getattr(self, "db", None), chat_id, message,
+                            window=(((_turn_window or {}).get("rows")) or ()),
+                            alias_resolver=getattr(self, "aliases", None))
+                    except Exception:
+                        _delivery_refs = None
+                _resolved_delivery = await _cdd.resolve_delivery(
+                    l1_plan, _delivery_refs,
+                    db=getattr(self, "db", None), chat_id=chat_id,
+                    mode="reply", require_visible=True)
+                l1_meta["delivery_resolution"] = _resolved_delivery.trace_fields()
+                if (_resolved_delivery.status in ("unresolved", "rejected")
+                        or (_resolved_delivery.decision == "explicit_reply"
+                            and not _resolved_delivery.is_resolved_reply)):
+                    logger.info(
+                        "[direct] delivery resolved / reply target "
+                        "unavailable — plain send | chat=%s | status=%s | "
+                        "reason=%s | form=%s", chat_id,
+                        _resolved_delivery.status,
+                        _resolved_delivery.reason or "-",
+                        _resolved_delivery.effective_form or "-")
+                try:
+                    _ttrace.note_social_context(
+                        correlation_id, refs=_delivery_refs,
+                        resolution=_resolved_delivery)
+                except Exception:
+                    pass
             # ── MCA-23 (W3): ResponsePlan — детерминированная классификация
             # ДО LLM-стадии (0 LLM-вызовов; §8 fast path не меняется: для
             # очевидного chat/micro тот же один Stage-1 вызов). Extent-блок
@@ -8808,7 +8854,10 @@ class DirectChatService:
                                 system_base=_system_prompt_base,
                                 time_line=time_line, user_blocks=user_blocks,
                                 lessons=_lessons_block, speech=_speech_block,
-                                character=character_block))
+                                character=character_block,
+                                resolved_delivery=_resolved_delivery,
+                                speech_projection=_speech_projection,
+                                refs=(l1_meta or {}).get("_turn_refs")))
                         # §3.4 (сценарий 30): тот же claim + свежий доставленный
                         # источник → reuse вместо сети. Writer получает ту же
                         # выдержку; второй путь evidence не создаётся.
@@ -9221,23 +9270,11 @@ class DirectChatService:
                 # строится ДО измерения «прочего» — один измеритель обязан
                 # видеть весь payload (база Writer + план), иначе evidence
                 # переполняет окно (C4).
-                _plan_block = _l1.build_l2_plan_block(
-                    l1_plan,
-                    rejected=_l1_rejected,
-                    clarification=bool(
-                        getattr(l1_plan, "needs_clarification", False)),
-                    low_confidence=(getattr(l1_plan,
-                                            "confidence_bucket", "high")
-                                    == "low"),
-                    include_analysis=_l1.analysis_directive_needed(
-                        l1_plan,
-                        modes_on=bool(getattr(
-                            settings, "SMART_VERBALIZER_MODES_ENABLED",
-                            True))),
-                    include_delta=_l1.delta_instruction_needed(l1_plan),
-                    modes_on=bool(getattr(
-                        settings, "SMART_VERBALIZER_MODES_ENABLED", True)),
-                    social_hint=str(l1_meta.get("social_hint") or ""))
+                _plan_block = self._direct_plan_block(
+                    l1_plan, l1_meta, rejected=_l1_rejected,
+                    resolved_delivery=_resolved_delivery,
+                    speech_projection=_speech_projection,
+                    refs=(l1_meta or {}).get("_turn_refs"))
                 if isinstance(raw, ToolLoopResult):
                     _ev_others = _dx.measure_nonevidence_chars(
                         system_base=_system_prompt_base,
@@ -9728,63 +9765,34 @@ class DirectChatService:
             _rich_wanted = _extent.rich_delivery_wanted(
                 response_plan, answer,
                 lore_compiled=bool(getattr(tool_ctx, "lore_compiled", False)))
-            # ── P0T-REPLY-01 (28.11.2026, owner §190/192): цель reply —
-            # решение L1 по смыслу ответа, а не событие, запустившее
-            # генерацию. Никакого выбора в коде: цель приходит ТОЛЬКО из
-            # плана (`reply_binding_requested`) и проверяется существующим
-            # `_validate_plan_target`. План модели (llm/repair) без
-            # delivery=reply → без привязки (отсутствие решения ≠ reply).
-            # Недоступная цель → обычная отправка БЕЗ перепривязки к
-            # триггеру (это воссоздало бы дефект) и БЕЗ отмены (молчание на
-            # прямое обращение запрещено). l1_plan=None / fallback —
-            # байт-паритет: reply на триггер.
-            _reply_target = getattr(message, "message_id", None)
-            if l1_plan is not None and _l1.plan_delivery_is_semantic(l1_plan):
-                _reply_target = None
-                if _l1.reply_binding_requested(l1_plan):
-                    _reply_target, _binding_code = await _validate_plan_target(
-                        self.db, chat_id, l1_plan, mode="reply")
-                    if _reply_target is None:
-                        logger.info(
-                            "[direct] reply target unavailable — plain send | "
-                            "chat=%s | code=%s", chat_id, _binding_code)
-                    else:
-                        # SEM-P0 live 2.58.317 (own-message reply): a user may
-                        # thread a fresh question by Telegram-replying to their
-                        # OWN previous message to make it addressed in the
-                        # group. That quoted parent is a thread anchor, not the
-                        # semantic addressee of THIS turn. If L1 selected that
-                        # very anchor, the answer still belongs to the current
-                        # message: otherwise a queued/second question answers
-                        # an earlier message (795 → 792 instead of 793).
-                        # Cross-participant semantic targets (P0T-REPLY-01) and
-                        # the trigger itself are untouched.
-                        _quoted = getattr(message, "reply_to_message", None)
-                        _quoted_tg = (getattr(_quoted, "message_id", None)
-                                      if _quoted is not None else None)
-                        _from_uid = getattr(getattr(_quoted, "from_user", None),
-                                            "id", None)
-                        _trigger_uid = getattr(
-                            getattr(message, "from_user", None), "id", None)
-                        _same_author = (
-                            isinstance(_from_uid, int)
-                            and isinstance(_trigger_uid, int)
-                            and _from_uid == _trigger_uid)
-                        if (_reply_target is not None
-                                and _quoted_tg is not None
-                                and message.message_id is not None
-                                and _same_author
-                                and int(_reply_target) == int(_quoted_tg)):
-                            _reply_target = getattr(message, "message_id", None)
-            # LP-ARCH A (04.12.2026): форма доставки — структурное решение
-            # модели в том же L1-плане (`delivery_shape`), а не разбор текста
-            # запроса. L1 недоступен/fallback → одно сообщение (fail-closed,
-            # осознанная смена: прежний лексический fallback при отказе L1
-            # всё равно делил ответ, см. `plan_delivery_is_multi`).
             _delivery_separate = _l1.plan_delivery_is_multi(l1_plan)
             # Один предикат с rich/media-ветками: `response_extent` helper
             # (не второй inline-вариант; intent-логики здесь нет).
             _delivery_media = _extent.is_media_delivery(response_plan)
+            _send_receipt = _odl.new_receipt(
+                channel=("rich" if _rich_wanted else "plain"))
+            _reply_target = getattr(message, "message_id", None)
+            if direct_l1_on and _resolved_delivery is not None:
+                if _resolved_delivery.effective_form == "reply":
+                    _reply_target = (_resolved_delivery.reply_to_tg_id
+                                     if _resolved_delivery.is_resolved_reply
+                                     else None)
+                elif _resolved_delivery.effective_form == "legacy":
+                    _reply_target = (_resolved_delivery.target_tg_id
+                                     or getattr(message, "message_id", None))
+                else:
+                    # Explicit chat / unresolved / rejected: never bind, never
+                    # silently rewrite the chosen target to the trigger.
+                    _reply_target = None
+            elif direct_l1_on and l1_plan is not None:
+                # Legacy fallback with no resolution snapshot: keep old
+                # trigger binding only when the plan is not semantic.
+                if _l1.plan_delivery_is_semantic(l1_plan):
+                    _reply_target = None
+            _send_receipt.requested_reply_to = _reply_target
+            _ttrace.note_social_context(
+                correlation_id, refs=(l1_meta or {}).get("_turn_refs"),
+                resolution=_resolved_delivery)
             sent_id = await self._send_direct_answer(
                 bot, chat_id, answer, _reply_target,
                 lore=bool(getattr(tool_ctx, "lore_compiled", False)),
@@ -9798,8 +9806,11 @@ class DirectChatService:
                     getattr(l1_plan, "reply_to_part", "first") or "first"),
                 live_gate=(_direct_delivery_live_gate if _delivery_separate
                            else None),
-                media=_delivery_media)
+                media=_delivery_media,
+                receipt=_send_receipt,
+                delivery_resolution=_resolved_delivery)
             if sent_id is not None:
+                _actual_reply_parent = _odl.actual_reply_parent(_send_receipt)
                 _text_delivered = True
                 self._mark_turn_text_replied(chat_id)  # F6: ответ доставлен
                 # §3.5: отложенный запрос закрывается ТОЛЬКО после доставки
@@ -9812,10 +9823,12 @@ class DirectChatService:
                         "bundle", "success", chat_id=chat_id,
                         config_version=evidence_bundle.context_version,
                         entity_ids=[evidence_bundle.context_version])
-                # D3/T-800: parent = сообщение, на которое бот ответил
+                # D3/T-800 + delivery receipt: parent is written ONLY when
+                # Telegram actually applied the reply. Causal incoming id for
+                # memorize stays the turn's own message (separate fact).
                 await self.remember_bot_reply(
                     chat_id, sent_id, answer,
-                    parent_tg_message_id=message.message_id)
+                    parent_tg_message_id=_actual_reply_parent)
                 # ── SOUL-08.2 (W4): bounded-метаданные отправки для окна
                 # реакций. Гейт `HUMOR_FEEDBACK_ENABLED` (default OFF) →
                 # никакой записи и никакого чтения; сырые тексты/промпты не
@@ -9827,8 +9840,7 @@ class DirectChatService:
                             chat_id, run_id=correlation_id, writer="l2_writer")
                         await _humor_fb.capture_send(
                             chat_id=chat_id, message_id=int(sent_id),
-                            reply_to_message_id=getattr(message, "message_id",
-                                                        None),
+                            reply_to_message_id=_actual_reply_parent,
                             trace_id=str(correlation_id or ""),
                             strategy=str(getattr(response_plan,
                                                  "comic_strategy", "")
@@ -9862,9 +9874,7 @@ class DirectChatService:
                     text=answer, bot_user_id=self.bot_id,
                     output_kind=direct_output_kind(_trigger_type),
                     sent_at=int(time.time()),
-                    parent_message_ref=(f"tg:{message.message_id}"
-                                        if message.message_id
-                                        is not None else None),
+                    parent_message_ref=_odl.ledger_parent_ref(_send_receipt),
                     correlation_id=correlation_id,
                     source_feature=(_mca18_ledger_source("direct_chat")))
                 # MCA-22 (C7, T-4312): lineage-событие свежей генерации
@@ -10159,7 +10169,7 @@ class DirectChatService:
             return ""
         return _ttrace.alias(resolved)
 
-    def _build_reply_parent_ref(self, message):
+    def _build_reply_parent_ref(self, message, *, refs=None):
         """Reply/quote-родитель хода как ссылочный объект (UR-01.3)."""
         parent = getattr(message, "reply_to_message", None)
         if parent is None:
@@ -10184,9 +10194,23 @@ class DirectChatService:
                     getattr(author, "username", None)) or "")
             except Exception:      # pragma: no cover - fail-open
                 alias = ""
+        source_ref = ""
+        if refs is not None and getattr(refs, "reply_parent", None) is not None:
+            rp = refs.reply_parent
+            source_ref = (f"[{rp.canonical_ref}]"
+                          if getattr(rp, "canonical_ref", "") else "")
+            if rp.author_user_id is not None:
+                author_uid = rp.author_user_id
+            if rp.alias:
+                alias = rp.alias
+            if tg_id is None:
+                tg_id = rp.tg_message_id
+        elif tg_id is not None:
+            # Telegram id is never printed under the msg: namespace.
+            source_ref = f"[tg:{tg_id}]"
         return _tt.ReplyParentRef(
             tg_id=tg_id, author_uid=author_uid, alias=alias,
-            source_ref=(f"msg:{tg_id}" if tg_id is not None else ""))
+            source_ref=source_ref)
 
     async def _build_turn_request(self, *, trigger_type: str, chat_id: int,
                                   correlation_id: str | None,
@@ -10201,6 +10225,7 @@ class DirectChatService:
                                   lore_enabled=None,
                                   image_enabled=None,
                                   delivery=None,
+                                  message_refs=None,
                                   time_snapshot=None):
         """UR-01: единственный конструктор `TurnRequest` для обоих входов.
 
@@ -10225,6 +10250,7 @@ class DirectChatService:
             model_slot=slot_meta,
             delivery=delivery or _tt.DeliveryPolicy(
                 trigger=_tt.resolve_turn_type(trigger_type)),
+            message_refs=message_refs,
             turn_started_at_utc=int(time.time()),
             time_snapshot=time_snapshot)
 
@@ -10418,6 +10444,7 @@ class DirectChatService:
         repaired = False
         attempts_used = 0
         provider_fallback_used = False
+        delivery_repair_attempted = False
         finish_reason_last = ""
         last_known_finish = ""
         failure_reason_last = ""
@@ -10446,6 +10473,7 @@ class DirectChatService:
             leg_calls = 0
             active_temperature = temperature
             pending_repair = ""
+            pending_validation_error = ""
             # Счётчика попыток нет: цикл идёт, пока correction-matrix даёт
             # НОВОЕ содержательное изменение (температура/поле output/prompt).
             # Каждый вид применяется не более одного раза, поэтому слепого
@@ -10453,10 +10481,12 @@ class DirectChatService:
             while True:
                 leg_calls += 1
                 attempts_used += 1
-                send_messages = (
-                    _l1.build_repair_messages(
-                        l1_messages, raw_text, reason=pending_repair)
-                    if pending_repair else l1_messages)
+                if pending_repair or pending_validation_error:
+                    send_messages = _l1.build_repair_messages(
+                        l1_messages, raw_text, reason=pending_repair,
+                        validation_error=pending_validation_error)
+                else:
+                    send_messages = l1_messages
                 try:
                     result = await _record_llm_call(
                         label, send_messages, leg_slot,
@@ -10590,7 +10620,28 @@ class DirectChatService:
                         credential_source=credential_source)
                 plan = _l1.parse_l1_plan(raw_text)
                 if plan is not None:
-                    plan.source = ("repair" if pending_repair else "llm")
+                    used_delivery_repair = bool(pending_validation_error)
+                    plan.source = ("repair"
+                                   if (pending_repair
+                                       or pending_validation_error)
+                                   else "llm")
+                    if used_delivery_repair:
+                        pending_validation_error = ""
+                        repaired = True
+                        meta["repair"] = 1
+                        meta["delivery_repair"] = "repaired"
+                    delivery_error = _cdd.delivery_validation_error(plan)
+                    if delivery_error and not delivery_repair_attempted:
+                        # Unresolved semantic text plan that names a target or
+                        # addressee: one existing L1 repair prompt with the
+                        # concrete missing machine field. Explicit valid plans
+                        # and plain simple dialogue never take this branch.
+                        delivery_repair_attempted = True
+                        pending_validation_error = delivery_error
+                        meta["delivery_repair"] = "requested"
+                        continue
+                    if delivery_error and delivery_repair_attempted:
+                        meta["delivery_repair"] = "unresolved"
                     meta["source"] = label
                     meta["inherited"] = label != "l1_slot"
                     break
@@ -10831,6 +10882,17 @@ class DirectChatService:
             getattr(self, "_build_nickname", None))
         # T10-BOUNDARY: честная граница истории (факт из БД, не эвристика).
         history_partial = await self._history_partial(chat_id, window)
+        # ── Trusted refs of the live update (independent of the history
+        # window). Built before L1 and reused by Writer/delivery resolution.
+        _turn_refs_obj = await _tmrefs.build_turn_message_refs(
+            getattr(self, "db", None), chat_id, message, window=window,
+            alias_resolver=getattr(self, "aliases", None))
+        meta["_turn_refs"] = _turn_refs_obj
+        try:
+            _ttrace.note_social_context(
+                correlation_id, refs=_turn_refs_obj)
+        except Exception:
+            pass
         # ── EVOL social (доп. директива §§1–3, 31.10.2026): кадр хода —
         # из уже полученного окна/bundle, 0 LLM-вызовов. Подаётся L1 как
         # ДАННЫЕ (адресат/reply/цитата/ветка) и Writer'у короткой строкой
@@ -10838,7 +10900,7 @@ class DirectChatService:
         # прежний L1. Ошибка адаптера → пустой кадр (старый путь).
         _social_frame = await _social_frame_for_turn(
             chat_id, message, bundle=bundle, window=window,
-            requester_user_id=user_id)
+            requester_user_id=user_id, trusted_refs=_turn_refs_obj)
         _social_line = _stf.render_context_lines(_social_frame)
         _social_hint = _stf.render_writer_hint(_social_frame)
         meta["social_attribution"] = (
@@ -10859,7 +10921,8 @@ class DirectChatService:
             raw_text=query,
             media_markers=extra_media_markers,
             speaker_uid=user_id,
-            reply_parent=self._build_reply_parent_ref(message),
+            reply_parent=self._build_reply_parent_ref(
+                message, refs=_turn_refs_obj),
             addressee=_tt.AddresseeRef(
                 user_id=user_id,
                 label=str(getattr(bundle, "addressee", None) or "чат"),
@@ -10873,6 +10936,7 @@ class DirectChatService:
                 kind="text", force_reply=False,
                 direct_request=False, recheck=False,
                 trigger="direct"),
+            message_refs=_turn_refs_obj,
             time_snapshot=snap_plan)
         available_caps = list(_turn_req.tool_state.capabilities)
         # §4: доставленный отчёт чекапа — полноценный контекст продолжения
@@ -11049,6 +11113,7 @@ class DirectChatService:
                 open_checkout=_open_checkout,
                 history_partial=history_partial,
                 history_range_note=history_range_note,
+                trusted_refs=_turn_refs_obj,
                 alias_resolver=self.aliases,
                 budget_tokens=budget_tokens,
                 time_context=_l1_time_context)
@@ -11400,11 +11465,76 @@ class DirectChatService:
                                          evidence_class="background",
                                          note="preflight_error")
 
+    def _direct_plan_block(self, l1_plan, l1_meta=None, *,
+                           resolved_delivery=None, speech_projection=None,
+                           refs=None, rejected=()):
+        """Single Writer plan-block builder for Direct (same bytes in budget)."""
+        meta = l1_meta or {}
+        refs = refs if refs is not None else meta.get("_turn_refs")
+        modes_on = bool(getattr(settings, "SMART_VERBALIZER_MODES_ENABLED", True))
+
+        def _label_of(row_id):
+            if refs is None:
+                return ""
+            ref = refs.ref_by_row_id(row_id)
+            if ref is None:
+                return ""
+            item_id = (f"tg:{ref.tg_message_id}" if ref.tg_message_id
+                       else f"msg:{ref.row_id}" if ref.row_id else "")
+            if not item_id:
+                return ref.label
+            if speech_projection is not None:
+                try:
+                    return (speech_projection.label_of_item(item_id)
+                            or speech_projection.message_label(item_id))
+                except Exception:
+                    pass
+            return ref.label
+
+        def _name_of(user_id):
+            uid = _cdd._positive_int(user_id)
+            if uid is None:
+                return ""
+            if refs is not None:
+                for ref in ([refs.current, refs.reply_parent]
+                            + list(getattr(refs, "window", ()) or ())):
+                    if ref is not None and ref.author_user_id == uid \
+                            and ref.alias:
+                        return str(ref.alias)
+            try:
+                resolver = getattr(self, "aliases", None)
+                if resolver is not None:
+                    name = str(resolver.resolve(uid, None, None) or "")
+                    if name and name != str(uid):
+                        return name
+            except Exception:
+                pass
+            return ""
+
+        kwargs = dict(
+            rejected=rejected,
+            clarification=bool(getattr(l1_plan, "needs_clarification", False)),
+            low_confidence=(getattr(l1_plan, "confidence_bucket", "high")
+                            == "low"),
+            include_analysis=_l1.analysis_directive_needed(
+                l1_plan, modes_on=modes_on),
+            include_delta=_l1.delta_instruction_needed(l1_plan),
+            modes_on=modes_on,
+            social_hint=str(meta.get("social_hint") or ""))
+        if resolved_delivery is not None:
+            kwargs.update(
+                include_delivery=True, resolved_delivery=resolved_delivery,
+                projection=speech_projection, label_of=_label_of,
+                name_of=_name_of)
+        return _l1.build_l2_plan_block(l1_plan, **kwargs)
+
     def _evidence_call_budget_chars(self, *, l1_plan, l1_meta,
                                     fallback_meta, system_base: str = "",
                                     time_line: str = "", user_blocks=(),
                                     lessons: str = "", speech: str = "",
-                                    character: str = ""):
+                                    character: str = "",
+                                    resolved_delivery=None,
+                                    speech_projection=None, refs=None):
         """Per-call бюджет evidence ДО tool-фазы (§4.3, волна 3).
 
         Считается ТЕМ ЖЕ измерителем и той же формулой, что пакет ниже
@@ -11414,20 +11544,25 @@ class DirectChatService:
         бюджет неизвестен (нет `l2_input_budget`) → инструмент берёт лимит из
         реального окна модели (`_evidence_window`)."""
         try:
-            plan_block = _l1.build_l2_plan_block(
-                l1_plan,
-                clarification=bool(getattr(l1_plan, "needs_clarification",
-                                           False)),
-                low_confidence=(getattr(l1_plan, "confidence_bucket", "high")
-                                == "low"),
-                include_analysis=_l1.analysis_directive_needed(
+            if resolved_delivery is not None:
+                plan_block = self._direct_plan_block(
+                    l1_plan, l1_meta, resolved_delivery=resolved_delivery,
+                    speech_projection=speech_projection, refs=refs)
+            else:
+                plan_block = _l1.build_l2_plan_block(
                     l1_plan,
+                    clarification=bool(getattr(l1_plan, "needs_clarification",
+                                               False)),
+                    low_confidence=(getattr(l1_plan, "confidence_bucket", "high")
+                                    == "low"),
+                    include_analysis=_l1.analysis_directive_needed(
+                        l1_plan,
+                        modes_on=bool(getattr(
+                            settings, "SMART_VERBALIZER_MODES_ENABLED", True))),
+                    include_delta=_l1.delta_instruction_needed(l1_plan),
                     modes_on=bool(getattr(
-                        settings, "SMART_VERBALIZER_MODES_ENABLED", True))),
-                include_delta=_l1.delta_instruction_needed(l1_plan),
-                modes_on=bool(getattr(
-                    settings, "SMART_VERBALIZER_MODES_ENABLED", True)),
-                social_hint=str((l1_meta or {}).get("social_hint") or ""))
+                        settings, "SMART_VERBALIZER_MODES_ENABLED", True)),
+                    social_hint=str((l1_meta or {}).get("social_hint") or ""))
             others = _dx.measure_nonevidence_chars(
                 system_base=system_base, plan_block=plan_block,
                 time_line=time_line, user_blocks=user_blocks,
@@ -13863,7 +13998,9 @@ class DirectChatService:
                                   separate: bool = False,
                                   reply_to_part: str = "first",
                                   live_gate=None,
-                                  media: bool = False):
+                                  media: bool = False,
+                                  receipt=None,
+                                  delivery_resolution=None):
         """Доставка ответа DirectChat (раунд 10.20, T-1892, О5/ADR-1020-6 п.3).
 
         Обычный путь — байт-в-байт `parse_mode=None`. Под-путь safe-HTML
@@ -13908,6 +14045,15 @@ class DirectChatService:
         doc = document if document is not None else \
             _rd.document_from_answer(answer)
         text = doc.plain_text()
+        if receipt is None:
+            receipt = _odl.new_receipt(
+                channel=("rich" if rich else "plain"),
+                requested_reply_to=reply_to)
+        else:
+            if reply_to is not None and receipt.requested_reply_to is None:
+                receipt.requested_reply_to = int(reply_to)
+            if not receipt.channel:
+                receipt.channel = "rich" if rich else "plain"
         # LP-ARCH A.3: the validated plan asked for several real messages.
         # The same delivery primitive below is called once per part (no
         # directive, no second send path). Media/rich/lore/deep-research keep
@@ -13945,7 +14091,9 @@ class DirectChatService:
                                      else None)
                     part_id = await DirectChatService._send_direct_answer(
                         bot, chat_id, part, part_reply_to,
-                        style_outcome=None, correlation_id=correlation_id)
+                        style_outcome=None, correlation_id=correlation_id,
+                        receipt=receipt,
+                        delivery_resolution=delivery_resolution)
                     if part_id is None:
                         # A failed part stops the batch: the remaining
                         # fragments would arrive out of order and without the
@@ -13973,9 +14121,15 @@ class DirectChatService:
                     bot, chat_id, _rich_payload, content_format="html")
                 sent_id = getattr(sent, "message_id", None)
                 if sent_id is not None:
+                    _odl.mark_channel_without_reply(receipt, "rich_no_reply")
+                    _odl.observe_sent_message(receipt, sent,
+                                              requested_reply_to=None,
+                                              channel="rich")
                     _ttrace.note_delivery(
                         correlation_id, outcome="success",
-                        tg_message_ids=[sent_id], channel="rich")
+                        tg_message_ids=[sent_id], channel="rich",
+                        receipt=receipt,
+                        delivery_resolution=delivery_resolution)
                     return sent_id
                 logger.warning(
                     "[direct] rich send: no message_id — legacy path | "
@@ -14012,8 +14166,12 @@ class DirectChatService:
                                 _html_payload)
                 _ttrace.note_op(correlation_id, _ttrace.OP_EGRESS_SANITIZE,
                                 _delivered_payload(_html_payload))
+                if receipt is not None:
+                    receipt.channel = "html"
                 _structured_id = await _tm.send_structured(
-                    bot, chat_id, text, reply_to, document=doc)
+                    bot, chat_id, text, reply_to, document=doc,
+                    **_odl.declared_receipt_kwargs(
+                        _tm.send_structured, receipt))
                 _ttrace.note_delivery(
                     correlation_id,
                     outcome=("success" if _structured_id is not None
@@ -14023,12 +14181,15 @@ class DirectChatService:
                                     else []),
                     channel="html",
                     reason=(_markup_reason if _structured_id is not None
-                            else "send_failed"))
+                            else "send_failed"),
+                    receipt=receipt,
+                    delivery_resolution=delivery_resolution)
                 return _structured_id
             return await _send_traced(
                 bot, chat_id, _tm.render_plain(_markup_source), reply_to,
                 correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
-                channel="plain")
+                channel="plain", receipt=receipt,
+                delivery_resolution=delivery_resolution)
         if lore:
             # D1 (live 2.58.338, SEM-FORMATTING-EDGES): a lore answer goes
             # through the SAME block-aware renderer as the report branch.
@@ -14057,13 +14218,17 @@ class DirectChatService:
                 _ttrace.note_op(correlation_id, _ttrace.OP_HTML, escaped)
                 _ttrace.note_op(correlation_id, _ttrace.OP_EGRESS_SANITIZE,
                                 _delivered_payload(escaped))
+                if receipt is not None:
+                    receipt.channel = "html"
                 _html_ids: list = []
                 # Без correlation_id — прежний вызов байт-в-байт (kwargs те же).
                 _html_extra = ({"sent_ids": _html_ids} if correlation_id
                                else {})
                 sent = await send_chunked_reply(
                     bot, chat_id, escaped, reply_to, parse_mode="HTML",
-                    **_html_extra)
+                    **_html_extra,
+                    **_odl.declared_receipt_kwargs(
+                        send_chunked_reply, receipt))
                 _ttrace.note_delivery(
                     correlation_id,
                     outcome=("success" if sent is not None else "failed"),
@@ -14071,7 +14236,9 @@ class DirectChatService:
                                     or ([sent] if isinstance(sent, int)
                                         else [])),
                     chunks=(len(_html_ids) or None), channel="html",
-                    reason=("" if sent is not None else "send_failed"))
+                    reason=("" if sent is not None else "send_failed"),
+                    receipt=receipt,
+                    delivery_resolution=delivery_resolution)
                 return sent
             except TelegramBadRequest as exc:
                 logger.warning(
@@ -14081,7 +14248,8 @@ class DirectChatService:
                 return await _send_traced(
                     bot, chat_id, _table_plain, reply_to,
                     correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
-                    channel="plain", reason="html_fallback")
+                    channel="plain", reason="html_fallback", receipt=receipt,
+                    delivery_resolution=delivery_resolution)
         logger.info("[direct] text too long for safe HTML — plain | "
                     "chat=%s | chars=%d", chat_id, len(escaped))
         # D1 (live 2.58.338, SEM-FORMATTING-EDGES): the long fallback must be
@@ -14096,7 +14264,8 @@ class DirectChatService:
         return await _send_traced(
             bot, chat_id, _plain_payload, reply_to,
             correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
-            channel="plain", reason="too_long_for_html")
+            channel="plain", reason="too_long_for_html", receipt=receipt,
+            delivery_resolution=delivery_resolution)
 
     # UR-C-CLOCK (contract §3.2): прежний `_chat_time_line` (строка
     # `[Текущее время в чате: …]`) УДАЛЕН — Direct legacy answer path
@@ -22693,7 +22862,8 @@ class DirectChatService:
     async def generate_initiative_reply(self, chat_id: int,
                                         intent_row: dict, *,
                                         l1_plan=None,
-                                        correlation_id: str | None = None
+                                        correlation_id: str | None = None,
+                                        resolved_delivery=None
                                         ) -> str:
         """F6 (§13.2): текст инициативы — СУЩЕСТВУЮЩИЙ Direct L2 Writer
         (`_l2_write_answer`, Вербализатор-канал; step='l2_writer').
@@ -22976,6 +23146,20 @@ class DirectChatService:
             plan = l1_plan or _l1.L1Plan()
             response_plan = plan.to_response_plan() \
                 if hasattr(plan, "to_response_plan") else None
+            _init_resolved_delivery = resolved_delivery
+            if (_init_resolved_delivery is None and l1_plan is not None
+                    and str(getattr(l1_plan, "action", "") or "") == "reply"):
+                try:
+                    _init_refs = await _tmrefs.build_turn_message_refs(
+                        getattr(self, "db", None), chat_id, None,
+                        window=window,
+                        alias_resolver=getattr(self, "aliases", None))
+                    _init_resolved_delivery = await _cdd.resolve_delivery(
+                        l1_plan, _init_refs, db=getattr(self, "db", None),
+                        chat_id=chat_id, mode="reply",
+                        require_visible=False)
+                except Exception:
+                    _init_resolved_delivery = None
             # EVOL social (§2.4): тот же дешёвый адаптер — адресат повода и
             # реальные ID окна. Инициатива не имеет trigger-сообщения, поэтому
             # кадр ссылается на существующий повод/окно (без выдуманного id).
@@ -22992,6 +23176,7 @@ class DirectChatService:
                 plan,
                 rejected=(),
                 include_delivery=True,
+                resolved_delivery=_init_resolved_delivery,
                 # SPEECH-P0-CORE-SERIOUS: тот же флаг по плану (инициатива
                 # обычно response_act=other → анализа нет).
                 include_analysis=_l1.analysis_directive_needed(
@@ -23590,32 +23775,16 @@ def _ephemeral_intent_row(opportunity_row: dict | None, chat_id: int
 
 
 def _initiative_context_window_seconds() -> int:
-    """§6 «не устарело относительно текущего контекста»: граница свежести
-    цели = то же окно, из которого L1 выбирала (limits.summary_window_hours,
-    тот же источник, что у get_window_messages). Хардкод 24ч из 2.58.109
-    снят по §6 («без обоснования»): граница следует за реальным окном
-    контекста, а не за фиксированным числом. Флор 1ч защищает от вырожденной
-    конфигурации (0ч не должен отключать reply целиком). Никогда не бросает."""
+    """§6 граница свежести — существующий контекст/окно, не хардкод."""
     try:
-        from services import hot_config as hot
-        hours = float(hot.get(
-            "limits.summary_window_hours",
-            settings.SUMMARY_WINDOW_HOURS) or 0)
+        return _cdd._context_window_seconds()
     except Exception:      # pragma: no cover - защитная ветка
-        hours = float(getattr(settings, "SUMMARY_WINDOW_HOURS", 6.0) or 6.0)
-    return max(3600, int(hours * 3600))
+        return 3600
 
 
 def _plan_target_message_id(plan) -> int | None:
     """id цели из плана L1 (мусор/bool/≤0 → None). Не бросает."""
-    value = getattr(plan, "target_message_id", None)
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        return None
-    return number if number > 0 else None
+    return _cdd._positive_int(getattr(plan, "target_message_id", None))
 
 
 #: P0 memory-relevance (2026-11-25): capabilities плана, при которых ход
@@ -23626,101 +23795,31 @@ _MATERIAL_CAPS = frozenset({"chat_memory", "historical_search"})
 
 
 def _plan_material_author(plan) -> int | None:
-    """Автор материала из плана: только при запросе существующего материала.
+    """Author of the requested material from its own typed field.
 
-    P0 memory-relevance (2026-11-25): `author_entity_ids` в retrieval был
-    недостижим из production. Источник — УЖЕ разрешённый план: `target_user_id`
-    (существующее поле) считается автором материала ТОЛЬКО когда план просит
-    read-only capability существующего материала (`chat_memory`/
-    `historical_search`) — без такого сигнала названный человек может быть
-    получателем нового текста, и роли смешивать запрещено (это и был дефект
-    RC1). Новых полей плана и словарей реплик здесь нет."""
+    The semantic speech addressee (`target_user_id`) is never promoted to
+    material author; the field lives on the same plan but in a distinct slot.
+    """
     if plan is None:
         return None
     caps = {str(cap or "").strip().lower()
             for cap in (getattr(plan, "capabilities_needed", ()) or ())}
     if not (caps & _MATERIAL_CAPS):
         return None
-    return _plan_semantic_addressee(plan)
+    return _cdd._positive_int(
+        getattr(plan, "material_author_user_id", None))
 
 
 def _plan_semantic_addressee(plan) -> int | None:
-    """Смысловой адресат из плана L1 (target_user_id; мусор → None).
-
-    Семантика (§6 директивы): заполненный адресат означает «текст — прямой
-    ответ этому человеку» → при недоступной цели отправка без привязки
-    потеряла бы смысл (SendRecheck-исход); пустой — текст осмыслен
-    standalone (fail-soft обычная отправка)."""
-    value = getattr(plan, "target_user_id", None)
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        return None
-    return number if number > 0 else None
+    """Смысловой адресат речи из плана L1 (target_user_id; мусор → None)."""
+    return _cdd._positive_int(getattr(plan, "target_user_id", None))
 
 
 async def _validate_plan_target(db, chat_id: int, plan, *,
                                 mode: str) -> tuple[int | None, str]:
-    """Техническая проверка цели, ВЫБРАННОЙ L1 (§6 директивы 22.10).
-
-    Никакого выбора: цель приходит ТОЛЬКО из плана. Проверки: сообщение
-    существует и принадлежит этому чату, имеет Telegram-id, не устарело
-    относительно окна контекста, соответствует смысловому адресату (если
-    L1 его указала). При неудаче цель НЕ заменяется другой (§6: «не выбирать
-    другую произвольную цель»). Возврат ``(tg_message_id | None, код)``:
-    код "" — привязка не запрашивалась планом; непустой код — план просил
-    цель, проверка её не прошла. Никогда не бросает."""
-    try:
-        if plan is None:
-            return None, ""
-        action = str(getattr(plan, "action", "") or "")
-        if mode == "reply":
-            if not _l1.reply_binding_requested(plan):
-                return None, ""
-        elif mode == "react":
-            if action != "react":
-                return None, ""
-        else:      # pragma: no cover - защитная ветка контракта
-            return None, ""
-        target = _plan_target_message_id(plan)
-        if target is None:
-            return None, "target_invalid"
-        cursor = await db.db.execute(
-            "SELECT tg_message_id, user_id, timestamp FROM smart_messages "
-            "WHERE id = ? AND chat_id = ?", (int(target), int(chat_id)))
-        row = await cursor.fetchone()
-        if row is None:
-            return None, "target_missing"
-        tg_raw = row_get(row, "tg_message_id")
-        try:
-            tg_id = int(tg_raw) if tg_raw not in (None, "", 0) else None
-        except (TypeError, ValueError):
-            tg_id = None
-        if tg_id is None:
-            return None, "target_no_tg_id"
-        try:
-            ts = int(row_get(row, "timestamp") or 0)
-        except (TypeError, ValueError):
-            ts = 0
-        if ts > 0 and int(time.time()) - ts > \
-                _initiative_context_window_seconds():
-            return None, "target_stale"
-        addressee = _plan_semantic_addressee(plan)
-        if addressee is not None:
-            row_user = row_get(row, "user_id")
-            try:
-                row_user = int(row_user) if row_user is not None else None
-            except (TypeError, ValueError):
-                row_user = None
-            if row_user != addressee:
-                return None, "target_addressee_mismatch"
-        return tg_id, ""
-    except Exception:
-        logger.warning("[mca09] initiative plan target validate failed | "
-                       "chat=%s", chat_id, exc_info=True)
-        return None, "target_unavailable"
+    """Compatibility wrapper over the single delivery resolver."""
+    return await _cdd.validate_plan_target(
+        db, chat_id, plan, mode=mode, require_visible=False)
 
 
 async def _execute_initiative_react(bot, db, chat_id: int, decision,
@@ -24088,6 +24187,7 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
         generated = False
         evaluated_version = None
         l1_plan = None
+        _init_resolved_delivery = None
         if prepared_text is None and writer_service is not None:
             # §18D (decision-time): свежие условия ДО решения/генерации —
             # отвечать нечему/некому: не тратим LLM-вызовы.
@@ -24156,9 +24256,16 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                                    reason="l1_silent")
                 return {"status": "silent", "delivery_kind": kind,
                         "reason_code": "l1_silent", "decision": decision}
+            _init_resolved_delivery = await _cdd.resolve_delivery(
+                l1_plan, None, db=db, chat_id=chat_id, mode="reply",
+                require_visible=False)
+            _gen_kwargs = {"l1_plan": l1_plan,
+                           "correlation_id": correlation_id}
+            _gen_kwargs.update(_supported_kwargs(
+                writer_service.generate_initiative_reply,
+                {"resolved_delivery": _init_resolved_delivery}))
             prepared_text = await writer_service.generate_initiative_reply(
-                chat_id, intent_row or {}, l1_plan=l1_plan,
-                correlation_id=correlation_id)
+                chat_id, intent_row or {}, **_gen_kwargs)
             generated = True
             if not str(prepared_text or "").strip():
                 # §28.15: генерация не удалась — НЕ бесконечный defer:
@@ -24276,9 +24383,16 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                 return {"status": "silent", "delivery_kind": kind,
                         "reason_code": "recheck_demoted",
                         "decision": decision}
+            _init_resolved_delivery = await _cdd.resolve_delivery(
+                l1_plan, None, db=db, chat_id=chat_id, mode="reply",
+                require_visible=False)
+            _gen_kwargs = {"l1_plan": l1_plan,
+                           "correlation_id": correlation_id}
+            _gen_kwargs.update(_supported_kwargs(
+                writer_service.generate_initiative_reply,
+                {"resolved_delivery": _init_resolved_delivery}))
             prepared_text = await writer_service.generate_initiative_reply(
-                chat_id, intent_row or {}, l1_plan=l1_plan,
-                correlation_id=correlation_id)
+                chat_id, intent_row or {}, **_gen_kwargs)
             if not str(prepared_text or "").strip():
                 outcome = "skipped"
                 if db is not None and decision.intent_id:
@@ -24383,47 +24497,68 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
         # G7: фактическая форма — в событии доставки. G1: выбранная L1 форма и
         # цель — в событии решения (`chosen_delivery` выше). Только ID/enum.
         actual_reply_id = None
+        _send_receipt = _odl.new_receipt(channel="initiative_reply")
         if l1_plan is not None:
-            semantic_addressee = _plan_semantic_addressee(l1_plan)
-            if _l1.reply_binding_requested(l1_plan):
-                reply_target_id, binding_code = await _validate_plan_target(
-                    db, chat_id, l1_plan, mode="reply")
-                if reply_target_id is None:
-                    logger.info("[mca09] initiative reply binding "
-                                "unavailable | chat=%s code=%s addr=%s",
-                                chat_id, binding_code,
-                                bool(semantic_addressee))
-                    if semantic_addressee is not None:
-                        # §6: нельзя снять привязку прямого ответа человеку
-                        # и отправить «тот же текст в общий чат».
-                        if writer_service is not None:
-                            await _f6_plan_next_check(db, decision)
-                        _mca_intents.note_decision(
-                            decision, chat_id=chat_id, outcome="cancelled",
-                            reason_code=binding_code, action="reply",
-                            delivery="reply", delivery_kind="text",
-                            target_message_id=plan_target_id,
-                            target_user_id=semantic_addressee,
-                            addressee_user_id=semantic_addressee,
-                            correlation_id=correlation_id)
-                        _initiative_finish(correlation_id,
-                                           outcome="cancelled",
-                                           reason=str(binding_code
-                                                      or "binding_unavailable"))
-                        return {"status": "cancelled",
-                                "reason_code": binding_code,
-                                "delivery_kind": kind,
-                                "decision": decision}
-                    # fail-soft: текст самостоятелен → отправка без reply.
-                    reply_target_id = None
+            _resolved = _init_resolved_delivery
+            if _resolved is None:
+                _resolved = await _cdd.resolve_delivery(
+                    l1_plan, None, db=db, chat_id=chat_id, mode="reply",
+                    require_visible=False)
+                _init_resolved_delivery = _resolved
+            semantic_addressee = _resolved.semantic_addressee_user_id
+            if _resolved.is_resolved_reply:
+                reply_target_id = _resolved.target_tg_id
+            elif (_resolved.decision == _cdd.DEC_EXPLICIT_REPLY
+                  and _resolved.status == _cdd.ST_REJECTED):
+                binding_code = _resolved.reason or "target_unavailable"
+                logger.info("[mca09] initiative reply binding "
+                            "unavailable | chat=%s code=%s addr=%s",
+                            chat_id, binding_code,
+                            bool(semantic_addressee))
+                if semantic_addressee is not None:
+                    # §6: нельзя снять привязку прямого ответа человеку
+                    # и отправить «тот же текст в общий чат».
+                    if writer_service is not None:
+                        await _f6_plan_next_check(db, decision)
+                    _mca_intents.note_decision(
+                        decision, chat_id=chat_id, outcome="cancelled",
+                        reason_code=binding_code, action="reply",
+                        delivery="reply", delivery_kind="text",
+                        target_message_id=plan_target_id,
+                        target_user_id=semantic_addressee,
+                        addressee_user_id=semantic_addressee,
+                        correlation_id=correlation_id)
+                    _initiative_finish(correlation_id,
+                                       outcome="cancelled",
+                                       reason=str(binding_code
+                                                  or "binding_unavailable"))
+                    return {"status": "cancelled",
+                            "reason_code": binding_code,
+                            "delivery_kind": kind,
+                            "decision": decision}
+                # fail-soft: текст самостоятелен → отправка без reply.
+                reply_target_id = None
+            else:
+                if chosen_delivery == "reply":
+                    binding_code = (_resolved.reason
+                                    or binding_code)
+                reply_target_id = None
+        _send_receipt.requested_reply_to = reply_target_id
+        _ttrace.note_social_context(
+            correlation_id, refs=None, resolution=_init_resolved_delivery)
         for index, chunk in enumerate(plan.chunks):
             reply_id = reply_target_id if index == 0 else None
             try:
+                _send_kwargs = ({"reply_to_message_id": reply_id}
+                                if reply_id else {})
+                _send_kwargs.update(_odl.declared_receipt_kwargs(
+                    _tg_send.send_text, _send_receipt))
                 message = await _tg_send.send_text(
-                    bot, chat_id, chunk,
-                    **({"reply_to_message_id": reply_id} if reply_id else {}))
-                if reply_id and actual_reply_id is None:
-                    actual_reply_id = reply_id     # фактический reply_to (G4)
+                    bot, chat_id, chunk, **_send_kwargs)
+                _odl.observe_sent_message(
+                    _send_receipt, message,
+                    requested_reply_to=reply_id,
+                    channel="initiative_reply")
             except TelegramBadRequest as exc:
                 # Цель исчезла к моменту отправки: та же семантика решения —
                 # fail-soft (один повтор без reply) для самостоятельного
@@ -24434,6 +24569,7 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                     logger.warning("[mca09] initiative reply target gone — "
                                    "cancel (semantic addressee) | chat=%s "
                                    "msg=%s", chat_id, reply_id)
+                    _odl.mark_reply_not_applied(_send_receipt, "target_gone")
                     if writer_service is not None:
                         await _f6_plan_next_check(db, decision)
                     _mca_intents.note_decision(
@@ -24453,10 +24589,18 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                                "retry without reply | chat=%s msg=%s",
                                chat_id, reply_id, exc_info=True)
                 binding_code = binding_code or "target_gone"
-                message = await _tg_send.send_text(bot, chat_id, chunk)
+                _odl.mark_reply_not_applied(_send_receipt, "target_gone")
+                _fallback_kwargs = _odl.declared_receipt_kwargs(
+                    _tg_send.send_text, _send_receipt)
+                message = await _tg_send.send_text(
+                    bot, chat_id, chunk, **_fallback_kwargs)
+                _odl.observe_sent_message(
+                    _send_receipt, message, requested_reply_to=None,
+                    channel="initiative_reply")
             sent += 1
             if sent_id is None:
                 sent_id = getattr(message, "message_id", None)
+        actual_reply_id = _odl.actual_reply_parent(_send_receipt)
         # G7: фактическая форма текстовой доставки и причина расхождения с
         # выбранной L1 формой (reply → chat при недоступной/исчезнувшей цели).
         actual_form = "reply" if actual_reply_id else "chat"
@@ -24495,9 +24639,8 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                     bot_user_id=getattr(bot, "id", None),
                     output_kind=direct_output_kind(TRIGGER_INITIATIVE),
                     sent_at=int(time.time()), correlation_id=correlation_id,
-                    # G4: фактический Telegram-reply (как у Direct-пути).
-                    parent_message_ref=(f"tg:{actual_reply_id}"
-                                        if actual_reply_id else None),
+                    # G4: фактический Telegram-reply по receipt.
+                    parent_message_ref=_odl.ledger_parent_ref(_send_receipt),
                     source_feature="mca09_intents")
             except Exception:
                 logger.warning("[mca09] initiative ledger failed",
@@ -24572,7 +24715,8 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             delivery={"outcome": "success", "channel": "initiative_reply",
                       "tg_message_ids": ([sent_id]
                                          if isinstance(sent_id, int) else []),
-                      "chunks": sent})
+                      "chunks": sent, "receipt": _send_receipt,
+                      "delivery_resolution": _init_resolved_delivery})
         return {"status": "sent", "chunks": sent, "delivery_kind": kind,
                 "generated": generated, "decision": decision}
     except Exception:

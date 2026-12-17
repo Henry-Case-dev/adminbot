@@ -130,19 +130,28 @@ class TestPlanMaterialAuthor:
     """F2: автор из плана только при запросе существующего материала."""
 
     @staticmethod
-    def _plan(caps=(), target=None, act="reply"):
+    def _plan(caps=(), target=None, act="reply", material_author=None):
         return types.SimpleNamespace(
             capabilities_needed=tuple(caps), target_user_id=target,
+            material_author_user_id=material_author,
             response_act=act, memory_scope="auto")
 
     def test_author_resolved_when_plan_requests_material(self):
         from services import direct_chat_service as dcs
-        plan = self._plan(caps=("chat_memory",), target=AUTHOR)
+        plan = self._plan(caps=("chat_memory",), target=AUTHOR,
+                          material_author=AUTHOR)
         assert dcs._plan_material_author(plan) == AUTHOR
+
+    def test_speech_addressee_is_not_promoted_to_author(self):
+        from services import direct_chat_service as dcs
+        plan = self._plan(caps=("chat_memory",), target=AUTHOR,
+                          material_author=None)
+        assert dcs._plan_material_author(plan) is None
 
     def test_recipient_is_not_promoted_to_author(self):
         from services import direct_chat_service as dcs
-        plan = self._plan(caps=("web_search",), target=AUTHOR)
+        plan = self._plan(caps=("web_search",), target=AUTHOR,
+                          material_author=AUTHOR)
         assert dcs._plan_material_author(plan) is None, (
             "без запроса существующего материала названный человек — "
             "получатель, а не автор")
@@ -201,7 +210,8 @@ class TestOriginalsReachPayload:
             monkeypatch.setattr(_rc, "retrieve", _spy)
             plan = types.SimpleNamespace(
                 capabilities_needed=("chat_memory",),
-                target_user_id=AUTHOR, response_act="research",
+                target_user_id=AUTHOR, material_author_user_id=AUTHOR,
+                response_act="research",
                 memory_scope="historical", target_message_id=None)
             rag_ctx = {
                 "chat_id": CHAT, "message": _message(

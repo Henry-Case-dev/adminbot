@@ -48,6 +48,8 @@ from services.canonical_context import (
     SPEECH_RELATION_REPLY,
     resolve_item_id as _resolve_item_id,
 )
+from services import chat_delivery_decision as _delivery_decision
+from services import turn_message_refs as _turn_refs
 
 
 def _speech_enabled() -> bool:
@@ -707,6 +709,9 @@ class FreeTask:
     #: период в секундах и, если человек назвал, ОБЩЕЕ число доставок.
     every_seconds: int | None = None
     repeat: int | None = None
+    #: Typed free-task targets (distinct from speech addressee/plan targets).
+    target_message_id: int | None = None
+    target_user_id: int | None = None
 
     @property
     def has_due(self) -> bool:
@@ -763,6 +768,9 @@ class L1Plan:
     delivery: str = ""
     target_message_id: int | None = None
     target_user_id: int | None = None
+    #: Typed material-author decision (memory retrieval) — never inferred from
+    #: the speech addressee field.
+    material_author_user_id: int | None = None
     # ── ASAP-EVIDENCE-ROUTING-01 v3 (§1.6): ОПЦИОНАЛЬНАЯ claim-аннотация в
     # ТОМ ЖЕ единственном L1-вызове (allowlisted-поле, прецедент
     # ``future_intent``): ``{"entity","relation","version","date","metric"}``.
@@ -1149,18 +1157,8 @@ def _optional_positive_int(value) -> int | None:
 
 
 def reply_binding_requested(plan) -> bool:
-    """L1D (директива 22.10 §3): план просит Telegram-reply доставку.
-
-    Ровно одно сочетание включает привязку: action=reply И delivery=reply И
-    выбран конкретный target_message_id. target_user_id сам по себе reply
-    НЕ включает (сценарий C — обращение без reply). Пустое/старое поле
-    delivery → обычное сообщение (отсутствие решения ≠ reply)."""
-    try:
-        return (getattr(plan, "action", "") == "reply"
-                and getattr(plan, "delivery", "") == "reply"
-                and bool(getattr(plan, "target_message_id", None)))
-    except Exception:      # pragma: no cover - защитная ветка
-        return False
+    """L1D: план просит Telegram-reply доставку (делегат единого контракта)."""
+    return _delivery_decision.reply_binding_requested(plan)
 
 
 def own_claim_relevant(plan) -> bool:
@@ -1180,18 +1178,8 @@ def own_claim_relevant(plan) -> bool:
 
 
 def plan_delivery_is_semantic(plan) -> bool:
-    """P0T-REPLY-01 (28.11.2026): план — РЕШЕНИЕ модели о доставке.
-
-    Отличает осмысленный план от детерминированного fallback'а: только план
-    с ``source`` из закрытого набора решений модели ("llm" | "repair")
-    является решением о форме доставки. Пустой/неизвестный source →
-    ``False`` (консервативный паритет: доставка по прежнему правилу).
-    Это НЕ выбор цели и НЕ резолвер: предикат ничего не подставляет и
-    работает на том же объекте плана, что и :func:`reply_binding_requested`."""
-    try:
-        return str(getattr(plan, "source", "") or "") in ("llm", "repair")
-    except Exception:      # pragma: no cover - защитная ветка
-        return False
+    """Осмысленный план (source llm/repair) — делегат единого контракта."""
+    return _delivery_decision.plan_delivery_is_semantic(plan)
 
 
 def plan_delivery_is_multi(plan) -> bool:
@@ -1392,6 +1380,8 @@ def normalize_free_task(raw) -> "FreeTask | None":
             return None
     elif raw.get("repeat") is not None:
         return None
+    target_message_id = _positive_int(raw.get("target_message_id"))
+    target_user_id = _positive_int(raw.get("target_user_id"))
 
     has_content = bool(text or parts or goal or caps)
     if kind in (FREE_TASK_MESSAGE, FREE_TASK_REMINDER, FREE_TASK_ADDRESSED):
@@ -1406,7 +1396,8 @@ def normalize_free_task(raw) -> "FreeTask | None":
         needed=True, kind=kind, text=text, goal=goal, parts=tuple(parts),
         due_day_offset=due_day, due_hour=due_hour, due_minute=due_minute,
         capabilities=tuple(caps), every_seconds=every_seconds,
-        repeat=repeat)
+        repeat=repeat, target_message_id=target_message_id,
+        target_user_id=target_user_id)
 
 
 def normalize_service_request(data, plan: "L1Plan") -> None:
@@ -1632,6 +1623,8 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.target_message_id = _optional_positive_int(
         data.get("target_message_id"))
     plan.target_user_id = _optional_positive_int(data.get("target_user_id"))
+    plan.material_author_user_id = _optional_positive_int(
+        data.get("material_author_user_id"))
     # ── LP-ARCH A (04.12.2026): форма доставки. Отсутствие/невалидное
     # значение → безопасный дефолт ("single"/"first"): без явного решения
     # модели ничего не разделяется.
@@ -3223,6 +3216,7 @@ def build_l1_context(*, query, current_question: str = "",
                      preallocated: bool = False,
                      trigger_message_id: int | None = None,
                      reply_to_message_id: int | None = None,
+                     trusted_refs=None,
                      window_budget_out: dict | None = None,
                      out_status: dict | None = None) -> str:
     """§1.5: compact-пакет L1. Полный Writer-контекст L1 НЕ получает.
@@ -3279,6 +3273,12 @@ def build_l1_context(*, query, current_question: str = "",
         # выдумывается, второго запроса в БД на каждый ход нет). Это данные,
         # а не инструкция — бюджеты инструкций не затрагиваются.
         p0_row_ids: dict[str, int] = {}
+        p0_labels: dict[str, str] = {}
+        if with_ids and trusted_refs is not None:
+            if getattr(trusted_refs, "current", None) is not None:
+                p0_labels["current"] = trusted_refs.current.label
+            if getattr(trusted_refs, "reply_parent", None) is not None:
+                p0_labels["reply"] = trusted_refs.reply_parent.label
         if with_ids:
             for _slot, _tg_id in (("current", trigger_message_id),
                                   ("reply", reply_to_message_id)):
@@ -3295,15 +3295,19 @@ def build_l1_context(*, query, current_question: str = "",
                     break
         current = str(current_question or query or "").strip()
         if current:
-            _current_ref = p0_row_ids.get("current")
-            if _current_ref is not None:
-                current = f"[msg:{_current_ref}] {current}"
+            _current_label = (p0_labels.get("current")
+                              or (f"[msg:{p0_row_ids['current']}]"
+                                  if "current" in p0_row_ids else ""))
+            if _current_label:
+                current = f"{_current_label} {current}"
             sections.append(("СООБЩЕНИЕ", current))
         if str(reply_block or "").strip():
             _reply_body = str(reply_block).strip()
-            _reply_ref = p0_row_ids.get("reply")
-            if _reply_ref is not None:
-                _reply_body = f"[msg:{_reply_ref}] {_reply_body}"
+            _reply_label = (p0_labels.get("reply")
+                            or (f"[msg:{p0_row_ids['reply']}]"
+                                if "reply" in p0_row_ids else ""))
+            if _reply_label:
+                _reply_body = f"{_reply_label} {_reply_body}"
             if not preallocated:
                 _reply_body = clip_body(_reply_body,
                                         reply_block_chars(budget))
@@ -3359,6 +3363,22 @@ def build_l1_context(*, query, current_question: str = "",
         social_line = str(social_frame or "").strip()
         if social_line:
             participants = f"{participants}\n{social_line}"
+        if trusted_refs is not None:
+            _roles_line = _turn_refs.render_roles_line(trusted_refs)
+            if _roles_line:
+                participants = f"{participants}\nроли хода: {_roles_line}"
+                participants = (
+                    f"{participants}\nразделение ролей: говорящий — автор "
+                    "входящего сообщения; автор reply-родителя — источник/"
+                    "собеседник из ветки, а не автоматический адресат твоего "
+                    "ответа. Обсуждаемый или упомянутый человек и автор "
+                    "reply-родителя не становятся смысловым адресатом или "
+                    "целью ответа без прямого смысла. target_user_id — тот, "
+                    "кому обращена именно твоя реплика (обычно говорящий; для "
+                    "обращения ко всей беседе null). target_message_id — "
+                    "сообщение, на которое отвечает именно твой текст, а не "
+                    "reply-родитель по умолчанию."
+                )
         tail_sections.append(("УЧАСТНИКИ", participants))
         if str(memory_hints or "").strip():
             tail_sections.append(("ПАМЯТЬ (срез)",
@@ -3376,6 +3396,15 @@ def build_l1_context(*, query, current_question: str = "",
                 if str(c).strip() and str(c).strip().lower()
                 != "shop_service_request"]
         caps_text = ", ".join(caps) if caps else "нет"
+        _caps_lower = {str(c).strip().lower() for c in caps}
+        if _caps_lower & {"chat_memory", "historical_search"}:
+            caps_text += (
+                "\nРоли в плане: target_user_id — смысловой адресат речи; "
+                "material_author_user_id — автор материала, о котором идёт "
+                "запрос существующей истории (укажи его id, если материал "
+                "принадлежит конкретному участнику). Это разные роли; цель "
+                "инструмента или модерации задаётся своими полями и не "
+                "равна адресату речи.")
         # Catalog-declared capabilities carry a canonical human description.
         # It is decision data for the planner (the same declaration that
         # drives the executable schema); legacy capabilities keep the exact
@@ -3844,12 +3873,37 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
 
         def _clip(text: str) -> str:
             return text if cap <= 0 else clip_body(text, cap)
+        # Reply parent ids in smart_messages are Telegram ids; map them to the
+        # canonical DB row/item only when that row actually exists. Never
+        # print a Telegram id under the `msg:` namespace.
+        parent_ref_by_tg: dict[int, str] = {}
+        for _all_row in rows:
+            _ptg = _all_row.get("tg_message_id")
+            try:
+                _ptg_i = int(_ptg) if _ptg not in (None, "", 0) else None
+            except (TypeError, ValueError):
+                _ptg_i = None
+            _pid = _all_row.get("id")
+            try:
+                _pid_i = int(_pid) if _pid not in (None, "", 0) else None
+            except (TypeError, ValueError):
+                _pid_i = None
+            if _ptg_i is not None and _pid_i is not None:
+                parent_ref_by_tg[_ptg_i] = f"msg:{_pid_i}"
         item_of_row: dict = {}
+        item_by_tg: dict = {}
         if speech:
             item_ids = []
             for row in visible:
                 item_id = item_id_of_row(row)
                 item_of_row[row.get("id")] = item_id
+                try:
+                    _rtg = row.get("tg_message_id")
+                    _rtg_i = int(_rtg) if _rtg not in (None, "", 0) else None
+                except (TypeError, ValueError):
+                    _rtg_i = None
+                if _rtg_i is not None:
+                    item_by_tg[_rtg_i] = item_id
                 if item_id:
                     item_ids.append(item_id)
             try:
@@ -3884,7 +3938,12 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 if with_ids:
                     reply_to = row.get("reply_to_id")
                     if reply_to not in (None, "", 0, "0"):
-                        parent_item = item_of_row.get(reply_to)
+                        try:
+                            _parent_tg = int(reply_to)
+                        except (TypeError, ValueError):
+                            _parent_tg = None
+                        parent_item = (item_by_tg.get(_parent_tg)
+                                       if _parent_tg is not None else None)
                         parent_label = (projection.label_of_item(parent_item)
                                         if parent_item else None)
                         reply_mark = " " + (
@@ -3909,9 +3968,15 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 reply_to = row.get("reply_to_id")
                 if reply_to not in (None, "", 0, "0"):
                     try:
-                        reply_mark = f" (ответ на msg:{int(reply_to)})"
+                        _parent_tg = int(reply_to)
                     except (TypeError, ValueError):
-                        reply_mark = ""
+                        _parent_tg = None
+                    parent_ref = (parent_ref_by_tg.get(_parent_tg)
+                                  if _parent_tg is not None else None)
+                    if parent_ref is None and _parent_tg is not None:
+                        parent_ref = f"tg:{_parent_tg}"
+                    reply_mark = (f" (ответ на {parent_ref})"
+                                  if parent_ref else "")
             lines.append(f"{prefix}{author}: {_clip(body)}"
                          f"{reply_mark}")
     except Exception:          # pragma: no cover - защитная ветка
@@ -4037,10 +4102,100 @@ def _needs_time_presentation(plan) -> bool:
         return False
 
 
+def _render_resolved_delivery_lines(delivery, *, projection=None,
+                                    label_of=None, name_of=None,
+                                    speech: bool = False) -> list[str]:
+    """Writer-facing facts for the one resolved delivery decision."""
+    if delivery is None:
+        return []
+    lines: list[str] = []
+    form = str(getattr(delivery, "effective_form", "") or "")
+
+    def _person(user_id: int | None) -> str:
+        if user_id is None:
+            return ""
+        if speech:
+            person = ""
+            try:
+                if name_of is not None:
+                    person = str(name_of(user_id) or "").strip()
+                if projection is not None:
+                    person = projection.person_label(user_id, person)
+            except Exception:
+                person = ""
+            return person or "участник"
+        return f"[user:{int(user_id)}]"
+
+    addressee = getattr(delivery, "semantic_addressee_user_id", None)
+    if form == "reply":
+        row_id = getattr(delivery, "target_row_id", None)
+        label = ""
+        if label_of is not None and row_id is not None:
+            try:
+                label = str(label_of(row_id) or "")
+            except Exception:
+                label = ""
+        if speech and label:
+            lines.append(
+                f"форма доставки: Telegram-reply на сообщение {label} - "
+                f"текст должен быть прямым ответом именно на это сообщение")
+        elif speech:
+            lines.append(
+                "форма доставки: Telegram-reply на выбранное сообщение - "
+                "текст должен быть прямым ответом именно на него")
+        else:
+            if row_id is not None:
+                lines.append(
+                    f"форма доставки: Telegram-reply на сообщение "
+                    f"[msg:{row_id}] - текст должен быть прямым ответом "
+                    f"именно на это сообщение")
+            else:
+                lines.append(
+                    "форма доставки: Telegram-reply на выбранное сообщение - "
+                    "текст должен быть прямым ответом именно на него")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте")
+        return lines
+    if form == "chat":
+        lines.append(
+            "форма доставки: обычное сообщение в чат без reply-привязки "
+            "(явный выбор L1)")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте; технической reply-привязки у реплики нет")
+        return lines
+    if form == "plain":
+        reason = str(getattr(delivery, "reason", "") or "unresolved")
+        status = str(getattr(delivery, "status", "") or "")
+        if status in ("unresolved", "rejected"):
+            lines.append(
+                "форма доставки: обычное сообщение без reply-привязки — "
+                f"запрошенная форма не применена (причина: {reason}); не "
+                "утверждай, что это Telegram-reply")
+        else:
+            lines.append(
+                "форма доставки: обычное сообщение без reply-привязки")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте; технической reply-привязки у реплики нет")
+        return lines
+    if form == "legacy":
+        lines.append(
+            "форма доставки: legacy-режим без семантического решения L1; "
+            "сохранена прежняя привязка к текущему сообщению")
+        return lines
+    return lines
+
+
 def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                         clarification: bool = False,
                         low_confidence: bool = False,
                         include_delivery: bool = False,
+                        resolved_delivery=None,
                         include_analysis: bool = False,
                         include_delta: bool = False,
                         modes_on: bool = True,
@@ -4152,58 +4307,63 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
             # МЕТКА прогона (та же, что в окне), а не внутренний `msg:`/`user:`;
             # цель вне показанного окна названа честно, id не выдумывается.
             speech = projection is not None and _speech_enabled()
-            delivery = str(getattr(plan, "delivery", "") or "")
-            target_id = getattr(plan, "target_message_id", None)
-            target_user = getattr(plan, "target_user_id", None)
-            if delivery == "reply" and target_id:
-                target_label = ""
-                if speech and label_of is not None:
-                    try:
-                        target_label = str(label_of(target_id) or "")
-                    except Exception:      # pragma: no cover — резолвер метки
-                        target_label = ""
-                if speech and target_label:
-                    lines.append(
-                        f"форма доставки: Telegram-reply на сообщение "
-                        f"{target_label} - текст должен быть прямым "
-                        f"ответом именно на это сообщение")
-                elif speech:
-                    lines.append(
-                        "форма доставки: Telegram-reply на сообщение, которого "
-                        "нет в показанном окне (привязка техническая) - текст "
-                        "должен быть прямым ответом на него")
-                else:
-                    lines.append(f"форма доставки: Telegram-reply на сообщение "
-                                 f"[msg:{target_id}] - текст должен быть прямым "
-                                 f"ответом именно на это сообщение")
-            elif target_user:
-                if speech:
-                    # §5.4 «Кто»: адресат называется ТАК ЖЕ, как в окне —
-                    # «Имя (U2)», а не голая метка. ``name_of`` — резолвер
-                    # отображаемого имени из того же окна; имени нет →
-                    # честное «участник», не номер (§9.2).
-                    person = ""
-                    try:
-                        if name_of is not None:
-                            person = str(name_of(target_user) or "").strip()
-                        if person:
-                            person = projection.person_label(
-                                target_user, person)
-                        else:
-                            projection.person_label(target_user, "")
-                    except Exception:      # pragma: no cover
-                        person = ""
-                    lines.append(
-                        f"смысловой адресат: {person or 'участник'} - "
-                        f"обратись к нему в тексте; технической "
-                        f"reply-привязки у реплики нет")
-                else:
-                    lines.append(f"смысловой адресат: [user:{target_user}] - "
-                                 f"обратись к нему в тексте; технической "
-                                 f"reply-привязки у реплики нет")
+            if resolved_delivery is not None:
+                lines.extend(_render_resolved_delivery_lines(
+                    resolved_delivery, projection=projection,
+                    label_of=label_of, name_of=name_of, speech=speech))
             else:
-                lines.append("форма доставки: самостоятельная реплика в чат, "
-                             "без reply-привязки")
+                delivery = str(getattr(plan, "delivery", "") or "")
+                target_id = getattr(plan, "target_message_id", None)
+                target_user = getattr(plan, "target_user_id", None)
+                if delivery == "reply" and target_id:
+                    target_label = ""
+                    if speech and label_of is not None:
+                        try:
+                            target_label = str(label_of(target_id) or "")
+                        except Exception:      # pragma: no cover — резолвер метки
+                            target_label = ""
+                    if speech and target_label:
+                        lines.append(
+                            f"форма доставки: Telegram-reply на сообщение "
+                            f"{target_label} - текст должен быть прямым "
+                            f"ответом именно на это сообщение")
+                    elif speech:
+                        lines.append(
+                            "форма доставки: Telegram-reply на сообщение, которого "
+                            "нет в показанном окне (привязка техническая) - текст "
+                            "должен быть прямым ответом на него")
+                    else:
+                        lines.append(f"форма доставки: Telegram-reply на сообщение "
+                                     f"[msg:{target_id}] - текст должен быть прямым "
+                                     f"ответом именно на это сообщение")
+                elif target_user:
+                    if speech:
+                        # §5.4 «Кто»: адресат называется ТАК ЖЕ, как в окне —
+                        # «Имя (U2)», а не голая метка. ``name_of`` — резолвер
+                        # отображаемого имени из того же окна; имени нет →
+                        # честное «участник», не номер (§9.2).
+                        person = ""
+                        try:
+                            if name_of is not None:
+                                person = str(name_of(target_user) or "").strip()
+                            if person:
+                                person = projection.person_label(
+                                    target_user, person)
+                            else:
+                                projection.person_label(target_user, "")
+                        except Exception:      # pragma: no cover
+                            person = ""
+                        lines.append(
+                            f"смысловой адресат: {person or 'участник'} - "
+                            f"обратись к нему в тексте; технической "
+                            f"reply-привязки у реплики нет")
+                    else:
+                        lines.append(f"смысловой адресат: [user:{target_user}] - "
+                                     f"обратись к нему в тексте; технической "
+                                     f"reply-привязки у реплики нет")
+                else:
+                    lines.append("форма доставки: самостоятельная реплика в чат, "
+                                 "без reply-привязки")
         note = rejected_note(rejected)
         if note:
             lines.append(note)

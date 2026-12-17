@@ -874,7 +874,8 @@ def _stable_key(*, chat_id, message, plan, task, due: int) -> str:
         str(getattr(task, "repeat", "") or ""),
         str(getattr(task, "capabilities", ()) or ()),
         str(getattr(plan, "target_message_id", "") or ""),
-        str(getattr(plan, "target_user_id", "") or ""),
+        str(getattr(task, "target_message_id", "") or ""),
+        str(getattr(task, "target_user_id", "") or ""),
     ]
     return "free1:" + hashlib.sha256(
         "|".join(parts).encode("utf-8")).hexdigest()
@@ -1056,11 +1057,11 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: REASON_AMBIGUOUS_PLAN}
     targets: dict = {}
-    target_message = getattr(plan, "target_message_id", None)
+    target_message = getattr(task, "target_message_id", None)
     if isinstance(target_message, int) and not isinstance(target_message, bool) \
             and target_message > 0:
         targets["reply_to_message_id"] = int(target_message)
-    target_user = getattr(plan, "target_user_id", None)
+    target_user = getattr(task, "target_user_id", None)
     if isinstance(target_user, int) and not isinstance(target_user, bool) \
             and target_user > 0:
         targets["addressed_user_id"] = int(target_user)

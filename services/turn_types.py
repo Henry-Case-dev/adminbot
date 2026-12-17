@@ -181,6 +181,8 @@ class TurnRequest:
     tool_state: ToolStateSnapshot = field(default_factory=ToolStateSnapshot)
     model_slot: SlotBudgetMeta = field(default_factory=SlotBudgetMeta)
     delivery: DeliveryPolicy = field(default_factory=DeliveryPolicy)
+    #: Trusted immutable refs of the live incoming message/reply-parent/window.
+    message_refs: object | None = None
     turn_started_at_utc: int = 0
     time_snapshot: "TimeSnapshot | None" = None
 

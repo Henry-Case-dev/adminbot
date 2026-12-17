@@ -623,9 +623,9 @@ def _fallback_capability_arguments(*, cap: str, tool: str, plan, q: str,
             return {"source": "reply"}, ""
         return {}, "no_source"
     if tool == "resolve_participants":
-        target_uid = getattr(plan, "target_user_id", None)
-        if target_uid is not None:
-            return {"user_id": int(target_uid)}, ""
+        # The speech addressee (plan.target_user_id) is NOT a tool target.
+        # Explicit declared arguments are validated by the generic path; this
+        # fallback never fabricates a participant from the reply addressee.
         return {}, "needs_model_arguments"
     if tool in ("get_parameters", "get_chat_analytics"):
         return {}, "needs_model_arguments"
@@ -1031,12 +1031,14 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                     state_args: dict = {"scope": "all"}
                     if bool(getattr(ctx, "recheck_state", False)):
                         state_args["include_history"] = True
-                    target_uid = getattr(plan, "target_user_id", None)
-                    if target_uid is not None:
-                        try:
-                            state_args["user_id"] = int(target_uid)
-                        except (TypeError, ValueError):
-                            pass
+                    # Only explicit tool arguments may scope the read; the
+                    # plan's speech addressee is not a moderation target.
+                    _explicit_state, _st_err, _has_state = \
+                        _explicit_capability_arguments(
+                            plan, cap, tool)
+                    if _has_state and not _st_err \
+                            and isinstance(_explicit_state, dict):
+                        state_args.update(_explicit_state)
                     index += 1
                     steps.append({
                         "step_id": f"state_{index}", "tool": tool,

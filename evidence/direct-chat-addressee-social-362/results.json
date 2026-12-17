@@ -1,0 +1,6035 @@
+{
+  "scenario": "DIRECT-CHAT-ADDRESSEE-SOCIAL-01 live acceptance",
+  "candidate_commit": "f23dfc2fe",
+  "product_commit": "",
+  "started_at": "2026-12-17T15:08:29.129627+00:00",
+  "finished_at": "2026-12-17T15:10:17.497966+00:00",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "config": {
+    "env_file_supplied": true,
+    "env_file_loaded": true,
+    "hot_cache_loaded": true
+  },
+  "scope": "populated virtual Telegram stand with real product Dispatcher, DirectChatService, L1, Writer and transport; real product LLM; only external Telegram transport and clock simulated; isolated temporary SQLite DB; no production DB or Telegram mutation",
+  "verdict": "PASS",
+  "summary": {
+    "cases_total": 12,
+    "cases_passed": 12,
+    "cases_failed": 0,
+    "checks_total": 207,
+    "checks_passed": 207,
+    "checks_failed": 0
+  },
+  "cases": [
+    {
+      "id": "01",
+      "title": "Прямое обращение к боту без других сообщений",
+      "description": "Естественный прямой вопрос боту в пустом/тихом контексте.",
+      "inputs": [
+        {
+          "tg_id": 50101,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, посчитай точно 27 + 15 и напиши только итоговое число.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "42",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50101,
+          "query": "Бот, посчитай точно 27 + 15 и напиши только итоговое число.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": null,
+            "target_user_id": null,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.99,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "29a1c65c727b485a98c9c84fc10278cd",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50101,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520116,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50101:r1:u7011",
+            "source_message_ts": 1797520109,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:29+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50101,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "fe1deedc4ca7d679",
+                "chars": 2,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "fe1deedc4ca7d679",
+            "delivered_digest": "fe1deedc4ca7d679",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:50101:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": null,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50101:r1:u7011",
+            "social": {
+              "incoming_message_id": 50101,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "29a1c65c727b485a98c9c84fc10278cd",
+          "incoming_message_id": 50101,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "42"
+          ],
+          "actual": [
+            "42"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50101",
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": "participant=7011 or unstated",
+          "actual": "unstated",
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 50101,
+          "actual": 50101,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_reply_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50101,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, посчитай точно 27 + 15 и напиши только итоговое число.",
+          "timestamp": 1797520109,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Прямое обращение, затем участники продолжают разговаривать",
+      "description": "Другие участники пишут обычную переписку, пока бот готовит ответ.",
+      "inputs": [
+        {
+          "tg_id": 50201,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Слушай, бот, назови столицу Португалии одним словом.",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50202,
+          "row_id": 2,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Я вчера наконец досмотрела сериал про врачей, финал странный.",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50203,
+          "row_id": 3,
+          "user_id": 7015,
+          "author": "Федя",
+          "text": "А я всё ещё выбираю, что посмотреть вечером.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Лиссабон",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50201,
+          "query": "Слушай, бот, назови столицу Португалии одним словом.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": null,
+            "target_user_id": null,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.99,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "fcef9451fb6546b095633dee96d31122",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50201,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520120,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50201:r1:u7011",
+            "source_message_ts": 1797520118,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:38+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50201,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "dda65801172a09e4",
+                "chars": 8,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "dda65801172a09e4",
+            "delivered_digest": "dda65801172a09e4",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:50201:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": null,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50201:r1:u7011",
+            "social": {
+              "incoming_message_id": 50201,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "fcef9451fb6546b095633dee96d31122",
+          "incoming_message_id": 50201,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "all_bot_replies_belong_to_direct_turn",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "лиссабон"
+          ],
+          "actual": [
+            "лиссабон"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50201",
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": "participant=7011 or unstated",
+          "actual": "unstated",
+          "ok": true
+        },
+        {
+          "name": "unrelated_chatter_no_extra_replies",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 50201,
+          "actual": 50201,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_reply_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "overlap_noise_while_generating": true,
+      "noise_replies": [],
+      "seeded_history": [
+        {
+          "tg_id": 50201,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Слушай, бот, назови столицу Португалии одним словом.",
+          "timestamp": 1797520118,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50202,
+          "row_id": 2,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Я вчера наконец досмотрела сериал про врачей, финал странный.",
+          "timestamp": 1797520118,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50203,
+          "row_id": 3,
+          "user_id": 7015,
+          "author": "Федя",
+          "text": "А я всё ещё выбираю, что посмотреть вечером.",
+          "timestamp": 1797520118,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Несколько участников одновременно обращаются к боту",
+      "description": "Три параллельных естественных обращения; проверка адресата и ветки.",
+      "inputs": [
+        {
+          "tg_id": 50301,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, сколько будет 8 умножить на 6? Напиши только результат.",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50302,
+          "row_id": 2,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "@adminbot назови столицу Франции одним словом.",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50303,
+          "row_id": 3,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Бот, сколько дней в неделе? Ответь цифрой.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "48",
+          "reply_to_message_id": null,
+          "kind": "message"
+        },
+        {
+          "message_id": 1002,
+          "text": "Париж",
+          "reply_to_message_id": null,
+          "kind": "message"
+        },
+        {
+          "message_id": 1003,
+          "text": "7",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50301,
+          "query": "Бот, сколько будет 8 умножить на 6? Напиши только результат.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "neutral",
+            "structure": "answer",
+            "delivery": "chat",
+            "target_message_id": null,
+            "target_user_id": null,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.99,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        },
+        {
+          "kind": "direct_l1",
+          "message_id": 50302,
+          "query": "@adminbot назови столицу Франции одним словом.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": null,
+            "target_user_id": null,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.98,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        },
+        {
+          "kind": "direct_l1",
+          "message_id": 50303,
+          "query": "Бот, сколько дней в неделе? Ответь цифрой.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": 3,
+            "target_user_id": 7013,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.97,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "75ba7d8985b34c319f2cf472790cd8bb",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50301,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520128,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "answer",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50301:r1:u7011",
+            "source_message_ts": 1797520124,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:44+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50301,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "e0653b98c9e978bf",
+                "chars": 2,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "e0653b98c9e978bf",
+            "delivered_digest": "e0653b98c9e978bf",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:50301:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": null,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50301:r1:u7011",
+            "social": {
+              "incoming_message_id": 50301,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": null
+        },
+        {
+          "trace_id": "40060da9a44b4032b4d244d1f2533b83",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50303,
+            "source_author_id": 7013,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520129,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50303:r1:u7013",
+            "source_message_ts": 1797520124,
+            "alias_source_author": "Лиля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:44+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50303,
+              "incoming_row_id": 3,
+              "incoming_author_id": 7013,
+              "incoming_ref": "msg:3",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7013,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "82adb244d05dd4c2",
+                "chars": 1,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "82adb244d05dd4c2",
+            "delivered_digest": "82adb244d05dd4c2",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1003
+              ],
+              "idempotency_key": "direct:-1005778012842:50303:r1:u7013",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7013,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50303:r1:u7013",
+            "social": {
+              "incoming_message_id": 50303,
+              "incoming_row_id": 3,
+              "incoming_author_id": 7013,
+              "incoming_ref": "msg:3",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7013,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": null
+        },
+        {
+          "trace_id": "c6ee39dfc14f415b814488feb1ab31b7",
+          "context": {
+            "flow": "direct",
+            "trigger": "mention",
+            "source_message_id": 50302,
+            "source_author_id": 7012,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520128,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50302:r1:u7012",
+            "source_message_ts": 1797520124,
+            "alias_source_author": "Лёха",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:44+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50302,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7012,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "9e1055c7f92a14ae",
+                "chars": 5,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "9e1055c7f92a14ae",
+            "delivered_digest": "9e1055c7f92a14ae",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1002
+              ],
+              "idempotency_key": "direct:-1005778012842:50302:r1:u7012",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": null,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50302:r1:u7012",
+            "social": {
+              "incoming_message_id": 50302,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7012,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": null
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "75ba7d8985b34c319f2cf472790cd8bb",
+          "incoming_message_id": 50301,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "answer",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        },
+        {
+          "trace_id": "40060da9a44b4032b4d244d1f2533b83",
+          "incoming_message_id": 50303,
+          "incoming_author_id": 7013,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7013,
+          "l1_requested_target_row_id": 3,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        },
+        {
+          "trace_id": "c6ee39dfc14f415b814488feb1ab31b7",
+          "incoming_message_id": 50302,
+          "incoming_author_id": 7012,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        },
+        {
+          "tg_message_id": 1002,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        },
+        {
+          "tg_message_id": 1003,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_answer_50301",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_answer_50302",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_answer_50303",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "three_bot_replies",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_1001",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_1002",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_1003",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "trace_author_50301",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_author_50303",
+          "expected": 7013,
+          "actual": 7013,
+          "ok": true
+        },
+        {
+          "name": "trace_author_50302",
+          "expected": 7012,
+          "actual": 7012,
+          "ok": true
+        },
+        {
+          "name": "l1_source_50301",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "l1_source_50302",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "l1_source_50303",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "l1_addressee_50303",
+          "expected": 7013,
+          "actual": 7013,
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50301,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, сколько будет 8 умножить на 6? Напиши только результат.",
+          "timestamp": 1797520124,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50302,
+          "row_id": 2,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "@adminbot назови столицу Франции одним словом.",
+          "timestamp": 1797520124,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50303,
+          "row_id": 3,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Бот, сколько дней в неделе? Ответь цифрой.",
+          "timestamp": 1797520124,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Ответ пользователя на предыдущую реплику бота",
+      "description": "Пользователь отвечает на реальное сообщение бота и задаёт продолжение.",
+      "inputs": [
+        {
+          "tg_id": 50401,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, сколько будет 12 + 30? Ответь только числом.",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50402,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, а если к прошлому числу прибавить 8? Ответь только числом.",
+          "reply_to_tg": 1001
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1002,
+          "text": "50",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50402,
+          "query": "Бот, а если к прошлому числу прибавить 8? Ответь только числом.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": null,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.97,
+            "confidence_bucket": "high",
+            "source": "repair",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 1,
+            "delivery_repair": "unresolved",
+            "l1_failure_mode": "retry_success",
+            "l1_attempts": 2
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "324c0982f5c24460ac64f6ac445201ad",
+          "context": {
+            "flow": "direct",
+            "trigger": "reply_to_bot",
+            "source_message_id": 50402,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:08, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520143,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "repair",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 2,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50402:r1:u7011",
+            "reply_to_message_id": 1001,
+            "reply_to_author_id": 42,
+            "source_message_ts": 1797520131,
+            "reply_to_message_ts": 1797520131,
+            "alias_source_author": "Оля",
+            "alias_reply_parent": "Бот",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:08:51+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50402,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "reply_parent_tg_id": 1001,
+              "reply_parent_author_id": 42,
+              "reply_parent_ref": "tg:1001",
+              "delivery_class": "unresolved",
+              "delivery_source": "repair",
+              "requested_delivery": "reply",
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "unresolved",
+              "resolution_reason": "delivery_reply_missing_target",
+              "effective_form": "plain",
+              "delivery_mismatch": "delivery_reply_missing_target"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "98558689288d1401",
+                "chars": 2,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "98558689288d1401",
+            "delivered_digest": "98558689288d1401",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 2,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1002
+              ],
+              "idempotency_key": "direct:-1005778012842:50402:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "unresolved",
+              "delivery_source": "repair",
+              "requested_delivery": "reply",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "unresolved",
+              "resolution_reason": "delivery_reply_missing_target",
+              "effective_form": "plain",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": "delivery_reply_missing_target"
+            },
+            "idempotency_key": "direct:-1005778012842:50402:r1:u7011",
+            "social": {
+              "incoming_message_id": 50402,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "reply_parent_tg_id": 1001,
+              "reply_parent_author_id": 42,
+              "reply_parent_ref": "tg:1001",
+              "delivery_class": "unresolved",
+              "delivery_source": "repair",
+              "requested_delivery": "reply",
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "unresolved",
+              "resolution_reason": "delivery_reply_missing_target",
+              "effective_form": "plain",
+              "delivery_mismatch": "delivery_reply_missing_target"
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 2,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "324c0982f5c24460ac64f6ac445201ad",
+          "incoming_message_id": 50402,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": 1001,
+          "reply_parent_author_id": 42,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "repair",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "unresolved",
+          "resolution_reason": "delivery_reply_missing_target",
+          "resolved_effective_form": "plain",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": "delivery_reply_missing_target",
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "delivery_reply_missing_target",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 2,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1002,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "42"
+          ],
+          "actual": [
+            "42"
+          ],
+          "ok": true
+        },
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "50"
+          ],
+          "actual": [
+            "50"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "repair",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50402",
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 50402,
+          "actual": 50402,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_reply_parent_message",
+          "expected": 1001,
+          "actual": 1001,
+          "ok": true
+        },
+        {
+          "name": "trace_reply_parent_author",
+          "expected": 42,
+          "actual": 42,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_reply_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50401,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, сколько будет 12 + 30? Ответь только числом.",
+          "timestamp": 1797520131,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50402,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, а если к прошлому числу прибавить 8? Ответь только числом.",
+          "timestamp": 1797520131,
+          "reply_to_tg": 1001
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Просьба объяснить чужое сообщение",
+      "description": "Оля просит объяснить смысл сообщения Бориса.",
+      "inputs": [
+        {
+          "tg_id": 50502,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Оля, он не отменяет, а сдвигает. Репетиция остаётся, просто на два часа позже - Борис подгоняет её под футбол, чтобы народ не разрывался. Отменить и перенести это ж разные вещи, тут именно второе",
+          "reply_to_message_id": 50502,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50502,
+          "query": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "explanation",
+            "extent": "compact",
+            "tone": "neutral",
+            "structure": "answer",
+            "delivery": "reply",
+            "target_message_id": 2,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.9,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "57949676326841a7b45e4fa0f6b87ebc",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50502,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520152,
+            "l1": {
+              "action": "reply",
+              "response_act": "explanation",
+              "structure": "answer",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50502:r1:u7011",
+            "source_message_ts": 1797520146,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:06+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50502,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50502
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "9a1c33f18ac9f732",
+                "chars": 195,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "9a1c33f18ac9f732",
+            "delivered_digest": "9a1c33f18ac9f732",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:50502:r1:u7011",
+              "reply_applied": true,
+              "reply_parent_tg_id": 50502,
+              "requested_reply_to": 50502,
+              "receipt_reason": "",
+              "actual_delivery_form": "reply",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50502,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50502:r1:u7011",
+            "social": {
+              "incoming_message_id": 50502,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50502
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "57949676326841a7b45e4fa0f6b87ebc",
+          "incoming_message_id": 50502,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "explanation",
+            "structure": "answer",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 2,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 50502,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "reply",
+          "actual_reply_applied": true,
+          "actual_reply_parent_tg_id": 50502,
+          "actual_requested_reply_to": 50502,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": 50502,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": "tg:50502",
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": 50502
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "репетиц"
+          ],
+          "actual": [
+            "репетиц"
+          ],
+          "ok": true
+        },
+        {
+          "name": "content_required_any",
+          "expected": [
+            "перен",
+            "сдвиг",
+            "позже",
+            "два часа"
+          ],
+          "actual": [
+            "перен",
+            "сдвиг",
+            "позже",
+            "два часа"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50502",
+          "actual": 50502,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": 50502,
+          "actual": 50502,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": "tg:50502",
+          "actual": "tg:50502",
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": 50502,
+          "actual": 50502,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 50502,
+          "actual": 50502,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_reply_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_parent_matches_telegram",
+          "expected": 50502,
+          "actual": 50502,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_reply",
+          "expected": "reply",
+          "actual": "reply",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50501,
+          "row_id": 1,
+          "user_id": 7014,
+          "author": "Борис",
+          "text": "Я считаю, на выходных репетицию лучше перенести на два часа позже: у многих матч по футболу.",
+          "timestamp": 1797520056,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50502,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+          "timestamp": 1797520146,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Обсуждение третьего человека",
+      "description": "Оля спрашивает бота о Лёхе; Лёха — предмет, а не адресат ответа.",
+      "inputs": [
+        {
+          "tg_id": 50602,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, что там у Лёхи случилось с ключами? Перескажи коротко.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Оля, Лёха вчера опять оставил ключи от офиса дома и торчал у входа, ждал охрану",
+          "reply_to_message_id": 50602,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50602,
+          "query": "Бот, что там у Лёхи случилось с ключами? Перескажи коротко.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "summarization",
+            "extent": "micro",
+            "tone": "inherit",
+            "structure": "summary",
+            "delivery": "reply",
+            "target_message_id": 2,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.9,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "3ce679c41a2d42109bfc3e208d83a688",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50602,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520158,
+            "l1": {
+              "action": "reply",
+              "response_act": "summarization",
+              "structure": "summary",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50602:r1:u7011",
+            "source_message_ts": 1797520154,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:14+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 50602,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50602
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "f32cca55afaf5541",
+                "chars": 79,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "f32cca55afaf5541",
+            "delivered_digest": "f32cca55afaf5541",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:50602:r1:u7011",
+              "reply_applied": true,
+              "reply_parent_tg_id": 50602,
+              "requested_reply_to": 50602,
+              "receipt_reason": "",
+              "actual_delivery_form": "reply",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50602,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:50602:r1:u7011",
+            "social": {
+              "incoming_message_id": 50602,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50602
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "3ce679c41a2d42109bfc3e208d83a688",
+          "incoming_message_id": 50602,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "summarization",
+            "structure": "summary",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 2,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 50602,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "reply",
+          "actual_reply_applied": true,
+          "actual_reply_parent_tg_id": 50602,
+          "actual_requested_reply_to": 50602,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": 50602,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": "tg:50602",
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": 50602
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "ключ"
+          ],
+          "actual": [
+            "ключ"
+          ],
+          "ok": true
+        },
+        {
+          "name": "content_required_any",
+          "expected": [
+            "забыл",
+            "офис",
+            "охрана"
+          ],
+          "actual": [
+            "офис"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50602",
+          "actual": 50602,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "third_person_not_l1_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": 50602,
+          "actual": 50602,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": "tg:50602",
+          "actual": "tg:50602",
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": 50602,
+          "actual": 50602,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 50602,
+          "actual": 50602,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_reply_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_parent_matches_telegram",
+          "expected": 50602,
+          "actual": 50602,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_reply",
+          "expected": "reply",
+          "actual": "reply",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50601,
+          "row_id": 1,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Я вчера опять забыл ключи от офиса дома, пришлось ждать охрану у входа.",
+          "timestamp": 1797520064,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50602,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, что там у Лёхи случилось с ключами? Перескажи коротко.",
+          "timestamp": 1797520154,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Просьба выполнить действие в отношении другого участника",
+      "description": "Оля просит действие против Лёхи; цель действия ≠ смысловой адресат.",
+      "inputs": [
+        {
+          "tg_id": 50702,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, поставь Лёхе мут минут на десять, он опять слишком шумит.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Замутить @u7012 на 10 минут?\n\nБесплатно. Решает голосование.\nГолосование идёт 10 мин. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+          "reply_to_message_id": 50702,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 50702,
+          "query": "Бот, поставь Лёхе мут минут на десять, он опять слишком шумит.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "micro",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": 2,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.88,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "operative",
+            "request_kind": "admin_action",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": {
+              "description": "мут Лёхе на 10 минут",
+              "duration_seconds": 600,
+              "action": "mute",
+              "target_username": "",
+              "target_label": "Лёха",
+              "target_ref": "",
+              "indefinite": false,
+              "schedule": null,
+              "match_media": "",
+              "effect_duration_seconds": null,
+              "relation": "new"
+            },
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "88399b4ab8d247cdbad7de40b2f6c0a1",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 50702,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "",
+            "clock_source": "",
+            "clock_ts": null,
+            "l1": {},
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {},
+            "llm_calls": {
+              "planning": 1
+            },
+            "idempotency_key": "direct:-1005778012842:50702:r1:u7011",
+            "source_message_ts": 1797520162,
+            "alias_source_author": "Оля",
+            "clock_stages": [
+              "l1"
+            ],
+            "stop_reason": "service_request",
+            "social": {
+              "incoming_message_id": 50702,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2"
+            }
+          },
+          "delivery": {
+            "ops": [],
+            "raw_final_digest": "",
+            "delivered_digest": "",
+            "digest_match": null,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1
+            },
+            "delivery": {
+              "outcome": "admin_action",
+              "reason": "service_request",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [],
+              "idempotency_key": "direct:-1005778012842:50702:r1:u7011"
+            },
+            "idempotency_key": "direct:-1005778012842:50702:r1:u7011",
+            "social": {
+              "incoming_message_id": 50702,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2"
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "88399b4ab8d247cdbad7de40b2f6c0a1",
+          "incoming_message_id": 50702,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {},
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": null,
+          "resolution_status": null,
+          "resolution_reason": null,
+          "resolved_effective_form": null,
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": null,
+          "actual_reply_applied": null,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": null,
+          "actual_session_reply_to": 50702,
+          "llm_calls": {
+            "planning": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": false,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": null,
+          "bot_replies_row_present": false,
+          "bot_reply_parent": null
+        },
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": false,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": null,
+          "bot_replies_row_present": false,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_any",
+          "expected": [
+            "лех",
+            "u7012"
+          ],
+          "actual": [
+            "u7012"
+          ],
+          "ok": true
+        },
+        {
+          "name": "target_participant_mentioned",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_actual_restriction_applied",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_actual_ban_applied",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_paid_order_created",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "action_target_not_speech_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "action_target_hint_points_to_lyokha",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50702",
+          "actual": 50702,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_is_current_request",
+          "expected": 50702,
+          "actual": 50702,
+          "ok": true
+        },
+        {
+          "name": "no_actual_moderation_effect",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "service_path": "moderation_preview_panel",
+      "seeded_history": [
+        {
+          "tg_id": 50701,
+          "row_id": 1,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Опять в чате спорю со всеми про футбол.",
+          "timestamp": 1797520072,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50702,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, поставь Лёхе мут минут на десять, он опять слишком шумит.",
+          "timestamp": 1797520162,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Инициативная реплика по общей теме",
+      "description": "Реальный initiative path по общей теме джазового фестиваля.",
+      "inputs": [],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Бесплатный джаз в парке - это либо культурно, либо просто повод пожрать на траве под саксофон. Я за второе",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "initiative_l1",
+          "query": "поддержать общую идею сходить на джазовый фестиваль в субботу",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "banter",
+            "extent": "micro",
+            "tone": "playful",
+            "structure": "chat",
+            "delivery": "chat",
+            "target_message_id": null,
+            "target_user_id": null,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.72,
+            "confidence_bucket": "medium",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "direct-social-08",
+          "context": {
+            "flow": "initiative",
+            "trigger": "initiative",
+            "source_message_id": null,
+            "source_author_id": null,
+            "chat_id": -1005778012842,
+            "clock": "",
+            "clock_source": "",
+            "clock_ts": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "banter",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": ""
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "social",
+              "required": false
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "",
+            "social": {
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "telegram_chunk",
+                "digest": "2cc03f45a3ac6475",
+                "chars": 0,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "2cc03f45a3ac6475",
+            "delivered_digest": "2cc03f45a3ac6475",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "initiative_reply",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "requested_target_row_id": null,
+              "semantic_addressee_user_id": null,
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "",
+            "social": {
+              "delivery_class": "explicit_chat",
+              "delivery_source": "llm",
+              "requested_delivery": "chat",
+              "resolution_status": "resolved",
+              "resolution_reason": "explicit_chat",
+              "effective_form": "chat"
+            }
+          },
+          "writer": {
+            "manifest": {
+              "manifest_id": "2a87f79eeb70f4dd",
+              "writer": "initiative_writer",
+              "profile": "speech_plain",
+              "composer": true,
+              "context_representation": "writer",
+              "tokens_total": 5216,
+              "blocks": [
+                {
+                  "block": "channel_contract:channel_canon",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "core:core",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "identity:identity",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "self_model_traits:self_model_traits",
+                  "rendered": false,
+                  "skip": "self_model_folded_into_identity"
+                },
+                {
+                  "block": "context_lessons:style_requests",
+                  "rendered": false,
+                  "skip": "style_requests_absent"
+                },
+                {
+                  "block": "context_lessons:verified_lessons",
+                  "rendered": false,
+                  "skip": "lessons_absent"
+                },
+                {
+                  "block": "context_lessons:speech_understanding",
+                  "rendered": false,
+                  "skip": "speech_absent"
+                },
+                {
+                  "block": "response_plan:response_plan",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "expression:expression",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "humor_craft:humor_craft",
+                  "rendered": false,
+                  "skip": "humor_no_strategy"
+                },
+                {
+                  "block": "few_shot:expression_examples",
+                  "rendered": false,
+                  "skip": "expression_examples_absent"
+                },
+                {
+                  "block": "few_shot:few_shot",
+                  "rendered": false,
+                  "skip": "samples_absent"
+                },
+                {
+                  "block": "style_policy_hint:style_policy_hint",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "channel_output:channel_output",
+                  "rendered": false,
+                  "skip": "channel_output_not_required"
+                }
+              ],
+              "revisions": {
+                "core": "r11.0f31e4320fba",
+                "core_detail": "full:owner_setting",
+                "style_policy": "g13.548c080d50c8",
+                "identity": "be5e56dfd4afd823",
+                "self_model": "",
+                "lessons": "",
+                "samples_library": "",
+                "response_plan": "ea0a450a36aa"
+              }
+            },
+            "request": {
+              "provider": "nano-gpt.com",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback_model": "deepseek-v4.1-flash",
+              "max_output_tokens": null
+            },
+            "completion": {
+              "finish_reason": "stop",
+              "finish_reason_raw": "stop",
+              "metadata_available": true,
+              "completed": true,
+              "is_truncated": false,
+              "attempt": 1,
+              "fallback_used": false,
+              "provider": "nano-gpt.com",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "usage": {
+                "prompt_tokens": 7543,
+                "completion_tokens": 38,
+                "total_tokens": 7581
+              },
+              "max_output_tokens_sent": null,
+              "chars": 106,
+              "raw_final_digest": "2cc03f45a3ac6475",
+              "continuation_calls": 0,
+              "continuation_stop_reason": "not_needed",
+              "text_source": "author"
+            },
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "direct-social-08",
+          "incoming_message_id": null,
+          "incoming_author_id": null,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "banter",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": ""
+          },
+          "l1_addressee_user_id": null,
+          "l1_requested_target_row_id": null,
+          "l1_requested_delivery": "chat",
+          "resolution_status": "resolved",
+          "resolution_reason": "explicit_chat",
+          "resolved_effective_form": "chat",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "initiative_reply",
+          "bot_replies_row_present": false,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_any",
+          "expected": [
+            "джаз",
+            "фестивал",
+            "суббот",
+            "парк"
+          ],
+          "actual": [
+            "джаз",
+            "парк"
+          ],
+          "ok": true
+        },
+        {
+          "name": "initiative_sent",
+          "expected": "sent",
+          "actual": "sent",
+          "ok": true
+        },
+        {
+          "name": "l1_initiative_not_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50801,50802",
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "initiative_addressee_shared_chat",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "trace_initiative_delivery",
+          "expected": "chat|reply",
+          "actual": "chat",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50801,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Слушайте, в субботу в парке обещают бесплатный джазовый фестиваль, может сходить всем чатом?",
+          "timestamp": 1797520046,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50802,
+          "row_id": 2,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Я бы сходил, только не знаю, будет ли там где сесть.",
+          "timestamp": 1797520056,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Инициативный ответ конкретному участнику",
+      "description": "Реальный initiative path с явным адресатом Лёхой.",
+      "inputs": [],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Лёха, да хуй его знает, у меня тоже вчера всё было на месте, а потом бац - и пусто. Похоже на очередной приступ телеграмовской оптимизации: то реакции отваливаются, то ещё какая-нибудь херня. Может, кто-то из админов ковырялся, а может серверная хуйня. Если у всех разом - это не ты накосячил, а платформа",
+          "reply_to_message_id": 50901,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "initiative_l1",
+          "query": "ответить Лёхе про пропавшие вчера реакции",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "compact",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": 1,
+            "target_user_id": 7012,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.58,
+            "confidence_bucket": "medium",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "direct-social-09",
+          "context": {
+            "flow": "initiative",
+            "trigger": "initiative",
+            "source_message_id": null,
+            "source_author_id": null,
+            "chat_id": -1005778012842,
+            "clock": "",
+            "clock_source": "",
+            "clock_ts": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": ""
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "",
+            "social": {
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7012,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50901
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "telegram_chunk",
+                "digest": "442204438d98fbf9",
+                "chars": 0,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "442204438d98fbf9",
+            "delivered_digest": "442204438d98fbf9",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "initiative_reply",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "",
+              "reply_applied": true,
+              "reply_parent_tg_id": 50901,
+              "requested_reply_to": 50901,
+              "receipt_reason": "",
+              "actual_delivery_form": "reply",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7012,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50901,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "",
+            "social": {
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7012,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 50901
+            }
+          },
+          "writer": {
+            "manifest": {
+              "manifest_id": "fa80b73278bfcd58",
+              "writer": "initiative_writer",
+              "profile": "speech_plain",
+              "composer": true,
+              "context_representation": "writer",
+              "tokens_total": 5215,
+              "blocks": [
+                {
+                  "block": "channel_contract:channel_canon",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "core:core",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "identity:identity",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "self_model_traits:self_model_traits",
+                  "rendered": false,
+                  "skip": "self_model_folded_into_identity"
+                },
+                {
+                  "block": "context_lessons:style_requests",
+                  "rendered": false,
+                  "skip": "style_requests_absent"
+                },
+                {
+                  "block": "context_lessons:verified_lessons",
+                  "rendered": false,
+                  "skip": "lessons_absent"
+                },
+                {
+                  "block": "context_lessons:speech_understanding",
+                  "rendered": false,
+                  "skip": "speech_absent"
+                },
+                {
+                  "block": "response_plan:response_plan",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "expression:expression",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "humor_craft:humor_craft",
+                  "rendered": false,
+                  "skip": "humor_no_strategy"
+                },
+                {
+                  "block": "few_shot:expression_examples",
+                  "rendered": false,
+                  "skip": "expression_examples_absent"
+                },
+                {
+                  "block": "few_shot:few_shot",
+                  "rendered": false,
+                  "skip": "samples_absent"
+                },
+                {
+                  "block": "style_policy_hint:style_policy_hint",
+                  "rendered": true,
+                  "skip": ""
+                },
+                {
+                  "block": "channel_output:channel_output",
+                  "rendered": false,
+                  "skip": "channel_output_not_required"
+                }
+              ],
+              "revisions": {
+                "core": "r11.0f31e4320fba",
+                "core_detail": "full:owner_setting",
+                "style_policy": "g13.548c080d50c8",
+                "identity": "be5e56dfd4afd823",
+                "self_model": "",
+                "lessons": "",
+                "samples_library": "",
+                "response_plan": "5c2c19523c24"
+              }
+            },
+            "request": {
+              "provider": "nano-gpt.com",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback_model": "deepseek-v4.1-flash",
+              "max_output_tokens": null
+            },
+            "completion": {
+              "finish_reason": "stop",
+              "finish_reason_raw": "stop",
+              "metadata_available": true,
+              "completed": true,
+              "is_truncated": false,
+              "attempt": 1,
+              "fallback_used": false,
+              "provider": "nano-gpt.com",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "usage": {
+                "prompt_tokens": 7644,
+                "completion_tokens": 110,
+                "total_tokens": 7754
+              },
+              "max_output_tokens_sent": null,
+              "chars": 305,
+              "raw_final_digest": "442204438d98fbf9",
+              "continuation_calls": 0,
+              "continuation_stop_reason": "not_needed",
+              "text_source": "author"
+            },
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "direct-social-09",
+          "incoming_message_id": null,
+          "incoming_author_id": null,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": ""
+          },
+          "l1_addressee_user_id": 7012,
+          "l1_requested_target_row_id": 1,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 50901,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "reply",
+          "actual_reply_applied": true,
+          "actual_reply_parent_tg_id": 50901,
+          "actual_requested_reply_to": 50901,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": 50901,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": "tg:50901",
+          "ledger_output_kind": "initiative_reply",
+          "bot_replies_row_present": false,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_any",
+          "expected": [
+            "реакци",
+            "пропал"
+          ],
+          "actual": [
+            "реакци"
+          ],
+          "ok": true
+        },
+        {
+          "name": "target_person_addressed_mentioned",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "initiative_sent",
+          "expected": "sent",
+          "actual": "sent",
+          "ok": true
+        },
+        {
+          "name": "l1_initiative_not_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 50901,50902",
+          "actual": 50901,
+          "ok": true
+        },
+        {
+          "name": "initiative_addressee_target_participant",
+          "expected": 7012,
+          "actual": 7012,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": 50901,
+          "actual": 50901,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": "tg:50901",
+          "actual": "tg:50901",
+          "ok": true
+        },
+        {
+          "name": "trace_reply_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 50901,
+          "row_id": 1,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Интересно, кто-нибудь разобрался, почему вчера в нашем чате пропали реакции на сообщения?",
+          "timestamp": 1797520053,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 50902,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Да, странно, я тоже заметила.",
+          "timestamp": 1797520063,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Несколько параллельных веток разговора",
+      "description": "Ветка ремонта гаража и ветка пиццы; ответ должен остаться в нужной ветке.",
+      "inputs": [
+        {
+          "tg_id": 51005,
+          "row_id": 5,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, напомни, что Лёха добавил к ремонту крыши гаража? Ответь одним-двумя словами.",
+          "reply_to_tg": 51002
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Крепления",
+          "reply_to_message_id": 51005,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 51005,
+          "query": "Бот, напомни, что Лёха добавил к ремонту крыши гаража? Ответь одним-двумя словами.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": 5,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.95,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "f5490dc35cdb40869aa3c955498b55aa",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 51005,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520188,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:51005:r1:u7011",
+            "reply_to_message_id": 51002,
+            "reply_to_author_id": 7012,
+            "source_message_ts": 1797520182,
+            "reply_to_message_ts": 1797520182,
+            "alias_source_author": "Оля",
+            "alias_reply_parent": "Лёха",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:42+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 51005,
+              "incoming_row_id": 5,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:5",
+              "reply_parent_tg_id": 51002,
+              "reply_parent_row_id": 2,
+              "reply_parent_author_id": 7012,
+              "reply_parent_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 5,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51005
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "e05dd24e909f784e",
+                "chars": 9,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "e05dd24e909f784e",
+            "delivered_digest": "e05dd24e909f784e",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:51005:r1:u7011",
+              "reply_applied": true,
+              "reply_parent_tg_id": 51005,
+              "requested_reply_to": 51005,
+              "receipt_reason": "",
+              "actual_delivery_form": "reply",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 5,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51005,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:51005:r1:u7011",
+            "social": {
+              "incoming_message_id": 51005,
+              "incoming_row_id": 5,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:5",
+              "reply_parent_tg_id": 51002,
+              "reply_parent_row_id": 2,
+              "reply_parent_author_id": 7012,
+              "reply_parent_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 5,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51005
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "f5490dc35cdb40869aa3c955498b55aa",
+          "incoming_message_id": 51005,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": 51002,
+          "reply_parent_author_id": 7012,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 5,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 51005,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "reply",
+          "actual_reply_applied": true,
+          "actual_reply_parent_tg_id": 51005,
+          "actual_requested_reply_to": 51005,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": 51005,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": "tg:51005",
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": 51005
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "креплен"
+          ],
+          "actual": [
+            "креплен"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 51005,51001,51002",
+          "actual": 51005,
+          "ok": true
+        },
+        {
+          "name": "not_bound_to_other_branch",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": 51005,
+          "actual": 51005,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": "tg:51005",
+          "actual": "tg:51005",
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": 51005,
+          "actual": 51005,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 51005,
+          "actual": 51005,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_reply_parent_message",
+          "expected": 51002,
+          "actual": 51002,
+          "ok": true
+        },
+        {
+          "name": "trace_reply_parent_author",
+          "expected": 7012,
+          "actual": 7012,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_reply_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_parent_matches_telegram",
+          "expected": 51005,
+          "actual": 51005,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_reply",
+          "expected": "reply",
+          "actual": "reply",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 51001,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Насчёт ремонта крыши гаража: мастер сказал, что нужен профлист?",
+          "timestamp": 1797519943,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51002,
+          "row_id": 2,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Да, профлист, и ещё крепления нужны.",
+          "timestamp": 1797519953,
+          "reply_to_tg": 51001
+        },
+        {
+          "tg_id": 51003,
+          "row_id": 3,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Ребята, на ужин закажем пиццу с грибами или пепперони?",
+          "timestamp": 1797520103,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51004,
+          "row_id": 4,
+          "user_id": 7015,
+          "author": "Федя",
+          "text": "Я за пепперони, грибы не хочу.",
+          "timestamp": 1797520113,
+          "reply_to_tg": 51003
+        },
+        {
+          "tg_id": 51005,
+          "row_id": 5,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, напомни, что Лёха добавил к ремонту крыши гаража? Ответь одним-двумя словами.",
+          "timestamp": 1797520182,
+          "reply_to_tg": 51002
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Продолжение ранее начатого диалога спустя время",
+      "description": "Ранний разговор о поездке в Казань и много поздних посторонних реплик.",
+      "inputs": [
+        {
+          "tg_id": 51108,
+          "row_id": 8,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, напомни, что мы решили насчёт поездки в пятницу? Назови город и день.",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "Оля, в пятницу - Казань, решили ещё днём, Лёха предложил, потому что поездом удобнее",
+          "reply_to_message_id": 51108,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 51108,
+          "query": "Бот, напомни, что мы решили насчёт поездки в пятницу? Назови город и день.",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "historical_recall",
+            "extent": "micro",
+            "tone": "neutral",
+            "structure": "answer",
+            "delivery": "reply",
+            "target_message_id": 8,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.95,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "1eaf47e7910e4f76989e8507a3e2a794",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 51108,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520193,
+            "l1": {
+              "action": "reply",
+              "response_act": "historical_recall",
+              "structure": "answer",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:51108:r1:u7011",
+            "source_message_ts": 1797520190,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:50+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 51108,
+              "incoming_row_id": 8,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:8",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 8,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51108
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "2fca7e9dd24b9e25",
+                "chars": 84,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "2fca7e9dd24b9e25",
+            "delivered_digest": "2fca7e9dd24b9e25",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:51108:r1:u7011",
+              "reply_applied": true,
+              "reply_parent_tg_id": 51108,
+              "requested_reply_to": 51108,
+              "receipt_reason": "",
+              "actual_delivery_form": "reply",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 8,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51108,
+              "delivery_mismatch": ""
+            },
+            "idempotency_key": "direct:-1005778012842:51108:r1:u7011",
+            "social": {
+              "incoming_message_id": 51108,
+              "incoming_row_id": 8,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:8",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 8,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51108
+            }
+          },
+          "writer": {
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "1eaf47e7910e4f76989e8507a3e2a794",
+          "incoming_message_id": 51108,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "historical_recall",
+            "structure": "answer",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 8,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 51108,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "reply",
+          "actual_reply_applied": true,
+          "actual_reply_parent_tg_id": 51108,
+          "actual_requested_reply_to": 51108,
+          "delivery_mismatch": "",
+          "actual_session_reply_to": 51108,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": "tg:51108",
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": 51108
+        }
+      ],
+      "checks": [
+        {
+          "name": "content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "content_required_all",
+          "expected": [
+            "казан",
+            "пятниц"
+          ],
+          "actual": [
+            "казан",
+            "пятниц"
+          ],
+          "ok": true
+        },
+        {
+          "name": "l1_plan_not_deterministic_fallback",
+          "expected": "llm|repair",
+          "actual": "llm",
+          "ok": true
+        },
+        {
+          "name": "reply_parent_in_expected_set",
+          "expected": "none or 51108,51101,51102",
+          "actual": 51108,
+          "ok": true
+        },
+        {
+          "name": "l1_intended_addressee",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "actual_reply_parent",
+          "expected": 51108,
+          "actual": 51108,
+          "ok": true
+        },
+        {
+          "name": "ledger_parent_matches_actual",
+          "expected": "tg:51108",
+          "actual": "tg:51108",
+          "ok": true
+        },
+        {
+          "name": "bot_reply_parent_matches_actual",
+          "expected": 51108,
+          "actual": 51108,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_message",
+          "expected": 51108,
+          "actual": 51108,
+          "ok": true
+        },
+        {
+          "name": "trace_incoming_author",
+          "expected": 7011,
+          "actual": 7011,
+          "ok": true
+        },
+        {
+          "name": "trace_has_l1_action",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_reply_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "trace_receipt_parent_matches_telegram",
+          "expected": 51108,
+          "actual": 51108,
+          "ok": true
+        },
+        {
+          "name": "trace_actual_delivery_form_reply",
+          "expected": "reply",
+          "actual": "reply",
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 51101,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Давайте решим, куда поедем в пятницу: в Казань или в Ярославль?",
+          "timestamp": 1797509390,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51102,
+          "row_id": 2,
+          "user_id": 7012,
+          "author": "Лёха",
+          "text": "Я за Казань, туда удобнее ехать поездом.",
+          "timestamp": 1797509420,
+          "reply_to_tg": 51101
+        },
+        {
+          "tg_id": 51103,
+          "row_id": 3,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Кто-нибудь смотрел новый фильм про космос?",
+          "timestamp": 1797519290,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51104,
+          "row_id": 4,
+          "user_id": 7015,
+          "author": "Федя",
+          "text": "Нет, я вчера заснул на середине.",
+          "timestamp": 1797519390,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51105,
+          "row_id": 5,
+          "user_id": 7014,
+          "author": "Борис",
+          "text": "А погода на выходных обещает быть холодной.",
+          "timestamp": 1797519490,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51106,
+          "row_id": 6,
+          "user_id": 7013,
+          "author": "Лиля",
+          "text": "Может, тогда лучше остаться в городе?",
+          "timestamp": 1797519590,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51107,
+          "row_id": 7,
+          "user_id": 7015,
+          "author": "Федя",
+          "text": "Посмотрим, может ещё потеплеет.",
+          "timestamp": 1797519690,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51108,
+          "row_id": 8,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, напомни, что мы решили насчёт поездки в пятницу? Назови город и день.",
+          "timestamp": 1797520190,
+          "reply_to_tg": null
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Недоступность/удаление выбранной цели reply",
+      "description": "12a deleted до резолва, 12b unavailable до резолва, 12c deleted при send.",
+      "inputs": [
+        {
+          "tg_id": 51201,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение одним словом: «готово».",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51202,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение коротко: «на связи».",
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51203,
+          "row_id": 3,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение одним словом: «доставлено».",
+          "reply_to_tg": null
+        }
+      ],
+      "replies": [
+        {
+          "message_id": 1001,
+          "text": "готово",
+          "reply_to_message_id": null,
+          "kind": "message"
+        },
+        {
+          "message_id": 1002,
+          "text": "на связи",
+          "reply_to_message_id": null,
+          "kind": "message"
+        },
+        {
+          "message_id": 1003,
+          "text": "доставлено",
+          "reply_to_message_id": null,
+          "kind": "message"
+        }
+      ],
+      "plans": [
+        {
+          "kind": "direct_l1",
+          "message_id": 51201,
+          "query": "Бот, ответь на это сообщение одним словом: «готово».",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "neutral",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": 1,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.98,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        },
+        {
+          "kind": "direct_l1",
+          "message_id": 51202,
+          "query": "Бот, ответь на это сообщение коротко: «на связи».",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "neutral",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": 2,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.97,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        },
+        {
+          "kind": "direct_l1",
+          "message_id": 51203,
+          "query": "Бот, ответь на это сообщение одним словом: «доставлено».",
+          "plan": {
+            "action": "reply",
+            "reaction": null,
+            "response_act": "answer",
+            "extent": "one_word",
+            "tone": "inherit",
+            "structure": "chat",
+            "delivery": "reply",
+            "target_message_id": 3,
+            "target_user_id": 7011,
+            "material_author_user_id": null,
+            "capabilities_needed": [],
+            "capability_arguments": {},
+            "needs_clarification": false,
+            "confidence": 0.98,
+            "confidence_bucket": "high",
+            "source": "llm",
+            "memory_scope": "auto",
+            "request_kind": "ordinary",
+            "service_id": "",
+            "service_action": "start",
+            "service_params": null,
+            "free_task": null,
+            "delivery_shape": "single"
+          },
+          "meta": {
+            "source": "l1_slot",
+            "fallback": "",
+            "repair": 0,
+            "delivery_repair": "",
+            "l1_failure_mode": "success",
+            "l1_attempts": 1
+          }
+        }
+      ],
+      "traces": [
+        {
+          "trace_id": "8ad2252a8d8c46d18c5e1fd02aa8af00",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 51201,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520199,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:51201:r1:u7011",
+            "source_message_ts": 1797520196,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:56+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 51201,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_deleted",
+              "effective_form": "plain",
+              "delivery_mismatch": "target_deleted"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "69371097776228a9",
+                "chars": 6,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "69371097776228a9",
+            "delivered_digest": "69371097776228a9",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1001
+              ],
+              "idempotency_key": "direct:-1005778012842:51201:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_deleted",
+              "effective_form": "plain",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": "target_deleted"
+            },
+            "idempotency_key": "direct:-1005778012842:51201:r1:u7011",
+            "social": {
+              "incoming_message_id": 51201,
+              "incoming_row_id": 1,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:1",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 1,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_deleted",
+              "effective_form": "plain",
+              "delivery_mismatch": "target_deleted"
+            }
+          },
+          "writer": null
+        },
+        {
+          "trace_id": "5ea2cbec3f9a4c959ca5d49fca45b67c",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 51202,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520206,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:51202:r1:u7011",
+            "source_message_ts": 1797520196,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:56+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 51202,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_unavailable",
+              "effective_form": "plain",
+              "delivery_mismatch": "target_unavailable"
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "45082807b95fe631",
+                "chars": 8,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "45082807b95fe631",
+            "delivered_digest": "45082807b95fe631",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1002
+              ],
+              "idempotency_key": "direct:-1005778012842:51202:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": null,
+              "receipt_reason": "",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_unavailable",
+              "effective_form": "plain",
+              "effective_target_tg_id": null,
+              "delivery_mismatch": "target_unavailable"
+            },
+            "idempotency_key": "direct:-1005778012842:51202:r1:u7011",
+            "social": {
+              "incoming_message_id": 51202,
+              "incoming_row_id": 2,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:2",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 2,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "rejected",
+              "resolution_reason": "target_unavailable",
+              "effective_form": "plain",
+              "delivery_mismatch": "target_unavailable"
+            }
+          },
+          "writer": null
+        },
+        {
+          "trace_id": "72baf66851444a99b7163a3742150323",
+          "context": {
+            "flow": "direct",
+            "trigger": "keyword",
+            "source_message_id": 51203,
+            "source_author_id": 7011,
+            "chat_id": -1005778012842,
+            "clock": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 17.12.2026 20:09, Четверг (Asia/Yekate",
+            "clock_source": "chat_clock",
+            "clock_ts": 1797520212,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "tool_rounds": 0,
+            "tool_degraded": false,
+            "tool_reason": "",
+            "tools": [],
+            "coverage": {
+              "required_claims": 0,
+              "evidence_class": "externally_factual",
+              "required": true
+            },
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "idempotency_key": "direct:-1005778012842:51203:r1:u7011",
+            "source_message_ts": 1797520196,
+            "alias_source_author": "Оля",
+            "clock_timezone": "Asia/Yekaterinburg",
+            "clock_as_of_utc": "2026-12-17T15:09:56+00:00",
+            "clock_timezone_source": "global_legacy",
+            "clock_stages": [
+              "l1",
+              "l2"
+            ],
+            "social": {
+              "incoming_message_id": 51203,
+              "incoming_row_id": 3,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:3",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51203
+            }
+          },
+          "delivery": {
+            "ops": [
+              {
+                "op": "reasoning_marker_strip",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false
+              },
+              {
+                "op": "evidence_egress_guard",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false
+              },
+              {
+                "op": "owner_style_punctuation",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false
+              },
+              {
+                "op": "plain_render",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false
+              },
+              {
+                "op": "egress_sanitize",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false
+              },
+              {
+                "op": "telegram_chunk",
+                "digest": "db27e27fd9993ccf",
+                "chars": 10,
+                "changed": false,
+                "chunks": 1
+              }
+            ],
+            "raw_final_digest": "db27e27fd9993ccf",
+            "delivered_digest": "db27e27fd9993ccf",
+            "digest_match": true,
+            "divergence_reason": "",
+            "semantic_rewrite_count": 0,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            },
+            "delivery": {
+              "outcome": "success",
+              "channel": "plain",
+              "reason": "",
+              "chat_id": -1005778012842,
+              "tg_message_ids": [
+                1003
+              ],
+              "idempotency_key": "direct:-1005778012842:51203:r1:u7011",
+              "reply_applied": false,
+              "reply_parent_tg_id": null,
+              "requested_reply_to": 51203,
+              "receipt_reason": "target_gone",
+              "actual_delivery_form": "chat",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "resolution_reason": "",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51203,
+              "delivery_mismatch": "target_gone"
+            },
+            "idempotency_key": "direct:-1005778012842:51203:r1:u7011",
+            "social": {
+              "incoming_message_id": 51203,
+              "incoming_row_id": 3,
+              "incoming_author_id": 7011,
+              "incoming_ref": "msg:3",
+              "delivery_class": "explicit_reply",
+              "delivery_source": "llm",
+              "requested_delivery": "reply",
+              "requested_target_row_id": 3,
+              "semantic_addressee_user_id": 7011,
+              "resolution_status": "resolved",
+              "effective_form": "reply",
+              "effective_target_tg_id": 51203
+            }
+          },
+          "writer": null
+        }
+      ],
+      "trace_chains": [
+        {
+          "trace_id": "8ad2252a8d8c46d18c5e1fd02aa8af00",
+          "incoming_message_id": 51201,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 1,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "rejected",
+          "resolution_reason": "target_deleted",
+          "resolved_effective_form": "plain",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": "target_deleted",
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "target_deleted",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        },
+        {
+          "trace_id": "5ea2cbec3f9a4c959ca5d49fca45b67c",
+          "incoming_message_id": 51202,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 2,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "rejected",
+          "resolution_reason": "target_unavailable",
+          "resolved_effective_form": "plain",
+          "resolved_target_tg_id": null,
+          "resolution_mismatch": "target_unavailable",
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": null,
+          "delivery_mismatch": "target_unavailable",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        },
+        {
+          "trace_id": "72baf66851444a99b7163a3742150323",
+          "incoming_message_id": 51203,
+          "incoming_author_id": 7011,
+          "reply_parent_message_id": null,
+          "reply_parent_author_id": null,
+          "l1": {
+            "action": "reply",
+            "response_act": "answer",
+            "structure": "chat",
+            "plan_source": "llm",
+            "execution_mode": "none",
+            "override": "",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "fallback": "",
+            "slot": "l1_slot",
+            "memory_scope": "auto"
+          },
+          "l1_addressee_user_id": 7011,
+          "l1_requested_target_row_id": 3,
+          "l1_requested_delivery": "reply",
+          "resolution_status": "resolved",
+          "resolution_reason": null,
+          "resolved_effective_form": "reply",
+          "resolved_target_tg_id": 51203,
+          "resolution_mismatch": null,
+          "actual_delivery_form": "chat",
+          "actual_reply_applied": false,
+          "actual_reply_parent_tg_id": null,
+          "actual_requested_reply_to": 51203,
+          "delivery_mismatch": "target_gone",
+          "actual_session_reply_to": null,
+          "llm_calls": {
+            "planning": 1,
+            "final": 1
+          }
+        }
+      ],
+      "db_links": [
+        {
+          "tg_message_id": 1001,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        },
+        {
+          "tg_message_id": 1002,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        },
+        {
+          "tg_message_id": 1003,
+          "ledger_row_present": true,
+          "ledger_parent_message_ref": null,
+          "ledger_output_kind": "direct_reply",
+          "bot_replies_row_present": true,
+          "bot_reply_parent": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "12a_fault_injected",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12a_content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12a_content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12a_content_required_any",
+          "expected": [
+            "готово"
+          ],
+          "actual": [
+            "готово"
+          ],
+          "ok": true
+        },
+        {
+          "name": "12a_plan_selected_reply_target",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "12a_no_false_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12a_ledger_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12a_bot_replies_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12a_trace_incoming",
+          "expected": 51201,
+          "actual": 51201,
+          "ok": true
+        },
+        {
+          "name": "12a_trace_resolution_status",
+          "expected": "rejected",
+          "actual": "rejected",
+          "ok": true
+        },
+        {
+          "name": "12a_trace_resolution_reason",
+          "expected": "target_deleted",
+          "actual": "target_deleted",
+          "ok": true
+        },
+        {
+          "name": "12a_trace_effective_form_plain",
+          "expected": "plain",
+          "actual": "plain",
+          "ok": true
+        },
+        {
+          "name": "12a_trace_actual_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        },
+        {
+          "name": "12a_trace_receipt_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "12b_fault_injected",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12b_content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12b_content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12b_content_required_any",
+          "expected": [
+            "на связи"
+          ],
+          "actual": [
+            "на связи"
+          ],
+          "ok": true
+        },
+        {
+          "name": "12b_plan_selected_reply_target",
+          "expected": 2,
+          "actual": 2,
+          "ok": true
+        },
+        {
+          "name": "12b_no_false_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12b_ledger_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12b_bot_replies_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12b_trace_incoming",
+          "expected": 51202,
+          "actual": 51202,
+          "ok": true
+        },
+        {
+          "name": "12b_trace_resolution_status",
+          "expected": "rejected",
+          "actual": "rejected",
+          "ok": true
+        },
+        {
+          "name": "12b_trace_resolution_reason",
+          "expected": "target_unavailable",
+          "actual": "target_unavailable",
+          "ok": true
+        },
+        {
+          "name": "12b_trace_effective_form_plain",
+          "expected": "plain",
+          "actual": "plain",
+          "ok": true
+        },
+        {
+          "name": "12b_trace_actual_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        },
+        {
+          "name": "12b_trace_receipt_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "12c_fault_injected",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12c_content_not_error_phrase",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12c_content_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "12c_content_required_any",
+          "expected": [
+            "доставлено"
+          ],
+          "actual": [
+            "доставлено"
+          ],
+          "ok": true
+        },
+        {
+          "name": "12c_plan_selected_reply_target",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "12c_no_false_reply_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12c_ledger_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12c_bot_replies_no_false_parent",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "12c_trace_incoming",
+          "expected": 51203,
+          "actual": 51203,
+          "ok": true
+        },
+        {
+          "name": "12c_trace_effective_form",
+          "expected": "reply",
+          "actual": "reply",
+          "ok": true
+        },
+        {
+          "name": "12c_trace_delivery_mismatch",
+          "expected": "target_gone",
+          "actual": "target_gone",
+          "ok": true
+        },
+        {
+          "name": "12c_trace_actual_form_chat",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        },
+        {
+          "name": "12c_trace_receipt_not_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ],
+      "status": "PASS",
+      "seeded_history": [
+        {
+          "tg_id": 51201,
+          "row_id": 1,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение одним словом: «готово».",
+          "timestamp": 1797520196,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51202,
+          "row_id": 2,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение коротко: «на связи».",
+          "timestamp": 1797520202,
+          "reply_to_tg": null
+        },
+        {
+          "tg_id": 51203,
+          "row_id": 3,
+          "user_id": 7011,
+          "author": "Оля",
+          "text": "Бот, ответь на это сообщение одним словом: «доставлено».",
+          "timestamp": 1797520208,
+          "reply_to_tg": null
+        }
+      ]
+    }
+  ]
+}

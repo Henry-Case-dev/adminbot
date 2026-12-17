@@ -86,7 +86,12 @@ class SocialTurnFrame:
     speaker_user_id: int | None = None
     addressed_user_id: int | None = None
     addressed_message_id: int | None = None
-    #: Автор цитаты — ОТДЕЛЬНЫЙ слот (может не совпадать с адресатом).
+    #: Canonical refs (never a Telegram id under the msg: namespace).
+    current_ref: str = ""
+    reply_parent_ref: str = ""
+    reply_parent_message_id: int | None = None
+    #: Author of the replied-to message — distinct from semantic addressee.
+    reply_parent_author_user_id: int | None = None
     quote_author_user_id: int | None = None
     quote_span: str | None = None
     #: Реальные Telegram ID ближайшей релевантной ветки (из уже собранного
@@ -100,6 +105,9 @@ class SocialTurnFrame:
         """Есть ли у хода хоть какая-то доказанная/спорная адресация."""
         return bool(self.addressed_message_id or self.quote_span
                     or self.addressed_user_id
+                    or self.reply_parent_message_id
+                    or self.reply_parent_author_user_id
+                    or self.reply_parent_ref
                     or self.attribution_status == ATTRIBUTION_AMBIGUOUS)
 
 
@@ -210,7 +218,8 @@ def relation_ref_from_relation(relation) -> dict | None:
 async def build_social_turn_frame(*, chat_id, message=None, bundle=None,
                                   window=None, opportunity=None,
                                   relations=None,
-                                  relation_skip_user_id=None
+                                  relation_skip_user_id=None,
+                                  trusted_refs=None
                                   ) -> SocialTurnFrame:
     """Собрать `SocialTurnFrame` из УЖЕ загруженных данных. Никогда не бросает.
 
@@ -229,7 +238,8 @@ async def build_social_turn_frame(*, chat_id, message=None, bundle=None,
         return await _build(frame.chat_id, message=message, bundle=bundle,
                             window=window, opportunity=opportunity,
                             relations=relations,
-                            relation_skip_user_id=relation_skip_user_id)
+                            relation_skip_user_id=relation_skip_user_id,
+                            trusted_refs=trusted_refs)
     except Exception:
         logger.warning("[social] frame build failed — empty frame",
                        exc_info=True)
@@ -237,7 +247,8 @@ async def build_social_turn_frame(*, chat_id, message=None, bundle=None,
 
 
 async def _build(chat_id: int, *, message, bundle, window, opportunity,
-                 relations, relation_skip_user_id) -> SocialTurnFrame:
+                 relations, relation_skip_user_id, trusted_refs=None
+                 ) -> SocialTurnFrame:
     trigger_id = _as_int(getattr(message, "message_id", None))
     speaker = _as_int(getattr(getattr(message, "from_user", None), "id", None))
     if speaker is None:
@@ -252,7 +263,9 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
 
     quote_span = _clean_quote(getattr(getattr(message, "quote", None), "text",
                                       None))
-    bundle_reply_addressee = _as_int(getattr(bundle, "reply_addressee", None))
+    # `bundle.reply_addressee` is the author of the message the visitor
+    # replied to (same role as live reply-parent author), NOT the semantic
+    # addressee of the bot's future reply. That choice belongs to L1.
     bundle_quoted = _as_int(getattr(bundle, "quoted_speaker", None))
     try:
         ambiguities = tuple(getattr(bundle, "ambiguities", ()) or ())
@@ -261,32 +274,52 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
     quote_ambiguous = any(str(item).startswith(_AMBIGUITY_QUOTE_PREFIX)
                           for item in ambiguities)
 
-    # ── адресат: native reply → канонический reply-адресат → автор цитаты ──
+    current_ref = ""
+    reply_parent_ref = ""
+    if trusted_refs is not None:
+        cur_ref_obj = getattr(trusted_refs, "current", None)
+        if cur_ref_obj is not None:
+            current_ref = cur_ref_obj.label
+        rp_ref_obj = getattr(trusted_refs, "reply_parent", None)
+        if rp_ref_obj is not None:
+            reply_parent_ref = rp_ref_obj.label
+            reply_message_id = (rp_ref_obj.tg_message_id
+                                if rp_ref_obj.tg_message_id is not None
+                                else reply_message_id)
+            if rp_ref_obj.author_user_id is not None:
+                reply_author = rp_ref_obj.author_user_id
+            if quote_span is None and rp_ref_obj.quote_text:
+                quote_span = _clean_quote(rp_ref_obj.quote_text)
+    if not reply_parent_ref and reply_message_id is not None:
+        reply_parent_ref = f"[tg:{reply_message_id}]"
+
+    # ── смысловой адресат: только явное решение (observer/canonical bundle) ──
+    # Автор reply-родителя НЕ объявляется адресатом: это отдельный слот
+    # (reply-parent author). Смысловой адресат ответа выбирает L1.
     addressed_user = None
-    if reply_author is not None:
-        addressed_user = reply_author
-    elif bundle_reply_addressee is not None:
-        addressed_user = bundle_reply_addressee
-    elif quote_span is not None and bundle_quoted is not None:
-        addressed_user = bundle_quoted
-    elif opportunity is not None:
-        # Инициатива без trigger-сообщения: явный адресат существующего
-        # повода (директива §2.1 — ссылка на opportunity вместо выдуманного
-        # идентификатора).
+    if opportunity is not None:
         addressed_user = _as_int(_row_get(opportunity, "addressee_user_id"))
 
     # ── автор цитаты: отдельный слот (третье лицо не становится адресатом) ──
     quote_author = None
-    if quote_span is not None:
+    if trusted_refs is not None:
+        quote_author = _as_int(getattr(
+            trusted_refs, "quote_author_user_id", None))
+    if quote_span is not None and quote_author is None:
         if bundle_quoted is not None:
             quote_author = bundle_quoted
         elif reply_author is not None:
             quote_author = reply_author
+    if quote_author is None and bundle_quoted is not None:
+        quote_author = bundle_quoted
+    if trusted_refs is not None and quote_span is None:
+        _rq = _clean_quote(getattr(trusted_refs, "quote_text", None))
+        if _rq:
+            quote_span = _rq
 
     if addressed_user is not None:
         attribution = ATTRIBUTION_RESOLVED
-    elif (reply_message_id is not None or quote_span is not None
-          or bundle_reply_addressee is not None or bundle_quoted is not None
+    elif (quote_span is not None or bundle_quoted is not None
           or quote_ambiguous):
         attribution = ATTRIBUTION_AMBIGUOUS
     else:
@@ -320,6 +353,10 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
         speaker_user_id=speaker,
         addressed_user_id=addressed_user,
         addressed_message_id=reply_message_id,
+        current_ref=current_ref,
+        reply_parent_ref=reply_parent_ref,
+        reply_parent_message_id=reply_message_id,
+        reply_parent_author_user_id=reply_author,
         quote_author_user_id=quote_author,
         quote_span=quote_span,
         context_refs=context_refs,
@@ -328,18 +365,27 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
 
 
 def _addressing_line(frame) -> str:
-    """Короткая источниковая строка: адресат/ветка/цитата (только факты)."""
+    """Короткая источниковая строка: роли/ветка/цитата (только факты)."""
+    if not frame.has_addressing():
+        return ""
     parts: list[str] = []
+    if frame.speaker_user_id is not None:
+        parts.append(f"говорящий [user:{frame.speaker_user_id}]")
     if frame.addressed_user_id is not None:
-        parts.append(f"адресат [user:{frame.addressed_user_id}]")
-    if frame.addressed_message_id is not None:
-        parts.append(f"reply на [msg:{frame.addressed_message_id}]")
+        parts.append(f"смысловой адресат [user:{frame.addressed_user_id}]")
+    if frame.reply_parent_ref:
+        parts.append(f"reply-родитель {frame.reply_parent_ref}")
+    elif frame.reply_parent_message_id is not None:
+        parts.append(f"reply-родитель [tg:{frame.reply_parent_message_id}]")
+    if frame.reply_parent_author_user_id is not None:
+        parts.append("автор reply-родителя "
+                     f"[user:{frame.reply_parent_author_user_id}]")
     if frame.quote_author_user_id is not None:
         parts.append(f"автор цитаты [user:{frame.quote_author_user_id}]")
     if frame.quote_span:
         parts.append(f"цитата: «{frame.quote_span}»")
     if frame.context_refs:
-        parts.append("ветка: " + ", ".join(f"[msg:{ref}]"
+        parts.append("ветка: " + ", ".join(f"[tg:{ref}]"
                                            for ref in frame.context_refs))
     return "; ".join(parts)
 

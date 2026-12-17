@@ -71,8 +71,10 @@ def _service(db):
 
 def _plan(*, caps=("chat_memory",), target=AUTHOR, act="historical_recall",
           scope="historical"):
+    material_author = target if "chat_memory" in caps else None
     return types.SimpleNamespace(
         capabilities_needed=tuple(caps), target_user_id=target,
+        material_author_user_id=material_author,
         response_act=act, memory_scope=scope, target_message_id=None)
 
 
