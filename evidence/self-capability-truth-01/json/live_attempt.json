@@ -1,0 +1,7 @@
+{
+  "kind": "self-capability-truth-natural-01-live",
+  "started_at": "2026-12-17T01:53:43.156599+00:00",
+  "commit": "",
+  "verdict": "SKIPPED",
+  "reason": "no_product_llm_configuration_in_this_environment"
+}

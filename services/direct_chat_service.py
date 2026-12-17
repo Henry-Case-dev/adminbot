@@ -7688,23 +7688,29 @@ class DirectChatService:
             # инструмент `get_current_state` (второго модельного вызова нет).
             # Пусто → промпт байт-в-байт прежний (нет активного состояния).
             _state_block = ""
+            _state_summary = None
+            _state_tz = ""
             try:
                 from services import current_state as _current_state
-                _state_tz = ""
                 try:
                     from services import chat_clock as _cclock_state
                     _state_tz = str((await _cclock_state
                                      .resolve_chat_timezone(chat_id))[0] or "")
                 except Exception:
                     _state_tz = ""
-                _state_block = await _current_state.context_block(
+                # One read for both the compact CURRENT_STATE section and the
+                # active-vote facts of the self-capability truth block.
+                _state_summary = await _current_state.read_summary(
                     getattr(self, "db", None), chat_id=chat_id,
                     now=turn_as_of or None, tz_name=_state_tz,
                     viewer_user_id=user_id)
+                _state_block = _current_state.render_context_block(
+                    _state_summary)
                 if _state_block:
                     system_prompt = (system_prompt + "\n\n" + _state_block)
             except Exception:
                 _state_block = ""
+                _state_summary = None
                 logger.warning("[current-state] context block skipped | "
                                "chat=%s", chat_id, exc_info=True)
             # Epic 60 (65.7, T-475): «печатает…» вокруг LLM-точки, без паузы.
@@ -7746,6 +7752,40 @@ class DirectChatService:
                     if isinstance(t, dict) and t.get("function")}
             except Exception:
                 announced_l1_tools = set()
+            # ── SELF-CAPABILITY-TRUTH-NATURAL-01: one compact per-chat truth
+            # projection built from existing registries (capability registry/
+            # Action Router labels, shop catalog + moderation action registry,
+            # canonical addressee support, active votes from the same
+            # current_state summary). It is context DATA for L1/Writer/tool
+            # phase, not an authorial prompt rewrite and not a second list.
+            _self_capability_block = ""
+            if direct_l1_on:
+                try:
+                    from services import self_capability_truth as _sct
+                    _cap_votes = None
+                    _cap_votes_source = ""
+                    if _state_summary is not None:
+                        try:
+                            _cap_votes_source = str(
+                                (_state_summary.sources or {}).get(
+                                    "votes", "") or "")
+                        except Exception:
+                            _cap_votes_source = ""
+                        if _cap_votes_source == "ok":
+                            _cap_votes = tuple(_state_summary.votes or ())
+                    _self_capability_block = await _sct.context_block(
+                        chat_id=chat_id, viewer_user_id=user_id,
+                        active_tool_names=tuple(announced_l1_tools),
+                        active_votes=_cap_votes,
+                        votes_source=_cap_votes_source,
+                        now=turn_as_of or None, tz_name=_state_tz)
+                    if _self_capability_block:
+                        system_prompt = (system_prompt + "\n\n"
+                                         + _self_capability_block)
+                except Exception:
+                    _self_capability_block = ""
+                    logger.warning("[self-capability] context block skipped | "
+                                   "chat=%s", chat_id, exc_info=True)
             # ── ASAP 7 (F1, §1.1): L1 PLANNER — 1 LLM call (compact context
             # §1.5, model slot §1.6, ladder §1.6). Решение ДО tools; force →
             # жёсткий override в reply (§1.7); SILENT → 🗿 (_execute_silent_
@@ -9339,7 +9379,9 @@ class DirectChatService:
                         history_assembly_block=(
                             HISTORY_COVERAGE_ASSEMBLY_BLOCK
                             if history_sample is not None else ""),
-                        current_state_block=_state_block)
+                        current_state_block=_state_block,
+                        capability_truth_block=(
+                            _self_capability_block if direct_l1_on else ""))
                     # UR-F шаг 1: receipt финального вызова (`l2_writer`).
                     _remember_receipt(_delivery, "l2_writer", _l2)
                     if _l2 is not None:
@@ -12997,6 +13039,7 @@ class DirectChatService:
                                max_tokens=None, diag_out: dict | None = None,
                                history_assembly_block: str = "",
                                current_state_block: str = "",
+                               capability_truth_block: str = "",
                                speech=None,
                                speaker_user_id: int | None = None,
                                ) -> tuple[str, str] | None:
@@ -13168,6 +13211,12 @@ class DirectChatService:
         if current_state_block:
             verbalizer_system = (verbalizer_system + "\n\n"
                                  + str(current_state_block))
+        # SELF-CAPABILITY-TRUTH-NATURAL-01: the same compact registry-derived
+        # truth block the planner saw is DATA of the final writer call (no
+        # extra model call, no authorial prompt change). Empty -> byte parity.
+        if capability_truth_block:
+            verbalizer_system = (verbalizer_system + "\n\n"
+                                 + str(capability_truth_block))
         # Final guarantee: composer/scrub/hot-base variants must still carry
         # the service/panel rule.  Idempotent when already present.
         verbalizer_system = ensure_service_context_boundary(verbalizer_system)
