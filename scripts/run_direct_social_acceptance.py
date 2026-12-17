@@ -1340,6 +1340,10 @@ async def _scenario_08(case: dict, env: _ChatEnv, args) -> None:
                        expected=[None, OLYA, LYOKHA],
                        actual=target,
                        ok=int(target) in (OLYA, LYOKHA))
+            if actual_parent is not None:
+                _add_check(case, "initiative_target_matches_reply_parent",
+                           expected=target,
+                           actual=_reply_parent_author(env, actual_parent))
         else:
             _add_check(case, "initiative_addressee_shared_chat",
                        expected=None, actual=None)
@@ -1351,8 +1355,10 @@ async def _scenario_08(case: dict, env: _ChatEnv, args) -> None:
         if turn.get("traces") else None
     if chain:
         case["trace_chains"].append(chain)
+        actual_form = str(chain.get("actual_delivery_form") or "")
         _add_check(case, "trace_initiative_delivery",
-                   expected="chat", actual=chain.get("actual_delivery_form"))
+                   expected="chat|reply", actual=actual_form,
+                   ok=actual_form in ("chat", "reply"))
         if actual_parent is not None:
             _add_check(case, "trace_reply_applied", expected=True,
                        actual=chain.get("actual_reply_applied"))
