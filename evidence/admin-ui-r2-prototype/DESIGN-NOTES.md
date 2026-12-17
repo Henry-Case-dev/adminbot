@@ -193,3 +193,34 @@ active in neural mode.
   calibration; Particle Scroll/Select/Decrypt/VHS reference demos were not
   available as motion captures in this environment, so comparisons rely on
   the documented mechanics and the visible phases captured here.
+
+
+## 11. Source-first integration after independent review
+
+- Four Canvas UI Vanilla components are vendored at the upstream revision
+  `004b8332a4cc63b49a0d56c62a5f34e1245c75ee` and used through thin adapters:
+  - `createParticleSelect` renders its own trigger/options and particle
+    trajectory (particle/dither/ascii modes supported by original code).
+  - `createParticleScroll` runs the original shader/particle algorithm; with
+    native HTML-in-Canvas it uses the live capture path, otherwise a bounded
+    snapshot feeds the input texture and dust renders over the live DOM.
+  - `createDecryptReveal` runs the original image→glyph algorithm and shader;
+    route transitions sweep the pointer across the target then release the
+    overlay so the real accessible DOM is fully readable.
+  - `createVHS` runs the original analog-video GLSL shader; a bounded snapshot
+    feeds it with form-control rects kept live through alpha holes. Snapshot
+    updates are debounced for content/config/input changes and hidden while
+    route content changes.
+- 12 original ascii.rest recipes are vendored (MIT, provenance recorded);
+  custom glyph algorithms were removed. Real Adminbot data feeds progress bars
+  (real labels/percent via the adapted progress-bar recipe), sparkline (real
+  series values), and skeleton placeholder.
+- Prisma brain now preserves an elongated side-view silhouette (frontal,
+  occipital, temporal shelf, brainstem, cerebellum) with ±18° return yaw,
+  deliberate 8 fps atlas updates, dense white/ice-blue ordered dither and
+  ragged pixel edges per owner §6.4; no full rotation/scale/breathing.
+- Reduced motion keeps a static WebGL2 Thread Light frame (no RAF/animations);
+  Canvas2D fallback draws crisp diagonal hatch instead of blurry smoke.
+- Frame actions («Обновить») moved below the structural top rail into the dark
+  interior with 15.46:1 contrast; legacy exit releases scene singleton, RAF,
+  canvases, observers and overlays and removes hidden neural DOM via `v-if`.

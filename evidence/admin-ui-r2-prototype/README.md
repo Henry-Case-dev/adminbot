@@ -13,7 +13,16 @@ independent Reviewer and owner design calibration come next.
   comparisons, performance limits and PASS/FAIL/gaps.
 - `preview/server.py` — local-only preview of the real `web/` frontend with
   representative API fixtures (never deployed).
-- `screenshots/`, `video/`, `reference-comparison/`, `baseline/` — evidence.
+- `screenshots/`, `screenshots-v2/`, `video/`, `reference-comparison/`, `baseline/` — evidence.
+- `web/static/neural/vendor/` — original Canvas UI Vanilla engines (with
+  provenance/license and a small raster-capture compatibility patch), 12
+  original ascii.rest recipes (MIT), and html2canvas used only for bounded
+  raster capture fallback. Runtime does not depend on external CDNs.
+
+Review-fix state (product candidate `074e37ab5`): original engines and
+recipes integrated; Prisma brain side silhouette + dense ice dither; reduced
+motion static WebGL hatch; crisp Canvas2D fallback; readable frame refresh
+actions; complete legacy-exit cleanup; mobile grid/select/availability fixes.
 
 Quick start:
 

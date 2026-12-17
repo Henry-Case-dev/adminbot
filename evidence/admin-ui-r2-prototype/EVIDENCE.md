@@ -1,5 +1,55 @@
 # EVIDENCE — Neural Console prototype
 
+## Current review-fix validation (product candidate `074e37ab5`, 2026-12-17)
+
+Independent non-author Playwright executor (exact snapshot `074e37ab5c9521f246d8e603794db5db299adf0a`,
+headless Chromium 156/SwiftShader) — **PASS**, 10/10 areas, no remaining defect in scope:
+
+- Old UI `/web/` 1440: `.app-shell` visible, `data-neural-ui` absent, **0**
+  console/page/request/HTTP errors.
+- Home 1440/1024/390/360: renders, doc/body/main horizontal overflow 0, 0
+  errors; chat selector initial `Весь бот`, quality `Авто`, real selections
+  `Тестовая`→`Мастерская`→`Весь бот` work through two original `.cui-ps`
+  controls.
+- Source-first engines active: original Canvas UI Vanilla components at
+  revision `004b8332a4cc63b49a0d56c62a5f34e1245c75ee` vendored under
+  `web/static/neural/vendor/canvas-ui/` with license/provenance and raster
+  compatibility patch; original 12 ascii.rest recipes under
+  `vendor/ascii-rest/` (MIT) replace custom glyph code.
+- VHS home and Settings: `.nc-vhs.has-engine` + visible `canvas.nc-vhs-output`
+  (1440×900, 100% opaque/nonzero); pixels change over 650 ms; Settings snapshot
+  6 resolved / 0 rejected / 0 CSS parse errors; 7 fields + labels + 5 custom
+  switches visible; edit `Не сохранено: 2` → fixture POST 200 → `Сохранено: 2`;
+  VHS off removes output/class, on recreates both.
+- Particle Scroll: overlay z-index 36 > VHS 30; scroll 0→420; visible-vs-hidden
+  diff 944,708 px raw (953,681 isolated); 0 errors.
+- Decrypt Reveal: overlay appears then removed 994.5 ms after appearing; mid
+  glyph frontier screenshot; 0 errors.
+- Brain: elongated side silhouette (frontal/occipital/temporal/brainstem) with
+  dense white/ice-blue dither; frame changes; ±18° return yaw, 8 fps nominal.
+  Reduced motion: frames 0, brainFrame 0, static crisp WebGL hatch. Canvas2D
+  fallback: backend `canvas2d`, crisp diagonal hatch, no VHS has-engine.
+- Frame actions «Обновить»: top 44 px desktop / 39 px mobile, dark bg/fg
+  contrast 15.459:1, no overlap with title/top band/content.
+- Mobile 390/360: top/main/status widths 390/360, overflow 0; `.nc-avail`
+  scrollWidth ≤ clientWidth, 288/288 bars visible.
+- Legacy exit: `.app-shell` visible, no neural attr, `NeuralScene.current`
+  falsy, 0 bg/brain canvases, 0 vendor/VHS overlays, 0 hidden `.cui-ps-canvas`,
+  stable 1300 ms, 0 errors; re-enter gives one scene.
+- Static: 175/175 manifest hashes/sizes; 172/172 snapshot files match Git at
+  `074e37ab5`; 8/8 `node --check`; `py_compile` rc 0.
+
+Screenshots: `screenshots-v2/` (current candidate). Transcript/artifacts:
+`evidence/review-source-inputs-admin-ui-r2/executor4/` (local review input).
+Limits: headless SwiftShader only; hardware GPU timings, real Telegram
+WebView/Mini App, iOS/Safari, safe-area/keyboard hardware and production
+backend not verified. Prior `screenshots/`, `video/` are retained as the
+earlier prototype evidence before source-first fixes.
+
+---
+
+# EVIDENCE — Neural Console prototype (initial prototype, candidate cd06b8f)
+
 Candidate: see `IMPLEMENTATION.md` for the exact commit SHA. Base product
 `2.58.346` (`70a34a62`, tree `48880cc8`). This is a design prototype, not a
 DONE/visual approval; the independent Reviewer and the owner calibration are
