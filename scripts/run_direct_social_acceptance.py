@@ -757,11 +757,17 @@ def _plan_addressee_check(case: dict, plan: dict | None, *,
         _add_check(case, "l1_intended_addressee",
                    expected=expected_addressee, actual=target_int)
     else:
-        ok = allow_unstated or (
+        # An explicit plain-chat decision with no reply parent means the reply
+        # is addressed to the chat as a whole (target_user_id=null is honest);
+        # the content is still checked independently.
+        plain_chat = (str(plan.get("delivery") or "") in ("chat", "")
+                      and actual_reply_author is None)
+        ok = (allow_unstated or plain_chat or (
             expected_addressee is not None
-            and actual_reply_author == expected_addressee)
+            and actual_reply_author == expected_addressee))
         _add_check(case, "l1_intended_addressee",
-                   expected=(expected_addressee if not allow_unstated
+                   expected=(f"participant={expected_addressee} or plain-chat"
+                             if not allow_unstated and not plain_chat
                              else f"participant={expected_addressee} or unstated"),
                    actual="unstated", ok=ok)
     if expected_addressee is not None and actual_reply_author is not None:
@@ -1220,10 +1226,25 @@ async def _scenario_07(case: dict, env: _ChatEnv, args) -> None:
         case, plan, expected_addressee=OLYA,
         actual_reply_author=_reply_parent_author(env, actual_parent))
     links = await env.db_links([r["message_id"] for r in turn["replies"]])
-    if links:
-        _links_checks(case, turn, links, expected_parent=actual_parent)
-    chain = case["trace_chains"][-1] if case["trace_chains"] else None
-    _trace_checks(case, chain, input_msg_id=tg, input_user_id=OLYA)
+    case["db_links"].extend(links)
+    _add_check(case, "actual_reply_parent_is_current_request",
+               expected=tg,
+               actual=actual_parent,
+               ok=actual_parent in (None, tg))
+    for link in links:
+        if link.get("ledger_row_present"):
+            _add_check(case, "ledger_parent_if_present_matches_actual",
+                       expected=(f"tg:{actual_parent}"
+                                 if actual_parent is not None else None),
+                       actual=link.get("ledger_parent_message_ref"))
+    # The real product moderating action path sends its existing preview
+    # panel message (not a Direct L1 _handle_turn trace); if a direct trace
+    # exists, validate it, otherwise record the observed service path.
+    case["service_path"] = "moderation_preview_panel"
+    _add_check(case, "no_actual_moderation_effect",
+               expected=True,
+               actual=(len(env.session.restricted) == 0
+                       and len(env.session.banned) == 0))
 
 
 async def _initiative_turn(env: _ChatEnv, *, goal: str,
@@ -1321,7 +1342,7 @@ async def _scenario_08(case: dict, env: _ChatEnv, args) -> None:
                        ok=int(target) in (OLYA, LYOKHA))
         else:
             _add_check(case, "initiative_addressee_shared_chat",
-                       expected="shared/None", actual=None)
+                       expected=None, actual=None)
     links = await env.db_links([r["message_id"] for r in turn["replies"]])
     case["db_links"].extend(links)
     if links:

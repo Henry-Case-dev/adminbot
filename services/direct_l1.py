@@ -3367,6 +3367,18 @@ def build_l1_context(*, query, current_question: str = "",
             _roles_line = _turn_refs.render_roles_line(trusted_refs)
             if _roles_line:
                 participants = f"{participants}\nроли хода: {_roles_line}"
+                participants = (
+                    f"{participants}\nразделение ролей: говорящий — автор "
+                    "входящего сообщения; автор reply-родителя — источник/"
+                    "собеседник из ветки, а не автоматический адресат твоего "
+                    "ответа. Обсуждаемый или упомянутый человек и автор "
+                    "reply-родителя не становятся смысловым адресатом или "
+                    "целью ответа без прямого смысла. target_user_id — тот, "
+                    "кому обращена именно твоя реплика (обычно говорящий; для "
+                    "обращения ко всей беседе null). target_message_id — "
+                    "сообщение, на которое отвечает именно твой текст, а не "
+                    "reply-родитель по умолчанию."
+                )
         tail_sections.append(("УЧАСТНИКИ", participants))
         if str(memory_hints or "").strip():
             tail_sections.append(("ПАМЯТЬ (срез)",
