@@ -1878,6 +1878,12 @@ async def on_shutdown():
     except Exception:
         logger.warning("[shutdown] managed_directives closer unavailable",
                        exc_info=True)
+    try:
+        from services import browser_use as _browser_use
+        await _safe("browser_use", _browser_use.shutdown)
+    except Exception:
+        logger.warning("[shutdown] browser closer unavailable",
+                       exc_info=True)
     await _safe("summary_service",
                 _summary_service.shutdown if _summary_service else None)
     await _safe("memory_backup_service",

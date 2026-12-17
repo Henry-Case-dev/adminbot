@@ -613,7 +613,11 @@ def _fallback_capability_arguments(*, cap: str, tool: str, plan, q: str,
         return {}, "no_source"
     if tool == "send_media":
         for step in reversed(steps):
-            if str(step.get("tool") or "") == "fetch_media":
+            step_tool = str(step.get("tool") or "")
+            step_args = step.get("arguments") or {}
+            if step_tool == "fetch_media" or (
+                    step_tool == "browser"
+                    and str(step_args.get("action") or "") == "screenshot"):
                 return {}, ""  # bind handled by caller
         if urls:
             return {"source": "link", "media": urls[0]}, ""
@@ -1093,8 +1097,12 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                             continue
                         if tool == "send_media" and not args:
                             for prior in reversed(steps):
-                                if str(prior.get("tool") or "") == \
-                                        "fetch_media":
+                                prior_tool = str(prior.get("tool") or "")
+                                prior_args = prior.get("arguments") or {}
+                                if prior_tool == "fetch_media" or (
+                                        prior_tool == "browser"
+                                        and str(prior_args.get("action")
+                                                or "") == "screenshot"):
                                     bind = {"media": {
                                         "from_step": str(
                                             prior.get("step_id") or ""),

@@ -266,6 +266,33 @@ async def analyze_generated_image(data: bytes, *, chat_id: int,
     return outcome
 
 
+async def analyze_image_bytes(data: bytes, *, chat_id: int,
+                              correlation_id: str | None = None,
+                              transport=None) -> PostgenVisionOutcome:
+    """Generic validated-bytes → existing MCA-19 Vision analysis.
+
+    Shared by non-generation callers (for example browser screenshots): it
+    reuses the same effective-state gate, capability probe, validator and
+    adaptive analyzer as the post-generation contour, without the
+    post-generation-only cache/kill-switch.  Never raises for provider/input
+    failures; returns an honest typed outcome.
+    """
+    if not data:
+        return PostgenVisionOutcome(STATUS_FAILED,
+                                    reason="vision_unreadable")
+    try:
+        return await _analyze_uncached(
+            bytes(data), chat_id=int(chat_id),
+            correlation_id=correlation_id, transport=transport)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("[vision] bytes analysis failed | chat=%s | class=%s",
+                       chat_id, type(exc).__name__, exc_info=True)
+        return PostgenVisionOutcome(STATUS_FAILED, reason="vision_failed",
+                                    detail=type(exc).__name__)
+
+
 async def _analyze_uncached(data: bytes, *, chat_id: int,
                             correlation_id: str | None,
                             transport=None) -> PostgenVisionOutcome:

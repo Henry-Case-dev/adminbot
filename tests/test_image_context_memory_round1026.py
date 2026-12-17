@@ -1173,7 +1173,7 @@ class TestFlagsAndCanon:
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
         # CURRENT-STATE-AWARENESS-01: → 20 (+search_social_sources,
         # +get_current_state).
-        assert len(TOOL_CALLING_TOOLS) == 31
+        assert len(TOOL_CALLING_TOOLS) == 32
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
         assert names[11] == "get_user_context"
         assert names[12] == "recognize_image"   # MCA-19 (ADR-1028-19 §8.6)

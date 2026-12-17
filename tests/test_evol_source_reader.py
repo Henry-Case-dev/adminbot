@@ -1410,7 +1410,7 @@ class TestToolCanon:
         # SELF-DIAG-01 D3: канон 16 → 17 (+inspect_runtime в хвост);
         # D5/D6: → 18 (+prompt_readback в хвост). read_source_code остаётся
         # 16-й записью (индекс 15), существующие схемы байт-в-байт.
-        assert len(tool_schemas.TOOL_CALLING_TOOLS) == 31
+        assert len(tool_schemas.TOOL_CALLING_TOOLS) == 32
         assert tool_schemas.TOOL_CALLING_TOOLS[15] is \
             tool_schemas.TOOL_READ_SOURCE_CODE
         assert tool_schemas.TOOL_CALLING_TOOLS[16] is \
