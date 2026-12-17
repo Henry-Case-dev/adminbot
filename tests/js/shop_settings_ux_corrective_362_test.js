@@ -389,6 +389,296 @@ const pOpen = (async function openBehaviour() {
   assert.strictEqual(canon[0].duration_seconds, 7200);
 }
 
+
+// ── Reviewer corrective findings 1-7 ────────────────────────────────────
+{
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(html.includes('0 — безлимит.'),
+    'Generations free daily hint matches 0 = unlimited contract');
+  assert.ok(!html.includes('0 — отключить бесплатные генерации.'),
+    'old contradictory quota hint removed');
+}
+
+// Saved fixed price stays visible/editable in free layers (global/inherit),
+// for all canonical fixed-price products, not replaced by effective 0.
+{
+  const freeGlobal = ctx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(freeGlobal, {
+    key: 'task', title: 'Поручения', enabled: true, scope: 'chat',
+    pricing_mode: 'free', pricing_source: 'global_shop_free',
+    payment_mode: 'free', payment_source: 'global_shop_free',
+    payment_override: 'paid', global_payment_mode: 'free',
+    saved_pricing_mode: 'fixed', saved_price_xtr: 75,
+    price_xtr: 0, price_state: 'configured', price_state_raw: 'unset',
+    tiers_supported: false,
+  });
+  assert.strictEqual(freeGlobal.shopAdminDraft.priceXtr, 75,
+    'global shop free keeps saved fixed price in editor');
+  assert.strictEqual(freeGlobal.shopAdminDraft.pricingMode, 'fixed');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(
+    freeGlobal, freeGlobal.shopAdminDraft), '');
+  const inherit = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(inherit, {
+    key: 'avatar', title: 'Аватар', enabled: true, scope: 'chat',
+    pricing_mode: 'free', pricing_source: 'global_payment_mode',
+    payment_mode: 'free', payment_source: 'global_payment_mode',
+    payment_override: 'inherit', global_payment_mode: 'services',
+    saved_pricing_mode: 'fixed', saved_price_xtr: 120,
+    price_xtr: 0, price_state: 'configured', price_state_raw: 'unset',
+    tiers_supported: false, local_pricing_override: false,
+  });
+  assert.strictEqual(inherit.shopAdminDraft.priceXtr, 120,
+    'chat inherit free keeps saved fixed price from effective-free layer');
+  // Companion vote method has the same saved-price rule.
+  const personality = ctx({ activeChatId: -100 });
+  personality.shopAdminOverview = { products: [
+    { key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+      pricing_mode: 'tiers', pricing_source: 'global_product',
+      payment_mode: 'paid', payment_override: 'inherit',
+      global_payment_mode: 'services', tiers_supported: true,
+      has_tiers: true, tiers_raw_present: true,
+      tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+                price_xtr: 100, order: 0 }],
+      saved_pricing_mode: 'tiers', price_state: 'configured',
+      price_xtr: null },
+    { key: 'personality_vote', title: 'Личность', enabled: true,
+      pricing_mode: 'free', pricing_source: 'global_payment_mode',
+      payment_mode: 'free', payment_source: 'global_payment_mode',
+      payment_override: 'free', global_payment_mode: 'services',
+      tiers_supported: false, saved_pricing_mode: 'fixed',
+      saved_price_xtr: 25, price_xtr: 0, price_state: 'configured' },
+  ] };
+  methods.shopAdminOpenEditor.call(personality,
+    personality.shopAdminOverview.products[0]);
+  assert.strictEqual(personality.shopAdminDraft.voteMethod.priceXtr, 25,
+    'companion vote keeps saved fixed price while free');
+  // Generations package fixed price too.
+  const image = ctx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(image, {
+    key: 'image_generation', title: 'Генерации', enabled: true,
+    scope: 'chat', pricing_mode: 'free', pricing_source: 'global_shop_free',
+    payment_mode: 'free', payment_override: 'paid',
+    global_payment_mode: 'free', saved_pricing_mode: 'fixed',
+    saved_price_xtr: 40, price_xtr: 0, price_state: 'configured',
+    tiers_supported: false,
+    image_billing: { pack_size: 5, free_daily: 2, stars_enabled: true,
+                     resume_pending: true },
+  });
+  assert.strictEqual(image.shopAdminDraft.priceXtr, 40,
+    'Generations keeps saved package price while free');
+}
+
+// Personality category state: explicit 0 vs null and invalid configuration.
+{
+  const c = ctx();
+  const paidTiers = methods.shopAdminListStateLabel.call(c, {
+    key: 'personality', methods: {
+      immediate: { enabled: true, pricing_mode: 'tiers', price_xtr: null,
+                   price_state: 'configured' },
+      vote: { enabled: true, pricing_mode: 'tiers', price_xtr: null,
+              price_state: 'configured' },
+    },
+  });
+  assert.strictEqual(paidTiers, 'По тарифам',
+    'null price/tier product is not shown as free');
+  const invalid = methods.shopAdminListStateLabel.call(c, {
+    key: 'personality', methods: {
+      immediate: { enabled: true, pricing_mode: 'fixed', price_xtr: 0,
+                   pricing_issue: 'invalid_price', price_state: 'invalid' },
+      vote: { enabled: true, pricing_mode: 'fixed', price_xtr: 25,
+              price_state: 'configured' },
+    },
+  });
+  assert.strictEqual(invalid, 'Ошибка конфигурации',
+    'invalid config is not hidden by a zero price');
+  const free = methods.shopAdminListStateLabel.call(c, {
+    key: 'personality', methods: {
+      immediate: { enabled: true, pricing_mode: 'fixed', price_xtr: 0,
+                   price_state: 'configured' },
+      vote: { enabled: true, pricing_mode: 'free', price_xtr: 0,
+              price_state: 'configured' },
+    },
+  });
+  assert.strictEqual(free, 'Бесплатно');
+}
+
+// Independent per-method payment modes, mixed state caption/tariffs,
+// and non-destructive aggregate switch.
+{
+  const c = ctx({ activeChatId: null });
+  const immediate = {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'paid',
+    global_payment_mode: 'services', tiers_supported: true,
+    has_tiers: true, tiers_raw_present: true, saved_pricing_mode: 'tiers',
+    tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 100, order: 0 }],
+    price_state: 'configured', price_xtr: null,
+  };
+  const vote = {
+    key: 'personality_vote', title: 'Личность', enabled: true,
+    pricing_mode: 'fixed', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'paid',
+    global_payment_mode: 'services', tiers_supported: false,
+    saved_pricing_mode: 'fixed', price_xtr: 25,
+    price_state: 'configured', price_state_raw: 'paid',
+  };
+  c.shopAdminOverview = { products: [immediate, vote] };
+  methods.shopAdminOpenEditor.call(c, immediate);
+  const d = c.shopAdminDraft;
+  methods.shopAdminSetMethodPaymentMode.call(c, 'immediate', 'free');
+  assert.strictEqual(d.paymentMode, 'free');
+  assert.strictEqual(d.voteMethod.paymentMode, 'paid',
+    'changing immediate payment mode does not touch vote');
+  assert.strictEqual(methods.shopAdminPersonalityPaymentMode.call(c, d),
+    'mixed');
+  assert.strictEqual(methods.shopAdminIsFreeDraft.call(c, d), false,
+    'mixed state is not a fully free service caption');
+  assert.strictEqual(methods.shopAdminTariffsOpen.call(c, d), true,
+    'mixed state keeps tariffs visible for the paid method');
+  assert.strictEqual(methods.shopAdminSetPersonalityPaymentMode.call(c, 'paid'),
+    false, 'aggregate switch does not clobber independent modes');
+  assert.strictEqual(d.paymentMode, 'free');
+  assert.strictEqual(d.voteMethod.paymentMode, 'paid');
+  const mixedBody = methods.shopAdminBuildSaveBody.call(c, d);
+  assert.strictEqual(mixedBody.payment_mode, 'free');
+  assert.strictEqual(mixedBody.personality_vote, undefined);
+
+  // Both same paid -> free -> paid applies to both while preserving prices.
+  methods.shopAdminSetMethodPaymentMode.call(c, 'immediate', 'paid');
+  assert.strictEqual(methods.shopAdminPersonalityPaymentMode.call(c, d),
+    'paid');
+  assert.strictEqual(methods.shopAdminSetPersonalityPaymentMode.call(c, 'free'),
+    true);
+  assert.strictEqual(d.paymentMode, 'free');
+  assert.strictEqual(d.voteMethod.paymentMode, 'free');
+  assert.strictEqual(methods.shopAdminIsFreeDraft.call(c, d), true);
+  assert.strictEqual(d.tiers[0].price_xtr, 100);
+  assert.strictEqual(d.voteMethod.priceXtr, 25);
+  const bothFree = methods.shopAdminBuildSaveBody.call(c, d);
+  assert.strictEqual(bothFree.payment_mode, 'free');
+  assert.strictEqual(bothFree.personality_vote.payment_mode, 'free');
+  methods.shopAdminSetPersonalityPaymentMode.call(c, 'paid');
+  assert.strictEqual(d.paymentMode, 'paid');
+  assert.strictEqual(d.voteMethod.paymentMode, 'paid');
+  assert.strictEqual(d.tiers[0].price_xtr, 100);
+  assert.strictEqual(d.voteMethod.priceXtr, 25);
+
+  // Mixed state under global shop free is effectively free for both.
+  methods.shopAdminSetMethodPaymentMode.call(c, 'immediate', 'free');
+  d.globalPaymentMode = 'free';
+  d.voteMethod.globalPaymentMode = 'free';
+  assert.strictEqual(methods.shopAdminIsFreeDraft.call(c, d), true);
+}
+
+// Disabled one-shot with invalid price preserves server price instead of 0.
+{
+  const c = ctx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'moderation', title: 'Модерация', enabled: true,
+    pricing_mode: 'tiers', payment_mode: 'paid', payment_override: 'paid',
+    global_payment_mode: 'services', tiers_supported: true,
+    supports_indefinite: true, has_tiers: true, tiers_raw_present: true,
+    tiers: [{ id: 'h', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+    actions: [
+      { key: 'kick', title: 'Кик', kind: 'one_shot',
+        duration_policy: 'fixed_only', pricing_source: 'global_action',
+        pricing_mode: 'fixed', price_state: 'configured', price_xtr: 55,
+        saved_price_xtr: 55, saved_price_state: 'configured',
+        enabled: false, needs_action_price: false },
+    ],
+  });
+  const kick = methods.shopAdminOneShot.call(c, 'kick');
+  kick.enabled = false;
+  kick.price_xtr = 'abc';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(
+    c, c.shopAdminDraft), '', 'disabled row does not block save');
+  const body = methods.shopAdminBuildSaveBody.call(c, c.shopAdminDraft);
+  assert.deepStrictEqual(body.action_pricing.kick, { enabled: false },
+    'invalid disabled price is not converted to free 0');
+  assert.notStrictEqual(body.action_pricing.kick.price_xtr, 0);
+}
+
+// Generations package/quota validation in every mode, no rounding/NaN loss.
+{
+  const c = ctx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'image_generation', title: 'Генерации', enabled: true,
+    pricing_mode: 'free', pricing_source: 'global_payment_mode',
+    payment_mode: 'free', payment_override: 'free',
+    global_payment_mode: 'services', saved_pricing_mode: 'fixed',
+    saved_price_xtr: 40, price_xtr: 0, price_state: 'configured',
+    tiers_supported: false,
+    image_billing: { pack_size: 5, free_daily: 2, stars_enabled: true,
+                     resume_pending: true },
+  });
+  const d = c.shopAdminDraft;
+  d.pack_size = '1.5';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d),
+    'Размер пакета — целое число больше нуля.');
+  d.pack_size = '0';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d),
+    'Размер пакета — целое число больше нуля.');
+  d.pack_size = '5';
+  d.free_daily = 'abc';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d),
+    'Суточная квота — целое число ≥ 0.');
+  d.free_daily = '-1';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d),
+    'Суточная квота — целое число ≥ 0.');
+  d.free_daily = 0;
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d), '');
+  d.pack_size = '7';
+  const body = methods.shopAdminBuildSaveBody.call(c, d);
+  assert.strictEqual(body.pack_size, 7, 'pack size is exact integer');
+  assert.strictEqual(body.free_daily, 0, '0 free_daily is sent, not null/empty');
+}
+
+// Free-mode saved tariffs validate name/term when edited, and explicit
+// inherit marker is not rendered as an owned local override.
+{
+  const c = ctx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'moderation', title: 'Модерация', enabled: true,
+    pricing_mode: 'tiers', payment_mode: 'free', payment_override: 'free',
+    global_payment_mode: 'services', tiers_supported: true,
+    supports_indefinite: true, has_tiers: true, tiers_raw_present: true,
+    saved_pricing_mode: 'tiers',
+    tiers: [{ id: 'h', name: 'Час', duration_mode: 'finite',
+              duration_value: '1', duration_unit: 'hours', price_xtr: 10,
+              order: 0 }],
+    actions: [],
+  });
+  const d = c.shopAdminDraft;
+  d.tiers[0].duration_value = '';
+  d.pricingIntent = true;
+  assert.ok(/срок/i.test(methods.shopAdminValidateDraft.call(c, d)),
+    'edited dormant saved tariff still validates its term in free mode');
+  d.tiers[0].duration_value = '1';
+  d.tiers[0].name = 'x'.repeat(65);
+  assert.ok(/Название/i.test(methods.shopAdminValidateDraft.call(c, d)),
+    'edited dormant saved tariff validates name length in free mode');
+
+  const inherit = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(inherit, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', price_xtr: 100,
+    price_state: 'configured', price_state_raw: 'unset',
+    tiers_supported: false, local_pricing_override: false,
+  });
+  assert.strictEqual(inherit.shopAdminDraft.paymentMode, 'inherit');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(inherit),
+    false, 'explicit inherit has no local reset button');
+  const source = methods.shopAdminPriceSourceText.call(inherit);
+  assert.ok(source.indexOf('Общая настройка (наследуется)') >= 0, source);
+  assert.ok(source.indexOf('Настройка этого чата') < 0, source);
+}
+
 Promise.all([pSave, pOpen]).then(function () {
   console.log('SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK');
 }).catch(function (err) {

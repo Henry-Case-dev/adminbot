@@ -962,6 +962,7 @@ def test_web_api_chat_inherit_save_and_reload_paid_global(monkeypatch):
             "personality"]
         assert row["payment_mode"] == "paid"
         assert row["payment_override"] == "inherit"
+        assert row["local_pricing_override"] is False
         assert row["pricing_mode"] == "tiers"
         assert row["price_state"] == "configured"
         assert row["has_tiers"] is True

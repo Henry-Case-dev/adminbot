@@ -6994,6 +6994,54 @@
     return { ok: true, value: value, empty: false };
   }
 
+  var SHOP_IMAGE_PACK_ERROR = 'Размер пакета — целое число больше нуля.';
+  var SHOP_IMAGE_FREE_ERROR = 'Суточная квота — целое число ≥ 0.';
+  function shopParseImageIntInput(raw, minValue, message) {
+    if (raw === '' || raw === null || raw === undefined) {
+      return { ok: false, message: message, empty: true };
+    }
+    var text = String(raw).trim();
+    if (!/^[0-9]+$/.test(text)) {
+      return { ok: false, message: message, empty: false };
+    }
+    var value = parseInt(text, 10);
+    if (!isFinite(value) || !Number.isSafeInteger(value) || value < minValue) {
+      return { ok: false, message: message, empty: false };
+    }
+    return { ok: true, value: value, empty: false };
+  }
+  function shopParsePackSizeInput(raw) {
+    return shopParseImageIntInput(raw, 1, SHOP_IMAGE_PACK_ERROR);
+  }
+  function shopParseFreeDailyInput(raw) {
+    return shopParseImageIntInput(raw, 0, SHOP_IMAGE_FREE_ERROR);
+  }
+  function shopAdminIntSnapshot(raw) {
+    if (raw === '' || raw === null || raw === undefined) return '';
+    var text = String(raw).trim();
+    if (!/^[0-9]+$/.test(text)) return text;
+    var value = parseInt(text, 10);
+    return (isFinite(value) && Number.isSafeInteger(value)) ? value : text;
+  }
+  function shopAdminSavedFixedPrice(product, pricingMode, storedMode) {
+    if (!product) return '';
+    if (pricingMode === 'tiers' || storedMode === 'tiers') return '';
+    if (product.saved_price_xtr !== null && product.saved_price_xtr !== undefined) {
+      return product.saved_price_xtr;
+    }
+    if (storedMode === 'free'
+        || String(product.saved_pricing_mode || '') === 'free') {
+      return 0;
+    }
+    if (product.price_xtr !== null && product.price_xtr !== undefined) {
+      return product.price_xtr;
+    }
+    if (product.price_xtr_raw !== null && product.price_xtr_raw !== undefined) {
+      return product.price_xtr_raw;
+    }
+    return '';
+  }
+
   // Canonical server-provided display projection. The web client never
   // rewrites the public price to «Бесплатно» for the owner; it shows the real
   // price and the compact server-resolved privilege note once per card/window.
@@ -35945,13 +35993,35 @@
         if (!base) return true;
         return String(d.paymentMode || '') !== String(base.paymentMode || '');
       },
+      shopAdminMethodIsFree: function (m) {
+        if (!m) return false;
+        if (String(m.paymentMode || '') === 'free') return true;
+        if (String(m.globalPaymentMode || '') === 'free') return true;
+        if (String(m.paymentMode || '') === 'inherit'
+            && String(m.effectivePaymentMode || '') === 'free') return true;
+        return false;
+      },
+      shopAdminPersonalityEnabledMethods: function (d) {
+        if (!d || d.key !== 'personality') return d ? [d] : [];
+        var methods = [];
+        if (d.enabled !== false) methods.push(d);
+        if (d.voteMethod && d.voteMethod.enabled !== false) {
+          methods.push(d.voteMethod);
+        }
+        if (methods.length) return methods;
+        return d.voteMethod ? [d, d.voteMethod] : [d];
+      },
       shopAdminIsFreeDraft: function (d) {
         if (!d) return false;
-        if (String(d.paymentMode || '') === 'free') return true;
-        if (String(d.globalPaymentMode || '') === 'free') return true;
-        if (String(d.paymentMode || '') === 'inherit'
-            && String(d.effectivePaymentMode || '') === 'free') return true;
-        return false;
+        if (d.key === 'personality' && d.voteMethod) {
+          var methods = this.shopAdminPersonalityEnabledMethods(d);
+          if (!methods.length) return false;
+          for (var i = 0; i < methods.length; i++) {
+            if (!this.shopAdminMethodIsFree(methods[i])) return false;
+          }
+          return true;
+        }
+        return this.shopAdminMethodIsFree(d);
       },
       shopAdminSetGlobalPaymentMode: async function (mode) {
         if (this.shopGlobalPaymentSaving) return;
@@ -38189,21 +38259,35 @@
       },
       shopAdminPersonalityPaymentMode: function (d) {
         if (!d || d.key !== 'personality') return d && d.paymentMode;
-        var immediate = String(d.paymentMode || '');
-        if (!d.voteMethod) return immediate;
-        var vote = String(d.voteMethod.paymentMode || '');
-        return immediate === vote ? immediate : 'mixed';
+        if (!d.voteMethod) return String(d.paymentMode || '');
+        var methods = this.shopAdminPersonalityEnabledMethods(d);
+        if (!methods.length) return String(d.paymentMode || '');
+        var first = String(methods[0].paymentMode || '');
+        for (var i = 1; i < methods.length; i++) {
+          if (String(methods[i].paymentMode || '') !== first) return 'mixed';
+        }
+        return first;
       },
       shopAdminSetPersonalityPaymentMode: function (mode) {
         var d = this.shopAdminDraft;
-        if (!d || d.key !== 'personality') return;
+        if (!d || d.key !== 'personality') return false;
         var allowed = d.chatId != null
           ? ['inherit', 'paid', 'free'] : ['paid', 'free'];
-        if (allowed.indexOf(mode) < 0) return;
-        d.paymentMode = mode;
-        if (d.voteMethod) d.voteMethod.paymentMode = mode;
+        if (allowed.indexOf(mode) < 0) return false;
+        // A mixed per-method state is owned by the method cards: never
+        // clobber independent modes through the aggregate switch.
+        if (d.voteMethod
+            && this.shopAdminPersonalityPaymentMode(d) === 'mixed') {
+          return false;
+        }
+        var methods = this.shopAdminPersonalityEnabledMethods(d);
+        for (var i = 0; i < methods.length; i++) {
+          methods[i].paymentMode = mode;
+        }
         d.tariffsOpen = null;
-        d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
+        d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '',
+                          image_pack: '', image_free: '' };
+        return true;
       },
       shopAdminNextTierId: function () {
         this._shopTierSeq = Number(this._shopTierSeq || 0) + 1;
@@ -38392,10 +38476,8 @@
           allowAdminModeration: draft.allowAdminModeration === true,
           authorityPriority: draft.authorityPriority === true,
           enabled: draft.enabled !== false,
-          pack_size: draft.pack_size === '' || draft.pack_size == null
-            ? '' : Number(draft.pack_size),
-          free_daily: draft.free_daily === '' || draft.free_daily == null
-            ? '' : Number(draft.free_daily),
+          pack_size: shopAdminIntSnapshot(draft.pack_size),
+          free_daily: shopAdminIntSnapshot(draft.free_daily),
           stars_enabled: draft.stars_enabled !== false,
           resume_pending: draft.resume_pending !== false,
         };
@@ -38820,21 +38902,8 @@
         } else if (chatId == null && paymentMode === 'inherit') {
           paymentMode = 'paid';
         }
-        var priceXtr = '';
-        if (pricingMode !== 'tiers' && storedMode !== 'tiers') {
-          if (product.saved_price_xtr != null && paymentMode === 'free'
-              && storedMode === 'free') {
-            priceXtr = product.saved_price_xtr;
-          } else if (storedMode === 'free') {
-            priceXtr = 0;
-          } else if (product.price_xtr != null) {
-            priceXtr = product.price_xtr;
-          } else if (product.saved_price_xtr != null) {
-            priceXtr = product.saved_price_xtr;
-          } else if (product.price_xtr_raw != null) {
-            priceXtr = product.price_xtr_raw;
-          }
-        }
+        var priceXtr = shopAdminSavedFixedPrice(
+          product, pricingMode, storedMode);
         var rawPriceState = String(product.price_state_raw || '');
         var priceIssue = String(product.pricing_issue || '');
         var effectiveConfigured = String(product.price_state || '') === 'configured'
@@ -38901,21 +38970,46 @@
         }
         return body;
       },
-      shopAdminOpenEditor: function (product) {
+      shopAdminOpenEditor: function (product, _deferredEpoch) {
         if (!product) return;
         if (product.__pendingLoad === true) {
           return this.shopAdminOpenPendingEditor(
             product.key || '', product.title || 'Настройки',
             product.chatId !== undefined ? product.chatId : this.activeChatId);
         }
-        if (this.shopAdminEditorAbort) {
-          try { this.shopAdminEditorAbort.abort(); } catch (e) {}
-          this.shopAdminEditorAbort = null;
-        }
-        var editorEpoch = Number(this.shopAdminEditorEpoch || 0) + 1;
-        this.shopAdminEditorEpoch = editorEpoch;
+        var editorEpoch = _deferredEpoch
+          ? Number(_deferredEpoch)
+          : Number(this.shopAdminEditorEpoch || 0) + 1;
         var chatId = product.__chatId !== undefined
           ? product.__chatId : this.activeChatId;
+        if (!_deferredEpoch) {
+          if (this.shopAdminEditorAbort) {
+            try { this.shopAdminEditorAbort.abort(); } catch (e) {}
+            this.shopAdminEditorAbort = null;
+          }
+          this.shopAdminEditorEpoch = editorEpoch;
+          if (typeof window !== 'undefined'
+              && typeof window.requestAnimationFrame === 'function') {
+            // Spec §3: a click immediately renders the real modal shell and a
+            // short skeleton, then fills the cached form on the next paint.
+            // No network request/delay is invented for cached data.
+            var skeletonTitle = (typeof this.shopAdminDisplayTitle === 'function')
+              ? this.shopAdminDisplayTitle(product)
+              : (product.title || 'Настройки');
+            var skeleton = this.shopAdminEditorSkeleton(
+              product.key, skeletonTitle, chatId, editorEpoch);
+            this.shopAdminDraft = skeleton;
+            this.shopAdminDraftOriginal = '';
+            this.shopAdminLeavePrompt = null;
+            this.shopAdminNotice = '';
+            var self = this;
+            window.requestAnimationFrame(function () {
+              if (Number(self.shopAdminEditorEpoch || 0) !== editorEpoch) return;
+              self.shopAdminOpenEditor(product, editorEpoch);
+            });
+            return;
+          }
+        }
         var tiersSupported = product.tiers_supported != null
           ? !!product.tiers_supported
           : Number(product.default_duration_seconds || 0) > 0;
@@ -38991,21 +39085,8 @@
           moderationMeta.authority_priority_inherited === true;
         var canEditAuthorityPriority =
           moderationMeta.can_edit_authority_priority === true;
-        var priceDraft = '';
-        if (pricingMode !== 'tiers' && storedMode !== 'tiers') {
-          if (product.saved_price_xtr != null && paymentMode === 'free'
-              && storedMode === 'free') {
-            priceDraft = product.saved_price_xtr;
-          } else if (storedMode === 'free') {
-            priceDraft = 0;
-          } else if (product.price_xtr != null) {
-            priceDraft = product.price_xtr;
-          } else if (product.saved_price_xtr != null) {
-            priceDraft = product.saved_price_xtr;
-          } else if (product.price_xtr_raw != null) {
-            priceDraft = product.price_xtr_raw;
-          }
-        }
+        var priceDraft = shopAdminSavedFixedPrice(
+          product, pricingMode, storedMode);
         // R1: unset/invalid/read-error is not a free price. Only an explicit
         // free mode, explicit 0/paid price or an explicit empty saved value is
         // known. Unknown states keep Save blocked until the admin types a
@@ -39107,7 +39188,7 @@
           touchedLongActions: {},
           touchedOneShots: {},
           error: '',
-          fieldErrors: { price: '', tiers: {}, actions: {} },
+          fieldErrors: { price: '', tiers: {}, actions: {}, general: '', image_pack: '', image_free: '' },
           original: '',
         };
         if (product.key === 'personality'
@@ -39222,7 +39303,7 @@
           loadError: '',
           editorEpoch: epoch,
           error: '',
-          fieldErrors: { price: '', tiers: {}, actions: {} },
+          fieldErrors: { price: '', tiers: {}, actions: {}, general: '', image_pack: '', image_free: '' },
           original: '',
         };
       },
@@ -39423,6 +39504,33 @@
         }
         var parsed = shopParsePriceInput(d.priceXtr);
         return parsed.ok ? '' : parsed.message;
+      },
+      shopAdminImagePackError: function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.key !== 'image_generation') return '';
+        if (d.loading || d.loadError) return '';
+        if (d.fieldErrors && d.fieldErrors.image_pack) {
+          return d.fieldErrors.image_pack;
+        }
+        var parsed = shopParsePackSizeInput(d.pack_size);
+        return parsed.ok ? '' : parsed.message;
+      },
+      shopAdminImageFreeError: function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.key !== 'image_generation') return '';
+        if (d.loading || d.loadError) return '';
+        if (d.fieldErrors && d.fieldErrors.image_free) {
+          return d.fieldErrors.image_free;
+        }
+        var parsed = shopParseFreeDailyInput(d.free_daily);
+        return parsed.ok ? '' : parsed.message;
+      },
+      shopAdminImageFieldTouched: function () {
+        var d = this.shopAdminDraft;
+        if (!d || !d.fieldErrors) return;
+        d.fieldErrors.image_pack = '';
+        d.fieldErrors.image_free = '';
+        d.fieldErrors.general = '';
       },
       shopAdminTierPriceLiveError: function (tier) {
         if (!tier) return '';
@@ -39692,6 +39800,10 @@
         var rows = (d && d.fixedActions) || [];
         for (var i = 0; i < rows.length; i++) {
           if (rows[i].key === key) return rows[i];
+        }
+        var oneShots = (d && d.oneShotActions) || [];
+        for (var j = 0; j < oneShots.length; j++) {
+          if (oneShots[j].key === key) return oneShots[j];
         }
         return null;
       },
@@ -40117,7 +40229,8 @@
         return value + ' с';
       },
       shopAdminDraftIssues: function (d) {
-        var issues = { general: '', price: '', tiers: {}, actions: {} };
+        var issues = { general: '', price: '', tiers: {}, actions: {},
+                       image_pack: '', image_free: '' };
         if (!d) {
           issues.general = 'Редактор не открыт.';
           return issues;
@@ -40129,8 +40242,17 @@
         var serviceFree = !!(this.shopAdminIsFreeDraft
           ? this.shopAdminIsFreeDraft(d)
           : (d.paymentMode === 'free' || d.globalPaymentMode === 'free'));
+        var mainFree = d.key === 'personality'
+          && typeof this.shopAdminMethodIsFree === 'function'
+          ? this.shopAdminMethodIsFree(d) : serviceFree;
+        var pricingChanged = !!(this.shopAdminPricingChanged
+          && this.shopAdminPricingChanged(d));
+        // In free mode dormant saved tariffs are validated only when the
+        // owner actually edits/saves them (matches backend _validate_tiers,
+        // which validates rows only when the pricing unit is sent).
+        var validateTiers = !mainFree || pricingChanged;
         if (d.pricingMode === 'tiers') {
-          if (!d.tiersSupported && !serviceFree) {
+          if (!d.tiersSupported && validateTiers) {
             issues.general = 'Для этого товара тарифы по сроку не поддерживаются.';
             return issues;
           }
@@ -40138,7 +40260,7 @@
           for (var i = 0; i < tiers.length; i++) {
             var tier = tiers[i];
             var row = {};
-            if (!serviceFree) {
+            if (validateTiers) {
               var nameText = String(tier.name != null
                 ? tier.name : (tier.label || '')) || '';
               if (nameText.length > 64) {
@@ -40167,29 +40289,33 @@
                     + this.shopAdminDurationText(d.maxDuration) + '.';
                 }
               }
-            }
-            var parsedTierPrice = shopParsePriceInput(tier.price_xtr);
-            if (!parsedTierPrice.ok) {
-              row.price = parsedTierPrice.message;
+              var parsedTierPrice = shopParsePriceInput(tier.price_xtr);
+              if (!parsedTierPrice.ok) {
+                row.price = parsedTierPrice.message;
+              }
             }
             if (row.name || row.duration || row.price) {
               issues.tiers[tier.id] = row;
             }
           }
         } else if (d.pricingMode === 'fixed') {
-          if (d.priceUnknown && !d.priceTouched) {
-            issues.price = 'Цена не прочитана. Укажите целое число Stars.';
-          } else {
-            var parsedFixed = shopParsePriceInput(d.priceXtr);
-            if (!parsedFixed.ok) issues.price = parsedFixed.message;
+          if (!mainFree || pricingChanged) {
+            if (d.priceUnknown && !d.priceTouched) {
+              issues.price = 'Цена не прочитана. Укажите целое число Stars.';
+            } else {
+              var parsedFixed = shopParsePriceInput(d.priceXtr);
+              if (!parsedFixed.ok) issues.price = parsedFixed.message;
+            }
           }
-        } else if (!serviceFree) {
+        } else if (!mainFree) {
           issues.general = 'Выберите единую цену или тарифы.';
         }
-        if (!serviceFree) {
-          var actions = d.fixedActions || [];
-          for (var ai = 0; ai < actions.length; ai++) {
-            var action = actions[ai];
+        var hasOneShotList = Array.isArray(d.oneShotActions)
+          && d.oneShotActions.length > 0;
+        if (!hasOneShotList) {
+          var fixedActions = d.fixedActions || [];
+          for (var ai = 0; ai < fixedActions.length; ai++) {
+            var action = fixedActions[ai];
             if (action.mode === 'fixed') {
               var parsedAction = shopParsePriceInput(action.price_xtr);
               if (!parsedAction.ok) {
@@ -40197,6 +40323,8 @@
               }
             }
           }
+        }
+        if (!serviceFree) {
           var longs = d.longActions || [];
           var hasUsableTier = false;
           var allTiers = d.tiers || [];
@@ -40229,52 +40357,41 @@
                 'Нет тарифа для этого действия.';
             }
           }
-          var oneShots = d.oneShotActions || [];
-          for (var oi = 0; oi < oneShots.length; oi++) {
-            var one = oneShots[oi];
-            if (one.enabled === false) continue;
-            var parsedOne = shopParsePriceInput(one.price_xtr);
-            if (!parsedOne.ok) {
-              issues.actions[one.key] = parsedOne.message;
-            }
-          }
-          if (d.key === 'image_generation') {
-            var pack = Number(d.pack_size);
-            var free = Number(d.free_daily);
-            if (d.pack_size !== '' && d.pack_size != null
-                && (!isFinite(pack) || pack < 1
-                    || Math.round(pack) !== pack)) {
-              issues.general = 'Размер пакета — целое число больше нуля.';
-            }
-            if (d.free_daily !== '' && d.free_daily != null
-                && (!isFinite(free) || free < 0
-                    || Math.round(free) !== free)) {
-              issues.general = 'Суточная квота — целое число ≥ 0.';
-            }
+        }
+        var oneShots = hasOneShotList
+          ? d.oneShotActions : (d.fixedActions || []);
+        for (var oi = 0; oi < oneShots.length; oi++) {
+          var one = oneShots[oi];
+          if (!hasOneShotList && one.mode && one.mode !== 'fixed') continue;
+          if (one.enabled === false) continue;
+          var parsedOne = shopParsePriceInput(one.price_xtr);
+          if (!parsedOne.ok) {
+            issues.actions[one.key] = parsedOne.message;
           }
         }
-        if (serviceFree) {
-          var freeActions = d.fixedActions || [];
-          for (var fai = 0; fai < freeActions.length; fai++) {
-            var fa = freeActions[fai];
-            if (fa.mode === 'fixed') {
-              var freeActionPrice = shopParsePriceInput(fa.price_xtr);
-              if (!freeActionPrice.ok) issues.actions[fa.key] = freeActionPrice.message;
-            }
-          }
-          var freeOnes = d.oneShotActions || [];
-          for (var foi = 0; foi < freeOnes.length; foi++) {
-            var fo = freeOnes[foi];
-            if (fo.enabled === false) continue;
-            var freeOnePrice = shopParsePriceInput(fo.price_xtr);
-            if (!freeOnePrice.ok) issues.actions[fo.key] = freeOnePrice.message;
-          }
+        if (d.key === 'image_generation') {
+          // Package size/quota are validated in every payment mode; these are
+          // product parameters, not a price disabled by a free payment layer.
+          var packParsed = shopParsePackSizeInput(d.pack_size);
+          if (!packParsed.ok) issues.image_pack = packParsed.message;
+          var freeParsed = shopParseFreeDailyInput(d.free_daily);
+          if (!freeParsed.ok) issues.image_free = freeParsed.message;
         }
         if (d.key === 'personality' && d.voteMethod) {
           var vm = d.voteMethod;
-          var voteFree = !!(this.shopAdminIsFreeDraft
-            ? this.shopAdminIsFreeDraft(vm) : false);
-          if (!voteFree) {
+          var voteFree = typeof this.shopAdminMethodIsFree === 'function'
+            ? this.shopAdminMethodIsFree(vm) : serviceFree;
+          var voteChanged = vm.pricingIntent === true || vm.priceTouched === true;
+          if (!voteChanged && typeof this.shopAdminCompanionSnapshot === 'function') {
+            try {
+              var voteBase = vm.original ? JSON.parse(vm.original) : null;
+              var voteCur = JSON.parse(JSON.stringify(
+                this.shopAdminCompanionSnapshot(vm)));
+              voteChanged = !voteBase
+                || JSON.stringify(voteCur) !== JSON.stringify(voteBase);
+            } catch (e) { voteChanged = true; }
+          }
+          if (!voteFree || voteChanged) {
             if (vm.pricingMode === 'fixed') {
               var voteParsed = shopParsePriceInput(vm.priceXtr);
               if (!voteParsed.ok && !issues.general) {
@@ -40284,19 +40401,36 @@
               var vTiers = vm.tiers || [];
               for (var vti = 0; vti < vTiers.length; vti++) {
                 var vt = vTiers[vti];
-                var vPrice = shopParsePriceInput(vt.price_xtr);
-                if (!vPrice.ok) {
+                var vName = String(vt.name != null
+                  ? vt.name : (vt.label || '')) || '';
+                if (vName.length > 64) {
                   if (!issues.general) {
-                    issues.general = 'Через голосование: ' + vPrice.message;
+                    issues.general = 'Через голосование: название длиннее 64 символов.';
                   }
                   break;
                 }
                 var vMode = this.shopAdminTierDurationMode
                   ? this.shopAdminTierDurationMode(vt) : 'finite';
-                if (vMode === 'indefinite'
-                    && vm.supportsIndefinite !== true) {
-                  if (!issues.general) {
+                if (vMode === 'indefinite') {
+                  if (vm.supportsIndefinite !== true && !issues.general) {
                     issues.general = 'Через голосование: этот способ не поддерживает бессрочный срок.';
+                    break;
+                  }
+                } else {
+                  var vRawDur = vt.duration_value;
+                  var vSeconds = this.shopAdminTierSeconds(vt);
+                  if (vRawDur === '' || vRawDur == null
+                      || !isFinite(vSeconds) || vSeconds <= 0) {
+                    if (!issues.general) {
+                      issues.general = 'Через голосование: укажите срок больше нуля.';
+                    }
+                    break;
+                  }
+                }
+                var vPrice = shopParsePriceInput(vt.price_xtr);
+                if (!vPrice.ok) {
+                  if (!issues.general) {
+                    issues.general = 'Через голосование: ' + vPrice.message;
                   }
                   break;
                 }
@@ -40316,6 +40450,8 @@
         var issues = this.shopAdminDraftIssues(d);
         if (issues.general) return issues.general;
         if (issues.price) return issues.price;
+        if (issues.image_pack) return issues.image_pack;
+        if (issues.image_free) return issues.image_free;
         var tiers = (d && d.tiers) || [];
         for (var i = 0; i < tiers.length; i++) {
           var tier = tiers[i];
@@ -40487,8 +40623,7 @@
         var pricingChanged = this.shopAdminPricingChanged(d);
         var paymentChanged = (typeof this.shopAdminPaymentModeChanged === 'function')
           ? this.shopAdminPaymentModeChanged(d) : false;
-        var includePayment = paymentChanged
-          || (String(d.paymentMode || '') === 'free' && pricingChanged);
+        var includePayment = paymentChanged;
         if (includePayment) body.payment_mode = d.paymentMode;
         if (d.key !== 'moderation' && paymentChanged && !pricingChanged
             && !d.priceTouched && d.pricingIntent !== true) {
@@ -40559,7 +40694,15 @@
                 continue;
               }
               var parsedOne = shopParsePriceInput(one.price_xtr);
-              var onePrice = parsedOne.ok ? parsedOne.value : 0;
+              if (!parsedOne.ok) {
+                // Invalid dormant input is never coerced to free (0):
+                // preserve the saved price by sending availability only.
+                actionPricing[one.key] = {
+                  enabled: one.enabled !== false,
+                };
+                continue;
+              }
+              var onePrice = parsedOne.value;
               if (one.inherited
                   && onePrice === one.server_price_xtr
                   && (one.enabled !== false) === (one.server_enabled !== false)) {
@@ -40638,7 +40781,9 @@
           }
         }
         var fixedActions = d.fixedActions || [];
-        if (fixedActions.length) {
+        var oneShotsActive = Array.isArray(d.oneShotActions)
+          && d.oneShotActions.length > 0;
+        if (fixedActions.length && !oneShotsActive) {
           body.action_pricing = {};
           for (var ai = 0; ai < fixedActions.length; ai++) {
             var action = fixedActions[ai];
@@ -40646,9 +40791,12 @@
               body.action_pricing[action.key] = { mode: 'free' };
             } else if (action.mode === 'fixed') {
               var parsedAction = shopParsePriceInput(action.price_xtr);
+              if (!parsedAction.ok) {
+                continue;
+              }
               body.action_pricing[action.key] = {
                 mode: 'fixed',
-                price_xtr: parsedAction.ok ? parsedAction.value : 0,
+                price_xtr: parsedAction.value,
               };
             } else {
               body.action_pricing[action.key] = { mode: 'inherit' };
@@ -40665,23 +40813,23 @@
         if (d.key === 'image_generation') {
           var imageChatScope = d.chatId != null;
           var imageBaseline = base;
-          var packValue = (d.pack_size === '' || d.pack_size == null)
-            ? '' : Math.round(Number(d.pack_size));
-          var freeValue = (d.free_daily === '' || d.free_daily == null)
-            ? '' : Math.round(Number(d.free_daily));
+          var packParsed = shopParsePackSizeInput(d.pack_size);
+          var freeParsed = shopParseFreeDailyInput(d.free_daily);
+          var packValue = packParsed.ok ? packParsed.value : '';
+          var freeValue = freeParsed.ok ? freeParsed.value : '';
+          var packBaseline = imageBaseline
+            ? shopAdminIntSnapshot(imageBaseline.pack_size) : '';
+          var freeBaseline = imageBaseline
+            ? shopAdminIntSnapshot(imageBaseline.free_daily) : '';
           var packChanged = !imageChatScope || !imageBaseline
-            || String(packValue)
-               !== String(imageBaseline.pack_size == null
-                 ? '' : imageBaseline.pack_size);
+            || String(packValue) !== String(packBaseline);
           var freeChanged = !imageChatScope || !imageBaseline
-            || String(freeValue)
-               !== String(imageBaseline.free_daily == null
-                 ? '' : imageBaseline.free_daily);
+            || String(freeValue) !== String(freeBaseline);
           var starsValue = !!d.stars_enabled;
           var starsChanged = !imageChatScope || !imageBaseline
             || starsValue !== (imageBaseline.stars_enabled !== false);
-          if (packValue !== '' && packChanged) body.pack_size = packValue;
-          if (freeValue !== '' && freeChanged) body.free_daily = freeValue;
+          if (packParsed.ok && packChanged) body.pack_size = packValue;
+          if (freeParsed.ok && freeChanged) body.free_daily = freeValue;
           if (starsChanged) body.stars_enabled = starsValue;
           // billing.image_resume_pending_request is global_only: the backend
           // rejects any chat-scope value by contract. Only the global editor
@@ -40859,6 +41007,7 @@
         var issues = this.shopAdminDraftIssues(d);
         d.fieldErrors = issues;
         if (issues.general || issues.price
+            || issues.image_pack || issues.image_free
             || Object.keys(issues.tiers || {}).length
             || Object.keys(issues.actions || {}).length) {
           d.error = '';
@@ -42465,23 +42614,30 @@
         if (product.key === 'personality' && product.methods) {
           var immediate = product.methods.immediate || {};
           var vote = product.methods.vote || null;
-          var anyEnabled = immediate.enabled !== false
-            || !!(vote && vote.enabled !== false);
-          if (!anyEnabled) return 'Отключено';
-          var modes = [immediate];
-          if (vote && vote.enabled !== false) modes.push(vote);
-          var allFree = modes.length > 0 && modes.every(function (m) {
-            return m.pricing_mode === 'free' || m.payment_mode === 'free'
-              || Number(m.price_xtr) === 0;
+          var methods = [];
+          if (immediate.enabled !== false) methods.push(immediate);
+          if (vote && vote.enabled !== false) methods.push(vote);
+          if (!methods.length) return 'Отключено';
+          var broken = methods.some(function (m) {
+            return !!(m && (m.pricing_issue
+              || m.price_state === 'invalid'
+              || m.price_state_raw === 'invalid'));
+          });
+          if (broken) return 'Ошибка конфигурации';
+          var unavailable = methods.every(function (m) {
+            return m && m.executor_available === false;
+          });
+          if (unavailable) return 'Исполнитель не подключён';
+          var allFree = methods.every(function (m) {
+            if (!m) return false;
+            if (m.pricing_mode === 'free' || m.payment_mode === 'free') {
+              return true;
+            }
+            // Only an explicit numeric 0 is free; null/undefined are not.
+            return m.price_xtr !== null && m.price_xtr !== undefined
+              && m.price_xtr !== '' && Number(m.price_xtr) === 0;
           });
           if (allFree) return 'Бесплатно';
-          if (immediate.executor_available === false
-              && (!vote || vote.executor_available === false)) {
-            return 'Исполнитель не подключён';
-          }
-          if (immediate.pricing_issue || immediate.price_state === 'invalid') {
-            return 'Ошибка конфигурации';
-          }
           return 'По тарифам';
         }
         if (product.enabled === false) return 'Отключено';

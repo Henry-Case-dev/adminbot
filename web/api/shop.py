@@ -1103,11 +1103,25 @@ def _raw_price_view(request: Request, spec: Any,
              if resolver is not None and chat_id is not None else None)
     overrides = scope.overrides if scope is not None else {}
     # Explicit 0/NULL free and "no local value (inherit)" must never be
-    # conflated: presence of any price key in this chat's overrides is the
-    # only truthful signal that the chat owns its price.
-    local_pricing_override = bool(
-        chat_id is not None and overrides
-        and any(key in overrides for key in _local_pricing_keys(spec)))
+    # conflated: presence of a real local price/tier/action key or an explicit
+    # local paid/free mode is the signal that the chat owns its price.  An
+    # explicit payment_mode='inherit' marker alone means "follow global" and
+    # must not render as a local override/reset button.
+    payment_marker_key = product_payment_mode_key(spec.key)
+    local_keys_present = [
+        key for key in _local_pricing_keys(spec)
+        if chat_id is not None and key in overrides
+    ]
+    marker_raw = overrides.get(payment_marker_key)
+    marker_token = (str(marker_raw).strip().lower()
+                    if isinstance(marker_raw, str) else "")
+    if marker_token == PAYMENT_MODE_INHERIT:
+        # The explicit inherit marker means "follow the global setting";
+        # legacy/local rows may stay preserved but must not be presented as
+        # an owned local price with a reset button.
+        local_pricing_override = False
+    else:
+        local_pricing_override = bool(local_keys_present)
 
     def raw_get(key: str) -> Any:
         if scope is not None and key in overrides:
@@ -2896,6 +2910,38 @@ class CatalogUpdateRequest(BaseModel):
     free_daily: int | None = Field(default=None, ge=0, le=10_000)
     stars_enabled: bool | None = None
     resume_pending: bool | None = None
+
+    @field_validator("pack_size", mode="before")
+    @classmethod
+    def _canonical_pack_size(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("Размер пакета — целое число больше нуля.")
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.lstrip("+").isdigit():
+                raise ValueError("Размер пакета — целое число больше нуля.")
+            value = int(text)
+        if not isinstance(value, int) or value < 1 or value > 10_000:
+            raise ValueError("Размер пакета — целое число больше нуля.")
+        return value
+
+    @field_validator("free_daily", mode="before")
+    @classmethod
+    def _canonical_free_daily(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("Суточная квота — целое число ≥ 0.")
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.lstrip("+").isdigit():
+                raise ValueError("Суточная квота — целое число ≥ 0.")
+            value = int(text)
+        if not isinstance(value, int) or value < 0 or value > 10_000:
+            raise ValueError("Суточная квота — целое число ≥ 0.")
+        return value
     #: Per-chat «Разрешить модерацию администраторов» toggle (owner §19).
     #: Chat scope only; global writes are rejected.
     allow_admin_moderation: bool | None = None
@@ -6070,22 +6116,6 @@ def _moderation_write_plan(
                     detail="Сетка тарифов не может быть пустой.")
             items.append((spec.tiers_setting_key, validated, CATEGORY_LIMITS))
             grid_written = True
-            finite_rows = [row for row in validated
-                           if not row.get("indefinite")]
-            if not finite_rows:
-                preview = (catalog.preview_with(items, frozenset(removed))
-                           if catalog is not None else None)
-                free_now = bool(
-                    preview is not None
-                    and preview._payment_state(spec).effective_mode
-                    == PAYMENT_MODE_FREE)
-                if not free_now:
-                    raise HTTPException(
-                        status_code=422,
-                        detail={"code": "tier_invalid", "field": "tiers",
-                                "message": "Добавьте тариф с конечным сроком: "
-                                           "удаление новых сообщений требует "
-                                           "срока."})
     actions = body.action_pricing or {}
     touched_actions: list[str] = []
     for raw_key, entry in actions.items():

@@ -201,7 +201,11 @@ def open_category(page, key):
     row = page.locator(f'[data-shop-admin-product="{key}"]')
     row.click()
     page.wait_for_selector('[data-shop-admin-editor]', timeout=10000)
-    page.wait_for_timeout(180)
+    page.wait_for_function(
+        "() => { var v = window.__adminbotVm; var d = v && v.shopAdminDraft;"
+        " return !!document.querySelector('[data-shop-admin-editor]')"
+        " && !!d && !d.loading && !d.loadError; }", timeout=10000)
+    page.wait_for_timeout(120)
     return page.locator('[data-shop-admin-editor]')
 
 
@@ -429,6 +433,31 @@ def scenario_a(browser):
         stand.stop()
 
 
+def full_stand_state(stand):
+    st = stand.state()
+    values = dict(st.get('values') or {})
+    chats = {
+        str(cid): dict((prof or {}).get('overrides') or {})
+        for cid, prof in (st.get('chat_profiles') or {}).items()
+    }
+    return {'values': values, 'chat_overrides': chats}
+
+
+def dict_diff(before, after):
+    out = {}
+    for key in sorted(set(before) | set(after)):
+        if key not in before or key not in after or before.get(key) != after.get(key):
+            out[key] = {'before': before.get(key, '<missing>'),
+                        'after': after.get(key, '<missing>')}
+    return out
+
+
+def service_snapshot(stand, prefixes):
+    values = stand.values()
+    return {k: v for k, v in values.items()
+            if any(k.startswith(p) for p in prefixes)}
+
+
 def create_b_config(page, meta):
     ed = open_category(page, 'moderation')
     while ed.locator('[data-shop-admin-tier-remove]').count():
@@ -477,12 +506,10 @@ def create_b_config(page, meta):
 
 def scenario_b(browser):
     print('--- Scenario B ---', flush=True)
-    root1 = BASE_TMP / 'b1'
-    root2 = BASE_TMP / 'b2'
-    for root in (root1, root2):
-        if root.exists():
-            shutil.rmtree(root)
-    stand = Stand(root1, 48132)
+    root = BASE_TMP / 'b'
+    if root.exists():
+        shutil.rmtree(root)
+    stand = Stand(root, 48132)
     stand.start()
     try:
         meta = stand.meta
@@ -493,28 +520,43 @@ def scenario_b(browser):
                                    global_scope=True)
         goto_shop(page, stand.base)
         open_admin(page)
+        # Establish an explicit global services mode marker while the
+        # whole-shop mode is tested below.
+        page.locator('[data-shop-global-payment-option="services"]').click()
+        wait_state(stand.base, lambda st: (
+            st.get('values', {}).get('shop.payment_mode') == 'services'))
+        page.wait_for_function(
+            "() => !window.__adminbotVm.shopGlobalPaymentSaving", timeout=15000)
+        initial_state = full_stand_state(stand)
+
         ed = create_b_config(page, meta)
         save_editor(page)
-        paid_values = moderation_config(stand.values())
+        paid_mod_values = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
         check('b.created_snapshot',
-              len(paid_values.get('shop.products.moderation.tiers') or []) == 4,
-              paid_values.get('shop.products.moderation.tiers'))
+              len(paid_mod_values.get('shop.products.moderation.tiers') or []) == 4,
+              paid_mod_values.get('shop.products.moderation.tiers'))
         page.reload(wait_until='load')
         wait_app(page)
         page.wait_for_selector('[data-shop-products]', timeout=20000)
         open_admin(page)
         ed = open_category(page, 'moderation')
-        reopened = moderation_config(stand.values())
-        check('b.reload_config_stable', reopened == paid_values)
-        # switch to free
+        reopened = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
+        check('b.reload_config_stable', reopened == paid_mod_values)
+
+        # Toggle service to free: only its payment_mode key changes.
         ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
         save_editor(page)
-        free_state = moderation_config(stand.values())
-        check('b.free_toggle_preserves_config',
-              free_state == paid_values
+        free_mod_values = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
+        expected_free_mod = dict(paid_mod_values)
+        expected_free_mod['shop.products.moderation.payment_mode'] = 'free'
+        check('b.free_toggle_preserves_config_full',
+              free_mod_values == expected_free_mod
               and stand.values().get(
                   'shop.products.moderation.payment_mode') == 'free',
-              {'free': free_state, 'paid': paid_values})
+              dict_diff(expected_free_mod, free_mod_values))
         page.reload(wait_until='load')
         wait_app(page)
         page.wait_for_selector('[data-shop-products]', timeout=20000)
@@ -534,39 +576,73 @@ def scenario_b(browser):
         check('b.free_summary_name',
               'Сохраненные тарифы и цены' in
               ed.locator('[data-shop-admin-tariffs-summary]').inner_text())
+        caption.scroll_into_view_if_needed()
+        page.wait_for_timeout(150)
+        cbox = caption.bounding_box()
+        check('b.free_caption_in_viewport_collapsed',
+              cbox and cbox['y'] < 850 and cbox['y'] + cbox['height'] > 0,
+              cbox)
+        screenshot(page, 'scenario-b-free-tariffs-collapsed.png')
+        details.locator('summary').scroll_into_view_if_needed()
+        page.wait_for_timeout(100)
         details.locator('summary').click()
         page.wait_for_timeout(150)
         free_prices = [ed.locator('[data-shop-tier-price]').nth(i).input_value()
                        for i in range(ed.locator('[data-shop-tier-price]').count())]
         check('b.free_saved_prices_real',
               free_prices == ['11', '22', '444', '333'], free_prices)
-        screenshot(page, 'scenario-b-free-saved-tariffs-desktop.png')
-        # edit saved tariff in free mode and save; then restore original
+        caption.scroll_into_view_if_needed()
+        page.wait_for_timeout(150)
+        cbox2 = caption.bounding_box()
+        check('b.free_caption_in_viewport_expanded',
+              cbox2 and cbox2['y'] < 850 and cbox2['y'] + cbox2['height'] > 0,
+              cbox2)
+        screenshot(page, 'scenario-b-free-tariffs-expanded.png')
+        # Return to the top of the tariff block before editing its first row.
+        ed.locator('[data-shop-admin-saved-tariffs] summary').scroll_into_view_if_needed()
+        page.wait_for_timeout(100)
+        # Edit and save saved tariff in free mode, then restore exact value.
         ed.locator('[data-shop-tier-price]').first.fill('111')
         save_editor(page)
-        edited = moderation_config(stand.values())
+        edited_values = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
+        expected_edited = dict(expected_free_mod)
+        expected_edited['shop.products.moderation.tiers'] = list(
+            expected_free_mod['shop.products.moderation.tiers'])
+        expected_edited['shop.products.moderation.tiers'][0] = dict(
+            expected_edited['shop.products.moderation.tiers'][0])
+        expected_edited['shop.products.moderation.tiers'][0]['price_xtr'] = 111
         check('b.free_edit_saved_tariff_persisted',
-              edited['shop.products.moderation.tiers'][0]['price_xtr'] == 111
-              and stand.values().get(
-                  'shop.products.moderation.payment_mode') == 'free'
-              and {k: v for k, v in edited.items()
-                   if k != 'shop.products.moderation.tiers'}
-              == {k: v for k, v in paid_values.items()
-                  if k != 'shop.products.moderation.tiers'},
-              edited['shop.products.moderation.tiers'][0])
+              edited_values == expected_edited,
+              dict_diff(expected_edited, edited_values))
         ed = open_category(page, 'moderation')
         ed.locator('[data-shop-admin-saved-tariffs] summary').click()
         page.wait_for_timeout(120)
         ed.locator('[data-shop-tier-price]').first.fill('11')
         save_editor(page)
-        # restart the test application instance with persisted config store
+        restored_mod_values = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
+        check('b.free_edit_restored_exact',
+              restored_mod_values == expected_free_mod,
+              dict_diff(expected_free_mod, restored_mod_values))
+
+        # Same-root restart preserves free mode, saved tariffs, orders and
+        # chat/config snapshots (no settings_state-only copy workaround).
+        before_restart_orders = len(stand.state().get('orders') or [])
+        old_pid = stand.proc.pid
         stand.stop()
-        root2.mkdir(parents=True, exist_ok=True)
-        shutil.copy(root1 / 'settings_state.json',
-                    root2 / 'settings_state.json')
-        stand = Stand(root2, 48132)
+        stand = Stand(root, 48132)
         stand.start()
         meta = stand.meta
+        check('b.restart_same_root_new_process',
+              stand.proc.pid != old_pid and root.exists(),
+              {'old_pid': old_pid, 'new_pid': stand.proc.pid})
+        restart_state = full_stand_state(stand)
+        check('b.restart_same_root_orders_persist',
+              len(stand.state().get('orders') or []) == before_restart_orders
+              and before_restart_orders > 0,
+              {'before': before_restart_orders,
+               'after': len(stand.state().get('orders') or [])})
         ctx.close()
         ctx, page, errs = open_ctx(browser, meta, owner=True,
                                    global_scope=True)
@@ -577,7 +653,7 @@ def scenario_b(browser):
               ed.locator(
                   '[data-shop-admin-payment-mode-option="free"]'
               ).get_attribute('aria-checked') == 'true'
-              and stand.values().get(
+              and restart_state['values'].get(
                   'shop.products.moderation.payment_mode') == 'free')
         ed.locator('[data-shop-admin-saved-tariffs] summary').click()
         page.wait_for_timeout(120)
@@ -586,10 +662,11 @@ def scenario_b(browser):
             for i in range(ed.locator('[data-shop-tier-price]').count())]
         check('b.restart_saved_values',
               restart_prices == ['11', '22', '444', '333']
-              and moderation_config(stand.values()) == paid_values,
-              {'prices': restart_prices,
-               'state': moderation_config(stand.values())})
-        # return to paid and compare exact snapshot
+              and service_snapshot(
+                  stand, ('shop.products.moderation.', 'shop.moderation.'))
+              == restored_mod_values,
+              {'prices': restart_prices})
+        # Return to paid and compare exact full snapshot including mode keys.
         ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
         save_editor(page)
         page.reload(wait_until='load')
@@ -601,52 +678,257 @@ def scenario_b(browser):
               ed.locator(
                   '[data-shop-admin-payment-mode-option="paid"]'
               ).get_attribute('aria-checked') == 'true')
+        paid_after = service_snapshot(
+            stand, ('shop.products.moderation.', 'shop.moderation.'))
+        paid_expected = dict(restored_mod_values)
+        paid_expected['shop.products.moderation.payment_mode'] = 'paid'
         check('b.paid_return_exact_snapshot',
-              moderation_config(stand.values()) == paid_values)
+              paid_after == paid_expected,
+              dict_diff(paid_expected, paid_after))
         close_editor(page)
 
-        # Global shop free mode preserves every service's saved config too.
-        def config_without_modes():
-            return {k: v for k, v in stand.values().items()
-                    if k != 'shop.payment_mode'
-                    and not k.endswith('.payment_mode')}
-        global_before = config_without_modes()
-        page.locator('[data-shop-global-payment-option="free"]').click()
-        page.wait_for_function(
-            "() => { var el = document.querySelector('[data-shop-global-payment-state]');"
-            " return el && el.innerText.indexOf("
-            "'Все включенные услуги бесплатны.') >= 0; }", timeout=15000)
-        wait_state(stand.base, lambda s: (
-            s.get('values', {}).get('shop.payment_mode') == 'free'))
-        global_note = page.locator('[data-shop-global-payment-state]').inner_text()
-        check('b.global_free_caption',
-              'Все включенные услуги бесплатны. Сохраненные цены и тарифы не изменяются.'
-              in global_note, global_note)
-        check('b.global_free_preserves',
-              moderation_config(stand.values()) == paid_values
-              and config_without_modes() == global_before,
-              {'moderation_changed': moderation_config(stand.values()) != paid_values,
-               'keys': sorted(set(config_without_modes()) ^ set(global_before))})
+        # Other four services: edit/save real saved config while free, return
+        # exact values to paid; full snapshots include .payment_mode.
+        other_results = {}
+
+        # ── Task fixed price ──
+        ed = open_category(page, 'task')
+        ed.locator('[data-shop-admin-price]').fill('137')
+        save_editor(page)
+        task_paid = service_snapshot(stand, ('shop.products.task.',))
+        ed = open_category(page, 'task')
+        ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
+        save_editor(page)
+        task_free = service_snapshot(stand, ('shop.products.task.',))
+        check('b.task_free_mode_preserves',
+              task_free == {**task_paid,
+                            'shop.products.task.payment_mode': 'free'},
+              dict_diff({**task_paid,
+                         'shop.products.task.payment_mode': 'free'}, task_free))
+        ed = open_category(page, 'task')
+        check('b.task_free_saved_price_visible',
+              ed.locator('[data-shop-admin-price]').input_value() == '137',
+              ed.locator('[data-shop-admin-price]').input_value())
+        ed.locator('[data-shop-admin-price]').fill('149')
+        save_editor(page)
+        task_free_edited = service_snapshot(stand, ('shop.products.task.',))
+        check('b.task_free_edit_saved_price',
+              task_free_edited.get('shop.products.task.price_xtr') == 149
+              and task_free_edited.get(
+                  'shop.products.task.payment_mode') == 'free',
+              task_free_edited)
+        # Chat inherits global service free and still shows the real saved
+        # fixed price, not the effective 0.
+        bctx, bpage, berrs = open_ctx(
+            browser, meta, owner=True, chat_id=chat_b)
+        goto_shop(bpage, stand.base)
+        open_admin(bpage)
+        bed = open_category(bpage, 'task')
+        check('b.task_chat_inherit_free_shows_saved_price',
+              bed.locator('[data-shop-admin-price]').input_value() == '149',
+              bed.locator('[data-shop-admin-price]').input_value())
+        close_editor(bpage)
+        check('b.task_chat_inherit_no_errors', not berrs, berrs)
+        bctx.close()
+        ed = open_category(page, 'task')
+        ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
+        save_editor(page)
+        task_paid_returned = service_snapshot(stand, ('shop.products.task.',))
+        task_paid_expected = {**task_paid,
+                              'shop.products.task.price_xtr': 149,
+                              'shop.products.task.payment_mode': 'paid'}
+        check('b.task_paid_restores_exact',
+              task_paid_returned == task_paid_expected,
+              dict_diff(task_paid_expected, task_paid_returned))
+        other_results['task'] = True
+
+        # ── Avatar duration grid ──
+        av_before = service_snapshot(stand, ('shop.products.avatar.',))
+        ed = open_category(page, 'avatar')
+        ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
+        save_editor(page)
+        av_free = service_snapshot(stand, ('shop.products.avatar.',))
+        expected_av_free = {**av_before,
+                            'shop.products.avatar.payment_mode': 'free'}
+        check('b.avatar_free_mode_preserves',
+              av_free == expected_av_free,
+              dict_diff(expected_av_free, av_free))
+        ed = open_category(page, 'avatar')
+        details = ed.locator('[data-shop-admin-saved-tariffs]')
+        if details.get_attribute('open') is None:
+            details.locator('summary').click()
+            page.wait_for_timeout(120)
+        av_prices = [ed.locator('[data-shop-tier-price]').nth(i).input_value()
+                     for i in range(ed.locator('[data-shop-tier-price]').count())]
+        check('b.avatar_free_saved_tiers_visible',
+              av_prices == ['5', '15'], av_prices)
+        ed.locator('[data-shop-tier-price]').first.fill('9')
+        ed.locator('[data-shop-tier-name]').first.fill('Час плюс')
+        save_editor(page)
+        av_free_edited = service_snapshot(stand, ('shop.products.avatar.',))
+        av_tiers = av_free_edited.get('shop.products.avatar.tiers') or []
+        check('b.avatar_free_edit_saved_tiers',
+              av_tiers and av_tiers[0].get('price_xtr') == 9
+              and av_tiers[0].get('name') == 'Час плюс'
+              and av_free_edited.get(
+                  'shop.products.avatar.payment_mode') == 'free',
+              av_tiers[:1])
+        ed = open_category(page, 'avatar')
+        ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
+        save_editor(page)
+        av_paid_ret = service_snapshot(stand, ('shop.products.avatar.',))
+        expected_av_paid = {**av_free_edited,
+                            'shop.products.avatar.payment_mode': 'paid'}
+        check('b.avatar_paid_restores_saved_tiers',
+              av_paid_ret == expected_av_paid,
+              dict_diff(expected_av_paid, av_paid_ret))
+        other_results['avatar'] = True
+
+        # ── Generations: full live validation in free mode + saved price ──
+        ed = open_category(page, 'image_generation')
+        check('b.generations_hint_unlimited',
+              '0 — безлимит.' in ed.inner_text()
+              and '0 — отключить бесплатные генерации.' not in ed.inner_text(),
+              ed.locator('[data-shop-admin-image-generation]').inner_text()[:400])
+        ed.locator('[data-shop-admin-price]').fill('44')
+        save_editor(page)
+        img_paid = service_snapshot(
+            stand, ('shop.products.image_generation.', 'billing.image_',
+                    'limits.image_'))
+        ed = open_category(page, 'image_generation')
+        ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
+        save_editor(page)
+        img_free = service_snapshot(
+            stand, ('shop.products.image_generation.', 'billing.image_',
+                    'limits.image_'))
+        expected_img_free = {**img_paid,
+                             'shop.products.image_generation.payment_mode': 'free'}
+        check('b.generations_free_mode_preserves',
+              img_free == expected_img_free,
+              dict_diff(expected_img_free, img_free))
+        ed = open_category(page, 'image_generation')
+        check('b.generations_free_saved_price_visible',
+              ed.locator('[data-shop-admin-price]').input_value() == '44',
+              ed.locator('[data-shop-admin-price]').input_value())
+        ed.locator('[data-shop-admin-price]').fill('55')
+        ed.locator('#shop-pack-size').fill('1.5')
+        page.wait_for_timeout(40)
+        check('b.generations_invalid_pack_in_free_mode',
+              ed.locator('[data-shop-admin-image-pack-error]').inner_text()
+              == 'Размер пакета — целое число больше нуля.')
+        ed.locator('#shop-free-daily').fill('abc')
+        page.wait_for_timeout(40)
+        check('b.generations_invalid_free_daily_in_free_mode',
+              ed.locator('[data-shop-admin-image-free-error]').inner_text()
+              == 'Суточная квота — целое число ≥ 0.')
+        ed.locator('#shop-pack-size').fill('7')
+        ed.locator('#shop-free-daily').fill('0')
+        page.wait_for_timeout(40)
+        check('b.generations_free_validation_clears',
+              ed.locator('[data-shop-admin-image-pack-error]').count() == 0
+              and ed.locator('[data-shop-admin-image-free-error]').count() == 0)
+        save_editor(page)
+        img_free_edited = service_snapshot(
+            stand, ('shop.products.image_generation.', 'billing.image_',
+                    'limits.image_'))
+        check('b.generations_free_edit_saved_values',
+              img_free_edited.get(
+                  'shop.products.image_generation.price_xtr') == 55
+              and img_free_edited.get('billing.image_paid_pack_size') == 7
+              and img_free_edited.get(
+                  'limits.image_free_per_user_per_chat_daily') == 0
+              and img_free_edited.get(
+                  'shop.products.image_generation.payment_mode') == 'free',
+              img_free_edited)
+        ed = open_category(page, 'image_generation')
+        ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
+        save_editor(page)
+        img_paid_ret = service_snapshot(
+            stand, ('shop.products.image_generation.', 'billing.image_',
+                    'limits.image_'))
+        check('b.generations_paid_restores_exact',
+              img_paid_ret.get(
+                  'shop.products.image_generation.payment_mode') == 'paid'
+              and img_paid_ret.get(
+                  'shop.products.image_generation.price_xtr') == 55
+              and img_paid_ret.get('limits.image_free_per_user_per_chat_daily') == 0,
+              img_paid_ret)
+        other_results['image_generation'] = True
+
+        # ── Personality saved tariffs/free + independent mixed modes ──
+        pers_before = service_snapshot(
+            stand, ('shop.products.personality.', 'shop.products.personality_vote.'))
+        ed = open_category(page, 'personality')
+        ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
+        save_editor(page)
+        pers_free = service_snapshot(
+            stand, ('shop.products.personality.', 'shop.products.personality_vote.'))
+        expected_pers_free = dict(pers_before)
+        expected_pers_free['shop.products.personality.payment_mode'] = 'free'
+        expected_pers_free['shop.products.personality_vote.payment_mode'] = 'free'
+        check('b.personality_free_preserves',
+              pers_free == expected_pers_free,
+              dict_diff(expected_pers_free, pers_free))
+        ed = open_category(page, 'personality')
+        check('b.personality_free_caption_collapsed',
+              ed.locator('[data-shop-admin-saved-tariffs-caption]').is_visible()
+              and ed.locator('[data-shop-admin-saved-tariffs]').get_attribute('open') is None)
+        ed.locator('[data-shop-admin-saved-tariffs] summary').click()
+        page.wait_for_timeout(120)
+        ed.locator('[data-shop-tier-price]').first.fill('111')
+        ed.locator('[data-shop-admin-method-price="vote"]').fill('31')
+        save_editor(page)
+        pers_free_edited = service_snapshot(
+            stand, ('shop.products.personality.', 'shop.products.personality_vote.'))
+        check('b.personality_free_edit_saved_values',
+              (pers_free_edited.get('shop.products.personality.tiers') or [{}])[0].get('price_xtr') == 111
+              and pers_free_edited.get('shop.products.personality_vote.price_xtr') == 31
+              and pers_free_edited.get('shop.products.personality.payment_mode') == 'free'
+              and pers_free_edited.get('shop.products.personality_vote.payment_mode') == 'free',
+              pers_free_edited)
+        ed = open_category(page, 'personality')
+        ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
+        save_editor(page)
+        pers_paid_ret = service_snapshot(
+            stand, ('shop.products.personality.', 'shop.products.personality_vote.'))
+        check('b.personality_paid_restores_exact',
+              pers_paid_ret.get('shop.products.personality.payment_mode') == 'paid'
+              and pers_paid_ret.get('shop.products.personality_vote.payment_mode') == 'paid'
+              and (pers_paid_ret.get('shop.products.personality.tiers') or [{}])[0].get('price_xtr') == 111
+              and pers_paid_ret.get('shop.products.personality_vote.price_xtr') == 31,
+              pers_paid_ret)
+
+        # Independent per-method modes: immediate free, vote paid; survive reload
+        # and show mixed state correctly (no free caption / collapsed tariffs).
+        ed = open_category(page, 'personality')
+        ed.locator('[data-shop-admin-method-payment-option="immediate:free"]').click()
+        ed.locator('[data-shop-admin-method-payment-option="vote:paid"]').click()
+        save_editor(page)
+        pers_mixed = service_snapshot(
+            stand, ('shop.products.personality.', 'shop.products.personality_vote.'))
+        check('b.personality_mixed_modes_saved',
+              pers_mixed.get('shop.products.personality.payment_mode') == 'free'
+              and pers_mixed.get('shop.products.personality_vote.payment_mode') == 'paid',
+              pers_mixed)
         page.reload(wait_until='load')
         wait_app(page)
         page.wait_for_selector('[data-shop-products]', timeout=20000)
         open_admin(page)
-        check('b.global_free_reload',
-              stand.values().get('shop.payment_mode') == 'free')
-        page.locator('[data-shop-global-payment-option="services"]').click()
-        page.wait_for_function(
-            "() => { var el = document.querySelector('[data-shop-global-payment-state]');"
-            " return el && el.innerText.indexOf("
-            "'Цены и тарифы каждой услуги') >= 0; }", timeout=15000)
-        wait_state(stand.base, lambda s: (
-            s.get('values', {}).get('shop.payment_mode') == 'services'))
-        check('b.global_services_restores',
-              moderation_config(stand.values()) == paid_values
-              and config_without_modes() == global_before,
-              {'moderation_changed': moderation_config(stand.values()) != paid_values,
-               'keys': sorted(set(config_without_modes()) ^ set(global_before))})
+        ed = open_category(page, 'personality')
+        imm_checked = ed.locator(
+            '[data-shop-admin-method-payment-option="immediate:free"]').get_attribute('aria-checked')
+        vote_checked = ed.locator(
+            '[data-shop-admin-method-payment-option="vote:paid"]').get_attribute('aria-checked')
+        check('b.personality_mixed_modes_reopen',
+              imm_checked == 'true' and vote_checked == 'true'
+              and ed.locator('[data-shop-personality-mixed-note]').is_visible()
+              and ed.locator('[data-shop-admin-service-free-note]').count() == 0
+              and ed.locator('[data-shop-admin-saved-tariffs]').get_attribute('open') is not None,
+              {'immediate': imm_checked, 'vote': vote_checked})
+        close_editor(page)
+        other_results['personality'] = True
 
-        # Chat scope override/free + inheritance, second chat independent.
+        # ── Per-chat settings: free moderation + local task price ──
         chat_ctx, chat_page, chat_errs = open_ctx(
             browser, meta, owner=True, chat_id=chat_a)
         goto_shop(chat_page, stand.base)
@@ -668,50 +950,142 @@ def scenario_b(browser):
         check('b.chat_b_unaffected',
               mod_b and mod_b.get('payment_mode') == 'paid'
               and mod_b.get('payment_override') == 'inherit', mod_b)
+        # Chat task local price override.
+        ed = open_category(chat_page, 'task')
+        ed.locator('[data-shop-admin-price]').fill('222')
+        save_editor(chat_page)
+        # Explicit inherit marker is not rendered as an own setting/reset.
         ed = open_category(chat_page, 'moderation')
         ed.locator('[data-shop-admin-payment-mode-option="inherit"]').click()
         save_editor(chat_page)
         mod_a2 = overview_product(stand.base, meta, 'moderation', chat_id=chat_a)
+        ed = open_category(chat_page, 'moderation')
         check('b.chat_a_inherit_restored',
               mod_a2 and mod_a2.get('payment_mode') == 'paid'
-              and mod_a2.get('payment_override') == 'inherit', mod_a2)
+              and mod_a2.get('payment_override') == 'inherit'
+              and mod_a2.get('local_pricing_override') is False
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0
+              and ed.locator(
+                  '[data-shop-admin-payment-mode-option="inherit"]'
+              ).get_attribute('aria-checked') == 'true', mod_a2)
+        # Independent per-method modes in chat scope (opposite of global
+        # mixed state): immediate paid, vote free; persisted per product.
+        close_editor(chat_page)
+        ed = open_category(chat_page, 'personality')
+        ed.locator(
+            '[data-shop-admin-method-payment-option="immediate:paid"]').click()
+        ed.locator(
+            '[data-shop-admin-method-payment-option="vote:free"]').click()
+        save_editor(chat_page)
+        pers_chat = overview_product(stand.base, meta, 'personality',
+                                     chat_id=chat_a)
+        vote_chat = overview_product(stand.base, meta, 'personality_vote',
+                                     chat_id=chat_a)
+        check('b.chat_personality_independent_method_modes',
+              pers_chat and vote_chat
+              and pers_chat.get('payment_override') == 'paid'
+              and vote_chat.get('payment_override') == 'free',
+              {'immediate': pers_chat and pers_chat.get('payment_override'),
+               'vote': vote_chat and vote_chat.get('payment_override')})
+        # Keep local task and personality overrides and set moderation chat
+        # free again for the global free/restart preservation proof.
+        ed = open_category(chat_page, 'moderation')
+        ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
+        save_editor(chat_page)
         chat_ctx.close()
 
-        # Other four categories: mode toggle preserves stored config.
-        def service_keys(prefixes):
-            vals = stand.values()
-            return {k: v for k, v in vals.items()
-                    if any(k.startswith(p) for p in prefixes)
-                    and not k.endswith('.payment_mode')}
-        service_groups = {
-            'personality': ('shop.products.personality.',
-                            'shop.products.personality_vote.'),
-            'task': ('shop.products.task.',),
-            'avatar': ('shop.products.avatar.',),
-            'image_generation': ('shop.products.image_generation.',
-                                 'billing.image_', 'limits.image_'),
+        # ── Global shop free + reload + same-root restart + restore ──
+        pre_global = full_stand_state(stand)
+        page.locator('[data-shop-global-payment-option="free"]').click()
+        page.wait_for_function(
+            "() => { var el = document.querySelector('[data-shop-global-payment-state]');"
+            " return el && el.innerText.indexOf("
+            "'Все включенные услуги бесплатны.') >= 0; }", timeout=15000)
+        wait_state(stand.base, lambda st: (
+            st.get('values', {}).get('shop.payment_mode') == 'free'))
+        page.wait_for_function(
+            "() => !window.__adminbotVm.shopGlobalPaymentSaving", timeout=15000)
+        global_note = page.locator('[data-shop-global-payment-state]').inner_text()
+        check('b.global_free_caption',
+              'Все включенные услуги бесплатны. Сохраненные цены и тарифы не изменяются.'
+              in global_note, global_note)
+        after_global_free = full_stand_state(stand)
+        expected_global_free = {
+            'values': {**pre_global['values'], 'shop.payment_mode': 'free'},
+            'chat_overrides': pre_global['chat_overrides'],
         }
-        other_results = {}
-        for key, prefixes in service_groups.items():
-            before = service_keys(prefixes)
-            ed = open_category(page, key)
-            ed.locator('[data-shop-admin-payment-mode-option="free"]').click()
-            save_editor(page)
-            during = service_keys(prefixes)
-            ed = open_category(page, key)
-            ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
-            save_editor(page)
-            after = service_keys(prefixes)
-            ok = before == during == after
-            other_results[key] = ok
-            check(f'b.service_mode_preserves.{key}', ok,
-                  {'before': before, 'during': during, 'after': after})
+        check('b.global_free_preserves_every_key_including_modes',
+              after_global_free == expected_global_free,
+              {'values': dict_diff(expected_global_free['values'],
+                                   after_global_free['values']),
+               'chats': dict_diff(expected_global_free['chat_overrides'],
+                                  after_global_free['chat_overrides'])})
+        screenshot(page, 'scenario-b-global-free-desktop.png')
+        ed = open_category(page, 'task')
+        check('b.global_free_saved_fixed_price_visible',
+              ed.locator('[data-shop-admin-price]').input_value() == '149',
+              ed.locator('[data-shop-admin-price]').input_value())
+        close_editor(page)
+        page.reload(wait_until='load')
+        wait_app(page)
+        page.wait_for_selector('[data-shop-products]', timeout=20000)
+        open_admin(page)
+        check('b.global_free_reload',
+              full_stand_state(stand) == expected_global_free
+              and page.locator(
+                  '[data-shop-global-payment-option="free"]'
+              ).get_attribute('aria-checked') == 'true')
+        # Same-root restart while global shop is free.
+        old_pid2 = stand.proc.pid
+        stand.stop()
+        stand = Stand(root, 48132)
+        stand.start()
+        meta = stand.meta
+        check('b.global_restart_same_root_new_process',
+              stand.proc.pid != old_pid2,
+              {'old': old_pid2, 'new': stand.proc.pid})
+        check('b.global_free_persisted_after_restart',
+              full_stand_state(stand) == expected_global_free,
+              {'values': dict_diff(expected_global_free['values'],
+                                   full_stand_state(stand)['values']),
+               'chats': dict_diff(expected_global_free['chat_overrides'],
+                                  full_stand_state(stand)['chat_overrides'])})
+        ctx.close()
+        ctx, page, errs = open_ctx(browser, meta, owner=True,
+                                   global_scope=True)
+        goto_shop(page, stand.base)
+        open_admin(page)
+        check('b.global_free_ui_after_restart',
+              page.locator(
+                  '[data-shop-global-payment-option="free"]'
+              ).get_attribute('aria-checked') == 'true')
+        page.locator('[data-shop-global-payment-option="services"]').click()
+        page.wait_for_function(
+            "() => { var el = document.querySelector('[data-shop-global-payment-state]');"
+            " return el && el.innerText.indexOf("
+            "'Цены и тарифы каждой услуги') >= 0; }", timeout=15000)
+        wait_state(stand.base, lambda st: (
+            st.get('values', {}).get('shop.payment_mode') == 'services'))
+        page.wait_for_function(
+            "() => !window.__adminbotVm.shopGlobalPaymentSaving", timeout=15000)
+        after_restore = full_stand_state(stand)
+        check('b.global_services_restores_all_keys_including_modes_and_chats',
+              after_restore == pre_global,
+              {'values': dict_diff(pre_global['values'],
+                                   after_restore['values']),
+               'chats': dict_diff(pre_global['chat_overrides'],
+                                  after_restore['chat_overrides'])})
+        screenshot(page, 'scenario-b-global-restored-desktop.png')
+
         CAPTURED['scenario_b'] = {
-            'paid_snapshot': paid_values,
+            'paid_snapshot': paid_mod_values,
             'restart_prices': restart_prices,
             'other_services': other_results,
             'chat_a': mod_a2,
             'chat_b': mod_b,
+            'personality_mixed': pers_mixed,
+            'global_pre': pre_global,
+            'global_restored': after_restore,
         }
         check('b.page_no_errors', not errs and not chat_errs,
               [errs, chat_errs])
@@ -774,7 +1148,32 @@ def scenario_c(browser):
                   got_ui)
             saved_combos.append(got)
         screenshot(page, 'scenario-c-permissions-chat.png')
+        perm = ed.locator('[data-shop-admin-permissions]')
+        perm.scroll_into_view_if_needed()
+        page.wait_for_timeout(150)
+        pbox = perm.bounding_box()
+        check('c.chat_permissions_scrolled_visible_desktop',
+              pbox and pbox['y'] < 900 and pbox['y'] + pbox['height'] > 0,
+              pbox)
+        screenshot(page, 'scenario-c-permissions-chat-desktop-scrolled.png')
         close_editor(page)
+        # Mobile 320 chat permissions section.
+        mctx, mpage, merrs = open_ctx(browser, meta, owner=True,
+                                      chat_id=chat_a, width=320, height=640)
+        goto_shop(mpage, stand.base)
+        open_admin(mpage)
+        med = open_category(mpage, 'moderation')
+        mperm = med.locator('[data-shop-admin-permissions]')
+        mperm.scroll_into_view_if_needed()
+        mpage.wait_for_timeout(150)
+        mbox = mperm.bounding_box()
+        check('c.chat_permissions_scrolled_visible_320',
+              mbox and mbox['y'] < 640 and mbox['y'] + mbox['height'] > 0
+              and mpage.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1,
+              mbox)
+        screenshot(mpage, 'scenario-c-permissions-chat-320-scrolled.png')
+        check('c.chat_320_no_errors', not merrs, merrs)
+        mctx.close()
         # Global scope explicitly explains local-only policy and offers a path.
         gctx, gpage, gerrs = open_ctx(browser, meta, owner=True,
                                       global_scope=True)
@@ -788,6 +1187,32 @@ def scenario_c(browser):
               ged.locator('[data-shop-admin-permission-chat]').count() == 1
               and ged.locator('[data-shop-admin-open-chat-permissions]').count() == 1)
         screenshot(gpage, 'scenario-c-permissions-global.png')
+        gperm = ged.locator('[data-shop-admin-permissions]')
+        gperm.scroll_into_view_if_needed()
+        gpage.wait_for_timeout(150)
+        gpbox = gperm.bounding_box()
+        check('c.global_permissions_scrolled_visible_desktop',
+              gpbox and gpbox['y'] < 900 and gpbox['y'] + gpbox['height'] > 0,
+              gpbox)
+        screenshot(gpage, 'scenario-c-permissions-global-desktop-scrolled.png')
+        # Mobile 320 global permissions section.
+        gmctx, gmpage, gmerrs = open_ctx(
+            browser, meta, owner=True, global_scope=True,
+            width=320, height=640)
+        goto_shop(gmpage, stand.base)
+        open_admin(gmpage)
+        gmed = open_category(gmpage, 'moderation')
+        gmperm = gmed.locator('[data-shop-admin-permissions]')
+        gmperm.scroll_into_view_if_needed()
+        gmpage.wait_for_timeout(150)
+        gmbox = gmperm.bounding_box()
+        check('c.global_permissions_scrolled_visible_320',
+              gmbox and gmbox['y'] < 640 and gmbox['y'] + gmbox['height'] > 0
+              and gmpage.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1,
+              gmbox)
+        screenshot(gmpage, 'scenario-c-permissions-global-320-scrolled.png')
+        check('c.global_320_no_errors', not gmerrs, gmerrs)
+        gmctx.close()
         gp = ged.locator('[data-shop-admin-authority-priority]')
         check('c.global_priority_initially_on', gp.is_checked())
         if gp.is_checked():
@@ -828,6 +1253,39 @@ def scenario_d(browser):
                                    global_scope=True)
         goto_shop(page, stand.base)
         open_admin(page)
+        # Cached card click: modal shell + skeleton must be observable before
+        # the next paint fills the cached form (no network request/fake wait).
+        cached_open = page.evaluate("""async () => {
+          const t0 = performance.now();
+          const row = document.querySelector(
+            '[data-shop-admin-product="moderation"]');
+          row.click();
+          await new Promise((resolve) => {
+            if (document.querySelector('[data-shop-admin-skeleton]')) {
+              resolve(); return;
+            }
+            const obs = new MutationObserver(() => {
+              if (document.querySelector('[data-shop-admin-skeleton]')) {
+                obs.disconnect(); resolve();
+              }
+            });
+            obs.observe(document.body, {childList: true, subtree: true});
+            setTimeout(() => { obs.disconnect(); resolve(); }, 500);
+          });
+          return {
+            elapsed_ms: performance.now() - t0,
+            skeleton: !!document.querySelector('[data-shop-admin-skeleton]'),
+            modal: !!document.querySelector('[data-shop-admin-editor]'),
+          };
+        }""")
+        check('d.cached_card_click_skeleton_immediate',
+              cached_open['skeleton'] and cached_open['modal']
+              and cached_open['elapsed_ms'] < 500, cached_open)
+        page.wait_for_function(
+            "() => { var v = window.__adminbotVm; var d = v && v.shopAdminDraft;"
+            " return !!document.querySelector('[data-shop-admin-editor]')"
+            " && !!d && !d.loading && !d.loadError; }", timeout=10000)
+        close_editor(page)
         ed = open_category(page, 'moderation')
         # One-shot price contract
         inp = ed.locator('[data-shop-admin-one-shot-price="kick"]')
@@ -1040,6 +1498,12 @@ def scenario_d(browser):
                 overflow = rpage.evaluate(
                     "() => document.documentElement.scrollWidth - "
                     "document.documentElement.clientWidth")
+                title_box = red.locator('.shop-modal__title').bounding_box()
+                scope_box = red.locator('.shop-editor-scope').bounding_box()
+                close_box = red.locator('.shop-modal__close').bounding_box()
+                header_order_ok = (
+                    title_box['x'] <= scope_box['x'] + 1
+                    and scope_box['x'] <= close_box['x'] + 1)
                 ok = (overflow <= 1
                       and panel['x'] >= -1 and panel['y'] >= -1
                       and panel['x'] + panel['width'] <= width + 1
@@ -1047,17 +1511,26 @@ def scenario_d(browser):
                       and head['y'] >= panel['y'] - 1
                       and foot['y'] + foot['height'] <= panel['y'] + panel['height'] + 1
                       and save['height'] >= (44 if width <= 600 else 39)
-                      and cancel['height'] >= (44 if width <= 600 else 39))
+                      and cancel['height'] >= (44 if width <= 600 else 39)
+                      and (width > 600 or header_order_ok))
                 if width <= 600:
                     ok = ok and abs(save['width'] - cancel['width']) <= 2
                 responsive[f'{width}x{height}'] = {
                     'panel': panel, 'head': head, 'foot': foot,
                     'save': save, 'cancel': cancel, 'overflow': overflow,
+                    'title': title_box, 'scope': scope_box,
+                    'close': close_box, 'header_order_ok': header_order_ok,
                     'ok': ok}
+                check(f'd.mobile_header_order.{width}x{height}',
+                      width > 600 or header_order_ok,
+                      {'title': title_box, 'scope': scope_box,
+                       'close': close_box})
                 check(f'd.responsive.{width}x{height}', ok,
                       responsive[f'{width}x{height}'])
                 if width in (1440, 768, 390, 320):
                     screenshot(rpage, f'scenario-d-moderation-{width}x{height}.png')
+                if width in (390, 320):
+                    screenshot(rpage, f'scenario-d-mobile-header-{width}x{height}.png')
                 check(f'd.responsive.{width}x{height}.no_errors',
                       not rerrs, rerrs)
                 rctx.close()
@@ -1069,9 +1542,29 @@ def scenario_d(browser):
         text = ed.inner_text()
         check('d.other_editor_generations',
               'Генерации' in text and 'Бесплатные генерации' in text
-              and 'Пакеты генераций' in text and 'Цена пакета, ★' in text)
-        close_editor(page)
+              and 'Пакеты генераций' in text and 'Цена пакета, ★' in text
+              and '0 — безлимит.' in text
+              and '0 — отключить бесплатные генерации.' not in text)
         screenshot(page, 'scenario-d-generations-editor-1440.png')
+        close_editor(page)
+        # Mobile Generations editor screenshot + scrolled quota/pack section.
+        gctx, gpage, gerrs = open_ctx(
+            browser, meta, owner=True, global_scope=True,
+            width=320, height=640)
+        goto_shop(gpage, stand.base)
+        open_admin(gpage)
+        ged = open_category(gpage, 'image_generation')
+        screenshot(gpage, 'scenario-d-generations-editor-320.png')
+        gsect = ged.locator('[data-shop-admin-image-generation]')
+        gsect.scroll_into_view_if_needed()
+        gpage.wait_for_timeout(150)
+        gbox = gsect.bounding_box()
+        check('d.generations_320_scrolled_visible',
+              gbox and gbox['y'] < 640 and gbox['y'] + gbox['height'] > 0,
+              gbox)
+        screenshot(gpage, 'scenario-d-generations-scrolled-320.png')
+        check('d.generations_320_no_errors', not gerrs, gerrs)
+        gctx.close()
         CAPTURED['scenario_d'] = {
             'responsive': responsive,
             'post_count': post_count,

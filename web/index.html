@@ -18914,11 +18914,17 @@
                                     :class="shopAdminPersonalityPaymentMode(shopAdminDraft) === opt.value ? 'btn-accent' : 'btn-ghost'"
                                     role="radio"
                                     :aria-checked="shopAdminPersonalityPaymentMode(shopAdminDraft) === opt.value"
+                                    :disabled="shopAdminPersonalityPaymentMode(shopAdminDraft) === 'mixed'"
                                     :data-shop-admin-payment-mode-option="opt.value"
                                     @click="shopAdminSetPersonalityPaymentMode(opt.value)">
                               {{ opt.label }}
                             </button>
                           </template>
+                        </div>
+                        <div v-if="shopAdminDraft.key === 'personality'
+                                  && shopAdminPersonalityPaymentMode(shopAdminDraft) === 'mixed'"
+                             class="shop-hint" data-shop-personality-mixed-note>
+                          У способов разные режимы оплаты. Измените их в карточках способов ниже.
                         </div>
                         <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
                              class="shop-hint" data-shop-admin-service-free-note>
@@ -19522,16 +19528,32 @@
                           <div class="shop-editor-section-title">Бесплатные генерации</div>
                           <div class="shop-field">
                             <label class="shop-field__label" for="shop-free-daily">Бесплатных генераций в сутки</label>
-                            <input id="shop-free-daily" class="field" type="number" min="0"
-                                   v-model="shopAdminDraft.free_daily">
-                            <div class="shop-hint">0 — отключить бесплатные генерации.</div>
+                            <input id="shop-free-daily" class="field" type="text"
+                                   inputmode="numeric" autocomplete="off"
+                                   placeholder="0"
+                                   v-model="shopAdminDraft.free_daily"
+                                   @input="shopAdminImageFieldTouched()">
+                            <div v-if="shopAdminImageFreeError()"
+                                 class="shop-field__error"
+                                 data-shop-admin-image-free-error>
+                              {{ shopAdminImageFreeError() }}
+                            </div>
+                            <div class="shop-hint">0 — безлимит.</div>
                           </div>
                           <div class="shop-editor-section-title">Пакеты генераций</div>
                           <div class="shop-editor-grid">
                             <div class="shop-field">
                               <label class="shop-field__label" for="shop-pack-size">Количество генераций в пакете</label>
-                              <input id="shop-pack-size" class="field" type="number" min="1"
-                                     v-model="shopAdminDraft.pack_size">
+                              <input id="shop-pack-size" class="field" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     placeholder="1"
+                                     v-model="shopAdminDraft.pack_size"
+                                     @input="shopAdminImageFieldTouched()">
+                              <div v-if="shopAdminImagePackError()"
+                                   class="shop-field__error"
+                                   data-shop-admin-image-pack-error>
+                                {{ shopAdminImagePackError() }}
+                              </div>
                             </div>
                             <div class="shop-field">
                               <label class="shop-field__label" for="shop-admin-price">Цена пакета, ★</label>

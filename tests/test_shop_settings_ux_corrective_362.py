@@ -261,3 +261,112 @@ def test_js_settings_ux_contract_runs():
         capture_output=True, text=True, timeout=60, cwd=str(root))
     assert result.returncode == 0, result.stdout + result.stderr
     assert "SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK" in result.stdout
+
+@pytest.mark.asyncio
+async def test_authorize_free_passes_supplied_now_to_claim_check(tmp_path):
+    from services import shop_claims as claims
+    from tests.test_shop_claims_conflict import ensure_claim_schema, held_claim
+    from tests.test_shop_durable import (
+        BUYER as DURABLE_BUYER, CHAT as DURABLE_CHAT, NOW,
+        awaiting_order, make_stack,
+    )
+
+    store, catalog, orders, service, *_ = make_stack(
+        tmp_path, settings_values={"shop.products.personality.price_xtr": 0})
+    ensure_claim_schema(str(tmp_path / "shop.db"))
+    try:
+        store.insert_claim(held_claim(
+            resource=claims.personality_key(DURABLE_CHAT),
+            order_id="other-live", active_until=int(NOW.timestamp()) + 3600))
+        waiting = awaiting_order(orders, catalog)
+        with pytest.raises(claims.ClaimConflict):
+            await service.authorize_free(
+                waiting.order_id, user_id=DURABLE_BUYER,
+                expected_version=waiting.version,
+                idempotency_key="free-controlled-now", now=NOW)
+    finally:
+        store.close()
+
+
+def test_moderation_all_indefinite_grid_and_indefinite_delete_new(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        resp = client.post(
+            "/api/shop/admin/catalog/moderation",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={
+                "pricing": {"mode": "tiers", "tiers": [
+                    {"id": "inf", "name": "Бессрочно", "indefinite": True,
+                     "price_xtr": 100},
+                ]},
+                "action_pricing": {
+                    "delete_new_messages": {"mode": "tiers"},
+                    "mute": {"mode": "tiers"},
+                    "temp_ban": {"mode": "tiers"},
+                    "media_restrict": {"mode": "tiers"},
+                },
+            })
+        assert resp.status_code == 200, resp.text
+        saved = cache.values["shop.products.moderation.tiers"]
+        assert len(saved) == 1 and saved[0]["indefinite"] is True
+        assert saved[0]["duration_seconds"] is None
+    catalog = make_catalog(cache.values, chat_id=CHAT,
+                           migration_state="applied")
+    for action in ("mute", "temp_ban", "media_restrict",
+                   "delete_new_messages"):
+        offer = _member_offer(catalog, action, indefinite=True)
+        assert offer.can_purchase is True, (action, offer.reasons)
+        assert offer.indefinite is True
+        assert offer.price_xtr == 100
+
+
+def test_image_parameters_validation_and_zero_unlimited_contract(monkeypatch):
+    from services.database import DatabaseService
+    from services import image_credits
+
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        for field, raw, message in (
+                ("pack_size", 0, "Размер пакета — целое число больше нуля."),
+                ("pack_size", "abc", "Размер пакета — целое число больше нуля."),
+                ("pack_size", 1.5, "Размер пакета — целое число больше нуля."),
+                ("free_daily", -1, "Суточная квота — целое число ≥ 0."),
+                ("free_daily", "abc", "Суточная квота — целое число ≥ 0."),
+                ("free_daily", 1.5, "Суточная квота — целое число ≥ 0.")):
+            resp = client.post(
+                "/api/shop/admin/catalog/image_generation",
+                headers=headers(ADMIN_ID, chat_id=None),
+                json={field: raw})
+            assert resp.status_code == 422, (field, raw, resp.text)
+            assert message in resp.text
+        ok = client.post(
+            "/api/shop/admin/catalog/image_generation",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"pack_size": 5, "free_daily": 0})
+        assert ok.status_code == 200, ok.text
+        assert cache.values["limits.image_free_per_user_per_chat_daily"] == 0
+        assert cache.values["billing.image_paid_pack_size"] == 5
+
+    async def _check_unlimited():
+        db = DatabaseService(str(tmp_path_db / "img.db"))
+        await db.initialize()
+        try:
+            for idx in range(4):
+                res = await image_credits.reserve_credit(
+                    db, chat_id=CHAT, user_id=MEMBER,
+                    idem_key=f"unlimited-{idx}", day="2026-12-17",
+                    free_limit=0)
+                assert res["action"] == "reserve", res
+                assert res["source"] == "free_unlimited", res
+        finally:
+            await db.close()
+
+    import asyncio
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        tmp_path_db = Path(td)
+        asyncio.run(_check_unlimited())

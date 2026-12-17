@@ -2269,9 +2269,11 @@ class ShopCatalog:
         else:
             if global_val is not None:
                 override = global_val
-            elif shop_mode == GLOBAL_PAYMENT_MODE_FREE:
-                override = PAYMENT_MODE_FREE
             else:
+                # Global shop free is a master override, not the service's
+                # own saved payment selection. Keep exposing the service
+                # layer so editing its saved price never silently freezes a
+                # service-level free marker into the config.
                 override = self._global_effective_legacy_mode(spec)
 
         if shop_mode == GLOBAL_PAYMENT_MODE_FREE:

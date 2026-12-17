@@ -10678,8 +10678,8 @@ body > .sticky-save[data-save-panel] {
 }
 @media (max-width: 640px) {
   .shop-editor-panel { width:100%; }
-  .shop-editor-head { flex-wrap:wrap; }
-  .shop-editor-scope { order:3; max-width:100%; width:100%; }
+  .shop-editor-head { flex-wrap:nowrap; }
+  .shop-editor-scope { order:0; max-width:40%; }
   .shop-tier-row--head { display:none; }
   .shop-tier-row { grid-template-columns:1fr; gap:8px; padding:10px; }
   .shop-tier-label { display:block; }

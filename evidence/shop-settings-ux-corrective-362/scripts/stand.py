@@ -1472,158 +1472,187 @@ async def setup_shop(app, cache, conn, journal, resolver, runtime, root):
     now = touch_ts()
     seeded = {}
 
-    async def deliver(key, chat, text, duration, target=None, *, at=None,
-                      paid=True, now_key=None):
-        moment = at or now
-        if target is None:
-            if key is ProductKey.PERSONALITY:
-                target = {"chat_id": chat, "text": text}
-            elif key is ProductKey.TASK:
-                target = {"chat_id": chat, "text": text}
-            elif key is ProductKey.AVATAR:
-                target = {"chat_id": chat, "file_id": "isolated-avatar-photo",
-                          "description": text}
-            else:
-                target = {"chat_id": chat, "text": text}
-        order = await create_delivered(
-            service, orders, key=key, chat_id=chat, duration=duration,
-            target=target, now=moment, price_paid=paid)
-        if now_key:
-            seeded[now_key] = order.order_id
-        return order
-
-    p_a = await deliver(ProductKey.PERSONALITY, CHAT_A,
-                        "Доисторический человек", 604800,
-                        now_key="personality_chat_a")
-    p_b = await deliver(ProductKey.PERSONALITY, CHAT_B,
-                        "Космонавт-экскурсовод", 604800,
-                        now_key="personality_chat_b")
-    task_order = await deliver(ProductKey.TASK, CHAT_A,
-                               "Отвечать Лёхе на латинском", 604800,
-                               now_key="task_active")
-    intent_llm.payload = json.dumps({
-        "capability": "mute", "duration_seconds": 86400,
-        "target_mention": "u5005", "needs_clarification": False,
-    })
-    mod_out = await intake.describe(
-        user_id=BUYER_ID, chat_id=CHAT_A, product_key="moderation",
-        text="Замутить Лёху на день")
-    if mod_out.status == "preview":
-        mod_confirm = await intake.confirm(
-            user_id=BUYER_ID, chat_id=CHAT_A, session_id=mod_out.session_id,
-            expected_fingerprint=str(mod_out.preview.get("fingerprint") or ""))
-        mod_order = orders.store.get(mod_confirm.order_id)
-        if mod_order is not None:
-            mod_order = finalize_order(orders, mod_order, now=now)
-            seeded["moderation_active"] = mod_order.order_id
-    avatar_order = await deliver(ProductKey.AVATAR, CHAT_A, "Ночной город",
-                                 86400, now_key="avatar_active")
-    vote_llm_payload = json.dumps({
-        "capability": "personality_vote",
-        "proposal_text": "Мудрый библиотекарь",
-        "duration_seconds": 86400, "needs_clarification": False,
-    })
-    old_payload = intent_llm.payload
-    intent_llm.payload = vote_llm_payload
-    vote_out = await intake.describe(
-        user_id=BUYER_ID, chat_id=CHAT_A, product_key="personality_vote",
-        text="Предложи новую личность: мудрый библиотекарь")
-    intent_llm.payload = old_payload
-    if vote_out.status == "preview":
-        vote_confirm = await intake.confirm(
-            user_id=BUYER_ID, chat_id=CHAT_A, session_id=vote_out.session_id,
-            expected_fingerprint=str(vote_out.preview.get("fingerprint") or ""))
-        vote_order = orders.store.get(vote_confirm.order_id)
-        if vote_order is not None:
-            if vote_order.status is OrderStatus.AWAITING_PAYMENT and vote_order.quote is not None:
-                qv = vote_order.quote
-                if int(qv.actual_price_xtr or 0) > 0:
-                    payment_v = PaymentRecord(
-                        charge_id=f"isolated-charge-{vote_order.order_id}",
-                        amount_xtr=int(qv.actual_price_xtr), currency="XTR",
-                        payer_user_id=BUYER_ID, payload_nonce=qv.nonce,
-                        paid_at=now)
-                    vote_order = orders.mark_paid(vote_order.order_id, payment_v, now=now)
-                else:
-                    vote_order = orders.authorize_free(
-                        vote_order.order_id, expected_version=vote_order.version,
-                        idempotency_key=f"isolated-free-{vote_order.order_id}",
-                        now=now)
-            if vote_order.status in (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID):
-                vote_order = orders.start_execution(
-                    vote_order.order_id, expected_version=vote_order.version,
-                    idempotency_key=f"isolated-exec-{vote_order.order_id}",
-                    now=now)
-            vote_record = VoteRecord(
-                vote_id=f"isolated-vote-{vote_order.order_id}",
-                kind=KIND_PERSONALITY, order_id=vote_order.order_id,
-                grant_id=f"isolated-grant-{vote_order.order_id}",
-                chat_id=CHAT_A, scope_key=f"chat:{CHAT_A}",
-                buyer_user_id=BUYER_ID, revision=1, state=VOTE_OPEN,
-                intent={"effective_quorum": 2, "eligible_voters": 5,
-                        "decision_mode": "poll"},
-                question="Принять предложенную личность на 1 день?",
-                proposal_text="Мудрый библиотекарь",
-                description="Мудрый библиотекарь",
-                closes_at=int(now.timestamp()) + 600,
-                created_at=int(now.timestamp()),
-                updated_at=int(now.timestamp()))
-            vote_store.create(vote_record)
-            seeded["vote_open"] = vote_order.order_id
-
-    expired = await deliver(ProductKey.PERSONALITY, CHAT_A,
-                            "Василиса Премудрая", 3600,
-                            at=now - timedelta(hours=3),
-                            now_key="personality_expired")
-    stopped_initial = await deliver(ProductKey.PERSONALITY, CHAT_B,
-                                    "Робот-учитель", 604800,
-                                    at=now - timedelta(days=1))
-    stopped = orders.cancel_active_session(
-        stopped_initial.order_id, expected_version=stopped_initial.version,
-        idempotency_key=f"isolated-stop-{stopped_initial.order_id}",
-        reason="buyer_cancelled_active_session", now=now)
-    seeded["personality_stopped"] = stopped.order_id
-    old_replaced = await deliver(ProductKey.PERSONALITY, CHAT_C,
-                                 "Старый сторож", 604800,
-                                 at=now - timedelta(days=1))
-    new_holder = await deliver(ProductKey.PERSONALITY, CHAT_C,
-                               "Новый капитан", 604800,
-                               now_key="personality_chat_c")
-    from services import shop_auction
-    shop_store.insert_replacement(shop_auction.Replacement(
-        replacement_id=f"isolated-repl-{old_replaced.order_id}",
-        resource_key=f"personality.core:chat:{CHAT_C}",
-        kind=shop_auction.KIND_REPLACE,
-        new_order_id=new_holder.order_id, new_user_id=BUYER_ID,
-        new_bid_xtr=50, replaced_order_id=old_replaced.order_id,
-        replaced_user_id=BUYER_ID, replaced_bid_xtr=10, replaced_revision=1,
-        state=shop_auction.STATE_SWAPPED,
-        created_at=int(now.timestamp()) - 60,
-        updated_at=int(now.timestamp()) - 60,
-        reason="isolated_test_replacement"))
-    seeded["personality_replaced_old"] = old_replaced.order_id
-    seeded["personality_replaced_new"] = new_holder.order_id
+    seed_marker = root / "stand_seed.json"
+    marker_data = None
     try:
-        res = await service.start_purchase(
-            ProductKey.IMAGE_GENERATION, user_id=BUYER_ID, chat_id=CHAT_A,
-            target=None, now=now)
-        img_order = finalize_order(orders, res.order, now=now)
-        seeded["image_pack"] = img_order.order_id
-    except Exception as exc:
-        seeded["image_pack_error"] = f"{type(exc).__name__}: {exc}"
+        if seed_marker.exists():
+            marker_data = json.loads(seed_marker.read_text(encoding="utf-8"))
+    except Exception:
+        marker_data = None
+    if marker_data is None:
+        # A root created before the marker existed but already holding
+        # durable fixture orders is a restart too: never duplicate them.
+        try:
+            if orders.store.list_all():
+                marker_data = {"seeded": {}, "live_effects": {}}
+        except Exception:
+            marker_data = None
+    if marker_data is not None:
+        seeded = dict(marker_data.get("seeded") or {})
+        live_effects.live.update({
+            str(k): bool(v) for k, v in
+            (marker_data.get("live_effects") or {}).items()
+        })
+    else:
+        async def deliver(key, chat, text, duration, target=None, *, at=None,
+                          paid=True, now_key=None):
+            moment = at or now
+            if target is None:
+                if key is ProductKey.PERSONALITY:
+                    target = {"chat_id": chat, "text": text}
+                elif key is ProductKey.TASK:
+                    target = {"chat_id": chat, "text": text}
+                elif key is ProductKey.AVATAR:
+                    target = {"chat_id": chat, "file_id": "isolated-avatar-photo",
+                              "description": text}
+                else:
+                    target = {"chat_id": chat, "text": text}
+            order = await create_delivered(
+                service, orders, key=key, chat_id=chat, duration=duration,
+                target=target, now=moment, price_paid=paid)
+            if now_key:
+                seeded[now_key] = order.order_id
+            return order
 
-    live_effects.live.update({
-        p_a.order_id: True,
-        p_b.order_id: True,
-        task_order.order_id: True,
-        new_holder.order_id: True,
-        expired.order_id: False,
-        stopped.order_id: False,
-        old_replaced.order_id: False,
-    })
-    if "moderation_active" in seeded:
-        live_effects.live[seeded["moderation_active"]] = True
+        p_a = await deliver(ProductKey.PERSONALITY, CHAT_A,
+                            "Доисторический человек", 604800,
+                            now_key="personality_chat_a")
+        p_b = await deliver(ProductKey.PERSONALITY, CHAT_B,
+                            "Космонавт-экскурсовод", 604800,
+                            now_key="personality_chat_b")
+        task_order = await deliver(ProductKey.TASK, CHAT_A,
+                                   "Отвечать Лёхе на латинском", 604800,
+                                   now_key="task_active")
+        intent_llm.payload = json.dumps({
+            "capability": "mute", "duration_seconds": 86400,
+            "target_mention": "u5005", "needs_clarification": False,
+        })
+        mod_out = await intake.describe(
+            user_id=BUYER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="Замутить Лёху на день")
+        if mod_out.status == "preview":
+            mod_confirm = await intake.confirm(
+                user_id=BUYER_ID, chat_id=CHAT_A, session_id=mod_out.session_id,
+                expected_fingerprint=str(mod_out.preview.get("fingerprint") or ""))
+            mod_order = orders.store.get(mod_confirm.order_id)
+            if mod_order is not None:
+                mod_order = finalize_order(orders, mod_order, now=now)
+                seeded["moderation_active"] = mod_order.order_id
+        avatar_order = await deliver(ProductKey.AVATAR, CHAT_A, "Ночной город",
+                                     86400, now_key="avatar_active")
+        vote_llm_payload = json.dumps({
+            "capability": "personality_vote",
+            "proposal_text": "Мудрый библиотекарь",
+            "duration_seconds": 86400, "needs_clarification": False,
+        })
+        old_payload = intent_llm.payload
+        intent_llm.payload = vote_llm_payload
+        vote_out = await intake.describe(
+            user_id=BUYER_ID, chat_id=CHAT_A, product_key="personality_vote",
+            text="Предложи новую личность: мудрый библиотекарь")
+        intent_llm.payload = old_payload
+        if vote_out.status == "preview":
+            vote_confirm = await intake.confirm(
+                user_id=BUYER_ID, chat_id=CHAT_A, session_id=vote_out.session_id,
+                expected_fingerprint=str(vote_out.preview.get("fingerprint") or ""))
+            vote_order = orders.store.get(vote_confirm.order_id)
+            if vote_order is not None:
+                if vote_order.status is OrderStatus.AWAITING_PAYMENT and vote_order.quote is not None:
+                    qv = vote_order.quote
+                    if int(qv.actual_price_xtr or 0) > 0:
+                        payment_v = PaymentRecord(
+                            charge_id=f"isolated-charge-{vote_order.order_id}",
+                            amount_xtr=int(qv.actual_price_xtr), currency="XTR",
+                            payer_user_id=BUYER_ID, payload_nonce=qv.nonce,
+                            paid_at=now)
+                        vote_order = orders.mark_paid(vote_order.order_id, payment_v, now=now)
+                    else:
+                        vote_order = orders.authorize_free(
+                            vote_order.order_id, expected_version=vote_order.version,
+                            idempotency_key=f"isolated-free-{vote_order.order_id}",
+                            now=now)
+                if vote_order.status in (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID):
+                    vote_order = orders.start_execution(
+                        vote_order.order_id, expected_version=vote_order.version,
+                        idempotency_key=f"isolated-exec-{vote_order.order_id}",
+                        now=now)
+                vote_record = VoteRecord(
+                    vote_id=f"isolated-vote-{vote_order.order_id}",
+                    kind=KIND_PERSONALITY, order_id=vote_order.order_id,
+                    grant_id=f"isolated-grant-{vote_order.order_id}",
+                    chat_id=CHAT_A, scope_key=f"chat:{CHAT_A}",
+                    buyer_user_id=BUYER_ID, revision=1, state=VOTE_OPEN,
+                    intent={"effective_quorum": 2, "eligible_voters": 5,
+                            "decision_mode": "poll"},
+                    question="Принять предложенную личность на 1 день?",
+                    proposal_text="Мудрый библиотекарь",
+                    description="Мудрый библиотекарь",
+                    closes_at=int(now.timestamp()) + 600,
+                    created_at=int(now.timestamp()),
+                    updated_at=int(now.timestamp()))
+                vote_store.create(vote_record)
+                seeded["vote_open"] = vote_order.order_id
 
+        expired = await deliver(ProductKey.PERSONALITY, CHAT_A,
+                                "Василиса Премудрая", 3600,
+                                at=now - timedelta(hours=3),
+                                now_key="personality_expired")
+        stopped_initial = await deliver(ProductKey.PERSONALITY, CHAT_B,
+                                        "Робот-учитель", 604800,
+                                        at=now - timedelta(days=1))
+        stopped = orders.cancel_active_session(
+            stopped_initial.order_id, expected_version=stopped_initial.version,
+            idempotency_key=f"isolated-stop-{stopped_initial.order_id}",
+            reason="buyer_cancelled_active_session", now=now)
+        seeded["personality_stopped"] = stopped.order_id
+        old_replaced = await deliver(ProductKey.PERSONALITY, CHAT_C,
+                                     "Старый сторож", 604800,
+                                     at=now - timedelta(days=1))
+        new_holder = await deliver(ProductKey.PERSONALITY, CHAT_C,
+                                   "Новый капитан", 604800,
+                                   now_key="personality_chat_c")
+        from services import shop_auction
+        shop_store.insert_replacement(shop_auction.Replacement(
+            replacement_id=f"isolated-repl-{old_replaced.order_id}",
+            resource_key=f"personality.core:chat:{CHAT_C}",
+            kind=shop_auction.KIND_REPLACE,
+            new_order_id=new_holder.order_id, new_user_id=BUYER_ID,
+            new_bid_xtr=50, replaced_order_id=old_replaced.order_id,
+            replaced_user_id=BUYER_ID, replaced_bid_xtr=10, replaced_revision=1,
+            state=shop_auction.STATE_SWAPPED,
+            created_at=int(now.timestamp()) - 60,
+            updated_at=int(now.timestamp()) - 60,
+            reason="isolated_test_replacement"))
+        seeded["personality_replaced_old"] = old_replaced.order_id
+        seeded["personality_replaced_new"] = new_holder.order_id
+        try:
+            res = await service.start_purchase(
+                ProductKey.IMAGE_GENERATION, user_id=BUYER_ID, chat_id=CHAT_A,
+                target=None, now=now)
+            img_order = finalize_order(orders, res.order, now=now)
+            seeded["image_pack"] = img_order.order_id
+        except Exception as exc:
+            seeded["image_pack_error"] = f"{type(exc).__name__}: {exc}"
+
+        live_effects.live.update({
+            p_a.order_id: True,
+            p_b.order_id: True,
+            task_order.order_id: True,
+            new_holder.order_id: True,
+            expired.order_id: False,
+            stopped.order_id: False,
+            old_replaced.order_id: False,
+        })
+        if "moderation_active" in seeded:
+            live_effects.live[seeded["moderation_active"]] = True
+
+        try:
+            seed_marker.write_text(json.dumps({
+                "seeded": seeded,
+                "live_effects": copy.deepcopy(live_effects.live),
+            }, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
     runtime["executor"] = {
         "shop_store": shop_store, "vote_store": vote_store,
         "service": service, "orders": orders, "bot": bot, "cache": cache,
