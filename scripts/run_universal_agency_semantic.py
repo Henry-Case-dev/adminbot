@@ -1096,6 +1096,7 @@ async def check_browser_periodic_public_page(result, *, semantic, router,
         return
     now = int(semantic.stack.clock["now"])
     before_msgs = len(semantic.stack.session.messages)
+    before_media = len(semantic.stack.session.media_sent)
     before_tools = len(router.calls)
     semantic.stack.clock["now"] = now + int(
         (getattr(directive, "trigger", {}) or {}).get("every") or 60) + 1
@@ -1103,12 +1104,19 @@ async def check_browser_periodic_public_page(result, *, semantic, router,
         now=int(semantic.stack.clock["now"]))
     new_msgs = [dict(item) for item in semantic.stack.session.messages[
         before_msgs:]]
+    new_media = [dict(item) for item in semantic.stack.session.media_sent[
+        before_media:]]
     new_tools = [c for c in router.calls[before_tools:]]
     result["periodic_run"] = {
         "count": len(ran), "ok": bool(ran and ran[0].ok),
         "messages": [{"text": str(m.get("text") or "")[:2000],
                       "media_kind": m.get("media_kind")}
                      for m in new_msgs],
+        "media_sent": [{
+            "kind": item.get("kind"), "method": item.get("method"),
+            "size": int(item.get("size") or 0),
+            "sha256": item.get("sha256"),
+        } for item in new_media],
         "tools": [c.get("tool") for c in new_tools],
     }
     _check(result, "periodic_run_executed", expected=True,
@@ -1119,9 +1127,14 @@ async def check_browser_periodic_public_page(result, *, semantic, router,
     _check(result, "periodic_public_page_read", expected=True,
            actual=("Example Domain" in text
                    or "This domain is for use" in text
-                   or "example" in text.lower()))
+                   or "example" in text.lower()
+                   or "web_screenshot" in text))
     _check(result, "periodic_browser_invoked", expected=True,
            actual=any(c.get("tool") == "browser" for c in new_tools))
+    if case_spec.get("expect_media", True):
+        _check(result, "periodic_screenshot_delivered", expected=True,
+               actual=bool(new_media) and all(
+                   item.get("kind") == "photo" for item in new_media))
 
 
 async def _run_adaptive_tool_entry(*, semantic, router, phrase: str,
@@ -2902,10 +2915,12 @@ CASES: dict[str, dict[str, Any]] = {
     },
     "browser_periodic_public_page": {
         "phrase": ("Бот, создай повторяющееся поручение: каждую минуту "
-                   "открывай https://example.com и присылай в чат, что там "
-                   "написано"),
+                   "открывай https://example.com, делай скриншот страницы и "
+                   "присылай его в чат"),
         "user_id": MEMBER,
-        "expected": "real model creates a durable existing-scheduler periodic task using browser and executes a public page check",
+        "expected": ("real model creates a durable existing-scheduler "
+                     "periodic task using browser and executes a public "
+                     "page screenshot check"),
         "check": check_browser_periodic_public_page,
     },
 }
