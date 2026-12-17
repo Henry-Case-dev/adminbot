@@ -28,4 +28,8 @@ inside `scripts/stand.py`.
 - F: dormant legacy free/zero local keys under explicit inherit — paid layer,
   whole-shop free and service-level free preserve/recover the global paid
   editor values (500/25/55), without false reset; returning to paid applies
-  the same saved values. Raw local diagnostics remain visible to the API.
+  the same saved values. Tiered Personality/Avatar (100/120) restore their
+  saved paid grid into the payload/editor while effective price stays
+  Бесплатно; the saved block opens collapsed, remains editable and has no
+  false reset under whole-shop and service-level free. Raw local diagnostics
+  remain visible to the API.

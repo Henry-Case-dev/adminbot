@@ -954,6 +954,43 @@ const pDormant = (async function dormantLegacyPricing() {
     personaFree, voteFree);
   assert.ok(voteFreeSrc.indexOf('Действует: бесплатно') >= 0, voteFreeSrc);
   assert.ok(voteFreeSrc.indexOf('Настройка этого чата') < 0, voteFreeSrc);
+
+  // Tiered free layer with dormant legacy local keys shows the recovered
+  // saved paid grid (collapsed saved block) with no false reset.
+  for (const [key, title, source] of [
+    ['personality', 'Личность', 'global_shop_free'],
+    ['avatar', 'Аватар', 'global_payment_mode'],
+  ]) {
+    const tiersFree = ctx({ activeChatId: -100 });
+    methods.shopAdminOpenEditor.call(tiersFree, {
+      key: key, title: title, enabled: true, scope: 'chat',
+      pricing_mode: 'free', pricing_source: source,
+      payment_mode: 'free', payment_source: source,
+      payment_override: 'inherit', global_payment_mode: 'free',
+      tiers_supported: true, has_tiers: true, tiers_raw_present: true,
+      saved_pricing_mode: 'tiers', saved_price_xtr: null,
+      price_xtr: 0, price_state: 'configured', price_state_raw: 'zero',
+      price_xtr_raw: 0, local_pricing_override: false,
+      tiers: [{ id: 't1', name: 'Час', duration_seconds: 3600,
+                price_xtr: 100, order: 0 }],
+    });
+    const td = tiersFree.shopAdminDraft;
+    assert.strictEqual(td.pricingMode, 'tiers',
+      key + ' keeps recovered saved tier mode in free layer');
+    assert.strictEqual(td.tiers.length, 1,
+      key + ' keeps recovered tier grid in free layer');
+    assert.strictEqual(td.tiers[0].name, 'Час');
+    assert.strictEqual(td.tiers[0].price_xtr, 100);
+    assert.strictEqual(methods.shopAdminShowTariffs.call(tiersFree, td), true);
+    assert.strictEqual(methods.shopAdminTariffsOpen.call(tiersFree, td), false,
+      key + ' saved tier block stays collapsed by default while free');
+    assert.strictEqual(methods.shopAdminCanResetPrice.call(tiersFree), false,
+      key + ' dormant legacy has no false reset');
+    const ts = methods.shopAdminPriceSourceText.call(tiersFree);
+    assert.ok(ts.indexOf('Общая настройка (наследуется)') >= 0, ts);
+    assert.ok(ts.indexOf('Действует: бесплатно') >= 0, ts);
+    assert.ok(ts.indexOf('Настройка этого чата') < 0, ts);
+  }
 })();
 
 Promise.all([pSave, pOpen, pVote, pDormant]).then(function () {

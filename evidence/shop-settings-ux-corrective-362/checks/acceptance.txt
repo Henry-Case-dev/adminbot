@@ -183,18 +183,26 @@ PASS f.dormant_legacy_chat_overrides_set
 PASS f.task_payload_effective_saved_global
 PASS f.vote_payload_effective_saved_global
 PASS f.image_payload_effective_saved_global
+PASS f.tiered_paid_payload_saved_global
 PASS f.task_dormant_editor_shows_effective_global
 PASS f.image_dormant_editor_shows_effective_global
 PASS f.vote_dormant_editor_shows_effective_global
 PASS f.vote_tab_dormant_single_global_source_no_reset
 PASS f.shop_free_layer_set
 PASS f.shop_free_payloads_saved_global
+PASS f.shop_free_tiered_payloads_saved_global
 PASS f.shop_free_task_editor_saved_global
 PASS f.shop_free_image_editor_saved_global
 PASS f.shop_free_vote_editor_saved_global
+PASS f.shop_free_personality_saved_tiers_collapsed
+PASS f.shop_free_personality_saved_tiers_visible
+PASS f.shop_free_avatar_saved_tiers_collapsed
+PASS f.shop_free_avatar_saved_tiers_visible
 PASS f.return_paid_layer_set
 PASS f.return_to_paid_applies_saved_values
+PASS f.return_to_paid_tiered_applies_saved_grid
 PASS f.service_free_layer_set
 PASS f.service_free_dormant_saved_global
+PASS f.service_free_tiered_saved_global
 PASS f.page_no_errors
-TOTAL 199 FAILED 0
+TOTAL 207 FAILED 0

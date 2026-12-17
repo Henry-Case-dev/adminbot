@@ -1776,6 +1776,16 @@ def scenario_f(browser):
                 'shop.products.image_generation.price_xtr': 55,
                 'billing.image_pack_price_xtr': 55,
                 'shop.products.image_generation.payment_mode': 'paid',
+                'shop.products.personality.pricing_mode': 'tiers',
+                'shop.products.personality.payment_mode': 'paid',
+                'shop.products.personality.tiers': [
+                    {'tier_id': 'pt1', 'name': 'Час',
+                     'duration_seconds': 3600, 'price_xtr': 100}],
+                'shop.products.avatar.pricing_mode': 'tiers',
+                'shop.products.avatar.payment_mode': 'paid',
+                'shop.products.avatar.tiers': [
+                    {'tier_id': 'at1', 'name': 'Час',
+                     'duration_seconds': 3600, 'price_xtr': 120}],
             },
         })
         check('f.global_paid_config_set', st == 200, cfg)
@@ -1789,6 +1799,12 @@ def scenario_f(browser):
             'shop.products.image_generation.pricing_mode': 'free',
             'shop.products.image_generation.price_xtr': 0,
             'shop.products.image_generation.payment_mode': 'inherit',
+            'shop.products.personality.pricing_mode': 'free',
+            'shop.products.personality.price_xtr': 0,
+            'shop.products.personality.payment_mode': 'inherit',
+            'shop.products.avatar.pricing_mode': 'free',
+            'shop.products.avatar.price_xtr': 0,
+            'shop.products.avatar.payment_mode': 'inherit',
         }
         st, chat_cfg = api(stand.base, meta, 'POST',
                            '/__stand__/chat_config', body={
@@ -1824,6 +1840,25 @@ def scenario_f(browser):
               and image.get('saved_price_xtr') == 55
               and image.get('local_pricing_override') is False,
               image)
+        persona_paid = overview_product(stand.base, meta, 'personality',
+                                        chat_id=chat_a)
+        avatar_paid = overview_product(stand.base, meta, 'avatar',
+                                       chat_id=chat_a)
+        check('f.tiered_paid_payload_saved_global',
+              persona_paid
+              and persona_paid.get('pricing_mode') == 'tiers'
+              and persona_paid.get('pricing_source') == 'global_product'
+              and persona_paid.get('saved_pricing_mode') == 'tiers'
+              and [t.get('price_xtr') for t in persona_paid.get('tiers', [])]
+              == [100]
+              and persona_paid.get('local_pricing_override') is False
+              and avatar_paid
+              and avatar_paid.get('pricing_mode') == 'tiers'
+              and avatar_paid.get('pricing_source') == 'global_product'
+              and [t.get('price_xtr') for t in avatar_paid.get('tiers', [])]
+              == [120]
+              and avatar_paid.get('local_pricing_override') is False,
+              {'personality': persona_paid, 'avatar': avatar_paid})
 
         ctx, page, errs = open_ctx(browser, meta, owner=True, chat_id=chat_a)
         goto_shop(page, stand.base)
@@ -1919,6 +1954,33 @@ def scenario_f(browser):
               and image_free.get('saved_price_xtr') == 55
               and image_free.get('local_pricing_override') is False,
               {'task': task_free, 'vote': vote_free, 'image': image_free})
+        persona_free = overview_product(stand.base, meta, 'personality',
+                                        chat_id=chat_a)
+        avatar_free = overview_product(stand.base, meta, 'avatar',
+                                       chat_id=chat_a)
+        check('f.shop_free_tiered_payloads_saved_global',
+              persona_free
+              and persona_free.get('payment_mode') == 'free'
+              and persona_free.get('pricing_mode') == 'free'
+              and persona_free.get('pricing_source') == 'global_shop_free'
+              and persona_free.get('saved_pricing_mode') == 'tiers'
+              and persona_free.get('has_tiers') is True
+              and [(t.get('name'), t.get('duration_seconds'),
+                    t.get('price_xtr'), t.get('effective_price_xtr'))
+                   for t in persona_free.get('tiers', [])]
+              == [('Час', 3600, 100, 0)]
+              and persona_free.get('local_pricing_override') is False
+              and persona_free.get('price_label') == 'Бесплатно'
+              and avatar_free
+              and avatar_free.get('payment_mode') == 'free'
+              and avatar_free.get('pricing_mode') == 'free'
+              and avatar_free.get('saved_pricing_mode') == 'tiers'
+              and [(t.get('name'), t.get('duration_seconds'),
+                    t.get('price_xtr'), t.get('effective_price_xtr'))
+                   for t in avatar_free.get('tiers', [])]
+              == [('Час', 3600, 120, 0)]
+              and avatar_free.get('local_pricing_override') is False,
+              {'personality': persona_free, 'avatar': avatar_free})
         ed = open_category(page, 'task')
         free_task_value = ed.locator('[data-shop-admin-price]').input_value()
         free_task_source = ed.locator(
@@ -1958,6 +2020,49 @@ def scenario_f(browser):
                   '[data-shop-admin-method-price-reset="vote"]').count() == 0,
               {'value': free_vote_value, 'source': free_vote_source})
         screenshot(page, 'scenario-f-free-vote-dormant-legacy.png')
+        details = ed.locator('[data-shop-admin-saved-tariffs]')
+        check('f.shop_free_personality_saved_tiers_collapsed',
+              details.count() == 1 and details.get_attribute('open') is None
+              and 'Сохраненные тарифы и цены' in
+              ed.locator('[data-shop-admin-tariffs-summary]').inner_text()
+              and ed.locator('[data-shop-admin-saved-tariffs-caption]')
+              .is_visible(),
+              details.get_attribute('open'))
+        details.locator('summary').click()
+        page.wait_for_timeout(150)
+        tier_price = ed.locator('[data-shop-tier-price]').first
+        check('f.shop_free_personality_saved_tiers_visible',
+              tier_price.input_value() == '100'
+              and tier_price.is_editable()
+              and ed.locator(
+                  '[data-shop-admin-price-reset]').count() == 0,
+              {'value': tier_price.input_value(),
+               'editable': tier_price.is_editable(),
+               'resets': ed.locator(
+                   '[data-shop-admin-price-reset]').count()})
+        tier_price.scroll_into_view_if_needed()
+        page.wait_for_timeout(120)
+        screenshot(page, 'scenario-f-free-tiers-dormant-legacy.png')
+        close_editor(page)
+
+        ed = open_category(page, 'avatar')
+        details = ed.locator('[data-shop-admin-saved-tariffs]')
+        check('f.shop_free_avatar_saved_tiers_collapsed',
+              details.count() == 1 and details.get_attribute('open') is None
+              and 'Сохраненные тарифы и цены' in
+              ed.locator('[data-shop-admin-tariffs-summary]').inner_text())
+        details.locator('summary').click()
+        page.wait_for_timeout(150)
+        avatar_tier_price = ed.locator('[data-shop-tier-price]').first
+        check('f.shop_free_avatar_saved_tiers_visible',
+              avatar_tier_price.input_value() == '120'
+              and avatar_tier_price.is_editable()
+              and ed.locator(
+                  '[data-shop-admin-price-reset]').count() == 0,
+              {'value': avatar_tier_price.input_value(),
+               'resets': ed.locator(
+                   '[data-shop-admin-price-reset]').count()})
+        screenshot(page, 'scenario-f-free-avatar-tiers-dormant-legacy.png')
         close_editor(page)
 
         # Return to paid: the same saved global values apply and remain
@@ -1993,6 +2098,29 @@ def scenario_f(browser):
               {'task': task_paid, 'vote': vote_paid, 'image': image_paid,
                'value': return_value, 'source': return_source})
         close_editor(page)
+        persona_return = overview_product(stand.base, meta, 'personality',
+                                          chat_id=chat_a)
+        avatar_return = overview_product(stand.base, meta, 'avatar',
+                                         chat_id=chat_a)
+        ed = open_category(page, 'personality')
+        return_tier_price = ed.locator('[data-shop-tier-price]').first
+        check('f.return_to_paid_tiered_applies_saved_grid',
+              persona_return
+              and persona_return.get('pricing_mode') == 'tiers'
+              and persona_return.get('pricing_source') == 'global_product'
+              and [t.get('price_xtr') for t in persona_return.get('tiers', [])]
+              == [100]
+              and persona_return.get('local_pricing_override') is False
+              and avatar_return
+              and avatar_return.get('pricing_mode') == 'tiers'
+              and [t.get('price_xtr') for t in avatar_return.get('tiers', [])]
+              == [120]
+              and return_tier_price.input_value() == '100'
+              and ed.locator(
+                  '[data-shop-admin-price-reset]').count() == 0,
+              {'personality': persona_return, 'avatar': avatar_return,
+               'tier_value': return_tier_price.input_value()})
+        close_editor(page)
 
         # Explicit service-level free layer also keeps the global saved paid
         # values while effective price is 0.
@@ -2001,6 +2129,8 @@ def scenario_f(browser):
                 'shop.products.task.payment_mode': 'free',
                 'shop.products.personality_vote.payment_mode': 'free',
                 'shop.products.image_generation.payment_mode': 'free',
+                'shop.products.personality.payment_mode': 'free',
+                'shop.products.avatar.payment_mode': 'free',
             }})
         check('f.service_free_layer_set', st == 200, service_free_cfg)
         page.reload(wait_until='load')
@@ -2032,6 +2162,35 @@ def scenario_f(browser):
                'value': service_free_value,
                'source': service_free_source})
         close_editor(page)
+        persona_sf = overview_product(stand.base, meta, 'personality',
+                                      chat_id=chat_a)
+        avatar_sf = overview_product(stand.base, meta, 'avatar',
+                                     chat_id=chat_a)
+        ed = open_category(page, 'avatar')
+        details = ed.locator('[data-shop-admin-saved-tariffs]')
+        details.locator('summary').click()
+        page.wait_for_timeout(150)
+        avatar_sf_price = ed.locator('[data-shop-tier-price]').first
+        check('f.service_free_tiered_saved_global',
+              persona_sf and persona_sf.get('payment_mode') == 'free'
+              and persona_sf.get('pricing_source')
+              == 'global_payment_mode'
+              and persona_sf.get('saved_pricing_mode') == 'tiers'
+              and [t.get('price_xtr') for t in persona_sf.get('tiers', [])]
+              == [100]
+              and persona_sf.get('local_pricing_override') is False
+              and avatar_sf and avatar_sf.get('payment_mode') == 'free'
+              and avatar_sf.get('pricing_source') == 'global_payment_mode'
+              and avatar_sf.get('saved_pricing_mode') == 'tiers'
+              and [t.get('price_xtr') for t in avatar_sf.get('tiers', [])]
+              == [120]
+              and avatar_sf.get('local_pricing_override') is False
+              and avatar_sf_price.input_value() == '120'
+              and avatar_sf_price.is_editable()
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'personality': persona_sf, 'avatar': avatar_sf,
+               'avatar_editor_price': avatar_sf_price.input_value()})
+        close_editor(page)
         check('f.page_no_errors', not errs, errs)
         CAPTURED['scenario_f'] = {
             'task': task, 'vote': vote, 'image': image,
@@ -2052,6 +2211,10 @@ def scenario_f(browser):
             'task_service_free': task_sf,
             'task_editor_service_free': {'value': service_free_value,
                                          'source': service_free_source},
+            'personality_free': persona_free,
+            'avatar_free': avatar_free,
+            'personality_service_free': persona_sf,
+            'avatar_service_free': avatar_sf,
         }
         ctx.close()
     finally:

@@ -766,13 +766,59 @@ def test_dormant_legacy_pricing_is_not_reported_as_active_saved_config(
     assert payload["saved_price_xtr"] == 40
     assert payload["local_pricing_override"] is False
 
-    effective, payload = payload_view(
-        ProductKey.PERSONALITY,
-        {**pers_global, "shop.payment_mode": "free"}, pers_dormant)
-    assert effective.payment_mode == "free"
-    assert effective.price_xtr == 0
-    assert effective.saved_pricing_mode == "tiers"
-    assert effective.saved_price_xtr is None
-    assert effective.saved_pricing_source == "global_product"
-    assert payload["saved_pricing_mode"] == "tiers"
-    assert payload["local_pricing_override"] is False
+    for tiered_key, tiered_global, tiered_dormant in (
+            (ProductKey.PERSONALITY, pers_global, pers_dormant),
+            (ProductKey.AVATAR, {
+                "shop.products.avatar.pricing_mode": "tiers",
+                "shop.products.avatar.tiers": [
+                    {"duration_seconds": 3600, "price_xtr": 100,
+                     "label": "1 час"}],
+                "shop.products.avatar.payment_mode": "paid",
+            }, {
+                "shop.products.avatar.pricing_mode": "free",
+                "shop.products.avatar.price_xtr": 0,
+                "shop.products.avatar.payment_mode": "inherit",
+            })):
+        product_name = tiered_key.value
+        for free_values in (
+                {**tiered_global, "shop.payment_mode": "free"},
+                {**tiered_global,
+                 f"shop.products.{product_name}.payment_mode": "free"}):
+            effective, payload = payload_view(
+                tiered_key, free_values, tiered_dormant)
+            assert effective.payment_mode == "free"
+            assert effective.pricing_mode is PricingMode.FREE
+            assert effective.price_xtr == 0
+            assert effective.saved_pricing_mode == "tiers"
+            assert effective.saved_price_xtr is None
+            assert effective.saved_pricing_source == "global_product"
+            assert len(effective.tiers) == 1
+            assert effective.tiers[0].name == "1 час"
+            assert effective.tiers[0].duration_seconds == 3600
+            assert effective.tiers[0].price_xtr == 100
+            assert effective.tier_effective_price(effective.tiers[0]) == 0
+            assert payload["payment_mode"] == "free"
+            assert payload["pricing_mode"] == "free"
+            assert payload["has_tiers"] is True
+            assert payload["tier_count"] == 1
+            assert [(t["name"], t["duration_seconds"], t["price_xtr"],
+                     t["effective_price_xtr"])
+                    for t in payload["tiers"]] == [
+                        ("1 час", 3600, 100, 0)]
+            assert payload["saved_pricing_mode"] == "tiers"
+            assert payload["local_pricing_override"] is False
+            assert payload["price_state_raw"] == "zero"
+            assert payload["price_xtr_raw"] == 0
+            assert payload["price_label"] == "Бесплатно"
+            assert payload["storefront_price_label"] == "Бесплатно"
+            # Returning to paid restores the same saved grid at price 100.
+            paid_cat = make_catalog(
+                tiered_global, chat_id=CHAT, overrides=tiered_dormant,
+                migration_state="applied")
+            assert paid_cat.price_for_duration(tiered_key, 3600) == 100
+            effective_paid, payload_paid = payload_view(
+                tiered_key, tiered_global, tiered_dormant)
+            assert effective_paid.pricing_mode is PricingMode.TIERS
+            assert effective_paid.pricing_source is ConfigSource.GLOBAL_PRODUCT
+            assert [t.price_xtr for t in effective_paid.tiers] == [100]
+            assert [t["price_xtr"] for t in payload_paid["tiers"]] == [100]

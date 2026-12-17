@@ -3014,6 +3014,11 @@ class ShopCatalog:
                         (saved_mode, saved_price, saved_source,
                          saved_state, saved_issue,
                          saved_free_upto) = self._saved_paid_fields(recovered)
+                        # Keep the saved paid tier grid visible/editable in
+                        # the free layer without making it the effective
+                        # paid price: mode/price below stay FREE/0 and each
+                        # tier's effective price is 0 through pricing_mode.
+                        tiers = recovered[1]
                 price = 0
                 state = PriceState.CONFIGURED
                 issue = None
