@@ -3122,16 +3122,33 @@ async def execute_service_request(plan, message) -> bool:
         # to fail later at grant/order time. This is a storage/format guard.
         await _reply(message, "Такой срок слишком велик. Назови реальный срок.")
         return True
-    if (relation == INTAKE_RELATION_EDIT and previous is not None
-            and previous.product_key is product
-            and previous.stage in _EDIT_STAGES
-            and previous.intake_session_id):
-        # L1 explicitly classified this turn as a correction of the open
-        # checkout's chosen field.  Route it to the existing one-field editor;
-        # ordinary chat (no `relation=edit`) never reaches this branch and is
-        # answered by the Writer without touching the draft.
-        # The L1 plan signals the relation; the edit parser must see the user's
-        # actual wording, not a model paraphrase of it.
+    _continue_edit_allowed = bool(
+        relation_continues and previous is not None
+        and previous.product_key is product
+        and previous.stage in _EDIT_STAGES
+        and previous.intake_session_id)
+    if (_continue_edit_allowed
+            and relation != INTAKE_RELATION_EDIT
+            and previous.stage == "awaiting_edit_target"):
+        # relation=continue answers the open target editor when the model
+        # also supplied a concrete new target identity.  A term-only
+        # continuation (no target fields) keeps the existing reset-to-
+        # description / typed-clarification contract.
+        _continue_edit_allowed = any(
+            str(getattr(params, key, "") or "").strip()
+            for key in ("target_username", "target_label", "target_ref")
+        ) if params is not None else False
+    if _continue_edit_allowed:
+        # L1 classified this turn as continuing/correcting the open checkout
+        # (either relation=edit or relation=continue) while its one-field
+        # editor is open.  Route it to that existing editor: the stage itself
+        # already states what answer is expected, and a plain correction must
+        # not reset the durable intake just because the model chose
+        # "continue" rather than "edit" (LP-SEMANTIC-E2E DEF-1).
+        # Ordinary chat (relation=new or no open draft) never reaches this
+        # branch and is answered by the Writer without touching the draft.
+        # The edit parser must see the user's actual wording, not a model
+        # paraphrase of it.
         text = body or description.strip()
         if not text:
             return True

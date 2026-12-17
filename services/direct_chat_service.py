@@ -11645,8 +11645,27 @@ class DirectChatService:
             # тот же resolve_capabilities.
             _diagnostic_caps = _l1.diagnostic_source_capabilities(plan)
             required_set |= {str(c).lower() for c in _diagnostic_caps}
-            requested = (tuple(plan.capabilities_needed or ())
-                         + _diagnostic_caps + required)
+            # A structured free_task owns its declared capabilities in the
+            # durable directive executor (with its task-scope context).  The
+            # immediate prompt tool phase must not execute the same write
+            # capabilities outside that scope: an ordinary member would get a
+            # spurious permission_denied, and a deferred task would look
+            # failed although it is durably scheduled (LP-SEMANTIC-E2E DEF-2).
+            _base_requested = tuple(plan.capabilities_needed or ())
+            _free_task = getattr(plan, "free_task", None)
+            if _free_task is not None and bool(getattr(_free_task, "needed", False)):
+                _free_caps_source = (getattr(_free_task, "capabilities", ()) or ()
+                                     or _base_requested)
+                _free_caps = {
+                    str(cap or "").strip().lower()
+                    for cap in _free_caps_source
+                    if str(cap or "").strip()
+                }
+                if _free_caps:
+                    _base_requested = tuple(
+                        cap for cap in _base_requested
+                        if str(cap or "").strip().lower() not in _free_caps)
+            requested = (_base_requested + _diagnostic_caps + required)
             # D2 (live 2.58.340, SEM-D-FEEDBACK): a dispute/recheck must see
             # the current state with its terminal history (failed votes /
             # cancelled orders). Add the EXISTING read-only capability to the
