@@ -6206,6 +6206,27 @@ def _checkout_thread_scope(message) -> int | None:
     return None
 
 
+def _free_task_writer_state(result) -> str:
+    """Factual Writer state for a structured free_task result when the
+    Writer still answers (never a claim of success).
+
+    Deferred -> scheduled, not applied yet.  Failed/not-created or an
+    immediate run whose outcome was not confirmed -> not applied/not
+    confirmed.  A suppressed Writer (confirmed immediate completion) needs
+    no extra line because that branch returns before the Writer is called.
+    """
+    data = result if isinstance(result, dict) else {}
+    if bool(data.get("suppress_writer")):
+        return ""
+    if bool(data.get("deferred")):
+        return ("поручение принято и отложено на будущее время; изменение "
+                "ещё не применено — не утверждай, что оно уже выполнено")
+    if bool(data.get("handled")):
+        return ("результат поручения не подтверждён; изменение не применено "
+                "— не утверждай, что оно выполнено")
+    return "поручение не удалось создать; изменение не применено — не утверждай обратного"
+
+
 class DirectChatService:
     """Контекст-партишн (58.6) + ответ строго Reply-ом (58.4) + memorize-hook."""
 
@@ -8033,6 +8054,11 @@ class DirectChatService:
                                 _free_result.get("reason") or "executed")
                         elif bool(_free_result.get("deferred")):
                             l1_meta["free_task"] = "deferred"
+                            l1_plan.free_task_execution_state = (
+                                _free_task_writer_state(_free_result))
+                        else:
+                            l1_plan.free_task_execution_state = (
+                                _free_task_writer_state(_free_result))
                     handled = False
                     _checkout_proc_token = str(getattr(
                         l1_plan, "checkout_processing_token", "") or "")
@@ -8139,6 +8165,8 @@ class DirectChatService:
                         return
                     if bool(_free_result.get("deferred")):
                         l1_meta["free_task"] = "deferred"
+                    l1_plan.free_task_execution_state = (
+                        _free_task_writer_state(_free_result))
                 # §7: L1-решение этого хода — в трассу (план, не речь).
                 _ttrace.note_l1(
                     correlation_id, action=str(_l1_action or ""),
@@ -11645,8 +11673,27 @@ class DirectChatService:
             # тот же resolve_capabilities.
             _diagnostic_caps = _l1.diagnostic_source_capabilities(plan)
             required_set |= {str(c).lower() for c in _diagnostic_caps}
-            requested = (tuple(plan.capabilities_needed or ())
-                         + _diagnostic_caps + required)
+            # A structured free_task owns its declared capabilities in the
+            # durable directive executor (with its task-scope context).  The
+            # immediate prompt tool phase must not execute the same write
+            # capabilities outside that scope: an ordinary member would get a
+            # spurious permission_denied, and a deferred task would look
+            # failed although it is durably scheduled (LP-SEMANTIC-E2E DEF-2).
+            _base_requested = tuple(plan.capabilities_needed or ())
+            _free_task = getattr(plan, "free_task", None)
+            if _free_task is not None and bool(getattr(_free_task, "needed", False)):
+                _free_caps_source = (getattr(_free_task, "capabilities", ()) or ()
+                                     or _base_requested)
+                _free_caps = {
+                    str(cap or "").strip().lower()
+                    for cap in _free_caps_source
+                    if str(cap or "").strip()
+                }
+                if _free_caps:
+                    _base_requested = tuple(
+                        cap for cap in _base_requested
+                        if str(cap or "").strip().lower() not in _free_caps)
+            requested = (_base_requested + _diagnostic_caps + required)
             # D2 (live 2.58.340, SEM-D-FEEDBACK): a dispute/recheck must see
             # the current state with its terminal history (failed votes /
             # cancelled orders). Add the EXISTING read-only capability to the

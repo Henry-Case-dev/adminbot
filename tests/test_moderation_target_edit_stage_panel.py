@@ -357,11 +357,16 @@ def _human_message(message_id=9913, *, user_id=5006, username="petya",
                                   is_bot=False))
 
 
-async def _l1_edit(stack, session, text, *, reply_to_message):
+async def _l1_edit(stack, session, text, *, reply_to_message, relation="edit",
+                   target_username=""):
+    from dataclasses import replace
     from tests.test_shop_natural_purchase import make_service_plan
     message = FakeMessage(text, bot=stack.bot, message_id=9920,
                           reply_to_message=reply_to_message)
-    plan = make_service_plan("moderation", description=text, relation="edit")
+    plan = make_service_plan("moderation", description=text, relation=relation)
+    if target_username and plan.service_params is not None:
+        plan.service_params = replace(
+            plan.service_params, target_username=target_username)
     await panel_handler.execute_service_request(plan, message)
     return message
 
@@ -924,4 +929,34 @@ async def test_describe_target_unresolved_clarification_clears_panel_pointer():
     intent = (stored.preview or {}).get("intent") or {}
     assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
     assert "@u5005" not in _last_card(stack)["text"]
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_plain_target_correction_with_relation_continue_keeps_intake():
+    """LP-SEMANTIC-E2E DEF-1: a plain correction in awaiting_edit_target may
+    arrive from L1 as relation=continue; it must still route to the existing
+    target editor and preserve the intake instead of resetting it."""
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="Петя",
+                       db=db)
+    session = await _start_name_checkout(stack)
+    intake_id = session.intake_session_id
+    assert session.stage in ("intake_preview", "awaiting_edit_target")
+    session.stage = "awaiting_edit_target"
+    panel_handler._sessions.save(session)
+
+    await _l1_edit(stack, session, "это Петя", relation="continue",
+                   target_username="Петя",
+                   reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED
+    assert stored.session_id == intake_id
+    assert session.stage == "intake_preview", session.stage
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) == 5006
     _assert_no_financial_effect(stack)

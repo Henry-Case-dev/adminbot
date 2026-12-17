@@ -2239,3 +2239,136 @@ async def test_overlap_cancel_reply_reports_remaining_holder_state(
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is False
     await db.close()
+
+
+@pytest.mark.asyncio
+async def test_free_task_near_future_due_defers_and_cancel_before_and_after(
+        params_env):
+    """LP-SEMANTIC-E2E DEF-2: a natural free_task with near-future due is
+    durably scheduled (not applied immediately), can be cancelled before due,
+    and when it runs at due applies the temporary parameter through the real
+    task-scope executor; cancellation after execution restores the setting."""
+    from services import chat_clock
+    from services import direct_l1 as l1
+    from services.llm_client import LLMChatResult, LLMToolCall
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "free_due.db")
+    bot = _FakeBot()
+    router = _router(db=db, bot=bot)
+    now = params_env.clock["now"]
+    sent = []
+
+    class _LoopLLM:
+        def __init__(self):
+            self.round = 0
+
+        async def generate_chat(self, messages, **kwargs):
+            if self.round == 0:
+                self.round = 1
+                return LLMChatResult(
+                    content=None, tool_calls=[LLMToolCall(
+                        id="call-param-due", name="set_parameter",
+                        arguments=json.dumps({
+                            "key": "flags.summary_enabled", "value": False,
+                            "scope": "chat",
+                            "duration_seconds": 2 * 86400}))],
+                    finish_reason="tool_calls")
+            return LLMChatResult(content="готово", tool_calls=None,
+                                 finish_reason="stop")
+
+        async def generate(self, messages, **kwargs):
+            return "готово"
+
+    async def sender(chat_id, text, reply_to=None):
+        sent.append((chat_id, text, reply_to))
+        return len(sent)
+
+    executor = md.build_tool_executor(
+        router, bot, sender=sender, db=db, llm=_LoopLLM())
+    active = ("get_parameters", "set_parameter",
+              "get_behavior_modules", "set_behavior_module")
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: active,
+                     clock=lambda: params_env.clock["now"])
+    try:
+        moment = datetime.fromtimestamp(now, tz=timezone.utc)
+        snapshot = chat_clock.TimeSnapshot(
+            as_of_utc=moment, local_datetime=moment, weekday="среда",
+            timezone="UTC", utc_offset="+00:00",
+            timezone_source="chat", config_version="")
+        due_ts = ((now // 60) + 2) * 60
+        due_dt = datetime.fromtimestamp(due_ts, tz=timezone.utc)
+        day_offset = (due_dt.date() - moment.date()).days
+
+        def _task():
+            return l1.FreeTask(
+                needed=True, kind="composite",
+                goal="выключить саммари в этом чате на два дня",
+                due_day_offset=day_offset, due_hour=due_dt.hour,
+                due_minute=due_dt.minute,
+                capabilities=("parameters_write",))
+
+        def _plan(task, *, cancel_id=""):
+            lp = l1.L1Plan(
+                action="reply", source="llm", request_kind="ordinary",
+                free_task=task, capabilities_needed=("parameters_write",),
+                confidence_bucket="high")
+            if cancel_id:
+                lp.free_task = None
+                lp.service_action = "cancel"
+                lp.cancel_target = l1.CancelTarget(
+                    kind=l1.CANCEL_TARGET_FREE, obligation_id=cancel_id)
+            return lp
+
+        def _msg(message_id):
+            async def _answer(text):
+                return None
+            return SimpleNamespace(
+                text="Бот, отключи саммари в этом чате на два дня",
+                caption=None, message_id=message_id,
+                from_user=SimpleNamespace(id=BUYER),
+                chat=SimpleNamespace(id=CHAT), answer=_answer)
+
+        first = await free_tasks.submit_plan(
+            _plan(_task()), _msg(775), chat_id=CHAT,
+            snapshot=snapshot, now=now)
+        assert first[free_tasks.HANDLED] and first[free_tasks.DEFERRED]
+        assert await _live_parameter_directives(db) == []
+        from services import summary_scheduler
+        assert await summary_scheduler.summary_effective_enabled(CHAT) \
+            == (True, "global")
+
+        cancelled = await free_tasks.submit_plan(
+            _plan(None, cancel_id=first[free_tasks.DIRECTIVE_ID]),
+            _msg(776), chat_id=CHAT, snapshot=snapshot, now=now + 10)
+        assert cancelled[free_tasks.HANDLED]
+        assert (await md.get_directive(
+            db, first[free_tasks.DIRECTIVE_ID])).state == md.STATE_CANCELLED
+        assert await summary_scheduler.summary_effective_enabled(CHAT) \
+            == (True, "global")
+
+        second = await free_tasks.submit_plan(
+            _plan(_task()), _msg(777), chat_id=CHAT,
+            snapshot=snapshot, now=now)
+        assert second[free_tasks.DEFERRED]
+        runner = md.DirectiveRunner(
+            db, executor=executor, worker_id="free-due-test",
+            clock=lambda: params_env.clock["now"])
+        ran = await runner.run_due(now=due_ts)
+        assert ran and ran[0].ok, ran
+        live = await _live_parameter_directives(db)
+        assert len(live) == 1
+        assert await summary_scheduler.summary_effective_enabled(CHAT) \
+            == (False, "chat")
+
+        cancelled_after = await free_tasks.submit_plan(
+            _plan(None, cancel_id=live[0].directive_id), _msg(778),
+            chat_id=CHAT, snapshot=snapshot, now=due_ts + 1)
+        assert cancelled_after[free_tasks.HANDLED]
+        assert await summary_scheduler.summary_effective_enabled(CHAT) \
+            == (True, "global")
+    finally:
+        free_tasks.reset()
+        await db.close()
