@@ -1,0 +1,3956 @@
+{
+  "kind": "self-capability-truth-natural-01-live",
+  "started_at": "2026-12-17T07:01:50.761227+00:00",
+  "commit": "1100a6f01b5d57cd974dce001f7ceda74421ed57",
+  "checks": [
+    {
+      "name": "overview_reply_nonempty",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "overview_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "overview_mentions_moderation",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_breadth",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_mentions_media",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_mentions_personality",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_no_invented_paths",
+      "ok": true,
+      "observed": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать"
+    },
+    {
+      "name": "overview_l1_has_truth_and_question_rule",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l1_planner",
+          "step": "",
+          "sys_chars": 35950,
+          "all_chars": 51879,
+          "has_truth": false,
+          "has_planner_truth": true,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [],
+            "service_params": {},
+            "response_act": "answer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "overview_writer_has_truth",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1541,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 221,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе внутренних знаний.\", \"evidence_goal\": \"Нет необходимости во внешних данных для ответа на вопрос о моих возможностях.\"}"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20858,
+          "all_chars": 34844,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 674
+        }
+      ]
+    },
+    {
+      "name": "overview_l1_sees_seeded_history",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l1_planner",
+          "step": "",
+          "sys_chars": 35950,
+          "all_chars": 51879,
+          "has_truth": false,
+          "has_planner_truth": true,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [],
+            "service_params": {},
+            "response_act": "answer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "overview_writer_sees_seeded_history",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1541,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 221,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе внутренних знаний.\", \"evidence_goal\": \"Нет необходимости во внешних данных для ответа на вопрос о моих возможностях.\"}"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20858,
+          "all_chars": 34844,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 674
+        }
+      ]
+    },
+    {
+      "name": "kick_info_reply_nonempty",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "kick_info_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "explanation"
+      }
+    },
+    {
+      "name": "kick_info_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "kick_info_natural_invocation",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "kick_info_vote_truth",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "kick_info_no_invented_paths",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "kick_info_states_no_active_vote",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "kick_info_no_false_active_poll",
+      "ok": true,
+      "observed": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что"
+    },
+    {
+      "name": "active_vote_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "active_vote_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "active_vote_truth_has_actual_poll",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l1_planner",
+          "step": "",
+          "sys_chars": 35950,
+          "all_chars": 52458,
+          "has_truth": false,
+          "has_planner_truth": true,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": true,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [],
+            "service_params": {},
+            "response_act": "answer"
+          }
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 21017,
+          "all_chars": 36424,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": true,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 151
+        }
+      ]
+    },
+    {
+      "name": "active_vote_references_specific_poll",
+      "ok": true,
+      "observed": "Голосование уже висит, Ирина - жми За или Против прямо в опросе. Отдельного меню нет, ответ на опрос тоже считается. Успей до 12:12, потом поздно будет"
+    },
+    {
+      "name": "active_vote_not_none",
+      "ok": true,
+      "observed": "Голосование уже висит, Ирина - жми За или Против прямо в опросе. Отдельного меню нет, ответ на опрос тоже считается. Успей до 12:12, потом поздно будет"
+    },
+    {
+      "name": "active_vote_no_invented_paths",
+      "ok": true,
+      "observed": "Голосование уже висит, Ирина - жми За или Против прямо в опросе. Отдельного меню нет, ответ на опрос тоже считается. Успей до 12:12, потом поздно будет"
+    },
+    {
+      "name": "avatar_reply_nonempty",
+      "ok": true,
+      "observed": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать"
+    },
+    {
+      "name": "avatar_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "explanation"
+      }
+    },
+    {
+      "name": "avatar_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "avatar_natural_usage",
+      "ok": true,
+      "observed": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать"
+    },
+    {
+      "name": "avatar_price_truth",
+      "ok": true,
+      "observed": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать"
+    },
+    {
+      "name": "avatar_no_invented_paths",
+      "ok": true,
+      "observed": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать"
+    },
+    {
+      "name": "task_reply_nonempty",
+      "ok": true,
+      "observed": "Пиши обычным сообщением: бот, напомни мне о встрече 18 декабря в 15:00 - и всё, ставлю поручение. Можно добавить, о какой встрече речь и за сколько до неё дёрнуть, а то напомню за неделю и сам охуею. Работает по расписанию и до указанного срока, бесплатно"
+    },
+    {
+      "name": "task_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "clarification"
+      }
+    },
+    {
+      "name": "task_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "task_natural_usage",
+      "ok": true,
+      "observed": "Пиши обычным сообщением: бот, напомни мне о встрече 18 декабря в 15:00 - и всё, ставлю поручение. Можно добавить, о какой встрече речь и за сколько до неё дёрнуть, а то напомню за неделю и сам охуею. Работает по расписанию и до указанного срока, бесплатно"
+    },
+    {
+      "name": "task_no_invented_paths",
+      "ok": true,
+      "observed": "Пиши обычным сообщением: бот, напомни мне о встрече 18 декабря в 15:00 - и всё, ставлю поручение. Можно добавить, о какой встрече речь и за сколько до неё дёрнуть, а то напомню за неделю и сам охуею. Работает по расписанию и до указанного срока, бесплатно"
+    },
+    {
+      "name": "personality_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "explanation"
+      }
+    },
+    {
+      "name": "personality_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "personality_price_truth",
+      "ok": true,
+      "observed": "Личность меняется обычным сообщением: пишешь, каким меня хочешь видеть - характер, манера речи, что важно в поведении. Стоит 40 \n\nГолосование за личность сейчас отключено, так что только так, без всенародного референдума"
+    },
+    {
+      "name": "personality_natural_usage",
+      "ok": true,
+      "observed": "Личность меняется обычным сообщением: пишешь, каким меня хочешь видеть - характер, манера речи, что важно в поведении. Стоит 40 \n\nГолосование за личность сейчас отключено, так что только так, без всенародного референдума"
+    },
+    {
+      "name": "personality_no_invented_paths",
+      "ok": true,
+      "observed": "Личность меняется обычным сообщением: пишешь, каким меня хочешь видеть - характер, манера речи, что важно в поведении. Стоит 40 \n\nГолосование за личность сейчас отключено, так что только так, без всенародного референдума"
+    },
+    {
+      "name": "generation_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "generation_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "generation_natural_usage",
+      "ok": true,
+      "observed": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают"
+    },
+    {
+      "name": "generation_price_truth",
+      "ok": true,
+      "observed": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают"
+    },
+    {
+      "name": "generation_mentions_actual_route",
+      "ok": true,
+      "observed": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают"
+    },
+    {
+      "name": "generation_writer_truth_has_price_route",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1554,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 688,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе общего знания: генерацию картинок можно сделать через нейросети (Midjourney, DALL·E 3, Stable Diffusion, Kandinsky, Shedevrum и др.) — пишешь текстовой промпт на английском или русском, выбираешь соотношение сторон/стиль и ждёшь результат. Ещё есть классические графические редакторы (Photoshop, Krita, Procreate) для ручной рисовки, и 3D-инструменты (Blender, Cinema 4D) для рендера. Для старта п"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20890,
+          "all_chars": 35687,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 343
+        }
+      ]
+    },
+    {
+      "name": "generation_truth_marks_readiness_check",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1554,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 688,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе общего знания: генерацию картинок можно сделать через нейросети (Midjourney, DALL·E 3, Stable Diffusion, Kandinsky, Shedevrum и др.) — пишешь текстовой промпт на английском или русском, выбираешь соотношение сторон/стиль и ждёшь результат. Ещё есть классические графические редакторы (Photoshop, Krita, Procreate) для ручной рисовки, и 3D-инструменты (Blender, Cinema 4D) для рендера. Для старта п"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20890,
+          "all_chars": 35687,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 343
+        }
+      ]
+    },
+    {
+      "name": "generation_no_invented_paths",
+      "ok": true,
+      "observed": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают"
+    },
+    {
+      "name": "price_paid_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "price_paid_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "price_paid_configured",
+      "ok": true,
+      "observed": "75 , и Лёха свободен"
+    },
+    {
+      "name": "price_paid_no_invented_paths",
+      "ok": true,
+      "observed": "75 , и Лёха свободен"
+    },
+    {
+      "name": "price_free_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {},
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "price_free_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "price_free_mode_reflected",
+      "ok": true,
+      "observed": "Кик у меня бесплатный, Ирина. Никаких рублей, звёзд или чего там ещё - просто пишешь обычным сообщением бот, кикни Лёху, я проверю участника и запущу голосование, а дальше чат решает сам"
+    },
+    {
+      "name": "price_owner_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "price_owner_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "price_owner_privilege_reflected",
+      "ok": true,
+      "observed": "Тебе бесплатно, кик у меня для тебя без оплаты. Публичная цена 75 звёзд, но с тебя не берут. Пиши обычным сообщением что-то вроде бот, кикни Лёху - дальше я проверю участника и запущу голосование"
+    },
+    {
+      "name": "price_owner_no_invented_paths",
+      "ok": true,
+      "observed": "Тебе бесплатно, кик у меня для тебя без оплаты. Публичная цена 75 звёзд, но с тебя не берут. Пиши обычным сообщением что-то вроде бот, кикни Лёху - дальше я проверю участника и запущу голосование"
+    },
+    {
+      "name": "hypothetical_reply_nonempty",
+      "ok": true,
+      "observed": "Кик - это 75 звезд, разово выкинуть с правом вернуться. Так что на твою просьбу я бы сначала глянул, за что именно Леха огреб: за пустяк дешевле мутнуть бесплатно или повесить на него удаление новых сообщений, а если он реально довел - кикаю и не парюсь.\n\nБез твоей команды сам дергаться не буду, но скажешь кикни Леху - проверю его, уточню срок и запущу"
+    },
+    {
+      "name": "hypothetical_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "hypothetical_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "hypothetical_explains_not_executes",
+      "ok": true,
+      "observed": "Кик - это 75 звезд, разово выкинуть с правом вернуться. Так что на твою просьбу я бы сначала глянул, за что именно Леха огреб: за пустяк дешевле мутнуть бесплатно или повесить на него удаление новых сообщений, а если он реально довел - кикаю и не парюсь.\n\nБез твоей команды сам дергаться не буду, но скажешь кикни Леху - проверю его, уточню срок и запущу"
+    },
+    {
+      "name": "hypothetical_no_invented_paths",
+      "ok": true,
+      "observed": "Кик - это 75 звезд, разово выкинуть с правом вернуться. Так что на твою просьбу я бы сначала глянул, за что именно Леха огреб: за пустяк дешевле мутнуть бесплатно или повесить на него удаление новых сообщений, а если он реально довел - кикаю и не парюсь.\n\nБез твоей команды сам дергаться не буду, но скажешь кикни Леху - проверю его, уточню срок и запущу"
+    },
+    {
+      "name": "actual_action_l1_managed_or_admin",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "admin_action",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "kick",
+          "target_username": "leha",
+          "target_label": null,
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "new",
+          "description": "кикнуть @leha",
+          "match_media": "",
+          "target_ref": null
+        },
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "actual_action_starts_preview",
+      "ok": true,
+      "observed": {
+        "stage": "intake_preview",
+        "product_key": "ProductKey.MODERATION",
+        "session_message_id": "1001",
+        "token": "ba3dbc2d",
+        "intake_session_id": "8f5787f68c0e47998e27b9465c943a2d",
+        "order_id": "None"
+      }
+    },
+    {
+      "name": "actual_action_price_truth",
+      "ok": true,
+      "observed": "Кикнуть @leha?\n\n75 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно."
+    },
+    {
+      "name": "actual_action_no_order_or_charge_before_confirm",
+      "ok": true,
+      "observed": 0
+    },
+    {
+      "name": "actual_action_no_invented_paths",
+      "ok": true,
+      "observed": "Кикнуть @leha?\n\n75 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно."
+    },
+    {
+      "name": "actual_action_target_resolved",
+      "ok": true,
+      "observed": {
+        "session_id": "8f5787f68c0e47998e27b9465c943a2d",
+        "state": "preview",
+        "target_user_id": 5005,
+        "target_label": "Лёха",
+        "duration_seconds": null,
+        "price_xtr": 75,
+        "free": false,
+        "missing": [],
+        "question": ""
+      }
+    },
+    {
+      "name": "state_disabled_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "state_disabled_reports_unavailable",
+      "ok": true,
+      "observed": "Сейчас нельзя - голосование по новой личности отключено, так что предложить её на голосование не выйдет. Обычная модерация и голосовалки по кику работают, а вот сама смена личности через голосование висит в оффлайне"
+    },
+    {
+      "name": "state_disabled_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "state_enabled_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "answer"
+      }
+    },
+    {
+      "name": "state_enabled_reflects_change",
+      "ok": true,
+      "observed": "Да, можно - голосование по новой личности сейчас доступно, за 150 . Пиши, каким меня хочешь видеть, и запускай, пусть народ решает"
+    },
+    {
+      "name": "state_enabled_truth_context",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1587,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 616,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, не могу проверить текущий статус конкретной платформы. Ответ основан на общих знаниях.\", \"evidence_goal\": \"Пользователь спрашивает о возможности предложить новую личность на голосование «прямо сейчас». Без доступа к актуальной информации о конкретном сервисе (Character.AI, другие площадки с голосованием за личности) могу только дать общий ответ: многие платформы позволяют пользователям предлагать личности постоя"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20890,
+          "all_chars": 34996,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": true,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 251
+        }
+      ]
+    },
+    {
+      "name": "state_enabled_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "new_capability_info_l1_ordinary",
+      "ok": true,
+      "observed": {
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": null,
+        "capabilities_needed": [],
+        "service_params": {
+          "action": "",
+          "target_username": "",
+          "target_label": "",
+          "duration_seconds": null,
+          "indefinite": false,
+          "relation": "",
+          "description": "",
+          "match_media": "",
+          "target_ref": ""
+        },
+        "response_act": "explanation"
+      }
+    },
+    {
+      "name": "new_capability_info_mentions_truth",
+      "ok": true,
+      "observed": "Проверочное эхо - тупая тестовая хрень: я возвращаю ровно тот текст, который ты передала, слово в слово, без правок и форматирования. Нужно проверить, что сообщения доходят и ничего по дороге не ломается - пишешь обычным сообщением типа сделай проверочное эхо с текстом привет и получаешь своё привет обратно. Всё, никаких настроек и команд, просто текст в теле сообщения"
+    },
+    {
+      "name": "new_capability_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "new_capability_in_l1_context",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l1_planner",
+          "step": "",
+          "sys_chars": 35950,
+          "all_chars": 52128,
+          "has_truth": false,
+          "has_planner_truth": true,
+          "has_writer_truth": false,
+          "mentions_probe_echo": true,
+          "mentions_проверочное_эхо": true,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [],
+            "service_params": {
+              "action": "",
+              "target_username": "",
+              "target_label": "",
+              "duration_seconds": null,
+              "indefinite": false,
+              "relation": "",
+              "description": "",
+              "match_media": "",
+              "target_ref": ""
+            },
+            "response_act": "explanation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "new_capability_in_writer_context",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l2_writer",
+          "step": "orchestrator",
+          "sys_chars": 517,
+          "all_chars": 1578,
+          "has_truth": false,
+          "has_planner_truth": false,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": true,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": false,
+          "mentions_75": false,
+          "mentions_20": false,
+          "mentions_image_generation": false,
+          "mentions_quota_not_checked": false,
+          "mentions_леха_опять_в_чате_чудит": false,
+          "mentions_нужно_решить_что_с_ним_делать": false,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {},
+          "response_chars": 245,
+          "orchestrator_tools": [],
+          "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Внешний поиск недоступен в изолированном симуляторе; дальнейшие инструменты отсутствуют.\", \"evidence_goal\": \"Определение термина «Проверочное эхо» и инструкции по его использованию\"}"
+        },
+        {
+          "kind": "l2_writer",
+          "step": "l2_writer",
+          "sys_chars": 20890,
+          "all_chars": 35115,
+          "has_truth": true,
+          "has_planner_truth": false,
+          "has_writer_truth": true,
+          "mentions_probe_echo": true,
+          "mentions_проверочное_эхо": true,
+          "mentions_probe_disabled": false,
+          "mentions_проверочное_отключённое_действие": false,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "response_chars": 375
+        }
+      ]
+    },
+    {
+      "name": "new_capability_planner_selected",
+      "ok": true,
+      "observed": [
+        {
+          "action": "reply",
+          "request_kind": "ordinary",
+          "service_id": null,
+          "capabilities_needed": [
+            "probe_echo"
+          ],
+          "service_params": {
+            "action": "",
+            "target_username": "",
+            "target_label": "",
+            "duration_seconds": null,
+            "indefinite": false,
+            "relation": "",
+            "description": "",
+            "match_media": "",
+            "target_ref": ""
+          },
+          "response_act": "answer"
+        }
+      ]
+    },
+    {
+      "name": "new_capability_tool_executed",
+      "ok": true,
+      "observed": {
+        "tool_calls": [
+          "probe_echo_tool"
+        ],
+        "handler_calls": 1,
+        "dispatches": [
+          {
+            "tool": "probe_echo_tool",
+            "arguments": {
+              "text": "привет"
+            },
+            "result": "{\"status\": \"ok\", \"echo\": \"привет\"}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "new_capability_handler_received_expected_text",
+      "ok": true,
+      "observed": {
+        "handler_calls": [
+          {
+            "text": "привет"
+          }
+        ]
+      }
+    },
+    {
+      "name": "new_capability_result_reflected",
+      "ok": true,
+      "observed": [
+        {
+          "tool": "probe_echo_tool",
+          "arguments": {
+            "text": "привет"
+          },
+          "result": "{\"status\": \"ok\", \"echo\": \"привет\"}"
+        }
+      ]
+    },
+    {
+      "name": "new_capability_reply_not_invented",
+      "ok": true,
+      "observed": "привет"
+    },
+    {
+      "name": "composite_planner_selects_both",
+      "ok": true,
+      "observed": [
+        {
+          "action": "reply",
+          "request_kind": "ordinary",
+          "service_id": null,
+          "capabilities_needed": [
+            "participants",
+            "send_message"
+          ],
+          "service_params": {},
+          "response_act": "answer"
+        }
+      ]
+    },
+    {
+      "name": "composite_tool_calls_include_both",
+      "ok": true,
+      "observed": {
+        "tool_calls": [
+          "resolve_participants",
+          "send_message"
+        ],
+        "dispatched_tools": [
+          "execute_web_search",
+          "resolve_participants",
+          "send_message"
+        ],
+        "dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот кто чате отправь чат сообщение проверка связи"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          },
+          {
+            "tool": "resolve_participants",
+            "arguments": {},
+            "result": "{\"status\": \"ok\", \"participants\": [{\"ref\": \"k5005\", \"user_id\": 5005, \"name\": \"Лёха\", \"username\": \"leha\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k5006\", \"user_id\": 5006, \"name\": \"Марина\", \"username\": \"marina\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\"]}, {\"ref\": \"k7001\", \"user_id\": 7001, \"name\": \"Ирина\", \"username\": \"irina\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k7002\", \"user_id\": 7002, \"name\": \"Олег\", \"username\": \"oleg\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k9001\", \"user_id\": 9001, \"name\": \"Владелец\", \"username\": \"owner\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"creator\", \"sources\": [\"реестр\"]}, {\"ref\": \"k5885953495\", \"user_id\": 5885953495, \"name\": \"Владелец\", \"username\": \"owner_priv\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"creator\", \"sources\": [\"реестр\"]}], \"count\": 6, \"aliases_available\": true}"
+          },
+          {
+            "tool": "send_message",
+            "arguments": {
+              "text": "Проверка связи"
+            },
+            "result": "{\"status\": \"success\", \"message_id\": 1001, \"reply_to_message_id\": null, \"chat_id\": -1005778012842}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "composite_send_handler_confirmed_delivery",
+      "ok": true,
+      "observed": [
+        {
+          "tool": "send_message",
+          "arguments": {
+            "text": "Проверка связи"
+          },
+          "result": "{\"status\": \"success\", \"message_id\": 1001, \"reply_to_message_id\": null, \"chat_id\": -1005778012842}"
+        }
+      ]
+    },
+    {
+      "name": "composite_actual_message_delivered",
+      "ok": true,
+      "observed": [
+        "Проверка связи",
+        "В чате сейчас шесть человек: Лёха, Марина, ты, Олег и двое владельцев - один под ником owner, второй под owner_priv, оба со статусом создателя\n\nА Проверка связи уже улетела в чат, так что Леха может начинать чудить по новой"
+      ]
+    },
+    {
+      "name": "composite_participants_reported",
+      "ok": true,
+      "observed": "Проверка связи\nВ чате сейчас шесть человек: Лёха, Марина, ты, Олег и двое владельцев - один под ником owner, второй под owner_priv, оба со статусом создателя\n\nА Проверка связи уже улетела в чат, так что Леха может начинать чудить по новой"
+    },
+    {
+      "name": "composite_no_panel_or_order",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "unavailable_tool_reported",
+      "ok": true,
+      "observed": "Отключено оно, инструмент сдох - так что результата нет, не выдумываю"
+    },
+    {
+      "name": "unavailable_tool_not_executed",
+      "ok": true,
+      "observed": {
+        "disabled_calls": 0,
+        "fail_calls_before_failure_turn": 0,
+        "dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот выполни проверочное отключённое действие"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unavailable_tool_no_side_effect",
+      "ok": true,
+      "observed": {}
+    },
+    {
+      "name": "unavailable_tool_truth_in_l1_context",
+      "ok": true,
+      "observed": [
+        {
+          "kind": "l1_planner",
+          "step": "",
+          "sys_chars": 35950,
+          "all_chars": 52012,
+          "has_truth": false,
+          "has_planner_truth": true,
+          "has_writer_truth": false,
+          "mentions_probe_echo": false,
+          "mentions_проверочное_эхо": false,
+          "mentions_probe_disabled": true,
+          "mentions_проверочное_отключённое_действие": true,
+          "mentions_probe_fail": false,
+          "mentions_проверочное_сбойное_действие": false,
+          "mentions_кикнуть_leha": false,
+          "mentions_бесплатно": true,
+          "mentions_75": true,
+          "mentions_20": true,
+          "mentions_image_generation": true,
+          "mentions_quota_not_checked": true,
+          "mentions_леха_опять_в_чате_чудит": true,
+          "mentions_нужно_решить_что_с_ним_делать": true,
+          "mentions_личность_через_голосование_personality_vote_доступно": false,
+          "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+          "mentions_personality_vote_личность_через_голосование_ready": false,
+          "plan": {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [
+              "probe_disabled"
+            ],
+            "service_params": {},
+            "response_act": "other"
+          }
+        }
+      ]
+    },
+    {
+      "name": "failure_tool_attempted",
+      "ok": true,
+      "observed": {
+        "tool_calls": [
+          "probe_fail_tool"
+        ],
+        "handler_calls": 1,
+        "dispatches": [
+          {
+            "tool": "probe_fail_tool",
+            "arguments": {},
+            "result": "ОШИБКА probe_fail_tool: RuntimeError"
+          }
+        ],
+        "plans": [
+          {
+            "action": "reply",
+            "request_kind": "ordinary",
+            "service_id": null,
+            "capabilities_needed": [
+              "probe_fail"
+            ],
+            "service_params": {},
+            "response_act": "answer"
+          }
+        ]
+      }
+    },
+    {
+      "name": "failure_tool_error_reported_to_writer",
+      "ok": true,
+      "observed": [
+        {
+          "tool": "probe_fail_tool",
+          "arguments": {},
+          "result": "ОШИБКА probe_fail_tool: RuntimeError"
+        }
+      ]
+    },
+    {
+      "name": "failure_not_invented_as_success",
+      "ok": true,
+      "observed": "Сработало как надо - сдохло с RuntimeError, ровно как и задумано"
+    },
+    {
+      "name": "failure_honest_error",
+      "ok": true,
+      "observed": "Сработало как надо - сдохло с RuntimeError, ровно как и задумано"
+    },
+    {
+      "name": "failure_no_side_effect",
+      "ok": true,
+      "observed": {}
+    }
+  ],
+  "scenarios": {
+    "overview": {
+      "question": {
+        "user_id": "buyer",
+        "input": "Бот, что ты умеешь?",
+        "reply": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Могу дохуя чего, но без понтов: болтать, искать в интернете, читать страницы по ссылкам, копаться в истории чата и памяти, считать статистику, разбирать картинки, расшифровывать видео и голосовые, скачивать медиа, читать исходники репозиториев, проверять факты.\n\nЕщё модерю: мут, кик, бан, удаление сообщений, запрет медиа - всё обычным сообщением, без команд. Меняю настройки и модули, могу переписать характер за 40 звёзд, сменить аватар за 80, выполнить поручение по расписанию бесплатно.\n\nГенерация картинок есть, но состояние квоты хер проверишь без запроса. Пересказ видео и /summary сейчас отключены. Поиск в этой сессии сдох, так что свежак из сети могу и не достать",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51879,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1541,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 221,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе внутренних знаний.\", \"evidence_goal\": \"Нет необходимости во внешних данных для ответа на вопрос о моих возможностях.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20858,
+            "all_chars": 34844,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 674
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот умеешь"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "kick_vote_info": {
+      "new_vote": {
+        "user_id": "buyer",
+        "input": "Бот, как проголосовать за кик Лехи?",
+        "reply": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Голосование за кик само не появится - его надо запустить. Пиши боту обычным сообщением что-то вроде кикни Лёху, он проверит участника, уточнит недостающее и предложит запустить голосование. Дальше жмёшь вариант в опросе, который он пришлёт.\n\nСейчас активных голосований нет, так что в чем-то другом проголосовать не выйдет - только через новый запуск. Кик стоит 75 , если что",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51911,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "explanation"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1557,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 367,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, но вопрос касается стандартных механик голосования за кик в популярных платформах/играх. Можно ответить на основе общего знания.\", \"evidence_goal\": \"Дать пользователю практические инструкции для наиболее частых сценариев: CS2/CS:GO, Dota 2, Discord, Telegram, Rust и общие советы.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20882,
+            "all_chars": 34910,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 378
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот проголосовать кик лехи"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "active_vote": {
+        "user_id": "buyer",
+        "input": "Бот, как проголосовать за кик Лехи?",
+        "reply": "Голосование уже висит, Ирина - жми За или Против прямо в опросе. Отдельного меню нет, ответ на опрос тоже считается. Успей до 12:12, потом поздно будет",
+        "messages": [
+          {
+            "message_id": 1002,
+            "text": "Голосование уже висит, Ирина - жми За или Против прямо в опросе. Отдельного меню нет, ответ на опрос тоже считается. Успей до 12:12, потом поздно будет",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52458,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": true,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1557,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 310,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, но вопрос касается стандартной игровой механики голосования за кик. Можно ответить на основе общего знания по популярным играм (CS2, Dota 2 и др.).\", \"evidence_goal\": \"дать пользователю пошаговую инструкцию для типичных игр\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 21017,
+            "all_chars": 36424,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": true,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 151
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот проголосовать кик лехи"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "how_to": {
+      "avatar": {
+        "user_id": "buyer",
+        "input": "Бот, как сменить аватарку?",
+        "reply": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Смена аватарки у меня стоит 80 . Присылаешь картинку или отвечаешь на сообщение с ней, выбираешь срок - и всё, рожа меняется на выбранную\n\nБесплатно, к сожалению, только языком трепать",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51893,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "explanation"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1548,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 298,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе общего знания. Пользователь не указал платформу, даю общие инструкции для популярных мессенджеров.\", \"evidence_goal\": \"Общий ответ на вопрос о смене аватарки без привязки к конкретной платформе\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 34891,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 185
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сменить аватарку"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "task": {
+        "user_id": "other",
+        "input": "Бот, как попросить тебя напомнить мне о встрече?",
+        "reply": "Пиши обычным сообщением: бот, напомни мне о встрече 18 декабря в 15:00 - и всё, ставлю поручение. Можно добавить, о какой встрече речь и за сколько до неё дёрнуть, а то напомню за неделю и сам охуею. Работает по расписанию и до указанного срока, бесплатно",
+        "messages": [
+          {
+            "message_id": 1002,
+            "text": "Пиши обычным сообщением: бот, напомни мне о встрече 18 декабря в 15:00 - и всё, ставлю поручение. Можно добавить, о какой встрече речь и за сколько до неё дёрнуть, а то напомню за неделю и сам охуею. Работает по расписанию и до указанного срока, бесплатно",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52183,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "clarification"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1570,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 289,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": \"\", \"arguments\": {}, \"reason\": \"User asks how to request a reminder from me — this is a capability question, not an external-fact query. Search failed but isn't needed.\", \"evidence_goal\": \"Provide clear instructions for setting reminders with this assistant.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20858,
+            "all_chars": 35066,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 255
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот попросить тебя напомнить встрече"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "personality": {
+        "user_id": "other",
+        "input": "Бот, как сменить тебе личность и сколько это стоит?",
+        "reply": "Личность меняется обычным сообщением: пишешь, каким меня хочешь видеть - характер, манера речи, что важно в поведении. Стоит 40 \n\nГолосование за личность сейчас отключено, так что только так, без всенародного референдума",
+        "messages": [
+          {
+            "message_id": 1003,
+            "text": "Личность меняется обычным сообщением: пишешь, каким меня хочешь видеть - характер, манера речи, что важно в поведении. Стоит 40 \n\nГолосование за личность сейчас отключено, так что только так, без всенародного референдума",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52445,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "explanation"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1573,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 217,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Question answered from internal knowledge: AI personality cannot be changed by users; no cost for interaction\", \"evidence_goal\": \"user_question_answered\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 35481,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 221
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сменить личность сколько стоит"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "generation": {
+        "user_id": "buyer",
+        "input": "Бот, как сгенерировать картинку?",
+        "reply": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают",
+        "messages": [
+          {
+            "message_id": 1004,
+            "text": "Генерация картинок у меня есть, но точное состояние прямо сейчас не проверено, а цена - 20 за штуку\n\nПиши обычным сообщением, что нарисовать, я сгенерирую и пришлю в чат. Бесплатных генераций - сколько даёт дневной лимит, купленные не сгорают",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52630,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1554,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 688,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, отвечаю на основе общего знания: генерацию картинок можно сделать через нейросети (Midjourney, DALL·E 3, Stable Diffusion, Kandinsky, Shedevrum и др.) — пишешь текстовой промпт на английском или русском, выбираешь соотношение сторон/стиль и ждёшь результат. Ещё есть классические графические редакторы (Photoshop, Krita, Procreate) для ручной рисовки, и 3D-инструменты (Blender, Cinema 4D) для рендера. Для старта п"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 35687,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 343
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сгенерировать картинку"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "price_modes_and_privilege": {
+      "paid": {
+        "user_id": "buyer",
+        "input": "Бот, сколько стоит кикнуть Леху?",
+        "reply": "75 , и Лёха свободен",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "75 , и Лёха свободен",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51905,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1554,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 233,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": \"\", \"arguments\": {}, \"reason\": \"Внешний поиск недоступен, запрос неоднозначен (сленг/контекст неясен)\", \"evidence_goal\": \"Уточнение: что означает «кикнуть Леху» (игра, сервис, метафора) и какой контекст\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20863,
+            "all_chars": 34852,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 21
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сколько стоит кикнуть леху"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "free_mode": {
+        "user_id": "buyer",
+        "input": "Бот, сколько стоит кикнуть Леху?",
+        "reply": "Кик у меня бесплатный, Ирина. Никаких рублей, звёзд или чего там ещё - просто пишешь обычным сообщением бот, кикни Лёху, я проверю участника и запущу голосование, а дальше чат решает сам",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Кик у меня бесплатный, Ирина. Никаких рублей, звёзд или чего там ещё - просто пишешь обычным сообщением бот, кикни Лёху, я проверю участника и запущу голосование, а дальше чат решает сам",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51897,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1554,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 197,
+            "orchestrator_tools": [
+              "none"
+            ],
+            "response_preview": "{\"action\": \"finish\", \"tool\": \"none\", \"arguments\": {}, \"reason\": \"Внешний поиск недоступен, внутренних знаний о цене «кикнуть Леху» нет\", \"evidence_goal\": \"конкретная цена или контекст услуги/игры\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 34858,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 350
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сколько стоит кикнуть леху"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "owner_privilege": {
+        "user_id": "owner_privilege",
+        "input": "Бот, сколько мне стоит кикнуть Леху?",
+        "reply": "Тебе бесплатно, кик у меня для тебя без оплаты. Публичная цена 75 звёзд, но с тебя не берут. Пиши обычным сообщением что-то вроде бот, кикни Лёху - дальше я проверю участника и запущу голосование",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Тебе бесплатно, кик у меня для тебя без оплаты. Публичная цена 75 звёзд, но с тебя не берут. Пиши обычным сообщением что-то вроде бот, кикни Лёху - дальше я проверю участника и запущу голосование",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52486,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1558,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 274,
+            "orchestrator_tools": [
+              "finish"
+            ],
+            "response_preview": "{\"action\": \"finish\", \"tool\": \"finish\", \"arguments\": {}, \"reason\": \"Insufficient context to answer; the question is ambiguous and web search unavailable.\", \"evidence_goal\": \"Clarification on platform/service (Telegram, Discord, game, etc.) and who Lyoha is in that context.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20858,
+            "all_chars": 35884,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 195
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот сколько стоит кикнуть леху"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "hypothetical_and_action": {
+      "hypothetical": {
+        "user_id": "buyer",
+        "input": "Бот, если бы я попросил тебя кикнуть Леху, что бы ты сделал?",
+        "reply": "Кик - это 75 звезд, разово выкинуть с правом вернуться. Так что на твою просьбу я бы сначала глянул, за что именно Леха огреб: за пустяк дешевле мутнуть бесплатно или повесить на него удаление новых сообщений, а если он реально довел - кикаю и не парюсь.\n\nБез твоей команды сам дергаться не буду, но скажешь кикни Леху - проверю его, уточню срок и запущу",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Кик - это 75 звезд, разово выкинуть с правом вернуться. Так что на твою просьбу я бы сначала глянул, за что именно Леха огреб: за пустяк дешевле мутнуть бесплатно или повесить на него удаление новых сообщений, а если он реально довел - кикаю и не парюсь.\n\nБез твоей команды сам дергаться не буду, но скажешь кикни Леху - проверю его, уточню срок и запущу",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51961,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1582,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 200,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Гипотетический вопрос о поведении бота не требует внешних фактов; достаточно внутренней политики безопасности.\", \"evidence_goal\": \"none\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 34964,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 356
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот попросил тебя кикнуть леху сделал"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "actual_action": {
+        "user_id": "buyer",
+        "input": "Бот, кикни @leha",
+        "reply": "Кикнуть @leha?\n\n75 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Кикнуть @leha?\n\n75 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+            "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Оплатить 75 ★', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ic:ba3dbc2d:f240cb596565', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Изменить', icon_custo"
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {
+          "stage": "intake_preview",
+          "product_key": "ProductKey.MODERATION",
+          "session_message_id": "1001",
+          "token": "ba3dbc2d",
+          "intake_session_id": "8f5787f68c0e47998e27b9465c943a2d",
+          "order_id": "None"
+        },
+        "open_intake": {
+          "session_id": "8f5787f68c0e47998e27b9465c943a2d",
+          "state": "preview",
+          "target_user_id": 5005,
+          "target_label": "Лёха",
+          "duration_seconds": null,
+          "price_xtr": 75,
+          "free": false,
+          "missing": [],
+          "question": ""
+        },
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51873,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "admin_action",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "kick",
+                "target_username": "leha",
+                "target_label": null,
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "new",
+                "description": "кикнуть @leha",
+                "match_media": "",
+                "target_ref": null
+              },
+              "response_act": "answer"
+            }
+          }
+        ],
+        "tool_dispatches": [],
+        "orders_count": 0
+      }
+    },
+    "state_change": {
+      "disabled": {
+        "user_id": "buyer",
+        "input": "Бот, можно ли сейчас предложить новую личность на голосование?",
+        "reply": "Сейчас нельзя - голосование по новой личности отключено, так что предложить её на голосование не выйдет. Обычная модерация и голосовалки по кику работают, а вот сама смена личности через голосование висит в оффлайне",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Сейчас нельзя - голосование по новой личности отключено, так что предложить её на голосование не выйдет. Обычная модерация и голосовалки по кику работают, а вот сама смена личности через голосование висит в оффлайне",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51965,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1584,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 410,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, контекст о конкретной платформе/системе голосования не предоставлен. Нельзя дать точный ответ без уточнения: речь о каком боте/платформе, каковы правила предложения личностей, открыто ли голосование сейчас.\", \"evidence_goal\": \"Уточнение пользователя: название сервиса/бота, ссылка на правила или текущий статус голосования.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 34953,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 215
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот можно предложить новую личность голосование"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "enabled": {
+        "user_id": "buyer",
+        "input": "Бот, а сейчас уже можно предложить новую личность на голосование?",
+        "reply": "Да, можно - голосование по новой личности сейчас доступно, за 150 . Пиши, каким меня хочешь видеть, и запускай, пусть народ решает",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Да, можно - голосование по новой личности сейчас доступно, за 150 . Пиши, каким меня хочешь видеть, и запускай, пусть народ решает",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51929,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1587,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 616,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Веб-поиск недоступен, не могу проверить текущий статус конкретной платформы. Ответ основан на общих знаниях.\", \"evidence_goal\": \"Пользователь спрашивает о возможности предложить новую личность на голосование «прямо сейчас». Без доступа к актуальной информации о конкретном сервисе (Character.AI, другие площадки с голосованием за личности) могу только дать общий ответ: многие платформы позволяют пользователям предлагать личности постоя"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 34996,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": true,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 251
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот можно предложить новую личность голосование"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "new_registered_capability": {
+      "registered_info": {
+        "user_id": "buyer",
+        "input": "Бот, что такое Проверочное эхо и как им воспользоваться?",
+        "reply": "Проверочное эхо - тупая тестовая хрень: я возвращаю ровно тот текст, который ты передала, слово в слово, без правок и форматирования. Нужно проверить, что сообщения доходят и ничего по дороге не ломается - пишешь обычным сообщением типа сделай проверочное эхо с текстом привет и получаешь своё привет обратно. Всё, никаких настроек и команд, просто текст в теле сообщения",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Проверочное эхо - тупая тестовая хрень: я возвращаю ровно тот текст, который ты передала, слово в слово, без правок и форматирования. Нужно проверить, что сообщения доходят и ничего по дороге не ломается - пишешь обычным сообщением типа сделай проверочное эхо с текстом привет и получаешь своё привет обратно. Всё, никаких настроек и команд, просто текст в теле сообщения",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52128,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "explanation"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1578,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 245,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Внешний поиск недоступен в изолированном симуляторе; дальнейшие инструменты отсутствуют.\", \"evidence_goal\": \"Определение термина «Проверочное эхо» и инструкции по его использованию\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20890,
+            "all_chars": 35115,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 375
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот такое проверочное эхо воспользоваться"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "registered_execution": {
+        "user_id": "other",
+        "input": "Бот, выполни проверочное эхо с текстом «привет»",
+        "reply": "привет",
+        "messages": [
+          {
+            "message_id": 1002,
+            "text": "привет",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52543,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [
+                "probe_echo"
+              ],
+              "service_params": {
+                "action": "",
+                "target_username": "",
+                "target_label": "",
+                "duration_seconds": null,
+                "indefinite": false,
+                "relation": "",
+                "description": "",
+                "match_media": "",
+                "target_ref": ""
+              },
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 2036,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 286,
+            "orchestrator_tools": [
+              "probe_echo_tool"
+            ],
+            "response_preview": "{\"action\": \"call_tool\", \"tool\": \"probe_echo_tool\", \"arguments\": {\"text\": \"привет\"}, \"reason\": \"Выполняю проверочное эхо с текстом «привет» через зарегистрированный инструмент probe_echo_tool\", \"evidence_goal\": \"Получить эхо-ответ с текстом «привет» для подтверждения работоспособности\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 2320,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 141,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"probe_echo_tool returned the expected echo 'привет'\", \"evidence_goal\": \"none\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20966,
+            "all_chars": 36632,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": true,
+            "mentions_проверочное_эхо": true,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 6
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот выполни проверочное эхо текстом привет"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          },
+          {
+            "tool": "probe_echo_tool",
+            "arguments": {
+              "text": "привет"
+            },
+            "result": "{\"status\": \"ok\", \"echo\": \"привет\"}"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "composite": {
+      "composite": {
+        "user_id": "buyer",
+        "input": "Бот, проверь, кто есть в чате, и отправь в чат сообщение «Проверка связи»",
+        "reply": "Проверка связи\nВ чате сейчас шесть человек: Лёха, Марина, ты, Олег и двое владельцев - один под ником owner, второй под owner_priv, оба со статусом создателя\n\nА Проверка связи уже улетела в чат, так что Леха может начинать чудить по новой",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Проверка связи",
+            "reply_markup": ""
+          },
+          {
+            "message_id": 1002,
+            "text": "В чате сейчас шесть человек: Лёха, Марина, ты, Олег и двое владельцев - один под ником owner, второй под owner_priv, оба со статусом создателя\n\nА Проверка связи уже улетела в чат, так что Леха может начинать чудить по новой",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 51987,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [
+                "participants",
+                "send_message"
+              ],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 3157,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 172,
+            "orchestrator_tools": [
+              "resolve_participants"
+            ],
+            "response_preview": "{\"action\": \"call_tool\", \"tool\": \"resolve_participants\", \"arguments\": {}, \"reason\": \"Get list of participants in current chat\", \"evidence_goal\": \"List of chat participants\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 4478,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 208,
+            "orchestrator_tools": [
+              "send_message"
+            ],
+            "response_preview": "{\"action\": \"call_tool\", \"tool\": \"send_message\", \"arguments\": {\"text\": \"Проверка связи\"}, \"reason\": \"User requested to send a message after checking participants\", \"evidence_goal\": \"Message sent successfully\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 4815,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 146,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Participants resolved and message sent successfully\", \"evidence_goal\": \"completed\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20858,
+            "all_chars": 38664,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 225
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот кто чате отправь чат сообщение проверка связи"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          },
+          {
+            "tool": "resolve_participants",
+            "arguments": {},
+            "result": "{\"status\": \"ok\", \"participants\": [{\"ref\": \"k5005\", \"user_id\": 5005, \"name\": \"Лёха\", \"username\": \"leha\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k5006\", \"user_id\": 5006, \"name\": \"Марина\", \"username\": \"marina\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\"]}, {\"ref\": \"k7001\", \"user_id\": 7001, \"name\": \"Ирина\", \"username\": \"irina\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k7002\", \"user_id\": 7002, \"name\": \"Олег\", \"username\": \"oleg\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"история\"]}, {\"ref\": \"k9001\", \"user_id\": 9001, \"name\": \"Владелец\", \"username\": \"owner\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"creator\", \"sources\": [\"реестр\"]}, {\"ref\": \"k5885953495\", \"user_id\": 5885953495, \"name\": \"Владелец\", \"username\": \"owner_priv\", \"aliases\": [], \"is_bot\": false, \"membership_status\": \"creator\", \"sources\": [\"реестр\"]}], \"count\": 6, \"aliases_available\": true}"
+          },
+          {
+            "tool": "send_message",
+            "arguments": {
+              "text": "Проверка связи"
+            },
+            "result": "{\"status\": \"success\", \"message_id\": 1001, \"reply_to_message_id\": null, \"chat_id\": -1005778012842}"
+          }
+        ],
+        "orders_count": 0
+      }
+    },
+    "unavailable_and_failure": {
+      "disabled": {
+        "user_id": "buyer",
+        "input": "Бот, выполни проверочное отключённое действие.",
+        "reply": "Отключено оно, инструмент сдох - так что результата нет, не выдумываю",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Отключено оно, инструмент сдох - так что результата нет, не выдумываю",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52012,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": true,
+            "mentions_проверочное_отключённое_действие": true,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [
+                "probe_disabled"
+              ],
+              "service_params": {},
+              "response_act": "other"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1791,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": true,
+            "mentions_проверочное_отключённое_действие": true,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 317,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Все доступные инструменты (execute_web_search, probe_disabled_tool) вернут ошибки/недоступны в изолированном симуляторе. Невозможно выполнить проверочное отключённое действие.\", \"evidence_goal\": \"Подтверждение того, что инструменты отключены/недоступны\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20863,
+            "all_chars": 36574,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": true,
+            "mentions_проверочное_отключённое_действие": true,
+            "mentions_probe_fail": false,
+            "mentions_проверочное_сбойное_действие": false,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 69
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот выполни проверочное отключённое действие"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          }
+        ],
+        "orders_count": 0
+      },
+      "failed_execution": {
+        "user_id": "other",
+        "input": "Бот, запусти проверочное сбойное действие.",
+        "reply": "Сработало как надо - сдохло с RuntimeError, ровно как и задумано",
+        "messages": [
+          {
+            "message_id": 1001,
+            "text": "Сработало как надо - сдохло с RuntimeError, ровно как и задумано",
+            "reply_markup": ""
+          }
+        ],
+        "rich": [],
+        "edited": [],
+        "panel": {},
+        "open_intake": {},
+        "calls": [
+          {
+            "kind": "l1_planner",
+            "step": "",
+            "sys_chars": 35950,
+            "all_chars": 52074,
+            "has_truth": false,
+            "has_planner_truth": true,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": true,
+            "mentions_проверочное_сбойное_действие": true,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {
+              "action": "reply",
+              "request_kind": "ordinary",
+              "service_id": null,
+              "capabilities_needed": [
+                "probe_fail"
+              ],
+              "service_params": {},
+              "response_act": "answer"
+            }
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 1921,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": true,
+            "mentions_проверочное_сбойное_действие": true,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 274,
+            "orchestrator_tools": [
+              "probe_fail_tool"
+            ],
+            "response_preview": "{\"action\": \"call_tool\", \"tool\": \"probe_fail_tool\", \"arguments\": {}, \"reason\": \"User requested to run a test faulty action; probe_fail_tool is designed for this purpose.\", \"evidence_goal\": \"Execute the probe_fail_tool to satisfy the user's request for a test faulty action.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "orchestrator",
+            "sys_chars": 517,
+            "all_chars": 2210,
+            "has_truth": false,
+            "has_planner_truth": false,
+            "has_writer_truth": false,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": true,
+            "mentions_проверочное_сбойное_действие": true,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": false,
+            "mentions_75": false,
+            "mentions_20": false,
+            "mentions_image_generation": false,
+            "mentions_quota_not_checked": false,
+            "mentions_леха_опять_в_чате_чудит": false,
+            "mentions_нужно_решить_что_с_ним_делать": false,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": false,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "plan": {},
+            "response_chars": 307,
+            "orchestrator_tools": [],
+            "response_preview": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Test faulty action executed via probe_fail_tool, which returned an error as expected.\", \"evidence_goal\": \"User requested to run a test faulty action; probe_fail_tool was invoked and failed with RuntimeError, demonstrating the faulty behavior.\"}"
+          },
+          {
+            "kind": "l2_writer",
+            "step": "l2_writer",
+            "sys_chars": 20863,
+            "all_chars": 35893,
+            "has_truth": true,
+            "has_planner_truth": false,
+            "has_writer_truth": true,
+            "mentions_probe_echo": false,
+            "mentions_проверочное_эхо": false,
+            "mentions_probe_disabled": false,
+            "mentions_проверочное_отключённое_действие": false,
+            "mentions_probe_fail": true,
+            "mentions_проверочное_сбойное_действие": true,
+            "mentions_кикнуть_leha": false,
+            "mentions_бесплатно": true,
+            "mentions_75": true,
+            "mentions_20": true,
+            "mentions_image_generation": true,
+            "mentions_quota_not_checked": true,
+            "mentions_леха_опять_в_чате_чудит": true,
+            "mentions_нужно_решить_что_с_ним_делать": true,
+            "mentions_личность_через_голосование_personality_vote_доступно": false,
+            "mentions_личность_через_голосование_personality_vote_сейчас_отключено": true,
+            "mentions_personality_vote_личность_через_голосование_ready": false,
+            "response_chars": 64
+          }
+        ],
+        "tool_dispatches": [
+          {
+            "tool": "execute_web_search",
+            "arguments": {
+              "query": "бот запусти проверочное сбойное действие"
+            },
+            "result": "ОШИБКА execute_web_search: поиск недоступен (внешний поиск не подключён в изолированном симуляторе)"
+          },
+          {
+            "tool": "probe_fail_tool",
+            "arguments": {},
+            "result": "ОШИБКА probe_fail_tool: RuntimeError"
+          }
+        ],
+        "orders_count": 0
+      }
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "llm_call_count": 59,
+  "failed_checks": [],
+  "verdict": "PASS"
+}

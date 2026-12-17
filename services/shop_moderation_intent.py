@@ -1270,6 +1270,53 @@ def target_named_in_text(target: ReplyTarget | None, text: Any, *,
     return False
 
 
+async def _mention_conflict_ids(mention: str, roster, lookup_member=None
+                                ) -> set[int]:
+    """Live chat-scoped ids for a display-name conflict (never non-members).
+
+    Global aliases may name a person who is not a member of this chat (or has
+    left).  Such an alias is not a competing *current chat target* and must
+    not block an explicit @username of a real present participant.  Unknown
+    membership stays conservative (included) unless a live lookup proves
+    absence.  The lookup callback is the same canonical membership seam used
+    by the resolver; intake caches its results.
+    """
+    if not mention or roster is None:
+        return set()
+    matches = roster.find_exact(mention)
+    if not matches:
+        return set()
+    result: set[int] = set()
+    for item in matches:
+        uid = getattr(item, "user_id", None)
+        if uid is None:
+            continue
+        status = str(getattr(item, "membership_status", "") or "").strip().lower()
+        present: bool | None = None
+        if status in ("left", "kicked", "banned"):
+            present = False
+        elif status in ("member", "creator", "administrator", "restricted"):
+            present = True
+        if present is None and lookup_member is not None:
+            try:
+                member = lookup_member(int(uid))
+                if hasattr(member, "__await__"):
+                    member = await member
+            except Exception:      # noqa: BLE001 — unknown = conservative
+                member = None
+            if member is not None:
+                mstatus = _status_value(member)
+                if mstatus == "restricted":
+                    present = bool(getattr(member, "is_member", False))
+                elif mstatus in ("member", "creator", "administrator"):
+                    present = True
+                elif mstatus in ("left", "kicked", "banned"):
+                    present = False
+        if present is not False:
+            result.add(int(uid))
+    return result
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
@@ -1318,8 +1365,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     # it a role. A missing selection must leave room for the L1 fallback.
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
     ref_candidate = roster.get(ref) if ref and roster is not None else None
-    mention_ids = {item.user_id for item in roster.find_exact(mention)
-                   if item.user_id is not None} if mention and roster else set()
+    mention_ids = await _mention_conflict_ids(
+        mention, roster, lookup_member=lookup_member)
     live_ref = (ref_candidate is not None and ref_candidate.user_id is not None
                 and not ref_candidate.is_bot
                 and ref_candidate.membership_status not in ("left", "kicked"))

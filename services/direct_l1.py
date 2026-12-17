@@ -3011,6 +3011,12 @@ SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
 # truncation; empty string keeps the payload byte-identical.
 CURRENT_STATE_SECTION = "ТЕКУЩЕЕ СОСТОЯНИЕ"
 
+# SELF-CAPABILITY-TRUTH-NATURAL-01: compact planner projection of the same
+# canonical capability/price/vote state the Writer receives. It gives the
+# planner the informational-question vs action-request boundary; DATA of the
+# same L1 call, protected from truncation, empty keeps payloads unchanged.
+SELF_CAPABILITIES_SECTION = "ВОЗМОЖНОСТИ БОТА И ОБРАЩЕНИЕ"
+
 # MODERATION-INDEPENDENT-REQUEST-01: the viewer's own open shop checkout is
 # authoritative state for service_params.relation.  It is DATA of the same L1
 # call (no second classifier): stage/product/action/target/term/question/missing
@@ -3203,6 +3209,7 @@ def build_l1_context(*, query, current_question: str = "",
                      active_obligations: str = "",
                      pending_checkout: str = "",
                      current_state: str = "",
+                     self_capabilities: str = "",
                      open_checkout: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
@@ -3359,7 +3366,15 @@ def build_l1_context(*, query, current_question: str = "",
         if str(speech_hints or "").strip():
             tail_sections.append(("РЕЧЕВОЙ СИГНАЛ",
                                   str(speech_hints).strip()))
-        caps = [str(c) for c in (capabilities or ()) if str(c).strip()]
+        # SELF-CAPABILITY-TRUTH-NATURAL-01: the service executor is driven by
+        # the managed_service/admin_action contract (service_id/service_params
+        # + service-action addendum), not selected as a free capability in
+        # capabilities_needed; do not advertise it in the planner list where a
+        # how-to question could misread it as a tool to call.  The capability
+        # remains registered and visible to Writer/self-view/detail lookup.
+        caps = [str(c) for c in (capabilities or ())
+                if str(c).strip() and str(c).strip().lower()
+                != "shop_service_request"]
         caps_text = ", ".join(caps) if caps else "нет"
         # Catalog-declared capabilities carry a canonical human description.
         # It is decision data for the planner (the same declaration that
@@ -3411,6 +3426,9 @@ def build_l1_context(*, query, current_question: str = "",
         if str(current_state or "").strip():
             tail_sections.append((CURRENT_STATE_SECTION,
                                   str(current_state).strip()))
+        if str(self_capabilities or "").strip():
+            tail_sections.append((SELF_CAPABILITIES_SECTION,
+                                  str(self_capabilities).strip()))
         if str(open_checkout or "").strip():
             # MODERATION-INDEPENDENT-REQUEST-01: actual open checkout of this
             # viewer/chat.  It is factual data for service_params.relation,
@@ -3662,6 +3680,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      "МЕДИА",
                      ACTIVE_OBLIGATIONS_SECTION, PENDING_CHECKOUT_SECTION,
                      CURRENT_STATE_SECTION,
+                     SELF_CAPABILITIES_SECTION,
                      OPEN_CHECKOUT_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
@@ -4823,7 +4842,7 @@ __all__ = [
     "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
     "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
-    "OPEN_CHECKOUT_SECTION",
+    "OPEN_CHECKOUT_SECTION", "SELF_CAPABILITIES_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",

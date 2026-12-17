@@ -4109,11 +4109,15 @@ def build_l2_fallback_adapter(*, system: str, parts: list[str],
                 # Текущий запрос — защищённый блок (docstring): он не
                 # вытесняется даже при переполнении; evidence-floor ниже
                 # добавляется ПОСЛЕ него, а не вместо него.
+                truth_parts = [p for p in rest
+                               if "<Self_Capability_Truth>" in p]
                 question_parts = [p for p in rest
-                                  if "<Current_Question>" in p]
+                                  if "<Current_Question>" in p
+                                  and p not in truth_parts]
                 plain_parts = [p for p in rest
                                if _CLOCK_BLOCK_OPEN not in p
-                               and "<Current_Question>" not in p]
+                               and "<Current_Question>" not in p
+                               and p not in truth_parts]
                 clock_tokens = 0
                 for part in clock_parts:
                     tokens = _safe_count_tokens(part)
@@ -4131,6 +4135,14 @@ def build_l2_fallback_adapter(*, system: str, parts: list[str],
                 kept.extend(question_parts)
                 remaining_after_clock = max(
                     0, remaining_after_clock - question_tokens)
+                truth_tokens = sum(_safe_count_tokens(p)
+                                   for p in truth_parts)
+                truth_overflow = truth_tokens > remaining_after_clock
+                if truth_overflow:
+                    capacity_reason = "fallback_window_exceeded"
+                kept.extend(truth_parts)
+                remaining_after_clock = max(
+                    0, remaining_after_clock - truth_tokens)
                 plain_tokens = sum(_safe_count_tokens(p) for p in plain_parts)
                 # SXR-C3-02: реальная ёмкость делится пропорционально
                 # фактическим размерам evidence и прочих блоков, а не
@@ -4210,9 +4222,10 @@ def build_l2_fallback_adapter(*, system: str, parts: list[str],
                     # остаться `fallback_repacked`: это видимая потеря.
                     capacity_reason = "fallback_window_exceeded"
                 if sys_tokens + min(ev_tokens, L2_EVIDENCE_FLOOR_TOKENS) \
-                        > budget or question_overflow:
-                    # Защищённый минимум evidence/текущий запрос физически не
-                    # влезает — честный overflow, даже если часть доставлена.
+                        > budget or question_overflow or truth_overflow:
+                    # Защищённый минимум evidence/текущий запрос/факты
+                    # возможностей физически не влезает — честный overflow,
+                    # даже если часть доставлена.
                     capacity_reason = "fallback_window_exceeded"
                 elif clock_dropped:
                     capacity_reason = capacity_reason or \

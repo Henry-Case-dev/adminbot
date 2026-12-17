@@ -1462,7 +1462,11 @@ TOOL_GET_CURRENT_STATE = {
             "about what is true right now: 'is X still banned', 'how much "
             "longer is X muted', 'who is muted now', 'what tasks are you "
             "running', 'what services are active', 'when does this personality "
-            "end', 'who ordered this', 'what did you already finish'. Read-only: "
+            "end', 'who ordered this', 'what did you already finish', and "
+            "'what can you do / how does this capability work / what does it "
+            "cost' via scope 'capabilities' (an optional capability_id "
+            "returns the full registered contract and actual state for this "
+            "viewer/chat). Read-only: "
             "it never buys, applies, resumes or changes anything. The actual "
             "Telegram restriction is authoritative; a mismatch with the "
             "internal record (including a different end or indefinite term) is "
@@ -1474,10 +1478,18 @@ TOOL_GET_CURRENT_STATE = {
                 "scope": {
                     "type": "string",
                     "enum": ["all", "moderation", "obligations", "votes",
-                             "personality", "services"],
+                             "personality", "services", "capabilities"],
                     "description": ("Which part of the state to read. "
                                     "all = everything active plus any "
-                                    "requested subject/history.")},
+                                    "requested subject/history; "
+                                    "capabilities = registered capabilities, "
+                                    "their contracts and actual availability "
+                                    "for this viewer and chat.")},
+                "capability_id": {
+                    "type": "string",
+                    "description": ("Optional capability id used with "
+                                    "scope='capabilities' to return one full "
+                                    "machine-readable contract.")},
                 "person": {
                     "type": "string",
                     "description": ("Name, @username or numeric id of the "

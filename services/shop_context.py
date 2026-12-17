@@ -236,6 +236,21 @@ class ShopContextProvider:
                            exc_info=True)
             return False
 
+    # SELF-CAPABILITY-TRUTH-NATURAL-01: read-only introspection of the
+    # already registered product executors for the capability self-view.  It
+    # reuses the same registry as checkout availability and never mutates it.
+    def executor_registered(self, product_key: ProductKey | str) -> bool:
+        return self._executor_available(product_key)
+
+    def cancel_registered(self, product_key: ProductKey | str) -> bool:
+        try:
+            getter = getattr(self._effects, "cancel_handler_for", None)
+            if not callable(getter):
+                return False
+            return getter(product_key) is not None
+        except Exception:      # noqa: BLE001 — no handler = honest False
+            return False
+
     def _typed_target(self, product_key: ProductKey, *,
                       chat_id: int | None,
                       target: Mapping[str, Any] | None) -> tuple[

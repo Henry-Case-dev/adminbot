@@ -1034,6 +1034,20 @@ def render_block(summary: StateSummary) -> str:
     return "\n".join(lines)
 
 
+def render_context_block(summary: StateSummary) -> str:
+    """Render one already-read summary (same compact format as context_block).
+
+    A caller that also needs the factual open-vote list (self-capability
+    truth) reads ``read_summary`` once and passes the SAME summary here, so
+    no second state read or second representation is created.
+    """
+    if summary is None:
+        return ""
+    if not summary.has_active and not summary.coverage_gaps:
+        return ""
+    return ("<Current_State>\n" + render_block(summary) + "\n</Current_State>")
+
+
 async def context_block(db, *, chat_id: int, now: float | int | None = None,
                         tz_name: Any = "",
                         viewer_user_id: int | None = None) -> str:
@@ -1046,9 +1060,7 @@ async def context_block(db, *, chat_id: int, now: float | int | None = None,
         logger.warning("[current-state] context block failed | chat=%s",
                        chat_id, exc_info=True)
         return ""
-    if not summary.has_active and not summary.coverage_gaps:
-        return ""
-    return ("<Current_State>\n" + render_block(summary) + "\n</Current_State>")
+    return render_context_block(summary)
 
 
 # ---------------------------------------------------------------------------
@@ -1246,6 +1258,7 @@ __all__ = [
     "read_active_obligations", "read_obligation_history",
     "read_active_personality", "read_active_services",
     "read_pending_execution_votes", "compare_moderation",
-    "read_summary", "render_block", "context_block",
+    "read_summary", "render_block", "render_context_block",
+    "context_block",
     "effective_end", "moderation_actual", "moderation_history", "vote_history",
 ]

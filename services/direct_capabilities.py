@@ -657,6 +657,13 @@ COMMAND_GROUP_CAPABILITY: dict[str, str] = {
     "checkup": "health",
 }
 
+#: Bare canonical commands (``command_registry.BARE_COMMANDS``) mapped to the
+#: same existing capabilities.  Link table only — no new words/triggers.
+BARE_COMMAND_CAPABILITY: dict[str, str] = {
+    "чекап": "health",
+    "фактчек": "fact_check",
+}
+
 
 __all__ = [
     "CAPABILITY_TOOLS", "REASON_UNKNOWN", "REASON_NO_TOOL",
@@ -680,6 +687,7 @@ __all__ = [
     # (COMP-05), а не списки команд/маркеров.
     "TOOL_CAPABILITY", "capability_for_tool", "tools_for_capability",
     "INTENT_TOOLS", "AUTHORIZING_INTENTS", "COMMAND_GROUP_CAPABILITY",
+    "BARE_COMMAND_CAPABILITY",
 ]
 
 

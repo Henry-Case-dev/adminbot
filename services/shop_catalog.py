@@ -647,6 +647,15 @@ class ProductSpec:
     #: to False. Metadata is explicit so Web/Mini App and the server agree
     #: instead of hardcoding a product key.
     requires_prompt: bool = False
+    # ── SELF-CAPABILITY-TRUTH-NATURAL-01: product capability contract ──
+    input_forms: tuple[str, ...] = ()
+    execution_kinds: tuple[str, ...] = ()
+    composable: bool | None = None
+    confirmation: str = ""
+    result_semantics: str = ""
+    cancel_supported: bool | None = None
+    modify_supported: bool | None = None
+    restore_supported: bool | None = None
 
     @property
     def price_setting_key(self) -> str:
@@ -695,6 +704,14 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         # A temporary personality always has a finite term. An indefinite
         # tariff is not sold, quoted or executed for this product.
         supports_indefinite=False,
+        input_forms=("natural_message", "text_description"),
+        execution_kinds=("one_shot", "temporary"),
+        composable=False,
+        confirmation="preview_and_confirm",
+        result_semantics=("Временная личность действует в выбранном чате до "
+                          "окончания срока, затем возвращается обычная."),
+        cancel_supported=True, modify_supported=True,
+        restore_supported=True,
     ),
     ProductKey.TASK: ProductSpec(
         key=ProductKey.TASK,
@@ -718,18 +735,30 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         # NULL-expiry directive (no sentinel). A no-tier task keeps its single
         # canonical price setting; indefiniteness is a plan term, not a tariff.
         supports_indefinite=True,
+        input_forms=("natural_message", "text_description"),
+        execution_kinds=("one_shot", "deferred", "periodic", "conditional",
+                         "composite", "indefinite"),
+        composable=True,
+        confirmation="preview_and_confirm",
+        result_semantics=("Поручение сохраняется и исполняется сразу, позже, "
+                          "по расписанию или по условию; его можно "
+                          "отменить."),
+        cancel_supported=True, modify_supported=True,
+        restore_supported=False,
     ),
     ProductKey.MODERATION: ProductSpec(
         key=ProductKey.MODERATION,
         title="Модерация",
         summary="Предложение административного действия с нативным голосованием.",
-        explainer=("Предложи действие в отношении участника: например, мут, "
-                   "бан или ограничение медиа. После оформления участники "
-                   "чата проголосуют, применять ли его."),
-        how_to=("Назови участника и опиши действие обычными словами — "
-                "недостающие детали я уточню до голосования."),
-        examples=("замутить на час", "запретить отправлять медиа",
-                  "удалить одно сообщение", "снять ограничение"),
+        explainer=("Напиши обычным сообщением, что сделать с участником, "
+                   "например: «бот, кикни @username»; я проверю участника, "
+                   "уточню недостающее и предложу запустить голосование."),
+        how_to=("Напиши обычным сообщением, например: «бот, кикни "
+                "@username»."),
+        examples=("кикни @username", "замуть @username на час",
+                  "запретить @username медиа",
+                  "удалить одно сообщение ответом на него",
+                  "снять ограничение с @username"),
         scope=ProductScope.CHAT,
         slot=SlotKind.NONE,
         allowed_directives=(Directive.MODERATION_ACTION,),
@@ -748,6 +777,18 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         # The action editor still hides indefinite for fixed-only/rule actions
         # (see ``action_supports_indefinite``), so no fake expiry is invented.
         supports_indefinite=True,
+        input_forms=("natural_message", "participant", "reply", "link",
+                     "media_filter"),
+        execution_kinds=("one_shot", "temporary", "indefinite", "periodic",
+                         "conditional"),
+        composable=False,
+        confirmation="preview_vote_confirm",
+        result_semantics=("Перед действием создаётся предложение и нативное "
+                          "голосование; эффект применяется только после "
+                          "одобрения и оплаты, а обратимость зависит от "
+                          "действия."),
+        cancel_supported=True, modify_supported=True,
+        restore_supported=True,
     ),
     ProductKey.PERSONALITY_VOTE: ProductSpec(
         key=ProductKey.PERSONALITY_VOTE,
@@ -767,6 +808,15 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=None,
         default_duration_seconds=86400,
         requires_vote=True,
+        input_forms=("natural_message", "text_description"),
+        execution_kinds=("one_shot", "deferred", "temporary"),
+        composable=False,
+        confirmation="preview_vote_confirm",
+        result_semantics=("Предложение выносится на голосование; выбранная "
+                          "личность применяется только после одобрения "
+                          "голосованием и на конечный срок."),
+        cancel_supported=True, modify_supported=True,
+        restore_supported=True,
     ),
     ProductKey.AVATAR: ProductSpec(
         key=ProductKey.AVATAR,
@@ -787,6 +837,14 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=None,
         default_duration_seconds=86400,
         global_action=True,
+        input_forms=("natural_message", "media", "reply", "link"),
+        execution_kinds=("one_shot", "temporary"),
+        composable=False,
+        confirmation="preview_and_confirm",
+        result_semantics=("Аватар меняется во всех чатах на выбранный срок; "
+                          "после окончания срока возвращается прежний."),
+        cancel_supported=False, modify_supported=True,
+        restore_supported=True,
     ),
     ProductKey.IMAGE_GENERATION: ProductSpec(
         key=ProductKey.IMAGE_GENERATION,
@@ -795,9 +853,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         explainer=("Здесь можно пополнять баланс генераций изображений: "
                    "купленные генерации не сгорают, а бесплатные доступны "
                    "по действующему дневному лимиту этого чата."),
-        how_to=("Промпт здесь не нужен: выбери пакет, и генерации добавятся "
-                "к балансу. Баланс и бесплатный лимит показаны по фактическим "
-                "данным сервера."),
+        how_to=("Сгенерировать картинку можно обычным сообщением, например: "
+                "«бот, нарисуй кота»; здесь выбирают пакет генераций (промпт "
+                "для покупки не нужен), а баланс и бесплатный лимит показаны "
+                "по фактическим данным сервера."),
         examples=("пополнить баланс", "посмотреть остаток",
                   "проверить бесплатные генерации"),
         scope=ProductScope.CHAT,
@@ -811,6 +870,15 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         # balance. A prompt may still arrive as an optional resume payload
         # for a blocked generation request, but it is not a purchase field.
         requires_prompt=False,
+        input_forms=("natural_message", "text_prompt"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="preview_and_confirm",
+        result_semantics=("Покупка добавляет пакет генераций на баланс чата; "
+                          "сами генерации списываются по фактическому "
+                          "запросу."),
+        cancel_supported=False, modify_supported=True,
+        restore_supported=False,
     ),
 }
 
