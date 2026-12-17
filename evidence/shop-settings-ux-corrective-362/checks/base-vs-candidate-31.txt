@@ -1,6 +1,6 @@
 SHOP-SETTINGS-UX-CORRECTIVE-01 / 2.58.362
 Base: 756de6e6d2ecd4ec563a7a59daebd6d0e62e9973
-Candidate implementation commit: f1d06cc8ae30228dd978e3e4aacbbf4328f6132c
+Candidate implementation commit: 93f388ec078c5f6b73f5a8e66dbc6ab5bb58b3ca
 Branch: fix/2.58.362-shop-settings-ux
 
 Nodeids: 31
@@ -37,7 +37,7 @@ FAIL tests/test_moderation_target_edit_stage_panel.py::test_target_editor_prompt
 FAIL tests/test_shop_pending_input_plain_2026_12_12.py::test_edit_stage_plain_correction_keeps_the_same_checkout
 
 Base result: 31 failed, 2 warnings in 10.80s
-Candidate result: 31 failed, 2 warnings in 8.86s
+Candidate result: 31 failed, 2 warnings in 12.06s
 Base failed: 31; candidate failed: 31
 Same failed set: True
 Candidate-only failures: []
