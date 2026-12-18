@@ -1,7 +1,7 @@
 # ADMIN-UI-R2-CORRECTIVE-01 — evidence
 
-**Кандидат (product):** `2b0cadb51c3c73f9940207478d1e91f5e736f5fd` (ветка `feature/admin-ui-r2-corrective-01`);
-этот README, `tests/test_admin_ui_r2_corrective.py` и каталог evidence добавлены следующим verification-коммитом (`HEAD` ветки).
+**Кандидат (product):** `2b0cadb51c3c73f9940207478d1e91f5e736f5fd` (ветка `feature/admin-ui-r2-corrective-01`).
+**Verification/evidence commit:** `65d1275d4d79c0795feeb9fc8ec123dc183fc4c5` (этот README, probes и `tests/test_admin_ui_r2_corrective.py`); последующие правки evidence — отдельными коммитами.
 **Версия приложения:** `2.58.366` (номер версии не менялся; кандидат идентифицируется SHA; bump — шаг выпуска).
 **Базовое сравнение (read-only, не изменялось):**
 `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective/baseline/` (`baseline.md`, `raw/`, `shots/`).
