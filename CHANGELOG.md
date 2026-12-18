@@ -2,6 +2,14 @@
 
 Краткая хронология релизов и этапов разработки. Новые записи — сверху. Полный журнал коммитов доступен через `git log`, подробные отчёты и артефакты приёмки — в [`plans/reports/`](plans/reports/), спецификации этапов — в [`plans/archive/`](plans/archive/).
 
+## 2.58.365 — 18.12.2026
+
+- Релиз `BROWSER-USE-CAPABILITY-01` поверх production 2.58.364: универсальная возможность headless-браузера (Chromium через Playwright) интегрирована в действующие `capability_catalog`/`universal_capabilities`/`direct_execution`/Action Router; все изменения 2.58.364 и ранее сохранены.
+- Возможности: открытие общедоступной HTTP(S)-страницы, видимый текст/DOM, доступные элементы и ссылки, прокрутка, клик/ввод/нажатие, скриншоты viewport/full-page/элемента (PNG/JPEG), анализ скриншота существующим Vision (общий `analyze_image_bytes`), сохранение в `media_artifacts` с origin `web_screenshot` и доставка существующим `send_media`; составные поручения (поиск → страница → скриншот → отправка/анализ) собираются существующим Action Router; отдельный браузерный агент/планировщик/реестр/планировщик задач не создан.
+- Безопасность и ресурсы: один лениво запускаемый общий процесс Chromium и изолированный incognito-контекст на чат (без постоянного профиля/cookies, загрузок и service workers), сетевая изоляция через существующие SafeFetcher/EgressGuard (запрет localhost/private/link-local/metadata/CGNAT/учётных данных в URL и не-HTTP(S) навигации, без доступа к локальным файлам VPS и тестовому Telegram-профилю), корректное закрытие контекстов/браузера при простое и остановке; CAPTCHA/логин/платный доступ не обходятся; при отсутствии Playwright/Chromium возможность честно недоступна.
+- Авторские промпты, Personality Core/Style/Expression, Law 14 и поведение 2.58.364 не менялись; схема не меняется (`user_version` 65, shop 56, votes 55); prompt identity `FACTORY_SET_SHA256_12 1ade908a92cc`, `seal_integrity` пуст, prompt audit 410/96/94/2/0 (добавлен `services/browser_use.py` без prompt-констант).
+- Доказательства: `tests/test_browser_use_capability_01.py` (15 PASS), целевой набор 196 PASS, реальный populated-simulator прогон с настроенными моделями 4/4 PASS и реальные публичные скриншоты (`evidence/browser-use-capability-01/`), интегрированные релизные проверки и подготовка кандидата (`evidence/release-2.58.365-browser-use/`). Для работы в production требуется установленный Chromium-движок Playwright (`playwright install chromium --with-deps`) либо `BROWSER_EXECUTABLE_PATH`. Откат — на production 2.58.364 (`ebba4dcd5`), код возврата только, схема не меняется.
+
 ## 2.58.364 — 18.12.2026
 
 - Завершающий релиз Living Personality поверх production 2.58.363: объединены два принятых исправления критических production-дефектов — `IDENTITY-MEDIA-DELIVERY-INCIDENT-01` (включая `MEDIA-SOURCE-GROUNDING-01`) и `NOSTALGIA-OUTPUT-TRUNCATION-01`; все изменения 2.58.362–2.58.363 сохранены.

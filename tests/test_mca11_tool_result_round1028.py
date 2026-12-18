@@ -109,7 +109,7 @@ class TestContract:
         # прецедент: read_source_code — неизвестный тул → external_read
         # (метка характера вызова — METERED_TOOLS).
         names = {t["function"]["name"] for t in TOOL_CALLING_TOOLS}
-        assert len(names) == 31
+        assert len(names) == 32
         assert set(tool_result.TOOL_CATEGORIES) == names - {
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
@@ -122,7 +122,7 @@ class TestContract:
         for name in names:
             counts[tool_result.category_for(name)] = \
                 counts.get(tool_result.category_for(name), 0) + 1
-        assert counts == {"memory_read": 7, "external_read": 16,
+        assert counts == {"memory_read": 7, "external_read": 17,
                           "paid_media": 2, "admin": 1,
                           "external_write": 5}
 

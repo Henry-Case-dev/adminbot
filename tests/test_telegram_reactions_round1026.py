@@ -529,7 +529,7 @@ class TestBoundaries:
 
     def test_canon_twelve_and_version(self):
         # SELF-DIAG-01 D3/D5-D6: канон → 18; CS-AWARENESS-01 → 20.
-        assert len(TOOL_CALLING_TOOLS) == 31
+        assert len(TOOL_CALLING_TOOLS) == 32
         from tests.version_contract import assert_version_contract
         assert_version_contract()
 

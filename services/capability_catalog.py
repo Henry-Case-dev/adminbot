@@ -225,6 +225,15 @@ async def _media_download_enabled_for_chat(chat_id) -> bool:
         return False
 
 
+def _browser_enabled() -> bool:
+    """Canonical runtime availability of the headless-browser capability."""
+    try:
+        from services import browser_use as _browser
+        return bool(_browser.available())
+    except Exception:
+        return False
+
+
 async def _summary_enabled_for_chat(chat_id) -> bool:
     """Canonical per-chat gate for the dry-run summary capability."""
     try:
@@ -1102,6 +1111,157 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         cancel_supported=True, modify_supported=True,
         handler="services.universal_capabilities:shop_service_request",
     )
+    browser_use = CapabilityDeclaration(
+        capability_id="browser_use",
+        tool_name="browser",
+        title="Браузер и скриншоты страниц",
+        label="просмотр веб-страниц и скриншоты",
+        schema=_tool_schema(
+            "browser",
+            "Browse an arbitrary PUBLIC HTTP(S) web page in an isolated "
+            "headless browser and interact with it. Actions: open (url; "
+            "returns session_id, final URL, title and HTTP status); text "
+            "(visible page text, optionally inside selector/role+name/"
+            "target_text); elements (accessible links, buttons, inputs, "
+            "images and other interactive elements with role, name, "
+            "selector, href/src and value); scroll (direction up/down/top/"
+            "bottom, optional pixels, or scroll a selector into view); "
+            "click (selector, role+name, or target_text; follows links and "
+            "buttons); fill (target + value); press (key, optional target); "
+            "screenshot (scope viewport/full_page/element, format png/jpeg, "
+            "optional analyze=true; saves a real page screenshot into chat "
+            "media with origin web_screenshot); analyze (runs existing "
+            "Vision on the last or explicitly given screenshot artifact); "
+            "close. Use execute_web_search for internet search, then open a "
+            "found URL here; pass the returned artifact id/token to "
+            "send_media to deliver a screenshot. The browser session is "
+            "chat-scoped, fresh and isolated (no saved profile, cookies or "
+            "logins). Local files, localhost/private/internal networks, "
+            "metadata services and non-HTTP(S) schemes are blocked; CAPTCHA, "
+            "login walls and paywalls are not bypassed; unavailable or "
+            "blocked sources return truthful errors and never substitute "
+            "another image.",
+            {
+                "action": {
+                    "type": "string",
+                    "enum": ["open", "text", "elements", "scroll", "click",
+                             "fill", "press", "screenshot", "analyze",
+                             "close"],
+                    "description": "Browser operation to perform.",
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Public HTTP(S) URL for action=open.",
+                },
+                "session": {
+                    "type": "string",
+                    "description": ("Optional session_id returned by open; "
+                                    "omit to use the chat's current page."),
+                },
+                "selector": {
+                    "type": "string",
+                    "description": ("CSS selector for a page element or "
+                                    "region."),
+                },
+                "role": {
+                    "type": "string",
+                    "description": ("Accessible ARIA role to locate an "
+                                    "element (for example link, button, "
+                                    "textbox, img)."),
+                },
+                "name": {
+                    "type": "string",
+                    "description": ("Optional accessible name for the "
+                                    "given role."),
+                },
+                "target_text": {
+                    "type": "string",
+                    "description": ("Visible text used to locate an "
+                                    "element."),
+                },
+                "value": {
+                    "type": "string",
+                    "description": "Text to enter for action=fill.",
+                },
+                "key": {
+                    "type": "string",
+                    "description": ("Key to press for action=press (for "
+                                    "example Enter or Tab)."),
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": ["up", "down", "top", "bottom"],
+                    "description": "Scroll direction for action=scroll.",
+                },
+                "pixels": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": ("Optional scroll distance in pixels "
+                                    "(default one viewport)."),
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": ["viewport", "full_page", "element"],
+                    "description": "Screenshot region for action=screenshot.",
+                },
+                "format": {
+                    "type": "string",
+                    "enum": ["png", "jpeg"],
+                    "description": "Screenshot image format.",
+                },
+                "analyze": {
+                    "type": "boolean",
+                    "description": ("For screenshot: also run existing "
+                                    "Vision on the captured image."),
+                },
+                "artifact": {
+                    "type": "string",
+                    "description": ("Screenshot artifact id or typed token "
+                                    "for action=analyze; omit to analyze "
+                                    "the current page's last screenshot."),
+                },
+                "wait_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": ("Optional wait after open/click/press "
+                                    "for dynamic JavaScript to settle."),
+                },
+                "wait_for": {
+                    "type": "string",
+                    "description": ("Optional CSS selector to wait for "
+                                    "after open/click/press."),
+                },
+            },
+            ["action"]),
+        auth_class="external_read",
+        effect="read",
+        output_types=("text", "artifact", "media", "evidence"),
+        idempotent=False,
+        retryable=False,
+        category="external_read",
+        gates=("safe_fetch", "chromium"),
+        enabled=_browser_enabled,
+
+        purpose=("Открывать публичные веб-страницы, читать видимый текст и "
+                 "элементы, прокручивать, переходить по ссылкам, "
+                 "взаимодействовать с доступными элементами и делать "
+                 "скриншоты страницы или её части."),
+        input_forms=("natural_message", "tool_call", "link", "url"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает фактические URL, заголовок, видимый "
+                          "текст, элементы или PNG/JPEG-артефакт с "
+                          "происхождением web_screenshot; скриншот можно "
+                          "передать в Vision или отправить через "
+                          "send_media; при недоступном или запрещённом "
+                          "источнике возвращает честную ошибку без подмены "
+                          "изображения."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
+        handler="services.universal_capabilities:browser",
+    )
     return (
         send_message,
         send_media,
@@ -1114,6 +1274,7 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         chat_analytics,
         chat_summary,
         shop_request,
+        browser_use,
     )
 
 

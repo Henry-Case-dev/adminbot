@@ -1,0 +1,58 @@
+{
+  "title": "Real public-page browser evidence",
+  "captured_at": "2026-12-17T23:43:47+00:00",
+  "pages": {
+    "example": {
+      "open": {
+        "status": "ok",
+        "url": "https://example.com/",
+        "title": "Example Domain",
+        "http_status": 200,
+        "blocked_requests": 0
+      }
+    },
+    "w3c_table": {
+      "open": {
+        "status": "ok",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/table/",
+        "title": "Table Example | APG | WAI | W3C",
+        "http_status": 200
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "label": "example_viewport_png",
+      "origin": "web_screenshot",
+      "mime": "image/png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 64989,
+      "sha256": "c8809ea1f5632bb9fa932fd0715abe88dec8ec37c0a1ed6a017f3c89990f0d69",
+      "file": "samples/example_viewport_png.png",
+      "scope": "viewport"
+    },
+    {
+      "label": "example_full_page_jpeg",
+      "origin": "web_screenshot",
+      "mime": "image/jpeg",
+      "width": 1280,
+      "height": 800,
+      "bytes": 59567,
+      "sha256": "83256df13ab87654612a1c7c88a42a1bd9f37aa672e6fbd83dc200d743baf6e9",
+      "file": "samples/example_full_page_jpeg.jpg",
+      "scope": "full_page"
+    },
+    {
+      "label": "w3c_table_element_png",
+      "origin": "web_screenshot",
+      "mime": "image/png",
+      "width": 544,
+      "height": 166,
+      "bytes": 19885,
+      "sha256": "9e96cb0c16ac9df9ca78f968c96af8f028ce993d9eb4493485b1af86aea0b42c",
+      "file": "samples/w3c_table_element_png.png",
+      "scope": "element"
+    }
+  ]
+}
