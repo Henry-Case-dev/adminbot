@@ -993,6 +993,18 @@
       "helper_checks": []
     },
     {
+      "path": "/status/summary",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "can_access_chat",
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
       "path": "/vision/recognition-check",
       "methods": [
         "POST"

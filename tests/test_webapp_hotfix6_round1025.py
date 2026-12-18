@@ -60,7 +60,11 @@ class TestAreaA:
         Старый форграунд-механизм ADR-1025-12 (url-фильтр собственного
         градиента ::before) удалён как фейк-рефракция (U08.1); мёртвый токен
         --glass-displace убран. Фильтр НИКОГДА не на тексте."""
-        assert INDEX.count('id="lg-lens"') == 1
+        teststand = (ROOT / "tests" / "glass-teststand" /
+                     "glass-teststand.html").read_text(encoding="utf-8")
+        assert INDEX.count('id="lg-lens"') == 0, \
+            "P02: legacy #lg-lens not embedded in main shell"
+        assert teststand.count('id="lg-lens"') == 1
         assert re.search(
             r'\[data-glass="a"\]\[data-glass-tier="a"\]\s*\{[^}]*'
             r'backdrop-filter:[^}]*url\(#lg-lens\)', APP_CSS), \

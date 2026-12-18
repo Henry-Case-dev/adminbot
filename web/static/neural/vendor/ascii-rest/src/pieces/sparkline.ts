@@ -19,6 +19,12 @@ export interface SparklineOptions {
   series: SparklineSeries[];
   range: boolean;
   rate: number;
+  /** Adminbot local-width adaptation: optional visible frame width (cols)
+      and compact column widths; defaults reproduce the upstream 72-col frame. */
+  cols?: number;
+  labelWidth?: number;
+  valueWidth?: number;
+  rangeWidth?: number;
 }
 
 export const meta = {
@@ -47,7 +53,6 @@ export const meta = {
 } satisfies Meta<SparklineOptions>;
 
 const BARS = "▁▂▃▄▅▆▇█";
-const LW = 10, VW = 7, RW = 5; // label, value and min/max widths
 const SLOTS = 5; // rows the series share
 
 function mulberry32(a: number) {
@@ -96,11 +101,20 @@ export default function sparkline({
   series = meta.options.series,
   range = meta.options.range,
   rate = meta.options.rate,
+  cols: optCols = meta.cols,
+  labelWidth = 10,
+  valueWidth = 7,
+  rangeWidth = 5,
 }: Partial<SparklineOptions> = {}): Frame {
-  const { cols, rows } = meta;
+  const { rows } = meta;
+  const cols = Math.max(24, Math.round(+optCols || meta.cols));
+  const LW = Math.max(0, Math.round(labelWidth)); // label width
+  const VW = Math.max(1, Math.round(valueWidth)); // value width
+  const RW = Math.max(1, Math.round(rangeWidth)); // min/max width
   rate = Math.max(0.05, +rate || meta.options.rate);
   const x0 = 2 + LW;
-  const W = cols - x0 - 2 - VW - (range ? 2 + RW + 1 + RW : 0) - 2; // samples on screen
+  const W = Math.max(4, cols - x0 - 2 - VW -
+    (range ? 2 + RW + 1 + RW : 0) - 2); // samples on screen
   series = (series || []).slice(0, SLOTS);
   // The header, the series and the time axis sit centred as one block.
   const gap = series.length <= 3 ? 2 : 1;
@@ -158,7 +172,9 @@ export default function sparkline({
         else bars += BARS[Math.max(0, Math.min(7, Math.round(((win[j] - lo) / d) * 7)))];
       }
       const last = win[n - 1];
-      const label = String(s.label ?? "").slice(0, LW - 1).padEnd(LW);
+      const label = LW > 0
+        ? String(s.label ?? "").slice(0, LW - 1).padEnd(LW)
+        : "";
       const value = (n && Number.isFinite(last) ? fmt(s, last, true) : "").padStart(VW);
       let line = "  " + label + bars + "▏ " + value;
       if (range && min <= max) line += "  " + fmt(s, min, false).padStart(RW) + " " + fmt(s, max, false).padStart(RW);

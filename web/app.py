@@ -116,20 +116,27 @@ class CacheControlStaticFiles(StaticFiles):
     определяем суффикс ДО/через full_path, а не через resp.path — иначе
     Cache-Control теряется на 304-ответах (ревью-блокер)."""
 
-    _NO_CACHE_SUFFIXES = (".html", ".js", ".css")
+    _DOC_SUFFIXES = (".html", ".htm")
+    _IMMUTABLE_SUFFIXES = (".js", ".css")
 
     def file_response(self, full_path, stat_result, scope,
                       status_code: int = 200):
         # Определяем суффикс ДО супер-вызова: 304-ответ (NotModifiedResponse)
         # НЕ несёт path — тогда header не попал бы на повторную валидацию.
         suffix = str(full_path).rsplit("/", 1)[-1].lower()
-        no_cache = suffix.endswith(self._NO_CACHE_SUFFIXES)
+        is_doc = suffix.endswith(self._DOC_SUFFIXES)
+        is_immutable_asset = suffix.endswith(self._IMMUTABLE_SUFFIXES)
         resp = super().file_response(full_path, stat_result, scope,
                                      status_code)
-        if _hash_query_matches(scope, full_path):
-            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        elif no_cache:
+        if is_doc:
+            # Mutable HTML documents are always revalidated, even when a
+            # caller supplies a matching `h` query (never 1-year immutable).
             resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        elif is_immutable_asset:
+            if _hash_query_matches(scope, full_path):
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         else:
             resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
@@ -247,6 +254,32 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # этого middleware отказ (403/401) не привязать к запросу и пользователю.
     from web.request_status import ApiStatusLogMiddleware
     app.add_middleware(ApiStatusLogMiddleware)
+
+    class NoStoreApiMiddleware:
+        """Private API responses are never stored by WebView/proxies."""
+
+        def __init__(self, inner_app):
+            self.app = inner_app
+
+        async def __call__(self, scope, receive, send):
+            if (scope.get("type") != "http"
+                    or not str(scope.get("path", "")).startswith("/api/")):
+                await self.app(scope, receive, send)
+                return
+
+            async def send_no_store(message):
+                if message.get("type") == "http.response.start":
+                    headers = list(message.get("headers") or [])
+                    if not any(k.lower() == b"cache-control"
+                               for k, _ in headers):
+                        headers.append((b"cache-control", b"no-store"))
+                    message = dict(message)
+                    message["headers"] = headers
+                await send(message)
+
+            await self.app(scope, receive, send_no_store)
+
+    app.add_middleware(NoStoreApiMiddleware)
 
     # MOD-ACL-UX-01 M1-C (choke point): scope текста промпта живёт в
     # ContextVar и должен быть сброшен даже на исключении/стриме — pure ASGI,

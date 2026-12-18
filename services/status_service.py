@@ -1401,7 +1401,6 @@ class StatusService:
             "experience": experience_snap,
             # MCA-09: intents snapshot (skipped in quick).
             "intents": intents_snap,
-            "projection": ("summary" if quick else "full"),
             "uptime": {
                 "buckets": buckets,
                 # 10.7 (2b): ts последнего 'up'-бакета, иначе None (не

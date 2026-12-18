@@ -19,6 +19,8 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const assert = require('assert');
+const zlib = require('zlib');
+const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..', '..');
 const SCENE_SRC = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-scene.js'), 'utf8');
 
@@ -82,6 +84,28 @@ function pngSize(file) {
   const b = fs.readFileSync(file);
   assert.strictEqual(b.slice(1, 4).toString('ascii'), 'PNG', file + ' is PNG');
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), bytes: b.length };
+}
+
+function pngRows(file) {
+  const b = fs.readFileSync(file);
+  let pos = 8, w = 0, h = 0;
+  const idat = [];
+  while (pos < b.length) {
+    const len = b.readUInt32BE(pos);
+    const type = b.slice(pos + 4, pos + 8).toString('ascii');
+    const data = b.slice(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); }
+    if (type === 'IDAT') idat.push(data);
+    pos += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = w * 4 + 1;
+  const rows = [];
+  for (let y = 0; y < h; y++) {
+    assert.strictEqual(raw[y * stride], 0, 'PNG generator uses filter 0');
+    rows.push(raw.slice(y * stride + 1, (y + 1) * stride));
+  }
+  return { width: w, height: h, rows: rows };
 }
 
 (async function main() {
@@ -263,7 +287,7 @@ function pngSize(file) {
     assert.ok(atlas.bytes < 5 * 1024 * 1024, 'B04 atlas size remains bounded: ' + atlas.bytes);
     assert.deepStrictEqual([still.width, still.height], [320, 280],
       'B03 static fallback uses the same cell geometry');
-    assert.ok(SCENE_SRC.indexOf('var VERSION = 6') >= 0,
+    assert.ok(SCENE_SRC.indexOf('var VERSION = 7') >= 0,
       'B01/B03 runtime atlas URL version is bumped');
     const gen = fs.readFileSync(path.join(ROOT, 'tools/neural_brain_render.mjs'), 'utf8');
     assert.ok(/without the former brainstem tube|brainstem tube is intentionally excluded/.test(gen) &&
@@ -271,6 +295,22 @@ function pngSize(file) {
       'B01 generator geometry excludes the separate brainstem tube');
     assert.ok(/const COLS = 8, ROWS = 8, COUNT = COLS \* ROWS/.test(gen),
       'B03 generator renders 8x8 = 64 unique frames');
+    // Pixel-level uniqueness of all 64 atlas cells (no symmetric duplicates).
+    {
+      const dec = pngRows(path.join(ROOT, 'web/static/neural/brain/prisma-atlas.png'));
+      const seen = new Set();
+      for (let fi = 0; fi < 64; fi++) {
+        const col = fi % 8, row = Math.floor(fi / 8);
+        const hh = crypto.createHash('sha256');
+        for (let y = 0; y < 280; y++) {
+          const r = dec.rows[row * 280 + y];
+          hh.update(r.slice(col * 320 * 4, (col + 1) * 320 * 4));
+        }
+        seen.add(hh.digest('hex'));
+      }
+      assert.strictEqual(seen.size, 64,
+        'B03 all 64 atlas cells are pixel-unique: ' + seen.size);
+    }
     // Runtime sequence uses floor(sceneTime*8)%64 over one full sinusoidal cycle.
     const s = makeScene(Scene, 'full');
     s._drawBrain = function (time) {
@@ -299,6 +339,15 @@ function pngSize(file) {
       'P01 app root is hidden and inert until ready');
     assert.ok(index.indexOf('boot-watchdog.js') >= 0,
       'P01 boot failure explanation/retry is wired');
+    const appSrc = fs.readFileSync(path.join(ROOT, 'web/app.js'), 'utf8');
+    const shopSrc = fs.readFileSync(path.join(ROOT, 'web/shop.html'), 'utf8');
+    assert.ok(shopSrc.indexOf('/static/telegram-init.js') >= 0 &&
+      appSrc.indexOf("if (tg && tg.ready) tg.ready()") < 0,
+      'P02 shop ready() is sent only after visible safe screen via telegram-init');
+    assert.ok(appSrc.indexOf("mountedRoot.setAttribute('data-vue-ready', '1')") < 0 &&
+      appSrc.indexOf("root.setAttribute('data-vue-ready', '1')") >= 0,
+      'P01 aria-busy/data-vue-ready are coordinated with _markAppReady');
+    assert.ok(css.indexOf('.nc-vhs-btn') < 0, 'V01 dead .nc-vhs-btn CSS removed');
     assert.ok(!/\.observe\(\s*(?:this\.root|document\.body|document\.documentElement)/.test(SCENE_SRC),
       'P05 scene no longer observes the whole page root');
     assert.ok(SCENE_SRC.indexOf('raster: true') >= 0 &&

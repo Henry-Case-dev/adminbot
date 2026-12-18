@@ -417,14 +417,23 @@ const mesh = buildMesh();
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   for (const v of mesh.verts) { v[0] -= cx; v[1] -= cy; }
 }
+// One full smooth cycle: yaw ±18° and a small pitch nod that moves with the
+// cycle (cos(phase), not cos(2*phase)) so every one of the 64 frames is a
+// distinct rendered pose with no symmetric duplicate at the centre.
+function poseForFrame(i) {
+  const phase = 2 * Math.PI * i / COUNT;
+  const yaw = (18 * Math.PI / 180) * Math.sin(phase);
+  const pitch = (-2 * Math.PI / 180) +
+    (1.2 * Math.PI / 180) * Math.cos(phase);
+  return { phase, yaw, pitch };
+}
+
 // Fit all rotation/pitch frames inside the same fixed camera window so the
 // silhouette never clips or visibly bobs its centre: 70-80% target width.
 function fitProjection() {
   let maxAbsX = 1e-6, maxAbsY = 1e-6;
   for (let i = 0; i < COUNT; i++) {
-    const phase = 2 * Math.PI * i / COUNT;
-    const yaw = (18 * Math.PI / 180) * Math.sin(phase);
-    const pitch = (-2 * Math.PI / 180) + (1.2 * Math.PI / 180) * Math.cos(phase * 2);
+    const { yaw, pitch } = poseForFrame(i);
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     for (const v of mesh.verts) {
@@ -450,9 +459,7 @@ const previews = [];
 let staticFrame = null;
 let whiteFraction = 0, midFraction = 0, totalOpaque = 0;
 for (let i = 0; i < COUNT; i++) {
-  const phase = 2 * Math.PI * i / COUNT;
-  const yaw = (18 * Math.PI / 180) * Math.sin(phase);
-  const pitch = (-2 * Math.PI / 180) + (1.2 * Math.PI / 180) * Math.cos(phase * 2);
+  const { yaw, pitch } = poseForFrame(i);
   const frame = renderFrame(mesh, yaw, pitch);
   const col = i % COLS, row = Math.floor(i / COLS);
   for (let y = 0; y < FH; y++) {

@@ -32,7 +32,7 @@
   var STATIC_WAITERS = [];
 
   var NEURAL_CHARS = '0123456789#%&@$*+=<>/\\|';
-  var VERSION = 6;
+  var VERSION = 7;
   var BRAIN_COLS = 8;
   var BRAIN_ROWS = 8;
   var BRAIN_FRAMES = BRAIN_COLS * BRAIN_ROWS; // 64 unique frames
@@ -296,6 +296,29 @@
       this.root.addEventListener('focusin', this._onRootInput, true);
       this.root.addEventListener('input', this._onRootInput, true);
     }
+    this._onAnyScroll = function () {
+      // Any scrolling surface (main scroller or a dialog body) invalidates
+      // pending/active reveal masks so they never land on moved content;
+      // fixed dialogs whose own rect did not move keep their local reveal.
+      self._cancelRevealTransitions(true);
+    };
+    window.addEventListener('scroll', this._onAnyScroll, true);
+    this._onDocInput = function (e) {
+      // Input/focus inside teleported dialogs also has priority over masks.
+      var t = e && e.target;
+      if (!t) return;
+      var tag = String(t.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
+          t.isContentEditable) {
+        self._cancelLocalTransitions('input');
+      }
+    };
+    document.addEventListener('focusin', this._onDocInput, true);
+    document.addEventListener('input', this._onDocInput, true);
+    this._onDocCopy = function () {
+      self._cancelLocalTransitions('input');
+    };
+    document.addEventListener('copy', this._onDocCopy, true);
     this._observeBrain();
     return this;
   };
@@ -327,6 +350,7 @@
 
   Scene.prototype._onResize = function () {
     var self = this;
+    this._cancelRevealTransitions();
     if (this._resizeRaf) return;
     this._resizeRaf = requestAnimationFrame(function () {
       self._resizeRaf = 0;
@@ -706,8 +730,8 @@
         host.insertBefore(noise, c);
       }
       this.noiseCanvas = noise;
-      noise.width = 80;
-      noise.height = 70;
+      noise.width = 160;
+      noise.height = 140;
       this.noiseCtx = noise.getContext('2d');
     }
     this._loadAtlas();
@@ -793,8 +817,8 @@
       noise.className = 'nc-brain__noise';
       host.insertBefore(noise, c);
       this.noiseCanvas = noise;
-      noise.width = 80;
-      noise.height = 70;
+      noise.width = 160;
+      noise.height = 140;
       this.noiseCtx = noise.getContext('2d');
     }
     if (!this.atlas && !ATLAS_FAILED) this._loadAtlas();
@@ -887,16 +911,18 @@
         var n2 = valueNoise(u * 12.0 + 3.1, v * 11.0 - ph * 0.35);
         var n3 = valueNoise(u * 26.0 + 8.2, v * 24.0 + ph * 0.2);
         // Non-uniform density with real dark gaps (never a solid white fill).
-        var dens = clamp((n1 * 0.48 + n2 * 0.34 + n3 * 0.18 - 0.36) * 3.5, 0, 1);
+        var dens = clamp((n1 * 0.46 + n2 * 0.32 + n3 * 0.22 - 0.36) * 3.5, 0, 1);
         dens = clamp(dens + rowGain, 0, 1);
         var pulse = 0.84 + 0.16 * Math.sin(t * 1.05 + v * 9.0);
         dens *= pulse;
-        var lum = 78 + 138 * dens;
+        // Fine per-pixel cold video grain, bounded inside the brain window.
+        var grain = fastRand(x * 7 + 13, y * 11 + (glitchPhase * 5 | 0)) - 0.5;
+        var lum = 78 + 138 * dens + grain * 34;
         var o = (y * W + x) * 4;
         data[o] = Math.round(lum * 0.70 + 18);
         data[o + 1] = Math.round(lum * 0.82 + 18);
         data[o + 2] = Math.round(Math.min(255, lum * 0.98 + 28));
-        data[o + 3] = Math.round(56 + 186 * dens);
+        data[o + 3] = Math.round(56 + 186 * dens + grain * 18);
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -929,6 +955,30 @@
     this._applyVhs();
   };
 
+  Scene.prototype._cancelRevealTransitions = function (keepFixed) {
+    if (!this.vendor.revealCleanups.length && this._transitionOwner !== 'decrypt') {
+      return;
+    }
+    if (keepFixed && this._revealTarget && this._revealRect &&
+        this._revealTarget.isConnected && this._revealTarget.getBoundingClientRect) {
+      var cur = this._revealTarget.getBoundingClientRect();
+      if (Math.abs(cur.left - this._revealRect.left) <= 2 &&
+          Math.abs(cur.top - this._revealRect.top) <= 2 &&
+          Math.abs(cur.right - this._revealRect.right) <= 2 &&
+          Math.abs(cur.bottom - this._revealRect.bottom) <= 2) {
+        return;
+      }
+    }
+    this.vendor.revealSeq++;
+    var cleanups = this.vendor.revealCleanups.splice(0);
+    for (var i = 0; i < cleanups.length; i++) {
+      try { cleanups[i](); } catch (e) {}
+    }
+    if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
+    this._revealRect = null;
+    this._revealTarget = null;
+  };
+
   Scene.prototype._clearTransitions = function () {
     this.vendor.revealSeq++;
     var cleanups = this.vendor.revealCleanups.splice(0);
@@ -943,6 +993,8 @@
     this.decrypts = [];
     this.selectBursts = [];
     this._transitionOwner = null;
+    this._revealRect = null;
+    this._revealTarget = null;
   };
 
   Scene.prototype._cancelLocalTransitions = function (reason) {
@@ -1199,6 +1251,19 @@
       window.removeEventListener('pagehide', this._onPageHide);
       window.removeEventListener('pageshow', this._onPageShow);
       document.removeEventListener('visibilitychange', this._onVisibility);
+      if (this._onAnyScroll) {
+        window.removeEventListener('scroll', this._onAnyScroll, true);
+        this._onAnyScroll = null;
+      }
+      if (this._onDocInput) {
+        document.removeEventListener('focusin', this._onDocInput, true);
+        document.removeEventListener('input', this._onDocInput, true);
+        this._onDocInput = null;
+      }
+      if (this._onDocCopy) {
+        document.removeEventListener('copy', this._onDocCopy, true);
+        this._onDocCopy = null;
+      }
       if (this._reducedQuery && this._reducedQuery.removeEventListener && this._onReduced) {
         this._reducedQuery.removeEventListener('change', this._onReduced);
       }
@@ -1428,6 +1493,15 @@
     '.palette-root', '.modal-backdrop', '.model-task-drawer', '.shop-modal',
     '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', 'input',
     'textarea', 'select', '[contenteditable="true"]'
+  ].join(',');
+  // Reveal targets may live inside dialogs/editors (including modal wrappers),
+  // so only live logs/graphs/toolbars/fields are excluded here.
+  var REVEAL_EXCLUDE = [
+    '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
+    '.logs-panel', '.log-panel', '.status-graph', '[data-cog-map]',
+    '.cognition-graph', '.graph', '.chart', '.mem-list', '.log-row',
+    '.palette-root', '.cui-ps-popup', 'input', 'textarea', 'select',
+    '[contenteditable="true"]'
   ].join(',');
 
   function _rectVisible(r, vh) {
@@ -1686,18 +1760,14 @@
       item.settleTimer = setTimeout(function () {
         item.settleTimer = null;
         self._cancelScrollItems();
-      }, 620);
-    }, 260);
+      }, 300);
+    }, 140);
   };
 
   Scene.prototype._onScroll = function () {
-    // Scroll gestures cancel incompatible Decrypt masks (priority rules).
-    if (this.vendor.revealCleanups.length) {
-      this.vendor.revealSeq++;
-      var clean = this.vendor.revealCleanups.splice(0);
-      for (var ci = 0; ci < clean.length; ci++) { try { clean[ci](); } catch (e) {} }
-      if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
-    }
+    // Scroll gestures cancel incompatible Decrypt masks (priority rules),
+    // including a snapshot still in flight before its overlay is created.
+    this._cancelRevealTransitions(true);
     if (this.reduced || this._mode() === 'off') return;
     if (this._transitionOwner === 'select') return;
     var scroller = this.scrollHost ||
@@ -1780,43 +1850,72 @@
   Scene.prototype._pickRevealElement = function (el) {
     if (!el) return null;
     try {
-      var isContainer = el === this.root ||
-        (el.matches && el.matches('.app-shell, .nc-main, .nc-page-frame, ' +
+      var vw = window.innerWidth || this.cssW || 1440;
+      var vh = window.innerHeight || this.cssH || 900;
+      // Descend from full-viewport wrappers to their local panel first.
+      if (el.matches && el.matches('.modal-backdrop')) {
+        var inside = el.querySelector(
+          '.modal-card, [role="dialog"], .shop-modal__panel, ' +
+          '.model-task-drawer__panel, .speech-fullscreen .speech-row');
+        if (inside) el = inside;
+      }
+      if (el.matches && el.matches('.model-task-drawer, [data-model-task-editor]')) {
+        var mtPanel = el.querySelector('.model-task-drawer__panel') ||
+          el.querySelector('[role="dialog"]');
+        if (mtPanel) el = mtPanel;
+      }
+      if (el.matches && el.matches('.shop-modal, [data-shop-admin-editor]')) {
+        var shopPanel = el.querySelector('.shop-modal__panel, .shop-editor-panel') ||
+          el.querySelector('[role="dialog"]');
+        if (shopPanel) el = shopPanel;
+      }
+      var isFullShell = el === this.root ||
+        (el.matches && el.matches(
+          '.app-shell, .nc-main, .nc-page-frame, ' +
           '.nc-page-frame > .nc-frame__content, .nc-frame__content, ' +
-          '.nc-home-hero, .module-catalog, .status-grid, .w10-panel, ' +
+          '.nc-home-hero, .module-catalog, .status-grid, .w10-panel'));
+      var isContainer = isFullShell ||
+        (el.matches && el.matches(
           '[role="dialog"], .modal-card, .speech-fullscreen, ' +
-          '.model-task-drawer__panel, .shop-modal__panel, .palette-panel'));
+          '.model-task-drawer__panel, .shop-modal__panel, .shop-editor-panel, ' +
+          '.palette-panel, #scope-panel, [data-model-task-editor], ' +
+          '[data-shop-admin-editor], [data-status-record-dialog], ' +
+          '.speech-section'));
       if (isContainer) {
         var scope = el.querySelectorAll ? el : (el.ownerDocument || document);
         if (scope === document) scope = document;
-        // Never capture the whole admin or the whole scroller: pick the
-        // leading local heading of the real screen/dialog/group, excluding
-        // toolbars, fields, menus, logs and graphs.
+        // Pick the leading local heading/title of the real screen/dialog/group,
+        // excluding toolbars, fields, menus, logs and graphs.
         var list = scope.querySelectorAll(
           '.modal-title, .hub-head, .module-group-title, .w10-section__title, ' +
           '.nc-frame__title, .workspace-h1, .nc-home-summary__head .nc-h2, ' +
-          '[role="dialog"] .text-sm.font-bold'
+          '.model-task-drawer__title, .shop-modal__title, ' +
+          '.speech-fullscreen .speech-row, .speech-section .speech-row, ' +
+          '[role="dialog"] .text-sm.font-bold, .status-health__head .text-sm.font-bold'
         );
         var best = null;
         for (var i = 0; i < list.length; i++) {
           var cand = list[i];
           if (!cand || !cand.getBoundingClientRect) continue;
-          if (cand.closest && cand.closest(SCROLL_EXCLUDE)) continue;
-          if (cand.matches && cand.matches(SCROLL_EXCLUDE)) continue;
-          if (cand.closest && cand.closest('.module-toolbar')) continue;
+          if (cand.closest && cand.closest(REVEAL_EXCLUDE)) continue;
+          if (cand.matches && cand.matches(REVEAL_EXCLUDE)) continue;
           if (el !== this.root && el.contains && !el.contains(cand)) continue;
           var rr = cand.getBoundingClientRect();
           if (rr.width < 24 || rr.height < 14) continue;
-          if (rr.bottom < 0 || rr.top > (window.innerHeight || this.cssH)) continue;
+          if (rr.bottom < 0 || rr.top > vh) continue;
           if (rr.width * rr.height > 240000) continue;
           best = cand;
           break;
         }
         if (best) return best;
-        // Dialog cards without a standard heading target their title row only.
-        if (el !== this.root && el.getBoundingClientRect) {
+        // Local dialog/section panels without a standard heading can target
+        // the panel itself, but never the full viewport/shell/scroller.
+        if (!isFullShell && el.getBoundingClientRect) {
           var r = el.getBoundingClientRect();
-          if (r.width < 520 && r.height < 520) return el;
+          var local = r.width >= 24 && r.height >= 14 &&
+            (r.width < vw * 0.96 || r.height < vh * 0.96) &&
+            (r.width * r.height) < (vw * vh * 0.85);
+          if (local) return el;
         }
         return null;
       }
@@ -1842,7 +1941,8 @@
     var startedAt = (typeof performance !== 'undefined' && performance.now)
       ? performance.now() : Date.now();
     var r0 = target.getBoundingClientRect();
-    if (r0.width < 24 || r0.height < 14) return;
+    var vh0 = window.innerHeight || this.cssH;
+    if (r0.width < 24 || r0.height < 14 || r0.bottom <= 0 || r0.top >= vh0) return;
     var origin = opts.origin || null;
     // Local start point: near the leading edge/action, clamped into the block.
     var sx = r0.width * 0.12;
@@ -1858,14 +1958,20 @@
       sy = clamp(origin.top + origin.height / 2 - r0.top, 0, r0.height);
     }
     this._transitionOwner = 'decrypt';
+    this._revealTarget = target;
     this._revealRect = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
     NeuralVendor.snapshot(target, { scale: 1 }).then(function (snap) {
       var now = (typeof performance !== 'undefined' && performance.now)
         ? performance.now() : Date.now();
-      if (seq !== self.vendor.revealSeq || routeEpoch !== (self.vendor.routeEpoch || 0) ||
+      if (seq !== self.vendor.revealSeq) return;
+      if (routeEpoch !== (self.vendor.routeEpoch || 0) ||
           self._mode() === 'off' || self.reduced || !target.isConnected ||
           (now - startedAt) > 650) {
-        if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
+        if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
+          self._transitionOwner = null;
+          self._revealRect = null;
+          self._revealTarget = null;
+        }
         return;
       }
       if (document.activeElement && document.activeElement !== document.body) {
@@ -1873,13 +1979,22 @@
         var tag = String(ae.tagName || '').toLowerCase();
         if ((tag === 'input' || tag === 'textarea' || tag === 'select' ||
              ae.isContentEditable) && target.contains(ae)) {
-          if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
+          if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
+            self._transitionOwner = null;
+            self._revealRect = null;
+            self._revealTarget = null;
+          }
           return;
         }
       }
       var r = target.getBoundingClientRect();
-      if (r.width < 24 || r.height < 14) {
-        if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
+      var vhNow = window.innerHeight || self.cssH;
+      if (r.width < 24 || r.height < 14 || r.bottom <= 0 || r.top >= vhNow) {
+        if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
+          self._transitionOwner = null;
+          self._revealRect = null;
+          self._revealTarget = null;
+        }
         return;
       }
       // Recompute local origin after delayed capture (same semantic target).
@@ -1974,6 +2089,7 @@
         if (src) { src.width = 0; src.height = 0; }
         if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
         self._revealRect = null;
+        self._revealTarget = null;
       }
       guardTimer = setTimeout(cleanup, duration + 350);
       self.vendor.revealCleanups.push(cleanup);
@@ -1989,8 +2105,7 @@
       function sweep(now) {
         var curNow = (typeof performance !== 'undefined' && performance.now)
           ? performance.now() : Date.now();
-        if (seq !== self.vendor.revealSeq || !out.isConnected ||
-            seq !== self.vendor.revealSeq) { cleanup(); return; }
+        if (seq !== self.vendor.revealSeq || !out.isConnected) { cleanup(); return; }
         if (isSensitiveFocus() || !target.isConnected) { cleanup(); return; }
         var cr = target.getBoundingClientRect();
         if (!cr.width || !cr.height ||

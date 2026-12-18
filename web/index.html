@@ -10007,7 +10007,7 @@
 
                         <!-- R1: badge — inline в строке состояния (не
                              отдельным блоком): карточка держит 132–164. -->
-                        <div v-if="!moduleConflictFor(m) && !m.noToggle"
+                        <div v-if="!moduleConflictFor(m)"
                              class="module-state text-xs"
                              data-module-state
                              :title="moduleStateText(m)"
@@ -20306,9 +20306,6 @@
                     <button type="button" class="nc-btn nc-btn--quiet"
                             :aria-busy="statusLoading ? 'true' : 'false'"
                             @click="refreshNeuralStatus()">
-                      <neural-ascii v-if="statusLoading" decorative class="nc-btn-ascii"
-                                    recipe="spinners"
-                                    :options="{ names: ['dots'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <span>{{ statusLoading ? 'Обновляем…' : 'Обновить' }}</span>
                     </button>
                   </div>
@@ -20330,8 +20327,6 @@
                 <div v-if="!statusData && !statusError" class="nc-wait" aria-live="polite">
                   <neural-ascii decorative recipe="spinners"
                                 :options="{ names: ['scan'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
-                  <neural-ascii decorative recipe="skeleton"
-                                :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                   <div class="nc-wait__text">{{ statusDelayed ? 'Ответ задерживается…' : 'Получаем состояние…' }}</div>
                 </div>
                 <div v-if="!statusData" class="nc-kpis nc-kpis--placeholder" aria-hidden="true">
@@ -20387,7 +20382,7 @@
                 <div class="nc-models">
                   <h3 class="nc-h3">Модели</h3>
                   <div v-if="!neuralLlmRows.length" class="nc-empty">
-                    <template v-if="!statusData">Загружаем состояние…</template>
+                    <template v-if="!statusData">{{ statusError ? 'Состояние моделей недоступно' : (statusDelayed ? 'Ответ задерживается…' : 'Получаем состояние…') }}</template>
                     <template v-else>Провайдеры не настроены.</template>
                   </div>
                   <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row"
@@ -20402,7 +20397,7 @@
                     Подробности статуса обновятся позже: {{ statusDetailError }}
                     <button type="button" class="nc-btn nc-btn--quiet" @click="refreshNeuralStatus()">Повторить</button>
                   </div>
-                  <div v-if="statusPartial && statusData" class="nc-detail-note" role="status">
+                  <div v-if="statusPartial && statusData && statusDetailBusy && !statusDetailError" class="nc-detail-note" role="status">
                     Краткая сводка получена; подробности моделей ещё загружаются.
                   </div>
                 </div>
@@ -20551,14 +20546,13 @@
                  class="status-block__bot status-health__seg status-hero"
                  id="status-bot" data-status-seg="bot"
                  subsystem="bot" scope="global" material="bg"
+                 :status-line="false"
                  :source="botHealthSource" :href="botProblemHref">
-              <div class="flex items-center gap-2 flex-wrap mb-2">
+              <div class="status-health__head flex items-center gap-2 flex-wrap">
                 <span class="msr" aria-hidden="true">{{ iconGlyph('smart_toy') }}</span>
                 <div class="status-hero__title">{{ botDisplayName || 'Бот' }}</div>
                 <span v-if="statusData" class="badge"
                       :class="stateBadge(statusData.bot.state)">{{ neuralBotStateLabel }}</span>
-                <neural-ascii v-else decorative recipe="spinners"
-                              :options="{ names: ['dots'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <span class="health-status-line" data-health-inline="bot"
                       role="status" aria-live="polite"
                       :data-health-indicator="botSectionHealth.state"
@@ -20616,7 +20610,7 @@
                        отключён (`:status-line="false"`), потому что
                        каноническая строка с иконкой/причиной уже здесь
                        (`data-health-inline="heartbeat"`). -->
-                  <div class="flex items-center gap-2 mb-1 flex-wrap">
+                  <div class="status-health__head flex items-center gap-2 flex-wrap">
                     <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('monitoring') }}</span> Сердцебиение</div>
                     <span class="badge" :class="heartbeat.badge">{{ heartbeat.label }}</span>
                     <span class="health-status-line" data-health-inline="heartbeat"
@@ -20666,16 +20660,16 @@
 
                 <section class="status-block__server status-health__seg"
                          data-status-seg="server">
-                  <div class="text-sm font-bold mb-2"><span class="msr" aria-hidden="true">{{ iconGlyph('dns') }}</span> Сервер</div>
+                  <div class="status-health__head flex items-center gap-2 flex-wrap">
+                    <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('dns') }}</span> Сервер</div>
+                  </div>
                   <!-- F3 (§14): серверные метрики относятся ко всему серверу,
                        а не к выбранному чату — явная пометка. -->
                   <div v-if="isChatContext()" class="text-[10px] text-gray-500 mb-1">
                     Метрики относятся ко всему серверу, а не к выбранному чату.
                   </div>
                   <div v-if="!statusData" class="nc-ai-loading" role="status">
-                    <neural-ascii decorative recipe="skeleton"
-                                  :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
-                    <span class="text-xs text-gray-500">Получаем метрики сервера…</span>
+                    <span class="text-xs text-gray-500">{{ statusError ? 'Метрики сервера недоступны' : (statusDelayed ? 'Ответ задерживается…' : 'Получаем метрики сервера…') }}</span>
                   </div>
                   <div v-else class="text-sm space-y-2">
                     <!-- F11 (§14/D2): честные `null` — «нет данных», бар не

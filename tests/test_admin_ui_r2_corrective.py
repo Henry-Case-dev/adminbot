@@ -54,6 +54,14 @@ def test_immutable_only_for_matching_content_hash():
         assert exact.headers["cache-control"] == "public, max-age=31536000, immutable"
     html = _html_response("<html></html>")
     assert html.headers["cache-control"] == "no-cache, no-store, must-revalidate"
+    # Mutable HTML documents are never immutable, even with an exact `h`.
+    shop_hash = _file_hash("web/shop.html")
+    shop_html = c.get("/web/shop.html?h=" + shop_hash)
+    assert shop_html.status_code == 200
+    assert shop_html.headers["cache-control"] == "no-cache, no-store, must-revalidate"
+    index_hash = _file_hash("web/index.html")
+    idx_html = c.get("/web/index.html?h=" + index_hash)
+    assert idx_html.headers["cache-control"] == "no-cache, no-store, must-revalidate"
 
 
 def test_quick_status_projection_skips_heavy_and_probes():
@@ -74,8 +82,12 @@ def test_quick_status_projection_skips_heavy_and_probes():
     svc.experience_snapshot = boom
     svc.intent_snapshot = boom
     out = asyncio.run(svc.build_snapshot(None, quick=True))
-    assert out["projection"] == "summary"
+    # Projection marker is added only by the summary endpoint, preserving the
+    # existing /api/status response key set.
+    assert "projection" not in out
     assert out["permsoc"]["pending"] is True
+    assert out["uptime"]["buckets"] == []
+    assert out["context"]["source"] in ("global", "account", "chat")
     for key in ("random", "quantum", "experience", "intents"):
         assert out[key] is None
     assert out["bot"]["version"] == svc.version

@@ -313,21 +313,23 @@ class TestUtilityColorsOnGlass:
 # ═══════════ T-2538…T-2543: Liquid Glass A/B/C, allow/deny ═══════════
 class TestLiquidGlassV2:
     def test_single_inline_svg_filter(self):
-        # re-pin v6.3 U08 (REQ-U08-3/U08.3a): фильтр #lg-lens ПЕРЕСТРОЕН —
-        # PNG-карта смещения (feImage id="lg-lens-map", data:image/png,
-        # same-origin/CSP-safe) + feDisplacementMap; старый
-        # feTurbulence/feGaussianBlur-вариант удалён вместе с форграунд-
-        # линзой ::before (U08.1). Инлайн-фильтр по-прежнему РОВНО ОДИН.
-        assert INDEX.count('id="lg-lens"') == 1, "должен быть ОДИН фильтр #lg-lens"
-        assert 'id="lg-lens-map"' in INDEX, "U08: PNG-карта смещения (feImage)"
-        assert 'href="data:image/png' in INDEX, \
+        # P02 (ADMIN-UI-R2-CORRECTIVE-01): the legacy liquid-glass filter is
+        # no longer embedded in the main admin HTML; it is retained unchanged
+        # in the isolated teststand for the legacy verification path.
+        assert INDEX.count('id="lg-lens"') == 0, \
+            "P02: legacy #lg-lens filter is not embedded in the main shell"
+        teststand = (ROOT / "tests" / "glass-teststand" /
+                     "glass-teststand.html").read_text(encoding="utf-8")
+        assert teststand.count('id="lg-lens"') == 1, \
+            "должен быть ОДИН фильтр #lg-lens на стенде"
+        assert 'id="lg-lens-map"' in teststand, "U08: PNG-карта смещения (feImage)"
+        assert 'href="data:image/png' in teststand, \
             "U08: карта инлайн (same-origin, без внешних ссылок)"
-        assert "feDisplacementMap" in INDEX
-        assert "feGaussianBlur" not in INDEX, \
+        assert "feDisplacementMap" in teststand
+        assert "feGaussianBlur" not in teststand, \
             "U08.1: старый turbulence/blur-вариант фильтра удалён"
-        # CSP/zero-build: фильтр объявлен инлайн, без внешних ссылок.
-        assert "lg-lens" in INDEX.split("filter id=")[1][:2000]
-        assert 'href="http' not in INDEX.split("lg-lens")[0][-400:]
+        assert "lg-lens" in teststand.split("filter id=")[1][:2000]
+        assert 'href="http' not in teststand.split("lg-lens")[0][-400:]
 
     def test_level_a_opt_in_only(self):
         # re-pin v6.3 U08 (REQ-U08-2/U08.3a): Tier A — реальная edge-рефракция

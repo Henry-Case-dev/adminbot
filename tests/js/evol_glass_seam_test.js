@@ -260,6 +260,7 @@ const ALLOWED = [
   'web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts',
   'web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts',
   'web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/sparkline.ts',
   'web/static/neural/vendor/canvas-ui.js',
   'web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts',
   'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',

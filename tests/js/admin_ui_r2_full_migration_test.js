@@ -680,6 +680,38 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     assert.ok(spark6.indexOf('25 мин назад') >= 0 && spark6.indexOf('сейчас') >= 0,
       '6-sample axis matches its displayed samples');
     assert.strictEqual(/s ago|\bmin\b|\bmax\b|\bkeys\b/.test(spark6), false);
+    // Narrow layout recomputes columns/compact fields instead of clipping.
+    {
+      const nopts = computed._neuralSparkOpts.call({ viewportWidth: 320 });
+      assert.ok(nopts.cols >= 32 && nopts.cols <= 36,
+        'U02 narrow sparkline columns fit 320px: ' + nopts.cols);
+      assert.strictEqual(nopts.labelWidth, 0, 'U02 narrow sparkline drops redundant label column');
+      const ng = global.window.NeuralASCII.sparklineGeometry(nopts);
+      assert.ok(ng.windowWidth >= 8, 'U02 narrow sparkline retains visible bars');
+      const nshown = longSamples.slice(-ng.windowWidth);
+      const nvals = nshown.map(function (x, ix) {
+        return ix === 0 ? 0 : (x.ok ? 1 : 0);
+      });
+      const nsp = global.window.NeuralASCII.sparkline(nvals, {
+          cols: nopts.cols, labelWidth: nopts.labelWidth,
+          valueWidth: nopts.valueWidth, rangeWidth: nopts.rangeWidth,
+          width: ng.windowWidth, windowWidth: ng.windowWidth,
+          min: 0, max: 1, label: 'Доступ', rate: 1 / 300,
+          spanSeconds: (nshown.length - 1) * 300,
+          spanText: methods._neuralDurationRu((nshown.length - 1) * 300),
+          axis: 'ru'
+        });
+      nsp.text.split('\n').forEach(function (line) {
+        assert.ok(line.length <= nopts.cols,
+          'U02 narrow sparkline line fits cols: ' + line.length + ' <= ' + nopts.cols);
+      });
+      assert.ok(/мин/.test(nsp.text) && /макс/.test(nsp.text),
+        'U02 narrow sparkline keeps readable min/max labels');
+      assert.ok(nsp.text.indexOf('1.00') >= 0 && nsp.text.indexOf('0.00') >= 0,
+        'U02 narrow sparkline keeps readable values');
+      assert.ok(/[▁▂▃▄▅▆▇█]/.test(nsp.text), 'U02 narrow sparkline keeps bars');
+    }
+
   }
 
   // ── 7. Honest /api/status error/stale/unknown state ────────────────────
@@ -745,8 +777,9 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
       statusData: freshData,
       statusError: 'Не удалось получить статус сервера (HTTP 503).'
     });
-    assert.strictEqual(staleAfterSuccess.neuralStatusProblem, true);
-    assert.strictEqual(staleAfterSuccess.neuralStatusState, 'problem');
+    assert.strictEqual(staleAfterSuccess.neuralStatusProblem, false,
+      'P04 stale confirmed data uses warning severity, not a red problem');
+    assert.strictEqual(staleAfterSuccess.neuralStatusState, 'warning');
     assert.ok(/устарел/i.test(staleAfterSuccess.neuralStatusLabel));
     assert.ok(/последние подтверждённые данные/i.test(staleAfterSuccess.neuralStatusDetail));
     assert.ok(/показаны последние подтверждённые данные/i.test(staleAfterSuccess.neuralProblemText));
@@ -757,8 +790,75 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
       })
     });
     assert.strictEqual(staleData.neuralStatusFreshness.ok, false);
-    assert.strictEqual(staleData.neuralStatusState, 'problem');
+    assert.strictEqual(staleData.neuralStatusState, 'warning');
     assert.ok(/устарел/i.test(staleData.neuralProblemText));
+    assert.ok(staleData.neuralProblemText.indexOf('Статус недоступен') < 0,
+      'P04 stale data with confirmed values is not labelled unavailable');
+
+    // P03/P04 merge with the REAL quick-projection shape: empty uptime
+    // buckets, pending permsoc placeholder, global context, heavy null.
+    // Repeated summary refresh must preserve all confirmed full data.
+    {
+      const fullPrev = {
+        bot: { state: 'polling', version: '2.58.366', errors_total: 0 },
+        server: { cpu_percent: 3 },
+        llm: [{ module_id: 'chat', module_title: 'Основной', health: { ok: true, status: 'ok' } }],
+        llm_stats: { requests: 1 },
+        context: { used: 1234, limit: 64000, source: 'chat' },
+        permsoc: { master: true, enabled: 3, total: 5, modules: { a: true } },
+        random: { enabled: true },
+        quantum: { enabled: false },
+        experience: { lessons: 4 },
+        intents: { state: 'active' },
+        uptime: {
+          buckets: [{ ts: 't1', status: 'up' }, { ts: 't2', status: 'up' }],
+          last_heartbeat: 't2', generated_at: new Date().toISOString()
+        }
+      };
+      const quickShape = {
+        bot: { state: 'polling', version: '2.58.366', errors_total: 0 },
+        server: { cpu_percent: 3 },
+        llm: [{ module_id: 'chat', module_title: 'Основной', health: { ok: null, status: 'pending' } }],
+        llm_stats: { requests: 1 },
+        context: { used: 1234, limit: 64000, source: 'global' },
+        permsoc: { master: null, enabled: null, total: 0, modules: {}, pending: true },
+        random: null, quantum: null, experience: null, intents: null,
+        uptime: { buckets: [], last_heartbeat: null, since: 's', until: 'u',
+                  generated_at: new Date().toISOString() },
+        projection: 'summary'
+      };
+      const mctx = {
+        statusData: fullPrev,
+        _mergeStatusLlm: methods._mergeStatusLlm,
+        _applyHeartbeatSample: function () {},
+        heartbeatSample: function () { return {}; }
+      };
+      methods._applyStatusData.call(mctx, quickShape, true);
+      methods._applyStatusData.call(mctx, quickShape, true);
+      assert.strictEqual(mctx.statusPartial, true);
+      assert.deepStrictEqual(mctx.statusData.random, { enabled: true });
+      assert.deepStrictEqual(mctx.statusData.quantum, { enabled: false });
+      assert.deepStrictEqual(mctx.statusData.experience, { lessons: 4 });
+      assert.deepStrictEqual(mctx.statusData.intents, { state: 'active' });
+      assert.strictEqual(mctx.statusData.permsoc.pending, undefined);
+      assert.strictEqual(mctx.statusData.permsoc.enabled, 3);
+      assert.strictEqual(mctx.statusData.context.source, 'chat');
+      assert.strictEqual(mctx.statusData.uptime.buckets.length, 2);
+      assert.strictEqual(mctx.statusData.uptime.last_heartbeat, 't2');
+      assert.strictEqual(mctx.statusData.llm[0].health.status, 'ok',
+        'confirmed LLM health survives pending quick cards');
+      const abortCtx = {
+        statusDetailBusy: true, statusDetailError: 'x', statusLoading: true,
+        statusRefreshing: true, statusDelayed: true, statusPartial: true,
+        _statusAbortSummary: null, _statusAbortFull: null,
+        _statusDelayTimer: null, _statusInflight: 1, _statusToken: 1
+      };
+      methods._abortStatusRequests.call(abortCtx, 'hidden');
+      assert.strictEqual(abortCtx.statusDetailBusy, false,
+        'P03 hidden abort clears detail busy state');
+      assert.strictEqual(abortCtx.statusPartial, true,
+        'P03 summary partial stays honest for reload on visible');
+    }
 
     const hbUnknown = statusCtx({
       statusData: freshData,

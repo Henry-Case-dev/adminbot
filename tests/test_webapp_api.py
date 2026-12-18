@@ -1529,13 +1529,20 @@ class TestStatic:
             assert host not in text, host
 
     def test_web_index_self_hosted_vendor(self, client):
-        """F4 10.16: Telegram SDK / Vue / Chart.js — локальные бандлы."""
+        """F4 10.16 + P02: Telegram SDK / Vue / DOMPurify are eager local
+        bundles; Chart.js stays self-hosted but loads lazily on chart use."""
+        from pathlib import Path
         text = client.get("/web/").text
         assert ('<script src="/static/vendor/telegram-web-app.js"></script>'
                 in text)
         assert "/static/vendor/vue.global.prod.min.js" in text
-        assert "/static/vendor/chart.umd.min.js" in text
         assert "/static/vendor/dompurify-3.4.15.min.js" in text
+        assert "/static/vendor/chart.umd.min.js" not in text, \
+            "P02: Chart.js is not a blocking startup script"
+        assert Path("web/static/vendor/chart.umd.min.js").is_file()
+        app_js = Path("web/app.js").read_text(encoding="utf-8")
+        assert "'/static/vendor/chart.umd.min.js'" in app_js, \
+            "Chart.js is loaded from the local self-hosted bundle on use"
 
     def test_web_index_no_inline_scripts(self, client):
         """F4 10.16 (T-1653): inline-скриптов нет → CSP `script-src 'self'`

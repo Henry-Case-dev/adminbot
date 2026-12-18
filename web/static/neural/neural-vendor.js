@@ -102,16 +102,44 @@
     return false;
   }
 
+  function elementIndexPath(node) {
+    var path = [];
+    var cur = node;
+    try {
+      while (cur && cur.nodeType === 1 && cur.parentNode &&
+             cur.parentNode.nodeType === 1) {
+        path.unshift(Array.prototype.indexOf.call(cur.parentNode.children, cur));
+        cur = cur.parentNode;
+      }
+    } catch (e) { return []; }
+    return path;
+  }
+
   function snapshot(el, extra) {
     if (!hasCapture() || !el) return Promise.reject(new Error('snapshot unavailable'));
     var elRect = el.getBoundingClientRect();
+    var targetPath = elementIndexPath(el);
+    // html2canvas calls ignoreElements on ancestors too; never ignore the
+    // target itself or its ancestor chain (dialogs live inside modal-backdrop /
+    // [role=dialog]), only sensitive descendants elsewhere in the clone.
+    var keepTargetChain = function (n) {
+      var p = elementIndexPath(n);
+      if (p.length > targetPath.length) return false;
+      for (var i = 0; i < p.length; i++) {
+        if (p[i] !== targetPath[i]) return false;
+      }
+      return true;
+    };
     var opts = {
       backgroundColor: '#08090b',
       scale: Math.min(1.5, root.devicePixelRatio || 1),
       width: Math.max(1, Math.ceil(elRect.width)),
       height: Math.max(1, Math.ceil(elRect.height)),
       logging: false, useCORS: true,
-      ignoreElements: isIgnoredNode,
+      ignoreElements: function (n) {
+        if (n && keepTargetChain(n)) return false;
+        return isIgnoredNode(n);
+      },
       // All DOM/style adjustments happen on html2canvas's isolated clone:
       // live document styles, stylesheets and form controls are never mutated.
       onclone: function (clonedDoc) {

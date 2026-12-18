@@ -1367,9 +1367,6 @@
     }
   };
   var BARS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
-  var LW = 10;
-  var VW = 7;
-  var RW = 5;
   var SLOTS = 5;
   function mulberry325(a) {
     return () => {
@@ -1406,12 +1403,20 @@
   function sparkline({
     series = meta11.options.series,
     range = meta11.options.range,
-    rate = meta11.options.rate
+    rate = meta11.options.rate,
+    cols: optCols = meta11.cols,
+    labelWidth = 10,
+    valueWidth = 7,
+    rangeWidth = 5
   } = {}) {
-    const { cols, rows: rows2 } = meta11;
+    const { rows: rows2 } = meta11;
+    const cols = Math.max(24, Math.round(+optCols || meta11.cols));
+    const LW = Math.max(0, Math.round(labelWidth));
+    const VW = Math.max(1, Math.round(valueWidth));
+    const RW = Math.max(1, Math.round(rangeWidth));
     rate = Math.max(0.05, +rate || meta11.options.rate);
     const x0 = 2 + LW;
-    const W3 = cols - x0 - 2 - VW - (range ? 2 + RW + 1 + RW : 0) - 2;
+    const W3 = Math.max(4, cols - x0 - 2 - VW - (range ? 2 + RW + 1 + RW : 0) - 2);
     series = (series || []).slice(0, SLOTS);
     const gap = series.length <= 3 ? 2 : 1;
     const span = (Math.max(1, series.length) - 1) * gap + 1;
@@ -1461,7 +1466,7 @@
           else bars += BARS[Math.max(0, Math.min(7, Math.round((win[j] - lo) / d * 7)))];
         }
         const last = win[n - 1];
-        const label = String(s.label ?? "").slice(0, LW - 1).padEnd(LW);
+        const label = LW > 0 ? String(s.label ?? "").slice(0, LW - 1).padEnd(LW) : "";
         const value = (n && Number.isFinite(last) ? fmt(s, last, true) : "").padStart(VW);
         let line = "  " + label + bars + "\u258F " + value;
         if (range && min <= max) line += "  " + fmt(s, min, false).padStart(RW) + " " + fmt(s, max, false).padStart(RW);

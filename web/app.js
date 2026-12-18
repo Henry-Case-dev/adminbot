@@ -16486,6 +16486,12 @@
         var f = this.neuralStatusFreshness || { ok: false, stale: false };
         if (f.loading) return f.delayed ? 'delayed' : 'loading';
         if (!f.ok) {
+          // Stale confirmed data with a failed refresh is degraded, not a
+          // confirmed overall failure: use warning severity/time age, red only
+          // when no confirmed data exists.
+          if ((f.stale || f.error || this.statusError) && this.statusData) {
+            return 'warning';
+          }
           if (f.stale || f.error || this.statusError) return 'problem';
           return 'unknown';
         }
@@ -16519,9 +16525,9 @@
         if (f.loading) return f.delayed ? 'Ответ задерживается' : 'Получаем состояние…';
         if (!f.ok) {
           if (this.statusError) {
-            return this.statusData ? 'Статус устарел' : 'Статус недоступен';
+            return this.statusData ? 'Данные устарели' : 'Статус недоступен';
           }
-          if (f.stale) return 'Данные устарели';
+          if (f.stale) return this.statusData ? 'Данные устарели' : 'Статус недоступен';
           return 'Состояние неизвестно';
         }
         var state = this.neuralStatusState;
@@ -16544,12 +16550,17 @@
             var age = this.statusLastOkAt
               ? (' · последний успешный ответ ' + _tsStatusLabel(this.statusLastOkAt, ''))
               : '';
-            return 'показаны последние подтверждённые данные · ' +
-              this.statusCheckedAt + age;
+            var checked = this.statusCheckedAt && this.statusCheckedAt !== '—'
+              ? (' · проверено ' + this.statusCheckedAt) : '';
+            return 'показаны последние подтверждённые данные' + checked + age;
           }
           return 'подтверждённых данных статуса ещё нет';
         }
-        if (this.statusPartial) return 'краткая сводка · подробности загружаются';
+        if (this.statusPartial) {
+          if (this.statusDetailError) return 'краткая сводка · подробности недоступны';
+          if (this.statusDetailBusy) return 'краткая сводка · подробности загружаются';
+          return 'краткая сводка';
+        }
         if (this.statusRefreshing) return 'фоновое обновление · ' + this.neuralBotStateLabel;
         return this.neuralBotStateLabel;
       },
@@ -16593,20 +16604,19 @@
         var f = this.neuralStatusFreshness || { ok: false, stale: false };
         if (this.statusError) {
           var statusMsg = String(this.statusError).replace(/[.]+$/, '');
-          parts.push(statusMsg + (this.statusData
-            ? (' — показаны последние подтверждённые данные' +
-              (this.statusCheckedAt && this.statusCheckedAt !== '—'
-                ? ' (' + this.statusCheckedAt + ')' : ''))
-            : ' — подтверждённых данных статуса ещё нет'));
-        } else if (!f.ok && f.stale) {
-          parts.push('Статус недоступен: ' + (f.reason || 'нет подтверждённых данных'));
           if (this.statusData) {
-            parts.push('Показаны последние подтверждённые данные' +
-              (this.statusCheckedAt && this.statusCheckedAt !== '—'
-                ? ' (' + this.statusCheckedAt + ')' : ''));
+            parts.push('Данные устарели: ' + statusMsg +
+              ' — показаны последние подтверждённые данные');
+          } else {
+            parts.push('Статус недоступен: ' + statusMsg +
+              ' — подтверждённых данных статуса ещё нет');
           }
+        } else if (!f.ok && f.stale) {
+          parts.push('Данные устарели: ' + (f.reason || 'нет подтверждённых данных') +
+            (this.statusData ? ' — показаны последние подтверждённые данные' : ''));
         } else if (!f.ok && !f.loading && !f.unknown) {
-          parts.push('Статус недоступен: ' + (f.reason || 'нет подтверждённых данных'));
+          parts.push((this.statusData ? 'Состояние неизвестно: ' : 'Статус недоступен: ') +
+            (f.reason || 'нет подтверждённых данных'));
         }
         var b = this.botSectionHealth || null;
         if (b && ['warning', 'degraded', 'failed'].indexOf(b.state) >= 0) {
@@ -16712,20 +16722,45 @@
         return label('Процессор', s.cpu == null ? null : { percent: s.cpu }) + ', ' +
           label('Память', s.mem) + ', ' + label('Диск', s.disk);
       },
+      _neuralSparkOpts: function () {
+        var w = Number(this.viewportWidth) || 1024;
+        if (w >= 520) {
+          return { cols: 72, labelWidth: 10, valueWidth: 7, rangeWidth: 5 };
+        }
+        // Recompute visible columns/compact labels for the actual narrow
+        // content width (font stays >=12px, no horizontal scroll).
+        var avail = Math.max(220, w - 74);
+        var cols = Math.max(28, Math.min(54, Math.floor(avail / 7.3)));
+        return { cols: cols, labelWidth: 0, valueWidth: 4, rangeWidth: 4 };
+      },
+      _neuralSparkWindow: function () {
+        var opts = this._neuralSparkOpts;
+        if (window.NeuralASCII && typeof window.NeuralASCII.sparklineGeometry === 'function') {
+          return window.NeuralASCII.sparklineGeometry(opts).windowWidth;
+        }
+        return window.NeuralASCII && window.NeuralASCII.sparklineWidth || 36;
+      },
       neuralKeySpark: function () {
         var kh = this.keyHistory;
         var p = kh && kh.providers && kh.providers[0];
         var samples = (p && p.samples) || [];
         if (!samples.length || !window.NeuralASCII) return '';
-        // The original ascii.rest sparkline renders its last W=36 samples.
-        // Show and label exactly that displayed window; never advertise the
-        // full-history span over the visible subset.
-        var sparkW = window.NeuralASCII.sparklineWidth || 36;
+        // Show and label exactly the displayed window; narrow screens
+        // recalculate columns and compact columns instead of clipping.
+        var sparkOpts = this._neuralSparkOpts ||
+          { cols: 72, labelWidth: 10, valueWidth: 7, rangeWidth: 5 };
+        var sparkW = (typeof this._neuralSparkWindow === 'number')
+          ? this._neuralSparkWindow
+          : ((window.NeuralASCII && window.NeuralASCII.sparklineWidth) || 36);
         var shown = samples.slice(-sparkW);
         var vals = shown.map(function (x) { return x.ok ? 1 : 0; });
         var axis = this._neuralKeyHistoryAxis(shown) ||
           { slotSeconds: 300, spanSeconds: 0, spanText: '' };
         var sp = window.NeuralASCII.sparkline(vals, {
+          cols: sparkOpts.cols,
+          labelWidth: sparkOpts.labelWidth,
+          valueWidth: sparkOpts.valueWidth,
+          rangeWidth: sparkOpts.rangeWidth,
           width: sparkW, windowWidth: sparkW, min: 0, max: 1,
           label: 'Доступ',
           rate: axis.slotSeconds > 0 ? (1 / axis.slotSeconds) : (1 / 300),
@@ -16745,7 +16780,9 @@
           return 'Доступность ключа/провайдера · ' +
             (p.module_title || p.module_id || 'провайдер') + ': нет данных';
         }
-        var sparkW = (window.NeuralASCII && window.NeuralASCII.sparklineWidth) || 36;
+        var sparkW = (typeof this._neuralSparkWindow === 'number')
+          ? this._neuralSparkWindow
+          : ((window.NeuralASCII && window.NeuralASCII.sparklineWidth) || 36);
         var shown = all.slice(-sparkW);
         var okShown = 0;
         shown.forEach(function (x) { if (x.ok) okShown++; });
@@ -17241,8 +17278,27 @@
       };
       document.addEventListener('visibilitychange', _onVisibility);
       try {
-        this.reducedMotion = !!(window.matchMedia &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var rmq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        this.reducedMotion = !!(rmq && rmq.matches);
+        if (rmq) {
+          var selfRm = this;
+          this._rmMedia = rmq;
+          this._onReducedMotionChange = function (ev) {
+            selfRm.reducedMotion = !!(ev && ev.matches);
+            if (selfRm.reducedMotion) {
+              selfRm.stopHeartbeatCanvas();
+              selfRm._cogPauseScene();
+            } else {
+              if (selfRm.activeTab === 'status') selfRm.startHeartbeatCanvas();
+              if (selfRm._cogScene) selfRm._cogResumeScene();
+            }
+          };
+          if (typeof rmq.addEventListener === 'function') {
+            rmq.addEventListener('change', this._onReducedMotionChange);
+          } else if (typeof rmq.addListener === 'function') {
+            rmq.addListener(this._onReducedMotionChange);
+          }
+        }
       } catch (e) { this.reducedMotion = false; }
       this.initFullscreen();               // F24: синхронизация с TMA-fullscreen
       this._syncBgLayer();                 // HOTFIX8: aurora↔legacy page-wash
@@ -17790,12 +17846,16 @@
         if (typeof this._abortStatusRequests === 'function') {
           this._abortStatusRequests('auth');
         }
+        if (typeof this.stopStatusPolling === 'function') {
+          this.stopStatusPolling();
+        }
         // Expired session / lost context: drop inaccessible copies and pause
         // heavier decorative work behind the access screen.
         this.statusData = null;
         this.statusPartial = false;
         this.statusError = null;
         this.statusDetailError = '';
+        this.statusDetailBusy = false;
         this.keyHistory = null;
         this.logs = [];
         this.logErrorCount = null;
@@ -27919,6 +27979,33 @@
         }
         this.oversightTabEnter();
         this.oversightSyncHash();
+        var selfOt = this;
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            if (typeof document === 'undefined' ||
+                typeof document.querySelector !== 'function') return;
+            var frame = document.querySelector(
+              '.nc-page-frame .nc-frame__content') ||
+              document.querySelector('.nc-frame__content');
+            if (!frame) return;
+            var tabsEl = frame.querySelector('[data-oversight-tabs]');
+            var kids = frame.children || [];
+            var target = null;
+            for (var i = 0; i < kids.length; i++) {
+              var k = kids[i];
+              if (!k || k === tabsEl || !k.getBoundingClientRect) continue;
+              if (k.hidden || (k.matches &&
+                  k.matches('.module-toolbar, .status-logs, [data-status-logs]'))) continue;
+              var r = k.getBoundingClientRect();
+              if (r.width < 120 || r.height < 24) continue;
+              target = k;
+              break;
+            }
+            if (target && typeof selfOt._neuralRevealTarget === 'function') {
+              selfOt._neuralRevealTarget(target, { from: 'top' });
+            }
+          });
+        }
       },
 
       // ═══ W2-SHELL (U02): мобильный dropdown суб-вкладок Аналитики.
@@ -29723,11 +29810,24 @@
       // Одна строка статуса карточки/шапки (design §5.2, приоритет осей).
       moduleStateText: function (m) {
         if (!m) return '';
-        if (m.noToggle) {
-          if (m.id === 'mod_time') return 'Без тумблера';
-          return 'Общий сервис';
-        }
         if (!this.moduleCanRead(m)) return 'Нет права смотреть';
+        if (m.noToggle) {
+          var baseLabel = m.id === 'mod_time' ? 'Без тумблера' : 'Общий сервис';
+          var rawState = (m && m.state) || {};
+          var stN = this.moduleStateAxes(m) || rawState;
+          if (stN.emergency_block) {
+            return 'Заблокировано аварийным переключателем сервера';
+          }
+          if (stN.ready === false) {
+            return 'Не работает: ' +
+              this.moduleReasonText(stN.reason_code || stN.reason);
+          }
+          if (stN.desired === false) return 'Выключено';
+          if (stN.pending_restart) return 'Изменение применится после перезапуска';
+          if (stN.conflict) return 'Конфликт настроек: ' + stN.conflict;
+          if (stN.ready === true) return baseLabel + ' · готово';
+          return baseLabel;
+        }
         var st = this.moduleStateAxes(m);
         if (!st || st.desired === null || st.desired === undefined) {
           return 'Состояние неизвестно';
@@ -35330,14 +35430,18 @@
         var prevTab = this.activeTab;
         this.activeTab = id;
         if (prevTab !== id && typeof document !== 'undefined' &&
+            typeof document.querySelector === 'function' &&
             routeToTab(this.route) !== id) {
           var selfTab = this;
           this.$nextTick(function () {
             if (selfTab.activeTab !== id) return;
+            if (typeof document.querySelector !== 'function') return;
             var localTitle = document.querySelector('.hub-head') ||
               document.querySelector('.w10-section__title') ||
               document.querySelector('.nc-frame__title');
-            if (localTitle) selfTab._neuralRevealTarget(localTitle, { from: 'top' });
+            if (localTitle && typeof selfTab._neuralRevealTarget === 'function') {
+              selfTab._neuralRevealTarget(localTitle, { from: 'top' });
+            }
           });
         }
         // Ревью-фикс раунда (кросс-чатовая запись отношений): уход с
@@ -35849,9 +35953,10 @@
           + 'условия и стоимость, а недостающие детали уточню.';
       },
       startCompactShop: async function () {
-        var tg = window.Telegram && window.Telegram.WebApp;
         this.shopError = '';
-        if (tg && tg.ready) tg.ready();
+        // P02/P01: Telegram ready() is sent by telegram-init.js only after
+        // _markAppReady() reveals the safe visible shop screen (never on
+        // start while the splash still covers the app).
         if (!this.hasInitData()) {
           this.shopError = 'Откройте магазин в Telegram.';
           _markAppReady();
@@ -49272,11 +49377,15 @@
         if (!this.heartbeatCanvasEnabled) return;
         if (this.activeTab && this.activeTab !== 'status') return;
         if (typeof window === 'undefined' || !window.requestAnimationFrame) return;
+        if (this.neuralQuality === 'off') return;
+        if (typeof document !== 'undefined' && document.hidden) return;
         if (this.hbCanvasRaf) return;
         var self = this;
         var go = function () {
           if (self.hbCanvasRaf) return;
           if (self.activeTab && self.activeTab !== 'status') return;
+          if (self.neuralQuality === 'off') return;
+          if (typeof document !== 'undefined' && document.hidden) return;
           if (self._prefersReducedMotion()) { self._hbDraw(0); return; }
           self.hbCanvasRaf = window.requestAnimationFrame(function (ts) {
             self._hbFrame(ts);
@@ -49295,6 +49404,7 @@
       // Телеметрия обновилась без активного rAF (reduced-motion) → статика.
       _hbScheduleDraw: function () {
         if (!this.heartbeatCanvasEnabled) return;
+        if (this.neuralQuality === 'off') return;
         if (!this.hbCanvasRaf) this._hbDraw(this.hbLastDraw || 0);
       },
       // HOTFIX9 D7 (T-2831/T-2832, ADR-1025-17): при смене viewport/fullscreen
@@ -49309,6 +49419,7 @@
       _hbFrame: function (ts) {
         this.hbCanvasRaf = null;
         if (typeof document !== 'undefined' && document.hidden) return;
+        if (this.neuralQuality === 'off') return;
         // T-2599 (MEDIUM): канвас не смонтирован / вкладка не «Статус» —
         // кадр НЕ перепланируем (цикл останавливается, а не висит вхолостую).
         var cv = this.$refs && this.$refs.hbCanvas;
@@ -49838,6 +49949,7 @@
         this._statusPromise = null;
         this.statusLoading = false;
         this.statusRefreshing = false;
+        this.statusDetailBusy = false;
         this.statusDelayed = false;
         this._statusToken = (this._statusToken || 0) + 1;
       },
@@ -49863,12 +49975,50 @@
         var isSummary = summary || st.projection === 'summary';
         if (isSummary) {
           var prev = this.statusData;
-          if (prev && prev.projection !== 'summary') {
+          if (prev) {
             var merged = Object.assign({}, prev, st);
-            ['random', 'quantum', 'experience', 'intents', 'permsoc', 'llm_stats']
+            // Preserve confirmed heavy sections when the quick projection
+            // intentionally returns null placeholders.
+            ['random', 'quantum', 'experience', 'intents']
               .forEach(function (k) {
-                if (st[k] === undefined || st[k] === null) merged[k] = prev[k];
+                if ((st[k] === undefined || st[k] === null) &&
+                    prev[k] !== undefined && prev[k] !== null) {
+                  merged[k] = prev[k];
+                }
               });
+            if (st.llm_stats === undefined || st.llm_stats === null) {
+              merged.llm_stats = prev.llm_stats;
+            }
+            // Real quick projection returns a pending PERMsoc placeholder;
+            // never overwrite confirmed per-chat telemetry with it.
+            if (st.permsoc &&
+                (st.permsoc.pending === true ||
+                 (st.permsoc.total === 0 &&
+                  Object.keys(st.permsoc.modules || {}).length === 0)) &&
+                prev.permsoc && prev.permsoc.pending !== true) {
+              merged.permsoc = prev.permsoc;
+            }
+            // Quick projection has no uptime bucket query; keep confirmed
+            // history/last heartbeat while taking the fresh generated_at.
+            var nextUp = st.uptime || {};
+            var prevUp = prev.uptime || {};
+            var nextBuckets = Array.isArray(nextUp.buckets) ? nextUp.buckets : [];
+            var prevBuckets = Array.isArray(prevUp.buckets) ? prevUp.buckets : [];
+            if (!nextBuckets.length && prevBuckets.length) {
+              var up = Object.assign({}, prevUp, nextUp);
+              up.buckets = prevBuckets;
+              if (prevUp.last_heartbeat !== undefined) {
+                up.last_heartbeat = prevUp.last_heartbeat;
+              }
+              merged.uptime = up;
+            }
+            // Quick context is process/global accounting; preserve confirmed
+            // per-chat/scope context until a full snapshot arrives.
+            if (prev.context && prev.context.used != null) {
+              merged.context = prev.context;
+            } else if (!st.context && prev.context) {
+              merged.context = prev.context;
+            }
             merged.llm = this._mergeStatusLlm(prev.llm, st.llm);
             merged.projection = 'summary';
             this.statusData = merged;
@@ -49876,10 +50026,13 @@
             this.statusData = st;
           }
           this.statusPartial = true;
+          this.statusDetailError = '';
         } else {
           this.statusData = st;
           this.statusPartial = false;
+          this.statusDetailBusy = false;
           this.statusFullAt = Date.now();
+          this.statusDetailError = '';
         }
         this.statusError = null;
         this.statusLastOkAt = Math.floor(Date.now() / 1000);
@@ -49890,6 +50043,8 @@
         if (!e) return;
         this.statusError = this._statusErrorMessage(e);
         this.statusDelayed = false;
+        this.statusDetailBusy = false;
+        this.statusRefreshing = false;
         if (e.status === 401 || e.status === 403) {
           // Expired session / changed rights: remove inaccessible copies and
           // keep a clear access message instead of stale numbers.
@@ -49933,6 +50088,7 @@
         this.statusRefreshing = !!this.statusData;
         this.statusDelayed = false;
         this.statusDetailError = '';
+        this.statusDetailBusy = false;
         if (this._statusDelayTimer) clearTimeout(this._statusDelayTimer);
         this._statusDelayTimer = setTimeout(function () {
           if (self._statusToken === myToken && self.scopeEpoch === epoch &&
@@ -50013,6 +50169,7 @@
                   // Summary is visible; only detailed diagnostics degraded.
                   self.statusDetailError = self._statusErrorMessage(eFull);
                   self.statusDetailBusy = false;
+                  self.statusRefreshing = false;
                 } else {
                   self._handleStatusError(eFull);
                 }
@@ -50049,8 +50206,10 @@
       startStatusPolling: function () {
         var self = this;
         if (this.statusTimer) return;
+        if (this.authLocked) return;
         this.statusTimer = setInterval(function () {
-          // Hidden tab: do not run background network polls; resume on return.
+          // Hidden tab / locked auth: do not run background network polls.
+          if (self.authLocked) return;
           if (typeof document !== 'undefined' && document.hidden) return;
           if (self._statusPromise) return;
           self.loadStatus();
@@ -51786,13 +51945,48 @@
         this.scrollSpeechTop();
         if (typeof document !== 'undefined' && this.$nextTick) {
           var selfSp = this;
-          this.$nextTick(function () {
-            var el = document.querySelector('#speech-' + String(id || '')) ||
-              document.querySelector('.workspace-h1, .nc-frame__title');
+          var wantSection = id;
+          var pickSpeechTarget = function () {
+            if (typeof document.querySelectorAll !== 'function') return null;
+            var cands = [];
+            var byId = document.querySelector('#speech-' + String(wantSection || '')) ||
+              document.querySelector('[data-speech-' + String(wantSection || '') + ']');
+            if (byId) cands.push(byId);
+            var list = document.querySelectorAll('.speech-screen .speech-section, .speech-section');
+            for (var i = 0; i < list.length; i++) cands.push(list[i]);
+            var best = null;
+            for (var j = 0; j < cands.length; j++) {
+              var c = cands[j];
+              if (!c || !c.getBoundingClientRect) continue;
+              var r = c.getBoundingClientRect();
+              if (r.width >= 120 && r.height >= 24) { best = c; break; }
+            }
+            if (!best) return null;
+            if (best.querySelector) {
+              var rows = best.querySelectorAll('.speech-row');
+              for (var k = 0; k < rows.length; k++) {
+                var rr = rows[k].getBoundingClientRect();
+                if (rr.width >= 120 && rr.height >= 16) { best = rows[k]; break; }
+              }
+            }
+            return best;
+          };
+          var trySpeechReveal = function (attempt) {
+            if (selfSp.speechSection !== wantSection) return;
+            if (selfSp.speechSectionLoading && attempt < 30) {
+              setTimeout(function () { trySpeechReveal(attempt + 1); }, 60);
+              return;
+            }
+            var el = pickSpeechTarget();
+            if (!el && attempt < 30) {
+              setTimeout(function () { trySpeechReveal(attempt + 1); }, 60);
+              return;
+            }
             if (el && typeof selfSp._neuralRevealTarget === 'function') {
               selfSp._neuralRevealTarget(el, { from: 'center' });
             }
-          });
+          };
+          this.$nextTick(function () { trySpeechReveal(0); });
         }
         if (focusCore) {
           this._focusSpeechCore(load);
@@ -56835,7 +57029,13 @@
         var scene = this._cogScene;
         if (!scene || scene.raf != null) return false;
         if (scene.paused) return false;
-        if (this.reducedMotion) return false;
+        if (this._prefersReducedMotion()) return false;
+        if (this.neuralQuality === 'off') return false;
+        try {
+          var shell = document.querySelector ? document.querySelector('.app-shell') : null;
+          if (shell && (shell.getAttribute('data-quality') === 'off' ||
+              shell.getAttribute('data-reduced') === '1')) return false;
+        } catch (eQ) {}
         if (typeof document !== 'undefined' && document.hidden) return false;
         if (typeof window === 'undefined'
             || typeof window.requestAnimationFrame !== 'function') return false;
@@ -56869,8 +57069,7 @@
           if (typeof scene.onFrame === 'function') scene.onFrame(now);
           this._cogPaintFx(now);
         }
-        if (!this.reducedMotion && !scene.paused
-            && typeof document !== 'undefined' && !document.hidden) {
+        if (!scene.paused) {
           this._cogRequestFrame();
         }
       },
@@ -59850,6 +60049,12 @@
       onVisibilityChange: function () {
         // F2 (§10/T-2547): фон пауза — до ранних return'ов (activeTab/Dossier).
         this.setBgPaused(!!document.hidden);
+        try {
+          if (window.__StatusFeed &&
+              typeof window.__StatusFeed.syncMotionAll === 'function') {
+            window.__StatusFeed.syncMotionAll();
+          }
+        } catch (eFeed) { /* decorative feeds never block visibility */ }
         // CMV-A (§7.3/§10.2 спеки): декоративные кадры карты останавливаются
         // вместе с вкладкой и возвращаются ОДНОЙ копией — тот же единственный
         // обработчик `visibilitychange`, второго листенера у графа нет.
@@ -59883,10 +60088,13 @@
             this._abortStatusRequests('hidden');
           }
         } else {
+          if (this.authLocked) return;
           this.loadCognition();
           this.startCognitionPolling();
           this.startStatusPolling();
-          if (!this.statusData || this.statusError) this.loadStatus();
+          if (!this.statusData || this.statusError || this.statusPartial) {
+            this.loadStatus();
+          }
         }
       },
 
@@ -60325,6 +60533,13 @@
         try { _neuralScene.setQuality(q); } catch (e2) {}
         this.neuralStats = window.NeuralScene ? window.NeuralScene.stats() : this.neuralStats;
       }
+      if (q === 'off') {
+        this.stopHeartbeatCanvas();
+        this._cogPauseScene();
+      } else {
+        if (this.activeTab === 'status') this.startHeartbeatCanvas();
+        if (this._cogScene) this._cogResumeScene();
+      }
       try {
         if (typeof window !== 'undefined' && window.dispatchEvent) {
           window.dispatchEvent(new CustomEvent('neural-quality-change', { detail: { quality: q } }));
@@ -60411,7 +60626,16 @@
       if (!_neuralScene) return;
       var self = this;
       var pickTarget = function () {
-        if (typeof document === 'undefined') return null;
+        if (typeof document === 'undefined' ||
+            typeof document.querySelector !== 'function') return null;
+        var route = String(self.route || '');
+        if (self.workspace || route.indexOf('#/modules/') === 0) {
+          var wsTarget = document.querySelector('[data-workspace-stage]') ||
+            document.querySelector('[data-workspace-overview]') ||
+            document.querySelector('[data-workspace-head]') ||
+            document.querySelector('.workspace-head');
+          if (wsTarget) return wsTarget;
+        }
         var hub = document.querySelector('.hub-head');
         if (hub) return hub;
         var sec = document.querySelector('.w10-section__title');
@@ -60497,6 +60721,17 @@
       if (_onVisibility) {
         document.removeEventListener('visibilitychange', _onVisibility);
         _onVisibility = null;
+      }
+      if (this._rmMedia && this._onReducedMotionChange) {
+        try {
+          if (typeof this._rmMedia.removeEventListener === 'function') {
+            this._rmMedia.removeEventListener('change', this._onReducedMotionChange);
+          } else if (typeof this._rmMedia.removeListener === 'function') {
+            this._rmMedia.removeListener(this._onReducedMotionChange);
+          }
+        } catch (eRm) {}
+        this._rmMedia = null;
+        this._onReducedMotionChange = null;
       }
       // MCA-10b (T-5060): останавливаем локальный таймер воспроизведения.
       if (this.randomUsesTimer) {
@@ -63341,6 +63576,20 @@
     }
 
     var viewports = [];
+    function shellMotionDisabled() {
+      try {
+        if (typeof document === 'undefined') return false;
+        if (document.hidden) return true;
+        if (typeof document.querySelector === 'function') {
+          var shell = document.querySelector('.app-shell');
+          if (shell && shell.getAttribute('data-quality') === 'off') return true;
+        }
+      } catch (e) { /* no-op */ }
+      return false;
+    }
+    function syncViewportsMotion() {
+      for (var i = 0; i < viewports.length; i++) viewports[i].syncMotion();
+    }
     var reduced = false;
     try {
       var mq = (typeof window !== 'undefined' && window.matchMedia)
@@ -63363,6 +63612,10 @@
         var node = sel.getRangeAt(0).commonAncestorContainer;
         return !!(node && (node === el || (el.contains && el.contains(node))));
       } catch (e) { return false; }
+    }
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('neural-quality-change', syncViewportsMotion);
     }
 
     function Viewport(el) {
@@ -63466,7 +63719,8 @@
     };
 
     Viewport.prototype.active = function () {
-      return !this.destroyed && !reduced && !this.modal && !this.manual
+      return !this.destroyed && !reduced && !shellMotionDisabled()
+        && !this.modal && !this.manual
         && !this.hover && !this.focusIn && !this.selection
         && this.state.max > 0;
     };
@@ -63617,7 +63871,7 @@
     };
 
     Viewport.prototype.syncMotion = function () {
-      if (reduced) this.stop();
+      if (reduced || shellMotionDisabled()) this.stop();
       else this.schedule();
     };
 
@@ -63658,6 +63912,7 @@
       viewports: viewports,
       // Конструктор окна — для юнит-проверок кадра (квантование `scrollTop`).
       Viewport: Viewport,
+      syncMotionAll: syncViewportsMotion,
       isReduced: function () { return reduced; },
     };
   })();
@@ -63699,13 +63954,8 @@
   }
 
   app.mount('#app');
-  try {
-    var mountedRoot = document.getElementById('app');
-    if (mountedRoot) {
-      mountedRoot.setAttribute('data-vue-ready', '1');
-      mountedRoot.setAttribute('aria-busy', 'false');
-    }
-  } catch (e) { /* не критично */ }
+  // data-vue-ready / aria-busy=false are set only by _markAppReady() once the
+  // safe screen is actually visible; the hidden app stays busy/inert before.
 
   function ApiError(status, message) {
     this.status = status;

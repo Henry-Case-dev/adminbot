@@ -1310,7 +1310,7 @@ html[data-neural-ui] .app-shell[data-reduced="1"] [data-particle-scroll] > :not(
   .nc-top, .nc-main, .nc-statusbar, .nc-nav { grid-column: 1; }
   .nc-nav { display: none; }
   .nc-btn.nc-drawer-btn { display: inline-flex; }
-  .nc-vhs-btn, .nc-exit-btn, .nc-quality { display: none; }
+  .nc-exit-btn, .nc-quality { display: none; }
   .nc-top { padding: 0 10px; gap: 6px; }
   .nc-top .nc-select { min-width: 0; flex: 1 1 0; }
   .nc-top-actions { flex: 0 0 auto; }
@@ -1813,8 +1813,6 @@ html[data-neural-ui] .header-user-initial {
 html[data-neural-ui] .nc-top-quality { min-width: 148px; }
 html[data-neural-ui] .nc-top-quality .nc-select__label { display: none; }
 html[data-neural-ui] .nc-top-quality .nc-select-trigger { min-height: 36px; padding: 5px 10px; font-size: 12px; }
-html[data-neural-ui] .nc-vhs-btn { min-height: 36px; padding: 6px 10px; font-size: 12px; }
-html[data-neural-ui] .nc-vhs-btn[aria-pressed="true"] { color: var(--ui-accent); border-color: #7f9fd4; }
 
 /* combined mobile controls inside drawer */
 html[data-neural-ui] .nc-drawer-actions {
@@ -2388,8 +2386,7 @@ html[data-neural-ui] [style*="backdrop-filter"] {
   html[data-neural-ui] .nc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-neural-ui] .nc-llm-row { grid-template-columns: minmax(0, 1fr) auto; }
   html[data-neural-ui] .nc-llm-row__model { font-size: 11px; }
-  html[data-neural-ui] .nc-top-quality,
-  html[data-neural-ui] .nc-vhs-btn { display: none; }
+  html[data-neural-ui] .nc-top-quality { display: none; }
   html[data-neural-ui] .header-title-wrap { flex: 1 1 auto; }
 }
 @media (max-width: 640px) {
@@ -3133,8 +3130,8 @@ html[data-neural-ui] .nc-frame__content > * { overflow-wrap: anywhere; }
   html[data-neural-ui] .nc-frame[data-variant="vertical"] { padding: 40px 14px 18px; }
   html[data-neural-ui] .nc-frame[data-variant="diagnostic"] { padding-left: 18px; padding-bottom: 20px; }
   html[data-neural-ui] .nc-frame[data-variant="composite"] { padding-bottom: 30px; }
-  html[data-neural-ui] .nc-page-frame { padding: 40px 12px 22px; }
-  html[data-neural-ui] .nc-page-frame > .nc-frame__title { left: 12px; max-width: calc(100% - 26px); }
+  html[data-neural-ui] .nc-page-frame { padding: 40px 16px 22px; }
+  html[data-neural-ui] .nc-page-frame > .nc-frame__title { left: 16px; max-width: calc(100% - 34px); }
   html[data-neural-ui] .nc-home-summary { padding: 11px 12px; }
   html[data-neural-ui] .nc-home-summary .nc-progress { font-size: 12px; line-height: 1.22; }
   html[data-neural-ui] .nc-home-summary .nc-ascii-recipe { font-size: 11px; }
@@ -3305,3 +3302,113 @@ html[data-neural-ui] .model-task-drawer__panel,
 html[data-neural-ui] .shop-modal__panel { padding-top: 22px; }
 html[data-neural-ui] .w10-section[data-ai-prompts] [data-ai-prompt-counts] { min-height: 34px; }
 html[data-neural-ui] .w10-section[data-ai-prompts] { min-height: 170px; }
+
+/* ── Round-1 independent verification corrective pass ─────────────────── */
+/* Health strip: identical header band and data baseline across Bot /
+   Heartbeat / Server; no duplicate lines. */
+html[data-neural-ui] .status-health__seg > .status-health__head {
+  min-height: 30px !important;
+  margin: 0 0 8px 0;
+  align-items: center;
+  width: 100%;
+  flex-wrap: nowrap !important;
+  overflow: hidden;
+  white-space: nowrap;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .health-status-line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .badge {
+  flex: 0 0 auto;
+}
+html[data-neural-ui] .status-health__seg .status-hero__title {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+html[data-neural-ui] .status-health__seg .status-health__head .text-sm.font-bold {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+/* Enhanced ParticleSelect triggers inherit the original <select> width
+   utilities so compact Status filters and log-level selects stay compact. */
+html[data-neural-ui] .nc-native-select-root .cui-ps-trigger { width: 100%; }
+html[data-neural-ui] .nc-native-select-root.field { width: 100%; }
+html[data-neural-ui] .nc-native-select-root.w-24 { width: 6rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-28 { width: 7rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-32 { width: 8rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-36 { width: 9rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-40 { width: 10rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-44 { width: 11rem !important; }
+html[data-neural-ui] .nc-native-select-root.w-48 { width: 12rem !important; }
+
+/* Typography floor for service labels, dates and badges (12–14 CSS px). */
+html[data-neural-ui] .text-\[10px\] { font-size: 12px !important; }
+html[data-neural-ui] .nc-kpi__label,
+html[data-neural-ui] .nc-kpi__meta,
+html[data-neural-ui] .nc-mono-small,
+html[data-neural-ui] .nc-spark-wrap .nc-ascii,
+html[data-neural-ui] .nc-llm-row__model,
+html[data-neural-ui] .nc-frame__title,
+html[data-neural-ui] .module-card-checked,
+html[data-neural-ui] .module-effective-inline,
+html[data-neural-ui] .mem-item .badge,
+html[data-neural-ui] .mem-filter-btn__count,
+html[data-neural-ui] .badge,
+html[data-neural-ui] .nc-checked-scramble .nc-ascii-recipe {
+  font-size: 12px;
+}
+html[data-neural-ui] .module-card-checked::after { font-size: 12px; }
+html[data-neural-ui] .nc-checked-scramble { max-width: 100%; }
+html[data-neural-ui] .nc-checked-scramble .nc-ascii-recipe {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+html[data-neural-ui] .status-health__observed { overflow-wrap: anywhere; max-width: 100%; }
+
+@media (pointer: coarse) {
+  html[data-neural-ui] .module-filters .module-filter-btn,
+  html[data-neural-ui] .module-card .btn-ghost,
+  html[data-neural-ui] .module-card .module-params-btn,
+  html[data-neural-ui] .nc-home-summary__head .nc-btn,
+  html[data-neural-ui] .status-health__bot-actions .btn-ghost,
+  html[data-neural-ui] .nc-btn,
+  html[data-neural-ui] .nc-native-select-root .cui-ps-trigger,
+  html[data-neural-ui] .workspace-tabs button,
+  html[data-neural-ui] .oversight-tab,
+  html[data-neural-ui] .workspace-breadcrumb a,
+  html[data-neural-ui] .module-parent-chip,
+  html[data-neural-ui] .nc-clock-details > summary,
+  html[data-neural-ui] .nc-gauge-details > summary {
+    min-height: 44px !important;
+  }
+  html[data-neural-ui] .workspace-breadcrumb a,
+  html[data-neural-ui] .module-parent-chip,
+  html[data-neural-ui] .nc-main a.mem-link,
+  html[data-neural-ui] .nc-main a.underline,
+  html[data-neural-ui] .nc-main a.text-violet-300 {
+    display: inline-flex;
+    align-items: center;
+  }
+  html[data-neural-ui] .nc-main a.mem-link,
+  html[data-neural-ui] .nc-main a.underline,
+  html[data-neural-ui] .nc-main a.text-violet-300 {
+    min-height: 44px !important;
+  }
+  html[data-neural-ui] .module-card-checked { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+/* Single indicator while waiting: line pip is hidden during loading/delayed
+   so only the ASCII wait indicator is active. */
+html[data-neural-ui] .nc-status-line[data-state="loading"] .nc-pip,
+html[data-neural-ui] .nc-status-line[data-state="delayed"] .nc-pip { display: none; }
+/* Heat period select stays compact like the other toolbar controls. */
+html[data-neural-ui] .nc-native-select-root.viz-heat__select {
+  width: auto !important;
+  min-width: 8rem;
+  margin-left: auto;
+}

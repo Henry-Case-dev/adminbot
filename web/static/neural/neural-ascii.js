@@ -77,6 +77,20 @@
 
   var SPARK_WINDOW_WIDTH = 36;
 
+  function sparklineGeometry(opts) {
+    opts = opts || {};
+    var cols = Math.max(24, Math.round(Number(opts.cols) || 72));
+    var LW = opts.labelWidth != null ? Math.max(0, Math.round(Number(opts.labelWidth))) : 10;
+    var VW = opts.valueWidth != null ? Math.max(1, Math.round(Number(opts.valueWidth))) : 7;
+    var RW = opts.rangeWidth != null ? Math.max(1, Math.round(Number(opts.rangeWidth))) : 5;
+    var range = opts.range !== false;
+    var x0 = 2 + LW;
+    var W = Math.max(4, cols - x0 - 2 - VW -
+      (range ? 2 + RW + 1 + RW : 0) - 2);
+    return { cols: cols, x0: x0, windowWidth: W, labelWidth: LW,
+             valueWidth: VW, rangeWidth: RW, range: range };
+  }
+
   function localizeSparklineFrame(text, opts) {
     // The vendored ascii.rest sparkline computes a generic English "Ns ago"
     // axis from a samples/second rate. For real 5-minute buckets that label
@@ -84,8 +98,8 @@
     // replace only the presentation axis/header with truthful Russian text
     // for the exact displayed window.
     var lines = String(text || '').split('\n');
-    var cols = 72;
-    var x0 = 12;
+    var cols = Math.max(24, Math.round(Number(opts.cols) || 72));
+    var x0 = opts.x0 != null ? Number(opts.x0) : 12;
     var W = opts.windowWidth || SPARK_WINDOW_WIDTH;
     var spanText = opts.spanText ||
       (opts.spanSeconds ? durationRu(opts.spanSeconds) : '');
@@ -103,7 +117,20 @@
     if (axisLine >= 0) {
       if (spanText) {
         var nowLabel = 'сейчас';
-        var left = (spanText + ' назад').padEnd(Math.max(0, W - nowLabel.length));
+        var maxLeft = Math.max(0, W - nowLabel.length - 1);
+        var spanLabel = (spanText + ' назад');
+        if (spanLabel.length > maxLeft) spanLabel = spanText;
+        if (spanLabel.length > maxLeft) {
+          var compact = String(spanText || '')
+            .replace(/\s*дн\s*/g, 'д')
+            .replace(/\s*ч\s*/g, 'ч')
+            .replace(/\s*мин\s*/g, 'м')
+            .replace(/\s*с\s*/g, 'с');
+          spanLabel = (compact + ' назад');
+          if (spanLabel.length > maxLeft) spanLabel = compact;
+          if (spanLabel.length > maxLeft) spanLabel = spanLabel.slice(0, maxLeft);
+        }
+        var left = spanLabel.padEnd(maxLeft);
         lines[axisLine] = (' '.repeat(x0) + left + nowLabel).slice(0, cols).padEnd(cols);
       } else {
         lines[axisLine] = ' '.repeat(cols);
@@ -114,6 +141,7 @@
 
   function sparkline(values, opts) {
     opts = opts || {};
+    var geom = sparklineGeometry(opts);
     var vals = Array.from(values || []);
     var text = frameText('sparkline', 0, {
       series: [{
@@ -121,13 +149,23 @@
         digits: opts.digits == null ? 2 : opts.digits,
         values: vals
       }],
-      range: opts.range !== false,
-      rate: opts.rate || 1
+      range: geom.range,
+      rate: opts.rate || 1,
+      cols: geom.cols,
+      labelWidth: geom.labelWidth,
+      valueWidth: geom.valueWidth,
+      rangeWidth: geom.rangeWidth
     });
-    if (opts.axis !== 'en') text = localizeSparklineFrame(text, opts);
+    if (opts.axis !== 'en') {
+      text = localizeSparklineFrame(text, Object.assign({}, opts, {
+        cols: geom.cols, x0: geom.x0, windowWidth: geom.windowWidth
+      }));
+    }
     var finite = vals.filter(Number.isFinite);
     return {
       text: trimBlankLines(text),
+      cols: geom.cols,
+      windowWidth: geom.windowWidth,
       last: vals.length && Number.isFinite(vals[vals.length - 1]) ? vals[vals.length - 1] : null,
       min: finite.length ? Math.min.apply(null, finite) : null,
       max: finite.length ? Math.max.apply(null, finite) : null
@@ -141,6 +179,7 @@
     frameText: frameText,
     mount: mount,
     valuesProgress: valuesProgress,
+    sparklineGeometry: sparklineGeometry,
     sparkline: sparkline,
     skeletonText: function (opts) {
       return trimBlankLines(frameText('skeleton', 0, opts || { lines: 3, image: true, avatar: true }));

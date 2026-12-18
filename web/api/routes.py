@@ -4642,9 +4642,13 @@ async def get_status_summary(
     chat_scope_allowed = bool(
         chat_id is None or (ctx is not None
                             and access_srv.can_access_chat(ctx, chat_id)))
-    return await status.build_snapshot(
+    snapshot = await status.build_snapshot(
         cache, ctx=ctx, chat_id=chat_id,
         chat_scope_allowed=chat_scope_allowed, quick=True)
+    # Projection marker belongs only to the summary endpoint; the existing
+    # /api/status response contract stays unchanged.
+    snapshot["projection"] = "summary"
+    return snapshot
 
 
 @api_router.get("/status/key-history")
