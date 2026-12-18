@@ -2,6 +2,13 @@
 
 Краткая хронология релизов и этапов разработки. Новые записи — сверху. Полный журнал коммитов доступен через `git log`, подробные отчёты и артефакты приёмки — в [`plans/reports/`](plans/reports/), спецификации этапов — в [`plans/archive/`](plans/archive/).
 
+## 2.58.366 — 18.12.2026
+
+- Комбинированный релиз `ADMIN-UI-R2-FULL-MIGRATION-01` поверх production 2.58.365: полная миграция реальной веб-админки на Vue-оболочку Neural Console (единое приложение `web/index.html` + `web/app.js` + статические neural-ассеты, прежний функционал/API/RBAC сохранён, старая Aurora/Polygon/glass-оболочка неактивна по умолчанию), исправления сохранения магазина по §11.4 (тайм-аут/обрыв после POST, сверка с сервером и CAS-токеном в исходной области, гонки закрытия редактора, ошибки обновления списка) и исправления ревью (Particle Select WebGL на живом canvas, 320px компоновка, контраст KPI-подписей).
+- Ветка `feature/admin-ui-r2-full-migration` (принятый кандидат UI `c8d9cee4b`, продуктовый коммит `7242600bf`) объединена с точным принятым production-состоянием 2.58.365 (`4baeedbfd`): возможность `BROWSER-USE-CAPABILITY-01`, её тесты, evidence, документация, промпты и все исправления 2.58.365 сохранены; конфликтов при слиянии нет.
+- Авторские промпты, Personality Core/Style/Expression, Law 14 и поведение 2.58.365 не менялись; схема не меняется (`user_version` 65, shop 56, votes 55); prompt identity `FACTORY_SET_SHA256_12 1ade908a92cc`, `seal_integrity` пуст, prompt audit 410/96/94/2/0.
+- Доказательства: `evidence/release-2.58.366-admin-ui-r2/README.md`, функциональная и визуальная перепроверка UI-кандидата `evidence/review-source-inputs-admin-ui-r2-full/`, release-доказательства Browser Use `evidence/release-2.58.365-browser-use/` и `evidence/browser-use-capability-01/`. Откат — на production 2.58.365 (`4baeedbfd`), код возврата только, схема не меняется.
+
 ## 2.58.365 — 18.12.2026
 
 - Релиз `BROWSER-USE-CAPABILITY-01` поверх production 2.58.364: универсальная возможность headless-браузера (Chromium через Playwright) интегрирована в действующие `capability_catalog`/`universal_capabilities`/`direct_execution`/Action Router; все изменения 2.58.364 и ранее сохранены.
