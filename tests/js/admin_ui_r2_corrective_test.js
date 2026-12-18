@@ -401,6 +401,16 @@ function pngRows(file) {
       'U08 round-4 typography floor covers command palette and modules summary note');
   }
 
+  // ── Round-5 residual: U08 12px table headers + grid overflow guard ──────
+  {
+    const css = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural.css'), 'utf8');
+    assert.ok(/html\[data-neural-ui\] thead th\s*\{\s*color:\s*var\(--ui-muted\);\s*font:\s*500 12px\/1\.3 var\(--nc-mono\);/s.test(css) &&
+      /html\[data-neural-ui\] thead th,\s*\n?\s*html\[data-neural-ui\] \.avail-list th\s*\{\s*font-size:\s*12px;\s*line-height:\s*1\.3;\s*\}/s.test(css),
+      'U08 round-5 table headers (thead th / .avail-list th) stay at the 12px readable floor');
+    assert.ok(/html\[data-neural-ui\] \.nc-frame__content > \.grid\s*\{\s*grid-auto-columns:\s*minmax\(0, 1fr\);\s*\}/.test(css),
+      'wide tables inside frame grid children scroll in their wrapper instead of widening the page');
+  }
+
   console.log('ADMIN-UI-R2-CORRECTIVE-OK');
 })().catch(function (e) {
   console.error(e);

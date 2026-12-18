@@ -2267,7 +2267,7 @@ html[data-neural-ui] th,
 html[data-neural-ui] td { border-color: rgba(45, 49, 56, 0.75); }
 html[data-neural-ui] thead th {
   color: var(--ui-muted);
-  font: 500 11px/1.3 var(--nc-mono);
+  font: 500 12px/1.3 var(--nc-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   background: rgba(27, 30, 34, 0.55);
@@ -3619,3 +3619,37 @@ html[data-neural-ui] .nc-scope__badge,
 html[data-neural-ui] .nc-cat-list em,
 html[data-neural-ui] .nc-readonly,
 html[data-neural-ui] .nc-field__state { font-size: 12px; }
+
+/* ── Round-5 verification residual: U08 typography floor for tables/dense screens ──
+   Oversight «Модели и расходы» and every other thead/th table must not fall
+   below the 12px readable floor; grid children inside the frame must shrink
+   so wide tables scroll in their own wrapper instead of widening the page. */
+html[data-neural-ui] .nc-frame__content > .grid { grid-auto-columns: minmax(0, 1fr); }
+html[data-neural-ui] thead th,
+html[data-neural-ui] .avail-list th { font-size: 12px; line-height: 1.3; }
+/* Keep the 12px key-availability headers readable on narrow widths instead
+   of collapsing the fixed "КОД"/"СТАТУС" columns into single letters. */
+@media (max-width: 760px) {
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(1),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(1) { width: 27%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(2),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(2) { width: 18%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(3),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(3) { width: 27%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(4),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(4) { width: 11%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(5),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(5) { width: 17%; }
+}
+@media (max-width: 479px) {
+  html[data-neural-ui] .keys-avail .avail-list th,
+  html[data-neural-ui] .keys-avail .avail-list td { padding-left: 4px; padding-right: 4px; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(1),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(1) { width: 27%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(3),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(3) { width: 34%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(4),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(4) { width: 14%; }
+  html[data-neural-ui] .keys-avail .avail-list th:nth-child(5),
+  html[data-neural-ui] .keys-avail .avail-list td:nth-child(5) { width: 25%; }
+}
