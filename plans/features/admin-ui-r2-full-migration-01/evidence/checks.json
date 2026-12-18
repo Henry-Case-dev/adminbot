@@ -2,26 +2,22 @@
   "task": "ADMIN-UI-R2-FULL-MIGRATION-01",
   "base": "ebba4dcd5",
   "prototype": "959f9c055",
-  "candidate": "985457910b1f49e5e301babd3ca0d06fd253e6ba",
+  "candidate": "7242600bf60bf4ee68890cf1b7e7272096aceb2e",
   "checks": {
     "node_check": "pass",
     "py_compile": "pass",
     "admin_ui_r2_full_migration_test": "pass",
-    "shell_breakpoints": "pass",
-    "evol_w7_nav": "pass",
-    "evol_glass_seam": "pass",
-    "shop_and_moderation_js": "pass",
-    "playwright_routes_desktop_mobile": "19/19 routes, 0 errors, 0 overflow",
-    "playwright_interactions": "pass",
-    "playwright_lifecycle_modes": "pass",
-    "playwright_problem_recovery": "pass"
+    "targeted_js_suite": "13/13 pass",
+    "js_sweep": "139 pass / 20 pre-existing fail / 0 timeout (159 files; baseline 138/20)",
+    "python_targeted": "129 passed",
+    "verify_rendered": "pass: particle select open/close + context, contrast 0 failures, 10 sizes no overflow/clipped",
+    "review_fixture_rerun": "03 PS true/true; 04 all sizes pass + contrastFailures []; 07 context not poisoned + 320 fixed; 02 shop timeout/refresh/recovery pass"
   },
   "gaps": [
     "preview fixture backend only",
     "software WebGL only",
     "no physical Telegram/WebView/iOS/Safari/Android run",
     "native HTML-in-Canvas unavailable in container",
-    "speech route preview fixture incomplete",
     "no production deploy by Builder"
   ]
 }
