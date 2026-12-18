@@ -1,0 +1,590 @@
+{
+  "base": "http://127.0.0.1:8898",
+  "task": "Round-3 U08 typography floor / U05 health / P04 stale verification",
+  "typography": {
+    "routes": {
+      "320": {
+        "#/": {
+          "count": 355,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/modules": {
+          "count": 54,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/memory": {
+          "count": 85,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai": {
+          "count": 35,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/llm": {
+          "count": 75,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/prompts": {
+          "count": 23,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/speech": {
+          "count": 56,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/analytics": {
+          "count": 352,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/oversight": {
+          "count": 26,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/access": {
+          "count": 36,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/shop": {
+          "count": 51,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/permsoc": {
+          "count": 10,
+          "min": 12,
+          "lowCount": 0
+        }
+      },
+      "390": {
+        "#/": {
+          "count": 354,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/modules": {
+          "count": 56,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/memory": {
+          "count": 87,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai": {
+          "count": 37,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/llm": {
+          "count": 77,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/prompts": {
+          "count": 25,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/speech": {
+          "count": 58,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/analytics": {
+          "count": 354,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/oversight": {
+          "count": 28,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/access": {
+          "count": 38,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/shop": {
+          "count": 53,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/permsoc": {
+          "count": 12,
+          "min": 12,
+          "lowCount": 0
+        }
+      },
+      "1440": {
+        "#/": {
+          "count": 415,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/modules": {
+          "count": 86,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/memory": {
+          "count": 117,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai": {
+          "count": 67,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/llm": {
+          "count": 107,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/prompts": {
+          "count": 58,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/ai/speech": {
+          "count": 92,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/analytics": {
+          "count": 418,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/oversight": {
+          "count": 62,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/access": {
+          "count": 68,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/shop": {
+          "count": 89,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/permsoc": {
+          "count": 42,
+          "min": 12,
+          "lowCount": 0
+        }
+      }
+    },
+    "dialogs": {
+      "memoryRecord": {
+        "count": 152,
+        "min": 12,
+        "lowCount": 0,
+        "low": []
+      },
+      "statusRecord": {
+        "count": 453,
+        "min": 12,
+        "lowCount": 0,
+        "low": []
+      },
+      "modelDrawer": {
+        "count": 125,
+        "min": 12,
+        "lowCount": 0,
+        "low": []
+      },
+      "shopEditor": {
+        "count": 120,
+        "min": 12,
+        "lowCount": 0,
+        "low": []
+      }
+    },
+    "below12Total": 0,
+    "minFontPx": 12,
+    "below12": []
+  },
+  "overflow": {
+    "320": {
+      "#/": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/modules": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/memory": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/llm": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/prompts": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/speech": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/analytics": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/oversight": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/access": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/shop": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/permsoc": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      }
+    },
+    "390": {
+      "#/": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/modules": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/memory": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/llm": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/prompts": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/speech": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/analytics": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/oversight": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/access": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/shop": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/permsoc": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      }
+    },
+    "1440": {
+      "#/": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/modules": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/memory": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/llm": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/prompts": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/ai/speech": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/analytics": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/oversight": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/access": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/shop": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/permsoc": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      }
+    }
+  },
+  "health": {
+    "segs": [
+      {
+        "seg": "bot",
+        "headH": 48,
+        "headTop": 411,
+        "bodyTop": 467,
+        "lineText": " Норма",
+        "reasonText": null,
+        "reasonFull": null,
+        "lineOverflow": {
+          "sw": 349,
+          "cw": 349,
+          "sh": 20,
+          "ch": 20
+        },
+        "headOverflow": {
+          "sw": 349,
+          "cw": 349
+        }
+      },
+      {
+        "seg": "heartbeat",
+        "headH": 48,
+        "headTop": 411,
+        "bodyTop": 467,
+        "lineText": " Норма нагрузка в норме 61%",
+        "reasonText": "нагрузка в норме 61%",
+        "reasonFull": {
+          "sw": 259,
+          "cw": 259,
+          "sh": 14,
+          "ch": 14,
+          "rectW": 259,
+          "rectH": 14
+        },
+        "lineOverflow": {
+          "sw": 336,
+          "cw": 336,
+          "sh": 20,
+          "ch": 20
+        },
+        "headOverflow": {
+          "sw": 336,
+          "cw": 336
+        }
+      },
+      {
+        "seg": "server",
+        "headH": 48,
+        "headTop": 411,
+        "bodyTop": 467,
+        "lineText": null,
+        "reasonText": null,
+        "reasonFull": null,
+        "lineOverflow": null,
+        "headOverflow": {
+          "sw": 336,
+          "cw": 336
+        }
+      }
+    ]
+  },
+  "stale": {
+    "state": "warning",
+    "statusLabel": "Данные устарели",
+    "problemPresent": true,
+    "problemState": "warning",
+    "problemText": "Данные устарели: телеметрия устарела — показаны последние подтверждённые данные Повторить",
+    "borderColor": "rgb(229, 184, 107)",
+    "backgroundColor": "rgba(229, 184, 107, 0.08)",
+    "color": "rgb(246, 223, 183)",
+    "frameState": "warning",
+    "lineState": "warning",
+    "labelColor": "rgb(229, 184, 107)",
+    "recovered": {
+      "state": "ok",
+      "problemPresent": false,
+      "frameState": "normal",
+      "label": "Работает"
+    }
+  },
+  "touch": {
+    "#/": {
+      "count": 79,
+      "minH": 44,
+      "small": [],
+      "doc": 0,
+      "main": 0
+    },
+    "#/modules": {
+      "count": 17,
+      "minH": 44,
+      "small": [],
+      "doc": 0,
+      "main": 0
+    },
+    "#/memory": {
+      "count": 25,
+      "minH": 44,
+      "small": [],
+      "doc": 0,
+      "main": 0
+    }
+  },
+  "errors": [],
+  "consoleErrors": []
+}

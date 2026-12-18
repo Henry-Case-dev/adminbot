@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:8897",
+  "base": "http://127.0.0.1:8898",
   "ready": {
     "early": {
       "calls": [],
@@ -12,7 +12,7 @@
     "late": {
       "calls": [
         {
-          "t": 1419,
+          "t": 1440,
           "appReady": true,
           "splashDisplay": "none"
         }
@@ -37,7 +37,7 @@
     "late": {
       "calls": [
         {
-          "t": 1530,
+          "t": 1468,
           "appReady": true,
           "splashDisplay": "none"
         }
@@ -52,7 +52,7 @@
   },
   "raf": {
     "before": {
-      "sh": 23,
+      "sh": 25,
       "vpRaf": 2,
       "hbRaf": true,
       "cogRaf": false,
@@ -61,7 +61,7 @@
       "quality": "auto"
     },
     "before2": {
-      "sh": 29,
+      "sh": 31,
       "vpRaf": 2,
       "hbRaf": true,
       "cogRaf": false,
@@ -70,7 +70,7 @@
       "quality": "auto"
     },
     "hidden1": {
-      "sh": 29,
+      "sh": 31,
       "vpRaf": 0,
       "hbRaf": false,
       "cogRaf": false,
@@ -79,7 +79,7 @@
       "quality": "auto"
     },
     "hidden2": {
-      "sh": 29,
+      "sh": 31,
       "vpRaf": 0,
       "hbRaf": false,
       "cogRaf": false,
@@ -88,7 +88,7 @@
       "quality": "auto"
     },
     "visible": {
-      "sh": 35,
+      "sh": 37,
       "vpRaf": 2,
       "hbRaf": true,
       "cogRaf": true,
@@ -97,7 +97,7 @@
       "quality": "auto"
     },
     "off1": {
-      "sh": 35,
+      "sh": 37,
       "vpRaf": 0,
       "hbRaf": false,
       "cogRaf": false,
@@ -106,7 +106,7 @@
       "quality": "off"
     },
     "off2": {
-      "sh": 35,
+      "sh": 37,
       "vpRaf": 0,
       "hbRaf": false,
       "cogRaf": false,
@@ -115,7 +115,7 @@
       "quality": "off"
     },
     "back": {
-      "sh": 41,
+      "sh": 43,
       "vpRaf": 2,
       "hbRaf": true,
       "cogRaf": true,
@@ -146,20 +146,20 @@
     "segs": [
       {
         "seg": "bot",
-        "headH": 30,
-        "dataTop": 909,
+        "headH": 48,
+        "dataTop": 927,
         "headText": " Adminbot Опрос Telegram  Норма"
       },
       {
         "seg": "heartbeat",
-        "headH": 30,
-        "dataTop": 909,
+        "headH": 48,
+        "dataTop": 927,
         "headText": " Сердцебиение норма  Норма нагрузка в норме 61%"
       },
       {
         "seg": "server",
-        "headH": 30,
-        "dataTop": 909,
+        "headH": 48,
+        "dataTop": 927,
         "headText": " Сервер"
       }
     ],
@@ -185,7 +185,7 @@
         "trigH": 36
       }
     ],
-    "observedText": "Версия: 2.58.366 · проверено: 18.12.2026, 18:48:40 18.12.2026, 18:48:40 Время проверки на часах",
+    "observedText": "Версия: 2.58.366 · проверено: 18.12.2026, 19:49:48 18.12.2026, 19:49:48 Время проверки на часах",
     "vhsBtnCss": true
   },
   "narrow": {

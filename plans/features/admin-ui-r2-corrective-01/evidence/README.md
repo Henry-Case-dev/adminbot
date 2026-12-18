@@ -1,7 +1,7 @@
 # ADMIN-UI-R2-CORRECTIVE-01 — evidence
 
-**Кандидат (product):** `3bcdc2936698da83d296c70ea5efba803b4d3756` (ветка `feature/admin-ui-r2-corrective-01`).
-**Verification/evidence commit:** `c182bd3578a087c92cf136ecacaf806687ebbb7a`.
+**Кандидат (product):** `4700881ff0b6be40c434d96824b69fcf1bdc291f` (ветка `feature/admin-ui-r2-corrective-01`).
+**Verification/evidence commit:** `(этот evidence-коммит; итоговый SHA фиксируется следующим docs-коммитом)`.
 **Версия приложения:** `2.58.366` (номер версии не менялся; кандидат идентифицируется SHA; bump — шаг выпуска).
 **Базовое сравнение (read-only, не изменялось):**
 `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective/baseline/` (`baseline.md`, `raw/`, `shots/`).
@@ -52,10 +52,57 @@
 | T01/T02 планировщик/Canvas2D | 0 рендеров на 60/90/120/144 Гц; 228 690/722 400 ячеек | Без изменений относительно проверенного кандидата: full 451 / light 241, первый кадр сразу, сброс долга, фаза сохраняется; адаптивная сетка 4 984 ячеек, буферы переиспользуются | `raw/t01_t02_node.json`, `tests/js/admin_ui_r2_corrective_test.js` |
 | V01–V04 VHS/capture | мёртвые `.nc-vhs-btn` CSS; полные снимки shell/main; захват диалога падал на ancestor `[role=dialog]` | `.nc-vhs-btn` в DOM/CSS отсутствует (0 правил); старый `neural.vhs=0` игнорируется; постоянная база+движок 30 c покоя + 10 c мутаций; `snapshot` защищает цепочку предков локальной цели (заголовки внутри `modal-backdrop`/`[role=dialog]` захватываются, а не отклоняются), input/price отверстия сохраняются; off/reduced — статическая фактура | `raw/round2_checks.json`, `raw/vhs_endurance.json`, `raw/round2_d01_dialogs.json`, `tests/js/admin_ui_r2_corrective_test.js` |
 | B01–B04 Prisma Brain | 64 кадра давали только 33 уникальных изображения (симметрия pitch cos(2φ)); 21.88 MiB при дублях | Генератор: `poseForFrame(i)` с `pitch=-2°+1.2°·cos(phase)`; декодирование всех 64 ячеек PNG подтверждает **64/64 пиксельно уникальных**, 0 соседних дублей, static = frame 0; 8×8 320×280, 2560×2240, 2 791 348 B; декодированный RGBA 22 937 600 B (21.88 MiB); без ствола, white>0.88 2.5%, midtones 48%; холодный шум 160×140 с мелким зерном, ограничен окном мозга; статический fallback при отключённом атласе; версия URL `v=7` | `raw/b03_atlas_analysis.json`, `evidence/scripts/b03_atlas_uniqueness.js`, `raw/effects_vhs_brain.json`, `raw/provenance.json`, `tests/js/admin_ui_r2_corrective_test.js` |
-| D01/D02 переходы | memory/status record, shop editor не давали Decrypt; model-task drawer захватывал 1440×900; speech/workspace/oversight вкладки не имели локальной цели; pending snapshot не отменялся скроллом | Локальные цели: memory/status record → `.modal-title` (overlay 239×22), shop editor → `.shop-modal__title` (531×24), model-task drawer → `.model-task-drawer__title` (446×24 внутри панели 560×900), speech → `.speech-row` (1090×25), workspace tab → `[data-workspace-stage]` (1140×76), oversight tab → локальный блок (1118×445/433); ни одного полноэкранного/1440×900 overlay; pending snapshot отменяется при скролле (уехавшая цель), вводе/фокусе/копировании, route/resize/закрытии; фиксированные диалоги с неизменившимся rect сохраняют локальный reveal; 50 быстрых переходов/закрытий без утечек и поздних масок | `raw/round2_d01_probe.json`, `raw/round2_d01_dialogs.json`, `raw/round2_d01_extra.json`, `tests/js/admin_ui_r2_corrective_test.js` |
+| D01/D02 переходы | memory/status record, shop editor не давали Decrypt; model-task drawer захватывал 1440×900; speech/workspace/oversight вкладки не имели локальной цели; pending snapshot не отменялся скроллом; затем раунд-2: memory/status `.modal-title` reveal отменялся/смещался анимацией входа `.sfeed-modal` | Локальные цели: memory/status record → `.modal-title`, shop editor → `.shop-modal__title`, model-task drawer → `.model-task-drawer__title` внутри панели, speech → `.speech-row`, workspace tab → `[data-workspace-stage]`, oversight tab → локальный блок; ни одного полноэкранного/1440×900 overlay; **раунд-3:** для анимированного локального контейнера overlay монтируется в его локальных координатах и наследует transform (`host`), плюс по-кадровое сопровождение `styleRectFor`; memory/status follow y-ход 11.3 px с max rect delta 0.1 px, lifetime 281–376 ms (номинал 280 ms + finish timer 320 ms), progress монотонен; pending scroll/input/focus/copy/route/resize/close отменяют без поздних масок; 20/50 быстрых переходов без утечек | `raw/round3_d01.json`, `shots/round3_d01_*_mid.png`, `raw/round2_d01_probe.json`, `raw/round2_d01_dialogs.json`, `raw/round2_d01_extra.json`, `tests/js/admin_ui_r2_corrective_test.js` |
 | S01 Particle Scroll | снимок `.nc-main`; оседание 1450–2000 ms; дубли/призраки | Только локальный видимый блок (`.hub-card`/`.card.p-4`), логи/карта/графики/поля исключены; wheel/touch не перехватываются; смена направления/прыжок сбрасывают цель; один overlay одновременно; таймеры оседания уменьшены до 140+300=440 ms (nominal), в чистом прогоне к 550 ms 0 overlays/0 scrollItems, maxOverlays=1; дублей строк/заголовков нет | `raw/round2_s01_probe.json`, `raw/button_scroll_transitions.json` |
-| U02/U05/U06/U08 | U02 узкий sparkline `scrollWidth 477 > clientWidth`; U05 повтор строки «Норма 2026-…» и разъехавшиеся заголовки/данные, растянутые селекты; U06 no-toggle терял причину; U08 padding 12 px, touch <44, шрифты 11 px | U02: 320 px — 33 колонки/окно 12, `scrollWidth=clientWidth=246`, строки по 33 символа, 390 px — 43/22/316, шрифт 12 px, подписи «мин/макс/сейчас/55м» читаемы, без горизонтального скролла; U05: заголовки Бот/Сердцебиение/Сервер — 30/30/30 px, данные стартуют на одной y=933, дубль строки бота убран, фильтры графа 112/144 px, heat/log 128 px, «проверено» на 320 px не переполняет; U06: карточка «Напоминания» показывает «Не работает: нет провайдера», тумблера нет; U08: `.nc-page-frame` padding `40px 16px 22px` на 320/390, coarse touch min-height 44 (0 элементов <44 в выборке), служебные подписи/даты/бейджи ≥12 px (наблюдаемые размеры 12/13/14/20), 0 общего/внутреннего overflow | `raw/round2_checks.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_ai_memory_frames.json` |
+| U02/U05/U06/U08 | U02 узкий sparkline `scrollWidth 477 > clientWidth`; U05 повтор строки «Норма 2026-…» и разъехавшиеся заголовки/данные, растянутые селекты; U06 no-toggle терял причину; U08 padding 12 px, touch <44, шрифты 11 px; затем раунд-2: видимый текст <12 px в статусе/лентах/ASCII/кнопках, stale `.nc-problem` красный, heartbeat reason обрезан | U02: 320 px — 33 колонки/окно 12, `scrollWidth=clientWidth=246`, 390 px — 43/22/316, шрифт 12 px, без горизонтального скролла; U05: заголовки Бот/Сердцебиение/Сервер синхронизированы 48/48/48 px, данные стартуют на одной y=467 (1440) / y=927 (checks), heartbeat reason «нагрузка в норме 61%» полностью видим (259×14, `sw=cw`, `sh=ch`), фильтры графа 112/144 px, heat/log 128 px; U06: карточка «Напоминания» показывает «Не работает: нет провайдера», тумблера нет; U08: `.nc-page-frame` padding `40px 16px 22px` на 320/390, coarse touch min-height 44 (0 элементов <44), **раунд-3:** видимый минимум шрифта 12 px и 0 элементов <12 px на всех проверенных маршрутах/диалогах при 320/390/1440 (и в probe reviewer 320–1920), 0 overflow, stale `.nc-problem[data-state="warning"]` использует warning-рамку/фон/текст и восстанавливается | `raw/round3_ui.json`, `shots/round3_ui_health_strip.png`, `shots/round3_ui_stale_warning.png`, `raw/round2_checks.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_ai_memory_frames.json` |
 | U01/U03/U04/U07 | U01 пустые строки; U03/U07 проходят; U04 12 рецептов | Сохранено: `valuesProgress` 1/3/0 строк без внешних пустых, 0% = 0%; 12 рецептов, 8 реально смонтированы, 4 условных честно не подключены; `unsupported_capability` → «Модель не поддерживает эту задачу», код в `data-health-code`/title; память/поиск/фильтр/запись без регрессий | `raw/u01_ascii_probe.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/*.png` |
+
+### 2.1. Раунд-3: устранение двух блокеров независимой проверки раунда-2
+
+- **D01 — устойчивый локальный reveal в диалогах.** Источник дефекта: `.sfeed-modal` имеет
+  enter-анимацию `sfeed-modal-in` (`translateY(8px) scale(.99)`, .22s), из-за которой
+  `.modal-title` смещался на ~11 px; старый guard отменял overlay при сдвиге >2 px, а
+  фиксированный overlay оставался на устаревшем rect. Исправление в
+  `neural-scene.js`: overlay для цели внутри активного transformed/анимированного
+  локального контейнера монтируется в этот контейнер (`host`) в его локальных координатах
+  (`styleRectFor` учитывает transform-scale и border/padding), поэтому overlay наследует
+  ту же анимацию между кадрами; дополнительно sweep по-кадрово сверяет/обновляет локальный
+  rect и origin, а reveal ограничен 280 ms + finish timer 320 ms (в пределах 180–400 ms).
+  `raw/round3_d01.json`: memory record — 323.5 ms, motion y 11.3 px, max rect delta 0.1 px;
+  status record — 311.1 ms, y 11.3 px, delta 0.1 px; shop editor — 297.0 ms, delta 0.5 px,
+  overlay не пересекает input/price/error (`overlapAny=false`); model-task drawer —
+  369.7 ms, delta 0 px, локально внутри панели; speech — 357.7 ms, delta 0.22 px;
+  workspace tab — 280.8 ms, delta 0.05 px; oversight tab — 304.2 ms, delta 0 px;
+  modules route — 359.0 ms, delta 0.4 px; `fullScreen=false` во всех случаях; progress
+  монотонен; copy/input/route/scroll/close/rapid-переходы оставляют 0 overlay и `owner=null`
+  без устаревших масок. Mid-phase скриншоты: `shots/round3_d01_memory_mid.png`,
+  `round3_d01_status_mid.png`, `round3_d01_shop_mid.png`, `round3_d01_model_mid.png`.
+  Повторный прогон reviewer-скриптов `r2_d01_dialog_life.js`/`r2_d01.js` (копия в temp):
+  memory 307.7 ms, status 344.3 ms, shop 336.9 ms, model 344.3 ms, rect-match true,
+  `full=false`, 0 ошибок.
+- **U08 — типографический порог ≥12 px.** Добавлены итоговые правила в
+  `neural.css`: `Опрос Telegram`/small статуса, вертикальные `.nc-frame__title` («МОЗГ»),
+  ASCII-скелетоны/рецепты и spinner (12 px), `ribbon-title`/`ribbon-empty__*`, бейджи/даты
+  ленты, `.graph-search .btn-ghost` («Найти»/«Сбросить вид»), а также остальные видимые
+  подписи плотных экранов (status/shop/speech/analytics/roles/prompts/memory/observer).
+  `raw/round3_ui.json`: `below12Total=0`, `minFontPx=12` на 12 маршрутах × 1440/390/320 и
+  4 диалогах; 0 overflow (`doc/body/main=0`) на всех маршрутах; coarse touch 390:
+  `minH=44`, `small=[]` на `/`, `/modules`, `/memory`; 12px-полоса heatmap получила
+  внутренний min-width 480 px (скролл внутри `.viz-heat`, без page overflow).
+  Повторный reviewer probe `r2_ui.js`: `typography.low=[]`, min 12 px на 320–1920,
+  U06 attention card и U08 touch/overflow сохранены.
+- **Non-blocking U05/P04.** Stale-состояние: `.nc-problem` получил
+  `:data-state="neuralStatusState"` и warning-палитру (`border rgb(229,184,107)`,
+  `background rgba(229,184,107,0.08)`, `color rgb(246,223,183)`), совпадает с рамкой/
+  статус-строкой warning и восстанавливается в `ok` после снятия stale. Heartbeat inline
+  reason: статус-строка перенесена на отдельную строку заголовка, все три заголовка
+  синхронизированы (48 px), данные начинаются на одной высоте, reason «нагрузка в норме
+  61%» показан целиком без ellipsis (`sw=cw=259`, `sh=ch=14`).
+- **Регрессии/тесты.** `admin_ui_r2_corrective_test.js` расширен контрактами D01/U08/P04/U05;
+  JS: 17/17 затронутых тестов PASS (включая `ADMIN-UI-R2-FULL-MIGRATION-OK`);
+  Python venv: **360 passed**; обновлённые `round2_checks.js`, `round2_status.js`,
+  `p02_graphics10.js` и reviewer `r2_ui.js`/`r2_d01*.js`/`r2_dialog_close.js`/
+  `r2_status_smoke.js` — exit 0, 0 ошибок.
 
 ### Замечания к локальным числам и §7
 
@@ -90,11 +137,11 @@
 | V01–V04 | `web/index.html` (удалены `.nc-vhs-btn`/`neuralVhs`), `web/app.js::_neuralLoadPrefs`, `neural-scene.js::_applyVhs/_refreshVhs/_disposeVhs/invalidateVhs`, `neural-vendor.js::snapshot`, `neural.css` `.nc-vhs*` | `raw/round2_checks.json`, `raw/vhs_endurance.json`, `raw/effects_vhs_brain.json` | WebGL readPixels не проверялся; визуальная оценка — скриншоты/Reviewer |
 | T01–T03 | `neural-scene.js::_tick/_autoTune/_resetScheduler/_render2d`, `_onPointer` на `.app-shell` | `raw/t01_t02_node.json`, `tests/js/admin_ui_r2_corrective_test.js` | Thread шов 120 c на GPU/Telegram — на живую проверку |
 | B01–B04 | `tools/neural_brain_render.mjs`, `web/static/neural/brain/prisma-atlas.png` (v7), `prisma-static.png`, `neural-scene.js::_drawBrain/_drawBrainNoise`, `neural.css .nc-brain` | `raw/b03_atlas_analysis.json`, `raw/effects_vhs_brain.json`, `raw/provenance.json`, `evidence/brain/*.png` | визуальная калибровка 1:1 на реальном дисплее — Reviewer |
-| D01–D02 | `web/app.js::_neuralOnRoute/_neuralRevealTarget/openStatusRecord/openSpeechSection/openWorkspaceTab/oversightSetTab/setTab`, `neural-scene.js::reveal/_pickRevealElement/_cancelRevealTransitions/_cancelLocalTransitions/setSelectOpen`, `vendor/canvas-ui/src/DecryptRevealVanilla.ts::setReveal` | `raw/round2_d01_probe.json`, `raw/round2_d01_dialogs.json`, `raw/round2_d01_extra.json`, `tests/js/admin_ui_r2_corrective_test.js` | реальное касание/клик-путь покрыт browser-пробой; production WebView — нет |
+| D01–D02 | `web/app.js::_neuralOnRoute/_neuralRevealTarget/openStatusRecord/openSpeechSection/openWorkspaceTab/oversightSetTab/setTab`, `neural-scene.js::reveal/_pickRevealElement/_cancelRevealTransitions/_cancelLocalTransitions/setSelectOpen` (host/local rect tracking + finish timer), `vendor/canvas-ui/src/DecryptRevealVanilla.ts::setReveal` | `raw/round3_d01.json`, `raw/round2_d01_probe.json`, `raw/round2_d01_dialogs.json`, `raw/round2_d01_extra.json`, `tests/js/admin_ui_r2_corrective_test.js` | реальное касание/клик-путь покрыт browser-пробой; production WebView — нет |
 | S01 | `neural-scene.js::attachScroll/_scrollCandidates/_findScrollTarget/_armScrollSettle`, `vendor/canvas-ui/src/ParticleScrollVanilla.ts` (metrics/rowTarget/poke/invalidateSource), `neural-console.js` select/button | `raw/round2_s01_probe.json`, `raw/button_scroll_transitions.json` | направление/прыжок проверены синтетической прокруткой; реальное колесо/тач — Reviewer |
 | S02 | `neural-console.js::enhanceSelects/NeuralSelect/spawnButtonBurst`, `vendor/canvas-ui/src/ParticleSelectVanilla.ts` (без замены движка), `neural.css` compact root widths | `raw/interactions.json`, `raw/select_touch.json`, `raw/round2_checks.json` | — |
 | U01–U04 | `neural-ascii.js::trimBlankLines/valuesProgress/sparklineGeometry/sparkline`, `vendor/ascii-rest/src/pieces/sparkline.ts` (cols/labelWidth/valueWidth/rangeWidth), `neural-console.js::NeuralAscii`, `index.html` вызовы рецептов | `raw/u01_ascii_probe.json`, `raw/round2_ui_extra.json`, `raw/round2_checks.json`, `shots/status-clock-details-1440.png` | Kotlin/wave-text/radar/heartbeat осознанно не подключены (нет продуктовой задачи/данных, см. карту) |
-| U05–U08 | `web/static/neural/neural.css` (каскад corrective), `web/index.html` шаблоны, `web/app.js::healthLabel/healthTechnicalCode/moduleStateText/moduleFreshness/_neuralProgressOpts/_neuralSparkOpts/lockAuth` | `raw/round2_checks.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/*.png` | визуальная приёмка на реальном Telegram/устройствах — Reviewer |
+| U05–U08 | `web/static/neural/neural.css` (каскад corrective + итоговый 12px floor и warning/health-строки), `web/index.html` шаблоны (`.nc-problem :data-state`), `web/app.js::healthLabel/healthTechnicalCode/moduleStateText/moduleFreshness/_neuralProgressOpts/_neuralSparkOpts/lockAuth` | `raw/round3_ui.json`, `raw/round2_checks.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/round3_ui_*.png`, `shots/*.png` | визуальная приёмка на реальном Telegram/устройствах — Reviewer |
 
 **Таймкоды исходной записи §0.1:** P01/P02 00:01–00:09,15; VHS V02 00:09,40–00:10,15; B01–B04
 00:11–00:12; T01–T03/P03 00:12–00:32,80; S01/U05 00:33,30–00:50,40; P03/P04 00:51,07–00:59,80;
@@ -128,8 +175,15 @@ D01/D02 01:00,30–01:03,30; U06 01:03,30–01:08,90; U07 01:09,90–01:16. В �
 
 ## 5. Индекс evidence (относительные ссылки)
 
+- `raw/round3_d01.json` — раунд-3 D01: жизненный цикл/rect-match/progress local reveal в memory/status
+  record, shop editor, model-task drawer, speech/workspace/oversight и modules route; отмены copy/input/
+  route/scroll/close/rapid; mid-phase скриншоты `shots/round3_d01_*_mid.png`.
+- `raw/round3_ui.json` — раунд-3 U08/U05/P04: typography floor ≥12 px (`below12Total=0`), overflow 320/390/1440
+  по 12 маршрутам + диалоги, health strip 48 px и полный reason «61%», stale warning-цвета и recovery,
+  coarse touch 44 px; скриншоты `shots/round3_ui_health_strip.png`, `round3_ui_stale_warning.png`.
 - `raw/round2_checks.json` — boot/ready shop+main, aria-busy/data-vue-ready, health strip alignment, compact
-  selects, narrow sparkline/padding/overflow, U06 reminder card, touch/typography, hidden/off/reduced RAF.
+  selects, narrow sparkline/padding/overflow, U06 reminder card, touch/typography, hidden/off/reduced RAF
+  (обновлён на кандидате раунда-3).
 - `raw/round2_status.json` — merge реальной быстрой формы + повторный full 503, hidden abort/resume, 503 error
   states, stale warning, 401 poll timer, first wait single indicator.
 - `raw/round2_server_contracts.json`, `raw/round2_cache_edges.json` — `/api/status` vs `/api/status/summary`,
@@ -157,7 +211,8 @@ D01/D02 01:00,30–01:03,30; U06 01:03,30–01:08,90; U07 01:09,90–01:16. В �
   `b03_atlas_analysis.json`, пересобранные `effects_vhs_brain.json`/`launch_bench.json` и тесты.
 - `shots/` — скриншоты 1440/390/320: главная, модули, память/запись, карта/логи/статус, редакторы, магазин,
   палитра, select-edge и др.; `brain/brain-frame-{00,16,32,48}.png` — превью нового атласа (64 уникальных кадра).
-- `scripts/` — `fixture_server.py`, `probes/round2_checks.js`, `probes/round2_status.js`, `probes/p02_graphics10.js`,
+- `scripts/` — `fixture_server.py`, `probes/round3_d01.js`, `probes/round3_ui.js`,
+  `probes/round2_checks.js`, `probes/round2_status.js`, `probes/p02_graphics10.js`,
   `scripts/b03_atlas_uniqueness.js`, а также существующие воспроизводимые пробы.
 
 ## 6. Как повторить основные проверки
@@ -180,6 +235,10 @@ node plans/features/admin-ui-r2-corrective-01/evidence/scripts/b03_atlas_uniquen
   tests/test_webapp_hotfix6_round1025.py
 # локальный фикстур (временный, loopback):
 FIXTURE_BASE=http://127.0.0.1:8895 python3 plans/features/admin-ui-r2-corrective-01/evidence/scripts/fixture_server.py --port 8895 &
+FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
+  node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round3_d01.js
+FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
+  node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round3_ui.js
 FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
   node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round2_checks.js
 FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
@@ -204,6 +263,12 @@ FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/n
 4. **Визуальная доводка U03/U08 и B01–B04** оценена по скриншотам 1440/390/320 и замерам; 1:1 сравнение с
    референсом Prisma/Thread и окончательная оценка контраста/типографики — за независимым Reviewer.
    Холодный шум мозга (160×140) стал мельче/зернистее; его субъективное соответствие референсу — на визуальную приёмку.
+   D01-тайминги сняты в headless Chromium/SwiftShader (rAF там может идти редко, поэтому измеренные
+   lifetime 281–376 ms и progress первого/последнего кадра зависят от частоты кадров; номинал reveal 280 ms
+   и завершение по таймеру 320 ms); реальный Telegram/GPU-плавность — на живую проверку.
+   U05-заголовки health-полосы стали 48 px вместо 30 px, чтобы heartbeat reason помещался целиком при
+   шрифте ≥12 px; высота и начало данных у Бот/Сердцебиение/Сервер синхронизированы (проверено в
+   `round3_ui.json` и `round2_checks.json`).
 5. **Тайминги запуска/действий** — локальный loopback + SwiftShader; production-замеры и аппаратный профиль
    должны быть сняты отдельно; `raw/launch_bench.json` отражает локальный прогон и не является GPU-бенчмарком.
    S01 под сильной конкуренцией CPU может задерживать таймеры (номинал 440 ms).

@@ -1,0 +1,779 @@
+{
+  "base": "http://127.0.0.1:8898",
+  "task": "Round-3 D01 sustained dialog reveal verification",
+  "cases": {
+    "memoryRecord": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 3618.4,
+        "rect": {
+          "x": 408.1,
+          "y": 124.4,
+          "w": 244.3,
+          "h": 21.9
+        },
+        "target": {
+          "x": 408.1,
+          "y": 124.3,
+          "w": 244.4,
+          "h": 21.9
+        }
+      },
+      "remove": 3941.9,
+      "lifetimeMs": 323.5,
+      "host": {
+        "cls": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+        "position": "relative"
+      },
+      "pickedTarget": "H2.modal-title.text-base.font-bold",
+      "maxRectDeltaPx": 0.1,
+      "targetMotion": {
+        "x": 3.1,
+        "y": 11.3,
+        "w": 2.4,
+        "h": 0.2
+      },
+      "frames": [
+        {
+          "t": 3620.3,
+          "ov": {
+            "x": 405.9,
+            "y": 116.2,
+            "w": 246.1,
+            "h": 22
+          },
+          "target": {
+            "x": 405.9,
+            "y": 116.2,
+            "w": 246.1,
+            "h": 22
+          },
+          "maxDelta": 0.05
+        },
+        {
+          "t": 3824.2,
+          "ov": {
+            "x": 405,
+            "y": 113,
+            "w": 246.8,
+            "h": 22.1
+          },
+          "target": {
+            "x": 405,
+            "y": 113,
+            "w": 246.8,
+            "h": 22.1
+          },
+          "maxDelta": 0.05
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 202.3,
+        "first": 0.001,
+        "last": 0.829
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "shot": "round3_d01_memory_mid.png",
+      "shotBytes": 500680,
+      "fullScreen": false,
+      "dialogOpen": true
+    },
+    "statusRecord": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 8339.3,
+        "rect": {
+          "x": 408.1,
+          "y": 124.4,
+          "w": 244.3,
+          "h": 21.9
+        },
+        "target": {
+          "x": 408.1,
+          "y": 124.3,
+          "w": 244.4,
+          "h": 21.9
+        }
+      },
+      "remove": 8650.4,
+      "lifetimeMs": 311.1,
+      "host": {
+        "cls": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+        "position": "relative"
+      },
+      "pickedTarget": "H2.modal-title.text-base.font-bold",
+      "maxRectDeltaPx": 0.1,
+      "targetMotion": {
+        "x": 3.1,
+        "y": 11.3,
+        "w": 2.4,
+        "h": 0.2
+      },
+      "frames": [
+        {
+          "t": 8347.8,
+          "ov": {
+            "x": 405.7,
+            "y": 115.4,
+            "w": 246.3,
+            "h": 22
+          },
+          "target": {
+            "x": 405.7,
+            "y": 115.3,
+            "w": 246.3,
+            "h": 22
+          },
+          "maxDelta": 0.05
+        },
+        {
+          "t": 8648.8,
+          "ov": {
+            "x": 405,
+            "y": 113,
+            "w": 246.8,
+            "h": 22.1
+          },
+          "target": {
+            "x": 405,
+            "y": 113,
+            "w": 246.8,
+            "h": 22.1
+          },
+          "maxDelta": 0.05
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 300.3,
+        "first": 0.004,
+        "last": 1
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "shot": "round3_d01_status_mid.png",
+      "shotBytes": 620825,
+      "fullScreen": false
+    },
+    "shopEditor": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 12771.8,
+        "rect": {
+          "x": 365,
+          "y": 137,
+          "w": 531,
+          "h": 24
+        },
+        "target": {
+          "x": 365,
+          "y": 136.5,
+          "w": 531.3,
+          "h": 24
+        }
+      },
+      "remove": 13068.8,
+      "lifetimeMs": 297,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "DIV.shop-modal__title",
+      "maxRectDeltaPx": 0.5,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 12773.9,
+          "ov": {
+            "x": 365,
+            "y": 137,
+            "w": 531,
+            "h": 24
+          },
+          "target": {
+            "x": 365,
+            "y": 136.5,
+            "w": 531.3,
+            "h": 24
+          },
+          "maxDelta": 0.5
+        },
+        {
+          "t": 13068.2,
+          "ov": {
+            "x": 365,
+            "y": 137,
+            "w": 531,
+            "h": 24
+          },
+          "target": {
+            "x": 365,
+            "y": 136.5,
+            "w": 531.3,
+            "h": 24
+          },
+          "maxDelta": 0.5
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 293.7,
+        "first": 0,
+        "last": 1
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "shot": "round3_d01_shop_mid.png",
+      "shotBytes": 517245,
+      "fullScreen": false,
+      "sensitive": {
+        "inputs": [
+          {
+            "rect": {
+              "x": 365,
+              "y": 413,
+              "w": 710,
+              "h": 40
+            },
+            "overlap": false
+          },
+          {
+            "rect": {
+              "x": 365,
+              "y": 533,
+              "w": 350,
+              "h": 40
+            },
+            "overlap": false
+          },
+          {
+            "rect": {
+              "x": 725,
+              "y": 533,
+              "w": 350,
+              "h": 40
+            },
+            "overlap": false
+          },
+          {
+            "rect": {
+              "x": 365,
+              "y": 643,
+              "w": 20,
+              "h": 20
+            },
+            "overlap": false
+          },
+          {
+            "rect": {
+              "x": 725,
+              "y": 643,
+              "w": 20,
+              "h": 20
+            },
+            "overlap": false
+          }
+        ],
+        "prices": [
+          {
+            "rect": {
+              "x": 725,
+              "y": 533,
+              "w": 350,
+              "h": 40
+            },
+            "overlap": false
+          }
+        ],
+        "errors": [],
+        "overlapAny": false,
+        "titleRect": {
+          "x": 365,
+          "y": 136.5,
+          "w": 531.265625,
+          "h": 24
+        }
+      }
+    },
+    "modelDrawer": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 16615.1,
+        "rect": {
+          "x": 897,
+          "y": 22,
+          "w": 446,
+          "h": 24
+        },
+        "target": {
+          "x": 897,
+          "y": 22,
+          "w": 446,
+          "h": 24
+        }
+      },
+      "remove": 16984.8,
+      "lifetimeMs": 369.7,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "DIV.model-task-drawer__title",
+      "maxRectDeltaPx": 0,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 16616.7,
+          "ov": {
+            "x": 897,
+            "y": 22,
+            "w": 446,
+            "h": 24
+          },
+          "target": {
+            "x": 897,
+            "y": 22,
+            "w": 446,
+            "h": 24
+          },
+          "maxDelta": 0
+        },
+        {
+          "t": 16893.4,
+          "ov": {
+            "x": 897,
+            "y": 22,
+            "w": 446,
+            "h": 24
+          },
+          "target": {
+            "x": 897,
+            "y": 22,
+            "w": 446,
+            "h": 24
+          },
+          "maxDelta": 0
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 275.6,
+        "first": 0,
+        "last": 1
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "shot": "round3_d01_model_mid.png",
+      "shotBytes": 592432,
+      "fullScreen": false,
+      "panel": {
+        "x": 880,
+        "y": 0,
+        "w": 560,
+        "h": 900
+      },
+      "localInPanel": true
+    },
+    "speech": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 20339.3,
+        "rect": {
+          "x": 287,
+          "y": 311,
+          "w": 1090,
+          "h": 25
+        },
+        "target": {
+          "x": 287,
+          "y": 311,
+          "w": 1090,
+          "h": 24.8
+        }
+      },
+      "remove": 20697,
+      "lifetimeMs": 357.7,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "DIV.speech-row",
+      "maxRectDeltaPx": 0.22,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 20341.4,
+          "ov": {
+            "x": 287,
+            "y": 311,
+            "w": 1090,
+            "h": 25
+          },
+          "target": {
+            "x": 287,
+            "y": 311,
+            "w": 1090,
+            "h": 24.8
+          },
+          "maxDelta": 0.22
+        },
+        {
+          "t": 20596,
+          "ov": {
+            "x": 287,
+            "y": 311,
+            "w": 1090,
+            "h": 25
+          },
+          "target": {
+            "x": 287,
+            "y": 311,
+            "w": 1090,
+            "h": 24.8
+          },
+          "maxDelta": 0.22
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 254,
+        "first": 0,
+        "last": 0.981
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "fullScreen": false,
+      "opened": true
+    },
+    "workspaceTab": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 23225.9,
+        "rect": {
+          "x": 262,
+          "y": 400,
+          "w": 1140,
+          "h": 76
+        },
+        "target": {
+          "x": 262,
+          "y": 400,
+          "w": 1140,
+          "h": 76
+        }
+      },
+      "remove": 23506.7,
+      "lifetimeMs": 280.8,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "DIV.col-span-full.card.p-4",
+      "maxRectDeltaPx": 0.05,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 23228.3,
+          "ov": {
+            "x": 262,
+            "y": 400,
+            "w": 1140,
+            "h": 76
+          },
+          "target": {
+            "x": 262,
+            "y": 400,
+            "w": 1140,
+            "h": 76
+          },
+          "maxDelta": 0.05
+        },
+        {
+          "t": 23506.2,
+          "ov": {
+            "x": 262,
+            "y": 400,
+            "w": 1140,
+            "h": 76
+          },
+          "target": {
+            "x": 262,
+            "y": 400,
+            "w": 1140,
+            "h": 76
+          },
+          "maxDelta": 0.05
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 277.1,
+        "first": 0,
+        "last": 1
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "fullScreen": false,
+      "opened": true
+    },
+    "oversightTab": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 25980.3,
+        "rect": {
+          "x": 284,
+          "y": 192,
+          "w": 1118,
+          "h": 434
+        },
+        "target": {
+          "x": 284,
+          "y": 192,
+          "w": 1118,
+          "h": 434
+        }
+      },
+      "remove": 26284.5,
+      "lifetimeMs": 304.2,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "DIV.card.p-4.col-span-full",
+      "maxRectDeltaPx": 0,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 25983.7,
+          "ov": {
+            "x": 284,
+            "y": 192,
+            "w": 1118,
+            "h": 434
+          },
+          "target": {
+            "x": 284,
+            "y": 192,
+            "w": 1118,
+            "h": 434
+          },
+          "maxDelta": 0
+        },
+        {
+          "t": 26283.5,
+          "ov": {
+            "x": 284,
+            "y": 192,
+            "w": 1118,
+            "h": 434
+          },
+          "target": {
+            "x": 284,
+            "y": 192,
+            "w": 1118,
+            "h": 434
+          },
+          "maxDelta": 0
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 296.9,
+        "first": 0.002,
+        "last": 1
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "fullScreen": false,
+      "opened": true
+    },
+    "modulesRoute": {
+      "addCount": 1,
+      "removeCount": 1,
+      "add": {
+        "t": 28892.1,
+        "rect": {
+          "x": 262,
+          "y": 224,
+          "w": 1140,
+          "h": 18
+        },
+        "target": {
+          "x": 262,
+          "y": 223.6,
+          "w": 1140,
+          "h": 18
+        }
+      },
+      "remove": 29251.1,
+      "lifetimeMs": 359,
+      "host": {
+        "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+        "position": "relative"
+      },
+      "pickedTarget": "H2.module-group-title",
+      "maxRectDeltaPx": 0.4,
+      "targetMotion": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "frames": [
+        {
+          "t": 28900.1,
+          "ov": {
+            "x": 262,
+            "y": 224,
+            "w": 1140,
+            "h": 18
+          },
+          "target": {
+            "x": 262,
+            "y": 223.6,
+            "w": 1140,
+            "h": 18
+          },
+          "maxDelta": 0.39
+        },
+        {
+          "t": 29156.4,
+          "ov": {
+            "x": 262,
+            "y": 224,
+            "w": 1140,
+            "h": 18
+          },
+          "target": {
+            "x": 262,
+            "y": 223.6,
+            "w": 1140,
+            "h": 18
+          },
+          "maxDelta": 0.39
+        }
+      ],
+      "progress": {
+        "count": 2,
+        "monotonic": true,
+        "spanMs": 255.9,
+        "first": 0.003,
+        "last": 0.991
+      },
+      "cleanNow": {
+        "overlays": 0,
+        "owner": null
+      },
+      "fullScreen": false
+    }
+  },
+  "cancel": {
+    "copy": {
+      "overlays": 0,
+      "owner": null
+    },
+    "input": {
+      "value": "голос",
+      "focused": true,
+      "overlays": 0,
+      "owner": null
+    },
+    "route": {
+      "oldRect": {
+        "x": 262,
+        "y": 224,
+        "w": 1140,
+        "h": 18
+      },
+      "at120": {
+        "hash": "#/ai",
+        "overlays": 0,
+        "rects": [],
+        "oldStill": false,
+        "owner": "decrypt"
+      },
+      "final": {
+        "overlays": 0,
+        "owner": null
+      }
+    },
+    "scrollAndClose": {
+      "scrollCancel": {
+        "dialog": true,
+        "overlays": 0,
+        "owner": null
+      },
+      "closeCancel": {
+        "dialog": false,
+        "overlays": 0,
+        "owner": null,
+        "focus": "BUTTON.mem-item"
+      }
+    },
+    "rapid": {
+      "overlays": 0,
+      "owner": null,
+      "reveals": 0,
+      "overlaysArr": 0,
+      "rects": [],
+      "fullDec": 0
+    }
+  },
+  "errors": [],
+  "consoleErrors": []
+}
