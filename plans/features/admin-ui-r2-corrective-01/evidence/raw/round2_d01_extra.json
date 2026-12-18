@@ -1,0 +1,434 @@
+{
+  "task": "D01 extra tabs/sections/dialog/input",
+  "checks": {
+    "immediateInput": {
+      "elapsed": 1828,
+      "impEarly": {
+        "val": "голос",
+        "focus": true,
+        "dec": 0,
+        "owner": null,
+        "cards": 1
+      },
+      "impLate": {
+        "hash": "#/modules",
+        "dec": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "overlaysArr": 0,
+        "dialogs": 0,
+        "x": {
+          "reveals": [
+            {
+              "t": 2905,
+              "label": "H2.module-group-title",
+              "rect": {
+                "x": 262,
+                "y": 224,
+                "w": 1140,
+                "h": 18
+              },
+              "opts": {
+                "from": "top",
+                "keyboard": false,
+                "origin": null
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 2905,
+              "label": "H2.module-group-title",
+              "done": 3157
+            }
+          ],
+          "overlays": [
+            {
+              "t": 3211,
+              "x": 262,
+              "y": 224,
+              "w": 1140,
+              "h": 18,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      },
+      "impLateV": {
+        "val": "голос",
+        "cards": 1,
+        "focus": true
+      }
+    },
+    "activeInput": {
+      "actBefore": {
+        "hash": "#/modules",
+        "dec": 1,
+        "owner": "decrypt",
+        "revealsArr": 1,
+        "overlaysArr": 1,
+        "dialogs": 0,
+        "x": {
+          "reveals": [
+            {
+              "t": 5816,
+              "label": "H2.module-group-title",
+              "rect": {
+                "x": 262,
+                "y": 224,
+                "w": 1140,
+                "h": 18
+              },
+              "opts": {
+                "from": "top",
+                "keyboard": false,
+                "origin": null
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 5816,
+              "label": "H2.module-group-title",
+              "done": 5931
+            }
+          ],
+          "overlays": [
+            {
+              "t": 5971,
+              "x": 262,
+              "y": 224,
+              "w": 1140,
+              "h": 18,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      },
+      "actAfter": {
+        "val": "озв",
+        "focus": "field module-search",
+        "dec": 0,
+        "owner": null,
+        "overlaysArr": 0
+      },
+      "actLater": {
+        "val": "озв",
+        "cards": 0,
+        "dec": 0,
+        "owner": null
+      }
+    },
+    "speechSection": {
+      "spClicked": true,
+      "spState": {
+        "hash": "#/ai/speech",
+        "dec": 1,
+        "owner": "decrypt",
+        "revealsArr": 1,
+        "overlaysArr": 1,
+        "dialogs": 0,
+        "x": {
+          "reveals": [
+            {
+              "t": 8616,
+              "label": "DIV.speech-row",
+              "rect": {
+                "x": 287,
+                "y": 311,
+                "w": 1090,
+                "h": 25
+              },
+              "opts": {
+                "from": "center",
+                "keyboard": false,
+                "origin": {
+                  "clientX": 440,
+                  "clientY": 245
+                }
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 8616,
+              "label": "DIV.speech-row",
+              "done": 8819
+            }
+          ],
+          "overlays": [
+            {
+              "t": 8857,
+              "x": 287,
+              "y": 311,
+              "w": 1090,
+              "h": 25,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      }
+    },
+    "workspaceTab": {
+      "tabClicked": true,
+      "tabState": {
+        "hash": "#/modules/summary/writer",
+        "dec": 1,
+        "owner": "decrypt",
+        "revealsArr": 1,
+        "overlaysArr": 1,
+        "dialogs": 0,
+        "x": {
+          "reveals": [
+            {
+              "t": 10948,
+              "label": "DIV.col-span-full.card",
+              "rect": {
+                "x": 262,
+                "y": 422,
+                "w": 1140,
+                "h": 76
+              },
+              "opts": {
+                "from": "top",
+                "keyboard": false,
+                "origin": null
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 10948,
+              "label": "DIV.col-span-full.card",
+              "done": 11092
+            }
+          ],
+          "overlays": [
+            {
+              "t": 11131,
+              "x": 262,
+              "y": 422,
+              "w": 1140,
+              "h": 76,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      }
+    },
+    "oversightTab": {
+      "ovClicked": true,
+      "ovState": {
+        "hash": "#/oversight?view=runs",
+        "dec": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "overlaysArr": 0,
+        "dialogs": 0,
+        "x": {
+          "reveals": [
+            {
+              "t": 13230,
+              "label": "DIV.card.p-4",
+              "rect": {
+                "x": 284,
+                "y": 192,
+                "w": 1118,
+                "h": 445
+              },
+              "opts": {
+                "from": "top",
+                "keyboard": false,
+                "origin": null
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 13230,
+              "label": "DIV.card.p-4",
+              "done": 13480
+            }
+          ],
+          "overlays": [
+            {
+              "t": 13521,
+              "x": 284,
+              "y": 192,
+              "w": 1118,
+              "h": 433,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      }
+    },
+    "statusRecordDialog": {
+      "feedClicked": true,
+      "feedState": {
+        "hash": "#/",
+        "dec": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "overlaysArr": 0,
+        "dialogs": 1,
+        "x": {
+          "reveals": [
+            {
+              "t": 43177,
+              "label": "DIV.modal-card.card",
+              "rect": {
+                "x": 387,
+                "y": 102,
+                "w": 665,
+                "h": 713
+              },
+              "opts": {
+                "from": "center",
+                "keyboard": false,
+                "origin": {
+                  "clientX": 459,
+                  "clientY": 469
+                }
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 43178,
+              "label": "H2.modal-title.text-base",
+              "done": 43473
+            }
+          ],
+          "overlays": [
+            {
+              "t": 43507,
+              "x": 408,
+              "y": 124,
+              "w": 239,
+              "h": 22,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      },
+      "feedDom": {
+        "cls": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+        "role": "dialog",
+        "r": {
+          "x": 384,
+          "y": 90,
+          "w": 672,
+          "h": 720
+        },
+        "title": "факт Подготовка релиза",
+        "active": "BUTTON.modal-close btn-ghost text-sm px-2 ml-au"
+      }
+    },
+    "shopEditor": {
+      "shopEdOpened": true,
+      "shopState": {
+        "hash": "#/shop",
+        "dec": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "overlaysArr": 0,
+        "dialogs": 1,
+        "x": {
+          "reveals": [
+            {
+              "t": 46973,
+              "label": "DIV.shop-modal",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 1440,
+                "h": 900
+              },
+              "opts": {
+                "from": "center",
+                "keyboard": false,
+                "origin": {
+                  "clientX": 1064,
+                  "clientY": 768
+                }
+              }
+            }
+          ],
+          "snaps": [
+            {
+              "t": 46974,
+              "label": "DIV.shop-modal__title",
+              "done": 47226
+            }
+          ],
+          "overlays": [
+            {
+              "t": 47316,
+              "x": 365,
+              "y": 137,
+              "w": 531,
+              "h": 24,
+              "cls": "nc-vendor-overlay nc-decrypt-overlay"
+            }
+          ]
+        }
+      },
+      "shopOverlaySensitive": {
+        "dialog": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "inputs": [
+          {
+            "tag": "INPUT",
+            "x": 365,
+            "y": 227,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tag": "INPUT",
+            "x": 365,
+            "y": 413,
+            "w": 710,
+            "h": 40
+          },
+          {
+            "tag": "INPUT",
+            "x": 365,
+            "y": 533,
+            "w": 350,
+            "h": 40
+          },
+          {
+            "tag": "INPUT",
+            "x": 725,
+            "y": 533,
+            "w": 350,
+            "h": 40
+          },
+          {
+            "tag": "INPUT",
+            "x": 365,
+            "y": 643,
+            "w": 20,
+            "h": 20
+          },
+          {
+            "tag": "INPUT",
+            "x": 725,
+            "y": 643,
+            "w": 20,
+            "h": 20
+          }
+        ],
+        "dec": 0
+      }
+    }
+  },
+  "errors": [],
+  "consoleErrors": []
+}

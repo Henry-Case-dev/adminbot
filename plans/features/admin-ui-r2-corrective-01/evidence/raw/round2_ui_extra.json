@@ -1,0 +1,108 @@
+{
+  "statusLoading": {
+    "early": {
+      "waitText": " █······ Получаем состояние…",
+      "waitBox": {
+        "w": 708,
+        "h": 71
+      },
+      "recipes": [
+        {
+          "cls": "nc-ascii nc-ascii-recipe",
+          "lines": 5,
+          "text": "           \n           \n  █······  \n           \n           "
+        }
+      ],
+      "kpis": [
+        "ВЕРСИЯ — ожидаем ответ",
+        "АПТАЙМ — ожидаем ответ",
+        "ОШИБКИ — нет данных",
+        "ПРЕДУПРЕЖДЕНИЯ — нет данных"
+      ],
+      "ghost": false,
+      "problemLines": [
+        "Получаем состояние…",
+        " █······ Получаем состояние…"
+      ],
+      "frameState": "normal"
+    },
+    "delayed": {
+      "waitText": " ░▓█···· Ответ задерживается…",
+      "delayNote": "Ответ задерживается — остальные разделы продолжают работать.",
+      "statusLabel": "Ответ задерживается сводка ещё не пришла · остальные разделы доступны"
+    },
+    "navWhile": {
+      "hash": "#/modules",
+      "cards": 10,
+      "statusLoading": false
+    },
+    "errors": []
+  },
+  "narrow": {
+    "320": {
+      "r": {
+        "x": 37,
+        "y": 397,
+        "w": 246,
+        "h": 41
+      },
+      "sw": 246,
+      "cw": 246,
+      "overflowX": "auto",
+      "font": "12px",
+      "text": "                       мин  макс \n  █████▁██████▏ 1.00  0.00 1.00  \n  55м  сейчас                    ",
+      "sparkLabel": "Доступность ключа/провайдера · Основной диалог: на графике 11 из 12 за 55 мин (шаг 5 мин) · всего 21 из 24",
+      "framePadding": "40px 16px 22px",
+      "frameVariant": "wide",
+      "innerPath": "M 8 44 L 16 36 H 182 L 192 26 H 288 L 296 34V 10084 L 288 10092 H 16 L 8 10084 Z"
+    },
+    "390": {
+      "r": {
+        "x": 37,
+        "y": 876,
+        "w": 316,
+        "h": 41
+      },
+      "sw": 316,
+      "cw": 316,
+      "overflowX": "auto",
+      "font": "12px",
+      "text": "                                 мин  макс \n  ▁██████▁███████▁██████▏ 1.00  0.00 1.00  \n  1 ч 45 мин     сейчас                    ",
+      "sparkLabel": "Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24",
+      "framePadding": "40px 16px 22px",
+      "frameVariant": "wide",
+      "innerPath": "M 8 44 L 16 36 H 226 L 236 26 H 358 L 366 34V 8982 L 358 8990 H 16 L 8 8982 Z"
+    }
+  },
+  "static": {
+    "first": {
+      "quality": "off",
+      "recs": [],
+      "vhs": {
+        "cls": "nc-vhs",
+        "baseOpacity": "0.78",
+        "afterDisplay": "block",
+        "afterOpacity": "0.3",
+        "outDisplay": "block"
+      },
+      "raf": false
+    },
+    "stable": true,
+    "runningStable": false
+  },
+  "modulesNoToggle": {
+    "cards": [
+      {
+        "id": "mod_reminders",
+        "title": "Напоминания",
+        "scope": "Без тумблера",
+        "state": "Не работает: нет провайдера",
+        "txt": " Напоминания Планирование напоминаний и контроль сроков Без тумблера Не работает: нет провайдера 18.12 · 17:05 Открыть",
+        "toggle": false
+      }
+    ]
+  },
+  "frames": {},
+  "errors": [],
+  "consoleErrors": []
+}

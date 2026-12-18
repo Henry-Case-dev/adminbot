@@ -1,0 +1,387 @@
+{
+  "summary_no_auth_status": 401,
+  "status_no_auth_status": 401,
+  "roles": {
+    "admin": {
+      "summary_status": 200,
+      "full_status": 200,
+      "summary_pings": 0,
+      "full_pings": 2,
+      "summary_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "projection",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "full_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "summary_projection": "summary",
+      "full_projection": null,
+      "summary_permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "summary_heavy": {
+        "random": null,
+        "quantum": null,
+        "experience": null,
+        "intents": null
+      },
+      "summary_key_mask": [
+        {
+          "configured": true,
+          "last4": "1234"
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": true,
+          "last4": "1234"
+        }
+      ],
+      "full_key_mask": [
+        {
+          "configured": true,
+          "last4": "1234"
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": true,
+          "last4": "1234"
+        }
+      ],
+      "summary_has_base_url": false,
+      "summary_key_names": [
+        "capability_denied",
+        "capability_reason",
+        "chat_capable",
+        "display_name",
+        "group_id",
+        "group_title",
+        "health",
+        "key",
+        "last_latency_ms",
+        "model",
+        "model_source",
+        "module_id",
+        "module_title",
+        "provider"
+      ],
+      "summary_cache_control": "no-store",
+      "full_cache_control": "no-store"
+    },
+    "moderator": {
+      "summary_status": 200,
+      "full_status": 200,
+      "summary_pings": 0,
+      "full_pings": 0,
+      "summary_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "projection",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "full_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "summary_projection": "summary",
+      "full_projection": null,
+      "summary_permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "summary_heavy": {
+        "random": null,
+        "quantum": null,
+        "experience": null,
+        "intents": null
+      },
+      "summary_key_mask": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "full_key_mask": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "summary_has_base_url": false,
+      "summary_key_names": [
+        "capability_denied",
+        "capability_reason",
+        "chat_capable",
+        "display_name",
+        "group_id",
+        "group_title",
+        "health",
+        "key",
+        "last_latency_ms",
+        "model",
+        "model_source",
+        "module_id",
+        "module_title",
+        "provider"
+      ],
+      "summary_cache_control": "no-store",
+      "full_cache_control": "no-store"
+    },
+    "user": {
+      "summary_status": 200,
+      "full_status": 200,
+      "summary_pings": 0,
+      "full_pings": 0,
+      "summary_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "projection",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "full_keys": [
+        "bot",
+        "context",
+        "experience",
+        "intents",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "quantum",
+        "random",
+        "server",
+        "uptime"
+      ],
+      "summary_projection": "summary",
+      "full_projection": null,
+      "summary_permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "summary_heavy": {
+        "random": null,
+        "quantum": null,
+        "experience": null,
+        "intents": null
+      },
+      "summary_key_mask": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "full_key_mask": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "summary_has_base_url": false,
+      "summary_key_names": [
+        "capability_denied",
+        "capability_reason",
+        "chat_capable",
+        "display_name",
+        "group_id",
+        "group_title",
+        "health",
+        "key",
+        "last_latency_ms",
+        "model",
+        "model_source",
+        "module_id",
+        "module_title",
+        "provider"
+      ],
+      "summary_cache_control": "no-store",
+      "full_cache_control": "no-store"
+    }
+  },
+  "stale_health_cache": {
+    "module_id": "llm_main",
+    "pings_during_quick": 0,
+    "stored_health": {
+      "ok": true,
+      "status": "ok",
+      "http_status": 200,
+      "latency_ms": 1.0,
+      "checked_at": "t"
+    },
+    "card_health": {
+      "ok": true,
+      "status": "ok",
+      "http_status": 200,
+      "latency_ms": 1.0,
+      "checked_at": "t"
+    },
+    "cache_entry_age_s": 0.0
+  },
+  "cache_headers": {
+    "web_root": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "csp": true
+    },
+    "web_shop": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate"
+    },
+    "fingerprinted_index_count": 17,
+    "fingerprinted_shop_count": 5,
+    "/web/app.js?v=2.58.366&h=bd387c0f5a33": {
+      "status": 200,
+      "cc": "public, max-age=31536000, immutable",
+      "sha256_prefix": "bd387c0f5a33"
+    },
+    "/web/app.js?v=2.58.366&h=000000000000": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "sha256_prefix": "bd387c0f5a33"
+    },
+    "/static/neural/neural.css?v=2.58.366&h=c52d70cc3a1a": {
+      "status": 200,
+      "cc": "public, max-age=31536000, immutable",
+      "sha256_prefix": "c52d70cc3a1a"
+    },
+    "/static/neural/neural.css?v=2.58.366": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "sha256_prefix": "c52d70cc3a1a"
+    },
+    "/static/app.css?v=2.58.366": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate"
+    },
+    "/static/app.css?v=2.58.366&h=e922158c28a9": {
+      "status": 200,
+      "cc": "public, max-age=31536000, immutable"
+    },
+    "/static/app.css?v=2.58.366&h=deadbeef0000": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate"
+    },
+    "/web/index.html": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate"
+    }
+  }
+}

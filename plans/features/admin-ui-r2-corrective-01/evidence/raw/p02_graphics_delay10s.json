@@ -1,38 +1,49 @@
 {
-  "shellMs": 813,
-  "tReady": 31547,
+  "shellMs": 1350,
+  "tReady": 12792,
   "early": {
     "appReady": true,
     "splashVisible": false,
-    "modules": 6,
+    "homeSummary": true,
     "canvasUI": false,
     "capture": false,
     "atlasReady": false,
     "enhancedNative": 0,
-    "selects": 0,
-    "search": true
+    "selects": 4
   },
   "action": {
+    "hash": "#/modules",
     "value": "саммар",
     "shown": 1,
-    "title": "Саммаризация"
+    "title": "Саммаризация",
+    "canvasUI": false,
+    "capture": false,
+    "atlasReady": false
   },
-  "after": {
+  "afterModules": {
+    "hash": "#/modules",
     "canvasUI": true,
     "capture": true,
-    "atlasReady": false,
+    "atlasReady": true,
     "enhancedNative": 0,
-    "nativeSelects": 0,
+    "nativeSelects": 0
+  },
+  "afterHome": {
+    "canvasUI": true,
+    "capture": true,
+    "atlasReady": true,
+    "enhancedNative": 4,
+    "nativeSelects": 4,
     "scene": {
       "backend": "webgl2",
       "quality": "auto",
       "effective": "light",
-      "avgMs": 105.74,
-      "p95Ms": 133.5,
-      "effectMs": 0.1,
+      "avgMs": 47.59,
+      "p95Ms": 116.7,
+      "effectMs": 0.09,
       "cadence": 24,
-      "frames": 435,
-      "brainFrame": 0,
+      "frames": 230,
+      "brainFrame": 30,
       "dpr": 1,
       "reduced": false,
       "static": false,

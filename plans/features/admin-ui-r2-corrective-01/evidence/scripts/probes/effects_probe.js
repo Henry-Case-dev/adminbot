@@ -1,6 +1,6 @@
 'use strict';
 const { chromium } = require('playwright');
-const BASE='http://127.0.0.1:8895'; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const BASE=process.env.FIXTURE_BASE || 'http://127.0.0.1:8895'; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function post(path,body={}){const r=await fetch(BASE+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -135,7 +135,7 @@ async function post(path,body={}){const r=await fetch(BASE+path,{method:'POST',h
  const p2=await ctx2.newPage(); const e2=[]; p2.on('pageerror',e=>e2.push(String(e)));
  await p2.goto(BASE+'/web/#/',{waitUntil:'networkidle'}); await sleep(1200);
  const fallback=await p2.evaluate(()=>{ const bc=document.querySelector('[data-neural-brain]'); let pix=0; if(bc){ const d=bc.getContext('2d').getImageData(0,0,bc.width,bc.height).data; for(let i=3;i<d.length;i+=4) if(d[i]>20) pix++; }
-  return {atlasReady:window.NeuralScene.current.atlasReady, staticFile:'/static/neural/brain/prisma-static.png?v=6', brainPixels:pix, noise:!!document.querySelector('[data-neural-brain-noise]')}; });
+  return {atlasReady:window.NeuralScene.current.atlasReady, staticFile:'/static/neural/brain/prisma-static.png?v=7', brainPixels:pix, noise:!!document.querySelector('[data-neural-brain-noise]')}; });
  await ctx2.close();
  out.fallback=fallback; out.fallbackErrors=e2;
  console.log(JSON.stringify(out,null,2));

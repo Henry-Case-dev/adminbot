@@ -1,0 +1,252 @@
+{
+  "cache": {
+    "/web/": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": true
+    },
+    "/web/index.html": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": true
+    },
+    "/web/index.html?h=raw_exact": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": true
+    },
+    "/web/shop": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": true
+    },
+    "/web/shop.html (raw static)": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/web/shop.html?h=raw_exact": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/web/shop.html?h=rendered_exact": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/web/app.js?v=1": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/web/app.js?v=1&h=exact": {
+      "status": 200,
+      "cc": "public, max-age=31536000, immutable",
+      "has_csp": false
+    },
+    "/web/app.js?v=1&h=wrong": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/static/neural/brain/prisma-atlas.png?v=6": {
+      "status": 200,
+      "cc": "public, max-age=86400",
+      "has_csp": false
+    },
+    "/static/neural/brain/prisma-atlas.png?h=exact": {
+      "status": 200,
+      "cc": "public, max-age=86400",
+      "has_csp": false
+    },
+    "/static/app.css?v=2.58.366": {
+      "status": 200,
+      "cc": "no-cache, no-store, must-revalidate",
+      "has_csp": false
+    },
+    "/api/status/summary (admin)": {
+      "status": 200,
+      "cc": "no-store",
+      "has_csp": false
+    },
+    "/api/status (admin)": {
+      "status": 200,
+      "cc": "no-store",
+      "has_csp": false
+    }
+  },
+  "timing": {
+    "summary_ms": 2.3,
+    "summary_pings": 0,
+    "summary_status": 200,
+    "full_ms": 254.5,
+    "full_pings": 2,
+    "full_status": 200,
+    "summary_health": [
+      {
+        "ok": null,
+        "status": "pending",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": null,
+        "status": "pending",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": null,
+        "status": "pending",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": null,
+        "status": "pending",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": null,
+        "status": "pending",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      }
+    ],
+    "full_health": [
+      {
+        "ok": true,
+        "status": "ok",
+        "http_status": 200,
+        "latency_ms": 250.0,
+        "checked_at": "2026-12-18T00:00:00+00:00"
+      },
+      {
+        "ok": false,
+        "status": "not_configured",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": false,
+        "status": "not_configured",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": false,
+        "status": "not_configured",
+        "http_status": null,
+        "latency_ms": null,
+        "checked_at": null
+      },
+      {
+        "ok": true,
+        "status": "ok",
+        "http_status": 200,
+        "latency_ms": 250.0,
+        "checked_at": "2026-12-18T00:00:00+00:00"
+      }
+    ]
+  },
+  "summary_after_full": {
+    "status": 200,
+    "pings": 0,
+    "health_ok_count": 2
+  },
+  "api_security_headers": {
+    "summary_cc": "no-store",
+    "full_cc": "no-store",
+    "vary": null
+  },
+  "masking": {
+    "admin": {
+      "status": 200,
+      "keys": [
+        {
+          "configured": true,
+          "last4": "1234"
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": false,
+          "last4": null
+        },
+        {
+          "configured": true,
+          "last4": "1234"
+        }
+      ],
+      "leaks_last4": null,
+      "has_base_url": false,
+      "has_raw_key": false
+    },
+    "moderator": {
+      "status": 200,
+      "keys": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "leaks_last4": false,
+      "has_base_url": false,
+      "has_raw_key": false
+    },
+    "user": {
+      "status": 200,
+      "keys": [
+        {
+          "configured": true
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": false
+        },
+        {
+          "configured": true
+        }
+      ],
+      "leaks_last4": false,
+      "has_base_url": false,
+      "has_raw_key": false
+    }
+  },
+  "auth": {
+    "summary_no_auth": 401,
+    "summary_bad_headers": 401,
+    "full_no_auth": 401
+  }
+}

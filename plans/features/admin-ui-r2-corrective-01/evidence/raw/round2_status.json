@@ -1,0 +1,696 @@
+{
+  "base": "http://127.0.0.1:8897",
+  "merge": {
+    "full": {
+      "has": true,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "ok",
+      "label": "Работает",
+      "detail": "Опрос Telegram",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "context",
+        "random",
+        "quantum",
+        "experience",
+        "intents",
+        "uptime"
+      ],
+      "random": {
+        "enabled": true
+      },
+      "experience": {
+        "enabled": true,
+        "lessons": 11,
+        "applied": 4
+      },
+      "intents": {
+        "state": "active",
+        "active": 3,
+        "last_action": {
+          "event": "published",
+          "reason_code": null,
+          "ts": "2026-12-18T18:42:51.537487+00:00"
+        },
+        "module": {
+          "state_label": "работает",
+          "top_block_reason": null,
+          "heartbeat": {
+            "enabled": true,
+            "registered": true,
+            "last_tick": {
+              "ts": "2026-12-18T18:51:21.537487+00:00"
+            }
+          },
+          "funnel": {
+            "decisions_24h": 18,
+            "due": 0,
+            "intents_created_24h": 7,
+            "producers_24h": 5,
+            "sent_24h": 4
+          }
+        }
+      },
+      "permsoc": {},
+      "buckets": 288,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "chat"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "fail1": {
+      "has": true,
+      "partial": true,
+      "busy": false,
+      "err": null,
+      "detailErr": "Не удалось получить статус сервера (HTTP 503).",
+      "state": "ok",
+      "label": "Работает",
+      "detail": "краткая сводка · подробности недоступны",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "context",
+        "random",
+        "quantum",
+        "experience",
+        "intents",
+        "uptime",
+        "projection"
+      ],
+      "random": {
+        "enabled": true
+      },
+      "experience": {
+        "enabled": true,
+        "lessons": 11,
+        "applied": 4
+      },
+      "intents": {
+        "state": "active",
+        "active": 3,
+        "last_action": {
+          "event": "published",
+          "reason_code": null,
+          "ts": "2026-12-18T18:42:51.537487+00:00"
+        },
+        "module": {
+          "state_label": "работает",
+          "top_block_reason": null,
+          "heartbeat": {
+            "enabled": true,
+            "registered": true,
+            "last_tick": {
+              "ts": "2026-12-18T18:51:21.537487+00:00"
+            }
+          },
+          "funnel": {
+            "decisions_24h": 18,
+            "due": 0,
+            "intents_created_24h": 7,
+            "producers_24h": 5,
+            "sent_24h": 4
+          }
+        }
+      },
+      "permsoc": {},
+      "buckets": 288,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "chat"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [
+        "Подробности статуса обновятся позже: Не удалось получить статус сервера (HTTP 503). Повторить"
+      ],
+      "errorCard": ""
+    },
+    "fail2": {
+      "has": true,
+      "partial": true,
+      "busy": false,
+      "err": null,
+      "detailErr": "Не удалось получить статус сервера (HTTP 503).",
+      "state": "ok",
+      "label": "Работает",
+      "detail": "краткая сводка · подробности недоступны",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "context",
+        "random",
+        "quantum",
+        "experience",
+        "intents",
+        "uptime",
+        "projection"
+      ],
+      "random": {
+        "enabled": true
+      },
+      "experience": {
+        "enabled": true,
+        "lessons": 11,
+        "applied": 4
+      },
+      "intents": {
+        "state": "active",
+        "active": 3,
+        "last_action": {
+          "event": "published",
+          "reason_code": null,
+          "ts": "2026-12-18T18:42:51.537487+00:00"
+        },
+        "module": {
+          "state_label": "работает",
+          "top_block_reason": null,
+          "heartbeat": {
+            "enabled": true,
+            "registered": true,
+            "last_tick": {
+              "ts": "2026-12-18T18:51:21.537487+00:00"
+            }
+          },
+          "funnel": {
+            "decisions_24h": 18,
+            "due": 0,
+            "intents_created_24h": 7,
+            "producers_24h": 5,
+            "sent_24h": 4
+          }
+        }
+      },
+      "permsoc": {},
+      "buckets": 288,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "chat"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [
+        "Подробности статуса обновятся позже: Не удалось получить статус сервера (HTTP 503). Повторить"
+      ],
+      "errorCard": ""
+    },
+    "recovered": {
+      "has": true,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "ok",
+      "label": "Работает",
+      "detail": "Опрос Telegram",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "context",
+        "random",
+        "quantum",
+        "experience",
+        "intents",
+        "uptime"
+      ],
+      "random": {
+        "enabled": true
+      },
+      "experience": {
+        "enabled": true,
+        "lessons": 11,
+        "applied": 4
+      },
+      "intents": {
+        "state": "active",
+        "active": 3,
+        "last_action": {
+          "event": "published",
+          "reason_code": null,
+          "ts": "2026-12-18T18:42:54.927406+00:00"
+        },
+        "module": {
+          "state_label": "работает",
+          "top_block_reason": null,
+          "heartbeat": {
+            "enabled": true,
+            "registered": true,
+            "last_tick": {
+              "ts": "2026-12-18T18:51:24.927406+00:00"
+            }
+          },
+          "funnel": {
+            "decisions_24h": 18,
+            "due": 0,
+            "intents_created_24h": 7,
+            "producers_24h": 5,
+            "sent_24h": 4
+          }
+        }
+      },
+      "permsoc": {},
+      "buckets": 288,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "chat"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "reqs": [
+      "/api/status/summary",
+      "/api/status",
+      "/api/status/logs?level=ALL&limit=1",
+      "/api/status/key-history",
+      "/api/status/summary",
+      "/api/status",
+      "/api/status/logs?level=ALL&limit=1",
+      "/api/status/key-history",
+      "/api/status/summary",
+      "/api/status",
+      "/api/status/logs?level=ALL&limit=1",
+      "/api/status/key-history"
+    ],
+    "errs": []
+  },
+  "hidden": {
+    "before": {
+      "has": true,
+      "partial": true,
+      "busy": true,
+      "err": null,
+      "detailErr": null,
+      "state": "ok",
+      "label": "Работает",
+      "detail": "краткая сводка · подробности загружаются",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "context",
+        "permsoc",
+        "uptime",
+        "projection"
+      ],
+      "random": null,
+      "experience": null,
+      "intents": null,
+      "permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "buckets": 0,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "global"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [
+        "Краткая сводка получена; подробности моделей ещё загружаются."
+      ],
+      "errorCard": ""
+    },
+    "hidden": {
+      "has": true,
+      "partial": true,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "ok",
+      "label": "Работает",
+      "detail": "краткая сводка",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "context",
+        "permsoc",
+        "uptime",
+        "projection"
+      ],
+      "random": null,
+      "experience": null,
+      "intents": null,
+      "permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "buckets": 0,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "global"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": false,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "visible": {
+      "has": true,
+      "partial": true,
+      "busy": false,
+      "err": null,
+      "detailErr": "Не удалось получить статус сервера (HTTP 503).",
+      "state": "ok",
+      "label": "Работает",
+      "detail": "краткая сводка · подробности недоступны",
+      "problemText": "",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "context",
+        "permsoc",
+        "uptime",
+        "projection"
+      ],
+      "random": null,
+      "experience": null,
+      "intents": null,
+      "permsoc": {
+        "master": null,
+        "enabled": null,
+        "total": 0,
+        "modules": {},
+        "pending": true
+      },
+      "buckets": 0,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "global"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [
+        "Подробности статуса обновятся позже: Не удалось получить статус сервера (HTTP 503). Повторить"
+      ],
+      "errorCard": ""
+    },
+    "reqBefore": 3,
+    "reqAfter": 7,
+    "errs": []
+  },
+  "err503": {
+    "state": {
+      "has": false,
+      "partial": false,
+      "busy": false,
+      "err": "Не удалось получить статус сервера (HTTP 503).",
+      "detailErr": null,
+      "state": "problem",
+      "label": "Статус недоступен",
+      "detail": "подтверждённых данных статуса ещё нет",
+      "problemText": "Статус недоступен: Не удалось получить статус сервера (HTTP 503) — подтверждённых данных статуса ещё нет",
+      "keys": [],
+      "buckets": null,
+      "llmOk": [],
+      "timer": true,
+      "authLocked": false,
+      "frame": "problem",
+      "modelsText": "Состояние моделей недоступно",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": "Не удалось получить статус сервера (HTTP 503). Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет."
+    },
+    "errs": []
+  },
+  "stale": {
+    "state": {
+      "has": true,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "warning",
+      "label": "Данные устарели",
+      "detail": "показаны последние подтверждённые данные · проверено 18.12.2026, 18:52:03 · последний успешный ответ 18.12.2026, 18:52:03",
+      "problemText": "Данные устарели: телеметрия устарела — показаны последние подтверждённые данные",
+      "keys": [
+        "bot",
+        "server",
+        "llm",
+        "llm_stats",
+        "permsoc",
+        "context",
+        "random",
+        "quantum",
+        "experience",
+        "intents",
+        "uptime",
+        "stale"
+      ],
+      "random": {
+        "enabled": true
+      },
+      "experience": {
+        "enabled": true,
+        "lessons": 11,
+        "applied": 4
+      },
+      "intents": {
+        "state": "active",
+        "active": 3,
+        "last_action": {
+          "event": "published",
+          "reason_code": null,
+          "ts": "2026-12-18T18:43:03.447935+00:00"
+        },
+        "module": {
+          "state_label": "работает",
+          "top_block_reason": null,
+          "heartbeat": {
+            "enabled": true,
+            "registered": true,
+            "last_tick": {
+              "ts": "2026-12-18T18:51:33.447935+00:00"
+            }
+          },
+          "funnel": {
+            "decisions_24h": 18,
+            "due": 0,
+            "intents_created_24h": 7,
+            "producers_24h": 5,
+            "sent_24h": 4
+          }
+        }
+      },
+      "permsoc": {},
+      "buckets": 288,
+      "context": {
+        "used": 18240,
+        "limit": 64000,
+        "unlimited": false,
+        "truncated": false,
+        "source": "chat"
+      },
+      "llmOk": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "timer": true,
+      "authLocked": false,
+      "frame": "warning",
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "errs": []
+  },
+  "firstWait": {
+    "early": {
+      "has": false,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "loading",
+      "label": "Получаем состояние…",
+      "detail": "",
+      "problemText": "",
+      "keys": [],
+      "buckets": null,
+      "llmOk": [],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "Получаем состояние…",
+      "waitText": " █······ Получаем состояние…",
+      "waitIndicators": 1,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "delayed": {
+      "has": false,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "delayed",
+      "label": "Ответ задерживается",
+      "detail": "сводка ещё не пришла · остальные разделы доступны",
+      "problemText": "",
+      "keys": [],
+      "buckets": null,
+      "llmOk": [],
+      "timer": true,
+      "authLocked": false,
+      "frame": "normal",
+      "modelsText": "Ответ задерживается…",
+      "waitText": " ···█▓░· Ответ задерживается…",
+      "waitIndicators": 1,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "errs": []
+  },
+  "auth401": {
+    "state": {
+      "has": false,
+      "partial": false,
+      "busy": false,
+      "err": null,
+      "detailErr": null,
+      "state": "unknown",
+      "label": "Состояние неизвестно",
+      "detail": "подтверждённых данных статуса ещё нет",
+      "problemText": "",
+      "keys": [],
+      "buckets": null,
+      "llmOk": [],
+      "timer": false,
+      "authLocked": true,
+      "modelsText": "",
+      "waitText": "",
+      "waitIndicators": 0,
+      "partialNotes": [],
+      "errorCard": ""
+    },
+    "errs": []
+  }
+}

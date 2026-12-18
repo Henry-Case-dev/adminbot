@@ -1,119 +1,11 @@
 {
-  "generated_at": "2026-12-18T17:09:40.081Z",
-  "base": "http://127.0.0.1:8895",
+  "generated_at": "2026-12-18T18:49:34.517Z",
+  "base": "http://127.0.0.1:8897",
   "env": "local fixture, headless Chromium SwiftShader, 1440x900 DPR1",
   "runs": [
     {
       "shell": {
-        "ms": 824,
-        "value": "ref: <Node>"
-      },
-      "splashHidden": {
-        "ms": 824,
-        "value": true
-      },
-      "summary": {
-        "ms": 1062,
-        "value": true
-      },
-      "graphics": {
-        "ms": 1168,
-        "value": true
-      },
-      "action": {
-        "ms": 1603,
-        "value": true
-      },
-      "resourceSummary": {
-        "count": 66,
-        "decodedBytes": 8197772,
-        "transferBytes": 8217572,
-        "scripts": 20,
-        "atlas": true,
-        "canvasUI": true
-      },
-      "rawTemplateMoustache": 0,
-      "actionValue": true,
-      "kind": "cold",
-      "idx": 0,
-      "wallMs": 1619,
-      "errors": []
-    },
-    {
-      "shell": {
-        "ms": 778,
-        "value": "ref: <Node>"
-      },
-      "splashHidden": {
-        "ms": 778,
-        "value": true
-      },
-      "summary": {
-        "ms": 917,
-        "value": true
-      },
-      "graphics": {
-        "ms": 1329,
-        "value": true
-      },
-      "action": {
-        "ms": 1465,
-        "value": true
-      },
-      "resourceSummary": {
-        "count": 73,
-        "decodedBytes": 8206313,
-        "transferBytes": 8228213,
-        "scripts": 20,
-        "atlas": true,
-        "canvasUI": true
-      },
-      "rawTemplateMoustache": 0,
-      "actionValue": true,
-      "kind": "cold",
-      "idx": 1,
-      "wallMs": 1475,
-      "errors": []
-    },
-    {
-      "shell": {
-        "ms": 790,
-        "value": "ref: <Node>"
-      },
-      "splashHidden": {
-        "ms": 790,
-        "value": true
-      },
-      "summary": {
-        "ms": 989,
-        "value": true
-      },
-      "graphics": {
-        "ms": 1092,
-        "value": true
-      },
-      "action": {
-        "ms": 1553,
-        "value": true
-      },
-      "resourceSummary": {
-        "count": 67,
-        "decodedBytes": 8197774,
-        "transferBytes": 8217874,
-        "scripts": 20,
-        "atlas": true,
-        "canvasUI": true
-      },
-      "rawTemplateMoustache": 0,
-      "actionValue": true,
-      "kind": "cold",
-      "idx": 2,
-      "wallMs": 1563,
-      "errors": []
-    },
-    {
-      "shell": {
-        "ms": 766,
+        "ms": 767,
         "value": "ref: <Node>"
       },
       "splashHidden": {
@@ -125,17 +17,125 @@
         "value": true
       },
       "graphics": {
-        "ms": 1091,
+        "ms": 1114,
         "value": true
       },
       "action": {
-        "ms": 1407,
+        "ms": 1475,
         "value": true
       },
       "resourceSummary": {
-        "count": 69,
-        "decodedBytes": 8197778,
-        "transferBytes": 8218478,
+        "count": 78,
+        "decodedBytes": 8216437,
+        "transferBytes": 8239837,
+        "scripts": 20,
+        "atlas": true,
+        "canvasUI": true
+      },
+      "rawTemplateMoustache": 0,
+      "actionValue": true,
+      "kind": "cold",
+      "idx": 0,
+      "wallMs": 1489,
+      "errors": []
+    },
+    {
+      "shell": {
+        "ms": 756,
+        "value": "ref: <Node>"
+      },
+      "splashHidden": {
+        "ms": 756,
+        "value": true
+      },
+      "summary": {
+        "ms": 996,
+        "value": true
+      },
+      "graphics": {
+        "ms": 1113,
+        "value": true
+      },
+      "action": {
+        "ms": 1570,
+        "value": true
+      },
+      "resourceSummary": {
+        "count": 66,
+        "decodedBytes": 8216177,
+        "transferBytes": 8235977,
+        "scripts": 20,
+        "atlas": true,
+        "canvasUI": true
+      },
+      "rawTemplateMoustache": 0,
+      "actionValue": true,
+      "kind": "cold",
+      "idx": 1,
+      "wallMs": 1581,
+      "errors": []
+    },
+    {
+      "shell": {
+        "ms": 799,
+        "value": "ref: <Node>"
+      },
+      "splashHidden": {
+        "ms": 799,
+        "value": true
+      },
+      "summary": {
+        "ms": 1062,
+        "value": true
+      },
+      "graphics": {
+        "ms": 1265,
+        "value": true
+      },
+      "action": {
+        "ms": 1563,
+        "value": true
+      },
+      "resourceSummary": {
+        "count": 67,
+        "decodedBytes": 8216179,
+        "transferBytes": 8236279,
+        "scripts": 20,
+        "atlas": true,
+        "canvasUI": true
+      },
+      "rawTemplateMoustache": 0,
+      "actionValue": true,
+      "kind": "cold",
+      "idx": 2,
+      "wallMs": 1576,
+      "errors": []
+    },
+    {
+      "shell": {
+        "ms": 779,
+        "value": "ref: <Node>"
+      },
+      "splashHidden": {
+        "ms": 780,
+        "value": true
+      },
+      "summary": {
+        "ms": 1017,
+        "value": true
+      },
+      "graphics": {
+        "ms": 1137,
+        "value": true
+      },
+      "action": {
+        "ms": 1566,
+        "value": true
+      },
+      "resourceSummary": {
+        "count": 66,
+        "decodedBytes": 8216177,
+        "transferBytes": 8235977,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -144,34 +144,34 @@
       "actionValue": true,
       "kind": "cold",
       "idx": 3,
-      "wallMs": 1421,
+      "wallMs": 1577,
       "errors": []
     },
     {
       "shell": {
-        "ms": 754,
+        "ms": 716,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 754,
+        "ms": 717,
         "value": true
       },
       "summary": {
-        "ms": 996,
+        "ms": 1028,
         "value": true
       },
       "graphics": {
-        "ms": 1097,
+        "ms": 1289,
         "value": true
       },
       "action": {
-        "ms": 1550,
+        "ms": 1589,
         "value": true
       },
       "resourceSummary": {
         "count": 77,
-        "decodedBytes": 8198030,
-        "transferBytes": 8221130,
+        "decodedBytes": 8216435,
+        "transferBytes": 8239535,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -180,34 +180,34 @@
       "actionValue": true,
       "kind": "cold",
       "idx": 4,
-      "wallMs": 1561,
+      "wallMs": 1604,
       "errors": []
     },
     {
       "shell": {
-        "ms": 1026,
+        "ms": 591,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 1026,
+        "ms": 591,
         "value": true
       },
       "summary": {
-        "ms": 1287,
+        "ms": 828,
         "value": true
       },
       "graphics": {
-        "ms": 1598,
+        "ms": 1032,
         "value": true
       },
       "action": {
-        "ms": 2048,
+        "ms": 1685,
         "value": true
       },
       "resourceSummary": {
-        "count": 75,
-        "decodedBytes": 8206553,
-        "transferBytes": 8229053,
+        "count": 64,
+        "decodedBytes": 8216173,
+        "transferBytes": 8235373,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -216,34 +216,34 @@
       "actionValue": true,
       "kind": "warm",
       "idx": 0,
-      "wallMs": 2060,
+      "wallMs": 1700,
       "errors": []
     },
     {
       "shell": {
-        "ms": 751,
+        "ms": 876,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 751,
+        "ms": 876,
         "value": true
       },
       "summary": {
-        "ms": 1033,
+        "ms": 1135,
         "value": true
       },
       "graphics": {
-        "ms": 1337,
+        "ms": 1754,
         "value": true
       },
       "action": {
-        "ms": 1667,
+        "ms": 2156,
         "value": true
       },
       "resourceSummary": {
-        "count": 78,
-        "decodedBytes": 8198032,
-        "transferBytes": 8221432,
+        "count": 72,
+        "decodedBytes": 8224716,
+        "transferBytes": 8246316,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -252,34 +252,34 @@
       "actionValue": true,
       "kind": "warm",
       "idx": 1,
-      "wallMs": 1677,
+      "wallMs": 2172,
       "errors": []
     },
     {
       "shell": {
-        "ms": 648,
+        "ms": 598,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 648,
+        "ms": 598,
         "value": true
       },
       "summary": {
-        "ms": 888,
+        "ms": 824,
         "value": true
       },
       "graphics": {
-        "ms": 1050,
+        "ms": 953,
         "value": true
       },
       "action": {
-        "ms": 1777,
+        "ms": 1230,
         "value": true
       },
       "resourceSummary": {
-        "count": 75,
-        "decodedBytes": 8206553,
-        "transferBytes": 8229053,
+        "count": 74,
+        "decodedBytes": 8224720,
+        "transferBytes": 8246920,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -288,34 +288,34 @@
       "actionValue": true,
       "kind": "warm",
       "idx": 2,
-      "wallMs": 1786,
+      "wallMs": 1244,
       "errors": []
     },
     {
       "shell": {
-        "ms": 580,
+        "ms": 642,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 580,
+        "ms": 643,
         "value": true
       },
       "summary": {
-        "ms": 769,
+        "ms": 884,
         "value": true
       },
       "graphics": {
-        "ms": 852,
+        "ms": 1003,
         "value": true
       },
       "action": {
-        "ms": 1307,
+        "ms": 1331,
         "value": true
       },
       "resourceSummary": {
-        "count": 68,
-        "decodedBytes": 8197776,
-        "transferBytes": 8218176,
+        "count": 66,
+        "decodedBytes": 8216177,
+        "transferBytes": 8235977,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -324,34 +324,34 @@
       "actionValue": true,
       "kind": "warm",
       "idx": 3,
-      "wallMs": 1323,
+      "wallMs": 1345,
       "errors": []
     },
     {
       "shell": {
-        "ms": 567,
+        "ms": 674,
         "value": "ref: <Node>"
       },
       "splashHidden": {
-        "ms": 567,
+        "ms": 675,
         "value": true
       },
       "summary": {
-        "ms": 755,
+        "ms": 893,
         "value": true
       },
       "graphics": {
-        "ms": 847,
+        "ms": 1155,
         "value": true
       },
       "action": {
-        "ms": 1218,
+        "ms": 1623,
         "value": true
       },
       "resourceSummary": {
-        "count": 73,
-        "decodedBytes": 8206313,
-        "transferBytes": 8228213,
+        "count": 75,
+        "decodedBytes": 8216431,
+        "transferBytes": 8238931,
         "scripts": 20,
         "atlas": true,
         "canvasUI": true
@@ -360,28 +360,28 @@
       "actionValue": true,
       "kind": "warm",
       "idx": 4,
-      "wallMs": 1231,
+      "wallMs": 1636,
       "errors": []
     }
   ],
   "medians": {
     "cold": {
-      "shell": 778,
-      "splashHidden": 778,
-      "summary": 992,
-      "action": 1550,
-      "graphics": 1097,
-      "worstShell": 824,
+      "shell": 767,
+      "splashHidden": 767,
+      "summary": 1017,
+      "action": 1566,
+      "graphics": 1137,
+      "worstShell": 799,
       "worstSummary": 1062
     },
     "warm": {
-      "shell": 648,
-      "splashHidden": 648,
-      "summary": 888,
-      "action": 1667,
-      "graphics": 1050,
-      "worstShell": 1026,
-      "worstSummary": 1287
+      "shell": 642,
+      "splashHidden": 643,
+      "summary": 884,
+      "action": 1623,
+      "graphics": 1032,
+      "worstShell": 876,
+      "worstSummary": 1135
     }
   }
 }

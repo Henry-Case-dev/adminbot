@@ -1,0 +1,308 @@
+{
+  "base": "http://127.0.0.1:8897",
+  "ready": {
+    "early": {
+      "calls": [],
+      "appReady": false,
+      "splash": "grid",
+      "ariaBusy": "true",
+      "vueReady": null,
+      "inert": true
+    },
+    "late": {
+      "calls": [
+        {
+          "t": 1419,
+          "appReady": true,
+          "splashDisplay": "none"
+        }
+      ],
+      "appReady": true,
+      "splash": "none",
+      "ariaBusy": "false",
+      "vueReady": "1",
+      "inert": false
+    },
+    "errs": []
+  },
+  "mainReady": {
+    "early": {
+      "calls": [],
+      "appReady": false,
+      "splash": "grid",
+      "ariaBusy": "true",
+      "vueReady": null,
+      "inert": true
+    },
+    "late": {
+      "calls": [
+        {
+          "t": 1530,
+          "appReady": true,
+          "splashDisplay": "none"
+        }
+      ],
+      "appReady": true,
+      "splash": "none",
+      "ariaBusy": "false",
+      "vueReady": "1",
+      "inert": false
+    },
+    "errs": []
+  },
+  "raf": {
+    "before": {
+      "sh": 23,
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": true,
+      "quality": "auto"
+    },
+    "before2": {
+      "sh": 29,
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": true,
+      "quality": "auto"
+    },
+    "hidden1": {
+      "sh": 29,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": false,
+      "quality": "auto"
+    },
+    "hidden2": {
+      "sh": 29,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": false,
+      "quality": "auto"
+    },
+    "visible": {
+      "sh": 35,
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": true,
+      "cogPaused": false,
+      "sceneRunning": true,
+      "quality": "auto"
+    },
+    "off1": {
+      "sh": 35,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": false,
+      "quality": "off"
+    },
+    "off2": {
+      "sh": 35,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "cogPaused": true,
+      "sceneRunning": false,
+      "quality": "off"
+    },
+    "back": {
+      "sh": 41,
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": true,
+      "cogPaused": false,
+      "sceneRunning": true,
+      "quality": "full"
+    }
+  },
+  "initialOff": {
+    "s1": {
+      "sh": 0,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "sceneRunning": false,
+      "quality": "off"
+    },
+    "s2": {
+      "sh": 0,
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "sceneRunning": false,
+      "quality": "off"
+    }
+  },
+  "layout": {
+    "segs": [
+      {
+        "seg": "bot",
+        "headH": 30,
+        "dataTop": 909,
+        "headText": " Adminbot Опрос Telegram  Норма"
+      },
+      {
+        "seg": "heartbeat",
+        "headH": 30,
+        "dataTop": 909,
+        "headText": " Сердцебиение норма  Норма нагрузка в норме 61%"
+      },
+      {
+        "seg": "server",
+        "headH": 30,
+        "dataTop": 909,
+        "headText": " Сервер"
+      }
+    ],
+    "selects": [
+      {
+        "aria": "Фильтр по типу узла",
+        "rootW": 112,
+        "trigH": 36
+      },
+      {
+        "aria": "Фильтр по кластеру",
+        "rootW": 144,
+        "trigH": 36
+      },
+      {
+        "aria": "Окно активности по часам",
+        "rootW": 128,
+        "trigH": 36
+      },
+      {
+        "aria": "Уровень логов",
+        "rootW": 128,
+        "trigH": 36
+      }
+    ],
+    "observedText": "Версия: 2.58.366 · проверено: 18.12.2026, 18:48:40 18.12.2026, 18:48:40 Время проверки на часах",
+    "vhsBtnCss": true
+  },
+  "narrow": {
+    "320": {
+      "spark": {
+        "w": 246,
+        "sw": 246,
+        "cw": 246,
+        "font": "12px",
+        "lines": [
+          "                       мин  макс ",
+          "  █████▁██████▏ 1.00  0.00 1.00  ",
+          "  55м  сейчас                    "
+        ],
+        "lineLengths": [
+          33,
+          33,
+          33
+        ],
+        "label": "Доступность ключа/провайдера · Основной диалог: на графике 11 из 12 за 55 мин (шаг 5 мин) · всего 21 из 24"
+      },
+      "framePadding": "40px 16px 22px",
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "observed": {
+        "w": 238,
+        "sw": 238,
+        "right": 279,
+        "vw": 320
+      }
+    },
+    "390": {
+      "spark": {
+        "w": 316,
+        "sw": 316,
+        "cw": 316,
+        "font": "12px",
+        "lines": [
+          "                                 мин  макс ",
+          "  ▁██████▁███████▁██████▏ 1.00  0.00 1.00  ",
+          "  1 ч 45 мин     сейчас                    "
+        ],
+        "lineLengths": [
+          43,
+          43,
+          43
+        ],
+        "label": "Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24"
+      },
+      "framePadding": "40px 16px 22px",
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "observed": {
+        "w": 308,
+        "sw": 308,
+        "right": 349,
+        "vw": 390
+      }
+    }
+  },
+  "modules": {
+    "id": "mod_reminders",
+    "text": " Напоминания Планирование напоминаний и контроль сроков Без тумблера Не работает: нет провайдера 18.12 · 17:05 Открыть",
+    "state": "Не работает: нет провайдера",
+    "toggle": false
+  },
+  "touch": {
+    "coarse": true,
+    "min": 44,
+    "count": 12,
+    "below44": 0
+  },
+  "typography": {
+    "minVisibleFontPx": 12,
+    "sizes": {
+      "12": 38,
+      "14": 7,
+      "20": 6
+    }
+  },
+  "errors": [],
+  "reduced": {
+    "initial": {
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "sceneRunning": false,
+      "reduced": true,
+      "reducedVm": true,
+      "quality": "auto"
+    },
+    "normal": {
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": false,
+      "sceneRunning": true,
+      "reduced": false,
+      "reducedVm": false,
+      "quality": "auto"
+    },
+    "paused": {
+      "vpRaf": 0,
+      "hbRaf": false,
+      "cogRaf": false,
+      "sceneRunning": false,
+      "reduced": true,
+      "reducedVm": true,
+      "quality": "auto"
+    },
+    "resumed": {
+      "vpRaf": 2,
+      "hbRaf": true,
+      "cogRaf": false,
+      "sceneRunning": true,
+      "reduced": false,
+      "reducedVm": false,
+      "quality": "auto"
+    }
+  }
+}

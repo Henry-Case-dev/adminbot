@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T17:16:41Z",
-  "product_commit": "2b0cadb51c3c73f9940207478d1e91f5e736f5fd",
-  "product_tree": "d5bf42e119153c1166311c8aaae7fd3d313384d1",
+  "generated_at": "2026-12-18T18:52:28Z",
+  "product_commit": "3bcdc2936698da83d296c70ea5efba803b4d3756",
+  "product_tree": "8c6b625ae175dc322a578ab0e6a28428d5364c59",
   "branch": "feature/admin-ui-r2-corrective-01",
   "app_version": "2.58.366 (unchanged from deployed base; release step owns version bump)",
   "upstream": {
@@ -17,7 +17,7 @@
       "revision": "5f46144f3071fa83353db60fa50902520ae1eabc",
       "license": "MIT (web/static/neural/vendor/ascii-rest/LICENSE)",
       "original_dir": "web/static/neural/vendor/ascii-rest/original/ (unchanged)",
-      "patch_reason": "progress-bar custom values/width/labelWidth; digital-clock exact epoch/locale; gauge fixed exact reading"
+      "patch_reason": "progress-bar custom values/width/labelWidth; digital-clock exact epoch/locale; gauge fixed exact reading; sparkline explicit cols/labelWidth/valueWidth/rangeWidth (defaults preserve upstream 72/10/7/5; compact narrow mode keeps bars/axis algorithm)"
     }
   },
   "rebuild_commands": [
@@ -26,11 +26,15 @@
     "node tools/neural_brain_render.mjs"
   ],
   "reproducibility": {
-    "canvas_ui_bundle_sha256_before_after": "02e65b79d1336e5300f1820db440dbc09d3e88ccf7827f356b0a427f669bed10 -> identical",
-    "ascii_rest_bundle_sha256_before_after": "3136308d8d829045b577d67b8fd3f482a17902d33fd02f88f60517d0b64991a3 -> identical",
-    "brain_atlas_sha256_before_after": "105e1a7e87dbdfe30a86c785981105296e2e16b3556752c8197341b2b09a1d91 -> identical",
-    "brain_static_sha256_before_after": "3f17f8c650583ca08af5412726e8a3ce64111c3c41b047145b5aea10ea748ec5 -> identical",
-    "brain_generator_summary": "frames 64 grid 8x8 atlas 2560x2240 atlasKiB 2716.4 staticKiB 47.1; frame0 white>0.88 2.5% midtones 48.0%"
+    "canvas_ui_bundle_sha256": "02e65b79d1336e5300f1820db440dbc09d3e88ccf7827f356b0a427f669bed10",
+    "ascii_rest_bundle_sha256": "8aa2f546b2f40294c8a8fb8b9c2d40e8d4933bbdc38a0720da0b36b5c0f9f504",
+    "brain_atlas_sha256": "ea78515d19b0e1a443e51aca78c6cc8dc8316c3249ac54865d6370756e9b7c54",
+    "brain_static_sha256": "a4018842681d764f72bc9d99d45ac6708898a08b46f6988ecba37aa9127c21cd",
+    "brain_generator_summary": "frames 64 grid 8x8 atlas 2560x2240 atlasKiB 2725.9 staticKiB 47.0; frame0 white>0.88 2.5% midtones 48.0%",
+    "b03_unique_frames_verified": 64,
+    "b03_decoded_rgba_bytes": 22937600,
+    "b03_decoded_rgba_mib": 21.88,
+    "note": "canvas-ui bundle unchanged from prior verification; ascii-rest bundle rebuilt with esbuild after sparkline.ts width-option patch; brain atlas/static rebuilt with node tools/neural_brain_render.mjs; rebuild outputs reproduce byte-identical hashes"
   },
   "environment": {
     "host": "Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 container (x86_64)",
@@ -38,33 +42,34 @@
     "chromium": "156.0.8078.129 headless /usr/bin/chromium",
     "renderer": "SwiftShader WebGL2 software; no hardware GPU, no real Telegram Desktop/WebView/mobile device",
     "playwright": "/workspace/vanilla-dream/frontend/node_modules (1.66.1 in global cache)",
-    "fixture": "temporary loopback fixture http://127.0.0.1:8895 serving worktree web/ with synthetic safe data; not production; no Telegram auth/secrets/PII/HAR",
-    "python_runtime_tests": "system python lacked project deps; minimal isolated deps under /home/node/.local/opencode-pydeps used for web.app cache/summary smoke; full pytest collection blocked by local aiogram/pydantic typing incompatibility (not product code)"
+    "fixture": "temporary loopback fixture http://127.0.0.1:8895/8897 serving worktree web/ with synthetic safe data and real quick-status shape; not production; no Telegram auth/secrets/PII/HAR",
+    "python_runtime_tests": "/home/node/.venvs/adminbot/bin/python (Python 3.12 venv) collects/runs; critical suites 360 passed; system python3 lacks project deps and is used only for py_compile/fixture; full repository pytest collection not run in this pass"
   },
   "files_sha256": {
-    "web/static/neural/brain/prisma-atlas.png": "105e1a7e87dbdfe30a86c785981105296e2e16b3556752c8197341b2b09a1d91",
-    "web/static/neural/brain/prisma-static.png": "3f17f8c650583ca08af5412726e8a3ce64111c3c41b047145b5aea10ea748ec5",
+    "web/static/neural/brain/prisma-atlas.png": "ea78515d19b0e1a443e51aca78c6cc8dc8316c3249ac54865d6370756e9b7c54",
+    "web/static/neural/brain/prisma-static.png": "a4018842681d764f72bc9d99d45ac6708898a08b46f6988ecba37aa9127c21cd",
     "web/static/neural/vendor/canvas-ui.js": "02e65b79d1336e5300f1820db440dbc09d3e88ccf7827f356b0a427f669bed10",
-    "web/static/neural/vendor/ascii-rest.js": "3136308d8d829045b577d67b8fd3f482a17902d33fd02f88f60517d0b64991a3",
+    "web/static/neural/vendor/ascii-rest.js": "8aa2f546b2f40294c8a8fb8b9c2d40e8d4933bbdc38a0720da0b36b5c0f9f504",
     "web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts": "abc4f548fe6b65c997b5cae31bd6cf5d19dc02269209c42d59fecc4c33a1a1a0",
     "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts": "1c77c00df6b40b9a6723614d844ce93f357589bf44017d6a1144a06765928e6b",
     "web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts": "48e13db929da8a519f6cb04248fccbf31a09be7efbfc8ae23eb422e4353fc2fc",
     "web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts": "260fc990a688d87137fa09b2a158eb99b534238893f192d6b141254b1d8c1c30",
     "web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts": "fb95e9c53281cad4ee13dbeec43747c602077bb3cf98ad120fd34db21230c874",
-    "web/static/neural/neural-scene.js": "4015509a1526fd28b2c724cd93d562fbf956661d18d95dfe1f0b72b817c4b442",
+    "web/static/neural/vendor/ascii-rest/src/pieces/sparkline.ts": "1d40513e3cf85f24109569a370074609dd24e3232076a8a8118a925612eae1f1",
+    "web/static/neural/neural-scene.js": "3f0823f66ddc99a78fa3dbb6d8e6ea96943b63c9254d1c2be3e57870f85f6f23",
     "web/static/neural/neural-console.js": "b41a2c6af69eb75c7d67ff5c4bec49c819b912718df74f113f62ba604fff08d7",
-    "web/static/neural/neural-vendor.js": "102688ae1fe995a645219a51a8f32a1eb37fd0ead84cfa79071a42ba23ec08cb",
-    "web/static/neural/neural-ascii.js": "74136c3b7736f495df3c79f6b2c2c247a1fccc0307a77a84470dff92f0f68693",
-    "web/static/neural/neural.css": "ec94a3bfdfd2332bdcdeb5bffefecb5869253a5cbe3603930ad4239ce669c1a4",
+    "web/static/neural/neural-vendor.js": "5af1200b52192ccbc93591469216dae1d9088b50a2b541a51879163cb0008689",
+    "web/static/neural/neural-ascii.js": "6535a265573e7561a4c277a626b2bc42d286307eaafbc28b7b83dd49d67e0f8f",
+    "web/static/neural/neural.css": "dd8bd698fe77e0ff022a9d11f3da367a8355cc0f2e5b8108ec2a7f195566cd25",
     "web/static/boot-watchdog.js": "193a2d4cbe6b17b319663cf2f05549ab7c84218ede38c9e8121cc90bc6cfa795",
     "web/static/telegram-init.js": "3a239b6132963574ebdf34c348a62ccb91df27fb0cb83afc92381257ccb7c74a",
-    "web/app.js": "f4f25f649be8be5a0c2928c45a6ad750e71d31c7969423d6b8952ca412119caa",
-    "web/app.py": "7a169ae896203ddc583b22f442a869737c5db955070eae216003426caf0ed6ca",
-    "web/index.html": "b96c9c08f9c83a336ab35a49087d3de2225d41b7fa989d5f408f372ab074b91e",
-    "web/shop.html": "dd92841d874e28034c1b8d44a72e20308bf755109460ffcfadf0b1571c1d258d",
-    "web/api/routes.py": "81ad2c501560d1de449145945c096f0061db043d4494577e6480730fce653b4f",
-    "services/status_service.py": "412d5911a80e12ca0e8a58517ba1dd419f3d88db155b2c10836ace1296959061",
-    "tools/neural_brain_render.mjs": "3f0740ae328b889ace0f46ffcb29a7b07c85d5330da92eaefd35499c7e4c89b5"
+    "web/app.js": "60a461f9ec4b78f828f81706ff82caf6d7f32ffb36719445d025b24f2b8aa7d0",
+    "web/app.py": "4e4dd931ccd785c61690369054064ea386d3eaa593768a14b46951a0b25909f3",
+    "web/index.html": "6c0f7a5c7e48b1439b61cf047567f0d203a3d784f3d671f954fbac09514804d7",
+    "web/shop.html": "5e22c079e88c11139b356f404c2c2ea62e541ac92ade19672cc64cb0e19244f9",
+    "web/api/routes.py": "3e4a9c5057cbb9bbacda84ce5f4a8a4881c9dee772fc5ac4f5d4a19983a4c7ed",
+    "services/status_service.py": "495453902d88e6f46c94a2165bece9809c44942deb698095f90b0a202dd1fa38",
+    "tools/neural_brain_render.mjs": "ad180908d2369414c363881243b722ea97168498e966a70ff1d20f01067eb399"
   },
   "protected_original_unchanged": {
     "canvas-ui/original": true,

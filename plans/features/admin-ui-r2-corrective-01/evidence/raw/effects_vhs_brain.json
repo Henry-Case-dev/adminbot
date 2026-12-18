@@ -36,7 +36,7 @@
       "atlas": {
         "w": 2560,
         "h": 2240,
-        "src": "v=6"
+        "src": "v=7"
       },
       "frames": 64,
       "seqLen": 65,
@@ -60,10 +60,10 @@
         0
       ],
       "noise": true,
-      "noiseW": 80,
-      "noiseH": 70,
-      "noiseRange": 114,
-      "brainPixels": 22611,
+      "noiseW": 160,
+      "noiseH": 140,
+      "noiseRange": 141,
+      "brainPixels": 22570,
       "canvasStyle": {
         "blend": "normal",
         "filter": "drop-shadow(rgba(2, 6, 14, 0.95) 0px 0px 2px) drop-shadow(rgba(112, 164, 255, 0.24) 0px 0px 18px) brightness(1.04) contrast(1.08)"
@@ -77,9 +77,9 @@
       "afterAnim": "none",
       "trackAnim": "none",
       "sceneEffective": "off",
-      "frames": 22
+      "frames": 40
     },
-    "off2": 22,
+    "off2": 40,
     "reduced": {
       "mode": "off",
       "boxOpacity": "0.78",
@@ -87,12 +87,12 @@
       "before": "block",
       "afterAnim": "none",
       "outDisplay": null,
-      "frames": 26
+      "frames": 46
     },
-    "reduced2": 26,
+    "reduced2": 46,
     "snap": {
       "w": 743,
-      "h": 477,
+      "h": 486,
       "inputAlpha": 0,
       "priceAlpha": 0,
       "stylesUnchanged": true,
@@ -103,10 +103,10 @@
         {
           "rect": {
             "x": 262,
-            "y": 712,
+            "y": 592,
             "width": 371,
-            "height": 188,
-            "top": 712,
+            "height": 308,
+            "top": 592,
             "right": 633,
             "bottom": 900,
             "left": 262
@@ -116,7 +116,7 @@
       ],
       "scrollOverlays": [
         {
-          "t": 9104,
+          "t": 9703,
           "rect": {
             "x": 224,
             "y": 0,
@@ -131,7 +131,7 @@
           "cls": "nc-vendor-overlay nc-scroll-overlay"
         },
         {
-          "t": 10795,
+          "t": 11377,
           "rect": {
             "x": 224,
             "y": 0,
@@ -160,27 +160,41 @@
         "bottom": 874,
         "left": 224
       },
-      "mainScrollH": 5641
+      "mainScrollH": 5443
     },
     "afterScroll": {
       "overlays": 0,
       "snaps": 3
     },
     "logsScroll": {
-      "overlays": [],
+      "overlays": [
+        {
+          "rect": {
+            "x": 262,
+            "y": 0,
+            "width": 1140,
+            "height": 588,
+            "top": 0,
+            "right": 1402,
+            "bottom": 588,
+            "left": 262
+          }
+        }
+      ],
       "snaps": [
         "DIV.nc-home-summary",
         "DIV.hub-card",
+        "DIV.card.p-4",
         "DIV.card.p-4"
       ],
       "logsRect": {
         "x": 262,
-        "y": 544.875,
+        "y": 600.8125,
         "width": 1139.984375,
-        "height": 279.78125,
-        "top": 544.875,
+        "height": 198.78125,
+        "top": 600.8125,
         "right": 1401.984375,
-        "bottom": 824.65625,
+        "bottom": 799.59375,
         "left": 262
       }
     },
@@ -193,7 +207,7 @@
       "count": 0,
       "seen": [
         {
-          "t": 14510,
+          "t": 15757,
           "rect": {
             "x": 262,
             "y": 224,
@@ -208,7 +222,7 @@
       ],
       "pm": 0,
       "snaps": [
-        "DIV.hub-card",
+        "DIV.card.p-4",
         "DIV.card.p-4",
         "SECTION.module-group",
         "H2.module-group-title"
@@ -249,21 +263,21 @@
     "hiddenTest": {
       "before": {
         "running": true,
-        "frames": 110
+        "frames": 125
       },
       "mid": {
         "running": false
       },
       "stoppedDelta": 0,
-      "resumedDelta": 4,
+      "resumedDelta": 5,
       "runningAfter": true
     },
     "errs": []
   },
   "fallback": {
     "atlasReady": false,
-    "staticFile": "/static/neural/brain/prisma-static.png?v=6",
-    "brainPixels": 22611,
+    "staticFile": "/static/neural/brain/prisma-static.png?v=7",
+    "brainPixels": 22570,
     "noise": true
   },
   "fallbackErrors": []

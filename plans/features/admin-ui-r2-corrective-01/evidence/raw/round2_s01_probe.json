@@ -1,0 +1,555 @@
+{
+  "task": "S01 independent probe",
+  "status": {
+    "sweep": {
+      "total": {
+        "sh": 5552,
+        "ch": 814
+      },
+      "stop1": {
+        "scrollTop": 4738,
+        "overlays": 0,
+        "scrollOverlays": 0,
+        "owner": null,
+        "scrollItems": 0,
+        "overlaysArr": 0
+      },
+      "stop2": {
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0
+      },
+      "domDup": {
+        "titles": [
+          "СТАТУС",
+          "МОЗГ"
+        ],
+        "statusLogs": 1,
+        "logTriggers": 1,
+        "heatmaps": 1,
+        "maps": 3,
+        "inputs": 9,
+        "overlaysVisible": [],
+        "owner": null,
+        "scrollItems": 0
+      },
+      "summary": {
+        "snaps": [
+          {
+            "t": 4050,
+            "label": "DIV#.card.p-4.status-sleep",
+            "rect": {
+              "x": 262,
+              "y": 550,
+              "w": 371,
+              "h": 366
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 366,
+            "done": 4605,
+            "dur": 555
+          },
+          {
+            "t": 4293,
+            "label": "DIV#.card.p-4.status-budgets",
+            "rect": {
+              "x": 262,
+              "y": 637,
+              "w": 1140,
+              "h": 108
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 108,
+            "done": 4618,
+            "dur": 325
+          },
+          {
+            "t": 4419,
+            "label": "DIV#.card.p-4.sg-12",
+            "rect": {
+              "x": 262,
+              "y": 620,
+              "w": 1140,
+              "h": 215
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 215,
+            "done": 4874,
+            "dur": 455
+          },
+          {
+            "t": 4622,
+            "label": "DIV#.card.p-4.sg-12",
+            "rect": {
+              "x": 262,
+              "y": 628,
+              "w": 1140,
+              "h": 745
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 745,
+            "done": 4929,
+            "dur": 307
+          }
+        ],
+        "maxOverlays": 1,
+        "maxScrollItems": 1,
+        "decScrOverlap": 0,
+        "bannedSnaps": [],
+        "localSnaps": [
+          {
+            "t": 4050,
+            "label": "DIV#.card.p-4.status-sleep",
+            "rect": {
+              "x": 262,
+              "y": 550,
+              "w": 371,
+              "h": 366
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 366,
+            "done": 4605,
+            "dur": 555
+          },
+          {
+            "t": 4293,
+            "label": "DIV#.card.p-4.status-budgets",
+            "rect": {
+              "x": 262,
+              "y": 637,
+              "w": 1140,
+              "h": 108
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 108,
+            "done": 4618,
+            "dur": 325
+          },
+          {
+            "t": 4419,
+            "label": "DIV#.card.p-4.sg-12",
+            "rect": {
+              "x": 262,
+              "y": 620,
+              "w": 1140,
+              "h": 215
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 215,
+            "done": 4874,
+            "dur": 455
+          },
+          {
+            "t": 4622,
+            "label": "DIV#.card.p-4.sg-12",
+            "rect": {
+              "x": 262,
+              "y": 628,
+              "w": 1140,
+              "h": 745
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 745,
+            "done": 4929,
+            "dur": 307
+          }
+        ],
+        "overlays": [
+          {
+            "t": 4135,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          },
+          {
+            "t": 4346,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          },
+          {
+            "t": 4465,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          },
+          {
+            "t": 4671,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          }
+        ]
+      }
+    },
+    "stopMid": {
+      "mid": {
+        "scrollTop": 700,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0,
+        "scrRects": [],
+        "snaps": [
+          {
+            "t": 9056,
+            "label": "DIV#.hub-card",
+            "rect": {
+              "x": 262,
+              "y": 481,
+              "w": 564,
+              "h": 105
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 105,
+            "done": 9335,
+            "dur": 279
+          }
+        ],
+        "maxOverlays": 1
+      },
+      "settle550": {
+        "scrollTop": 700,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0,
+        "overlaysArr": 0
+      },
+      "settle1450": {
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0
+      },
+      "wheel": 5,
+      "prevented": 0
+    },
+    "directionJump": {
+      "dirBefore": {
+        "scrollTop": 640,
+        "overlays": 0,
+        "owner": null
+      },
+      "dirMid": {
+        "scrollTop": 150,
+        "overlays": 1,
+        "owner": "scroll",
+        "scrollItems": 1
+      },
+      "dirAfter": {
+        "scrollTop": 0,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0,
+        "snaps": [
+          {
+            "t": 14081,
+            "label": "DIV#.hub-card",
+            "rect": {
+              "x": 262,
+              "y": 31,
+              "w": 564,
+              "h": 105
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 105,
+            "done": 14351,
+            "dur": 270
+          },
+          {
+            "t": 14369,
+            "label": "DIV#.nc-home-summary",
+            "rect": {
+              "x": 262,
+              "y": -250,
+              "w": 742,
+              "h": 485
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 485,
+            "done": 14690,
+            "dur": 321
+          }
+        ],
+        "overlaysLog": [
+          {
+            "t": 14133,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          },
+          {
+            "t": 14417,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          }
+        ],
+        "maxOverlays": 1
+      },
+      "jumpMid": {
+        "scrollTop": 0,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0
+      },
+      "jumpAfter": {
+        "scrollTop": 0,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "snaps": [
+          {
+            "t": 16034,
+            "label": "DIV#.exec-preview.card.p-3",
+            "rect": {
+              "x": 262,
+              "y": 517,
+              "w": 755,
+              "h": 120
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 120,
+            "done": 16331,
+            "dur": 297
+          },
+          {
+            "t": 16335,
+            "label": "DIV#.nc-home-summary",
+            "rect": {
+              "x": 262,
+              "y": 120,
+              "w": 742,
+              "h": 485
+            },
+            "scroll": true,
+            "banned": [],
+            "height": 485,
+            "done": 16631,
+            "dur": 296
+          }
+        ],
+        "overlaysLog": [
+          {
+            "t": 16087,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          },
+          {
+            "t": 16380,
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "z": "36",
+            "pe": "none",
+            "vis": "hidden"
+          }
+        ],
+        "maxOverlays": 1
+      }
+    },
+    "logs": {
+      "logsMid": {
+        "scrollTop": 4738,
+        "overlays": 0,
+        "owner": null,
+        "scrollItems": 0
+      },
+      "logsCheck": {
+        "logsRect": {
+          "x": 262,
+          "y": 491.8125,
+          "w": 1139.984375,
+          "h": 307.953125
+        },
+        "controls": [
+          {
+            "tag": "SELECT",
+            "cls": "field w-32 shrink-0 nc-native-select-hid",
+            "x": 279,
+            "y": 529.3125,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "cui-ps-trigger",
+            "x": 354.265625,
+            "y": 511.8125,
+            "w": 128,
+            "h": 36
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn-ghost log-chip text-xs shrink-0",
+            "x": 490.265625,
+            "y": 509.8125,
+            "w": 81.359375,
+            "h": 40
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-sm shrink-0",
+            "x": 579.625,
+            "y": 509.8125,
+            "w": 98.21875,
+            "h": 40
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs ml-auto shrink-0",
+            "x": 1253.046875,
+            "y": 509.8125,
+            "w": 131.9375,
+            "h": 40
+          },
+          {
+            "tag": "INPUT",
+            "cls": "field w-40",
+            "x": 279,
+            "y": 588.78125,
+            "w": 204.375,
+            "h": 39.609375
+          },
+          {
+            "tag": "INPUT",
+            "cls": "field w-28",
+            "x": 491.375,
+            "y": 588.78125,
+            "w": 204.375,
+            "h": 39.609375
+          },
+          {
+            "tag": "INPUT",
+            "cls": "field w-32",
+            "x": 703.75,
+            "y": 588.78125,
+            "w": 204.375,
+            "h": 39.609375
+          }
+        ],
+        "overlayRects": [],
+        "snapLabels": []
+      },
+      "selectPriority": {
+        "openState": {
+          "expanded": "true",
+          "owner": "select",
+          "popup": true
+        },
+        "after": {
+          "snaps": [],
+          "overlays": 0,
+          "owner": "select",
+          "expanded": "true",
+          "prevented": 0
+        }
+      },
+      "mapCheck": {
+        "snaps": [],
+        "overlays": [],
+        "scrollItems": 0,
+        "owner": null
+      }
+    },
+    "inputPriority": {
+      "active": "INPUT.field input graph-search__input",
+      "overlays": 0,
+      "owner": null,
+      "scrollItems": 0,
+      "snaps": []
+    }
+  },
+  "modules": {},
+  "home": {
+    "after": {
+      "scrollTop": 700,
+      "overlays": 0,
+      "owner": null,
+      "scrollItems": 0
+    },
+    "snaps": [
+      {
+        "t": 25342,
+        "label": "DIV#.hub-card",
+        "rect": {
+          "x": 262,
+          "y": 481,
+          "w": 564,
+          "h": 105
+        },
+        "scroll": true,
+        "banned": [],
+        "height": 105,
+        "done": 25554,
+        "dur": 212
+      }
+    ],
+    "maxOverlays": 1,
+    "wheel": 5,
+    "prevented": 0
+  },
+  "errors": [],
+  "touch": {
+    "beforeTouch": 0,
+    "touchRes": {
+      "scrollTop": 230,
+      "overlays": 0,
+      "owner": null,
+      "touch": 6,
+      "touchPrevented": 0,
+      "snaps": [
+        {
+          "label": "DIV#.nc-home-summary",
+          "scroll": true,
+          "banned": []
+        }
+      ],
+      "maxOverlays": 1
+    },
+    "errors": [],
+    "consoleErrors": []
+  },
+  "consoleErrors": []
+}

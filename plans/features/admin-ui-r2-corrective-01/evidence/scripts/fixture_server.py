@@ -174,6 +174,17 @@ MODULES = [
         "permissions": {"can_read": True, "can_edit": True},
         "state": {"enabled": True},
     },
+    {
+        "id": "reminders", "title": "Напоминания",
+        "description": "Планирование напоминаний и контроль сроков",
+        "catalog_group": "content", "catalog_order": 70, "master_param": None,
+        "tab": "mod_time", "kind": "policy_screen",
+        "permissions": {"can_read": True, "can_edit": True},
+        "state": {"enabled": True, "desired": True, "effective_runtime": True,
+                  "ready": False, "reason_code": "provider_missing",
+                  "observed": None,
+                  "checked_at": "2026-12-18T17:05:00+00:00"},
+    },
 ]
 
 CHATS = [
@@ -752,19 +763,41 @@ def api_get(path, query, headers):
         return 200, current_config_payload(headers, query)
     if path == "/api/status/summary":
         with LOCK:
-            code = int(STATE["fault"].get("summary_http") or STATE["fault"].get("status_http") or 0)
+            code = int(STATE["fault"].get("summary_http") or 0)
             delay = float(STATE["fault"].get("summary_delay_ms") or 0)
         if delay:
             time.sleep(delay / 1000.0)
         if code:
             return code, {"detail": "status temporarily unavailable"}
         full = status_payload(query, headers)
+        # Real quick-projection shape from StatusService.build_snapshot(
+        # quick=True): empty uptime buckets, pending permsoc placeholder,
+        # global context accounting, heavy sections null, cached llm cards.
         summary = {
             "bot": full.get("bot"),
             "server": full.get("server"),
             "llm": full.get("llm"),
-            "context": full.get("context"),
-            "uptime": full.get("uptime"),
+            "llm_stats": full.get("llm_stats"),
+            "context": {
+                "used": full.get("context", {}).get("used"),
+                "limit": full.get("context", {}).get("limit"),
+                "unlimited": full.get("context", {}).get("unlimited", False),
+                "truncated": full.get("context", {}).get("truncated", False),
+                "source": "global",
+            },
+            "permsoc": {"master": None, "enabled": None, "total": 0,
+                        "modules": {}, "pending": True},
+            "random": None,
+            "quantum": None,
+            "experience": None,
+            "intents": None,
+            "uptime": {
+                "buckets": [],
+                "last_heartbeat": None,
+                "since": full.get("uptime", {}).get("since"),
+                "until": full.get("uptime", {}).get("until"),
+                "generated_at": full.get("uptime", {}).get("generated_at"),
+            },
             "projection": "summary",
         }
         return 200, summary

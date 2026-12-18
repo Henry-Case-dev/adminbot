@@ -1,0 +1,652 @@
+{
+  "task": "D01 precise probe",
+  "checks": {
+    "memoryDialog": {
+      "memEarly": {
+        "hash": "#/memory",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BUTTON.modal-close btn-ghost text-sm px-2 ml-au",
+        "dialogs": 1,
+        "canvases": 4
+      },
+      "memPick": {
+        "reveals": [
+          {
+            "t": 5397,
+            "label": "DIV.modal-card.card",
+            "rect": {
+              "x": 387.3599853515625,
+              "y": 101.60000610351562,
+              "w": 665.280029296875,
+              "h": 712.800048828125
+            },
+            "opts": {
+              "from": "center",
+              "origin": {
+                "clientX": 832,
+                "clientY": 489
+              },
+              "keyboard": false
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 5397,
+            "label": "H2.modal-title.text-base",
+            "done": 5599
+          }
+        ],
+        "pick": [
+          {
+            "t": 5397,
+            "in": "DIV.modal-card.card",
+            "out": "H2.modal-title.text-base",
+            "outRect": {
+              "x": 408.1499938964844,
+              "y": 124.32360076904297,
+              "w": 239.10049438476562,
+              "h": 21.87281036376953
+            }
+          }
+        ]
+      },
+      "memLate": {
+        "hash": "#/memory",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BUTTON.modal-close btn-ghost text-sm px-2 ml-au",
+        "dialogs": 1,
+        "canvases": 4
+      },
+      "memPick2": {
+        "reveals": [
+          {
+            "t": 5397,
+            "label": "DIV.modal-card.card",
+            "rect": {
+              "x": 387.3599853515625,
+              "y": 101.60000610351562,
+              "w": 665.280029296875,
+              "h": 712.800048828125
+            },
+            "opts": {
+              "from": "center",
+              "origin": {
+                "clientX": 832,
+                "clientY": 489
+              },
+              "keyboard": false
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 5397,
+            "label": "H2.modal-title.text-base",
+            "done": 5599
+          }
+        ],
+        "pick": [
+          {
+            "t": 5397,
+            "in": "DIV.modal-card.card",
+            "out": "H2.modal-title.text-base",
+            "outRect": {
+              "x": 408.1499938964844,
+              "y": 124.32360076904297,
+              "w": 239.10049438476562,
+              "h": 21.87281036376953
+            }
+          }
+        ]
+      },
+      "memDialogInfo": {
+        "cls": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+        "rect": {
+          "x": 384,
+          "y": 90,
+          "w": 672,
+          "h": 720
+        },
+        "title": "факт Подготовка релиза",
+        "titleRect": {
+          "x": 405,
+          "y": 112.953125,
+          "w": 241.515625,
+          "h": 22.09375
+        }
+      },
+      "memClosed": {
+        "hash": "#/memory",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BUTTON.mem-item",
+        "dialogs": 1,
+        "canvases": 4
+      },
+      "memKbReveal": {
+        "reveals": [
+          {
+            "t": 7235,
+            "label": "DIV.modal-card.card",
+            "rect": {
+              "x": 387.3599853515625,
+              "y": 101.60000610351562,
+              "w": 665.280029296875,
+              "h": 712.800048828125
+            },
+            "opts": {
+              "from": "center",
+              "origin": null,
+              "keyboard": true
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 7235,
+            "label": "H2.modal-title.text-base",
+            "done": 7448
+          }
+        ],
+        "pick": [
+          {
+            "t": 7235,
+            "in": "DIV.modal-card.card",
+            "out": "H2.modal-title.text-base",
+            "outRect": {
+              "x": 408.1499938964844,
+              "y": 124.32360076904297,
+              "w": 239.10049438476562,
+              "h": 21.87281036376953
+            }
+          }
+        ]
+      }
+    },
+    "modelTask": {
+      "dtEarly": {
+        "hash": "#/ai/llm",
+        "scrollTop": 927,
+        "dec": 0,
+        "scr": 0,
+        "owner": "decrypt",
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BUTTON.btn-ghost text-xs shrink-0",
+        "dialogs": 1,
+        "canvases": 7
+      },
+      "dtReveal": {
+        "reveals": [
+          {
+            "t": 9434,
+            "label": "DIV.model-task-drawer",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 1440,
+              "h": 900
+            },
+            "opts": {
+              "from": "center",
+              "origin": null,
+              "keyboard": true
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 9434,
+            "label": "DIV.model-task-drawer__title",
+            "done": 9757
+          }
+        ],
+        "pick": [
+          {
+            "t": 9434,
+            "in": "DIV.model-task-drawer",
+            "out": "DIV.model-task-drawer__title",
+            "outRect": {
+              "x": 897,
+              "y": 22,
+              "w": 446,
+              "h": 24
+            }
+          }
+        ]
+      },
+      "dtClosed": {
+        "hash": "#/ai/llm",
+        "scrollTop": 927,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BUTTON.btn-ghost text-xs",
+        "dialogs": 0,
+        "canvases": 4
+      }
+    },
+    "pendingScroll": {
+      "scAt90": {
+        "scrollTop": 300,
+        "hash": "#/modules"
+      },
+      "pendImmediate": {
+        "hash": "#/modules",
+        "scrollTop": 300,
+        "dec": 0,
+        "scr": 1,
+        "owner": "scroll",
+        "revealsArr": 0,
+        "scrollItems": 1,
+        "overlaysArr": 1,
+        "decRects": [],
+        "scrRects": [
+          {
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "vis": "hidden",
+            "display": "block"
+          }
+        ],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 5
+      },
+      "pendAfter": {
+        "hash": "#/modules",
+        "scrollTop": 300,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      },
+      "pendP": {
+        "reveals": [
+          {
+            "t": 11949,
+            "label": "H2.module-group-title",
+            "rect": {
+              "x": 262,
+              "y": -76.390625,
+              "w": 1140,
+              "h": 18
+            },
+            "opts": {
+              "from": "top",
+              "origin": null,
+              "keyboard": true
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 11822,
+            "label": "SECTION.module-group",
+            "done": 12068
+          }
+        ],
+        "pick": [
+          {
+            "t": 11949,
+            "in": "H2.module-group-title",
+            "out": "H2.module-group-title",
+            "outRect": {
+              "x": 262,
+              "y": -76.390625,
+              "w": 1140,
+              "h": 18
+            }
+          }
+        ]
+      },
+      "pendAfter2": {
+        "hash": "#/modules",
+        "scrollTop": 300,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      }
+    },
+    "routeImmediate": {
+      "route20": {
+        "hash": "#/ai",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": "decrypt",
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      },
+      "route170": {
+        "hash": "#/ai",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": "decrypt",
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      },
+      "routeFinal": {
+        "hash": "#/ai",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      },
+      "routeP": {
+        "reveals": [
+          {
+            "t": 14382,
+            "label": "H2.module-group-title",
+            "rect": {
+              "x": 262,
+              "y": 223.609375,
+              "w": 1140,
+              "h": 18
+            },
+            "opts": {
+              "from": "top",
+              "origin": null,
+              "keyboard": true
+            }
+          },
+          {
+            "t": 14513,
+            "label": "DIV.hub-head.col-span-full",
+            "rect": {
+              "x": 262,
+              "y": 120,
+              "w": 1140,
+              "h": 21
+            },
+            "opts": {
+              "from": "top",
+              "origin": null,
+              "keyboard": true
+            }
+          }
+        ],
+        "snaps": [
+          {
+            "t": 14383,
+            "label": "H2.module-group-title",
+            "done": 14536
+          },
+          {
+            "t": 14513,
+            "label": "DIV.hub-head.col-span-full",
+            "done": 14632
+          }
+        ],
+        "pick": [
+          {
+            "t": 14383,
+            "in": "H2.module-group-title",
+            "out": "H2.module-group-title",
+            "outRect": {
+              "x": 262,
+              "y": 223.609375,
+              "w": 1140,
+              "h": 18
+            }
+          },
+          {
+            "t": 14513,
+            "in": "DIV.hub-head.col-span-full",
+            "out": "DIV.hub-head.col-span-full",
+            "outRect": {
+              "x": 262,
+              "y": 120,
+              "w": 1140,
+              "h": 21
+            }
+          }
+        ]
+      }
+    },
+    "activeScroll": {
+      "actBefore": {
+        "hash": "#/modules",
+        "scrollTop": 0,
+        "dec": 1,
+        "scr": 0,
+        "owner": "decrypt",
+        "revealsArr": 1,
+        "scrollItems": 0,
+        "overlaysArr": 1,
+        "decRects": [
+          {
+            "x": 262,
+            "y": 224,
+            "w": 1140,
+            "h": 18,
+            "vis": "visible"
+          }
+        ],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 5
+      },
+      "actAfter": {
+        "hash": "#/modules",
+        "scrollTop": 200,
+        "dec": 0,
+        "scr": 1,
+        "owner": "scroll",
+        "revealsArr": 0,
+        "scrollItems": 1,
+        "overlaysArr": 1,
+        "decRects": [],
+        "scrRects": [
+          {
+            "x": 224,
+            "y": 0,
+            "w": 300,
+            "h": 150,
+            "vis": "hidden",
+            "display": "block"
+          }
+        ],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 5
+      },
+      "actAfter2": {
+        "hash": "#/modules",
+        "scrollTop": 200,
+        "dec": 0,
+        "scr": 1,
+        "owner": "scroll",
+        "revealsArr": 0,
+        "scrollItems": 1,
+        "overlaysArr": 1,
+        "decRects": [],
+        "scrRects": [
+          {
+            "x": 262,
+            "y": 697,
+            "w": 1140,
+            "h": 173,
+            "vis": "visible",
+            "display": "block"
+          }
+        ],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 5
+      }
+    },
+    "inputCancel": {
+      "inpBefore": {
+        "hash": "#/modules",
+        "scrollTop": 200,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      },
+      "inpAfter": {
+        "value": "голос",
+        "active": "field module-search",
+        "dec": 0,
+        "owner": null
+      },
+      "inpLater": {
+        "value": "голос",
+        "cards": 1,
+        "dec": 0,
+        "owner": null
+      }
+    },
+    "resizeCancel": {
+      "rsBefore": {
+        "hash": "#/modules",
+        "scrollTop": 0,
+        "dec": 1,
+        "scr": 0,
+        "owner": "decrypt",
+        "revealsArr": 1,
+        "scrollItems": 0,
+        "overlaysArr": 1,
+        "decRects": [
+          {
+            "x": 262,
+            "y": 224,
+            "w": 1140,
+            "h": 18,
+            "vis": "visible"
+          }
+        ],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 5
+      },
+      "rsAfter": {
+        "hash": "#/modules",
+        "scrollTop": 0,
+        "dec": 0,
+        "scr": 0,
+        "owner": null,
+        "revealsArr": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "decRects": [],
+        "scrRects": [],
+        "activeEl": "BODY.app-ready",
+        "dialogs": 0,
+        "canvases": 4
+      }
+    },
+    "rapid50": {
+      "rapid": {
+        "maxActive": 1,
+        "dec": 0,
+        "scr": 0,
+        "overlays": 0,
+        "owner": null,
+        "reveals": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0,
+        "dialogs": 0,
+        "canvases": 4,
+        "created": 356,
+        "hash": "#/memory",
+        "activeEl": "BUTTON"
+      },
+      "rapidIdle": {
+        "overlays": 0,
+        "owner": null,
+        "reveals": 0,
+        "scrollItems": 0,
+        "overlaysArr": 0
+      }
+    },
+    "pointer": {
+      "pm": {
+        "trusted": 0,
+        "untrusted": 0
+      }
+    }
+  },
+  "errors": [],
+  "consoleErrors": []
+}

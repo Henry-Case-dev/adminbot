@@ -1,0 +1,2696 @@
+{
+  "task": "U02/U05/U06 responsive audit",
+  "home": {
+    "desktop": {
+      "headerControls": [
+        {
+          "txt": "В Весь бот GLOBAL ▾",
+          "aria": "Выбор контекста",
+          "title": "Весь бот",
+          "cls": "scope-trigger field text-xs",
+          "r": {
+            "x": 774,
+            "y": 10,
+            "w": 198,
+            "h": 41,
+            "right": 972,
+            "bottom": 50
+          }
+        },
+        {
+          "txt": "Весь бот",
+          "aria": "Выбор контекста",
+          "title": null,
+          "cls": "cui-ps-trigger",
+          "r": {
+            "x": 774,
+            "y": 10,
+            "w": 198,
+            "h": 41,
+            "right": 972,
+            "bottom": 51
+          }
+        },
+        {
+          "txt": "Поиск",
+          "aria": "Поиск по приложению",
+          "title": "Поиск по приложению (Ctrl+K)",
+          "cls": "btn-ghost header-search-btn shrink-0",
+          "r": {
+            "x": 1121,
+            "y": 10,
+            "w": 89,
+            "h": 40,
+            "right": 1211,
+            "bottom": 50
+          }
+        },
+        {
+          "txt": "Авто",
+          "aria": "Качество эффектов",
+          "title": null,
+          "cls": "cui-ps-trigger",
+          "r": {
+            "x": 1217,
+            "y": 10,
+            "w": 158,
+            "h": 40,
+            "right": 1375,
+            "bottom": 50
+          }
+        },
+        {
+          "txt": "",
+          "aria": "На весь экран",
+          "title": "На весь экран",
+          "cls": "text-xs shrink-0 header-fs-btn",
+          "r": {
+            "x": 1381,
+            "y": 8,
+            "w": 44,
+            "h": 44,
+            "right": 1425,
+            "bottom": 52
+          }
+        }
+      ],
+      "hasVhs": false,
+      "order": [
+        {
+          "cls": "nc-home-summary",
+          "order": "0",
+          "top": 120,
+          "left": 262,
+          "w": 742,
+          "h": 485
+        },
+        {
+          "cls": "nc-frame nc-home-brain-frame",
+          "order": "0",
+          "top": 120,
+          "left": 1018,
+          "w": 384,
+          "h": 400
+        }
+      ],
+      "summaryChildren": [
+        {
+          "cls": "nc-home-summary__head",
+          "txt": "Состояние Обновить",
+          "r": {
+            "x": 279,
+            "y": 134,
+            "w": 708,
+            "h": 32,
+            "right": 987,
+            "bottom": 166
+          },
+          "font": "15px",
+          "lines": 2
+        },
+        {
+          "cls": "nc-status-line",
+          "txt": "Работает Опрос Telegram",
+          "r": {
+            "x": 279,
+            "y": 174,
+            "w": 708,
+            "h": 17,
+            "right": 987,
+            "bottom": 191
+          },
+          "font": "13px",
+          "lines": 2
+        },
+        {
+          "cls": "nc-kpis",
+          "txt": "ВЕРСИЯ 2.58.366 запуск 15.12.2026, 11:43:41 АПТАЙМ 3д 7ч 0 о",
+          "r": {
+            "x": 279,
+            "y": 199,
+            "w": 708,
+            "h": 95,
+            "right": 987,
+            "bottom": 294
+          },
+          "font": "15px",
+          "lines": 12
+        },
+        {
+          "cls": "nc-row nc-row--compact",
+          "txt": "Последнее действие опубликовано",
+          "r": {
+            "x": 279,
+            "y": 302,
+            "w": 708,
+            "h": 21,
+            "right": 987,
+            "bottom": 323
+          },
+          "font": "12px",
+          "lines": 2
+        },
+        {
+          "cls": "nc-metric-group",
+          "txt": "Контекст [=======> ] 28%",
+          "r": {
+            "x": 279,
+            "y": 331,
+            "w": 708,
+            "h": 15,
+            "right": 987,
+            "bottom": 345
+          },
+          "font": "15px",
+          "lines": 1
+        },
+        {
+          "cls": "nc-metric-group",
+          "txt": "Процессор [======> ] 23% Память ▕████████████████▌ ▏ 61% Дис",
+          "r": {
+            "x": 279,
+            "y": 353,
+            "w": 708,
+            "h": 44,
+            "right": 987,
+            "bottom": 397
+          },
+          "font": "15px",
+          "lines": 3
+        },
+        {
+          "cls": "nc-spark-wrap",
+          "txt": "Доступность ключа/провайдера · Основной диалог: 21 из 24 за ",
+          "r": {
+            "x": 279,
+            "y": 405,
+            "w": 708,
+            "h": 60,
+            "right": 987,
+            "bottom": 465
+          },
+          "font": "15px",
+          "lines": 4
+        },
+        {
+          "cls": "nc-models",
+          "txt": "Модели Основной диалог openai gpt-4.1 OK Writer anthropic cl",
+          "r": {
+            "x": 279,
+            "y": 473,
+            "w": 708,
+            "h": 118,
+            "right": 987,
+            "bottom": 591
+          },
+          "font": "15px",
+          "lines": 10
+        }
+      ],
+      "pre": [
+        {
+          "cls": "nc-ascii nc-progress",
+          "text": "Контекст      [=======>                   ]  28%",
+          "lines": 1,
+          "font": "12px",
+          "sw": 708,
+          "cw": 708,
+          "r": {
+            "x": 279,
+            "y": 331,
+            "w": 708,
+            "h": 15,
+            "right": 987,
+            "bottom": 345
+          }
+        },
+        {
+          "cls": "nc-ascii nc-progress",
+          "text": "Процессор     [======>                    ]  23%\nПамять        ▕████████████████▌          ▏  61%\nДиск          [#######",
+          "lines": 3,
+          "font": "12px",
+          "sw": 708,
+          "cw": 708,
+          "r": {
+            "x": 279,
+            "y": 353,
+            "w": 708,
+            "h": 44,
+            "right": 987,
+            "bottom": 397
+          }
+        },
+        {
+          "cls": "nc-ascii",
+          "text": "                                                             мин   макс \n  Доступ                ██▁██████▁███████▁█████",
+          "lines": 3,
+          "font": "12px",
+          "sw": 708,
+          "cw": 708,
+          "r": {
+            "x": 279,
+            "y": 424,
+            "w": 708,
+            "h": 41,
+            "right": 987,
+            "bottom": 465
+          }
+        }
+      ],
+      "brain": {
+        "frame": {
+          "x": 1018,
+          "y": 120,
+          "w": 384,
+          "h": 400,
+          "right": 1402,
+          "bottom": 520
+        },
+        "title": {
+          "x": 1035,
+          "y": 129,
+          "w": 29,
+          "h": 14,
+          "right": 1064,
+          "bottom": 143
+        },
+        "titleTxt": "МОЗГ",
+        "canvas": {
+          "x": 1052,
+          "y": 204,
+          "w": 316,
+          "h": 274,
+          "right": 1368,
+          "bottom": 478
+        },
+        "order": "0",
+        "summary": {
+          "x": 262,
+          "y": 120,
+          "w": 742,
+          "h": 485,
+          "right": 1004,
+          "bottom": 605
+        }
+      },
+      "header": {
+        "rect": {
+          "x": 224,
+          "y": 0,
+          "w": 1216,
+          "h": 60,
+          "right": 1440,
+          "bottom": 60
+        },
+        "h": 60
+      },
+      "contextGroup": {
+        "progress": "ref: <Node>",
+        "spark": "ref: <Node>",
+        "summary": {
+          "x": 262,
+          "y": 120,
+          "w": 742,
+          "h": 485,
+          "right": 1004,
+          "bottom": 605
+        }
+      },
+      "statusText": "Состояние\nОбновить\nРаботает\nОпрос Telegram\nВЕРСИЯ\n2.58.366\nзапуск 15.12.2026, 11:43:41\nАПТАЙМ\n3д 7ч\n0 ошибок с запуска\nОШИБКИ\n0\nв журнале\nПРЕДУПРЕЖДЕНИЯ\n0\nв журнале\nПоследнее действие\nопубликовано\nКонтекст      [=======>                   ]  28%\nПроцессор     [======>                    ]  23%\nПамять        ▕████████████████▌          ▏  61%\nДиск          [#############..............]  51%\nДоступность ключа/провайдера · Основной диалог: 21 из 24 за 1 ч 55 мин (шаг 5 мин)\n                        "
+    }
+  },
+  "status": {
+    "info": {
+      "segs": [
+        {
+          "seg": "bot",
+          "r": {
+            "x": 279,
+            "y": 859,
+            "w": 361,
+            "h": 246,
+            "bottom": 1105
+          },
+          "head": "Adminbot",
+          "firstDataY": 909
+        },
+        {
+          "seg": "heartbeat",
+          "r": {
+            "x": 652,
+            "y": 859,
+            "w": 361,
+            "h": 246,
+            "bottom": 1105
+          },
+          "head": " Сердцебиение",
+          "firstDataY": null
+        },
+        {
+          "seg": "server",
+          "r": {
+            "x": 1024,
+            "y": 859,
+            "w": 361,
+            "h": 246,
+            "bottom": 1105
+          },
+          "head": " Сервер",
+          "firstDataY": 909
+        }
+      ],
+      "statusHealth": {
+        "x": 262,
+        "y": 742,
+        "w": 1140,
+        "h": 380,
+        "bottom": 1123
+      },
+      "map": {
+        "r": {
+          "x": 262,
+          "y": 1137,
+          "w": 1140,
+          "h": 252,
+          "bottom": 1389
+        },
+        "text": "Когнитивная карта ⛶ Полный экран из API 0 узлов · 0 связей ⟳ Факты Убеждения Парадигмы Изменения Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид Сообщества: н/д в этой области нет фактов и связей Открыть в",
+        "canvas": true
+      },
+      "heat": {
+        "r": {
+          "x": 262,
+          "y": 3748,
+          "w": 1140,
+          "h": 140,
+          "bottom": 3888
+        },
+        "txt": "Активность по часам события телеметрии · 14 дней · время сервера 7 дн 14 дн 30 дн 14 дн ⟳ 0 6 12 18 меньше больше точка ",
+        "canvas": true
+      },
+      "logs": {
+        "r": {
+          "x": 262,
+          "y": 5230,
+          "w": 1140,
+          "h": 308,
+          "bottom": 5538
+        },
+        "rows": 3,
+        "text": " Логи ERROR+WARNING ERROR WARNING INFO DEBUG CRITICAL ALL ERROR+WARNING Саммари Обновить показано 3 из 3 Копировать всё ERROR 0WARN 0 Связанные события INFO 18"
+      },
+      "intel": {
+        "r": {
+          "x": 262,
+          "y": 1403,
+          "w": 1140,
+          "h": 1696,
+          "bottom": 3098
+        },
+        "text": " Мониторинг Интеллекта пять лент: факты · убеждения · парадигмы · эволюция · досье ⟳ Новые факты Что бот недавно запомн"
+      },
+      "sections": [
+        {
+          "cls": "nc-home-hero col-span-full",
+          "r": {
+            "x": 262,
+            "y": 120,
+            "w": 1140,
+            "h": 485,
+            "bottom": 605
+          },
+          "txt": "Состояние Обновить Работает Опрос Telegr"
+        },
+        {
+          "cls": "nc-brain",
+          "r": {
+            "x": 1036,
+            "y": 188,
+            "w": 348,
+            "h": 306,
+            "bottom": 494
+          },
+          "txt": ""
+        },
+        {
+          "cls": "nc-quick-links col-span-full",
+          "r": {
+            "x": 262,
+            "y": 621,
+            "w": 1140,
+            "h": 105,
+            "bottom": 726
+          },
+          "txt": " Аналитика Сводка ключей/гейтов/бюджето"
+        },
+        {
+          "cls": "status-grid",
+          "r": {
+            "x": 262,
+            "y": 742,
+            "w": 1140,
+            "h": 4812,
+            "bottom": 5554
+          },
+          "txt": "Ошибки: 0Предупреждения: 0↓ к логам Новы"
+        }
+      ],
+      "selects": [
+        {
+          "aria": "Фильтр по типу узла",
+          "nativeCls": "field text-xs w-28 shrink-0 nc-native-select-hidden",
+          "rootCls": "nc-native-select-root nc-select field text-xs w-28 shrink-0",
+          "rootW": 112,
+          "trigW": 112,
+          "trigH": 36,
+          "parentW": 1106,
+          "parentCls": "graph-search"
+        },
+        {
+          "aria": "Фильтр по кластеру",
+          "nativeCls": "field text-xs w-36 shrink-0 nc-native-select-hidden",
+          "rootCls": "nc-native-select-root nc-select field text-xs w-36 shrink-0",
+          "rootW": 144,
+          "trigW": 144,
+          "trigH": 36,
+          "parentW": 1106,
+          "parentCls": "graph-search"
+        },
+        {
+          "aria": "Окно активности по часам",
+          "nativeCls": "field viz-heat__select ml-auto nc-native-select-hidden",
+          "rootCls": "nc-native-select-root nc-select field viz-heat__select ml-auto",
+          "rootW": 128,
+          "trigW": 128,
+          "trigH": 36,
+          "parentW": 1106,
+          "parentCls": "flex items-center gap-2 flex-wrap mb-2"
+        },
+        {
+          "aria": "Уровень логов",
+          "nativeCls": "field w-32 shrink-0 nc-native-select-hidden",
+          "rootCls": "nc-native-select-root nc-select field w-32 shrink-0",
+          "rootW": 128,
+          "trigW": 128,
+          "trigH": 36,
+          "parentW": 1106,
+          "parentCls": "flex items-center gap-2 flex-wrap mb-2"
+        }
+      ],
+      "frame": {
+        "variant": "wide",
+        "state": "normal",
+        "title": "СТАТУС"
+      },
+      "dup": {
+        "titles": [
+          "СТАТУС",
+          "МОЗГ"
+        ],
+        "logs": 1,
+        "logTriggers": 1,
+        "heat": 1,
+        "maps": 2
+      },
+      "statusbar": {
+        "x": 224,
+        "y": 874,
+        "w": 1216,
+        "h": 26,
+        "bottom": 900
+      },
+      "main": {
+        "x": 224,
+        "y": 60,
+        "w": 1216,
+        "h": 814,
+        "bottom": 874
+      }
+    },
+    "mapVisible": {
+      "top": 180,
+      "h": 40,
+      "text": "Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид",
+      "canvasInside": true,
+      "visible": true
+    },
+    "logsVisible": {
+      "top": 492,
+      "h": 308,
+      "trigger": {
+        "x": 354,
+        "y": 512,
+        "w": 128,
+        "h": 36,
+        "spansCard": false
+      },
+      "rows": 3,
+      "copyBtn": true
+    },
+    "bottom": {
+      "scrollTop": 4738,
+      "mainBottom": 874,
+      "statusbarTop": 874,
+      "logsBottom": 800,
+      "lastBottom": 816,
+      "gapToBar": 58,
+      "overlays": 0
+    },
+    "loading": {
+      "loadingState": {
+        "waitText": "",
+        "skeleton": 0,
+        "kpis": [],
+        "ghostData": true,
+        "frameState": "normal",
+        "waitBox": null,
+        "problemRepeats": [
+          "Работает\nкраткая сводка · подробности загружаются"
+        ]
+      },
+      "navDuring": true,
+      "duringModules": {
+        "hash": "#/modules",
+        "cards": 10,
+        "statusPending": false
+      },
+      "afterDelay": {
+        "hash": "#/modules",
+        "cards": 10
+      },
+      "errors": []
+    },
+    "errorRecovery": {
+      "errState": {
+        "frameState": "warning",
+        "frameVar": "#e5b86b",
+        "innerStroke": "rgb(229, 184, 107)",
+        "anim": "none",
+        "text": "Состояние Обновить Данные устарели показаны последние подтверждённые данные · проверено 18.12.2026, 18:43:41 · последний успешный ответ 18.12.2026, 18:43:41 ВЕРСИЯ 2.58.366 запуск 15.12.2026, 11:43:41 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ 0 в журнале ПРЕДУПРЕЖДЕНИЯ 0 в журнале Последнее действие оп",
+        "retry": [
+          "Повторить"
+        ],
+        "problem": ""
+      },
+      "recovered": {
+        "frameState": "normal",
+        "frameVar": "#c2c5ca",
+        "summary": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.366 запуск 15.12.2026, 11:44:01 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ 0 в журнале ПР"
+      }
+    }
+  },
+  "modules": {
+    "desktop": {
+      "caption": "10 модулей · 1 требуют внимания",
+      "groups": [
+        {
+          "title": "ОБЩЕНИЕ 5",
+          "group": "communication",
+          "cards": [
+            {
+              "id": "mod_summary",
+              "order": "10",
+              "x": 262,
+              "y": 250,
+              "w": 218,
+              "h": 197
+            },
+            {
+              "id": "mod_images",
+              "order": "50",
+              "x": 492,
+              "y": 250,
+              "w": 218,
+              "h": 197
+            },
+            {
+              "id": "mod_vision",
+              "order": "60",
+              "x": 723,
+              "y": 250,
+              "w": 218,
+              "h": 197
+            },
+            {
+              "id": "mod_voice_notes",
+              "order": "70",
+              "x": 953,
+              "y": 250,
+              "w": 218,
+              "h": 197
+            },
+            {
+              "id": "mod_reminders",
+              "order": "80",
+              "x": 1184,
+              "y": 250,
+              "w": 218,
+              "h": 197
+            }
+          ]
+        },
+        {
+          "title": "ПАМЯТЬ 1",
+          "group": "memory",
+          "cards": [
+            {
+              "id": "mod_memory",
+              "order": "90",
+              "x": 262,
+              "y": 493,
+              "w": 218,
+              "h": 147
+            }
+          ]
+        },
+        {
+          "title": "АВТОНОМНОСТЬ 1",
+          "group": "autonomy",
+          "cards": [
+            {
+              "id": "mod_random",
+              "order": "20",
+              "x": 262,
+              "y": 686,
+              "w": 218,
+              "h": 191
+            }
+          ]
+        },
+        {
+          "title": "МЕДИА 1",
+          "group": "media",
+          "cards": [
+            {
+              "id": "mod_media",
+              "order": "100",
+              "x": 262,
+              "y": 923,
+              "w": 218,
+              "h": 147
+            }
+          ]
+        },
+        {
+          "title": "СИСТЕМНЫЕ 2",
+          "group": "system",
+          "cards": [
+            {
+              "id": "mod_time",
+              "order": "30",
+              "x": 262,
+              "y": 1116,
+              "w": 218,
+              "h": 147
+            },
+            {
+              "id": "mod_budgets",
+              "order": "40",
+              "x": 492,
+              "y": 1116,
+              "w": 218,
+              "h": 147
+            }
+          ]
+        }
+      ],
+      "firstRow": 5,
+      "groupCount": 5,
+      "cardCount": 10,
+      "cards": [
+        {
+          "id": "mod_summary",
+          "title": "Саммаризация",
+          "desc": "Краткие сводки переписки чата",
+          "scope": "Весь бот",
+          "state": "Работает",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 275,
+              "y": 413,
+              "w": 80,
+              "h": 18,
+              "right": 355,
+              "bottom": 431
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 399,
+            "y": 410,
+            "w": 69,
+            "h": 24,
+            "right": 467,
+            "bottom": 434
+          },
+          "footerRect": {
+            "x": 275,
+            "y": 406,
+            "w": 192,
+            "h": 28,
+            "right": 467,
+            "bottom": 434
+          },
+          "checkedRect": {
+            "x": 275,
+            "y": 413,
+            "w": 80,
+            "h": 18,
+            "right": 355,
+            "bottom": 431
+          },
+          "toggle": true,
+          "toggleType": "INPUT",
+          "noToggle": false
+        },
+        {
+          "id": "mod_images",
+          "title": "Генерация изображений",
+          "desc": "Настройки генерации изображений и лимитов на каждый день",
+          "scope": "Весь бот",
+          "state": "Работает",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 505,
+              "y": 413,
+              "w": 80,
+              "h": 18,
+              "right": 586,
+              "bottom": 431
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 629,
+            "y": 410,
+            "w": 69,
+            "h": 24,
+            "right": 698,
+            "bottom": 434
+          },
+          "footerRect": {
+            "x": 505,
+            "y": 406,
+            "w": 192,
+            "h": 28,
+            "right": 698,
+            "bottom": 434
+          },
+          "checkedRect": {
+            "x": 505,
+            "y": 413,
+            "w": 80,
+            "h": 18,
+            "right": 586,
+            "bottom": 431
+          },
+          "toggle": true,
+          "toggleType": "INPUT",
+          "noToggle": false
+        },
+        {
+          "id": "mod_vision",
+          "title": "Распознавание изображений",
+          "desc": "Распознавание картинок",
+          "scope": "Весь бот",
+          "state": "Выключено Общий режим: выкл.",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 736,
+              "y": 413,
+              "w": 80,
+              "h": 18,
+              "right": 816,
+              "bottom": 431
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 860,
+            "y": 410,
+            "w": 69,
+            "h": 24,
+            "right": 928,
+            "bottom": 434
+          },
+          "footerRect": {
+            "x": 736,
+            "y": 406,
+            "w": 192,
+            "h": 28,
+            "right": 928,
+            "bottom": 434
+          },
+          "checkedRect": {
+            "x": 736,
+            "y": 413,
+            "w": 80,
+            "h": 18,
+            "right": 816,
+            "bottom": 431
+          },
+          "toggle": true,
+          "toggleType": "INPUT",
+          "noToggle": false
+        },
+        {
+          "id": "mod_voice_notes",
+          "title": "Расшифровка длинных голосовых сообщений",
+          "desc": "Превращает голосовые сообщения участников в текст и сохраняет расшифровку рядом с сообщением",
+          "scope": "Без тумблера",
+          "state": "Общий сервис · готово",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 966,
+              "y": 413,
+              "w": 80,
+              "h": 18,
+              "right": 1047,
+              "bottom": 431
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 1090,
+            "y": 410,
+            "w": 69,
+            "h": 24,
+            "right": 1159,
+            "bottom": 434
+          },
+          "footerRect": {
+            "x": 966,
+            "y": 406,
+            "w": 192,
+            "h": 28,
+            "right": 1159,
+            "bottom": 434
+          },
+          "checkedRect": {
+            "x": 966,
+            "y": 413,
+            "w": 80,
+            "h": 18,
+            "right": 1047,
+            "bottom": 431
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        },
+        {
+          "id": "mod_reminders",
+          "title": "Напоминания",
+          "desc": "Планирование напоминаний и контроль сроков",
+          "scope": "Без тумблера",
+          "state": "Не работает: нет провайдера",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 1197,
+              "y": 413,
+              "w": 80,
+              "h": 18,
+              "right": 1277,
+              "bottom": 431
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 1320,
+            "y": 410,
+            "w": 69,
+            "h": 24,
+            "right": 1389,
+            "bottom": 434
+          },
+          "footerRect": {
+            "x": 1197,
+            "y": 406,
+            "w": 192,
+            "h": 28,
+            "right": 1389,
+            "bottom": 434
+          },
+          "checkedRect": {
+            "x": 1197,
+            "y": 413,
+            "w": 80,
+            "h": 18,
+            "right": 1277,
+            "bottom": 431
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        },
+        {
+          "id": "mod_memory",
+          "title": "Поиск по памяти",
+          "desc": "Смысловой поиск по сохранённым фактам и заметкам",
+          "scope": "Без тумблера",
+          "state": "Общий сервис · готово",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 275,
+              "y": 606,
+              "w": 80,
+              "h": 18,
+              "right": 355,
+              "bottom": 624
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 399,
+            "y": 603,
+            "w": 69,
+            "h": 24,
+            "right": 467,
+            "bottom": 627
+          },
+          "footerRect": {
+            "x": 275,
+            "y": 599,
+            "w": 192,
+            "h": 28,
+            "right": 467,
+            "bottom": 627
+          },
+          "checkedRect": {
+            "x": 275,
+            "y": 606,
+            "w": 80,
+            "h": 18,
+            "right": 355,
+            "bottom": 624
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        },
+        {
+          "id": "mod_random",
+          "title": "Случайность",
+          "desc": "Источник случайности для игр и инициативы",
+          "scope": "Весь бот",
+          "state": "Включено · измерение не подтверждено",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 275,
+              "y": 843,
+              "w": 80,
+              "h": 18,
+              "right": 355,
+              "bottom": 861
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 399,
+            "y": 840,
+            "w": 69,
+            "h": 24,
+            "right": 467,
+            "bottom": 864
+          },
+          "footerRect": {
+            "x": 275,
+            "y": 836,
+            "w": 192,
+            "h": 28,
+            "right": 467,
+            "bottom": 864
+          },
+          "checkedRect": {
+            "x": 275,
+            "y": 843,
+            "w": 80,
+            "h": 18,
+            "right": 355,
+            "bottom": 861
+          },
+          "toggle": true,
+          "toggleType": "INPUT",
+          "noToggle": false
+        },
+        {
+          "id": "mod_media",
+          "title": "Медиа",
+          "desc": "Загрузка и обработка вложений",
+          "scope": "Без тумблера",
+          "state": "Общий сервис · готово",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 275,
+              "y": 1036,
+              "w": 80,
+              "h": 18,
+              "right": 355,
+              "bottom": 1054
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 399,
+            "y": 1033,
+            "w": 69,
+            "h": 24,
+            "right": 467,
+            "bottom": 1057
+          },
+          "footerRect": {
+            "x": 275,
+            "y": 1029,
+            "w": 192,
+            "h": 28,
+            "right": 467,
+            "bottom": 1057
+          },
+          "checkedRect": {
+            "x": 275,
+            "y": 1036,
+            "w": 80,
+            "h": 18,
+            "right": 355,
+            "bottom": 1054
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        },
+        {
+          "id": "mod_time",
+          "title": "Время",
+          "desc": "Часовой пояс и расписание",
+          "scope": "Без тумблера",
+          "state": "Без тумблера · готово",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 275,
+              "y": 1229,
+              "w": 80,
+              "h": 18,
+              "right": 355,
+              "bottom": 1247
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 399,
+            "y": 1226,
+            "w": 69,
+            "h": 24,
+            "right": 467,
+            "bottom": 1250
+          },
+          "footerRect": {
+            "x": 275,
+            "y": 1222,
+            "w": 192,
+            "h": 28,
+            "right": 467,
+            "bottom": 1250
+          },
+          "checkedRect": {
+            "x": 275,
+            "y": 1229,
+            "w": 80,
+            "h": 18,
+            "right": 355,
+            "bottom": 1247
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        },
+        {
+          "id": "mod_budgets",
+          "title": "Бюджеты",
+          "desc": "Суточные квоты и контекст чата",
+          "scope": "Без тумблера",
+          "state": "Общий сервис · готово",
+          "checked": {
+            "txt": "18.12 · 17:05",
+            "full": "Проверено: 18.12.2026, 17:05:00",
+            "title": "Проверено: 18.12.2026, 17:05:00",
+            "sw": 80,
+            "cw": 80,
+            "font": "12px",
+            "r": {
+              "x": 505,
+              "y": 1229,
+              "w": 80,
+              "h": 18,
+              "right": 586,
+              "bottom": 1247
+            }
+          },
+          "openOpen": "Открыть",
+          "openRect": {
+            "x": 629,
+            "y": 1226,
+            "w": 69,
+            "h": 24,
+            "right": 698,
+            "bottom": 1250
+          },
+          "footerRect": {
+            "x": 505,
+            "y": 1222,
+            "w": 192,
+            "h": 28,
+            "right": 698,
+            "bottom": 1250
+          },
+          "checkedRect": {
+            "x": 505,
+            "y": 1229,
+            "w": 80,
+            "h": 18,
+            "right": 586,
+            "bottom": 1247
+          },
+          "toggle": false,
+          "toggleType": null,
+          "noToggle": true
+        }
+      ],
+      "toolbar": {
+        "r": {
+          "x": 262,
+          "y": 120,
+          "w": 1140,
+          "h": 88,
+          "right": 1402,
+          "bottom": 208
+        },
+        "search": {
+          "x": 275,
+          "y": 131,
+          "w": 718,
+          "h": 40,
+          "right": 993,
+          "bottom": 171
+        },
+        "filters": {
+          "x": 1005,
+          "y": 134,
+          "w": 384,
+          "h": 34,
+          "right": 1389,
+          "bottom": 168
+        },
+        "searchFont": "14.4px",
+        "filterFont": "12px"
+      },
+      "headerOrder": [
+        "mod_summary",
+        "mod_images",
+        "mod_vision",
+        "mod_voice_notes",
+        "mod_reminders",
+        "mod_memory",
+        "mod_random",
+        "mod_media",
+        "mod_time",
+        "mod_budgets"
+      ],
+      "footerBaselines": [
+        {
+          "id": "mod_summary",
+          "openBottom": 434,
+          "checkedBottom": 431
+        },
+        {
+          "id": "mod_images",
+          "openBottom": 434,
+          "checkedBottom": 431
+        },
+        {
+          "id": "mod_vision",
+          "openBottom": 434,
+          "checkedBottom": 431
+        },
+        {
+          "id": "mod_voice_notes",
+          "openBottom": 434,
+          "checkedBottom": 431
+        },
+        {
+          "id": "mod_reminders",
+          "openBottom": 434,
+          "checkedBottom": 431
+        },
+        {
+          "id": "mod_memory",
+          "openBottom": 627,
+          "checkedBottom": 624
+        },
+        {
+          "id": "mod_random",
+          "openBottom": 864,
+          "checkedBottom": 861
+        },
+        {
+          "id": "mod_media",
+          "openBottom": 1057,
+          "checkedBottom": 1054
+        },
+        {
+          "id": "mod_time",
+          "openBottom": 1250,
+          "checkedBottom": 1247
+        },
+        {
+          "id": "mod_budgets",
+          "openBottom": 1250,
+          "checkedBottom": 1247
+        }
+      ]
+    },
+    "searchCyr": {
+      "value": "голос",
+      "cards": [
+        "Расшифровка длинных голосовых сообщений"
+      ],
+      "caption": "1 модуль",
+      "overlays": 0
+    },
+    "searchEmpty": {
+      "value": "zzzz",
+      "cards": 0,
+      "empty": "Ничего не найдено. Очистить поиск. Очистить поиск",
+      "clear": true
+    },
+    "filterCounts": [
+      {
+        "label": "Включены",
+        "cards": 9,
+        "caption": "9 модулей · 1 требуют внимания",
+        "pressed": "true"
+      },
+      {
+        "label": "Выключены",
+        "cards": 1,
+        "caption": "1 модуль",
+        "pressed": "true"
+      },
+      {
+        "label": "Требуют внимания",
+        "cards": 1,
+        "caption": "1 модуль · 1 требуют внимания",
+        "pressed": "true"
+      },
+      {
+        "label": "Все",
+        "cards": 10,
+        "caption": "10 модулей · 1 требуют внимания",
+        "pressed": "true"
+      }
+    ],
+    "toggle": {
+      "hash": "#/modules",
+      "posts": [
+        {
+          "u": "/api/config",
+          "body": "{\"items\":[{\"key\":\"flags.summary_enabled\",\"value\":false}],\"updated_at\":null,\"operation_id\":\"modg-4e6feb823f924f48a25407edc9e86887-1\"}"
+        }
+      ],
+      "workspace": false,
+      "dialogs": 0,
+      "firstCardState": "Работает",
+      "beforeHash": "#/modules"
+    }
+  },
+  "responsive": {
+    "320x844": {
+      "home": {
+        "vw": 320,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 24,
+          "y": 45,
+          "w": 272,
+          "h": 273
+        },
+        "title": {
+          "x": 36,
+          "y": 54,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 24,
+          "y": 332,
+          "w": 272,
+          "h": 718
+        },
+        "brainOrder": "-1",
+        "brainBefore": true,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 37,
+          "y": 652.375,
+          "w": 246
+        },
+        "kpis": [
+          {
+            "x": 37,
+            "y": 409,
+            "w": 119
+          },
+          {
+            "x": 164,
+            "y": 409,
+            "w": 119
+          },
+          {
+            "x": 37,
+            "y": 524,
+            "w": 119
+          },
+          {
+            "x": 164,
+            "y": 524,
+            "w": 119
+          }
+        ]
+      },
+      "modules": {
+        "cols": 1,
+        "rowCounts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "toolbar": {
+          "h": 172,
+          "searchW": 246,
+          "filtersY": 176,
+          "searchY": 124
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 123,
+          "cw": 123,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 320,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "memoryOverflow": {
+        "vw": 320,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      }
+    },
+    "360x844": {
+      "home": {
+        "vw": 360,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 24,
+          "y": 45,
+          "w": 312,
+          "h": 308
+        },
+        "title": {
+          "x": 36,
+          "y": 54,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 24,
+          "y": 367,
+          "w": 312,
+          "h": 687
+        },
+        "brainOrder": "-1",
+        "brainBefore": true,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 37,
+          "y": 672.375,
+          "w": 286
+        },
+        "kpis": [
+          {
+            "x": 37,
+            "y": 444,
+            "w": 139
+          },
+          {
+            "x": 184,
+            "y": 444,
+            "w": 139
+          },
+          {
+            "x": 37,
+            "y": 559,
+            "w": 139
+          },
+          {
+            "x": 184,
+            "y": 559,
+            "w": 139
+          }
+        ]
+      },
+      "modules": {
+        "cols": 1,
+        "rowCounts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "toolbar": {
+          "h": 172,
+          "searchW": 286,
+          "filtersY": 176,
+          "searchY": 124
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 143,
+          "cw": 143,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 360,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "memoryOverflow": {
+        "vw": 360,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      }
+    },
+    "390x844": {
+      "home": {
+        "vw": 390,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 24,
+          "y": 45,
+          "w": 342,
+          "h": 334
+        },
+        "title": {
+          "x": 36,
+          "y": 54,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 24,
+          "y": 393,
+          "w": 342,
+          "h": 672
+        },
+        "brainOrder": "-1",
+        "brainBefore": true,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 37,
+          "y": 683.03125,
+          "w": 316
+        },
+        "kpis": [
+          {
+            "x": 37,
+            "y": 470,
+            "w": 154
+          },
+          {
+            "x": 199,
+            "y": 470,
+            "w": 154
+          },
+          {
+            "x": 37,
+            "y": 570,
+            "w": 154
+          },
+          {
+            "x": 199,
+            "y": 570,
+            "w": 154
+          }
+        ]
+      },
+      "modules": {
+        "cols": 1,
+        "rowCounts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "toolbar": {
+          "h": 172,
+          "searchW": 316,
+          "filtersY": 176,
+          "searchY": 124
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 158,
+          "cw": 158,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 390,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "memoryOverflow": {
+        "vw": 390,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      }
+    },
+    "430x844": {
+      "home": {
+        "vw": 430,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 24,
+          "y": 45,
+          "w": 382,
+          "h": 369
+        },
+        "title": {
+          "x": 36,
+          "y": 54,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 24,
+          "y": 428,
+          "w": 382,
+          "h": 655
+        },
+        "brainOrder": "-1",
+        "brainBefore": true,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 37,
+          "y": 718.03125,
+          "w": 356
+        },
+        "kpis": [
+          {
+            "x": 37,
+            "y": 505,
+            "w": 174
+          },
+          {
+            "x": 219,
+            "y": 505,
+            "w": 174
+          },
+          {
+            "x": 37,
+            "y": 605,
+            "w": 174
+          },
+          {
+            "x": 219,
+            "y": 605,
+            "w": 174
+          }
+        ]
+      },
+      "modules": {
+        "cols": 1,
+        "rowCounts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "toolbar": {
+          "h": 172,
+          "searchW": 356,
+          "filtersY": 176,
+          "searchY": 124
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 178,
+          "cw": 178,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 430,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "memoryOverflow": {
+        "vw": 430,
+        "vh": 844,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      }
+    },
+    "768x1024": {
+      "home": {
+        "vw": 768,
+        "vh": 1024,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1024
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 34,
+          "y": 97,
+          "w": 700,
+          "h": 411
+        },
+        "title": {
+          "x": 51,
+          "y": 106,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 34,
+          "y": 522,
+          "w": 700,
+          "h": 634
+        },
+        "brainOrder": "-1",
+        "brainBefore": true,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 51,
+          "y": 804.671875,
+          "w": 666
+        },
+        "kpis": [
+          {
+            "x": 51,
+            "y": 601,
+            "w": 329
+          },
+          {
+            "x": 388,
+            "y": 601,
+            "w": 329
+          },
+          {
+            "x": 51,
+            "y": 688,
+            "w": 329
+          },
+          {
+            "x": 388,
+            "y": 688,
+            "w": 329
+          }
+        ]
+      },
+      "modules": {
+        "cols": 2,
+        "rowCounts": [
+          2,
+          2,
+          1
+        ],
+        "toolbar": {
+          "h": 130,
+          "searchW": 674,
+          "filtersY": 224,
+          "searchY": 176
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 80,
+          "cw": 80,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 768,
+        "vh": 1024,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1024
+      },
+      "memoryOverflow": {
+        "vw": 768,
+        "vh": 1024,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1024
+      }
+    },
+    "1024x900": {
+      "home": {
+        "vw": 1024,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 668,
+          "y": 99,
+          "w": 318,
+          "h": 344
+        },
+        "title": {
+          "x": 685,
+          "y": 108,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 38,
+          "y": 99,
+          "w": 616,
+          "h": 574
+        },
+        "brainOrder": "0",
+        "brainBefore": false,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 55,
+          "y": 382.171875,
+          "w": 581.578125
+        },
+        "kpis": [
+          {
+            "x": 55,
+            "y": 178,
+            "w": 287
+          },
+          {
+            "x": 350,
+            "y": 178,
+            "w": 287
+          },
+          {
+            "x": 55,
+            "y": 266,
+            "w": 287
+          },
+          {
+            "x": 350,
+            "y": 266,
+            "w": 287
+          }
+        ]
+      },
+      "modules": {
+        "cols": 3,
+        "rowCounts": [
+          3,
+          2
+        ],
+        "toolbar": {
+          "h": 88,
+          "searchW": 526,
+          "filtersY": 181,
+          "searchY": 178
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 80,
+          "cw": 80,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 1024,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "memoryOverflow": {
+        "vw": 1024,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      }
+    },
+    "1280x900": {
+      "home": {
+        "vw": 1280,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 913,
+          "y": 52,
+          "w": 329,
+          "h": 352
+        },
+        "title": {
+          "x": 930,
+          "y": 61,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 262,
+          "y": 52,
+          "w": 637,
+          "h": 501
+        },
+        "brainOrder": "0",
+        "brainBefore": false,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 279,
+          "y": 278.40625,
+          "w": 602.671875
+        },
+        "kpis": [
+          {
+            "x": 279,
+            "y": 131,
+            "w": 145
+          },
+          {
+            "x": 432,
+            "y": 131,
+            "w": 145
+          },
+          {
+            "x": 584,
+            "y": 131,
+            "w": 145
+          },
+          {
+            "x": 737,
+            "y": 131,
+            "w": 145
+          }
+        ]
+      },
+      "modules": {
+        "cols": 3,
+        "rowCounts": [
+          3,
+          2
+        ],
+        "toolbar": {
+          "h": 88,
+          "searchW": 558,
+          "filtersY": 134,
+          "searchY": 131
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 80,
+          "cw": 80,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 1280,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "memoryOverflow": {
+        "vw": 1280,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      }
+    },
+    "1440x900": {
+      "home": {
+        "vw": 1440,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 1018,
+          "y": 52,
+          "w": 384,
+          "h": 400
+        },
+        "title": {
+          "x": 1035,
+          "y": 61,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 262,
+          "y": 52,
+          "w": 742,
+          "h": 485
+        },
+        "brainOrder": "0",
+        "brainBefore": false,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 279,
+          "y": 262.8125,
+          "w": 708.125
+        },
+        "kpis": [
+          {
+            "x": 279,
+            "y": 131,
+            "w": 171
+          },
+          {
+            "x": 458,
+            "y": 131,
+            "w": 171
+          },
+          {
+            "x": 637,
+            "y": 131,
+            "w": 171
+          },
+          {
+            "x": 816,
+            "y": 131,
+            "w": 171
+          }
+        ]
+      },
+      "modules": {
+        "cols": 5,
+        "rowCounts": [
+          5
+        ],
+        "toolbar": {
+          "h": 88,
+          "searchW": 718,
+          "filtersY": 134,
+          "searchY": 131
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 80,
+          "cw": 80,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 1440,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      },
+      "memoryOverflow": {
+        "vw": 1440,
+        "vh": 900,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 900
+      }
+    },
+    "1920x1080": {
+      "home": {
+        "vw": 1920,
+        "vh": 1080,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1080
+      },
+      "homeMetrics": {
+        "brain": {
+          "x": 1335,
+          "y": 52,
+          "w": 548,
+          "h": 439
+        },
+        "title": {
+          "x": 1352,
+          "y": 61,
+          "w": 29,
+          "h": 14
+        },
+        "summary": {
+          "x": 262,
+          "y": 52,
+          "w": 1059,
+          "h": 470
+        },
+        "brainOrder": "0",
+        "brainBefore": false,
+        "progFont": "12px",
+        "progLines": 1,
+        "progOverflow": 0,
+        "preOverflows": [
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii nc-progress",
+            "ov": 0
+          },
+          {
+            "cls": "nc-ascii",
+            "ov": 0
+          }
+        ],
+        "ctxGroup": {
+          "x": 279,
+          "y": 247.21875,
+          "w": 1024.5
+        },
+        "kpis": [
+          {
+            "x": 279,
+            "y": 131,
+            "w": 250
+          },
+          {
+            "x": 537,
+            "y": 131,
+            "w": 250
+          },
+          {
+            "x": 795,
+            "y": 131,
+            "w": 250
+          },
+          {
+            "x": 1053,
+            "y": 131,
+            "w": 250
+          }
+        ]
+      },
+      "modules": {
+        "cols": 5,
+        "rowCounts": [
+          5
+        ],
+        "toolbar": {
+          "h": 88,
+          "searchW": 1198,
+          "filtersY": 134,
+          "searchY": 131
+        },
+        "font": {
+          "search": "14.4px",
+          "filter": "12px"
+        },
+        "checked": {
+          "txt": "18.12 · 17:05",
+          "sw": 80,
+          "cw": 80,
+          "font": "12px"
+        }
+      },
+      "modulesOverflow": {
+        "vw": 1920,
+        "vh": 1080,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1080
+      },
+      "memoryOverflow": {
+        "vw": 1920,
+        "vh": 1080,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 1080
+      }
+    },
+    "landscape": {
+      "measure": {
+        "vw": 844,
+        "vh": 390,
+        "dpr": 1,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 390
+      },
+      "info": {
+        "brainTop": 50,
+        "sumTop": 475,
+        "headerH": 60
+      }
+    },
+    "dpr2_390": {
+      "measure": {
+        "vw": 390,
+        "vh": 844,
+        "dpr": 2,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 844
+      },
+      "info": {
+        "brainTop": 113,
+        "sumTop": 461,
+        "canvas": [
+          {
+            "w": 281,
+            "h": 608,
+            "cw": 390,
+            "ch": 844
+          },
+          {
+            "w": 780,
+            "h": 1688,
+            "cw": 390,
+            "ch": 844
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          }
+        ],
+        "dpr": 2
+      },
+      "errors": []
+    },
+    "dpr3_320": {
+      "measure": {
+        "vw": 320,
+        "vh": 640,
+        "dpr": 3,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 640
+      },
+      "info": {
+        "brainTop": 113,
+        "sumTop": 400,
+        "canvas": [
+          {
+            "w": 230,
+            "h": 461,
+            "cw": 320,
+            "ch": 640
+          },
+          {
+            "w": 640,
+            "h": 1280,
+            "cw": 320,
+            "ch": 640
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          }
+        ],
+        "dpr": 3
+      },
+      "errors": []
+    },
+    "zoom200_720": {
+      "measure": {
+        "vw": 720,
+        "vh": 450,
+        "dpr": 2,
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0
+        },
+        "bad": [],
+        "bodyH": 450
+      },
+      "info": {
+        "brainTop": 119,
+        "sumTop": 543,
+        "canvas": [
+          {
+            "w": 518,
+            "h": 324,
+            "cw": 720,
+            "ch": 450
+          },
+          {
+            "w": 1440,
+            "h": 900,
+            "cw": 720,
+            "ch": 450
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          },
+          {
+            "w": 300,
+            "h": 150,
+            "cw": 0,
+            "ch": 0
+          }
+        ],
+        "dpr": 2
+      },
+      "errors": []
+    }
+  },
+  "errors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}
