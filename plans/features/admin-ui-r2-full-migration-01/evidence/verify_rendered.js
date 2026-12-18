@@ -41,7 +41,8 @@ function blend(fg, bg) {
   const summary = {
     base: BASE, candidateVersion: '2.58.366',
     particleSelect: {}, staticMode: {}, statusFault: {}, sparkline: {},
-    formsAndSelects: {}, staticSelect: {}, sizes: [], contrast: {}, screenshots: []
+    formsAndSelects: {}, staticSelect: {}, modalContainment: {},
+    sizes: [], contrast: {}, screenshots: []
   };
   const errors = [];
   async function resetFixture() {
@@ -761,6 +762,34 @@ function blend(fg, bg) {
       if (row) row.scrollIntoView({ block: 'center' });
     });
     await page.waitForTimeout(350);
+    // Fixture defaults can already be indefinite; switch to finite first so
+    // the following real pick produces a genuine pricing change in the POST.
+    var tForeverCurrent = await page.locator(
+      '[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]'
+    ).inputValue();
+    if (tForeverCurrent === 'indefinite') {
+      await page.locator(
+        '[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode] + .nc-native-select-root .cui-ps-trigger'
+      ).click();
+      await page.waitForFunction(function () {
+        return !!document.querySelector('[data-shop-tier-row="t-forever"] .nc-native-select-root .cui-ps[data-open]');
+      }, null, { timeout: 5000 });
+      await page.waitForTimeout(250);
+      await page.evaluate(function () {
+        var sel = document.querySelector('[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]');
+        var root = sel && sel.nextElementSibling;
+        var opt = root && Array.from(root.querySelectorAll('.cui-ps-option')).find(function (o) {
+          return o.innerText.trim() === 'Конечный срок';
+        });
+        if (opt) opt.click();
+      });
+      await page.waitForTimeout(350);
+      await page.evaluate(function () {
+        var row = document.querySelector('[data-shop-tier-row="t-forever"]');
+        if (row) row.scrollIntoView({ block: 'center' });
+      });
+      await page.waitForTimeout(250);
+    }
     var tForeverRect = await page.evaluate(function () {
       var s = document.querySelector('[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]');
       var root = s && s.nextElementSibling &&
@@ -1252,6 +1281,573 @@ function blend(fg, bg) {
     await context.close();
   }
 
+  // ── 1f. Fixed modal stacking, select containment, focus containment ─────
+  summary.modalContainment = { modelTask: [], shop: {}, existing: {}, ok: false };
+  {
+    const modalErrors = [];
+    async function waitModelTaskReady(page) {
+      await page.waitForSelector('[data-model-task-editor]', { timeout: 6000 });
+      await page.waitForFunction(function () {
+        var p = document.querySelector('[data-model-task-primary]');
+        var r = p && p.nextElementSibling;
+        return !!(r && r.matches('.nc-native-select-root')
+          && r.querySelector('.cui-ps-trigger'));
+      }, null, { timeout: 8000 });
+      await page.waitForTimeout(250);
+    }
+    const modelWidths = [
+      { name: '320', width: 320, height: 568, mobile: true },
+      { name: '360', width: 360, height: 640, mobile: true },
+      { name: '390', width: 390, height: 844, mobile: true },
+      { name: '430', width: 430, height: 932, mobile: true },
+      { name: '768', width: 768, height: 1024, mobile: false },
+      { name: '1024', width: 1024, height: 768, mobile: false },
+      { name: '1280', width: 1280, height: 800, mobile: false },
+      { name: '1440', width: 1440, height: 900, mobile: false }
+    ];
+    for (var mi = 0; mi < modelWidths.length; mi++) {
+      var msz = modelWidths[mi];
+      await resetFixture();
+      var mctx = await browser.newContext({
+        viewport: { width: msz.width, height: msz.height },
+        isMobile: msz.mobile, hasTouch: msz.mobile
+      });
+      var mpage = await mctx.newPage();
+      var widthErrors = [];
+      mpage.on('pageerror', function (e) { widthErrors.push('pageerror: ' + e.message); });
+      mpage.on('console', function (m) {
+        if (m.type() === 'error') widthErrors.push('console: ' + m.text().split('\n')[0]);
+      });
+      await mpage.goto(BASE + '/web/?fault=0#/ai/llm', { waitUntil: 'networkidle' });
+      await mpage.waitForSelector('[data-model-task="factcheck.analysis"] [data-model-task-edit]', { timeout: 10000 });
+      await mpage.locator('[data-model-task="factcheck.analysis"] [data-model-task-edit]').click();
+      await waitModelTaskReady(mpage);
+
+      var mModal = await mpage.evaluate(function () {
+        var ed = document.querySelector('[data-model-task-editor]');
+        var panel = ed.querySelector('.model-task-drawer__panel');
+        var header = document.querySelector('.main-header');
+        var title = ed.querySelector('.model-task-drawer__title');
+        var close = ed.querySelector('[aria-label="Закрыть"]');
+        var hit = function (el) {
+          var r = el.getBoundingClientRect();
+          var e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return e ? {
+            tag: e.tagName,
+            cls: String(e.className || '').slice(0, 50),
+            inHeader: !!e.closest('.main-header'),
+            inEditor: !!e.closest('[data-model-task-editor]')
+          } : null;
+        };
+        var active = document.activeElement;
+        return {
+          panelRect: panel.getBoundingClientRect().toJSON(),
+          headerRect: header.getBoundingClientRect().toJSON(),
+          titleHit: hit(title),
+          closeHit: hit(close),
+          titleHitInEditor: !!(hit(title) && hit(title).inEditor && !hit(title).inHeader),
+          closeHitInEditor: !!(hit(close) && hit(close).inEditor && !hit(close).inHeader),
+          activeInsideDialog: !!(active && active.closest
+            && active.closest('[data-model-task-editor] [role="dialog"]')),
+          mainZ: getComputedStyle(document.querySelector('main.scroll-area')).zIndex,
+          frameIsolation: getComputedStyle(document.querySelector('.nc-page-frame')).isolation,
+          bgZ: getComputedStyle(document.querySelector('.nc-bg')).zIndex,
+          panelZ: getComputedStyle(ed).zIndex
+        };
+      });
+
+      // Focus starts inside + Tab/Shift+Tab wrap both directions.
+      await mpage.locator('[data-model-task-reset]').focus();
+      await mpage.keyboard.press('Tab');
+      await mpage.waitForTimeout(60);
+      var tabFromLast = await mpage.evaluate(function () {
+        var a = document.activeElement;
+        return {
+          inDialog: !!(a && a.closest && a.closest('[data-model-task-editor] [role="dialog"]')),
+          isFirst: !!(a && a.getAttribute('aria-label') === 'Закрыть'),
+          tag: a ? a.tagName : null,
+          aria: a ? a.getAttribute('aria-label') : null
+        };
+      });
+      await mpage.locator('[data-model-task-editor] [aria-label="Закрыть"]').focus();
+      await mpage.keyboard.press('Shift+Tab');
+      await mpage.waitForTimeout(60);
+      var shiftFromFirst = await mpage.evaluate(function () {
+        var a = document.activeElement;
+        var reset = document.querySelector('[data-model-task-reset]');
+        return {
+          inDialog: !!(a && a.closest && a.closest('[data-model-task-editor] [role="dialog"]')),
+          isLast: !!(a && reset && a === reset),
+          tag: a ? a.tagName : null,
+          dataReset: !!(a && a.hasAttribute && a.hasAttribute('data-model-task-reset'))
+        };
+      });
+
+      // Popup geometry/overflow at this width.
+      await mpage.locator('[data-model-task-primary] + .nc-native-select-root .cui-ps-trigger').click();
+      await mpage.waitForFunction(function () {
+        return !!document.querySelector('[data-model-task-primary] + .nc-native-select-root .cui-ps[data-open]');
+      }, null, { timeout: 5000 });
+      await mpage.waitForTimeout(350);
+      var mPopup = await mpage.evaluate(function () {
+        var s = document.querySelector('[data-model-task-primary]');
+        var root = s.nextElementSibling;
+        var popup = root.querySelector('.cui-ps-popup');
+        var panel = document.querySelector('.model-task-drawer__panel');
+        var stage = root.querySelector('.cui-ps-stage');
+        var canvas = root.querySelector('.cui-ps-canvas');
+        var pr = popup.getBoundingClientRect();
+        var sr = stage ? stage.getBoundingClientRect() : null;
+        var cr = canvas ? canvas.getBoundingClientRect() : null;
+        var opts = Array.from(popup.querySelectorAll('.cui-ps-option')).map(function (o) {
+          var r = o.getBoundingClientRect();
+          return {
+            text: o.innerText.trim(),
+            left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+            withinX: r.left >= -0.5 && r.right <= innerWidth + 0.5,
+            withinY: r.top >= -0.5 && r.bottom <= innerHeight + 0.5
+          };
+        });
+        return {
+          vw: innerWidth, vh: innerHeight,
+          popupRect: { x: pr.x, y: pr.y, right: pr.right, bottom: pr.bottom, w: pr.width, h: pr.height },
+          fitsHorizontally: pr.left >= -0.5 && pr.right <= innerWidth + 0.5,
+          fitsViewport: pr.left >= -0.5 && pr.right <= innerWidth + 0.5
+            && pr.top >= -0.5 && pr.bottom <= innerHeight + 0.5,
+          panelClientWidth: panel.clientWidth,
+          panelScrollWidth: panel.scrollWidth,
+          docClientWidth: document.documentElement.clientWidth,
+          docScrollWidth: document.documentElement.scrollWidth,
+          optionsWithinViewport: opts.every(function (o) { return o.withinX && o.withinY; }),
+          optionCount: opts.length,
+          maxOptionRight: Math.max.apply(null, opts.map(function (o) { return o.right; })),
+          stageContainsPopup: !!(sr && sr.left <= pr.left + 0.5 && sr.right >= pr.right - 0.5
+            && sr.top <= pr.top + 0.5 && sr.bottom >= pr.bottom - 0.5),
+          canvasContained: !!(sr && cr && cr.left >= sr.left - 0.5 && cr.right <= sr.right + 0.5
+            && cr.top >= sr.top - 0.5 && cr.bottom <= sr.bottom + 0.5),
+          popupScrollable: popup.scrollHeight > popup.clientHeight,
+          popupScrollHeight: popup.scrollHeight,
+          popupClientHeight: popup.clientHeight
+        };
+      });
+      await mpage.keyboard.press('End');
+      await mpage.waitForTimeout(120);
+      var lastReachable = await mpage.evaluate(function () {
+        var s = document.querySelector('[data-model-task-primary]');
+        var root = s.nextElementSibling;
+        var popup = root.querySelector('.cui-ps-popup');
+        var opts = Array.from(popup.querySelectorAll('.cui-ps-option'));
+        var last = opts[opts.length - 1];
+        var highlighted = popup.querySelector('[data-highlighted]');
+        var pr = popup.getBoundingClientRect();
+        var lr = last ? last.getBoundingClientRect() : null;
+        return {
+          highlightedIsLast: !!(last && highlighted === last),
+          lastVisibleInPopup: !!(lr && lr.top >= pr.top - 0.5 && lr.bottom <= pr.bottom + 0.5),
+          lastRect: lr ? { top: lr.top, bottom: lr.bottom } : null,
+          popupRect: { top: pr.top, bottom: pr.bottom }
+        };
+      });
+      if (msz.name === '320' || msz.name === '390' || msz.name === '1440') {
+        await mpage.screenshot({ path: path.join(SHOTS, 'model-task-popup-' + msz.name + '.png') });
+        summary.screenshots.push('model-task-popup-' + msz.name + '.png');
+      }
+      // Escape closes only the open select menu; second Escape closes drawer.
+      await mpage.keyboard.press('Escape');
+      await mpage.waitForTimeout(250);
+      var afterPopupEsc = await mpage.evaluate(function () {
+        return {
+          popupClosed: !document.querySelector('[data-model-task-primary] + .nc-native-select-root .cui-ps[data-open]'),
+          editorStillOpen: !!document.querySelector('[data-model-task-editor]')
+        };
+      });
+      if (msz.name === '320' || msz.name === '390' || msz.name === '1440') {
+        await mpage.screenshot({ path: path.join(SHOTS, 'model-task-editor-' + msz.name + '.png') });
+        summary.screenshots.push('model-task-editor-' + msz.name + '.png');
+      }
+      await mpage.keyboard.press('Escape');
+      await mpage.waitForTimeout(300);
+      var afterEditorEsc = await mpage.evaluate(function () {
+        var invoker = document.querySelector('[data-model-task="factcheck.analysis"] [data-model-task-edit]');
+        return {
+          closed: !document.querySelector('[data-model-task-editor]'),
+          focusRestored: !!(invoker && document.activeElement === invoker)
+        };
+      });
+      // Reopen and close via real pointer click on ✕.
+      await mpage.locator('[data-model-task="factcheck.analysis"] [data-model-task-edit]').click();
+      await waitModelTaskReady(mpage);
+      var closeClickError = null;
+      try {
+        await mpage.locator('[data-model-task-editor] [aria-label="Закрыть"]').click({ timeout: 2500 });
+      } catch (eClose) { closeClickError = String(eClose.message || eClose).split('\n')[0]; }
+      await mpage.waitForTimeout(150);
+      var afterEditorClick = await mpage.evaluate(function () {
+        var invoker = document.querySelector('[data-model-task="factcheck.analysis"] [data-model-task-edit]');
+        return {
+          closed: !document.querySelector('[data-model-task-editor]'),
+          focusRestored: !!(invoker && document.activeElement === invoker)
+        };
+      });
+      summary.modalContainment.modelTask.push({
+        width: msz.name, modal: mModal, focus: { tabFromLast: tabFromLast, shiftFromFirst: shiftFromFirst },
+        popup: mPopup, lastReachable: lastReachable,
+        afterPopupEsc: afterPopupEsc, afterEditorEsc: afterEditorEsc,
+        afterEditorClick: afterEditorClick, closeClickError: closeClickError,
+        errors: widthErrors
+      });
+      await mctx.close();
+    }
+
+    // Shop moderation editor/modal (320/390/1440) and its enhanced select.
+    var shopWidths = [
+      { name: '320', width: 320, height: 568, mobile: true },
+      { name: '390', width: 390, height: 844, mobile: true },
+      { name: '1440', width: 1440, height: 900, mobile: false }
+    ];
+    async function openShopModeration(page, alreadyAdmin) {
+      if (!alreadyAdmin) {
+        await page.locator('[data-shop-admin-open]').click();
+        await page.waitForSelector('[data-shop-admin-product]', { timeout: 10000 });
+      }
+      await page.locator('[data-shop-admin-product="moderation"] [data-shop-admin-open-editor]').click();
+      await page.waitForFunction(function () {
+        var e = document.querySelector('[data-shop-admin-editor]');
+        return !!(e && !e.querySelector('[data-shop-admin-skeleton]')
+          && e.querySelector('[data-shop-admin-long-action="mute"]'));
+      }, null, { timeout: 8000 });
+      await page.waitForFunction(function () {
+        var s = document.querySelector('select[data-shop-admin-long-mode="mute"]');
+        var r = s && s.nextElementSibling;
+        return !!(r && r.matches('.nc-native-select-root')
+          && r.querySelector('.cui-ps-trigger'));
+      }, null, { timeout: 8000 });
+      await page.waitForTimeout(300);
+    }
+    for (var si2 = 0; si2 < shopWidths.length; si2++) {
+      var ssz = shopWidths[si2];
+      await resetFixture();
+      var sctx = await browser.newContext({
+        viewport: { width: ssz.width, height: ssz.height },
+        isMobile: ssz.mobile, hasTouch: ssz.mobile
+      });
+      var spage = await sctx.newPage();
+      var shopErrors = [];
+      spage.on('pageerror', function (e) { shopErrors.push('pageerror: ' + e.message); });
+      spage.on('console', function (m) {
+        if (m.type() === 'error') shopErrors.push('console: ' + m.text().split('\n')[0]);
+      });
+      await spage.goto(BASE + '/web/?fault=0#/shop', { waitUntil: 'networkidle' });
+      await spage.waitForSelector('[data-shop-admin-open]', { timeout: 10000 });
+      await openShopModeration(spage);
+      var sModal = await spage.evaluate(function () {
+        var e = document.querySelector('[data-shop-admin-editor]');
+        var panel = e.querySelector('.shop-modal__panel');
+        var header = document.querySelector('.main-header');
+        var close = e.querySelector('[data-shop-admin-close]');
+        var hit = function (el) {
+          var r = el.getBoundingClientRect();
+          var p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return p ? {
+            tag: p.tagName,
+            cls: String(p.className || '').slice(0, 50),
+            inHeader: !!p.closest('.main-header'),
+            inEditor: !!p.closest('[data-shop-admin-editor]')
+          } : null;
+        };
+        var active = document.activeElement;
+        return {
+          panelRect: panel.getBoundingClientRect().toJSON(),
+          headerRect: header.getBoundingClientRect().toJSON(),
+          closeRect: close.getBoundingClientRect().toJSON(),
+          closeHit: hit(close),
+          closeHitInEditor: !!(hit(close) && hit(close).inEditor && !hit(close).inHeader),
+          activeInsideDialog: !!(active && active.closest
+            && active.closest('[data-shop-admin-editor], [data-shop-admin-editor] [role="dialog"]')),
+          panelClientWidth: panel.clientWidth,
+          panelScrollWidth: panel.scrollWidth,
+          outerClientWidth: e.clientWidth,
+          outerScrollWidth: e.scrollWidth
+        };
+      });
+      var sFocus = await spage.evaluate(function () {
+        var dlg = document.querySelector('[data-shop-admin-editor]');
+        var list = Array.from(dlg.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'))
+          .filter(function (n) {
+            if (n.disabled) return false;
+            var r = n.getBoundingClientRect();
+            var cs = getComputedStyle(n);
+            return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+          });
+        window.__shopFirst = list[0] || null;
+        window.__shopLast = list[list.length - 1] || null;
+        if (window.__shopFirst) window.__shopFirst.focus();
+        return {
+          count: list.length,
+          firstTag: window.__shopFirst ? window.__shopFirst.tagName : null,
+          firstAria: window.__shopFirst ? window.__shopFirst.getAttribute('aria-label') : null,
+          lastTag: window.__shopLast ? window.__shopLast.tagName : null,
+          lastText: window.__shopLast ? String(window.__shopLast.innerText || '').trim().slice(0, 40) : null
+        };
+      });
+      await spage.keyboard.press('Shift+Tab');
+      await spage.waitForTimeout(60);
+      var shopShiftFirst = await spage.evaluate(function () {
+        return {
+          wrappedToLast: !!window.__shopLast && document.activeElement === window.__shopLast,
+          inDialog: !!(document.activeElement && document.activeElement.closest
+            && document.activeElement.closest('[data-shop-admin-editor]'))
+        };
+      });
+      await spage.evaluate(function () { if (window.__shopLast) window.__shopLast.focus(); });
+      await spage.keyboard.press('Tab');
+      await spage.waitForTimeout(60);
+      var shopTabLast = await spage.evaluate(function () {
+        return {
+          wrappedToFirst: !!window.__shopFirst && document.activeElement === window.__shopFirst,
+          inDialog: !!(document.activeElement && document.activeElement.closest
+            && document.activeElement.closest('[data-shop-admin-editor]'))
+        };
+      });
+      await spage.locator('select[data-shop-admin-long-mode="mute"] + .nc-native-select-root .cui-ps-trigger').click();
+      await spage.waitForFunction(function () {
+        return !!document.querySelector('select[data-shop-admin-long-mode="mute"] + .nc-native-select-root .cui-ps[data-open]');
+      }, null, { timeout: 5000 });
+      await spage.waitForTimeout(350);
+      var sPopup = await spage.evaluate(function () {
+        var root = document.querySelector('select[data-shop-admin-long-mode="mute"] + .nc-native-select-root');
+        var popup = root.querySelector('.cui-ps-popup');
+        var panel = document.querySelector('[data-shop-admin-editor] .shop-modal__panel');
+        var stage = root.querySelector('.cui-ps-stage');
+        var canvas = root.querySelector('.cui-ps-canvas');
+        var pr = popup.getBoundingClientRect();
+        var sr = stage ? stage.getBoundingClientRect() : null;
+        var cr = canvas ? canvas.getBoundingClientRect() : null;
+        var opts = Array.from(popup.querySelectorAll('.cui-ps-option')).map(function (o) {
+          var r = o.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        });
+        return {
+          popupRect: { x: pr.x, y: pr.y, right: pr.right, bottom: pr.bottom, w: pr.width, h: pr.height },
+          fitsHorizontally: pr.left >= -0.5 && pr.right <= innerWidth + 0.5,
+          fitsViewport: pr.left >= -0.5 && pr.right <= innerWidth + 0.5
+            && pr.top >= -0.5 && pr.bottom <= innerHeight + 0.5,
+          panelClientWidth: panel.clientWidth,
+          panelScrollWidth: panel.scrollWidth,
+          docClientWidth: document.documentElement.clientWidth,
+          docScrollWidth: document.documentElement.scrollWidth,
+          optionsWithinViewport: opts.length > 0 && opts.every(function (o) {
+            return o.left >= -0.5 && o.right <= innerWidth + 0.5
+              && o.top >= -0.5 && o.bottom <= innerHeight + 0.5;
+          }),
+          optionCount: opts.length,
+          stageContainsPopup: !!(sr && sr.left <= pr.left + 0.5 && sr.right >= pr.right - 0.5
+            && sr.top <= pr.top + 0.5 && sr.bottom >= pr.bottom - 0.5),
+          canvasContained: !!(sr && cr && cr.left >= sr.left - 0.5 && cr.right <= sr.right + 0.5
+            && cr.top >= sr.top - 0.5 && cr.bottom <= sr.bottom + 0.5)
+        };
+      });
+      await spage.screenshot({ path: path.join(SHOTS, 'shop-moderation-editor-' + ssz.name + '.png') });
+      await spage.screenshot({ path: path.join(SHOTS, 'shop-moderation-popup-' + ssz.name + '.png') });
+      summary.screenshots.push('shop-moderation-editor-' + ssz.name + '.png',
+        'shop-moderation-popup-' + ssz.name + '.png');
+      await spage.keyboard.press('Escape');
+      await spage.waitForTimeout(250);
+      var sAfterPopupEsc = await spage.evaluate(function () {
+        return {
+          popupClosed: !document.querySelector('select[data-shop-admin-long-mode="mute"] + .nc-native-select-root .cui-ps[data-open]'),
+          editorStillOpen: !!document.querySelector('[data-shop-admin-editor]')
+        };
+      });
+      // Close via real pointer click on ✕ (must not be intercepted by header).
+      var shopCloseError = null;
+      try {
+        await spage.locator('[data-shop-admin-editor] [data-shop-admin-close]').click({ timeout: 2500 });
+      } catch (eShopClose) {
+        shopCloseError = String(eShopClose.message || eShopClose).split('\n')[0];
+      }
+      await spage.waitForTimeout(150);
+      var shopAfterClick = await spage.evaluate(function () {
+        var invoker = document.querySelector('[data-shop-admin-product="moderation"] [data-shop-admin-open-editor]');
+        return {
+          closed: !document.querySelector('[data-shop-admin-editor]'),
+          focusRestored: !!(invoker && document.activeElement === invoker)
+        };
+      });
+      // Reopen and close via Escape through the shared back-stack.
+      await openShopModeration(spage, true);
+      await spage.keyboard.press('Escape');
+      await spage.waitForTimeout(300);
+      var shopAfterEsc = await spage.evaluate(function () {
+        var invoker = document.querySelector('[data-shop-admin-product="moderation"] [data-shop-admin-open-editor]');
+        return {
+          closed: !document.querySelector('[data-shop-admin-editor]'),
+          focusRestored: !!(invoker && document.activeElement === invoker),
+          leavePrompt: !!document.querySelector('[data-shop-admin-leave]')
+        };
+      });
+      summary.modalContainment.shop[ssz.name] = {
+        modal: sModal, focus: { info: sFocus, shiftFromFirst: shopShiftFirst, tabFromLast: shopTabLast },
+        popup: sPopup, afterPopupEsc: sAfterPopupEsc,
+        afterClickClose: shopAfterClick, afterEscClose: shopAfterEsc,
+        closeClickError: shopCloseError, errors: shopErrors
+      };
+      await sctx.close();
+    }
+
+    // Existing dialog inside the same frame/main (shop checkout modal).
+    var existingWidths = [
+      { name: '320', width: 320, height: 568, mobile: true },
+      { name: '390', width: 390, height: 844, mobile: true },
+      { name: '1440', width: 1440, height: 900, mobile: false }
+    ];
+    for (var ei = 0; ei < existingWidths.length; ei++) {
+      var esz = existingWidths[ei];
+      await resetFixture();
+      var ectx = await browser.newContext({
+        viewport: { width: esz.width, height: esz.height },
+        isMobile: esz.mobile, hasTouch: esz.mobile
+      });
+      var epage = await ectx.newPage();
+      var editErrors = [];
+      epage.on('pageerror', function (e) { editErrors.push('pageerror: ' + e.message); });
+      epage.on('console', function (m) {
+        if (m.type() === 'error') editErrors.push('console: ' + m.text().split('\n')[0]);
+      });
+      await epage.goto(BASE + '/web/?fault=0#/shop', { waitUntil: 'networkidle' });
+      await epage.waitForSelector('[data-shop-product="moderation"]', { timeout: 10000 });
+      await epage.locator('[data-shop-product="moderation"]').click();
+      await epage.waitForSelector('[data-shop-checkout]', { timeout: 6000 });
+      await epage.waitForTimeout(300);
+      var eInfo = await epage.evaluate(function () {
+        var d = document.querySelector('[data-shop-checkout]');
+        var panel = d.querySelector('.shop-modal__panel');
+        var header = document.querySelector('.main-header');
+        var close = d.querySelector('[aria-label="Закрыть оформление"], .shop-modal__close');
+        var active = document.activeElement;
+        var hit = function (el) {
+          if (!el) return null;
+          var r = el.getBoundingClientRect();
+          var p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return p ? {
+            tag: p.tagName,
+            inHeader: !!p.closest('.main-header'),
+            inDialog: !!p.closest('[data-shop-checkout]')
+          } : null;
+        };
+        var focusables = Array.from(d.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'))
+          .filter(function (n) {
+            if (n.disabled) return false;
+            var r = n.getBoundingClientRect();
+            var cs = getComputedStyle(n);
+            return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+          });
+        window.__checkoutFirst = focusables[0] || null;
+        window.__checkoutLast = focusables[focusables.length - 1] || null;
+        if (window.__checkoutFirst) window.__checkoutFirst.focus();
+        return {
+          panelRect: panel.getBoundingClientRect().toJSON(),
+          headerBottom: header.getBoundingClientRect().bottom,
+          closeHit: hit(close),
+          closeVisible: !!(close && close.getBoundingClientRect().width > 0),
+          activeInsideDialog: !!(active && active.closest && active.closest('[data-shop-checkout]')),
+          panelClientWidth: panel.clientWidth,
+          panelScrollWidth: panel.scrollWidth,
+          focusableCount: focusables.length
+        };
+      });
+      await epage.keyboard.press('Shift+Tab');
+      await epage.waitForTimeout(60);
+      var eShift = await epage.evaluate(function () {
+        return {
+          wrappedToLast: !!window.__checkoutLast && document.activeElement === window.__checkoutLast,
+          inDialog: !!(document.activeElement && document.activeElement.closest
+            && document.activeElement.closest('[data-shop-checkout]'))
+        };
+      });
+      await epage.evaluate(function () { if (window.__checkoutLast) window.__checkoutLast.focus(); });
+      await epage.keyboard.press('Tab');
+      await epage.waitForTimeout(60);
+      var eTab = await epage.evaluate(function () {
+        return {
+          wrappedToFirst: !!window.__checkoutFirst && document.activeElement === window.__checkoutFirst,
+          inDialog: !!(document.activeElement && document.activeElement.closest
+            && document.activeElement.closest('[data-shop-checkout]'))
+        };
+      });
+      await epage.keyboard.press('Escape');
+      await epage.waitForFunction(function () {
+        return !document.querySelector('[data-shop-checkout]');
+      }, null, { timeout: 4000 }).catch(function () {});
+      var eEsc = await epage.evaluate(function () {
+        return {
+          closed: !document.querySelector('[data-shop-checkout]'),
+          focusRestored: !!(document.activeElement
+            && document.activeElement.matches
+            && document.activeElement.matches('[data-shop-product="moderation"]'))
+        };
+      });
+      summary.modalContainment.existing[esz.name] = {
+        modal: eInfo, focus: { shiftFromFirst: eShift, tabFromLast: eTab },
+        afterEsc: eEsc, errors: editErrors
+      };
+      await ectx.close();
+    }
+
+    var modelOk = summary.modalContainment.modelTask.every(function (x) {
+      return x.modal.titleHitInEditor && x.modal.closeHitInEditor &&
+        x.modal.activeInsideDialog && x.modal.mainZ === 'auto' &&
+        x.modal.frameIsolation === 'auto' &&
+        x.focus.tabFromLast.inDialog && x.focus.tabFromLast.isFirst &&
+        x.focus.shiftFromFirst.inDialog && x.focus.shiftFromFirst.isLast &&
+        x.popup.fitsHorizontally && x.popup.fitsViewport &&
+        x.popup.panelClientWidth === x.popup.panelScrollWidth &&
+        x.popup.docClientWidth === x.popup.docScrollWidth &&
+        x.popup.optionsWithinViewport && x.popup.stageContainsPopup &&
+        x.popup.canvasContained &&
+        x.lastReachable.highlightedIsLast && x.lastReachable.lastVisibleInPopup &&
+        x.afterPopupEsc.popupClosed && x.afterPopupEsc.editorStillOpen &&
+        x.afterEditorEsc.closed && x.afterEditorEsc.focusRestored &&
+        x.afterEditorClick.closed && x.afterEditorClick.focusRestored &&
+        x.closeClickError === null && x.errors.length === 0;
+    }) && summary.modalContainment.modelTask.length === modelWidths.length;
+    var shopOk = Object.keys(summary.modalContainment.shop).length === shopWidths.length &&
+      Object.keys(summary.modalContainment.shop).every(function (k) {
+        var x = summary.modalContainment.shop[k];
+        return x.modal.closeHitInEditor && x.modal.activeInsideDialog &&
+          x.modal.panelClientWidth === x.modal.panelScrollWidth &&
+          x.modal.outerClientWidth === x.modal.outerScrollWidth &&
+          x.focus.shiftFromFirst.wrappedToLast && x.focus.shiftFromFirst.inDialog &&
+          x.focus.tabFromLast.wrappedToFirst && x.focus.tabFromLast.inDialog &&
+          x.popup.fitsHorizontally && x.popup.fitsViewport &&
+          x.popup.panelClientWidth === x.popup.panelScrollWidth &&
+          x.popup.docClientWidth === x.popup.docScrollWidth &&
+          x.popup.optionsWithinViewport && x.popup.stageContainsPopup &&
+          x.popup.canvasContained &&
+          x.afterPopupEsc.popupClosed && x.afterPopupEsc.editorStillOpen &&
+          x.afterClickClose.closed && x.afterClickClose.focusRestored &&
+          x.afterEscClose.closed && x.afterEscClose.focusRestored &&
+          !x.afterEscClose.leavePrompt &&
+          x.closeClickError === null && x.errors.length === 0;
+      });
+    var existingOk = Object.keys(summary.modalContainment.existing).length === existingWidths.length &&
+      Object.keys(summary.modalContainment.existing).every(function (k) {
+        var x = summary.modalContainment.existing[k];
+        return x.modal.closeVisible && x.modal.closeHit && x.modal.closeHit.inDialog &&
+          !x.modal.closeHit.inHeader && x.modal.activeInsideDialog &&
+          x.modal.panelClientWidth === x.modal.panelScrollWidth &&
+          x.focus.shiftFromFirst.wrappedToLast && x.focus.shiftFromFirst.inDialog &&
+          x.focus.tabFromLast.wrappedToFirst && x.focus.tabFromLast.inDialog &&
+          x.afterEsc.closed && x.afterEsc.focusRestored &&
+          x.errors.length === 0;
+      });
+    summary.modalContainment.modelTaskOk = modelOk;
+    summary.modalContainment.shopOk = shopOk;
+    summary.modalContainment.existingOk = existingOk;
+    summary.modalContainment.errors = modalErrors;
+    summary.modalContainment.ok = modelOk && shopOk && existingOk && modalErrors.length === 0;
+  }
+
   // ── 2. Responsive sizes + 320 clipping ──────────────────────────────────
   var sizes = [
     { name: '320', width: 320, height: 568, mobile: true },
@@ -1355,6 +1951,7 @@ function blend(fg, bg) {
     summary.staticSelect.ok &&
     summary.statusFault.ok &&
     summary.formsAndSelects.ok &&
+    summary.modalContainment.ok &&
     summary.contrast.failures.length === 0 &&
     summary.sizes.every(function (x) {
       return x.docOverflow <= 0 && x.bodyOverflow <= 0 &&

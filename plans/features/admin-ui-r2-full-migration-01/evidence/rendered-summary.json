@@ -9,8 +9,8 @@
     },
     "opened": {
       "display": "block",
-      "width": 420,
-      "height": 454,
+      "width": 396,
+      "height": 354,
       "options": 4,
       "open": true,
       "webgl2Ok": true,
@@ -18,8 +18,8 @@
     },
     "closing": {
       "display": "block",
-      "width": 420,
-      "height": 454
+      "width": 396,
+      "height": 354
     },
     "canvasShownOnOpen": true,
     "canvasShownOnClose": true,
@@ -32,7 +32,7 @@
   "staticMode": {
     "offBefore": {
       "quality": "off",
-      "frames": 60,
+      "frames": 71,
       "scrollOverlays": 0,
       "decryptOverlays": 0,
       "vhsOutput": false,
@@ -43,7 +43,7 @@
       "canvasCount": 11
     },
     "offAfter": {
-      "frames": 60,
+      "frames": 71,
       "scrollOverlays": 0,
       "decryptOverlays": 0,
       "canvasCount": 11,
@@ -57,7 +57,7 @@
       "optionCount": 4,
       "listboxRole": "listbox",
       "canvasDisplay": "none",
-      "canvasWidth": 420,
+      "canvasWidth": 396,
       "hostDisplay": "block",
       "rafDelta": 0,
       "traceDelta": 0,
@@ -66,7 +66,7 @@
     "restoredSelectOpen": {
       "open": true,
       "canvasDisplay": "block",
-      "canvasWidth": 420,
+      "canvasWidth": 396,
       "hostDisplay": "block",
       "webgl2Traced": true
     },
@@ -74,11 +74,11 @@
     "canvasCountDelta": 0,
     "restored": {
       "quality": "auto",
-      "frames": 71,
+      "frames": 82,
       "scrollOverlays": 1,
       "vhsOutput": true,
       "vhsBoxAnimation": "nc-grain",
-      "framesLater": 77
+      "framesLater": 91
     },
     "framesResumedAfterRestore": true,
     "staticSelectMenuOk": true,
@@ -104,13 +104,13 @@
       "kpiCount": 4
     },
     "staleAfterSuccess": {
-      "statusLineText": "Статус устарел\nпоказаны последние подтверждённые данные · 18.12.2026, 06:43:23",
+      "statusLineText": "Статус устарел\nпоказаны последние подтверждённые данные · 18.12.2026, 07:42:32",
       "statusLineState": "problem",
       "frameState": "problem",
       "statusbarProblem": "1",
       "statusbarState": "problem",
-      "statusbarAria": "Статус устарел. показаны последние подтверждённые данные · 18.12.2026, 06:43:23. Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 06:43:23)",
-      "problemText": "Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 06:43:23)",
+      "statusbarAria": "Статус устарел. показаны последние подтверждённые данные · 18.12.2026, 07:42:32. Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 07:42:32)",
+      "problemText": "Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 07:42:32)",
       "staleNote": "",
       "kpiCount": 4
     },
@@ -160,9 +160,9 @@
       "switchThumbRadius": "0px"
     },
     "moderationControls": {
-      "visibleSelects": 8,
-      "enhancedSelects": 8,
-      "visibleParticleRoots": 8,
+      "visibleSelects": 7,
+      "enhancedSelects": 7,
+      "visibleParticleRoots": 7,
       "badNativeCheckboxes": 0,
       "checkedSvgCount": 6,
       "rootPointerEvents": "none",
@@ -364,7 +364,7 @@
       "optionCount": 5,
       "listboxRole": "listbox",
       "canvasDisplay": "none",
-      "canvasWidth": 442,
+      "canvasWidth": 426,
       "hostDisplay": "block",
       "rafDelta": 0,
       "traceDelta": 0,
@@ -382,6 +382,1313 @@
     },
     "errors": [],
     "ok": true
+  },
+  "modalContainment": {
+    "modelTask": [
+      {
+        "width": "320",
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 568,
+            "top": 0,
+            "right": 320,
+            "bottom": 568,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 60.78125,
+            "top": 0,
+            "right": 320,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 320,
+          "vh": 568,
+          "popupRect": {
+            "x": 17,
+            "y": 281.390625,
+            "right": 311,
+            "bottom": 533.390625,
+            "w": 294,
+            "h": 252
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 318,
+          "panelScrollWidth": 318,
+          "docClientWidth": 320,
+          "docScrollWidth": 320,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 302,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": true,
+          "popupScrollHeight": 276,
+          "popupClientHeight": 250
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 500.390625,
+            "bottom": 532.390625
+          },
+          "popupRect": {
+            "top": 281.390625,
+            "bottom": 533.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "360",
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 360,
+            "height": 640,
+            "top": 0,
+            "right": 360,
+            "bottom": 640,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 360,
+            "height": 60.78125,
+            "top": 0,
+            "right": 360,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 360,
+          "vh": 640,
+          "popupRect": {
+            "x": 17,
+            "y": 263.390625,
+            "right": 348,
+            "bottom": 521.390625,
+            "w": 331,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 358,
+          "panelScrollWidth": 358,
+          "docClientWidth": 360,
+          "docScrollWidth": 360,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 339,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 480.390625,
+            "bottom": 512.390625
+          },
+          "popupRect": {
+            "top": 263.390625,
+            "bottom": 521.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "390",
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 844,
+            "top": 0,
+            "right": 390,
+            "bottom": 844,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 60.78125,
+            "top": 0,
+            "right": 390,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 390,
+          "vh": 844,
+          "popupRect": {
+            "x": 17,
+            "y": 263.390625,
+            "right": 373,
+            "bottom": 521.390625,
+            "w": 356,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 388,
+          "panelScrollWidth": 388,
+          "docClientWidth": 390,
+          "docScrollWidth": 390,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 364,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 480.390625,
+            "bottom": 512.390625
+          },
+          "popupRect": {
+            "top": 263.390625,
+            "bottom": 521.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "430",
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 430,
+            "height": 932,
+            "top": 0,
+            "right": 430,
+            "bottom": 932,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 430,
+            "height": 60.78125,
+            "top": 0,
+            "right": 430,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 430,
+          "vh": 932,
+          "popupRect": {
+            "x": 17,
+            "y": 263.390625,
+            "right": 413,
+            "bottom": 521.390625,
+            "w": 396,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 428,
+          "panelScrollWidth": 428,
+          "docClientWidth": 430,
+          "docScrollWidth": 430,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 404,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 480.390625,
+            "bottom": 512.390625
+          },
+          "popupRect": {
+            "top": 263.390625,
+            "bottom": 521.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "768",
+        "modal": {
+          "panelRect": {
+            "x": 208,
+            "y": 0,
+            "width": 560,
+            "height": 1024,
+            "top": 0,
+            "right": 768,
+            "bottom": 1024,
+            "left": 208
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 768,
+            "height": 107.171875,
+            "top": 0,
+            "right": 768,
+            "bottom": 107.171875,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 768,
+          "vh": 1024,
+          "popupRect": {
+            "x": 225,
+            "y": 245.390625,
+            "right": 751,
+            "bottom": 503.390625,
+            "w": 526,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 558,
+          "panelScrollWidth": 558,
+          "docClientWidth": 768,
+          "docScrollWidth": 768,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 742,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 462.390625,
+            "bottom": 494.390625
+          },
+          "popupRect": {
+            "top": 245.390625,
+            "bottom": 503.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "1024",
+        "modal": {
+          "panelRect": {
+            "x": 464,
+            "y": 0,
+            "width": 560,
+            "height": 768,
+            "top": 0,
+            "right": 1024,
+            "bottom": 768,
+            "left": 464
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 107.171875,
+            "top": 0,
+            "right": 1024,
+            "bottom": 107.171875,
+            "left": 0
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 1024,
+          "vh": 768,
+          "popupRect": {
+            "x": 481,
+            "y": 245.390625,
+            "right": 1007,
+            "bottom": 503.390625,
+            "w": 526,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 558,
+          "panelScrollWidth": 558,
+          "docClientWidth": 1024,
+          "docScrollWidth": 1024,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 998,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 462.390625,
+            "bottom": 494.390625
+          },
+          "popupRect": {
+            "top": 245.390625,
+            "bottom": 503.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "1280",
+        "modal": {
+          "panelRect": {
+            "x": 720,
+            "y": 0,
+            "width": 560,
+            "height": 800,
+            "top": 0,
+            "right": 1280,
+            "bottom": 800,
+            "left": 720
+          },
+          "headerRect": {
+            "x": 224,
+            "y": 0,
+            "width": 1056,
+            "height": 60,
+            "top": 0,
+            "right": 1280,
+            "bottom": 60,
+            "left": 224
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 1280,
+          "vh": 800,
+          "popupRect": {
+            "x": 737,
+            "y": 245.390625,
+            "right": 1263,
+            "bottom": 503.390625,
+            "w": 526,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 558,
+          "panelScrollWidth": 558,
+          "docClientWidth": 1280,
+          "docScrollWidth": 1280,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 1254,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 462.390625,
+            "bottom": 494.390625
+          },
+          "popupRect": {
+            "top": 245.390625,
+            "bottom": 503.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      {
+        "width": "1440",
+        "modal": {
+          "panelRect": {
+            "x": 880,
+            "y": 0,
+            "width": 560,
+            "height": 900,
+            "top": 0,
+            "right": 1440,
+            "bottom": 900,
+            "left": 880
+          },
+          "headerRect": {
+            "x": 224,
+            "y": 0,
+            "width": 1216,
+            "height": 60,
+            "top": 0,
+            "right": 1440,
+            "bottom": 60,
+            "left": 224
+          },
+          "titleHit": {
+            "tag": "DIV",
+            "cls": "model-task-drawer__title",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "btn-ghost text-xs shrink-0",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "titleHitInEditor": true,
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "mainZ": "auto",
+          "frameIsolation": "auto",
+          "bgZ": "-2",
+          "panelZ": "80"
+        },
+        "focus": {
+          "tabFromLast": {
+            "inDialog": true,
+            "isFirst": true,
+            "tag": "BUTTON",
+            "aria": "Закрыть"
+          },
+          "shiftFromFirst": {
+            "inDialog": true,
+            "isLast": true,
+            "tag": "BUTTON",
+            "dataReset": true
+          }
+        },
+        "popup": {
+          "vw": 1440,
+          "vh": 900,
+          "popupRect": {
+            "x": 897,
+            "y": 245.390625,
+            "right": 1423,
+            "bottom": 503.390625,
+            "w": 526,
+            "h": 258
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 558,
+          "panelScrollWidth": 558,
+          "docClientWidth": 1440,
+          "docScrollWidth": 1440,
+          "optionsWithinViewport": true,
+          "optionCount": 6,
+          "maxOptionRight": 1414,
+          "stageContainsPopup": true,
+          "canvasContained": true,
+          "popupScrollable": false,
+          "popupScrollHeight": 256,
+          "popupClientHeight": 256
+        },
+        "lastReachable": {
+          "highlightedIsLast": true,
+          "lastVisibleInPopup": true,
+          "lastRect": {
+            "top": 462.390625,
+            "bottom": 494.390625
+          },
+          "popupRect": {
+            "top": 245.390625,
+            "bottom": 503.390625
+          }
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterEditorEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEditorClick": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "closeClickError": null,
+        "errors": []
+      }
+    ],
+    "shop": {
+      "320": {
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 568,
+            "top": 0,
+            "right": 320,
+            "bottom": 568,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 60.78125,
+            "top": 0,
+            "right": 320,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "closeRect": {
+            "x": 268,
+            "y": 10.5,
+            "width": 36,
+            "height": 36,
+            "top": 10.5,
+            "right": 304,
+            "bottom": 46.5,
+            "left": 268
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "shop-modal__close",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 320,
+          "panelScrollWidth": 320,
+          "outerClientWidth": 320,
+          "outerScrollWidth": 320
+        },
+        "focus": {
+          "info": {
+            "count": 48,
+            "firstTag": "BUTTON",
+            "firstAria": "Закрыть",
+            "lastTag": "BUTTON",
+            "lastText": "Сохранить"
+          },
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "popup": {
+          "popupRect": {
+            "x": 16,
+            "y": 177,
+            "right": 304,
+            "bottom": 323,
+            "w": 288,
+            "h": 146
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 320,
+          "panelScrollWidth": 320,
+          "docClientWidth": 320,
+          "docScrollWidth": 320,
+          "optionsWithinViewport": true,
+          "optionCount": 4,
+          "stageContainsPopup": true,
+          "canvasContained": true
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterClickClose": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEscClose": {
+          "closed": true,
+          "focusRestored": true,
+          "leavePrompt": false
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      "390": {
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 844,
+            "top": 0,
+            "right": 390,
+            "bottom": 844,
+            "left": 0
+          },
+          "headerRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 60.78125,
+            "top": 0,
+            "right": 390,
+            "bottom": 60.78125,
+            "left": 0
+          },
+          "closeRect": {
+            "x": 338,
+            "y": 10.5,
+            "width": 36,
+            "height": 36,
+            "top": 10.5,
+            "right": 374,
+            "bottom": 46.5,
+            "left": 338
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "shop-modal__close",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 390,
+          "panelScrollWidth": 390,
+          "outerClientWidth": 390,
+          "outerScrollWidth": 390
+        },
+        "focus": {
+          "info": {
+            "count": 48,
+            "firstTag": "BUTTON",
+            "firstAria": "Закрыть",
+            "lastTag": "BUTTON",
+            "lastText": "Сохранить"
+          },
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "popup": {
+          "popupRect": {
+            "x": 16,
+            "y": 379,
+            "right": 374,
+            "bottom": 525,
+            "w": 358,
+            "h": 146
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 390,
+          "panelScrollWidth": 390,
+          "docClientWidth": 390,
+          "docScrollWidth": 390,
+          "optionsWithinViewport": true,
+          "optionCount": 4,
+          "stageContainsPopup": true,
+          "canvasContained": true
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterClickClose": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEscClose": {
+          "closed": true,
+          "focusRestored": true,
+          "leavePrompt": false
+        },
+        "closeClickError": null,
+        "errors": []
+      },
+      "1440": {
+        "modal": {
+          "panelRect": {
+            "x": 340,
+            "y": 40,
+            "width": 760,
+            "height": 820,
+            "top": 40,
+            "right": 1100,
+            "bottom": 860,
+            "left": 340
+          },
+          "headerRect": {
+            "x": 224,
+            "y": 0,
+            "width": 1216,
+            "height": 60,
+            "top": 0,
+            "right": 1440,
+            "bottom": 60,
+            "left": 224
+          },
+          "closeRect": {
+            "x": 1039,
+            "y": 54.5,
+            "width": 36,
+            "height": 36,
+            "top": 54.5,
+            "right": 1075,
+            "bottom": 90.5,
+            "left": 1039
+          },
+          "closeHit": {
+            "tag": "BUTTON",
+            "cls": "shop-modal__close",
+            "inHeader": false,
+            "inEditor": true
+          },
+          "closeHitInEditor": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 758,
+          "panelScrollWidth": 758,
+          "outerClientWidth": 1440,
+          "outerScrollWidth": 1440
+        },
+        "focus": {
+          "info": {
+            "count": 48,
+            "firstTag": "BUTTON",
+            "firstAria": "Закрыть",
+            "lastTag": "BUTTON",
+            "lastText": "Сохранить"
+          },
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "popup": {
+          "popupRect": {
+            "x": 867,
+            "y": 363,
+            "right": 1075,
+            "bottom": 509,
+            "w": 208,
+            "h": 146
+          },
+          "fitsHorizontally": true,
+          "fitsViewport": true,
+          "panelClientWidth": 758,
+          "panelScrollWidth": 758,
+          "docClientWidth": 1440,
+          "docScrollWidth": 1440,
+          "optionsWithinViewport": true,
+          "optionCount": 4,
+          "stageContainsPopup": true,
+          "canvasContained": true
+        },
+        "afterPopupEsc": {
+          "popupClosed": true,
+          "editorStillOpen": true
+        },
+        "afterClickClose": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "afterEscClose": {
+          "closed": true,
+          "focusRestored": true,
+          "leavePrompt": false
+        },
+        "closeClickError": null,
+        "errors": []
+      }
+    },
+    "existing": {
+      "320": {
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 522.546875,
+            "top": 0,
+            "right": 320,
+            "bottom": 522.546875,
+            "left": 0
+          },
+          "headerBottom": 60.78125,
+          "closeHit": {
+            "tag": "BUTTON",
+            "inHeader": false,
+            "inDialog": true
+          },
+          "closeVisible": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 318,
+          "panelScrollWidth": 318,
+          "focusableCount": 6
+        },
+        "focus": {
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "afterEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "errors": []
+      },
+      "390": {
+        "modal": {
+          "panelRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 776.46875,
+            "top": 0,
+            "right": 390,
+            "bottom": 776.46875,
+            "left": 0
+          },
+          "headerBottom": 60.78125,
+          "closeHit": {
+            "tag": "BUTTON",
+            "inHeader": false,
+            "inDialog": true
+          },
+          "closeVisible": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 388,
+          "panelScrollWidth": 388,
+          "focusableCount": 6
+        },
+        "focus": {
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "afterEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "errors": []
+      },
+      "1440": {
+        "modal": {
+          "panelRect": {
+            "x": 440,
+            "y": 117.28125,
+            "width": 560,
+            "height": 665.421875,
+            "top": 117.28125,
+            "right": 1000,
+            "bottom": 782.703125,
+            "left": 440
+          },
+          "headerBottom": 60,
+          "closeHit": {
+            "tag": "BUTTON",
+            "inHeader": false,
+            "inDialog": true
+          },
+          "closeVisible": true,
+          "activeInsideDialog": true,
+          "panelClientWidth": 558,
+          "panelScrollWidth": 558,
+          "focusableCount": 6
+        },
+        "focus": {
+          "shiftFromFirst": {
+            "wrappedToLast": true,
+            "inDialog": true
+          },
+          "tabFromLast": {
+            "wrappedToFirst": true,
+            "inDialog": true
+          }
+        },
+        "afterEsc": {
+          "closed": true,
+          "focusRestored": true
+        },
+        "errors": []
+      }
+    },
+    "ok": true,
+    "modelTaskOk": true,
+    "shopOk": true,
+    "existingOk": true,
+    "errors": []
   },
   "sizes": [
     {
@@ -633,6 +1940,18 @@
     "model-task-select-groups-1440.png",
     "model-task-editor-1440.png",
     "static-main-select-off-1440.png",
+    "model-task-popup-320.png",
+    "model-task-editor-320.png",
+    "model-task-popup-390.png",
+    "model-task-editor-390.png",
+    "model-task-popup-1440.png",
+    "model-task-editor-1440.png",
+    "shop-moderation-editor-320.png",
+    "shop-moderation-popup-320.png",
+    "shop-moderation-editor-390.png",
+    "shop-moderation-popup-390.png",
+    "shop-moderation-editor-1440.png",
+    "shop-moderation-popup-1440.png",
     "home-320.png",
     "home-360.png"
   ],
