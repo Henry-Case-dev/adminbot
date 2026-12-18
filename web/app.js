@@ -3129,7 +3129,8 @@
   //   * возврат фокуса после закрытия — `_restoreOverlayFocus(invoker)`.
   // `onlyVisible` нужен drawer'у: он живёт в DOM и закрытым (`inert`), поэтому
   // скрытые узлы не должны попадать в цикл.
-  var OVERLAY_FOCUSABLE = 'button, [href], input, select, textarea, '
+  var OVERLAY_FOCUSABLE = 'button, [href], input, select, textarea, summary, '
+    + '[contenteditable]:not([contenteditable="false"]), '
     + '[tabindex]:not([tabindex="-1"])';
 
   function _overlayFocusables(root, onlyVisible) {
@@ -3139,7 +3140,28 @@
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
       if (n.disabled) continue;
-      if (onlyVisible && n.offsetParent === null) continue;
+      if (onlyVisible) {
+        var hiddenByOffset = n.offsetParent === null;
+        if (hiddenByOffset) {
+          var fixedPos = false;
+          try {
+            var csFixed = (typeof getComputedStyle === 'function')
+              ? getComputedStyle(n) : null;
+            fixedPos = !!(csFixed && csFixed.position === 'fixed');
+          } catch (eFixed) { fixedPos = false; }
+          if (!fixedPos) continue;
+        }
+        try {
+          if (typeof n.getClientRects === 'function'
+              && n.getClientRects().length === 0) continue;
+        } catch (eRects) {}
+        try {
+          var csVis = (typeof getComputedStyle === 'function')
+            ? getComputedStyle(n) : null;
+          if (csVis && (csVis.visibility === 'hidden'
+              || csVis.display === 'none')) continue;
+        } catch (eVis) {}
+      }
       out.push(n);
     }
     return out;
@@ -3154,7 +3176,13 @@
     var act = (typeof document !== 'undefined' && document)
       ? document.activeElement : null;
     var moveTo = null;
-    if (act === root || act === null) {
+    var inside = true;
+    try {
+      if (root && act && typeof root.contains === 'function') {
+        inside = root.contains(act);
+      }
+    } catch (eInside) { inside = true; }
+    if (act === root || act === null || !inside) {
       moveTo = event.shiftKey ? last : first;
     } else if (event.shiftKey && act === first) {
       moveTo = last;
@@ -3183,6 +3211,57 @@
       try { target.focus(); } catch (e) { /* no-op */ }
     }
     return target;
+  }
+
+  // Focus helper for dynamically opened ARIA modal dialogs (model-task drawer,
+  // shop editor/leave prompt, existing modals). DOM stubs without querySelector
+  // stay a silent no-op.
+  function _focusDialogBySelector(selector) {
+    try {
+      if (typeof document === 'undefined' || !document
+          || typeof document.querySelector !== 'function') return null;
+      var el = document.querySelector(selector);
+      return el ? _focusFirstIn(el) : null;
+    } catch (e) { return null; }
+  }
+
+  function _visibleAriaModal(el) {
+    if (!el || el.nodeType !== 1) return false;
+    try {
+      if (el.hidden) return false;
+      if (typeof getComputedStyle === 'function') {
+        var cs = getComputedStyle(el);
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) {
+          return false;
+        }
+      }
+      if (typeof el.getClientRects === 'function'
+          && el.getClientRects().length === 0) return false;
+    } catch (e) { return false; }
+    return el.getAttribute('aria-modal') === 'true';
+  }
+
+  // Topmost active aria-modal dialog/drawer/modal for generic Tab containment
+  // and for preventing background focus from being reached while it is open.
+  function _activeAriaModalRoot() {
+    try {
+      if (typeof document === 'undefined' || !document) return null;
+      var active = document.activeElement;
+      if (active && typeof active.closest === 'function') {
+        var within = active.closest(
+          '[role="dialog"][aria-modal="true"], '
+          + '[role="alertdialog"][aria-modal="true"]');
+        if (within && _visibleAriaModal(within)) return within;
+      }
+      if (typeof document.querySelectorAll !== 'function') return null;
+      var list = document.querySelectorAll(
+        '[role="dialog"][aria-modal="true"], '
+        + '[role="alertdialog"][aria-modal="true"]');
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (_visibleAriaModal(list[i])) return list[i];
+      }
+    } catch (e) {}
+    return null;
   }
 
   function _restoreRouteScroll(route) {
@@ -3242,6 +3321,12 @@
     var ids = [];
     if (!vm) return ids;
     if (vm.paletteOpen) ids.push('palette');
+    // Shop admin editor/moderation and its leave prompt live above the page
+    // shell like the checkout modal; the leave prompt is the topmost layer.
+    if (vm.shopAdminLeavePrompt) ids.push('shop-admin-leave');
+    if (vm.shopAdminDraft) ids.push('shop-admin');
+    if (vm.modelTaskEditorTask) ids.push('model-task');
+    if (vm.connectionEditorOpen) ids.push('connection-editor');
     // SHOP-CHECKOUT-ESCAPE-347: оформление товара — модальный слой над
     // витриной. Esc закрывает его тем же shopCancelIntake(), что X/backdrop/
     // «Отмена», поэтому все точки закрытия остаются эквивалентными.
@@ -3284,6 +3369,18 @@
     try {
       switch (stack[0]) {
       case 'palette': close('closePalette'); return true;
+      case 'shop-admin-leave':
+        if (typeof vm.shopAdminLeaveStay !== 'function') return false;
+        vm.shopAdminLeaveStay(); return true;
+      case 'shop-admin':
+        if (typeof vm.shopAdminCloseEditor !== 'function') return false;
+        vm.shopAdminCloseEditor(); return true;
+      case 'model-task':
+        if (typeof vm.closeModelTaskEditor !== 'function') return false;
+        vm.closeModelTaskEditor(); return true;
+      case 'connection-editor':
+        if (typeof vm.closeConnectionEditor !== 'function') return false;
+        vm.closeConnectionEditor(); return true;
       case 'shop-checkout':
         if (typeof vm.shopCancelIntake !== 'function') return false;
         vm.shopCancelIntake(); return true;
@@ -3393,6 +3490,11 @@
           && typeof _appVm._paletteHotkey === 'function'
           && _appVm._paletteHotkey(e)) {
         return;
+      }
+      if (e.key === 'Tab' && !e.defaultPrevented
+          && !e.ctrlKey && !e.metaKey && !e.altKey && _appVm) {
+        var ariaModal = _activeAriaModalRoot();
+        if (ariaModal && _trapTabKey(e, ariaModal, true)) return;
       }
       if (e.key === 'Escape' && _appVm) {
         _appVm.escClose();
@@ -8143,6 +8245,7 @@
         modelTaskDirty: false,
         modelTaskSaving: false,
         modelTaskError: '',
+        modelTaskReturnFocus: null,
         serviceRoleBusy: false,
         // MR-COMPLETE-03: arbitrary reusable text connections (separate from
         // the two base role cards) and the create/edit modal state. Secrets are
@@ -8153,6 +8256,7 @@
         connectionDraft: null,
         connectionSaving: false,
         connectionError: '',
+        connectionReturnFocus: null,
         // EVOL-044 (W11): перенос строк в редакторе длинного промпта.
         // По умолчанию перенос включён (как раньше); опция — только для
         // кода/промптов с длинными строками, чтобы не ломать чтение.
@@ -9577,6 +9681,7 @@
         shopAdminTab: 'products',
         shopCheckoutProduct: null,
         shopCheckoutTier: null,
+        shopCheckoutReturnFocus: null,
         // Free no-tariff term selected in the checkout (owner 2026-12-16).
         shopFreeDurationValue: '',
         shopFreeDurationUnit: 'hours',
@@ -9603,6 +9708,7 @@
         shopAdminLoadAbort: null,
         shopAdminSaveAbort: null,
         shopAdminLeavePrompt: null,
+        shopAdminReturnFocus: null,
         shopEpoch: 0,
         shopLoadAbort: null,
         shopAdminBusy: '',
@@ -20562,7 +20668,20 @@
           && Object.prototype.hasOwnProperty.call(data, 'connections'));
       },
       // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
-      openConnectionEditor: function (conn) {
+      openConnectionEditor: function (conn, ev) {
+        var back = null;
+        try {
+          if (ev && ev.currentTarget
+              && typeof ev.currentTarget.focus === 'function') {
+            back = ev.currentTarget;
+          }
+          if (!back && typeof document !== 'undefined' && document
+              && document.activeElement
+              && document.activeElement !== document.body) {
+            back = document.activeElement;
+          }
+        } catch (eBack) { back = null; }
+        this.connectionReturnFocus = back || null;
         this.connectionEditingId = conn ? String(conn.id) : null;
         this.connectionDraft = {
           name: conn ? (conn.name || '') : '',
@@ -20572,13 +20691,22 @@
         };
         this.connectionError = '';
         this.connectionEditorOpen = true;
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector(
+              '[data-model-connection-editor] [role="dialog"]');
+          });
+        }
       },
       closeConnectionEditor: function (force) {
         if (!force && this.connectionSaving) return;
+        var back = this.connectionReturnFocus || null;
         this.connectionEditorOpen = false;
         this.connectionEditingId = null;
         this.connectionDraft = null;
         this.connectionError = '';
+        this.connectionReturnFocus = null;
+        if (back) _restoreOverlayFocus(back);
       },
       saveConnection: async function () {
         if (this.connectionSaving || !this.connectionDraft) return;
@@ -20721,12 +20849,27 @@
         return 'Используют: ' + labels.join(', ');
       },
       // ── Общий редактор индивидуального назначения ──────────────────────
-      openModelTaskEditor: function (taskId) {
+      openModelTaskEditor: function (taskId, ev) {
         var task = (this.textTasks || []).filter(function (t) {
           return t.id === taskId;
         })[0];
         if (!task) return;
+        var back = this.modelTaskReturnFocus || null;
+        if (!this.modelTaskId && !back) {
+          try {
+            if (ev && ev.currentTarget
+                && typeof ev.currentTarget.focus === 'function') {
+              back = ev.currentTarget;
+            }
+            if (!back && typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body) {
+              back = document.activeElement;
+            }
+          } catch (eBack) { back = null; }
+        }
         var legacy = task.legacy || null;
+        this.modelTaskReturnFocus = back || null;
         this.modelTaskId = taskId;
         this.modelTaskDraft = {
           mode: task.source === 'inherited' ? 'inherit' : 'own',
@@ -20739,6 +20882,11 @@
         };
         this.modelTaskDirty = false;
         this.modelTaskError = '';
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-model-task-editor] [role="dialog"]');
+          });
+        }
       },
       closeModelTaskEditor: function (force) {
         // force=true — закрытие после успешного сохранения/сброса: операция
@@ -20749,10 +20897,13 @@
             && !window.confirm('Закрыть без сохранения изменений?')) {
           return;
         }
+        var back = this.modelTaskReturnFocus || null;
         this.modelTaskId = '';
         this.modelTaskDraft = null;
         this.modelTaskDirty = false;
         this.modelTaskError = '';
+        this.modelTaskReturnFocus = null;
+        if (back) _restoreOverlayFocus(back);
       },
       modelTaskDraftChanged: function () {
         this.modelTaskDirty = true;
@@ -36779,11 +36930,23 @@
         }
         if (shopOfferEpochIsCurrent(this, epoch)) this.shopCloseCheckout();
       },
-      shopOpenProduct: function (product) {
+      shopOpenProduct: function (product, ev) {
         if (!product) return;
         // A new product is a new offer generation; a pending response from the
         // previous product must never surface in this card.
         shopOfferNextEpoch(this);
+        if (!this.shopCheckoutProduct && !this.shopCheckoutReturnFocus) {
+          try {
+            if (ev && ev.currentTarget
+                && typeof ev.currentTarget.focus === 'function') {
+              this.shopCheckoutReturnFocus = ev.currentTarget;
+            } else if (typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body) {
+              this.shopCheckoutReturnFocus = document.activeElement;
+            }
+          } catch (eBack) { this.shopCheckoutReturnFocus = null; }
+        }
         this.shopIntakeBusy = false;
         this.shopCheckoutBusy = '';
         // Snapshot the product/tier for the open confirmation window: a
@@ -36804,8 +36967,13 @@
         this.shopIntakeError = '';
         this.shopNotice = '';
         this.shopNoticeKind = 'info';
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-checkout]');
+          });
+        }
       },
-      shopOpenAdminTest: function (product) {
+      shopOpenAdminTest: function (product, ev) {
         if (!product) return;
         // §17: every implemented enabled product supports the same admin run
         // in the checkout. Intake products (moderation/personality_vote) use
@@ -36822,6 +36990,18 @@
           return;
         }
         shopOfferNextEpoch(this);
+        if (!this.shopCheckoutProduct && !this.shopCheckoutReturnFocus) {
+          try {
+            if (ev && ev.currentTarget
+                && typeof ev.currentTarget.focus === 'function') {
+              this.shopCheckoutReturnFocus = ev.currentTarget;
+            } else if (typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body) {
+              this.shopCheckoutReturnFocus = document.activeElement;
+            }
+          } catch (eBack2) { this.shopCheckoutReturnFocus = null; }
+        }
         this.shopIntakeBusy = false;
         this.shopCheckoutBusy = '';
         this.shopCheckoutProduct = Object.assign({}, product, {
@@ -36839,6 +37019,11 @@
         this.shopIntakeError = '';
         this.shopNotice = '';
         this.shopAdminNotice = '';
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-checkout]');
+          });
+        }
       },
       shopCloseCheckout: function () {
         if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
@@ -36847,13 +37032,16 @@
       // Scope change invalidates the whole open offer: a preview was priced
       // for the previous chat, so it must never be shown under the new chat.
       shopResetCheckoutOffer: function () {
+        var back = this.shopCheckoutReturnFocus || null;
         shopOfferNextEpoch(this);
         this.shopCheckoutBusy = '';
         this.shopIntakeBusy = false;
         this.shopCheckoutProduct = null;
         this.shopCheckoutTier = null;
+        this.shopCheckoutReturnFocus = null;
         this.shopIntake = null;
         this.shopIntakeError = '';
+        if (back) _restoreOverlayFocus(back);
       },
       // One generation counter instead of "current chat id == captured id":
       // A -> B -> A would otherwise let a late A response apply.  Every
@@ -39346,8 +39534,23 @@
         }
         return body;
       },
-      shopAdminOpenEditor: function (product, _deferredEpoch) {
+      shopAdminOpenEditor: function (product, _deferredEpoch, _returnEv) {
         if (!product) return;
+        if (!_deferredEpoch && !this.shopAdminDraft) {
+          var back = null;
+          try {
+            if (_returnEv && _returnEv.currentTarget
+                && typeof _returnEv.currentTarget.focus === 'function') {
+              back = _returnEv.currentTarget;
+            }
+            if (!back && typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body) {
+              back = document.activeElement;
+            }
+          } catch (eBack) { back = null; }
+          this.shopAdminReturnFocus = back || null;
+        }
         if (product.__pendingLoad === true) {
           return this.shopAdminOpenPendingEditor(
             product.key || '', product.title || 'Настройки',
@@ -39377,7 +39580,13 @@
             this.shopAdminDraft = skeleton;
             this.shopAdminDraftOriginal = '';
             this.shopAdminLeavePrompt = null;
+            this._shopAdminLeaveReturnFocus = null;
             this.shopAdminNotice = '';
+            if (typeof this.$nextTick === 'function') {
+              this.$nextTick(function () {
+                _focusDialogBySelector('[data-shop-admin-editor]');
+              });
+            }
             var self = this;
             window.requestAnimationFrame(function () {
               if (Number(self.shopAdminEditorEpoch || 0) !== editorEpoch) return;
@@ -39599,6 +39808,11 @@
         draft.taskScopeError = '';
         this.shopAdminDraft = draft;
         this.shopAdminDraftOriginal = draft.original;
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-admin-editor]');
+          });
+        }
         if (product.key === 'task'
             && typeof this.loadShopTaskScope === 'function') {
           this.loadShopTaskScope(this.shopAdminDraft);
@@ -39615,6 +39829,7 @@
           this.shopAdminLeavePrompt.cancelled = true;
         }
         this.shopAdminLeavePrompt = null;
+        this._shopAdminLeaveReturnFocus = null;
         this.shopAdminNotice = '';
         if (typeof this.ensureScopeAvatars === 'function') {
           this.ensureScopeAvatars();
@@ -39686,6 +39901,15 @@
       shopAdminOpenPendingEditor: function (key, title, chatId) {
         var epoch = Number(this.shopAdminEditorEpoch || 0) + 1;
         this.shopAdminEditorEpoch = epoch;
+        if (!this.shopAdminDraft && !this.shopAdminReturnFocus) {
+          try {
+            if (typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body) {
+              this.shopAdminReturnFocus = document.activeElement;
+            }
+          } catch (eBack) { this.shopAdminReturnFocus = null; }
+        }
         if (this.shopAdminEditorAbort) {
           try { this.shopAdminEditorAbort.abort(); } catch (e) {}
           this.shopAdminEditorAbort = null;
@@ -39694,7 +39918,13 @@
         this.shopAdminDraft = draft;
         this.shopAdminDraftOriginal = '';
         this.shopAdminLeavePrompt = null;
+        this._shopAdminLeaveReturnFocus = null;
         this.shopAdminNotice = '';
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-admin-editor]');
+          });
+        }
         return this.shopAdminLoadPendingEditor(draft);
       },
       shopAdminRetryEditor: function () {
@@ -40011,6 +40241,7 @@
         }
       },
       shopAdminCloseEditorNow: function () {
+        var back = this.shopAdminReturnFocus || null;
         if (this._shopPreviewTimer) {
           clearTimeout(this._shopPreviewTimer);
           this._shopPreviewTimer = null;
@@ -40024,6 +40255,9 @@
         this.shopAdminDraft = null;
         this.shopAdminDraftOriginal = '';
         this.shopAdminLeavePrompt = null;
+        this.shopAdminReturnFocus = null;
+        this._shopAdminLeaveReturnFocus = null;
+        if (back) _restoreOverlayFocus(back);
       },
       shopAdminCloseEditor: function () {
         var d = this.shopAdminDraft;
@@ -40053,6 +40287,20 @@
             target: 'product', kind: 'close', nextChatId: null,
             saving: false, error: '',
           };
+          try {
+            this._shopAdminLeaveReturnFocus =
+              (typeof document !== 'undefined' && document
+                && document.activeElement
+                && document.activeElement !== document.body)
+                ? document.activeElement : null;
+          } catch (eLeaveFocus) {
+            this._shopAdminLeaveReturnFocus = null;
+          }
+          if (typeof this.$nextTick === 'function') {
+            this.$nextTick(function () {
+              _focusDialogBySelector('[data-shop-admin-leave]');
+            });
+          }
           return;
         }
         this.shopAdminCloseEditorNow();
@@ -40065,6 +40313,20 @@
           target: 'product', kind: 'switch', nextChatId: nextChatId,
           saving: false, error: '',
         };
+        try {
+          this._shopAdminLeaveReturnFocus =
+            (typeof document !== 'undefined' && document
+              && document.activeElement
+              && document.activeElement !== document.body)
+              ? document.activeElement : null;
+        } catch (eLeaveFocus2) {
+          this._shopAdminLeaveReturnFocus = null;
+        }
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-admin-leave]');
+          });
+        }
         return false;
       },
       shopAdminLeaveStay: function () {
@@ -40074,6 +40336,14 @@
         if (!prompt || prompt.saving) return;
         prompt.cancelled = true;
         this.shopAdminLeavePrompt = null;
+        var back = this._shopAdminLeaveReturnFocus || null;
+        this._shopAdminLeaveReturnFocus = null;
+        if (back) _restoreOverlayFocus(back);
+        else if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            _focusDialogBySelector('[data-shop-admin-editor]');
+          });
+        }
       },
       shopAdminLeaveDiscard: function () {
         var prompt = this.shopAdminLeavePrompt;

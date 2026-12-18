@@ -479,7 +479,6 @@ html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs {
 .nc-frame {
   --nc-frame: var(--nc-rail);
   position: relative;
-  isolation: isolate;
   min-width: 0;
   padding: 74px 22px 34px;
   color: var(--ui-text);
@@ -1452,7 +1451,7 @@ html[data-neural-ui] .app-shell {
 html[data-neural-ui] .nc-bg {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -2;
   pointer-events: none;
   overflow: hidden;
   background: var(--ui-bg);
@@ -1578,13 +1577,20 @@ html[data-neural-ui] .app-shell[data-reduced="1"] *::after {
   scroll-behavior: auto !important;
 }
 
-/* shell columns and stacking */
-html[data-neural-ui] .app-shell > .main-header,
+/* shell columns and stacking
+   Only the shell chrome owns explicit stacking ranks. main.scroll-area stays
+   positioned with z-index:auto (no stacking context) so fixed dialogs/drawers
+   rendered inside main (model-task drawer, shop moderation/editor, existing
+   modals) participate in the app-shell stacking context and paint above the
+   header/sidebar/statusbar at every width. */
+html[data-neural-ui] .app-shell > .main-header {
+  position: relative;
+  z-index: 12;
+}
 html[data-neural-ui] .app-shell > main.scroll-area {
   position: relative;
-  z-index: 10;
+  z-index: auto;
 }
-html[data-neural-ui] .app-shell > .main-header { z-index: 12; }
 html[data-neural-ui] .app-shell > .nc-statusbar {
   position: relative;
   z-index: 12;
@@ -2212,12 +2218,18 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
 .nc-native-select-root {
   position: relative;
   min-width: 0;
+  max-width: 100%;
   padding: 0 !important;
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   pointer-events: none;
+}
+.nc-native-select-root .cui-ps,
+.nc-native-select-root .cui-ps-trigger {
+  max-width: 100%;
+  min-width: 0;
 }
 .nc-native-select-root .cui-ps-trigger,
 .nc-native-select-root .cui-ps-popup,

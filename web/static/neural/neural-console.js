@@ -403,6 +403,9 @@
         if (String(opts[i].value) === String(value)) { match = opts[i]; break; }
       }
       if (!match) return;
+      var matchGroup = match.parentNode && match.parentNode.tagName === 'OPTGROUP'
+        ? match.parentNode : null;
+      if (match.disabled || (matchGroup && matchGroup.disabled)) return;
       var changed = String(sel.value) !== String(match.value);
       if (changed) {
         sel.value = match.value;

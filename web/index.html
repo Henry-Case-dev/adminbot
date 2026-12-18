@@ -6150,7 +6150,7 @@
                       <button v-if="!connectionEditorOpen" type="button"
                               class="btn-accent text-xs shrink-0"
                               data-model-connection-create
-                              @click="openConnectionEditor(null)">
+                              @click="openConnectionEditor(null, $event)">
                         Добавить подключение
                       </button>
                     </header>
@@ -6182,7 +6182,7 @@
                           <button type="button" class="btn-ghost text-xs"
                                   :data-model-connection-edit="c.id"
                                   :disabled="connectionSaving"
-                                  @click="openConnectionEditor(c)">Изменить</button>
+                                  @click="openConnectionEditor(c, $event)">Изменить</button>
                           <button type="button" class="btn-ghost text-xs"
                                   :data-model-connection-delete="c.id"
                                   :disabled="connectionSaving"
@@ -6326,7 +6326,7 @@
                         <div class="model-task-row__action">
                           <button type="button" class="btn-ghost text-xs"
                                   :data-model-task-edit="t.id"
-                                  @click="openModelTaskEditor(t.id)">Настроить</button>
+                                  @click="openModelTaskEditor(t.id, $event)">Настроить</button>
                         </div>
                       </div>
                     </div>
@@ -17222,7 +17222,7 @@
                   </div>
                   <button type="button" class="btn-ghost text-xs"
                           :disabled="!shopProduct('image_generation')"
-                          @click="shopOpenProduct(shopProduct('image_generation'))"
+                          @click="shopOpenProduct(shopProduct('image_generation'), $event)"
                           data-shop-balance-buy>Пополнить</button>
                 </section>
 
@@ -17264,7 +17264,7 @@
                             type="button" class="shop-card"
                             :class="{ 'is-unavailable': !shopCanPurchase(p) }"
                             :data-shop-product="p.key"
-                            @click="shopOpenProduct(p)">
+                            @click="shopOpenProduct(p, $event)">
                       <span class="shop-card__icon msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
                       <span class="shop-card__body">
                         <span class="shop-card__title">{{ p.title }}</span>
@@ -17509,8 +17509,8 @@
                              :data-shop-admin-product="p.key"
                              role="button" tabindex="0"
                              :aria-label="'Настроить: ' + (p.section_title || p.title)"
-                             @click="shopAdminOpenEditor(p)"
-                             @keydown.enter.prevent="shopAdminOpenEditor(p)">
+                             @click="shopAdminOpenEditor(p, null, $event)"
+                             @keydown.enter.prevent="shopAdminOpenEditor(p, null, $event)">
                           <div class="shop-category-row__main">
                             <span class="msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
                             <span class="min-w-0">
@@ -17530,14 +17530,14 @@
                           <div class="shop-category-row__actions">
                             <button type="button" class="btn-ghost text-xs"
                                     data-shop-admin-open-editor
-                                    @click.stop="shopAdminOpenEditor(p)">Настроить</button>
+                                    @click.stop="shopAdminOpenEditor(p, null, $event)">Настроить</button>
                             <button type="button" class="btn-ghost text-xs"
                                     :disabled="p.admin_run_available === false
                                       || !shopCanAdminRun(p)
                                       || (p.scope === 'chat' && activeChatId == null)"
                                     :title="shopAdminTestBlockedReason(p) || null"
                                     data-shop-admin-test
-                                    @click.stop="shopOpenAdminTest(p)">Тестировать</button>
+                                    @click.stop="shopOpenAdminTest(p, $event)">Тестировать</button>
                             <span v-if="p.admin_run_available === false"
                                   class="shop-hint" data-shop-admin-blocked
                                   :title="shopAdminTestBlockedReason(p) || null">

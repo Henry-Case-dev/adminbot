@@ -58,6 +58,7 @@ const ASCII = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural
 const CANVAS_UI = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui.js'), 'utf8');
 const VENDOR_SRC = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui', 'src', 'ParticleScrollVanilla.ts'), 'utf8');
 const SELECT_VENDOR_SRC = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui', 'src', 'ParticleSelectVanilla.ts'), 'utf8');
+const APP_JS = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
 const methods = captured.methods;
 const computed = captured.computed;
 const data = captured.data();
@@ -792,6 +793,70 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
       SELECT_VENDOR_SRC.indexOf('function effectsDisabled()') >= 0 &&
       SELECT_VENDOR_SRC.indexOf('group?: string;') >= 0,
       'ParticleSelect is static/no-animation under off/reduced and restores animated mode dynamically');
+    assert.ok(CONSOLE.indexOf('match.disabled || (matchGroup && matchGroup.disabled)') >= 0,
+      'adapter pick() also rejects disabled native options/optgroups defensively');
+  }
+
+  // ── 9. Fixed dialog stacking, constrained ParticleSelect, modal focus ──
+  {
+    // Stacking/layout ownership: no isolated frame or main stacking context
+    // traps fixed dialogs below shell chrome; the decorative background sits
+    // below the frame geometry (negative z layers inside the app-shell).
+    const frameBlock = CSS.slice(CSS.indexOf('.nc-frame {'), CSS.indexOf('\n}', CSS.indexOf('.nc-frame {')));
+    assert.ok(frameBlock.indexOf('isolation') < 0,
+      '.nc-frame no longer creates a stacking context that traps fixed dialogs');
+    assert.ok(/html\[data-neural-ui\] \.app-shell > main\.scroll-area \{\s*position:\s*relative;\s*z-index:\s*auto;\s*\}/.test(CSS),
+      'main stays positioned without a stacking context; fixed dialogs join app-shell stacking');
+    assert.ok(/html\[data-neural-ui\] \.nc-bg \{[^}]*z-index:\s*-2;/.test(CSS),
+      'background scene paints below the frame geometry negative layer');
+    assert.ok(CSS.indexOf('html[data-neural-ui] .app-shell > .main-header {') >= 0 &&
+      /html\[data-neural-ui\] \.app-shell > \.main-header \{\s*position:\s*relative;\s*z-index:\s*12;\s*\}/.test(CSS),
+      'header sticky/rank remains intact');
+
+    // Constrained select popup/trigger/canvas geometry in both vendor copies.
+    assert.ok(CANVAS_UI.indexOf('.cui-ps-stage{') >= 0 &&
+      CANVAS_UI.indexOf('.cui-ps-stage{position:absolute;z-index:50;overflow:hidden;pointer-events:none') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('.cui-ps-stage{position:absolute;z-index:50;overflow:hidden;pointer-events:none') >= 0,
+      'ParticleSelect wraps host/canvas in a clipped stage so decorative spread cannot cause scroll overflow');
+    assert.ok(CANVAS_UI.indexOf('function clipBounds()') >= 0 &&
+      CANVAS_UI.indexOf('document.documentElement') >= 0 &&
+      CANVAS_UI.indexOf('overflowX') >= 0 &&
+      CANVAS_UI.indexOf('safeRight - safeLeft') >= 0 &&
+      CANVAS_UI.indexOf('popup.style.maxWidth = `${pw}px`') >= 0 &&
+      CANVAS_UI.indexOf('popup.style.maxHeight = `${effectiveMaxHeight}px`') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('function clipBounds()') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('popup.style.maxWidth = `${pw}px`') >= 0,
+      'ParticleSelect measures nearest scroll clip and clamps width/position/max-height to viewport/parent');
+    assert.ok(CANVAS_UI.indexOf('overflow-x:hidden') >= 0 &&
+      CANVAS_UI.indexOf('overflow-wrap:anywhere') >= 0 &&
+      CANVAS_UI.indexOf('function onDocumentKeyDown(event)') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('function onDocumentKeyDown(event: KeyboardEvent)') >= 0 &&
+      CANVAS_UI.indexOf('document.addEventListener("keydown", onDocumentKeyDown)') >= 0,
+      'popup text wraps within constrained width and open menu owns Escape before modal Escape');
+    assert.ok(CSS.indexOf('.nc-native-select-root .cui-ps,') >= 0 &&
+      CSS.indexOf('.nc-native-select-root .cui-ps-trigger {') >= 0 &&
+      !/\.nc-native-select-root \.cui-ps,[\s\S]{0,120}\.cui-ps-stage/.test(CSS),
+      'native select root/trigger width constraints preserved without clipping stage');
+
+    // Generic focus containment + modal Escape stack for the real admin.
+    assert.ok(APP_JS.indexOf('function _activeAriaModalRoot()') >= 0 &&
+      APP_JS.indexOf('[role="dialog"][aria-modal="true"]') >= 0 &&
+      /e\.key === 'Tab'[\s\S]*?_activeAriaModalRoot\(\)[\s\S]*?_trapTabKey\(e, ariaModal, true\)/.test(APP_JS),
+      'global Tab traps active aria-modal dialogs/drawers/modals via the shared helper');
+    const layers = methods.backStackLayers.call({
+      paletteOpen: true, shopAdminLeavePrompt: {}, shopAdminDraft: {},
+      modelTaskEditorTask: { id: 'x' }, connectionEditorOpen: true
+    });
+    assert.deepStrictEqual(layers,
+      ['palette', 'shop-admin-leave', 'shop-admin', 'model-task', 'connection-editor'],
+      'Escape back-stack includes shop admin editor/leave, model-task drawer and connection editor');
+    assert.ok(APP_JS.indexOf('_focusDialogBySelector(\'[data-model-task-editor] [role="dialog"]\')') >= 0 &&
+      APP_JS.indexOf('modelTaskReturnFocus') >= 0 &&
+      APP_JS.indexOf('_focusDialogBySelector(\'[data-shop-admin-editor]\')') >= 0 &&
+      APP_JS.indexOf('shopAdminReturnFocus') >= 0 &&
+      APP_JS.indexOf('_focusDialogBySelector(\'[data-shop-admin-leave]\')') >= 0 &&
+      APP_JS.indexOf('_restoreOverlayFocus(back)') >= 0,
+      'model-task/shop/connection modals move focus inside and restore it on close');
   }
 
   console.log('ADMIN-UI-R2-FULL-MIGRATION-OK');

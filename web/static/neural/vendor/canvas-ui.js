@@ -833,9 +833,9 @@ void main () {
   var DITHER_INK = 0.04;
   var SVG_NS = "http://www.w3.org/2000/svg";
   var EASE = "cubic-bezier(.23,1,.32,1)";
-  var CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
+  var CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;max-width:100%;min-width:0;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
 .cui-ps[data-scheme=dark]{--cui-ps-bg:#171717;--cui-ps-fg:#fafafa;--cui-ps-muted:#a3a3a3;--cui-ps-border:rgb(255 255 255/.1);--cui-ps-hover:rgb(255 255 255/.06);--cui-ps-ring:#737373;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.3),0 16px 40px -12px rgb(0 0 0/.65)}
-.cui-ps-trigger{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:8px;width:100%;height:var(--ps-height,40px);padding:0 12px 0 14px;border-radius:var(--ps-radius,10px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:inset 0 0 0 1px var(--ps-border,var(--cui-ps-border)),0 1px 2px rgb(0 0 0/.04);color:var(--ps-fg,var(--cui-ps-fg));font:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},transform .12s ${EASE}}
+.cui-ps-trigger{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:8px;width:100%;max-width:100%;height:var(--ps-height,40px);padding:0 12px 0 14px;border-radius:var(--ps-radius,10px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:inset 0 0 0 1px var(--ps-border,var(--cui-ps-border)),0 1px 2px rgb(0 0 0/.04);color:var(--ps-fg,var(--cui-ps-fg));font:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},transform .12s ${EASE}}
 .cui-ps-trigger:hover{background:color-mix(in oklab,var(--ps-bg,var(--cui-ps-bg)),var(--ps-fg,var(--cui-ps-fg)) 3%)}
 .cui-ps-trigger:active{transform:scale(.98)}
 .cui-ps-trigger:focus-visible{outline:2px solid var(--ps-ring,var(--cui-ps-ring));outline-offset:2px}
@@ -848,18 +848,20 @@ void main () {
 .cui-ps-value[data-morph]>[data-current]{color:transparent}
 .cui-ps-chevron{flex:none;width:14px;height:14px;margin-left:auto;color:var(--ps-muted,var(--cui-ps-muted));transition:transform .2s ${EASE}}
 .cui-ps[data-open] .cui-ps-chevron{transform:rotate(180deg)}
+.cui-ps-stage{position:absolute;z-index:50;overflow:hidden;pointer-events:none;margin:0;padding:0;border:0}
 .cui-ps-host{position:absolute;z-index:50;margin:0;padding:0;border:0;pointer-events:none}
 .cui-ps-box{box-sizing:border-box;width:100%;height:100%;padding:${PAD}px;pointer-events:none}
-.cui-ps-popup{box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:8px;max-height:var(--ps-max-height,320px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:min(calc(var(--ps-radius,10px) + 8px),22px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:var(--ps-shadow,var(--cui-ps-shadow));color:var(--ps-muted,var(--cui-ps-muted));outline:none;pointer-events:auto}
-.cui-ps-option{box-sizing:border-box;display:flex;flex:none;align-items:center;gap:10px;padding:6px 8px 6px 10px;border-radius:min(var(--ps-radius,10px),14px);color:var(--ps-muted,var(--cui-ps-muted));cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},color .15s ${EASE}}
+.cui-ps-popup{box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:8px;max-height:var(--ps-max-height,320px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;border-radius:min(calc(var(--ps-radius,10px) + 8px),22px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:var(--ps-shadow,var(--cui-ps-shadow));color:var(--ps-muted,var(--cui-ps-muted));outline:none;pointer-events:auto}
+.cui-ps-option{box-sizing:border-box;display:flex;flex:none;align-items:center;gap:10px;min-width:0;max-width:100%;padding:6px 8px 6px 10px;border-radius:min(var(--ps-radius,10px),14px);color:var(--ps-muted,var(--cui-ps-muted));cursor:pointer;white-space:normal;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},color .15s ${EASE}}
+.cui-ps-text{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .cui-ps-option[data-highlighted]{background:var(--ps-hover,var(--cui-ps-hover));color:var(--ps-fg,var(--cui-ps-fg))}
 .cui-ps-option[aria-selected=true]{color:var(--ps-fg,var(--cui-ps-fg));font-weight:500}
 .cui-ps-option[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .cui-ps-swatch{flex:none;width:8px;height:8px;border-radius:999px}
 .cui-ps-check{flex:none;width:14px;height:14px;margin-left:auto;opacity:0}
 .cui-ps-option[aria-selected=true] .cui-ps-check{opacity:1}
-.cui-ps-group{display:flex;flex-direction:column;flex:none}
-.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.cui-ps-group{display:flex;flex-direction:column;flex:none;min-width:0}
+.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
 .cui-ps-canvas{position:absolute;z-index:60;display:block;pointer-events:none}`;
   var PANEL_VS = `#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -1274,7 +1276,10 @@ void main() {
     output.style.display = "none";
     const input = document.createElement("input");
     input.type = "hidden";
-    container.append(trigger, host, output);
+    const stage = document.createElement("div");
+    stage.className = "cui-ps-stage";
+    stage.append(host, output);
+    container.append(trigger, stage);
     root.append(container);
     let sourceCtx = null;
     if (native) {
@@ -1914,54 +1919,161 @@ void main() {
       }
       return -1;
     }
+    function clipBounds() {
+      const bounds = {
+        left: 0,
+        top: 0,
+        right: window.innerWidth || 0,
+        bottom: window.innerHeight || 0
+      };
+      try {
+        let el = container.parentElement;
+        while (el && el !== document.documentElement) {
+          const cs = getComputedStyle(el);
+          const clipsX = !!cs.overflowX && cs.overflowX !== "visible";
+          const clipsY = !!cs.overflowY && cs.overflowY !== "visible";
+          if (clipsX || clipsY) {
+            const r = el.getBoundingClientRect();
+            const cw = el.clientWidth;
+            const ch = el.clientHeight;
+            if (cw > 0 && ch > 0) {
+              if (clipsX) {
+                bounds.left = Math.max(bounds.left, r.left + el.clientLeft);
+                bounds.right = Math.min(bounds.right, r.left + el.clientLeft + cw);
+              }
+              if (clipsY) {
+                bounds.top = Math.max(bounds.top, r.top + el.clientTop);
+                bounds.bottom = Math.min(bounds.bottom, r.top + el.clientTop + ch);
+              }
+            }
+          }
+          el = el.parentElement;
+        }
+      } catch {
+      }
+      if (!(bounds.right > bounds.left)) {
+        bounds.left = 0;
+        bounds.right = window.innerWidth || 1;
+      }
+      if (!(bounds.bottom > bounds.top)) {
+        bounds.top = 0;
+        bounds.bottom = window.innerHeight || 1;
+      }
+      return bounds;
+    }
     function measure() {
       tw = trigger.offsetWidth;
       th = trigger.offsetHeight;
       triggerRadius = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 0;
       const gap = parseFloat(getComputedStyle(container).getPropertyValue("--ps-gap")) || 8;
+      const triggerRect = trigger.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      const clip = clipBounds();
+      const insetX = Math.min(8, Math.max(0, (clip.right - clip.left) / 4));
+      const insetY = Math.min(8, Math.max(0, (clip.bottom - clip.top) / 4));
+      const safeLeft = clip.left + insetX;
+      const safeRight = clip.right - insetX;
+      const safeTop = clip.top + insetY;
+      const safeBottom = clip.bottom - insetY;
       host.style.display = "block";
+      stage.style.display = "block";
       hideMenu(true);
       popup.style.width = "max-content";
-      popup.style.minWidth = `${tw}px`;
+      popup.style.maxWidth = "none";
+      popup.style.minWidth = `${Math.max(1, Math.floor(tw))}px`;
+      popup.style.maxHeight = "";
+      const popupStyle = getComputedStyle(popup);
+      const cssMaxHeight = parseFloat(popupStyle.maxHeight);
+      const maxHeightCap = Number.isFinite(cssMaxHeight) && cssMaxHeight > 0 ? cssMaxHeight : 320;
       const natural = popup.getBoundingClientRect();
-      pw = Math.ceil(natural.width);
-      ph = Math.ceil(natural.height);
+      const naturalWidth = Math.ceil(natural.width);
+      const anchorLeft = Math.min(Math.max(triggerRect.left, safeLeft), safeRight);
+      const availableFromAnchor = Math.max(1, safeRight - anchorLeft);
+      const minPopupWidth = Math.min(
+        Math.max(1, Math.floor(tw)),
+        Math.max(1, safeRight - safeLeft)
+      );
+      const desiredWidth = Math.max(naturalWidth, Math.max(1, Math.floor(tw)));
+      let popupLeft = anchorLeft;
+      let widthCandidate = Math.min(desiredWidth, availableFromAnchor);
+      if (widthCandidate < minPopupWidth) {
+        widthCandidate = Math.min(minPopupWidth, Math.max(1, safeRight - safeLeft));
+        popupLeft = Math.max(safeLeft, safeRight - widthCandidate);
+      }
+      pw = Math.max(1, Math.floor(widthCandidate));
+      popupLeft = Math.min(
+        Math.max(popupLeft, safeLeft),
+        Math.max(safeLeft, safeRight - pw)
+      );
       popup.style.width = `${pw}px`;
-      popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
+      popup.style.maxWidth = `${pw}px`;
+      const naturalHeight = Math.ceil(popup.getBoundingClientRect().height);
+      const spaceBelow = Math.max(0, safeBottom - triggerRect.bottom - gap);
+      const spaceAbove = Math.max(0, triggerRect.top - safeTop - gap);
       if (config.side === "top") side = -1;
       else if (config.side === "bottom") side = 1;
       else {
-        const rect = trigger.getBoundingClientRect();
-        const below = window.innerHeight - rect.bottom;
-        const above = rect.top;
-        side = below < ph + gap + 12 && above > below ? -1 : 1;
+        const fitsBelow = spaceBelow >= naturalHeight;
+        const fitsAbove = spaceAbove >= naturalHeight;
+        if (fitsBelow) side = 1;
+        else if (fitsAbove) side = -1;
+        else side = spaceAbove > spaceBelow ? -1 : 1;
       }
-      hostX = -PAD;
-      hostY = side > 0 ? th + gap - PAD : -gap - ph - PAD;
+      const sideSpace = side > 0 ? spaceBelow : spaceAbove;
+      const effectiveMaxHeight = Math.max(
+        0,
+        Math.min(maxHeightCap, Math.floor(sideSpace))
+      );
+      popup.style.maxHeight = `${effectiveMaxHeight}px`;
+      ph = Math.ceil(popup.getBoundingClientRect().height);
+      if (ph > sideSpace) {
+        popup.style.maxHeight = `${Math.max(0, Math.floor(sideSpace))}px`;
+        ph = Math.ceil(popup.getBoundingClientRect().height);
+      }
+      if (ph > sideSpace) ph = Math.max(0, Math.floor(sideSpace));
+      popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
+      let popupTop = side > 0 ? triggerRect.bottom + gap : triggerRect.top - gap - ph;
+      const maxTop = Math.max(safeTop, safeBottom - ph);
+      popupTop = Math.min(Math.max(popupTop, safeTop), maxTop);
+      const popupLeftRel = popupLeft - containerRect.left;
+      const popupTopRel = popupTop - containerRect.top;
+      hostX = popupLeftRel - PAD;
+      hostY = popupTopRel - PAD;
       const hw = pw + PAD * 2;
       const hh = ph + PAD * 2;
-      host.style.left = `${hostX}px`;
-      host.style.top = `${hostY}px`;
+      const hostLeftViewport = containerRect.left + hostX;
+      const hostTopViewport = containerRect.top + hostY;
+      const marginX = Math.max(56, pw * 0.22) + 24;
+      const desiredMinX = Math.min(hostLeftViewport, triggerRect.left) - marginX;
+      const desiredMaxX = Math.max(hostLeftViewport + hw, triggerRect.right) + marginX;
+      const desiredMinY = Math.min(hostTopViewport, triggerRect.top) - 110;
+      const desiredMaxY = Math.max(hostTopViewport + hh, triggerRect.bottom) + 110;
+      let stageLeft = Math.max(desiredMinX, clip.left);
+      let stageTop = Math.max(desiredMinY, clip.top);
+      let stageRight = Math.min(desiredMaxX, clip.right);
+      let stageBottom = Math.min(desiredMaxY, clip.bottom);
+      if (!(stageRight > stageLeft)) {
+        stageLeft = clip.left;
+        stageRight = Math.max(clip.left + 1, clip.right);
+      }
+      if (!(stageBottom > stageTop)) {
+        stageTop = clip.top;
+        stageBottom = Math.max(clip.top + 1, clip.bottom);
+      }
+      outX = stageLeft - containerRect.left;
+      outY = stageTop - containerRect.top;
+      outW = Math.max(1, stageRight - stageLeft);
+      outH = Math.max(1, stageBottom - stageTop);
+      stage.style.left = `${outX}px`;
+      stage.style.top = `${outY}px`;
+      stage.style.width = `${outW}px`;
+      stage.style.height = `${outH}px`;
+      host.style.left = `${hostLeftViewport - stageLeft}px`;
+      host.style.top = `${hostTopViewport - stageTop}px`;
       host.style.width = `${hw}px`;
       host.style.height = `${hh}px`;
-      const marginX = Math.max(56, pw * 0.22) + 24;
-      const minX = Math.min(0, hostX) - marginX;
-      const maxX = Math.max(tw, hostX + hw) + marginX;
-      let minY;
-      let maxY;
-      if (side > 0) {
-        minY = -110;
-        maxY = hostY + hh + 110;
-      } else {
-        minY = hostY - 110;
-        maxY = th + 110;
-      }
-      outX = Math.floor(minX);
-      outY = Math.floor(minY);
-      outW = Math.ceil(maxX - outX);
-      outH = Math.ceil(maxY - outY);
-      output.style.left = `${outX}px`;
-      output.style.top = `${outY}px`;
+      output.style.left = "0px";
+      output.style.top = "0px";
       output.style.width = `${outW}px`;
       output.style.height = `${outH}px`;
       valueRect = textRect(currentEl) ?? { x: tw * 0.3, y: th * 0.5 - 6, w: tw * 0.4, h: 12 };
@@ -3172,6 +3284,21 @@ void main() {
       if (target && container.contains(target)) return;
       closeMenu();
     }
+    function onDocumentKeyDown(event) {
+      if (event.key !== "Escape") return;
+      if (phase !== "open" && phase !== "opening") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+    }
+    function onWindowResize() {
+      if (destroyed) return;
+      if (phase === "opening" || phase === "closing") finishAll();
+      if (phase !== "open") return;
+      measure();
+      hideMenu(false);
+      requestNativePaint();
+    }
     function onFocusOut(event) {
       if (phase !== "open" && phase !== "opening") return;
       const next = event.relatedTarget;
@@ -3202,7 +3329,9 @@ void main() {
     box.addEventListener("mousedown", onPopupMouseDown);
     container.addEventListener("focusout", onFocusOut);
     document.addEventListener("pointerdown", onDocumentPointerDown, true);
+    document.addEventListener("keydown", onDocumentKeyDown);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("resize", onWindowResize, { passive: true });
     motionQuery.addEventListener("change", onMotionChange);
     schemeQuery.addEventListener("change", syncScheme);
     const themeObserver = new MutationObserver(syncScheme);
@@ -3295,7 +3424,9 @@ void main() {
         box.removeEventListener("mousedown", onPopupMouseDown);
         container.removeEventListener("focusout", onFocusOut);
         document.removeEventListener("pointerdown", onDocumentPointerDown, true);
+        document.removeEventListener("keydown", onDocumentKeyDown);
         document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("resize", onWindowResize);
         motionQuery.removeEventListener("change", onMotionChange);
         schemeQuery.removeEventListener("change", syncScheme);
         themeObserver.disconnect();
