@@ -2318,5 +2318,11 @@ html[data-neural-ui] .scope-trigger .badge { border-radius: 0; }
 @media (max-width: 640px) {
   html[data-neural-ui] .scope-trigger .badge { display: none; }
   html[data-neural-ui] .scope-name { display: block; max-width: 8.5rem; }
-  html[data-neural-ui] .header-user-role { display: none; }
+  html[data-neural-ui] .header-user-role { display: none !important; }
+  html[data-neural-ui] .app-shell.shell-mobile .header-user-role { display: none !important; }
+  html[data-neural-ui] .app-shell.shell-mobile .scope-wrap {
+    flex: 1 1 auto; min-width: 0;
+  }
+  html[data-neural-ui] .app-shell.shell-mobile .scope-trigger { width: 100%; max-width: 100%; }
+  html[data-neural-ui] .app-shell.shell-mobile .scope-name { max-width: none; flex: 1 1 auto; }
 }
