@@ -1,0 +1,1 @@
+PROVENANCE: html2canvas 1.4.1 (https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js), MIT license; used only for bounded local raster capture fallback when native HTML-in-Canvas is unavailable.

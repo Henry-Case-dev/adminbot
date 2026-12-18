@@ -22,6 +22,9 @@
   <!-- F4 T-1654: CSS-канон вынесен из inline-блока стилей — кэшируется и
        парсится параллельно; версионирование ?v= сохранено. -->
   <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__">
+  <!-- Neural Console prototype (?ui=neural): tokens, frames, ASCII components,
+       VHS and responsive shell. Opt-in only; the current admin is untouched. -->
+  <link rel="stylesheet" href="/static/neural/neural.css?v=__APP_VERSION__">
   <!-- HOTFIX9 (ADR-1025-17 D5): chrome-стили vendored @liquidglassjs/core 0.5.3
        (same-origin, CSP style-src 'self'). Сборка — tools/vendor/build.mjs. -->
   <link rel="stylesheet" href="/static/vendor/liquidglass.core.0.5.3.css?v=__APP_VERSION__">
@@ -111,6 +114,9 @@
     </div>
   </div>
   <div id="app" v-cloak aria-busy="true">
+    <!-- Neural Console design prototype. Mounted always; visible only for
+         ?ui=neural on #/ and #/ai/llm. Uses the real Vue root data and APIs. -->
+    <neural-console></neural-console>
     <div class="app-shell"
          :class="[{ 'fullscreen-mode': isFullscreen }, 'shell-' + shellMode,
                   iaV2 ? 'ia-v2' : 'ia-legacy',
@@ -25015,6 +25021,16 @@
        app.js: computed берут `window.StatusAnalytics`. Процентов/шкал не
        вводит: только целые счётчики одного прогона. -->
   <script src="/static/status-analytics.js?v=__APP_VERSION__"></script>
+  <!-- Neural Console prototype modules (opt-in ?ui=neural). Loaded before
+       app.js so the Vue root can register the components synchronously. -->
+  <script src="/static/neural/vendor/html2canvas.min.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/vendor/canvas-ui.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/vendor/ascii-rest.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/neural-vendor.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/neural-frame.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/neural-ascii.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/neural-scene.js?v=__APP_VERSION__"></script>
+  <script src="/static/neural/neural-console.js?v=__APP_VERSION__"></script>
   <script src="/web/app.js?v=__APP_VERSION__"></script>
   <!-- F4 10.16 (T-1653): Telegram-init вынесен из inline → external, чтобы
        CSP `script-src 'self'` работал без 'unsafe-inline'/nonce/hash. -->
