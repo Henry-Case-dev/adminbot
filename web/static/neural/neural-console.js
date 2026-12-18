@@ -56,6 +56,15 @@
   };
 
   // ── original Canvas UI ParticleSelect adapter ────────────────────────────
+  function notifySelectOpen(open) {
+    try {
+      if (root.NeuralScene && root.NeuralScene.current &&
+          typeof root.NeuralScene.current.setSelectOpen === 'function') {
+        root.NeuralScene.current.setSelectOpen(!!open);
+      }
+    } catch (e) {}
+  }
+
   var NeuralSelect = {
     name: 'NeuralSelect',
     props: {
@@ -68,8 +77,22 @@
     },
     emits: ['update:modelValue', 'change'],
     template: '<div class="nc-select" ref="root"></div>',
-    mounted: function () { this.mountOriginal(); },
-    beforeUnmount: function () { this.destroyOriginal(); },
+    mounted: function () {
+      var self = this;
+      this._onVendorReady = function () {
+        if (!self.instance) self.mountOriginal();
+      };
+      if (root.addEventListener) {
+        root.addEventListener('neural-modules-ready', this._onVendorReady);
+      }
+      this.mountOriginal();
+    },
+    beforeUnmount: function () {
+      if (root.removeEventListener && this._onVendorReady) {
+        root.removeEventListener('neural-modules-ready', this._onVendorReady);
+      }
+      this.destroyOriginal();
+    },
     watch: {
       modelValue: function () {
         if (this.instance) this.instance.setOptions({ value: this.activeValue() });
@@ -145,7 +168,8 @@
               speed: 1,
               swatches: false,
               side: 'auto',
-              onChange: function (v) { self.chooseValue(v); }
+              onChange: function (v) { self.chooseValue(v); },
+              onOpenChange: notifySelectOpen
             }
           );
         } catch (e) { this.instance = null; }
@@ -160,6 +184,24 @@
   };
 
   // ── original ascii.rest recipe renderer ──────────────────────────────────
+  function asciiStaticMode() {
+    try {
+      var shell = document.querySelector && document.querySelector('.app-shell');
+      if (shell && (shell.getAttribute('data-quality') === 'off' ||
+          shell.getAttribute('data-reduced') === '1')) return true;
+      var de = document.documentElement;
+      if (de && de.getAttribute('data-reduced') === '1') return true;
+      if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    } catch (e) {}
+    return false;
+  }
+  function trimOuterBlank(text) {
+    var lines = String(text == null ? '' : text).split('\n');
+    var a = 0, b = lines.length;
+    while (a < b && !/\S/.test(lines[a])) a++;
+    while (b > a && !/\S/.test(lines[b - 1])) b--;
+    return lines.slice(a, b).join('\n');
+  }
   var NeuralAscii = {
     name: 'NeuralAscii',
     props: {
@@ -167,21 +209,33 @@
       options: { type: Object, default: function () { return {}; } },
       fps: { type: Number, default: 0 },
       label: { type: String, default: '' },
-      decorative: { type: Boolean, default: false }
+      decorative: { type: Boolean, default: false },
+      once: { type: Boolean, default: false },
+      duration: { type: Number, default: 1600 },
+      trim: { type: Boolean, default: false }
     },
     template: [
       '<pre class="nc-ascii nc-ascii-recipe" role="img"',
       '     :aria-label="decorative ? null : (label || recipe)"',
       '     :aria-hidden="decorative ? \'true\' : null" ref="el"></pre>'
     ].join('\n'),
-    mounted: function () { this.renderRecipe(); },
-    beforeUnmount: function () { this.cleanup(); },
+    mounted: function () {
+      this._onQuality = function () { this.renderRecipe(); }.bind(this);
+      if (root.addEventListener) root.addEventListener('neural-quality-change', this._onQuality);
+      this.renderRecipe();
+    },
+    beforeUnmount: function () {
+      if (root.removeEventListener) root.removeEventListener('neural-quality-change', this._onQuality);
+      this.cleanup();
+    },
     watch: {
       recipe: function () { this.renderRecipe(); },
-      options: { deep: true, handler: function () { this.renderRecipe(); } }
+      options: { deep: true, handler: function () { this.renderRecipe(); } },
+      fps: function () { this.renderRecipe(); }
     },
     methods: {
       cleanup: function () {
+        if (this._onceTimer) { clearTimeout(this._onceTimer); this._onceTimer = null; }
         if (this._cleanup) {
           try { this._cleanup(); } catch (e) {}
           this._cleanup = null;
@@ -191,16 +245,49 @@
         this.cleanup();
         var el = this.$refs.el;
         if (!el || !window.NeuralASCII) return;
-        if (this.fps > 0 && window.NeuralASCII.mount) {
+        var opts = this.options || {};
+        var staticMode = asciiStaticMode();
+        if (this.once) {
+          var self = this;
+          if (staticMode) {
+            var st = window.NeuralASCII.frameText(this.recipe, 0, opts);
+            el.textContent = this.trim ? trimOuterBlank(st) : (st || '');
+            return;
+          }
+          if (window.NeuralASCII.mount) {
+            this._cleanup = window.NeuralASCII.mount(
+              el, this.recipe, opts, { fps: 20 }
+            );
+            this._onceTimer = setTimeout(function () {
+              self._onceTimer = null;
+              if (self._cleanup) {
+                try { self._cleanup(); } catch (e) {}
+                self._cleanup = null;
+              }
+              var fin = window.NeuralASCII.frameText(self.recipe, 0, opts);
+              el.textContent = self.trim ? trimOuterBlank(fin) : (fin || '');
+            }, Math.max(300, this.duration));
+          } else {
+            var txt = window.NeuralASCII.frameText(this.recipe, 0, opts);
+            el.textContent = this.trim ? trimOuterBlank(txt) : (txt || '');
+          }
+          return;
+        }
+        if (this.fps > 0 && !staticMode && window.NeuralASCII.mount) {
           this._cleanup = window.NeuralASCII.mount(
-            el, this.recipe, this.options || {}, { fps: this.fps }
+            el, this.recipe, opts, { fps: this.fps }
           );
           return;
         }
         var text = window.NeuralASCII.frameText(
-          this.recipe, 0, this.options || {}
+          this.recipe, 0, opts
         );
-        el.textContent = text || '';
+        if (!text && window.NeuralASCII.mount) {
+          // Static frame via original mount at fps=0 (handles still frames).
+          this._cleanup = window.NeuralASCII.mount(el, this.recipe, opts, { fps: 0 });
+          return;
+        }
+        el.textContent = this.trim ? trimOuterBlank(text) : (text || '');
       }
     }
   };
@@ -723,7 +810,8 @@
         speed: 1,
         swatches: false,
         side: 'auto',
-        onChange: function (v) { pick(rec, v); }
+        onChange: function (v) { pick(rec, v); },
+        onOpenChange: notifySelectOpen
       }); } catch (err) { rec.instance = null; }
       if (!rec.instance) {
         if (root.parentNode) root.parentNode.removeChild(root);
@@ -807,7 +895,8 @@
             speed: 1,
             swatches: false,
             side: 'auto',
-            onChange: function () { /* animation never mutates model */ }
+            onChange: function () { /* animation never mutates model */ },
+            onOpenChange: notifySelectOpen
           });
         } catch (e3) { inst = null; }
         if (!inst) {
@@ -871,18 +960,79 @@
       syncScopeEffect();
     }
 
-    var globalMO = new MutationObserver(function (mutations) {
-      var needScan = false;
+    function nodeHasSelect(node) {
+      if (!node || node.nodeType !== 1) return false;
+      if (node.tagName === 'SELECT') return true;
+      return !!(node.querySelector && node.querySelector('select'));
+    }
+    function eachSelectIn(node, fn) {
+      if (!node || node.nodeType !== 1) return;
+      if (node.tagName === 'SELECT') { fn(node); return; }
+      if (!node.querySelectorAll) return;
+      var list = node.querySelectorAll('select');
+      for (var i = 0; i < list.length; i++) fn(list[i]);
+    }
+    function isScopeNode(node) {
+      if (!node || node.nodeType !== 1) return false;
+      var cls = String(node.className || '');
+      if (cls.indexOf('scope-wrap') >= 0 || cls.indexOf('scope-panel') >= 0) return true;
+      if (node.id === 'scope-panel') return true;
+      if (node.querySelector) {
+        return !!node.querySelector('.scope-wrap, #scope-panel, .scope-trigger');
+      }
+      return false;
+    }
+    function processMutations(mutations) {
+      if (destroyed) return;
+      var added = [];
+      var scopeChanged = false;
+      var fullRescan = false;
       for (var i = 0; i < mutations.length; i++) {
         var m = mutations[i];
-        if (m.type === 'childList') { needScan = true; break; }
         if (m.type === 'attributes') {
+          // data-quality/reduced changes only affect existing static menus.
           var an = m.attributeName;
-          if (an === 'data-quality' || an === 'data-reduced') { needScan = true; break; }
+          if (an === 'data-quality' || an === 'data-reduced' ||
+              an === 'class' || an === 'hidden') {
+            scopeChanged = true;
+            if (m.target && m.target.tagName === 'SELECT') {
+              var recAttr = records.get(m.target);
+              if (recAttr) syncContent(recAttr);
+            }
+          }
+          continue;
+        }
+        if (m.type !== 'childList') continue;
+        if (m.target === document.body || m.target === document.documentElement ||
+            (m.target && m.target.id === 'app')) {
+          fullRescan = true;
+        }
+        for (var r = 0; r < m.removedNodes.length; r++) {
+          var rem = m.removedNodes[r];
+          if (rem && rem.nodeType === 1) {
+            eachSelectIn(rem, function (sel) {
+              var rec = records.get(sel);
+              if (rec) destroyRecord(rec);
+            });
+            if (isScopeNode(rem) || (rem.matches && rem.matches('.scope-wrap'))) scopeChanged = true;
+          }
+        }
+        for (var a = 0; a < m.addedNodes.length; a++) {
+          var add = m.addedNodes[a];
+          if (!add || add.nodeType !== 1) continue;
+          if (isScopeNode(add)) scopeChanged = true;
+          if (nodeHasSelect(add)) added.push(add);
         }
       }
-      if (needScan) scheduleScan();
-    });
+      if (fullRescan) { scheduleScan(); return; }
+      for (var j = 0; j < added.length; j++) eachSelectIn(added[j], function (sel) { attach(sel); });
+      // Drop detached records after parent removal without full scan.
+      records.forEach(function (rec) {
+        if (!rec.sel.isConnected) destroyRecord(rec);
+      });
+      if (scopeChanged) syncScopeEffect();
+    }
+    var globalMO = new MutationObserver(processMutations);
     try {
       globalMO.observe(document.body, {
         childList: true, subtree: true,
@@ -893,11 +1043,166 @@
 
     document.addEventListener('click', onDocClickCapture, true);
     document.addEventListener('reset', onDocReset, true);
+    // ── ordinary button pixel impulse (short, local, upstream particle look) ──
+    // Purely decorative and passive: listeners never preventDefault/stopPropagation
+    // and never invoke API or product actions; native click runs once as before.
+    var buttonBursts = [];
+    var buttonRaf = 0;
+    function effectsDisabledNow() {
+      try {
+        var shell = document.querySelector('.app-shell');
+        if (shell && (shell.getAttribute('data-quality') === 'off' ||
+            shell.getAttribute('data-reduced') === '1')) return true;
+        if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+      } catch (e) {}
+      return false;
+    }
+    function buttonEligible(t) {
+      if (!t || !t.closest) return null;
+      if (effectsDisabledNow()) return null;
+      var el = t.closest('button, [role="button"], .btn-accent, .btn-ghost, .btn-danger');
+      if (!el) return null;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return null;
+      if (el.closest('.cui-ps-host, .cui-ps-trigger, .cui-ps-stage, .nc-native-select-root, .palette-row')) return null;
+      if (el.hasAttribute('data-no-impulse')) return null;
+      var tag = String(el.tagName || '').toUpperCase();
+      if (tag !== 'BUTTON' && el.getAttribute('role') !== 'button') return null;
+      return el;
+    }
+    function spawnButtonBurst(el, clientX, clientY, keyTriggered) {
+      if (!el || !el.isConnected || effectsDisabledNow()) return;
+      if (el.getBoundingClientRect().width < 8) return;
+      // One burst per control at a time (rapid clicks retrigger, not stack).
+      for (var i = buttonBursts.length - 1; i >= 0; i--) {
+        if (buttonBursts[i].el === el) {
+          buttonBursts[i].alive = false;
+          if (buttonBursts[i].cv.parentNode) buttonBursts[i].cv.parentNode.removeChild(buttonBursts[i].cv);
+          buttonBursts.splice(i, 1);
+        }
+      }
+      var r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return;
+      var dpr = Math.min(1.5, root.devicePixelRatio || 1);
+      var cv = document.createElement('canvas');
+      cv.className = 'nc-btn-impulse';
+      cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:fixed;left:' + Math.round(r.left) + 'px;top:' +
+        Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' +
+        Math.round(r.height) + 'px;pointer-events:none;z-index:60;';
+      cv.width = Math.max(2, Math.round(r.width * dpr));
+      cv.height = Math.max(2, Math.round(r.height * dpr));
+      document.body.appendChild(cv);
+      var ctx = cv.getContext('2d');
+      var accent = '#a9c6ff';
+      try {
+        var cs = getComputedStyle(el);
+        var col = cs.borderColor || cs.color;
+        if (col && col !== 'rgba(0, 0, 0, 0)' && col !== 'transparent') accent = col;
+      } catch (e0) {}
+      var ox = keyTriggered || clientX == null ? r.width * 0.5 : clientX - r.left;
+      var oy = keyTriggered || clientY == null ? r.height * 0.5 : clientY - r.top;
+      var count = Math.max(10, Math.min(26, Math.round(r.width / 14)));
+      var parts = [];
+      for (var p = 0; p < count; p++) {
+        var ang = (p / count) * Math.PI * 2 + Math.random() * 0.6;
+        var sp = 0.6 + Math.random() * 1.4;
+        parts.push({
+          x: ox + (Math.random() - 0.5) * 6,
+          y: oy + (Math.random() - 0.5) * 6,
+          vx: Math.cos(ang) * sp * 42,
+          vy: Math.sin(ang) * sp * 26,
+          size: Math.random() > 0.6 ? 3 : 2,
+          life: 0.75 + Math.random() * 0.25
+        });
+      }
+      buttonBursts.push({ el: el, cv: cv, ctx: ctx, dpr: dpr, parts: parts,
+        born: performance.now(), alive: true, accent: accent,
+        w: r.width, h: r.height });
+      if (!buttonRaf) buttonRaf = requestAnimationFrame(stepButtonBursts);
+    }
+    function stepButtonBursts(now) {
+      buttonRaf = 0;
+      if (destroyed) return;
+      for (var i = buttonBursts.length - 1; i >= 0; i--) {
+        var b = buttonBursts[i];
+        if (!b.alive) { buttonBursts.splice(i, 1); continue; }
+        var age = (now - b.born) / 200;
+        if (age >= 1 || !b.el.isConnected) {
+          b.alive = false;
+          if (b.cv.parentNode) b.cv.parentNode.removeChild(b.cv);
+          buttonBursts.splice(i, 1);
+          continue;
+        }
+        // Follow the button only while it stays in place; otherwise cancel.
+        var r = b.el.getBoundingClientRect();
+        b.cv.style.left = Math.round(r.left) + 'px';
+        b.cv.style.top = Math.round(r.top) + 'px';
+        var ctx = b.ctx;
+        ctx.setTransform(b.dpr, 0, 0, b.dpr, 0, 0);
+        ctx.clearRect(0, 0, b.w, b.h);
+        var alpha = Math.max(0, 1 - age);
+        ctx.fillStyle = b.accent;
+        for (var j = 0; j < b.parts.length; j++) {
+          var p = b.parts[j];
+          var t = age * 0.16;
+          var x = p.x + p.vx * t;
+          var y = p.y + p.vy * t;
+          if (x < -2 || x > b.w + 2 || y < -2 || y > b.h + 2) continue;
+          ctx.globalAlpha = alpha * p.life;
+          var s = p.size * (0.6 + 0.6 * alpha);
+          ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)));
+        }
+        ctx.globalAlpha = 1;
+        var maxAge = 0;
+        for (var k = 0; k < b.parts.length; k++) if (b.parts[k].life > maxAge) maxAge = b.parts[k].life;
+        // end slightly after alpha reaches zero
+        if (age >= 1.15) {
+          b.alive = false;
+          if (b.cv.parentNode) b.cv.parentNode.removeChild(b.cv);
+          buttonBursts.splice(i, 1);
+        }
+      }
+      if (buttonBursts.length) buttonRaf = requestAnimationFrame(stepButtonBursts);
+    }
+    buttonBursts = [];
+    function onButtonPointerDown(event) {
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
+      var el = buttonEligible(event.target);
+      if (!el) return;
+      spawnButtonBurst(el, event.clientX, event.clientY, false);
+    }
+    function onButtonKeyDown(event) {
+      if (event.repeat) return;
+      var k = event.key;
+      if (k !== 'Enter' && k !== ' ') return;
+      var el = buttonEligible(event.target);
+      if (!el) return;
+      spawnButtonBurst(el, null, null, true);
+    }
+    document.addEventListener('pointerdown', onButtonPointerDown, { passive: true, capture: true });
+    document.addEventListener('keydown', onButtonKeyDown, { passive: true, capture: true });
+    var baseDestroyAll = destroyAll;
+    destroyAll = function () {
+      destroyButtonBursts();
+      document.removeEventListener('pointerdown', onButtonPointerDown, true);
+      document.removeEventListener('keydown', onButtonKeyDown, true);
+      baseDestroyAll();
+    };
+    function destroyButtonBursts() {
+      if (buttonRaf) { cancelAnimationFrame(buttonRaf); buttonRaf = 0; }
+      for (var bi = 0; bi < buttonBursts.length; bi++) {
+        var b = buttonBursts[bi];
+        if (b.cv && b.cv.parentNode) b.cv.parentNode.removeChild(b.cv);
+      }
+      buttonBursts = [];
+    }
+
     selectEnhancer = {
       scan: scan,
       destroy: destroyAll,
       records: records,
-      syncAll: syncAllContent
+      syncAll: syncAllContent,
+      spawnButtonBurst: spawnButtonBurst
     };
     scan();
     return selectEnhancer;

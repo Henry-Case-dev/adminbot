@@ -9,6 +9,10 @@ export interface ProgressBarOptions {
   labels: string[];
   /** Adminbot adaptation: real values 0..100 rendered with the original five bar styles. */
   values?: { label: string; value: number }[];
+  /** Adminbot adaptation: narrower working width for small screens. */
+  width?: number;
+  /** Adminbot adaptation: label column width (default 13). */
+  labelWidth?: number;
 }
 
 export const meta = {
@@ -37,28 +41,29 @@ function mulberry32(a: number) {
 
 // Each style draws progress p (0 to 1) in exactly W cells.
 const STYLES = [
-  (p: number) => {
-    const n = Math.floor(p * (W - 2));
-    return "[" + "=".repeat(n) + (n < W - 2 ? ">" + " ".repeat(W - 3 - n) : "") + "]";
+  (p: number, w: number = W) => {
+    const n = Math.floor(p * (w - 2));
+    return "[" + "=".repeat(n) + (n < w - 2 ? ">" + " ".repeat(w - 3 - n) : "") + "]";
   },
-  (p: number) => {
-    const e = Math.round(p * (W - 2) * 8);
+  (p: number, w: number = W) => {
+    const e = Math.round(p * (w - 2) * 8);
     const n = e >> 3;
-    return "▕" + "█".repeat(n) + (n < W - 2 ? EIGHTHS[e & 7] + " ".repeat(W - 3 - n) : "") + "▏";
+    return "▕" + "█".repeat(n) + (n < w - 2 ? EIGHTHS[e & 7] + " ".repeat(w - 3 - n) : "") + "▏";
   },
-  (p: number) => {
-    const n = Math.floor(p * (W - 2));
-    return "[" + "#".repeat(n) + ".".repeat(W - 2 - n) + "]";
+  (p: number, w: number = W) => {
+    const n = Math.floor(p * (w - 2));
+    return "[" + "#".repeat(n) + ".".repeat(w - 2 - n) + "]";
   },
-  (p: number) => {
-    // Fourteen lamps that light in whole steps.
-    const n = Math.floor(p * 14 + 1e-9);
-    return ("█ ".repeat(n) + "░ ".repeat(14 - n)).slice(0, W - 1) + " ";
+  (p: number, w: number = W) => {
+    // Lamps that light in whole steps.
+    const lamps = Math.max(4, Math.floor(w / 2));
+    const n = Math.floor(p * lamps + 1e-9);
+    return ("█ ".repeat(n) + "░ ".repeat(lamps - n)).slice(0, w - 1) + " ";
   },
-  (p: number) => {
-    const h = Math.floor(p * W * 2);
+  (p: number, w: number = W) => {
+    const h = Math.floor(p * w * 2);
     const n = h >> 1;
-    return "━".repeat(n) + (n < W ? (h & 1 ? "╾" : "─") + "─".repeat(W - 1 - n) : "");
+    return "━".repeat(n) + (n < w ? (h & 1 ? "╾" : "─") + "─".repeat(w - 1 - n) : "");
   },
 ];
 
@@ -70,22 +75,26 @@ interface Bar {
   knots: [number, number][] | null;
 }
 
-export default function progressBar({ labels = meta.options.labels, values }: Partial<ProgressBarOptions> = {}): Frame {
+export default function progressBar({ labels = meta.options.labels, values, width, labelWidth }: Partial<ProgressBarOptions> = {}): Frame {
   const { cols, rows } = meta;
   if (Array.isArray(values) && values.length) {
+    const outCols = Math.max(20, Math.min(cols, Math.round(Number(width) || cols)));
+    const lw = Math.max(0, Math.min(13, labelWidth == null ? 13 : Math.round(labelWidth)));
+    const barW = Math.max(8, outCols - lw - (lw > 0 ? 2 : 1) - 4);
     const texts: string[] = [];
     const n = Math.min(values.length, STYLES.length);
     for (let i = 0; i < n; i++) {
       const item = values[i];
       const p = Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
-      const label = String(item.label || "").slice(0, 13).padEnd(13, " ");
+      const rawLabel = String(item.label || "");
+      const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") + " " : "";
       const pct = String(Math.round(p * 100)).padStart(3, " ") + "%";
-      const line = (label + " " + STYLES[i](p) + " " + pct).slice(0, cols);
+      const line = (label + STYLES[i](p, barW) + " " + pct).slice(0, outCols);
       texts.push(line);
     }
-    const out = new Array(rows).fill(" ".repeat(cols));
+    const out = new Array(rows).fill(" ".repeat(outCols));
     const top = Math.max(0, Math.floor((rows - n) / 2));
-    for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(cols, " ");
+    for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(outCols, " ");
     const still = out.join("\n");
     return () => still;
   }

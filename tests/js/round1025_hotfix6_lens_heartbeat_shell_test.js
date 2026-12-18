@@ -93,7 +93,11 @@ function firstPartyWeb() {
   });
   assert.deepStrictEqual(offenders.map(([p]) => p), [],
     'A: backdrop url-фильтр только в app.css (U08.3a)');
-  assert.ok(/id="lg-lens"/.test(INDEX), 'A: inline-фильтр #lg-lens');
+  // P02 corrective: inline filter moved out of the Neural main entry into the
+  // isolated legacy teststand (source filter remains there for opt-in pages).
+  const TESTSTAND = fs.readFileSync(path.join(ROOT, 'tests', 'glass-teststand', 'glass-teststand.html'), 'utf8');
+  assert.ok(!/id="lg-lens"/.test(INDEX), 'A: inline-фильтр #lg-lens не в основной админке');
+  assert.ok(/id="lg-lens"/.test(TESTSTAND), 'A: inline-фильтр #lg-lens сохранён на стенде');
   // re-pin v6.3 U08 (REQ-U08-2): мёртвый --glass-displace удалён владельцем;
   // канон смещения — Tier A backdrop url(#lg-lens) (assert ниже).
   assert.ok(CSS.indexOf('--glass-displace') < 0,
@@ -211,7 +215,7 @@ function firstPartyWeb() {
   }
   // Контроль экстрактора: сетевой метод действительно даёт сетевой вызов
   // (иначе инвариант ниже мог бы проходить «вхолостую»).
-  assert.ok(memberBody(APP_JS, 'loadStatus').indexOf('this.api(') >= 0,
+  assert.ok(/\b(?:this|self)\.api\(/.test(memberBody(APP_JS, 'loadStatus')),
     'C: экстрактор тела видит сетевой вызов (loadStatus)');
   ['_hbDrawGrid', '_hbDrawPremium', '_hbDrawLegacy', '_hbDraw'].forEach(
     function (name) {

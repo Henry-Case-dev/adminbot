@@ -2,13 +2,15 @@
 /* Generates the Prisma-style brain frame atlas for the Neural Console prototype.
  *
  * A real 3D-ish mesh (ellipsoid + gyri displacement + midline fissure +
- * brainstem) is software-rasterised from a small range of yaw angles, shaded
- * with a cold blue/white light rig, ordered-dithered, scanlined and bloomed.
- * The runtime only draws pre-rendered frames with alpha (no 3D engine, no
- * texture streaming, no external asset). Output:
+ * low cerebellum, without the former brainstem tube) is software-rasterised
+ * over one full sinusoidal yaw cycle, shaded with a cold blue/white light rig,
+ * ordered-dithered, scanlined and bloomed. The runtime only draws pre-rendered
+ * frames with alpha (no 3D engine, no texture streaming, no external asset).
+ * Output:
  *
- *   web/static/neural/brain/prisma-atlas.png   8x4 frames, 320x280 each
- *   evidence/admin-ui-r2-prototype/reference-comparison/brain-frame-*.png
+ *   web/static/neural/brain/prisma-atlas.png   8x8 unique frames, 320x280 each
+ *   web/static/neural/brain/prisma-static.png  fallback still (frame 0)
+ *   plans/features/admin-ui-r2-corrective-01/evidence/brain/brain-frame-*.png
  *
  * Usage: node tools/neural_brain_render.mjs
  */
@@ -19,10 +21,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_ATLAS = path.join(ROOT, 'web/static/neural/brain/prisma-atlas.png');
+const OUT_STATIC = path.join(ROOT, 'web/static/neural/brain/prisma-static.png');
 const OUT_EVIDENCE = path.join(
-  ROOT, 'evidence/admin-ui-r2-prototype/reference-comparison');
+  ROOT, 'plans/features/admin-ui-r2-corrective-01/evidence/brain');
 
-const COLS = 8, ROWS = 4, COUNT = COLS * ROWS; // 32 frames
+const COLS = 8, ROWS = 8, COUNT = COLS * ROWS; // 64 unique frames, one full cycle
 const FW = 320, FH = 280, SS = 2;              // supersample factor
 const RW = FW * SS, RH = FH * SS;
 
@@ -129,27 +132,8 @@ function buildMesh() {
       tris.push([a, b, d], [a, d, c]);
     }
   }
-  // brainstem: tapered tube downward from the base
-  const baseY = -0.46, tipY = -0.92;
-  const ring = 14, seg = 10;
-  const stemStart = verts.length;
-  for (let k = 0; k <= seg; k++) {
-    const t = k / seg;
-    const yy = baseY + (tipY - baseY) * t;
-    const rr = 0.13 * (1 - 0.55 * t) * (1 + 0.08 * Math.sin(t * 9));
-    for (let j = 0; j <= ring; j++) {
-      const a = 2 * Math.PI * j / ring;
-      verts.push([-0.05 + Math.cos(a) * rr * 0.9, yy, Math.sin(a) * rr * 0.7,
-                  1, 0]);
-    }
-  }
-  for (let k = 0; k < seg; k++) {
-    for (let j = 0; j < ring; j++) {
-      const a = stemStart + k * (ring + 1) + j;
-      const b = a + 1, c = a + (ring + 1), d = c + 1;
-      tris.push([a, b, d], [a, d, c]);
-    }
-  }
+  // B01: brainstem tube is intentionally excluded — the lower edge is a
+  // continuous folded brain silhouette, no downward protrusion.
   // cerebellum: a smaller, horizontally ridged ellipsoid low at the back
   const cbStart = verts.length;
   const cLat = 26, cLon = 36;
@@ -235,8 +219,8 @@ function renderFrame(mesh, yaw, pitch) {
     const z2 = y * sp + z * cp;
     return [x, y2, z2];
   });
-  const S = 132 * SS;               // pixels per unit at 2x
-  const cx = RW / 2, cyy = RH * 0.47;
+  const S = FIT_SCALE;              // fitted once for all angles (no clipping)
+  const cx = RW / 2, cyy = RH * 0.5;
   const proj = P.map((p) => {
     const persp = 3.4 / (3.4 + p[2]);
     return [cx + p[0] * S * persp, cyy - p[1] * S * persp, p[2]];
@@ -283,10 +267,10 @@ function renderFrame(mesh, yaw, pitch) {
         const spec2 = Math.pow(Math.max(0, -(nX * 0.8 - nY * 0.4 - nZ * 0.5)), 30);
         const cavity = P[a][4] + (P[b][4] - P[a][4]) * u +
                        (P[c][4] - P[a][4]) * v;
-        let l = 0.06 + 1.45 * key + 0.18 * fill + 0.85 * rim +
-                0.75 * spec + 0.35 * spec2;
-        l *= 1 - 0.72 * Math.min(1, cavity * 1.9);
-        l = Math.pow(Math.max(0, l), 0.86);
+        let l = 0.05 + 0.98 * key + 0.14 * fill + 0.52 * rim +
+                0.34 * spec + 0.16 * spec2;
+        l *= 1 - 0.74 * Math.min(1, cavity * 1.9);
+        l = Math.pow(Math.max(0, l), 0.92);
         lum[off] = l;
         cav[off] = cavity;
         hit[off] = 1;
@@ -312,10 +296,10 @@ function renderFrame(mesh, yaw, pitch) {
       smallA[i] = n / (SS * SS);
     }
   }
-  // cheap bloom from bright pixels (box blur, 2 passes)
+  // restrained bloom from brightest pixels (box blur, 2 passes)
   const bright = new Float32Array(FW * FH);
   for (let i = 0; i < bright.length; i++) {
-    if (smallA[i] > 0.2) bright[i] = Math.max(0, smallL[i] - 0.62);
+    if (smallA[i] > 0.2) bright[i] = Math.max(0, smallL[i] - 0.72);
   }
   let blur = bright;
   for (let pass = 0; pass < 2; pass++) {
@@ -345,28 +329,28 @@ function renderFrame(mesh, yaw, pitch) {
         rgba[i * 4 + 3] = 0;
         continue;
       }
-      let l = Math.pow(Math.max(0, smallL[i]), 0.58) * 1.42 + blur[i] * 1.85;
+      let l = Math.pow(Math.max(0, smallL[i]), 0.64) * 1.16 + blur[i] * 1.05;
       // ordered dither (8x8) + fine deterministic grain, denser white/ice
       const b = BAYER[y & 7][x & 7] / 64 - 0.5;
       const grain = hash3(x * 13 + 7, y * 17 + 3, 5) - 0.5;
       const sparkle = hash3(x * 3 + 1, y * 3 + 2, 9) - 0.5;
-      l += b * 0.36 + grain * 0.12 + sparkle * 0.30;
-      if (sparkle > 0.24) l += 0.24;
-      l = Math.max(0, Math.min(1.55, l));
-      // palette: near-black blue -> deep blue -> ice -> white
+      l += b * 0.30 + grain * 0.10 + sparkle * 0.20;
+      if (sparkle > 0.30) l += 0.16;
+      l = Math.max(0, Math.min(1.22, l));
+      // palette: near-black blue -> deep blue -> ice -> restrained white
       let r, g, bl;
-      if (l < 0.20) {
-        const t = l / 0.20;
+      if (l < 0.18) {
+        const t = l / 0.18;
         r = 2 + 5 * t; g = 5 + 14 * t; bl = 15 + 34 * t;
       } else if (l < 0.40) {
-        const t = (l - 0.20) / 0.20;
+        const t = (l - 0.18) / 0.22;
         r = 7 + 26 * t; g = 19 + 62 * t; bl = 49 + 90 * t;
-      } else if (l < 0.56) {
-        const t = (l - 0.40) / 0.16;
-        r = 33 + 112 * t; g = 81 + 130 * t; bl = 139 + 88 * t;
+      } else if (l < 0.68) {
+        const t = (l - 0.40) / 0.28;
+        r = 33 + 104 * t; g = 81 + 120 * t; bl = 139 + 80 * t;
       } else {
-        const t = Math.min(1, (l - 0.56) / 0.34);
-        r = 145 + 108 * t; g = 211 + 42 * t; bl = 227 + 28 * t;
+        const t = Math.min(1, (l - 0.68) / 0.42);
+        r = 137 + 112 * t; g = 201 + 48 * t; bl = 219 + 34 * t;
       }
       // scanlines and subtle horizontal signal jitter
       if (y % 2 === 0) { r *= 0.86; g *= 0.90; bl *= 0.95; }
@@ -423,9 +407,48 @@ function encodePNG(width, height, rgba) {
 
 // ── main ───────────────────────────────────────────────────────────────────
 const mesh = buildMesh();
+// B01: re-centre the remaining volume by its own bounding box (no stem).
+{
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const v of mesh.verts) {
+    if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0];
+    if (v[1] < minY) minY = v[1]; if (v[1] > maxY) maxY = v[1];
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  for (const v of mesh.verts) { v[0] -= cx; v[1] -= cy; }
+}
+// Fit all rotation/pitch frames inside the same fixed camera window so the
+// silhouette never clips or visibly bobs its centre: 70-80% target width.
+function fitProjection() {
+  let maxAbsX = 1e-6, maxAbsY = 1e-6;
+  for (let i = 0; i < COUNT; i++) {
+    const phase = 2 * Math.PI * i / COUNT;
+    const yaw = (18 * Math.PI / 180) * Math.sin(phase);
+    const pitch = (-2 * Math.PI / 180) + (1.2 * Math.PI / 180) * Math.cos(phase * 2);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    for (const v of mesh.verts) {
+      const x = v[0] * cy + v[2] * sy;
+      const z1 = -v[0] * sy + v[2] * cy;
+      const y = v[1];
+      const z2 = y * sp + z1 * cp;
+      const y2 = y * cp - z1 * sp;
+      const persp = 3.4 / (3.4 + z2);
+      const px = x * persp, py = y2 * persp;
+      if (Math.abs(px) > maxAbsX) maxAbsX = Math.abs(px);
+      if (Math.abs(py) > maxAbsY) maxAbsY = Math.abs(py);
+    }
+  }
+  const targetW = FW * 0.76 * SS;
+  const targetH = FH * 0.82 * SS;
+  return Math.min(targetW / (2 * maxAbsX), targetH / (2 * maxAbsY));
+}
+const FIT_SCALE = fitProjection();
 const AW = FW * COLS, AH = FH * ROWS;
 const atlas = Buffer.alloc(AW * AH * 4);
 const previews = [];
+let staticFrame = null;
+let whiteFraction = 0, midFraction = 0, totalOpaque = 0;
 for (let i = 0; i < COUNT; i++) {
   const phase = 2 * Math.PI * i / COUNT;
   const yaw = (18 * Math.PI / 180) * Math.sin(phase);
@@ -438,7 +461,18 @@ for (let i = 0; i < COUNT; i++) {
     Buffer.from(frame.buffer, frame.byteOffset + src, FW * 4)
       .copy(atlas, dst);
   }
-  if (i === 0 || i === 8 || i === 16 || i === 24) {
+  if (i === 0) {
+    staticFrame = Buffer.from(frame.buffer);
+    for (let p = 0; p < frame.length; p += 4) {
+      if (frame[p + 3] > 40) {
+        totalOpaque++;
+        const lum = (0.299 * frame[p] + 0.587 * frame[p + 1] + 0.114 * frame[p + 2]) / 255;
+        if (lum > 0.88) whiteFraction++;
+        if (lum > 0.25 && lum < 0.8) midFraction++;
+      }
+    }
+  }
+  if (i === 0 || i === 16 || i === 32 || i === 48) {
     previews.push([i, encodePNG(FW, FH, Buffer.from(frame.buffer))]);
   }
   process.stdout.write(`\rframe ${i + 1}/${COUNT}`);
@@ -446,8 +480,14 @@ for (let i = 0; i < COUNT; i++) {
 process.stdout.write('\n');
 fs.mkdirSync(path.dirname(OUT_ATLAS), { recursive: true });
 fs.writeFileSync(OUT_ATLAS, encodePNG(AW, AH, atlas));
+fs.writeFileSync(OUT_STATIC, encodePNG(FW, FH, staticFrame));
 fs.mkdirSync(OUT_EVIDENCE, { recursive: true });
 for (const [i, png] of previews) {
   fs.writeFileSync(path.join(OUT_EVIDENCE, `brain-frame-${String(i).padStart(2, '0')}.png`), png);
 }
-console.log('atlas', OUT_ATLAS, (fs.statSync(OUT_ATLAS).size / 1024).toFixed(1) + ' KiB');
+console.log('frames', COUNT, 'grid', COLS + 'x' + ROWS,
+  'atlas', AW + 'x' + AH,
+  'atlasKiB', (fs.statSync(OUT_ATLAS).size / 1024).toFixed(1),
+  'staticKiB', (fs.statSync(OUT_STATIC).size / 1024).toFixed(1));
+console.log('frame0 stats: white>0.88', (100 * whiteFraction / Math.max(1, totalOpaque)).toFixed(1) + '%',
+  'midtones', (100 * midFraction / Math.max(1, totalOpaque)).toFixed(1) + '%');

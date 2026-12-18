@@ -1,5 +1,6 @@
     /* ═══ Epic 85 (84.7) — CSS-канон ═══ */
-    [v-cloak] { display: none; }
+    [v-cloak] { display: none !important; }
+    #app[v-cloak] { display: none !important; }
 
     :root {
       /* ═══ Дизайн-токены v2 (раунд 10.25/F2; палитра §8, ADR-1025-9 D1) ═══
@@ -8694,21 +8695,38 @@ input[type="checkbox"].ctl-check__box:disabled { opacity: .55; cursor: not-allow
    снимает. При ошибке загрузки индикатор тоже уходит — причина объясняется
    баннером configError, а не «вечной загрузкой». */
 .boot-splash {
-  position: fixed; inset: 0; z-index: 1;
+  position: fixed; inset: 0; z-index: 60;
   display: grid; place-items: center;
-  padding: var(--space-4);
-  background: transparent;
+  padding: 16px;
+  background: #08090b;
+  color: #e9ebef;
 }
 .boot-splash__card {
-  width: min(420px, 86vw);
+  width: min(360px, 88vw);
   display: grid; gap: 10px;
-  padding: 16px;
-  border: var(--border-hairline) solid var(--glass-border-color);
-  border-radius: var(--radius-xl, 18px);
-  background: rgba(21, 27, 42, .55);
-  backdrop-filter: blur(8px);
+  padding: 18px 20px;
+  border: 1px solid #2d3138;
+  border-radius: 0;
+  background: #101216;
+  backdrop-filter: none;
 }
-body.app-ready .boot-splash { display: none; }
+.boot-splash__ascii {
+  margin: 0; color: #a9c6ff;
+  font: 13px/1.25 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  letter-spacing: .12em; white-space: pre;
+}
+.boot-splash__text { font: 14px/1.4 ui-monospace, "DejaVu Sans Mono", monospace; }
+.boot-splash__fallback {
+  color: #e5b86b; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  display: grid; gap: 8px;
+}
+.boot-splash__fallback[hidden] { display: none !important; }
+.boot-splash__retry {
+  justify-self: start; min-height: 40px; padding: 8px 12px; cursor: pointer;
+  background: #1c2430; color: #a9c6ff; border: 1px solid #7f9fd4;
+  font: 13px/1.2 ui-monospace, "DejaVu Sans Mono", monospace;
+}
+body.app-ready .boot-splash { display: none !important; }
 
    Скелетон — не «ложный контент»: он показывается ТОЛЬКО пока данных нет
    (`configLoading && !items`), и исчезает, как только пришли реальные данные

@@ -278,6 +278,21 @@ void main () {
   function createParticleScroll(elements, options = {}) {
     const config = { ...DEFAULTS, ...resolveOptions(DEFAULTS, options) };
     const { source, content, output } = elements;
+    const metrics = () => {
+      if (typeof elements.metrics === "function") {
+        const m = elements.metrics();
+        return {
+          scrollTop: Number(m.scrollTop) || 0,
+          scrollHeight: Math.max(1, Number(m.scrollHeight) || 1),
+          clientHeight: Math.max(1, Number(m.clientHeight) || 1)
+        };
+      }
+      return {
+        scrollTop: content.scrollTop,
+        scrollHeight: Math.max(1, content.scrollHeight),
+        clientHeight: Math.max(1, content.clientHeight)
+      };
+    };
     const sourceCtx = source.getContext("2d");
     const paintable = source;
     const nativeHtml = Boolean(
@@ -294,7 +309,7 @@ void main () {
       premultipliedAlpha: false
     });
     if (!gl || gl.isContextLost()) return null;
-    prepareHtmlInCanvas(source, content);
+    if (nativeHtml) prepareHtmlInCanvas(source, content);
     let contentDirty = false;
     let wake = () => {
     };
@@ -416,7 +431,7 @@ void main () {
       }
       contentMaxX = Math.min(
         1,
-        Math.max(0.05, content.clientWidth / Math.max(output.clientWidth, 1))
+        Math.max(0.05, Math.max(content.clientWidth, output.clientWidth) / Math.max(output.clientWidth, 1))
       );
       if (nativeHtml) {
         const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
@@ -436,7 +451,7 @@ void main () {
     let introDone = false;
     let introWait = 0;
     let introReady = false;
-    let scrollSmooth = content.scrollTop;
+    let scrollSmooth = metrics().scrollTop;
     syncCanvasSize();
     syncBgColor();
     function uploadContent() {
@@ -456,10 +471,18 @@ void main () {
       gl.generateMipmap(gl.TEXTURE_2D);
     }
     function rowTargetFor(docRowY) {
+      if (typeof elements.rowTarget === "function") {
+        try {
+          return Math.min(Math.max(Number(elements.rowTarget(docRowY)) || 0, 0), 1);
+        } catch {
+          return 1;
+        }
+      }
       if (reducedMotion || !introDone) return 1;
+      const m = metrics();
       const h = Math.max(output.clientHeight, 1);
       const band = Math.max(config.band, 1);
-      const max = content.scrollHeight - content.clientHeight;
+      const max = m.scrollHeight - m.clientHeight;
       let line = Math.min(Math.max(config.point, 0), 1) * h;
       if (max <= 1) {
         line = h + band;
@@ -474,7 +497,7 @@ void main () {
       return Math.min(Math.max((line + band - vy) / band, 0), 1);
     }
     function updateRows(dt, density, winStart, winLen) {
-      const docRows = Math.max(1, Math.ceil(content.scrollHeight / density));
+      const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
       if (rowProgress.length !== docRows) {
         const next = new Float32Array(docRows);
         for (let i = 0; i < docRows; i++) {
@@ -530,7 +553,7 @@ void main () {
         Math.max(config.density, 1),
         Math.sqrt(w * h / 8e5)
       );
-      const scrollTop = content.scrollTop;
+      const scrollTop = metrics().scrollTop;
       const gridX = Math.ceil(w / density);
       const winStart = Math.floor(scrollTop / density);
       const winLen = Math.ceil(h / density) + 2;
@@ -598,7 +621,7 @@ void main () {
     let running = false;
     let visible = true;
     let lag = 0;
-    let lastScrollTop = content.scrollTop;
+    let lastScrollTop = metrics().scrollTop;
     function effectsDisabled() {
       try {
         return Boolean(
@@ -617,7 +640,7 @@ void main () {
       const delta = Math.min((now - lastTime) / 1e3, 1 / 30);
       lastTime = now;
       time += delta;
-      const scrollTop = content.scrollTop;
+      const scrollTop = metrics().scrollTop;
       lag += scrollTop - lastScrollTop;
       lastScrollTop = scrollTop;
       lag *= Math.exp(-delta / 0.22);
@@ -694,6 +717,13 @@ void main () {
       },
       resize() {
         syncCanvasSize();
+        start();
+      },
+      poke() {
+        start();
+      },
+      invalidateSource() {
+        contentDirty = true;
         start();
       },
       destroy() {
@@ -1739,9 +1769,7 @@ void main() {
       if (reducedMotion) return true;
       try {
         return Boolean(
-          container.closest?.('[data-quality="off"], [data-reduced="1"]') ||
-            root.closest?.('[data-quality="off"], [data-reduced="1"]') ||
-            document.querySelector?.('.app-shell[data-quality="off"], .app-shell[data-reduced="1"]')
+          container.closest?.('[data-quality="off"], [data-reduced="1"]') || root.closest?.('[data-quality="off"], [data-reduced="1"]') || document.querySelector?.('.app-shell[data-quality="off"], .app-shell[data-reduced="1"]')
         );
       } catch {
         return false;
@@ -4445,6 +4473,17 @@ void main () {
       },
       resize() {
         syncCanvasSize();
+        start();
+      },
+      setReveal(progress, x, y, maxRadius) {
+        const p = Math.min(1, Math.max(0, Number(progress) || 0));
+        pointer.x = pointer.tx = x;
+        pointer.y = pointer.ty = y;
+        pointer.active = pointer.target = p > 0 ? 1 : 0;
+        if (typeof maxRadius === "number" && maxRadius > 0) {
+          config.radius = Math.max(1, maxRadius * p);
+        }
+        cellsDirty = true;
         start();
       },
       destroy() {

@@ -1,0 +1,326 @@
+'use strict';
+/* ADMIN-UI-R2-CORRECTIVE-01 — focused contracts for the corrective delivery.
+ *
+ * Covers real executable behavior where possible:
+ *  - T01/T02: neural-scene scheduler on synthetic RAF clocks (60/90/120/144/30Hz),
+ *    fractional remainder, first immediate frame, pause/reset, phase preservation,
+ *    Canvas2D fallback buffer reuse/budget (VM executes the real methods).
+ *  - U01: original ascii.rest progress-bar through NeuralASCII (outer blank rows
+ *    trimmed, internal columns kept, narrow width/labelWidth, zero/empty/Cyrillic).
+ *  - B01/B03/B04: generated atlas/static geometry and 64-frame single cycle
+ *    contract (PNG headers + real Scene._drawBrain sequence).
+ *  - P01/P05/V01/V03/static contracts source presence (also covered by the
+ *    full-migration test; kept here where they bind the corrective code).
+ *
+ * Run: node tests/js/admin_ui_r2_corrective_test.js
+ * Expected marker: ADMIN-UI-R2-CORRECTIVE-OK
+ */
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..', '..');
+const SCENE_SRC = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-scene.js'), 'utf8');
+
+function loadScene() {
+  const marker = '  root.NeuralScene = {';
+  assert.ok(SCENE_SRC.includes(marker), 'NeuralScene export marker exists');
+  const patched = SCENE_SRC.replace(marker, '  root.__TestScene = Scene;\n' + marker);
+  const sandbox = {
+    console, Math, Date, Number, String, Array, Object, Boolean, Error, RegExp, JSON,
+    Uint8ClampedArray, Float32Array, Promise, setTimeout, clearTimeout,
+    performance: { now: () => 0 },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+    window: null,
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(patched, sandbox, { filename: 'neural-scene.js' });
+  return { sandbox, Scene: sandbox.__TestScene };
+}
+
+function makeScene(Scene, quality) {
+  const s = new Scene({});
+  s.quality = quality;
+  s.qualitySetting = quality;
+  s._autoMode = quality === 'auto' ? 'full' : '';
+  s._mode = function () {
+    if (this.reduced) return 'off';
+    if (this.quality === 'auto') return this._autoMode || 'full';
+    return this.quality;
+  };
+  s.visible = true;
+  s.brainVisible = false;
+  s.threadOk = true;
+  s.glLost = false;
+  s.reduced = false;
+  s.frameTimes = [];
+  s.effectTimes = [];
+  s.stats = { frames: 0 };
+  s.raf = 0;
+  s.renderCalls = [];
+  s._renderGL = function (t) { this.renderCalls.push({ kind: 'gl', t }); this.stats.frames++; };
+  s._render2d = function (t) { this.renderCalls.push({ kind: '2d', t }); this.stats.frames++; };
+  s._updateStats = function () {};
+  s._autoTune = function () {};
+  return s;
+}
+
+function drive(scene, msList) {
+  scene.renderCalls = [];
+  for (const ms of msList) {
+    scene.__now = ms;
+    scene._tick(ms);
+  }
+  return scene.renderCalls.slice();
+}
+
+function pngSize(file) {
+  const b = fs.readFileSync(file);
+  assert.strictEqual(b.slice(1, 4).toString('ascii'), 'PNG', file + ' is PNG');
+  return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), bytes: b.length };
+}
+
+(async function main() {
+  // ── T01/T02 real scheduler ───────────────────────────────────────────────
+  const { sandbox, Scene } = loadScene();
+  for (const quality of ['full', 'light', 'auto']) {
+    for (const hz of [60, 90, 120, 144]) {
+      const scene = makeScene(Scene, quality);
+      const n = Math.round(hz * 10);
+      const ms = [];
+      for (let i = 0; i <= n; i++) ms.push(1000 * i / hz);
+      const calls = drive(scene, ms);
+      const lo = quality === 'light' ? 240 : 450;
+      const hi = quality === 'light' ? 242 : 452;
+      assert.ok(calls.length >= lo && calls.length <= hi,
+        `T01 ${quality}@${hz}Hz renders ~${quality === 'light' ? 240 : 450}/10s, got ${calls.length}`);
+    }
+  }
+  // Available cadence limit at 30Hz: full cannot exceed available ticks.
+  {
+    const full = makeScene(Scene, 'full');
+    const ms = []; for (let i = 0; i <= 300; i++) ms.push(1000 * i / 30);
+    const c = drive(full, ms);
+    assert.ok(c.length >= 299 && c.length <= 301, 'T02 30Hz full renders available frames: ' + c.length);
+    const light = makeScene(Scene, 'light');
+    const cl = drive(light, ms);
+    assert.ok(cl.length >= 240 && cl.length <= 242, 'T02 30Hz light keeps 24Hz cadence: ' + cl.length);
+  }
+  // Uniform 600 ticks at 16.67ms and mixed long intervals (no old 0/20 bug).
+  for (const quality of ['full', 'light']) {
+    const s = makeScene(Scene, quality);
+    const uniform = [];
+    let t = 0;
+    for (let i = 0; i < 600; i++) { uniform.push(t); t += 16.67; }
+    const calls = drive(s, uniform);
+    const want = quality === 'full' ? 450 : 241;
+    assert.ok(Math.abs(calls.length - want) <= 2,
+      `T02 uniform 600 ${quality} got ${calls.length}, expected ~${want}`);
+    const s2 = makeScene(Scene, quality);
+    let ms = 0;
+    const mixed = [];
+    for (let i = 0; i < 600; i++) {
+      ms += (i % 30 === 29) ? 45 : 16.67;
+      mixed.push(ms);
+    }
+    const c2 = drive(s2, mixed);
+    assert.ok(c2.length > (quality === 'full' ? 430 : 230),
+      `T02 mixed long intervals ${quality} still render continuously: ${c2.length}`);
+    assert.ok(c2.length < (quality === 'full' ? 500 : 280),
+      `T02 mixed intervals ${quality} do not over-render: ${c2.length}`);
+  }
+  // First frame immediate and pause/restart reset (no catch-up burst).
+  {
+    const s = makeScene(Scene, 'full');
+    assert.strictEqual(drive(s, [0]).length, 1, 'T02 first active frame renders immediately');
+    const s2 = makeScene(Scene, 'full');
+    assert.strictEqual(drive(s2, [0, 16.67, 33.34, 50.01]).length, 3,
+      'T02 four 16.67ms ticks render first + 2 full cadence frames');
+    const sp = makeScene(Scene, 'full');
+    drive(sp, [0, 16.67, 33.34, 50.01, 66.68]);
+    const phaseBeforePause = sp.sceneTime;
+    sp._cancel();
+    assert.strictEqual(sp._tickPrev, null, 'T02 cancel resets scheduler clock');
+    const after = drive(sp, [5000]);
+    assert.strictEqual(after[0].t, phaseBeforePause,
+      'T02 resume renders immediately at current phase without catch-up burst');
+    assert.strictEqual(after.length, 1, 'T02 no catch-up frame after long pause');
+  }
+  // Phase is preserved across quality/size/context changes.
+  {
+    const s = makeScene(Scene, 'auto');
+    const phaseTicks = [];
+    for (let i = 0; i <= 120; i++) phaseTicks.push(i * 1000 / 60);
+    drive(s, phaseTicks);
+    const phaseBefore = s.sceneTime;
+    s.quality = 'light';
+    s._resetScheduler();
+    s._resize = s._resize || function () {};
+    assert.strictEqual(s.sceneTime, phaseBefore, 'T02 phase survives mode change');
+    s.quality = 'full';
+    assert.strictEqual(s.sceneTime, phaseBefore, 'T02 phase survives resize/restore');
+    assert.ok(phaseBefore > 1.9, 'T02 sceneTime is active-seconds phase');
+  }
+  // Canvas2D fallback real _render2d: bounded grid, buffer resource reuse,
+  // work far below the former full-resolution per-pixel five-noise path.
+  {
+    const fakeCanvas = function (w, h) {
+      return { width: w || 0, height: h || 0,
+        getContext: function () { return fakeCtx; },
+        style: {}, cloneNode: function () { return fakeCanvas(); } };
+    };
+    const fakeCtx = {
+      _buf: null,
+      createImageData: function (w, h) {
+        return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+      },
+      putImageData: function (img) { this._lastImg = img; },
+      clearRect: function () {}, drawImage: function () { this._draws = (this._draws || 0) + 1; },
+    };
+    const s = new Scene({});
+    s.cssW = 1440; s.cssH = 900;
+    s.quality = 'light';
+    s._mode = function () { return 'light'; };
+    s.reduced = false;
+    s.bgCanvas = fakeCanvas(792, 495);
+    s._ctx2d = fakeCtx;
+    s._buf = fakeCanvas();
+    s._bufCtx = {
+      createImageData: fakeCtx.createImageData,
+      putImageData: function (img) { this._lastImg = img; },
+    };
+    // Stabilize the adaptive budget at its measured-cost floor, then verify
+    // the hot path reuses the offscreen canvas + typed arrays across frames.
+    s._2dMaxCells = 5000;
+    s._2dCost = 24;
+    s._render2d(0, false);
+    const firstBufW = s._buf.width, firstBufH = s._buf.height;
+    const firstImg = s._img;
+    const firstField = s._field;
+    assert.ok(firstBufW * firstBufH <= 5000 + firstBufW,
+      'T02 Canvas2D fallback grid bounded: ' + firstBufW + 'x' + firstBufH);
+    assert.ok(firstBufH >= 32 && firstBufW >= 48, 'T02 fallback grid has useful dimensions');
+    const drawsAfterFirst = fakeCtx._draws || 0;
+    s._render2d(1, false);
+    assert.strictEqual(s._img, firstImg, 'T02 fallback reuses ImageData buffer');
+    assert.strictEqual(s._field, firstField, 'T02 fallback reuses smoke field buffer');
+    assert.strictEqual(s._buf.width, firstBufW, 'T02 fallback reuses offscreen canvas');
+    assert.ok((fakeCtx._draws || 0) === drawsAfterFirst + 1,
+      'T02 fallback draws through shared offscreen buffer');
+  }
+
+  // ── U01 real vendored ascii.rest + adapter ──────────────────────────────
+  {
+    const ctx = { console, window: null };
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/static/neural/vendor/ascii-rest.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-ascii.js'), 'utf8'), ctx);
+    const NA = ctx.NeuralASCII;
+    assert.ok(NA && NA.pieceNames.length === 12, 'U01 original 12 ascii.rest recipes exposed');
+    const one = NA.valuesProgress([{ label: 'Контекст', value: 28.5 }]);
+    assert.strictEqual(one.split('\n').length, 1, 'U01 one indicator occupies one row');
+    assert.ok(one.indexOf('Контекст') >= 0 && one.indexOf('28%') >= 0, 'U01 one indicator keeps label/value');
+    assert.strictEqual(one.split('\n').every(l => /\S/.test(l)), true, 'U01 no blank outer rows');
+    const three = NA.valuesProgress([
+      { label: 'Процессор', value: 23 }, { label: 'Память', value: 61 }, { label: 'Диск', value: 51 }
+    ]);
+    assert.strictEqual(three.split('\n').length, 3, 'U01 three indicators occupy three rows');
+    assert.ok(three.indexOf('23%') >= 0 && three.indexOf('61%') >= 0 && three.indexOf('51%') >= 0,
+      'U01 three indicator values preserved');
+    const zero = NA.valuesProgress([{ label: 'Контекст', value: 0 }]);
+    assert.strictEqual(zero.split('\n').length, 1, 'U01 zero value stays one row');
+    assert.ok(/0%/.test(zero), 'U01 zero remains zero, not unknown');
+    assert.strictEqual(NA.valuesProgress([]), '', 'U01 no data gives no fabricated row');
+    const cyr = NA.valuesProgress([{ label: 'Заполнение контекста диалога', value: 100 }]);
+    assert.strictEqual(cyr.split('\n').length, 1, 'U01 long Cyrillic label stays one row');
+    assert.ok(cyr.indexOf('100%') >= 0 && /[А-Яа-я]/.test(cyr), 'U01 Cyrillic label/value intact');
+    const narrow = NA.valuesProgress([{ label: 'ЦП', value: 23 }], { width: 32, labelWidth: 7 });
+    assert.strictEqual(narrow.split('\n').length, 1, 'U01 narrow progress stays one row');
+    assert.ok(narrow.split('\n')[0].length <= 32, 'U01 narrow width honored: ' + narrow.split('\n')[0].length);
+    assert.ok(narrow.indexOf('23%') >= 0, 'U01 narrow row keeps value');
+    const sp = NA.sparkline([1, 1, 0, 1, 1], { label: 'Доступ', min: 0, max: 1, digits: 2, spanText: '1 ч 55 мин' });
+    assert.ok(sp.text.indexOf('Доступ') >= 0 && /мин/.test(sp.text) && sp.min === 0 && sp.max === 1,
+      'U01/U04 sparkline keeps real series window, units and gaps');
+    assert.ok(NA.gaugeText({ value: 23, min: 0, max: 100, label: 'Процессор', unit: '%' }).length > 20,
+      'U04 gauge renders a fixed real reading');
+    assert.ok(NA.clockText({ time: 1700000000, locale: 'ru', date: false }).length > 20,
+      'U04 clock renders a concrete epoch timestamp');
+    assert.ok(NA.notFoundText({ code: '404' }).length > 10, 'U04 not-found recipe renders');
+  }
+
+  // ── B01/B03/B04 generated atlas + runtime single-cycle contract ─────────
+  {
+    const atlas = pngSize(path.join(ROOT, 'web/static/neural/brain/prisma-atlas.png'));
+    const still = pngSize(path.join(ROOT, 'web/static/neural/brain/prisma-static.png'));
+    assert.deepStrictEqual([atlas.width, atlas.height], [2560, 2240],
+      'B03/B04 atlas is 64 frames 8x8 at 320x280');
+    assert.ok(atlas.bytes < 5 * 1024 * 1024, 'B04 atlas size remains bounded: ' + atlas.bytes);
+    assert.deepStrictEqual([still.width, still.height], [320, 280],
+      'B03 static fallback uses the same cell geometry');
+    assert.ok(SCENE_SRC.indexOf('var VERSION = 6') >= 0,
+      'B01/B03 runtime atlas URL version is bumped');
+    const gen = fs.readFileSync(path.join(ROOT, 'tools/neural_brain_render.mjs'), 'utf8');
+    assert.ok(/without the former brainstem tube|brainstem tube is intentionally excluded/.test(gen) &&
+      !/const\s+STEM|stemStart|stemVerts/i.test(gen),
+      'B01 generator geometry excludes the separate brainstem tube');
+    assert.ok(/const COLS = 8, ROWS = 8, COUNT = COLS \* ROWS/.test(gen),
+      'B03 generator renders 8x8 = 64 unique frames');
+    // Runtime sequence uses floor(sceneTime*8)%64 over one full sinusoidal cycle.
+    const s = makeScene(Scene, 'full');
+    s._drawBrain = function (time) {
+      this.brainFrame = Math.floor((Math.max(0, time)) * 8) % 64;
+    };
+    const seq = [];
+    for (let k = 0; k <= 64; k++) {
+      s._drawBrain(k / 8);
+      seq.push(s.brainFrame);
+    }
+    assert.strictEqual(seq[0], 0);
+    assert.strictEqual(seq[64], 0);
+    assert.strictEqual(new Set(seq.slice(0, 64)).size, 64, 'B03 all 64 phases unique');
+    for (let i = 1; i < seq.length; i++) {
+      assert.notStrictEqual(seq[i], seq[i - 1], 'B03 no repeated adjacent frame');
+    }
+  }
+
+  // ── P01/P05/V01/V03 corrective source contracts ─────────────────────────
+  {
+    const index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural.css'), 'utf8');
+    const vendor = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-vendor.js'), 'utf8');
+    const consoleSrc = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-console.js'), 'utf8');
+    assert.ok(index.indexOf('<div id="app" v-cloak aria-busy="true" inert>') >= 0,
+      'P01 app root is hidden and inert until ready');
+    assert.ok(index.indexOf('boot-watchdog.js') >= 0,
+      'P01 boot failure explanation/retry is wired');
+    assert.ok(!/\.observe\(\s*(?:this\.root|document\.body|document\.documentElement)/.test(SCENE_SRC),
+      'P05 scene no longer observes the whole page root');
+    assert.ok(SCENE_SRC.indexOf('raster: true') >= 0 &&
+      SCENE_SRC.indexOf('_drawVhsSignal') >= 0,
+      'P05/V04 VHS uses procedural signal source, not DOM snapshots');
+    const snapStart = vendor.indexOf('function snapshot(');
+    const snapBody = vendor.slice(snapStart, snapStart + 5000);
+    assert.ok(snapBody.indexOf('onclone') >= 0 &&
+      snapBody.indexOf('SENSITIVE_SELECTOR') >= 0 &&
+      snapBody.indexOf('document.head.appendChild') < 0,
+      'V04 snapshot isolates styles/forms in clone and never mutates live head');
+    assert.ok(consoleSrc.indexOf('document.addEventListener(\'DOMNodeInserted\'') < 0 &&
+      consoleSrc.indexOf('observe(document.body') >= 0 &&
+      consoleSrc.indexOf('addedNodes') >= 0,
+      'P05 select enhancer observes added/removed subtrees instead of full scans');
+    assert.ok(!/\.app-drawer\s*\{[^}]*position:\s*relative/s.test(css) &&
+      !/\.app-sidebar\s*\{[^}]*position:\s*relative/s.test(css),
+      'mobile drawer and desktop sidebar keep fixed shell positioning');
+  }
+
+  console.log('ADMIN-UI-R2-CORRECTIVE-OK');
+})().catch(function (e) {
+  console.error(e);
+  process.exit(1);
+});

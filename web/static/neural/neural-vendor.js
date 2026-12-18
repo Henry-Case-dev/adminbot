@@ -6,95 +6,172 @@
 (function (root) {
   'use strict';
 
+  // Capabilities are independent: ParticleSelect only needs CanvasUI, local
+  // raster captures additionally need html2canvas. Never require html2canvas
+  // for unrelated engines.
+  function hasCanvasUI() {
+    return !!(root.CanvasUI && typeof root.CanvasUI.createVHS === 'function');
+  }
+  function hasCapture() {
+    return !!(root.html2canvas && typeof root.html2canvas === 'function');
+  }
   function ready() {
-    return !!(root.CanvasUI && root.html2canvas);
+    return hasCanvasUI();
+  }
+
+  var graphicsLoading = null;
+  function loadScript(src, id) {
+    return new Promise(function (resolve, reject) {
+      var existing = id ? document.getElementById(id) : null;
+      if (existing) {
+        if (existing.getAttribute('data-loaded') === '1') { resolve(); return; }
+        existing.addEventListener('load', function () { resolve(); }, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('script error')); }, { once: true });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      if (id) s.id = id;
+      s.onload = function () {
+        s.setAttribute('data-loaded', '1');
+        resolve();
+      };
+      s.onerror = function () { reject(new Error('script load failed: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // Heavy graphics modules are requested after the usable shell is on screen.
+  // Each module announces readiness independently so a slow/failed module
+  // never blocks forms, navigation or the other effect.
+  function loadGraphics() {
+    if (graphicsLoading) return graphicsLoading;
+    var v = root.__APP_VERSION__ || '';
+    var qs = v ? ('?v=' + encodeURIComponent(v)) : '';
+    var announce = function (name) {
+      try {
+        root.dispatchEvent(new CustomEvent('neural-modules-ready', { detail: { module: name } }));
+      } catch (e) {}
+    };
+    var pCanvas = hasCanvasUI()
+      ? Promise.resolve()
+      : loadScript('/static/neural/vendor/canvas-ui.js' + qs, 'nc-canvas-ui')
+          .catch(function () {});
+    var pHtml2 = hasCapture()
+      ? Promise.resolve()
+      : loadScript('/static/neural/vendor/html2canvas.min.js' + qs, 'nc-html2canvas')
+          .catch(function () {});
+    graphicsLoading = Promise.all([
+      pCanvas.then(function () { announce('canvas-ui'); }),
+      pHtml2.then(function () { announce('html2canvas'); })
+    ]);
+    return graphicsLoading;
+  }
+
+  var SENSITIVE_SELECTOR = [
+    'input', 'textarea', 'select', 'option', 'button',
+    '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
+    '.secret-field', '.secret-field__input', '.shop-price', '[data-price]',
+    '.price', '[data-status-logs]', '.log-panel', '.log-row',
+    '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
+    '.cui-ps-popup', '.cui-ps-canvas', '.nc-vendor-overlay', '.palette-root',
+    '.modal-backdrop', '[role="dialog"]', 'canvas'
+  ].join(',');
+
+  function isIgnoredNode(n) {
+    if (!n || !n.classList && !n.tagName) return false;
+    var cls = String(n.className || '');
+    if (cls.indexOf('cui-ps-canvas') >= 0 ||
+        cls.indexOf('cui-ps-host') >= 0 ||
+        cls.indexOf('nc-vhs') >= 0 ||
+        cls.indexOf('nc-bg') >= 0 ||
+        cls.indexOf('nc-vendor-overlay') >= 0 ||
+        cls.indexOf('nc-brain__noise') >= 0 ||
+        n.hasAttribute('data-neural-bg') ||
+        n.hasAttribute('data-neural-brain') ||
+        n.hasAttribute('data-neural-brain-noise')) {
+      return true;
+    }
+    var tag = String(n.tagName || '').toUpperCase();
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') return true;
+    if (tag === 'CANVAS') {
+      if (cls.indexOf('cui-ps') >= 0 || cls.indexOf('nc-') >= 0) return true;
+    }
+    if (n.matches && n.matches(SENSITIVE_SELECTOR)) return true;
+    return false;
   }
 
   function snapshot(el, extra) {
-    if (!root.html2canvas || !el) return Promise.reject(new Error('snapshot unavailable'));
-    // html2canvas 1.4.1 cannot parse CSS color-mix(); sanitize known runtime
-    // sheets for the capture only and restore them immediately after.
-    var restore = [];
-    try {
-      var styleEls = document.querySelectorAll('style');
-      for (var si = 0; si < styleEls.length; si++) {
-        var se = styleEls[si];
-        var oldText = se.textContent || '';
-        if (oldText.indexOf('color-mix') < 0) continue;
-        var newText = oldText.replace(
-          /color-mix\((?:[^()]|\([^()]*\))*\)/g,
-          'transparent'
-        );
-        se.textContent = newText;
-        (function (node, text) { restore.push(function () { node.textContent = text; }); })(se, oldText);
-      }
-      var links = document.querySelectorAll('link[rel="stylesheet"]');
-      for (var li = 0; li < links.length; li++) {
-        var ln = links[li];
-        if (!ln.href || ln.href.indexOf('liquidglass') < 0) continue;
-        var prev = ln.disabled;
-        ln.disabled = true;
-        (function (node, val) { restore.push(function () { node.disabled = val; }); })(ln, prev);
-      }
-    } catch (e) {}
+    if (!hasCapture() || !el) return Promise.reject(new Error('snapshot unavailable'));
+    var elRect = el.getBoundingClientRect();
     var opts = {
       backgroundColor: '#08090b',
       scale: Math.min(1.5, root.devicePixelRatio || 1),
+      width: Math.max(1, Math.ceil(elRect.width)),
+      height: Math.max(1, Math.ceil(elRect.height)),
       logging: false, useCORS: true,
-      ignoreElements: function (n) {
-        if (!n || !n.classList) return false;
-        var cls = String(n.className || '');
-        // Never clone/getContext('2d') on live effect canvases: a canvas is
-        // single-context, and html2canvas would poison ParticleSelect's
-        // WebGL2 context (or other live GPU layers) before the first open.
-        if (cls.indexOf('cui-ps-canvas') >= 0 ||
-            cls.indexOf('cui-ps-host') >= 0 ||
-            cls.indexOf('nc-vhs') >= 0 ||
-            cls.indexOf('nc-bg') >= 0 ||
-            cls.indexOf('nc-vendor-overlay') >= 0 ||
-            n.hasAttribute('data-neural-bg') ||
-            n.hasAttribute('data-neural-brain')) {
-          return true;
-        }
-        if (String(n.tagName || '').toUpperCase() === 'CANVAS') {
-          if (cls.indexOf('cui-ps') >= 0 || cls.indexOf('nc-') >= 0) return true;
-        }
-        return false;
+      ignoreElements: isIgnoredNode,
+      // All DOM/style adjustments happen on html2canvas's isolated clone:
+      // live document styles, stylesheets and form controls are never mutated.
+      onclone: function (clonedDoc) {
+        try {
+          var styles = clonedDoc.querySelectorAll('style');
+          for (var si = 0; si < styles.length; si++) {
+            var st = styles[si];
+            if (st.textContent && st.textContent.indexOf('color-mix') >= 0) {
+              st.textContent = st.textContent.replace(
+                /color-mix\((?:[^()]|\([^()]*\))*\)/g, 'transparent'
+              );
+            }
+          }
+          var links = clonedDoc.querySelectorAll('link[rel="stylesheet"]');
+          for (var li = 0; li < links.length; li++) {
+            var ln = links[li];
+            if (ln.href && ln.href.indexOf('liquidglass') >= 0) ln.disabled = true;
+          }
+          var ps = clonedDoc.createElement('style');
+          ps.textContent = 'input::before,input::after,textarea::before,textarea::after,' +
+            'select::before,select::after{display:none!important;content:none!important}';
+          if (clonedDoc.head) clonedDoc.head.appendChild(ps);
+        } catch (e) {}
       }
     };
-    // html2canvas 1.4.1 fails parsing ::before/::after content on form
-    // controls; hide these pseudo elements only for the capture.
-    var pseudoStyle = document.createElement('style');
-    pseudoStyle.id = 'nc-snapshot-pseudo';
-    pseudoStyle.textContent = 'input::before,input::after,textarea::before,textarea::after,select::before,select::after{display:none!important;content:none!important}';
-    document.head.appendChild(pseudoStyle);
-    restore.push(function () { if (pseudoStyle.parentNode) pseudoStyle.parentNode.removeChild(pseudoStyle); });
     if (extra) for (var k in extra) opts[k] = extra[k];
+    // If extra changed scale, keep explicit box crop in sync.
+    opts.width = Math.max(1, Math.ceil(elRect.width));
+    opts.height = Math.max(1, Math.ceil(elRect.height));
     return root.html2canvas(el, opts).then(function (canvas) {
-      // Leave live form controls visible behind transparent holes: the VHS
-      // shader preserves alpha, while the surrounding UI stays opaque.
+      // Guarantee sensitive holes even if a nested implementation ignored it:
+      // live DOM stays visible behind transparent areas.
       try {
         var er = el.getBoundingClientRect();
         var sx = canvas.width / Math.max(1, er.width);
         var sy = canvas.height / Math.max(1, er.height);
         var cctx = canvas.getContext('2d');
-        var controls = el.querySelectorAll('input,textarea,select');
-        for (var ci = 0; ci < controls.length; ci++) {
-          var cr = controls[ci].getBoundingClientRect();
-          if (cr.width < 2 || cr.height < 2) continue;
-          cctx.clearRect(
-            Math.floor((cr.left - er.left) * sx) - 1,
-            Math.floor((cr.top - er.top) * sy) - 1,
-            Math.ceil(cr.width * sx) + 2,
-            Math.ceil(cr.height * sy) + 2
-          );
+        if (cctx) {
+          // html2canvas leaves a translated transform/state on the returned
+          // context; reset to canvas pixel space before punching holes.
+          cctx.save();
+          cctx.setTransform(1, 0, 0, 1, 0, 0);
+          cctx.globalCompositeOperation = 'source-over';
+          cctx.globalAlpha = 1;
+          cctx.filter = 'none';
+          var sensitive = el.querySelectorAll(SENSITIVE_SELECTOR);
+          for (var ci = 0; ci < sensitive.length; ci++) {
+            var cr = sensitive[ci].getBoundingClientRect();
+            if (cr.width < 1 || cr.height < 1) continue;
+            cctx.clearRect(
+              Math.floor((cr.left - er.left) * sx) - 1,
+              Math.floor((cr.top - er.top) * sy) - 1,
+              Math.ceil(cr.width * sx) + 2,
+              Math.ceil(cr.height * sy) + 2
+            );
+          }
+          cctx.restore();
         }
       } catch (e) {}
       return canvas;
-    }).finally(function () {
-      for (var j = 0; j < restore.length; j++) {
-        try { restore[j](); } catch (e) {}
-      }
     });
   }
 
@@ -108,6 +185,9 @@
 
   root.NeuralVendor = {
     ready: ready,
+    hasCanvasUI: hasCanvasUI,
+    hasCapture: hasCapture,
+    loadGraphics: loadGraphics,
     snapshot: snapshot,
     drawSnapshotTo: drawSnapshotTo,
     createParticleSelect: function (elements, options) {

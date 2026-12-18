@@ -256,18 +256,19 @@ const OD4 = ['#0E0E0E', '#161616', '#1F1F1F', '#262626', '#F5F5F5', '#BABABA',
 
 // ── 5. Инлайн SVG-фильтр: ровно один, CSP-safe ─────────────────────────────
 {
-  const count = (INDEX.match(/id="lg-lens"/g) || []).length;
-  assert.strictEqual(count, 1, 'SVG: должен быть ровно один фильтр #lg-lens');
-  assert.ok(INDEX.indexOf('feDisplacementMap') >= 0, 'SVG: feDisplacementMap');
-  // W2-GLASS (U08.3): канон карты смещения — feImage + PNG-карта линзы
-  // (центр ~70% неподвижен, кромка ≈6px к центру). Прежний feTurbulence+
-  // feGaussianBlur на ФОРГРАУНД-градиенте — заменён (это была декорация,
-  // не рефракция подложки; замена маркера по правилу w2-contract §1.2).
-  assert.ok(INDEX.indexOf('feImage') >= 0, 'SVG: feImage (карта смещения)');
-  assert.ok(INDEX.indexOf('data:image/png;base64') >= 0,
-    'SVG: PNG-карта линзы inline (data:, CSP img-src; feImage по внешнему URL в Chromium не резолвится — зафиксировано измерением сдвига)');
-  assert.ok(INDEX.indexOf('glass-probe.js') >= 0,
-    'W2-GLASS: render-probe загружается до app.js');
+  // P02 corrective: the main Neural entry no longer embeds the legacy inline
+  // lens filter or loads the glass probe; the frozen filter remains in the
+  // isolated teststand for legacy verification.
+  const TESTSTAND = fs.readFileSync(path.join(__dirname, '..', 'glass-teststand', 'glass-teststand.html'), 'utf8');
+  assert.strictEqual((INDEX.match(/id="lg-lens"/g) || []).length, 0,
+    'P02: legacy #lg-lens filter не встроен в основную админку');
+  assert.strictEqual(INDEX.indexOf('glass-probe.js'), -1,
+    'P02: legacy render-probe не загружается основной админкой');
+  assert.ok(TESTSTAND.indexOf('id="lg-lens"') >= 0 &&
+    TESTSTAND.indexOf('feDisplacementMap') >= 0 &&
+    TESTSTAND.indexOf('feImage') >= 0 &&
+    TESTSTAND.indexOf('data:image/png;base64') >= 0,
+    'legacy #lg-lens/feImage/PNG map retained in isolated teststand');
   // §6.4 v2.1 (26905a89): hero-карточки с data-glass="a" в разметке больше
   // нет — её заменил ОДИН объединённый блок здоровья (`status-health`,
   // три сегмента bot|heartbeat|server в одной поверхности). Tier-A CSS

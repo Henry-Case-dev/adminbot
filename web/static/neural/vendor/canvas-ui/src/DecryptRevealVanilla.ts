@@ -243,6 +243,9 @@ export interface DecryptRevealInstance {
   setOptions: (options: DecryptRevealOptions) => void;
   resize: () => void;
   destroy: () => void;
+  /** Adminbot adapter hook: drive the original reveal circle explicitly
+   * (local origin + progress) without synthetic pointer events. */
+  setReveal?: (progress: number, x: number, y: number, maxRadius?: number) => void;
 }
 
 const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
@@ -1221,6 +1224,17 @@ export function createDecryptReveal(
     },
     resize() {
       syncCanvasSize();
+      start();
+    },
+    setReveal(progress: number, x: number, y: number, maxRadius?: number) {
+      const p = Math.min(1, Math.max(0, Number(progress) || 0));
+      pointer.x = pointer.tx = x;
+      pointer.y = pointer.ty = y;
+      pointer.active = pointer.target = p > 0 ? 1 : 0;
+      if (typeof maxRadius === "number" && maxRadius > 0) {
+        config.radius = Math.max(1, maxRadius * p);
+      }
+      cellsDirty = true;
       start();
     },
     destroy() {

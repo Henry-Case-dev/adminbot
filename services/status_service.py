@@ -1242,7 +1242,8 @@ class StatusService:
 
     async def build_snapshot(self, cache=None, *, ctx=None,
                              chat_id: int | None = None,
-                             chat_scope_allowed: bool = True) -> dict:
+                             chat_scope_allowed: bool = True,
+                             quick: bool = False) -> dict:
         """{bot, server, llm, uptime, permsoc} по 84.11.4 + F-9 §6.
 
         ФИКС S2 (F-7 §1.2-2): маска ключей зависит от роли — `ctx`
@@ -1252,16 +1253,23 @@ class StatusService:
         для журнала draw (роут передаёт результат `can_access_chat`)."""
         is_global_admin = bool(ctx is not None and ctx.is_global_admin)
         uptime_rows: list = []
-        if cache is not None and hasattr(cache, "pg"):
+        if not quick and cache is not None and hasattr(cache, "pg"):
             uptime_rows = await self.fetch_uptime_rows(cache.pg)
         # F19: health-check'и провайдеров — ПАРАЛЛЕЛЬНО (asyncio.gather),
-        # суммарно ≤ max(таймаут 5с, кэш-хиты), а не N×5с.
+        # суммарно ≤ max(таймаут 5с, кэш-хиты), а не N×5с. Quick projection
+        # for the fast summary uses only cached health values (no probes).
         providers = self.llm_registry()
         cards = await asyncio.gather(
-            *(self._build_llm_card(p, is_global_admin=is_global_admin)
+            *(self._build_llm_card(p, is_global_admin=is_global_admin,
+                                   use_cached=quick)
               for p in providers))
-        key_history.maybe_save()   # T-1140: атомарный снимок раз в 5 мин
-        permsoc = await self.permsoc_telemetry(chat_id)
+        if not quick:
+            key_history.maybe_save()   # T-1140: атомарный снимок раз в 5 мин
+        if quick:
+            permsoc = {"master": None, "enabled": None, "total": 0,
+                       "modules": {}, "pending": True}
+        else:
+            permsoc = await self.permsoc_telemetry(chat_id)
         from services.log_ring import get_log_ring
         now = datetime.datetime.now(datetime.timezone.utc)
         buckets = self._bucketize(list(uptime_rows))
@@ -1294,7 +1302,7 @@ class StatusService:
         # глобальный слой как раньше.
         per_chat_unlimited = False
         per_chat_limit = None
-        if chat_id is not None:
+        if chat_id is not None and not quick:
             try:
                 from services import budget_limits as _bl
                 from services.chat_params import (
@@ -1335,7 +1343,7 @@ class StatusService:
         # «Нет данных» и плоский график), а минимально-осмысленные бакеты:
         # два последних 5-мин слота со status='down' (heartbeat не было).
         # + generated_at — момент формирования сводки (диагностика).
-        if not buckets:
+        if not buckets and not quick:
             bucket_seconds = _UPTIME_BUCKET_SECONDS
             last_slot = int(now.timestamp() // bucket_seconds) * bucket_seconds
             buckets = [
@@ -1346,6 +1354,20 @@ class StatusService:
                     last_slot - bucket_seconds,
                     datetime.timezone.utc).isoformat(), "status": "down"},
             ]
+        if quick:
+            random_snap = None
+            quantum_snap = None
+            experience_snap = None
+            intents_snap = None
+        else:
+            random_snap = await self.random_source_snapshot(
+                chat_id=chat_id, is_global_admin=is_global_admin,
+                chat_scope_allowed=chat_scope_allowed)
+            quantum_snap = await self._quantum_snapshot(chat_id=chat_id)
+            experience_snap = await self.experience_snapshot(
+                chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
+            intents_snap = await self.intent_snapshot(
+                chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
         return {
             "bot": {
                 "uptime_seconds": round(time.monotonic()
@@ -1372,26 +1394,14 @@ class StatusService:
             # Раунд 10.37 (MCA-10a, ADR-1028-14 D9/T-4979): читающий блок
             # «Источник случайности» — только данные журнала/состояния, БЕЗ
             # внешних вызовов (A35). K1 OFF → honest disabled без данных.
-            "random": await self.random_source_snapshot(
-                chat_id=chat_id, is_global_admin=is_global_admin,
-                chat_scope_allowed=chat_scope_allowed),
-            # QND-NONDET §5 (owner corrective 2026-11-10): блок фактической
-            # недетерминистики по механизмам — последняя/следующая смысловая
-            # проверка, источник последнего draw, решения/молчания/доставки.
-            # Правило честности внутри: без квантовых значений слово
-            # «работает» не появляется (`honesty.status_word_allowed`).
-            "quantum": await self._quantum_snapshot(chat_id=chat_id),
-            # Раунд 10.39 (MCA-16, ADR-1028-15 D9/T-5006): читающий блок
-            # «Опыт» — реальные уроки/применения, БЕЗ внешних вызовов;
-            # unknown-исходы не выдаются за улучшение (A57). K1 OFF → disabled.
-            "experience": await self.experience_snapshot(
-                chat_id=chat_id, chat_scope_allowed=chat_scope_allowed),
-            # Раунд 10.40 (MCA-09, ADR-1028-16 D9/T-5040): читающий блок
-            # «Намерения и инициатива» §16.3 (контракт mca-12; рендер не
-            # здесь): активные намерения + последнее действие/пропуск.
-            # K1 OFF → disabled/not_run; RBAC/чат-скоуп уважается.
-            "intents": await self.intent_snapshot(
-                chat_id=chat_id, chat_scope_allowed=chat_scope_allowed),
+            "random": random_snap,
+            # QND-NONDET §5: honest mechanisms snapshot (skipped in quick).
+            "quantum": quantum_snap,
+            # MCA-16: experience snapshot (skipped in quick).
+            "experience": experience_snap,
+            # MCA-09: intents snapshot (skipped in quick).
+            "intents": intents_snap,
+            "projection": ("summary" if quick else "full"),
             "uptime": {
                 "buckets": buckets,
                 # 10.7 (2b): ts последнего 'up'-бакета, иначе None (не
@@ -1429,7 +1439,8 @@ class StatusService:
                     "mechanisms": {}}
 
     async def _build_llm_card(self, provider: dict, *,
-                              is_global_admin: bool = False) -> dict:
+                              is_global_admin: bool = False,
+                              use_cached: bool = False) -> dict:
         """Карточка провайдера: group/display + key-маска + реальный health.
 
         ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
@@ -1451,18 +1462,31 @@ class StatusService:
                 "error_code": capability_reason or "embedding_only_endpoint",
                 "capability_reason": capability_reason,
             }
+        elif use_cached:
+            cached = self._health_cache.get(module_id)
+            if cached:
+                health = cached[1]
+            else:
+                health = {
+                    "ok": None,
+                    "status": "pending",
+                    "http_status": None,
+                    "latency_ms": None,
+                    "checked_at": None,
+                }
         else:
             health = await self._check_health(
                 module_id, provider["base_url"], provider["key"] or "",
                 provider.get("model") or "", provider.get("kind", "chat"))
-        key_history.record(
-            module_id=module_id,
-            provider=provider["provider"],
-            model=provider["model"] or "",
-            ok=bool(health.get("ok")),
-            http_status=health.get("http_status"),
-            module_title=provider.get("module_title", ""),
-        )
+        if not use_cached:
+            key_history.record(
+                module_id=module_id,
+                provider=provider["provider"],
+                model=provider["model"] or "",
+                ok=bool(health.get("ok")),
+                http_status=health.get("http_status"),
+                module_title=provider.get("module_title", ""),
+            )
         return {
             "module_id": module_id,
             "module_title": provider.get("module_title", ""),

@@ -4621,6 +4621,32 @@ async def get_status(
         cache, ctx=ctx, chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
 
 
+@api_router.get("/status/summary")
+async def get_status_summary(
+    request: Request,
+    user: Annotated[WebAppUser, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+):
+    """Fast status projection from existing metrics (no live provider probes,
+    no heavy diagnostics). Preserves /api/status contract and masking; the
+    full snapshot remains available separately."""
+    from services.status_service import status
+    from services import roles as roles_srv
+    cache: ConfigCache = get_cache(request)
+    chat_id = _chat_id_or_none(x_chat_id)
+    ctx = None
+    try:
+        ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
+    except Exception:
+        ctx = None
+    chat_scope_allowed = bool(
+        chat_id is None or (ctx is not None
+                            and access_srv.can_access_chat(ctx, chat_id)))
+    return await status.build_snapshot(
+        cache, ctx=ctx, chat_id=chat_id,
+        chat_scope_allowed=chat_scope_allowed, quick=True)
+
+
 @api_router.get("/status/key-history")
 async def get_status_key_history(
     request: Request,

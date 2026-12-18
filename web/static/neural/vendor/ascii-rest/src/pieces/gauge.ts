@@ -10,6 +10,8 @@ export interface GaugeOptions {
   unit: string;
   min: number;
   max: number;
+  /** Adminbot adaptation: render one exact reading (no synthetic changing targets). */
+  value?: number;
 }
 
 export const meta = {
@@ -37,7 +39,7 @@ function mulberry32(a: number) {
   };
 }
 
-export default function gauge({ label = "load", unit = "%", min = 0, max = 100 }: Partial<GaugeOptions> = {}): Frame {
+export default function gauge({ label = "load", unit = "%", min = 0, max = 100, value: fixedValue }: Partial<GaugeOptions> = {}): Frame {
   const { cols, rows } = meta;
   const H = rows * 2;
   const CX = 27, CY = 27; // the pivot pixel
@@ -92,14 +94,16 @@ export default function gauge({ label = "load", unit = "%", min = 0, max = 100 }
 
   // Readings and the spring that chases them, solved exactly per reading.
   const rand = mulberry32(42);
-  const targets = [55];
-  const states: [number, number][] = [[30, 0]]; // value and velocity as each reading begins
+  const fixedNum = typeof fixedValue === "number" && Number.isFinite(fixedValue) ? fixedValue : null;
+  const targets = [fixedNum !== null ? Math.max(0, Math.min(100, ((fixedNum - min) / Math.max(1e-9, max - min)) * 100)) : 55];
+  const states: [number, number][] = [fixedNum !== null ? [targets[0], 0] : [30, 0]]; // value and velocity as each reading begins
   const a = ZETA * W0, w = W0 * Math.sqrt(1 - ZETA * ZETA);
   const spring = (x0: number, v0: number, T: number, s: number): [number, number] => {
     const A = x0 - T, B = (v0 + a * A) / w, e = Math.exp(-a * s), c = Math.cos(w * s), n = Math.sin(w * s);
     return [T + e * (A * c + B * n), e * (-a * (A * c + B * n) + w * (-A * n + B * c))];
   };
   const value = (t: number) => {
+    if (fixedNum !== null) return targets[0];
     const k = Math.floor(t / HOLD);
     while (targets.length <= k) {
       const last = targets[targets.length - 1];

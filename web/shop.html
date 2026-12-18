@@ -3,12 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="app-version" content="__APP_VERSION__">
   <title>Магазин Adminbot</title>
+  <style id="nc-critical-boot">
+    [v-cloak] { display: none !important; }
+    #app[v-cloak] { display: none !important; }
+    html, body { margin: 0; background: #08090b; color: #e9ebef; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    .boot-splash { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #08090b; color: #e9ebef; }
+    .boot-splash__card { width: min(360px, 88vw); display: grid; gap: 10px; padding: 18px 20px; border: 1px solid #2d3138; background: #101216; }
+    .boot-splash__ascii { margin: 0; color: #a9c6ff; font: 13px/1.25 ui-monospace, "DejaVu Sans Mono", Consolas, monospace; letter-spacing: .12em; white-space: pre; }
+    .boot-splash__text { font: 14px/1.4 ui-monospace, "DejaVu Sans Mono", monospace; }
+    .boot-splash__fallback { color: #e5b86b; font-size: 13px; line-height: 1.45; }
+    .boot-splash__retry { min-height: 40px; padding: 8px 12px; margin-top: 4px; cursor: pointer; background: #1c2430; color: #a9c6ff; border: 1px solid #7f9fd4; font: 13px/1.2 ui-monospace, monospace; }
+    body.app-ready .boot-splash { display: none !important; }
+  </style>
   <script src="/static/vendor/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/vendor/tailwind.css?v=__APP_VERSION__">
   <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__">
+  <script src="/static/boot-watchdog.js?v=__APP_VERSION__" defer></script>
 </head>
 <body class="shop-compact">
+  <div class="boot-splash" data-boot-loading role="status" aria-live="polite" aria-busy="true">
+    <div class="boot-splash__card">
+      <pre class="boot-splash__ascii" aria-hidden="true">[ &#9608;&#9612;&#9612;&#9611;&#9611;&#9611;&#9612;&#9612;&#9608; ]  adminbot</pre>
+      <div class="boot-splash__text">Открываем магазин…</div>
+      <div class="boot-splash__fallback" data-boot-fallback hidden></div>
+    </div>
+  </div>
   <main id="app" v-cloak class="shop-shell" data-shop-page>
     <label v-if="accessChats.length" class="shop-field">
       <span class="shop-field__label">Чат для покупок</span>
@@ -26,7 +47,7 @@
     </div>
     <div v-else-if="shopLoading" role="status">Загружаем магазин…</div>
   </main>
-  <script src="/static/vendor/vue.global.prod.min.js"></script>
-  <script src="/web/app.js?v=__APP_VERSION__"></script>
+  <script defer src="/static/vendor/vue.global.prod.min.js"></script>
+  <script defer src="/web/app.js?v=__APP_VERSION__"></script>
 </body>
 </html>

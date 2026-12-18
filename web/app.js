@@ -3314,6 +3314,17 @@
   function _markAppReady() {
     try {
       if (document.body) document.body.classList.add('app-ready');
+      var root = document.getElementById('app');
+      if (root) {
+        root.removeAttribute('inert');
+        root.setAttribute('aria-busy', 'false');
+        root.setAttribute('data-vue-ready', '1');
+      }
+      var splash = document.querySelector && document.querySelector('[data-boot-loading]');
+      if (splash) splash.setAttribute('aria-busy', 'false');
+      if (typeof window !== 'undefined' && window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent('adminbot-app-ready'));
+      }
     } catch (e) { /* не критично */ }
   }
 
@@ -3509,6 +3520,15 @@
   var _neuralStatsTimer = null;
   var _neuralSelectEnhancer = null;
   var _neuralRouteHook = null;
+  var _neuralBootTimer = null;
+  var _neuralBooted = false;
+  var _neuralStatsSig = '';
+  var _neuralInputMode = 'pointer';
+  var _neuralLastAction = null;
+  var _neuralActionListener = null;
+  var _neuralDialogObserver = null;
+  var _neuralLastRevealEl = null;
+  var _neuralLastRevealAt = 0;
 
   function _shopScopeEq(a, b) {
     return String(a == null ? '' : a) === String(b == null ? '' : b);
@@ -8285,7 +8305,6 @@
         // Neural Console appearance preferences (device-local, not product
         // limits): quality selector and VHS toggle persisted in localStorage.
         neuralQuality: 'auto',
-        neuralVhs: true,
         neuralStats: null,
         // ═══ W2-SHELL (asap8-v6.3, REQ-U01.4/REQ-U02): состояние мобильных
         // оверлеев навигации. §6.1 v2.1: меню «…» удалено — остаётся только
@@ -8633,6 +8652,7 @@
         statusRecordExtra: null,      // цепочка/трасса первоисточника (EVOL-004)
         statusRecordExtraBusy: false,
         statusRecordExtraError: '',
+        statusRecordExtraNotFound: false,
         statusRecordReturnFocus: null,  // строка-источник (возврат фокуса)
         // ── mca-17c (round 10.47, ADR-1028-23): витрина наблюдаемости ──
         oversightView: 'processes',   // processes|runs|incidents|learning
@@ -9303,6 +9323,14 @@
         statusError: null,
         statusLoading: false,
         statusTimer: null,
+        statusDelayed: false,
+        statusRefreshing: false,
+        statusPartial: false,
+        statusDetailError: '',
+        statusDetailBusy: false,
+        statusSummaryAt: 0,
+        statusFullAt: 0,
+        viewportWidth: (typeof window !== 'undefined' && window.innerWidth) || 1024,
         // SELF-DIAG-01 D6 (`SD1-D6-12/16`): блок «Самодиагностика» на
         // существующей странице «Статус» — снимок фактического состояния +
         // аналитика существующего события `inspect_runtime_called`.
@@ -9329,6 +9357,7 @@
         // временной график (GET /api/status/key-history, leak-safe).
         keyHistory: null,
         keyHistoryChart: null,
+        keyHistoryChartError: '',
         keyHistoryChartHeight: 120,   // 10.10 (п.2): реактивная высота
         // Раунд 10.37 (MCA-10a, ADR-1028-14 D9/T-4979): блок «Источник
         // случайности» — read-only; раскрытие последних решений КЛИЕНТСКОЕ
@@ -15508,6 +15537,19 @@
         var u = (this.statusData && this.statusData.uptime) || null;
         return _tsStatusLabel(u && u.generated_at, '—');
       },
+      statusGeneratedEpoch: function () {
+        var u = (this.statusData && this.statusData.uptime) || null;
+        if (!u || !u.generated_at) return null;
+        var ts = Date.parse(u.generated_at);
+        if (isNaN(ts)) {
+          ts = Number(u.generated_at);
+          if (!isFinite(ts)) return null;
+          if (ts > 1e11) ts /= 1000;
+        } else {
+          ts = ts / 1000;
+        }
+        return isFinite(ts) ? ts : null;
+      },
       // F11 (§17/D3): виджет сна — ЕДИНЫЙ источник времени (cognition,
       // серверный `generated_at`); активность ТОЛЬКО с сервера; countdown
       // считается от серверного времени (новых таймеров нет).
@@ -16403,33 +16445,50 @@
         var s = this.statusData || null;
         var err = this.statusError || '';
         if (!s) {
-          return { ok: false, unknown: true, stale: false,
-                   reason: err || 'данные статуса ещё не получены' };
+          if (err) {
+            return { ok: false, unknown: false, stale: false, error: true,
+                     loading: false, delayed: false, reason: err };
+          }
+          if (this.statusLoading && !this.statusDelayed) {
+            return { ok: false, unknown: true, loading: true, delayed: false,
+                     stale: false, reason: 'сводка ещё не получена' };
+          }
+          if (this.statusDelayed) {
+            return { ok: false, unknown: true, loading: true, delayed: true,
+                     stale: false, reason: 'ответ задерживается' };
+          }
+          return { ok: false, unknown: true, loading: false, delayed: false,
+                   stale: false, reason: 'данные статуса ещё не получены' };
         }
         if (err) {
-          return { ok: false, unknown: false, stale: true, reason: err };
+          return { ok: false, unknown: false, stale: true, error: true,
+                   loading: false, delayed: false, reason: err };
         }
         var gen = s.uptime && s.uptime.generated_at;
         if (!gen) {
-          return { ok: false, unknown: true, stale: false,
-                   reason: 'нет отметки времени телеметрии' };
+          return { ok: false, unknown: true, stale: false, loading: false,
+                   delayed: false, reason: 'нет отметки времени телеметрии' };
         }
         var t = Date.parse(gen);
         if (isNaN(t)) {
-          return { ok: false, unknown: true, stale: false,
-                   reason: 'отметка времени телеметрии некорректна' };
+          return { ok: false, unknown: true, stale: false, loading: false,
+                   delayed: false, reason: 'отметка времени телеметрии некорректна' };
         }
         if ((Date.now() - t) > 120000 || s.stale === true
             || (s.bot && s.bot.stale === true)) {
-          return { ok: false, unknown: false, stale: true,
-                   reason: 'телеметрия устарела' };
+          return { ok: false, unknown: false, stale: true, loading: false,
+                   delayed: false, reason: 'телеметрия устарела' };
         }
-        return { ok: true, unknown: false, stale: false, reason: '' };
+        return { ok: true, unknown: false, stale: false, loading: false,
+                 delayed: false, reason: '' };
       },
       neuralStatusState: function () {
         var f = this.neuralStatusFreshness || { ok: false, stale: false };
-        if (!f.ok) return f.stale ? 'problem' : 'unknown';
-        var bad = ['warning', 'degraded', 'failed'];
+        if (f.loading) return f.delayed ? 'delayed' : 'loading';
+        if (!f.ok) {
+          if (f.stale || f.error || this.statusError) return 'problem';
+          return 'unknown';
+        }
         var b = this.botSectionHealth || null;
         if (b && b.state === 'failed') return 'problem';
         var h = this.heartbeatHealth || null;
@@ -16443,17 +16502,21 @@
           if (st === 'timeout' || st === 'unreachable') cardWarn = true;
         }
         if (cardWarn) return 'warning';
-        if (b && bad.indexOf(b.state) >= 0) return 'warning';
-        if (h && bad.indexOf(h.state) >= 0) return 'warning';
+        if (b && ['warning', 'degraded'].indexOf(b.state) >= 0) return 'warning';
+        if (h && ['warning', 'degraded'].indexOf(h.state) >= 0) return 'warning';
         if (b && b.state === 'unknown') return 'unknown';
         if (h && h.state === 'unknown') return 'unknown';
         return 'ok';
       },
       neuralStatusProblem: function () {
-        return this.neuralStatusState !== 'ok';
+        // P04: only a confirmed problem is red; waiting/unknown measurements
+        // are not presented as confirmed breakage.
+        var st = this.neuralStatusState;
+        return st === 'problem';
       },
       neuralStatusLabel: function () {
         var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (f.loading) return f.delayed ? 'Ответ задерживается' : 'Получаем состояние…';
         if (!f.ok) {
           if (this.statusError) {
             return this.statusData ? 'Статус устарел' : 'Статус недоступен';
@@ -16471,13 +16534,23 @@
       },
       neuralStatusDetail: function () {
         var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (f.loading) {
+          return f.delayed
+            ? 'сводка ещё не пришла · остальные разделы доступны'
+            : '';
+        }
         if (!f.ok) {
           if (this.statusData) {
+            var age = this.statusLastOkAt
+              ? (' · последний успешный ответ ' + _tsStatusLabel(this.statusLastOkAt, ''))
+              : '';
             return 'показаны последние подтверждённые данные · ' +
-              this.statusCheckedAt;
+              this.statusCheckedAt + age;
           }
           return 'подтверждённых данных статуса ещё нет';
         }
+        if (this.statusPartial) return 'краткая сводка · подробности загружаются';
+        if (this.statusRefreshing) return 'фоновое обновление · ' + this.neuralBotStateLabel;
         return this.neuralBotStateLabel;
       },
       neuralStatusAria: function () {
@@ -16525,13 +16598,15 @@
               (this.statusCheckedAt && this.statusCheckedAt !== '—'
                 ? ' (' + this.statusCheckedAt + ')' : ''))
             : ' — подтверждённых данных статуса ещё нет'));
-        } else if (!f.ok) {
+        } else if (!f.ok && f.stale) {
           parts.push('Статус недоступен: ' + (f.reason || 'нет подтверждённых данных'));
           if (this.statusData) {
             parts.push('Показаны последние подтверждённые данные' +
               (this.statusCheckedAt && this.statusCheckedAt !== '—'
                 ? ' (' + this.statusCheckedAt + ')' : ''));
           }
+        } else if (!f.ok && !f.loading && !f.unknown) {
+          parts.push('Статус недоступен: ' + (f.reason || 'нет подтверждённых данных'));
         }
         var b = this.botSectionHealth || null;
         if (b && ['warning', 'degraded', 'failed'].indexOf(b.state) >= 0) {
@@ -16541,9 +16616,6 @@
         var h = this.heartbeatHealth || null;
         if (h && ['warning', 'degraded', 'failed'].indexOf(h.state) >= 0) {
           parts.push('Сердцебиение: ' + h.label +
-            (h.reason ? ' (' + this._neuralHumanReason(h.reason) + ')' : ''));
-        } else if (h && h.state === 'unknown' && f.ok) {
-          parts.push('Сердцебиение: нет подтверждённых данных' +
             (h.reason ? ' (' + this._neuralHumanReason(h.reason) + ')' : ''));
         }
         var cards = (this.statusData && this.statusData.llm) || [];
@@ -16563,12 +16635,18 @@
         return cards.map(function (c, i) {
           var provider = c.provider || '';
           var model = c.model || '';
+          var code = self.healthTechnicalCode ? self.healthTechnicalCode(c.health) : '';
+          var reason = c.health && (c.health.capability_reason || c.health.error_code) || '';
           return {
             key: (c.module_id || c.provider || 'm') + ':' + i,
             role: c.module_title || c.module_id || provider || 'роль',
             model: (provider ? provider + ' ' : '') + model,
             ok: !!(c.health && c.health.ok),
-            healthText: self.healthLabel ? self.healthLabel(c.health) : '—'
+            healthText: self.healthLabel ? self.healthLabel(c.health) : '—',
+            healthBadge: self.healthBadge ? self.healthBadge(c.health) : 'badge-muted',
+            healthCode: code,
+            healthTitle: (code ? 'Код: ' + code : '') +
+              (reason ? (code ? ' · ' : '') + 'Причина: ' + reason : '')
           };
         });
       },
@@ -16594,23 +16672,36 @@
         if (!c || c.used == null || !c.limit) return null;
         return Math.round(c.used / c.limit * 100);
       },
+      _neuralProgressOpts: function () {
+        var w = Number(this.viewportWidth) || 1024;
+        if (w >= 430) return { narrow: false, opts: {} };
+        var cols = Math.max(28, Math.min(42, Math.floor((w - 96) / 7)));
+        return { narrow: true, opts: { width: cols, labelWidth: 7 } };
+      },
       neuralContextProgress: function () {
         var p = this.neuralContextPercent;
         if (p == null || !window.NeuralASCII) return '';
-        return window.NeuralASCII.valuesProgress([{ label: 'Контекст', value: p }]);
+        var po = this._neuralProgressOpts;
+        return window.NeuralASCII.valuesProgress([{
+          label: po.narrow ? 'Конт.' : 'Контекст', value: p
+        }], po.opts);
       },
       neuralResourcesProgress: function () {
         if (!window.NeuralASCII) return '';
         var vals = [];
+        var po = this._neuralProgressOpts;
+        var labels = po.narrow
+          ? { cpu: 'ЦП', mem: 'ОЗУ', disk: 'Диск' }
+          : { cpu: 'Процессор', mem: 'Память', disk: 'Диск' };
         if (this.statusSys) {
           var cpu = this.statusSys.cpu;
           var mem = this.statusSys.mem && this.statusSys.mem.percent;
           var disk = this.statusSys.disk && this.statusSys.disk.percent;
-          if (cpu != null && isFinite(Number(cpu))) vals.push({ label: 'Процессор', value: Number(cpu) });
-          if (mem != null && isFinite(Number(mem))) vals.push({ label: 'Память', value: Number(mem) });
-          if (disk != null && isFinite(Number(disk))) vals.push({ label: 'Диск', value: Number(disk) });
+          if (cpu != null && isFinite(Number(cpu))) vals.push({ label: labels.cpu, value: Number(cpu) });
+          if (mem != null && isFinite(Number(mem))) vals.push({ label: labels.mem, value: Number(mem) });
+          if (disk != null && isFinite(Number(disk))) vals.push({ label: labels.disk, value: Number(disk) });
         }
-        return vals.length ? window.NeuralASCII.valuesProgress(vals) : '';
+        return vals.length ? window.NeuralASCII.valuesProgress(vals, po.opts) : '';
       },
       neuralResourcesAria: function () {
         var s = this.statusSys || {};
@@ -16678,7 +16769,10 @@
         return 'wide';
       },
       neuralFrameState: function () {
-        if (this.activeTab === 'status' && this.neuralStatusProblem) return 'problem';
+        if (this.activeTab === 'status') {
+          if (this.neuralStatusState === 'problem') return 'problem';
+          if (this.neuralStatusState === 'warning') return 'warning';
+        }
         return 'normal';
       },
       neuralFrameTitle: function () {
@@ -17107,6 +17201,7 @@
       // F2 (T-2540): + пересчёт уровня A стекла (min-сторона ≥240).
       _onResize = function () {
         if (_appVm) {
+          _appVm.viewportWidth = window.innerWidth || _appVm.viewportWidth;
           _appVm._preserveOnViewportChange();
           _appVm.reconcileLiquidGlass();
           if (typeof _appVm._syncHeaderFit === 'function') _appVm._syncHeaderFit();
@@ -17212,6 +17307,10 @@
         // loader активной вкладки (loadStatus+loadLogs+polling для 'status').
         self.setTab(self.activeTab);
         self.applyRoute(self.route);   // T-1099: персист + syncBackButton
+        _markAppReady();
+        if (typeof self._neuralStartGraphics === 'function') {
+          self._neuralStartGraphics();
+        }
         self.$nextTick(function () { self._syncHeaderFit(); });
         // U04.2 (v6.3): холодный старт с каноном `#/?scroll=logs` (или
         // легаси `#/oversight?scroll=logs`) — raw hash нормализуется к '#/',
@@ -17257,6 +17356,11 @@
             keyConfigured: !!(c.key && c.key.configured),
             healthText: this.healthLabel(c.health),
             healthBadge: this.healthBadge(c.health),
+            healthCode: this.healthTechnicalCode(c.health),
+            healthTitle: (this.healthTechnicalCode(c.health)
+              ? ('Код: ' + this.healthTechnicalCode(c.health)) : '') +
+              ((c.health && (c.health.capability_reason || c.health.error_code))
+                ? (' · Причина: ' + (c.health.capability_reason || c.health.error_code)) : '')
           });
         }, this);
         return order.map(function (g) { return byGroup[g]; });
@@ -17683,6 +17787,20 @@
       lockAuth: function (text) {
         this.authLocked = true;
         if (text) this.authError = text;
+        if (typeof this._abortStatusRequests === 'function') {
+          this._abortStatusRequests('auth');
+        }
+        // Expired session / lost context: drop inaccessible copies and pause
+        // heavier decorative work behind the access screen.
+        this.statusData = null;
+        this.statusPartial = false;
+        this.statusError = null;
+        this.statusDetailError = '';
+        this.keyHistory = null;
+        this.logs = [];
+        this.logErrorCount = null;
+        this.logWarnCount = null;
+        try { if (_neuralScene) _neuralScene._cancel(); } catch (ePause) {}
         // SAC-REV-R2-F1: блокировка НЕ объявляет контекст области известным.
         // После восстановления входа контекст должен быть разрешён заново —
         // загрузчики speech/persona ждут `loadAccessCtx`, иначе первый запрос
@@ -17726,6 +17844,10 @@
             // применения области — первый Core/overview/persona запрос уже
             // несёт X-Chat-Id, а цель сохранения — фактическая область.
             self.setTab(self.activeTab);
+            _markAppReady();
+            if (typeof self._neuralStartGraphics === 'function') {
+              self._neuralStartGraphics();
+            }
           });
           if (self.canViewTab('access')) {
             self.loadAdmins();
@@ -18473,6 +18595,19 @@
         // (обобщение R10.4-2): epoch отбрасывает устаревшие in-flight
         // ответы, чистим relations/лор/гейты/локальных админов/модалки.
         this.scopeEpoch++;
+        this._statusAbortReason = 'scope';
+        if (typeof this._abortStatusRequests === 'function') {
+          this._abortStatusRequests('scope');
+        }
+        this.statusData = null;
+        this.statusError = null;
+        this.statusPartial = false;
+        this.statusDetailError = '';
+        this.statusSummaryAt = 0;
+        this.statusFullAt = 0;
+        if (this.activeTab === 'status' && typeof this.loadStatus === 'function') {
+          this.loadStatus();
+        }
         // M4B B1 (MAC-S15-03, F03): досье/«Новые факты» — один shared-снимок
         // выбранной области. Сброс выполняется при смене чата на ЛЮБОЙ
         // вкладке: иначе возврат в «Статус» показывал бы личную историю
@@ -20883,8 +21018,14 @@
         this.modelTaskDirty = false;
         this.modelTaskError = '';
         if (typeof this.$nextTick === 'function') {
+          var selfMt = this;
           this.$nextTick(function () {
             _focusDialogBySelector('[data-model-task-editor] [role="dialog"]');
+            if (typeof selfMt._neuralRevealTarget === 'function') {
+              selfMt._neuralRevealTarget(
+                document.querySelector('[data-model-task-editor]') ||
+                document.querySelector('[role="dialog"]'), { from: 'center' });
+            }
           });
         }
       },
@@ -27358,6 +27499,7 @@
         var rec = this._statusRecordFrom(source, item);
         this.statusRecordExtra = null;
         this.statusRecordExtraError = '';
+        this.statusRecordExtraNotFound = false;
         this.statusRecordExtraBusy = false;
         this.statusRecord = rec;
         this.statusRecordReturnFocus = (ev && ev.currentTarget)
@@ -27372,6 +27514,9 @@
             // фокус за пределы окна. Корень остаётся фолбэком.
             // EVOL-033 (W13): список узлов — общий (`_focusFirstIn`).
             _focusFirstIn(el);
+            if (typeof self._neuralRevealTarget === 'function') {
+              self._neuralRevealTarget(el, { from: 'center' });
+            }
           });
         }
       },
@@ -27380,6 +27525,7 @@
         this.statusRecord = null;
         this.statusRecordExtra = null;
         this.statusRecordExtraError = '';
+        this.statusRecordExtraNotFound = false;
         this.statusRecordExtraBusy = false;
         this.statusRecordReturnFocus = null;
         _restoreOverlayFocus(back);
@@ -27431,6 +27577,7 @@
         }
         this.statusRecordExtraBusy = true;
         this.statusRecordExtraError = '';
+        this.statusRecordExtraNotFound = false;
         try {
           var data = await this.api(url);
           this.statusRecordExtra = {
@@ -27438,6 +27585,7 @@
           };
         } catch (e) {
           this.statusRecordExtra = null;
+          this.statusRecordExtraNotFound = !!(e && e.status === 404);
           this.statusRecordExtraError = (typeof this.loreErrText === 'function')
             ? this.loreErrText(e) : String(e && e.message ? e.message : e);
         } finally {
@@ -27450,6 +27598,7 @@
         var rec = this._statusRecordFrom(rel.source, rel.item);
         this.statusRecordExtra = null;
         this.statusRecordExtraError = '';
+        this.statusRecordExtraNotFound = false;
         this.statusRecord = rec;
       },
       // Досье субъекта — существующий объект «Памяти» (не общий раздел):
@@ -30207,9 +30356,27 @@
         if (st && (st.observed === true || st.observed === false)) {
           observed = st.observed === true;
         }
+        var checkedFull = checkedTs ? ('Проверено: ' + this.fmtLogTs(checkedTs)) : '';
+        var checkedShort = '';
+        if (checkedTs) {
+          var dt = null;
+          try {
+            var raw = checkedTs;
+            if (typeof raw === 'number') dt = new Date(raw > 1e11 ? raw : raw * 1000);
+            else if (/^\d+(\.\d+)?$/.test(String(raw))) {
+              var num = Number(raw);
+              dt = new Date(num > 1e11 ? num : num * 1000);
+            } else dt = new Date(String(raw));
+          } catch (e0) { dt = null; }
+          if (dt && !isNaN(dt.getTime())) {
+            var pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
+            checkedShort = pad2(dt.getDate()) + '.' + pad2(dt.getMonth() + 1) +
+              ' · ' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
+          }
+        }
         return {
-          checked: checkedTs
-            ? ('Проверено: ' + this.fmtLogTs(checkedTs)) : '',
+          checked: checkedFull,
+          checkedShort: checkedShort,
           activity: activityTs
             ? ('Последняя активность: ' + this.fmtLogTs(activityTs)) : '',
           observed: observed,
@@ -35162,6 +35329,17 @@
         this.copiedIndex = null;
         var prevTab = this.activeTab;
         this.activeTab = id;
+        if (prevTab !== id && typeof document !== 'undefined' &&
+            routeToTab(this.route) !== id) {
+          var selfTab = this;
+          this.$nextTick(function () {
+            if (selfTab.activeTab !== id) return;
+            var localTitle = document.querySelector('.hub-head') ||
+              document.querySelector('.w10-section__title') ||
+              document.querySelector('.nc-frame__title');
+            if (localTitle) selfTab._neuralRevealTarget(localTitle, { from: 'top' });
+          });
+        }
         // Ревью-фикс раунда (кросс-чатовая запись отношений): уход с
         // «Лора чатов» сбрасывает лор-профиль и список участников —
         // вкладка relations работает ТОЛЬКО от активного чата.
@@ -35279,6 +35457,9 @@
           }
         } else {
           this.stopStatusPolling();
+          if (typeof this._abortStatusRequests === 'function') {
+            this._abortStatusRequests('leave');
+          }
           this.stopCognitionPolling();   // F5-Q3: вне «Статуса» — стоп
           this.destroyCognitionGraph();  // R10.11-5: нет stale-инстанса
           // W7-S3: карточка принадлежит карте «Статуса» — вместе с сетью
@@ -35673,6 +35854,7 @@
         if (tg && tg.ready) tg.ready();
         if (!this.hasInitData()) {
           this.shopError = 'Откройте магазин в Telegram.';
+          _markAppReady();
           return;
         }
         this.shopLoading = true;
@@ -35696,6 +35878,8 @@
           this.shopLoading = false;
           this.shopError = e.status === 401 ? 'Откройте магазин заново в Telegram.'
             : 'Не удалось открыть магазин. Повторите попытку.';
+        } finally {
+          _markAppReady();
         }
       },
       shopProductIcon: function (product) {
@@ -49624,68 +49808,253 @@
           return row && row.id;
         });
       },
-      loadStatus: async function () {
-        var epoch = this.scopeEpoch;   // D2: снимок scope (permsoc-телеметрия per chat)
-        if (!this._statusInflight) this._statusInflight = 0;
-        this._statusInflight += 1;
-        this.statusLoading = true;
-        try {
-          var st = await this.api('/api/status');
-          if (!this._scopeGuard(epoch)) return;   // scope сменился — ответ старый
-          this.statusData = st;
-          this.statusError = null;
-          // M4B B3 (MAC-S15-11): время последнего УСПЕШНОГО ответа экрана —
-          // для честного «unknown» вместо «0 опыта» при 503. Локальные часы
-          // клиента, подпись так и говорит.
-          this.statusLastOkAt = Math.floor(Date.now() / 1000);
-          // hotfix6/C2 (ADR-1025-12 D4): телеметрия §15 ОТДЕЛЕНА от рендера.
-          // Обновляем снимок состояния из УЖЕ полученного /api/status (30 с,
-          // app.js::startStatusPolling) — новый поллер не вводим, сеть в кадре
-          // requestAnimationFrame отсутствует.
-          this._applyHeartbeatSample(this.heartbeatSample());
-        } catch (e) {
-          // 84.21.1: ошибка на ЛЮБОЙ не-OK (401/403/500/502/…), чтобы не
-          // было вечных спиннеров; 401 — понятное сообщение, 403 — заглушка.
-          if (e.status === 401) {
-            this.statusError = 'Сессия устарела — откройте админку заново из Telegram.';
-          } else if (e.status === 403) {
-            this.statusError = 'Доступ запрещён (403) — недостаточно прав для Статуса.';
-          } else {
-            this.statusError = 'Не удалось получить статус сервера (' +
-              (e.status ? 'HTTP ' + e.status : 'ошибка сети') + ').';
-          }
-          // §15: недоступность API → UNKNOWN (не «0»).
-          this._applyHeartbeatSample({ missing: true });
-        } finally {
-          this._statusInflight = Math.max(0, (this._statusInflight || 1) - 1);
-          this.statusLoading = this._statusInflight > 0;
+      _statusErrorMessage: function (e) {
+        if (!e) return 'Не удалось получить статус сервера.';
+        if (e.status === 401) {
+          return 'Сессия устарела — откройте админку заново из Telegram.';
         }
-        // F6 (ADR-1025-19 D5/§21): компактное превью последнего вызова на
-        // Статусе (global admin). Отдельный лёгкий путь — только /usage/latest;
-        // источник и компонент у F6, композиция витрины §11–§20 — у F11.
+        if (e.status === 403) {
+          return 'Доступ запрещён (403) — недостаточно прав для Статуса.';
+        }
+        if (e.status === 404) {
+          return 'Сводка состояния не найдена (HTTP 404).';
+        }
+        if (e.aborted && e.timeout) {
+          return 'Статус не ответил вовремя — таймаут запроса.';
+        }
+        if (e.aborted) return 'Запрос статуса отменён.';
+        return 'Не удалось получить статус сервера (' +
+          (e.status ? 'HTTP ' + e.status : 'ошибка сети') + ').';
+      },
+      _abortStatusRequests: function (reason) {
+        this._statusAbortReason = reason || 'abort';
+        try { if (this._statusAbortSummary) this._statusAbortSummary.abort(); } catch (e) {}
+        try { if (this._statusAbortFull) this._statusAbortFull.abort(); } catch (e2) {}
+        if (this._statusDelayTimer) {
+          clearTimeout(this._statusDelayTimer);
+          this._statusDelayTimer = null;
+        }
+        if (this._statusInflight) this._statusInflight = 0;
+        this._statusPromise = null;
+        this.statusLoading = false;
+        this.statusRefreshing = false;
+        this.statusDelayed = false;
+        this._statusToken = (this._statusToken || 0) + 1;
+      },
+      _mergeStatusLlm: function (prevCards, nextCards) {
+        if (!Array.isArray(nextCards)) return nextCards;
+        var prevById = {};
+        (prevCards || []).forEach(function (c) {
+          if (c && (c.module_id || c.provider)) {
+            prevById[String(c.module_id || c.provider)] = c;
+          }
+        });
+        return nextCards.map(function (c) {
+          var id = String((c && (c.module_id || c.provider)) || '');
+          var old = prevById[id];
+          if (c && c.health && c.health.status === 'pending' && old && old.health) {
+            return Object.assign({}, c, { health: old.health });
+          }
+          return c;
+        });
+      },
+      _applyStatusData: function (st, summary) {
+        if (!st) return;
+        var isSummary = summary || st.projection === 'summary';
+        if (isSummary) {
+          var prev = this.statusData;
+          if (prev && prev.projection !== 'summary') {
+            var merged = Object.assign({}, prev, st);
+            ['random', 'quantum', 'experience', 'intents', 'permsoc', 'llm_stats']
+              .forEach(function (k) {
+                if (st[k] === undefined || st[k] === null) merged[k] = prev[k];
+              });
+            merged.llm = this._mergeStatusLlm(prev.llm, st.llm);
+            merged.projection = 'summary';
+            this.statusData = merged;
+          } else {
+            this.statusData = st;
+          }
+          this.statusPartial = true;
+        } else {
+          this.statusData = st;
+          this.statusPartial = false;
+          this.statusFullAt = Date.now();
+        }
+        this.statusError = null;
+        this.statusLastOkAt = Math.floor(Date.now() / 1000);
+        this.statusDelayed = false;
+        this._applyHeartbeatSample(this.heartbeatSample());
+      },
+      _handleStatusError: function (e) {
+        if (!e) return;
+        this.statusError = this._statusErrorMessage(e);
+        this.statusDelayed = false;
+        if (e.status === 401 || e.status === 403) {
+          // Expired session / changed rights: remove inaccessible copies and
+          // keep a clear access message instead of stale numbers.
+          this.statusData = null;
+          this.statusPartial = false;
+          this.statusFullAt = 0;
+          this.statusDetailError = '';
+          this._applyHeartbeatSample({ missing: true });
+          if (e.status === 401 && typeof this.lockAuth === 'function') {
+            this.lockAuth(this.statusError);
+          }
+        } else {
+          // Keep last confirmed data visible with age; mark telemetry unknown.
+          this._applyHeartbeatSample({ missing: true });
+        }
+      },
+      _afterStatusLoaded: function () {
+        if (typeof this.isGlobalAdmin === 'undefined') return;
         if (this.isGlobalAdmin) {
           this.loadExecPreview();
-          // F11 (§19/D5): бюджеты/факты — на СУЩЕСТВУЮЩИХ путях (без новых
-          // поллеров; переиспользуем ритм статус-поллинга 30с).
           this.loadBudgetInfo();
           this.loadDossierFeed();
-          // D12 (§18I.12-F): виджет «Уроки» на Статусе — та же read-only
-          // воронка oversight (durable строки), что в «Памяти»; вторая
-          // телеметрия не создаётся. Загружается один раз (кэш в поле).
           if (!this.mca17cFunnel && !this.mca17cFunnelBusy) {
             this.oversightLoadFunnel();
           }
         }
-        // F11 (§20/D5): счётчики ошибок/предупреждений (viewer не тронут).
         this.loadLogCounts();
-        // hotfix6/C2 (T-2599): EKG-SVG заменён на Canvas 2D + rAF (флаг
-        // UI_HEARTBEAT_CANVAS_ENABLED; OFF → прежний SVG байт-в-байт).
-        this.loadKeyHistory();   // B1/T-1129: список + график доступности
+        this.loadKeyHistory();
+      },
+      loadStatus: async function (opts) {
+        opts = opts || {};
+        var epoch = this.scopeEpoch;   // D2: снимок scope (permsoc-телеметрия per chat)
+        var self = this;
+        // Single in-flight chain per scope/parameters: planned and manual
+        // refreshes share it instead of overlapping requests.
+        if (this._statusPromise) return this._statusPromise;
+        var myToken = this._statusToken = (this._statusToken || 0) + 1;
+        this._statusAbortReason = '';
+        this._statusInflight = (this._statusInflight || 0) + 1;
+        this.statusLoading = true;
+        this.statusRefreshing = !!this.statusData;
+        this.statusDelayed = false;
+        this.statusDetailError = '';
+        if (this._statusDelayTimer) clearTimeout(this._statusDelayTimer);
+        this._statusDelayTimer = setTimeout(function () {
+          if (self._statusToken === myToken && self.scopeEpoch === epoch &&
+              !self.statusData && !self.statusError) {
+            self.statusDelayed = true;
+          }
+        }, 3000);
+        var summaryAc = (typeof AbortController === 'function')
+          ? new AbortController() : null;
+        this._statusAbortSummary = summaryAc;
+        var fullAc = (typeof AbortController === 'function')
+          ? new AbortController() : null;
+        this._statusAbortFull = fullAc;
+        var summarySettled = false;
+        var settleSummary = function () {
+          if (summarySettled) return;
+          summarySettled = true;
+          if (self.scopeEpoch === epoch && self._statusToken === myToken) {
+            self.statusLoading = false;
+            self.statusRefreshing = self._statusInflight > 0 && !!self.statusData;
+            self.statusDelayed = false;
+          }
+        };
+        this._statusPromise = (async function () {
+          var summarySt = null;
+          var degradedDetailNote = '';
+          try {
+            // P03: fast summary first (cheap projection, separate from heavy
+            // diagnostics/probes); old servers without it fall back to /api/status.
+            try {
+              summarySt = await self.api('/api/status/summary', {
+                timeoutMs: 7000, signal: summaryAc ? summaryAc.signal : null
+              });
+            } catch (eSummary) {
+              if (eSummary && (eSummary.status === 404 || eSummary.status === 405 ||
+                  eSummary.status === 501)) {
+                summarySt = null;
+              } else if (eSummary && eSummary.aborted && !eSummary.timeout &&
+                  self._statusAbortReason) {
+                return;
+              } else {
+                if (!self._scopeGuard(epoch)) return;
+                self._handleStatusError(eSummary);
+                settleSummary();
+                return;
+              }
+            }
+            if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
+            var isSummary = !!(summarySt && summarySt.projection === 'summary');
+            var summaryIsFull = !!(summarySt && !isSummary && summarySt.bot);
+            if (isSummary) {
+              self._applyStatusData(summarySt, true);
+              self.statusSummaryAt = Date.now();
+              settleSummary();
+              self.statusRefreshing = true;
+              self.statusDetailBusy = true;
+            } else if (summaryIsFull) {
+              self._applyStatusData(summarySt, false);
+              settleSummary();
+            }
+            var needFull = !summaryIsFull;
+            if (needFull) {
+              try {
+                var full = await self.api('/api/status', {
+                  timeoutMs: 20000, signal: fullAc ? fullAc.signal : null
+                });
+                if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
+                if (full) {
+                  self._applyStatusData(full, false);
+                  self.statusDetailError = '';
+                  self.statusFullAt = Date.now();
+                }
+              } catch (eFull) {
+                if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
+                if (eFull && eFull.aborted && !eFull.timeout &&
+                    self._statusAbortReason) return;
+                if (isSummary) {
+                  // Summary is visible; only detailed diagnostics degraded.
+                  self.statusDetailError = self._statusErrorMessage(eFull);
+                  self.statusDetailBusy = false;
+                } else {
+                  self._handleStatusError(eFull);
+                }
+              }
+            }
+            if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
+            settleSummary();
+            self.statusRefreshing = false;
+            self.statusDetailBusy = false;
+            if (self.statusData) self._afterStatusLoaded();
+          } catch (e) {
+            if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
+            if (e && e.aborted && !e.timeout && self._statusAbortReason) return;
+            self._handleStatusError(e);
+          } finally {
+            if (self._statusDelayTimer) {
+              clearTimeout(self._statusDelayTimer);
+              self._statusDelayTimer = null;
+            }
+            if (self._statusToken === myToken) {
+              self._statusInflight = Math.max(0, (self._statusInflight || 1) - 1);
+              self.statusLoading = self._statusInflight > 0 && !self.statusData;
+              self.statusRefreshing = false;
+              self.statusDetailBusy = false;
+              self.statusDelayed = false;
+              self._statusPromise = null;
+              self._statusAbortSummary = null;
+              self._statusAbortFull = null;
+            }
+          }
+        })();
+        return this._statusPromise;
       },
       startStatusPolling: function () {
         var self = this;
         if (this.statusTimer) return;
-        this.statusTimer = setInterval(function () { self.loadStatus(); }, 30000);
+        this.statusTimer = setInterval(function () {
+          // Hidden tab: do not run background network polls; resume on return.
+          if (typeof document !== 'undefined' && document.hidden) return;
+          if (self._statusPromise) return;
+          self.loadStatus();
+        }, 30000);
       },
       stopStatusPolling: function () {
         if (this.statusTimer) {
@@ -49714,7 +50083,11 @@
         return (bytes / 1024).toFixed(0) + ' КБ';
       },
       healthBadge: function (health) {
-        if (!health || health.status === 'not_configured') return 'badge-muted';
+        if (!health || health.status === 'not_configured' ||
+            health.status === 'unsupported_capability' ||
+            health.status === 'pending' || health.status === 'checking') {
+          return 'badge-muted';
+        }
         if (health.ok || health.status === 'ok') return 'badge-ok';
         if (health.status === 'error') return 'badge-err';
         if (health.status === 'timeout' || health.status === 'unreachable') {
@@ -49723,12 +50096,23 @@
         return 'badge-muted';
       },
       // 10.9 (п.7.1): человеческий статус реального health-probe.
+      // U07: unsupported_capability is a product capability fact, not a
+      // network error; unknown codes get an honest neutral label while the
+      // raw code stays in technical diagnostics/details.
       healthLabel: function (health) {
         if (!health) return '—';
+        var st = health.status;
         return {
           ok: 'OK', timeout: 'Таймаут', error: 'Ошибка',
           unreachable: 'Недоступен', not_configured: 'Не настроен',
-        }[health.status] || health.status;
+          unsupported_capability: 'Модель не поддерживает эту задачу',
+          pending: 'Проверка ещё не выполнена',
+          checking: 'Проверка…',
+          degraded: 'Пониженная доступность'
+        }[st] || (st ? 'Состояние не распознано' : '—');
+      },
+      healthTechnicalCode: function (health) {
+        return (health && health.status) ? String(health.status) : '';
       },
 
       // ═══ Wave 2 UX: компактный strip «Доступность ключей» (Статус) ═══
@@ -49876,12 +50260,27 @@
 
       // ═══ B1/OD8 (T-1128/T-1129): доступность ключей ═══
       loadKeyHistory: async function () {
-        try {
-          this.keyHistory = await this.api('/api/status/key-history');
-        } catch (e) {
-          this.keyHistory = null;   // empty-state по инварианту §8
-        }
-        this.$nextTick(this.renderKeyHistoryChart);
+        if (this._keyHistoryPromise) return this._keyHistoryPromise;
+        var self = this;
+        var epoch = this.scopeEpoch;
+        this._keyHistoryPromise = (async function () {
+          var inScope = function () {
+            return typeof self._scopeGuard !== 'function' || self._scopeGuard(epoch);
+          };
+          try {
+            var data = await self.api('/api/status/key-history',
+              { timeoutMs: 10000 });
+            if (!inScope()) return;
+            self.keyHistory = data;
+          } catch (e) {
+            if (!inScope()) return;
+            self.keyHistory = null;   // empty-state по инварианту §8
+          } finally {
+            self._keyHistoryPromise = null;
+          }
+          if (self.$nextTick) self.$nextTick(self.renderKeyHistoryChart);
+        })();
+        return this._keyHistoryPromise;
       },
       // Последний сэмпл провайдера (для компактной строки списка).
       latestSample: function (prov) {
@@ -50003,6 +50402,31 @@
         var canvas = this.$refs.keyHistoryCanvas;
         if (!canvas) return;
         var self = this;
+        // P02: heavy chart library loads on actual use (key-history chart),
+        // never on the critical startup path.
+        if (typeof Chart === 'undefined' || typeof window === 'undefined') {
+          if (typeof window !== 'undefined' && typeof document !== 'undefined' &&
+              typeof document.createElement === 'function') {
+            if (window.__adminbotChartLoading) return;
+            window.__adminbotChartLoading = true;
+            var cs = document.createElement('script');
+            var meta = document.querySelector('meta[name="app-version"]');
+            cs.src = '/static/vendor/chart.umd.min.js' +
+              (meta && meta.content ? ('?v=' + encodeURIComponent(meta.content)) : '');
+            cs.async = true;
+            cs.onload = function () {
+              window.__adminbotChartLoading = false;
+              if (self.keyHistory) self.renderKeyHistoryChart();
+            };
+            cs.onerror = function () {
+              window.__adminbotChartLoading = false;
+              self.keyHistoryChartError = 'Библиотека графика не загрузилась.';
+            };
+            document.head.appendChild(cs);
+          }
+          return;
+        }
+        this.keyHistoryChartError = '';
         // Высота выставлена реактивно — строим чарт на следующем тике,
         // чтобы canvas получил итоговые размеры обёртки.
         this.$nextTick(function () {
@@ -50142,15 +50566,31 @@
       // числа по всему ring-буферу, H-F11S-1). Раскрытие/копирование/
       // столбцы/viewer НЕ меняются.
       loadLogCounts: async function () {
-        try {
-          var res = await this.api('/api/status/logs?level=ALL&limit=1');
-          var counts = (res && res.counts) || null;
-          this.logErrorCount = counts ? (counts.ERROR || 0) : null;
-          this.logWarnCount = counts ? (counts.WARNING || 0) : null;
-        } catch (e) {
-          this.logErrorCount = null;
-          this.logWarnCount = null;
-        }
+        // One active counter request at a time: scheduled/manual refreshes
+        // share it instead of duplicating log counter calls.
+        if (this._logCountsPromise) return this._logCountsPromise;
+        var self = this;
+        var epoch = this.scopeEpoch;
+        this._logCountsPromise = (async function () {
+          var inScope = function () {
+            return typeof self._scopeGuard !== 'function' || self._scopeGuard(epoch);
+          };
+          try {
+            var res = await self.api('/api/status/logs?level=ALL&limit=1',
+              { timeoutMs: 8000 });
+            if (!inScope()) return;
+            var counts = (res && res.counts) || null;
+            self.logErrorCount = counts ? (counts.ERROR || 0) : null;
+            self.logWarnCount = counts ? (counts.WARNING || 0) : null;
+          } catch (e) {
+            if (!inScope()) return;
+            self.logErrorCount = null;
+            self.logWarnCount = null;
+          } finally {
+            self._logCountsPromise = null;
+          }
+        })();
+        return this._logCountsPromise;
       },
       // F11 (§20/D5): клик по счётчику. U04 (v6.3): логи — ФИЗИЧЕСКИЙ блок
       // в конце «Статуса» (id="status-logs"); любой вызов извне ведёт на
@@ -51344,6 +51784,16 @@
         // DOM (иначе detail «прыгает» после прихода списка).
         var load = this.speechLoaded[key] ? null : this.loadSpeechSection(key);
         this.scrollSpeechTop();
+        if (typeof document !== 'undefined' && this.$nextTick) {
+          var selfSp = this;
+          this.$nextTick(function () {
+            var el = document.querySelector('#speech-' + String(id || '')) ||
+              document.querySelector('.workspace-h1, .nc-frame__title');
+            if (el && typeof selfSp._neuralRevealTarget === 'function') {
+              selfSp._neuralRevealTarget(el, { from: 'center' });
+            }
+          });
+        }
         if (focusCore) {
           this._focusSpeechCore(load);
         }
@@ -59422,12 +59872,21 @@
             this.resumeDossierRebuild();
           }
         }
-        if (this.activeTab !== 'status') return;
+        if (this.activeTab !== 'status') {
+          if (document.hidden) this.stopStatusPolling();
+          return;
+        }
         if (document.hidden) {
           this.stopCognitionPolling();
+          this.stopStatusPolling();
+          if (typeof this._abortStatusRequests === 'function') {
+            this._abortStatusRequests('hidden');
+          }
         } else {
           this.loadCognition();
           this.startCognitionPolling();
+          this.startStatusPolling();
+          if (!this.statusData || this.statusError) this.loadStatus();
         }
       },
 
@@ -59621,7 +60080,10 @@
           stopped: 'остановлен',
           disabled: 'отключено',
           starting: 'запуск',
-          missing: 'нет данных'
+          missing: 'нет данных',
+          unsupported_capability: 'модель не поддерживает эту задачу',
+          pending: 'проверка ещё не выполнена',
+          checking: 'проверка выполняется'
         };
         var s = String(code == null ? '' : code).trim();
         if (!s) return '';
@@ -59685,8 +60147,9 @@
         if (q === 'auto' || q === 'full' || q === 'light' || q === 'off') {
           this.neuralQuality = q;
         }
-        var v = localStorage.getItem('neural.vhs');
-        if (v != null) this.neuralVhs = v === '1';
+        // V01: old per-user neural.vhs=0 preference is removed; the permanent
+        // VHS texture is no longer user-toggleable. Clean the obsolete key.
+        localStorage.removeItem('neural.vhs');
       } catch (e) { /* private mode / stub */ }
     },
     _neuralInit: function () {
@@ -59694,38 +60157,139 @@
       if (this.shopCompact) return;
       try { document.documentElement.setAttribute('data-neural-ui', '1'); } catch (e) {}
       var root = document.querySelector ? document.querySelector('.app-shell') : null;
-      if (!root || !window.NeuralScene) return;
-      if (_neuralScene && _neuralScene.root === root) return;
-      if (_neuralScene) {
-        try { _neuralScene.dispose(); } catch (e) {}
-        _neuralScene = null;
-      }
-      this._neuralStopLegacy();
-      try {
-        if (window.__NeuralConsole
-            && typeof window.__NeuralConsole.enhanceSelects === 'function') {
-          if (!_neuralSelectEnhancer) {
-            _neuralSelectEnhancer = window.__NeuralConsole.enhanceSelects(document);
-          } else if (typeof _neuralSelectEnhancer.scan === 'function') {
-            _neuralSelectEnhancer.scan();
-          }
-        }
-      } catch (e) { /* progressive enhancement never blocks admin */ }
-      try {
-        _neuralScene = window.NeuralScene.create(root);
-        _neuralScene.setQuality(this.neuralQuality);
-        _neuralScene.setVhs(this.neuralVhs);
-      } catch (e) {
-        _neuralScene = null;
-        this.neuralStats = null;
-      }
-      if (_neuralStatsTimer) clearInterval(_neuralStatsTimer);
+      if (!root) return;
       var self = this;
-      _neuralStatsTimer = setInterval(function () {
-        if (!_neuralScene || !window.NeuralScene) return;
-        try { self.neuralStats = window.NeuralScene.stats(); } catch (e) {}
-      }, 900);
-      this._neuralOnRoute();
+      // Track action origin/modality for local Decrypt transitions.
+      if (!_neuralActionListener && root.addEventListener) {
+        _neuralActionListener = {
+          pointer: function (ev) {
+            _neuralInputMode = 'pointer';
+            if (ev && typeof ev.clientX === 'number') {
+              _neuralLastAction = { clientX: ev.clientX, clientY: ev.clientY, at: Date.now() };
+            }
+          },
+          key: function (ev) {
+            if (!ev) return;
+            var tag = String((ev.target && ev.target.tagName) || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Tab') {
+              _neuralInputMode = 'keyboard';
+              _neuralLastAction = null;
+            }
+          },
+          click: function (ev) {
+            if (ev && typeof ev.clientX === 'number' &&
+                ev.detail > 0 && _neuralInputMode === 'pointer') {
+              _neuralLastAction = { clientX: ev.clientX, clientY: ev.clientY, at: Date.now() };
+            }
+          }
+        };
+        root.addEventListener('pointerdown', _neuralActionListener.pointer, { passive: true });
+        root.addEventListener('click', _neuralActionListener.click, { capture: true, passive: true });
+        root.addEventListener('keydown', _neuralActionListener.key, { passive: true });
+      }
+      // P02: the heavy scene is created after the first safe shell paint —
+      // never synchronously in mounted; navigation/auth do not wait for it.
+      var boot = function () {
+        if (_neuralBooted || self.shopCompact) return;
+        _neuralBooted = true;
+        var r = document.querySelector ? document.querySelector('.app-shell') : null;
+        if (!r || !window.NeuralScene) return;
+        if (_neuralScene && _neuralScene.root === r) return;
+        if (_neuralScene) {
+          try { _neuralScene.dispose(); } catch (e) {}
+          _neuralScene = null;
+        }
+        self._neuralStopLegacy();
+        try {
+          if (window.__NeuralConsole
+              && typeof window.__NeuralConsole.enhanceSelects === 'function') {
+            if (!_neuralSelectEnhancer) {
+              _neuralSelectEnhancer = window.__NeuralConsole.enhanceSelects(document);
+            } else if (typeof _neuralSelectEnhancer.scan === 'function') {
+              _neuralSelectEnhancer.scan();
+            }
+          }
+        } catch (e) { /* progressive enhancement never blocks admin */ }
+        try {
+          _neuralScene = window.NeuralScene.create(r, self.neuralQuality);
+        } catch (e) {
+          _neuralScene = null;
+          self.neuralStats = null;
+        }
+        if (!self._neuralReadyHook && window.addEventListener) {
+          self._neuralReadyHook = true;
+          window.addEventListener('neural-modules-ready', function () {
+            try {
+              if (window.__NeuralConsole &&
+                  typeof window.__NeuralConsole.enhanceSelects === 'function') {
+                if (!_neuralSelectEnhancer) {
+                  _neuralSelectEnhancer = window.__NeuralConsole.enhanceSelects(document);
+                } else if (typeof _neuralSelectEnhancer.scan === 'function') {
+                  _neuralSelectEnhancer.scan();
+                }
+              }
+            } catch (e2) {}
+            try {
+              if (_neuralScene) {
+                _neuralScene._refreshVhs();
+                _neuralScene.attachBrain();
+              }
+            } catch (e3) {}
+          });
+        }
+        if (_neuralStatsTimer) clearInterval(_neuralStatsTimer);
+        _neuralStatsTimer = setInterval(function () {
+          if (!_neuralScene || !window.NeuralScene) return;
+          try {
+            var st = window.NeuralScene.stats();
+            var sig = st ? JSON.stringify(st) : '';
+            if (sig !== _neuralStatsSig) {
+              _neuralStatsSig = sig;
+              self.neuralStats = st;
+            }
+          } catch (e) {}
+        }, 900);
+        self._neuralOnRoute();
+        self._installNeuralDialogObserver();
+        // Heavy graphics modules load after the shell is visible; a slow or
+        // failed module never delays forms or navigation.
+        try {
+          if (window.NeuralVendor && typeof window.NeuralVendor.loadGraphics === 'function') {
+            window.NeuralVendor.loadGraphics();
+          }
+        } catch (e) {}
+      };
+      if (_neuralBootTimer) clearTimeout(_neuralBootTimer);
+      _neuralBooted = false;
+      this._neuralBootFn = boot;
+      // P02: do not start scene/atlas/graphics before auth/permissions and the
+      // first usable shell. mounted()/retryInitData() calls _neuralStartGraphics
+      // after loadMe/applyRoute; if already ready, start now.
+      if (this.me) this._neuralStartGraphics();
+    },
+    _neuralStartGraphics: function () {
+      if (this.shopCompact || !this._neuralBootFn) return;
+      if (this._neuralGraphicsStarted) {
+        try {
+          if (_neuralScene) { _neuralScene.visible = !document.hidden; _neuralScene._applyMode(); _neuralScene._wake(); }
+        } catch (eResume) {}
+        return;
+      }
+      this._neuralGraphicsStarted = true;
+      var boot = this._neuralBootFn;
+      var schedule = function () {
+        _neuralBootTimer = setTimeout(boot, 0);
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(function () {
+          if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(schedule);
+          } else schedule();
+        });
+      } else {
+        schedule();
+      }
     },
     _neuralStopLegacy: function () {
       try {
@@ -59753,59 +60317,154 @@
     },
     setNeuralQuality: function (q) {
       if (q !== 'auto' && q !== 'full' && q !== 'light' && q !== 'off') q = 'auto';
+      if (this.neuralQuality === q && _neuralScene &&
+          _neuralScene._sceneApplied) return;
       this.neuralQuality = q;
       try { localStorage.setItem('neural.quality', q); } catch (e) {}
       if (_neuralScene) {
         try { _neuralScene.setQuality(q); } catch (e2) {}
+        this.neuralStats = window.NeuralScene ? window.NeuralScene.stats() : this.neuralStats;
       }
-      this.neuralStats = window.NeuralScene ? window.NeuralScene.stats() : this.neuralStats;
-      if (q !== 'off' && typeof this._neuralOnRoute === 'function') {
-        this._neuralOnRoute();
-      }
-    },
-    toggleNeuralVhs: function () {
-      this.neuralVhs = !this.neuralVhs;
-      try { localStorage.setItem('neural.vhs', this.neuralVhs ? '1' : '0'); } catch (e) {}
-      if (_neuralScene) {
-        try { _neuralScene.setVhs(this.neuralVhs); } catch (e2) {}
-      }
+      try {
+        if (typeof window !== 'undefined' && window.dispatchEvent) {
+          window.dispatchEvent(new CustomEvent('neural-quality-change', { detail: { quality: q } }));
+        }
+      } catch (e3) {}
     },
     refreshNeuralStatus: function () {
-      if (typeof this.loadStatus === 'function') this.loadStatus();
-      if (typeof this.loadLogCounts === 'function') this.loadLogCounts();
-      if (typeof this.loadLogs === 'function') this.loadLogs();
+      // Manual and scheduled refreshes share the single in-flight loadStatus
+      // promise; detail loaders are triggered once inside it.
+      if (typeof this.loadStatus === 'function') return this.loadStatus({ manual: true });
+      return null;
+    },
+    _installNeuralDialogObserver: function () {
+      if (_neuralDialogObserver || typeof MutationObserver !== 'function' ||
+          typeof document === 'undefined' || !document.body) return;
+      var self = this;
+      var SEL = '[role="dialog"], .modal-card, [data-shop-admin-editor], ' +
+        '[data-model-task-editor], [data-status-record-dialog], ' +
+        '.speech-fullscreen, .model-task-drawer__panel, .shop-modal__panel, ' +
+        '.palette-panel, #scope-panel';
+      var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+      var schedule = function (el) {
+        if (!el || (seen && seen.has(el))) return;
+        if (seen) seen.add(el);
+        self.$nextTick(function () {
+          if (typeof self._neuralRevealTarget === 'function') {
+            self._neuralRevealTarget(el, { from: 'center' });
+          }
+        });
+      };
+      _neuralDialogObserver = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (!m || m.type !== 'childList' || !m.addedNodes) continue;
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var n = m.addedNodes[j];
+            if (!n || n.nodeType !== 1) continue;
+            if (n.matches && n.matches(SEL)) { schedule(n); continue; }
+            if (!n.querySelector) continue;
+            var found = n.querySelectorAll ? n.querySelectorAll(SEL) : [];
+            for (var k = 0; k < found.length && k < 4; k++) schedule(found[k]);
+          }
+        }
+      });
+      try {
+        _neuralDialogObserver.observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+    },
+    _neuralRevealTarget: function (target, opts) {
+      if (!_neuralScene) return;
+      if (!target) return;
+      var nowMs = Date.now();
+      // Deduplicate only the same element reached by two hooks of one action
+      // (e.g. tab + dialog observer); distinct rapid actions still resolve.
+      if (_neuralLastRevealEl === target && (nowMs - _neuralLastRevealAt) < 160) return;
+      _neuralLastRevealEl = target;
+      _neuralLastRevealAt = nowMs;
+      if (!target && typeof document !== 'undefined') {
+        target = document.querySelector('.modal-title') ||
+          document.querySelector('[role="dialog"] .modal-title') ||
+          document.querySelector('.workspace-h1');
+      }
+      if (!target) return;
+      try {
+        var ae = typeof document !== 'undefined' ? document.activeElement : null;
+        var tag = ae && ae.tagName ? String(ae.tagName).toLowerCase() : '';
+        var typing = tag === 'input' || tag === 'textarea' || tag === 'select'
+          || (ae && ae.isContentEditable);
+        if (typing) return;
+        var recent = _neuralLastAction && (Date.now() - _neuralLastAction.at) < 600;
+        var origin = null;
+        var fromTop = opts && opts.from === 'top';
+        if (!fromTop && _neuralInputMode === 'pointer' && recent) {
+          origin = { clientX: _neuralLastAction.clientX, clientY: _neuralLastAction.clientY };
+        }
+        _neuralScene.reveal(target, Object.assign({
+          from: opts && opts.from ? opts.from : 'top',
+          origin: origin,
+          keyboard: _neuralInputMode === 'keyboard'
+        }, opts || {}));
+      } catch (e) { /* decorative transition never blocks UI */ }
     },
     _neuralOnRoute: function () {
       if (!_neuralScene) return;
       var self = this;
+      var pickTarget = function () {
+        if (typeof document === 'undefined') return null;
+        var hub = document.querySelector('.hub-head');
+        if (hub) return hub;
+        var sec = document.querySelector('.w10-section__title');
+        if (sec) return sec;
+        var head = document.querySelector('.nc-home-summary__head');
+        if (head) return head;
+        if (self.activeTab === 'modules') {
+          // D02: never target the toolbar (search/filters); wait for the
+          // first real group heading instead.
+          return document.querySelector('.module-group-title');
+        }
+        return document.querySelector('.module-group-title') ||
+          document.querySelector('.nc-frame__title');
+      };
+      var routeEpochExpected = 0;
+      var revealWithRetry = function (attempt) {
+        if (!_neuralScene) return;
+        if (routeEpochExpected && (_neuralScene.vendor.routeEpoch || 0) !== routeEpochExpected) return;
+        var target = pickTarget();
+        if (!target) {
+          if (attempt < 5 && self.activeTab === 'modules') {
+            _neuralRouteHook = setTimeout(function () {
+              revealWithRetry(attempt + 1);
+            }, 160);
+          }
+          return;
+        }
+        self._neuralRevealTarget(target, { from: 'top' });
+      };
       var run = function () {
         if (!_neuralScene || typeof document === 'undefined') return;
         try {
           _neuralScene.attachBrain();
-          _neuralScene.invalidateVhs();
           var main = document.querySelector('.nc-main');
           if (!main) return;
+          var routeEpoch = _neuralScene.vendor.routeEpoch || 0;
           var target = document.querySelector('.nc-home-hero')
             || document.querySelector('.nc-page-frame .nc-frame__content > *');
           if (target) {
             _neuralScene.attachScroll([target]);
-            var ae = document.activeElement;
-            var tag = ae && ae.tagName ? String(ae.tagName).toLowerCase() : '';
-            var typing = tag === 'input' || tag === 'textarea' || tag === 'select'
-              || (ae && ae.isContentEditable);
-            if (!typing) {
-              if (_neuralScene._clearTransitions) _neuralScene._clearTransitions();
-              _neuralScene.reveal(target, { from: 'top' });
-            }
+            _neuralScene.vendor.routeEpoch = routeEpoch + 1;
+            _neuralScene._cancelLocalTransitions('route');
+            self._neuralRevealDoneRoute = routeEpoch + 1;
+            routeEpochExpected = routeEpoch + 1;
+            revealWithRetry(0);
           } else {
             _neuralScene.detachScroll();
           }
         } catch (e) { /* decorative scene never blocks product UI */ }
       };
       if (_neuralRouteHook) clearTimeout(_neuralRouteHook);
-      _neuralRouteHook = setTimeout(run, 80);
+      _neuralRouteHook = setTimeout(run, 60);
     },
-
     },
 
     // 3.5.2: KV-редактор (kv-editor) получает доступ к корню — api/toast/
@@ -59820,6 +60479,9 @@
         _neuralSelectEnhancer = null;
       }
       this.stopStatusPolling();
+      if (typeof this._abortStatusRequests === 'function') {
+        this._abortStatusRequests('unmount');
+      }
       this.stopCognitionPolling();     // F5/R10.11-5: нет stale-таймера
       this.stopDossierFeedPolling();   // 10.20 (T-1897): нет stale-таймера
       this.stopIncidentPolling();      // mca-17a (§4.6/SC-16): нет stale-таймера
@@ -59879,7 +60541,29 @@
         _neuralStatsTimer = null;
       }
       if (_neuralRouteHook) {
+        clearTimeout(_neuralRouteHook);
         _neuralRouteHook = null;
+      }
+      if (_neuralBootTimer) {
+        clearTimeout(_neuralBootTimer);
+        _neuralBootTimer = null;
+      }
+      this._neuralGraphicsStarted = false;
+      this._neuralBootFn = null;
+      if (_neuralDialogObserver) {
+        try { _neuralDialogObserver.disconnect(); } catch (e) {}
+        _neuralDialogObserver = null;
+      }
+      if (_neuralActionListener) {
+        try {
+          var ar = document.querySelector('.app-shell');
+          if (ar) {
+            ar.removeEventListener('pointerdown', _neuralActionListener.pointer);
+            ar.removeEventListener('click', _neuralActionListener.click, true);
+            ar.removeEventListener('keydown', _neuralActionListener.key);
+          }
+        } catch (e) {}
+        _neuralActionListener = null;
       }
       if (_neuralScene) {
         try { _neuralScene.dispose(); } catch (e) {}
@@ -63015,6 +63699,13 @@
   }
 
   app.mount('#app');
+  try {
+    var mountedRoot = document.getElementById('app');
+    if (mountedRoot) {
+      mountedRoot.setAttribute('data-vue-ready', '1');
+      mountedRoot.setAttribute('aria-busy', 'false');
+    }
+  } catch (e) { /* не критично */ }
 
   function ApiError(status, message) {
     this.status = status;

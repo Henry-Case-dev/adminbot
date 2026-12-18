@@ -288,18 +288,18 @@ const AF = global.window.__AuroraFlow;
 
 /* ── E. Подключение: vendor-порядок script, no-CDN, app.js-интеграция ────── */
 {
-  const iDel = INDEX.indexOf('/static/vendor/delaunator.5.0.0.min.js');
-  const iPoly = INDEX.indexOf('/static/polygon-background.js');
-  const iApp = INDEX.indexOf('/web/app.js');
-  const iAurora = INDEX.indexOf('/static/aurora-flow.js');
-  assert.ok(iDel >= 0, 'E: delaunator подключён');
-  assert.ok(iPoly >= 0, 'E: polygon-background подключён');
-  assert.ok(iDel < iPoly && iPoly < iApp, 'E: delaunator → polygon → app.js');
-  assert.ok(iAurora >= 0 && iAurora < iPoly,
-    'E: aurora-flow.js сохранён (загружается до polygon — legacy-контракт)');
+  // P02 corrective: legacy aurora/polygon/delaunator layers are no longer
+  // downloaded or initialised by the Neural admin entry; sources stay vendored.
+  assert.strictEqual(INDEX.indexOf('/static/vendor/delaunator.5.0.0.min.js'), -1,
+    'E: delaunator не загружается основной админкой');
+  assert.strictEqual(INDEX.indexOf('/static/polygon-background.js'), -1,
+    'E: polygon-background не загружается основной админкой');
+  assert.strictEqual(INDEX.indexOf('/static/aurora-flow.js'), -1,
+    'E: aurora-flow не загружается основной админкой');
   assert.ok(fs.existsSync(VENDOR), 'E: vendored delaunator на месте');
-  assert.ok(INDEX.indexOf('delaunator.5.0.0.min.js?v=__APP_VERSION__') >= 0,
-    'E: delaunator с cache-bust ?v=__APP_VERSION__');
+  assert.ok(fs.existsSync(path.join(ROOT, 'web', 'static', 'polygon-background.js')) &&
+    fs.existsSync(path.join(ROOT, 'web', 'static', 'aurora-flow.js')),
+    'E: legacy background sources retained outside the main entry');
   // Никаких CDN-хостов в script src.
   const srcs = INDEX.match(/<script[^>]*\ssrc="([^"]+)"/g) || [];
   for (const s of srcs) {

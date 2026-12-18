@@ -140,6 +140,34 @@ assert.ok(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important/.test(CSS) &
   /\.nc-home-summary\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(CSS) &&
   /\.nc-home-summary > \*\s*\{[^}]*min-width:\s*0/.test(CSS),
   '320px layout rules constrain the shell grid and summary track');
+// R2 corrective: no raw template flash, single splash outside #app, no VHS
+// buttons, legacy aurora/polygon/glass scripts are not loaded, heavy
+// canvas-ui/html2canvas/chart load after the shell/on use.
+assert.ok(INDEX.indexOf('<div id="app" v-cloak') >= 0 &&
+  INDEX.indexOf('boot-splash') >= 0 &&
+  INDEX.indexOf('Открываем админку') >= 0,
+  'P01 single splash outside #app exists and #app is hidden until mount');
+assert.ok(INDEX.indexOf('<div class="boot-splash"') < INDEX.indexOf('<div id="app"'),
+  'P01 splash precedes the hidden app root');
+assert.ok(/html\[data-neural-ui\] #app\[v-cloak\]/.test(CSS) &&
+  /html\[data-neural-ui\] #app\[v-cloak\][\s\S]{0,160}display:\s*none\s*!important/.test(CSS),
+  'P01 neural CSS hides #app with v-cloak');
+assert.ok(INDEX.indexOf('nc-vhs-btn') < 0 &&
+  INDEX.indexOf('toggleNeuralVhs') < 0 &&
+  INDEX.indexOf('neuralVhs') < 0,
+  'V01 both VHS buttons and independent user VHS state are removed');
+assert.ok(INDEX.indexOf('/static/vendor/ogl.1.0.11') < 0 &&
+  INDEX.indexOf('/static/vendor/liquidglass.core') < 0 &&
+  INDEX.indexOf('/static/vendor/delaunator') < 0 &&
+  INDEX.indexOf('/static/polygon-background.js') < 0 &&
+  INDEX.indexOf('/static/aurora-flow.js') < 0 &&
+  INDEX.indexOf('/static/glass-probe.js') < 0,
+  'P02 excluded legacy graphics layers are no longer downloaded/initialised');
+assert.ok(INDEX.indexOf('/static/neural/vendor/html2canvas.min.js') < 0 &&
+  INDEX.indexOf('/static/neural/vendor/canvas-ui.js') < 0 &&
+  INDEX.indexOf('/static/vendor/chart.umd.min.js') < 0 &&
+  VENDOR.indexOf('loadGraphics') >= 0,
+  'P02 heavy graphics/chart modules are loaded after shell/on use');
 assert.ok(VENDOR.indexOf('cui-ps-canvas') >= 0 &&
   VENDOR.indexOf('cui-ps-host') >= 0 &&
   VENDOR.indexOf('data-neural-brain') >= 0,
@@ -156,17 +184,41 @@ assert.ok(SCENE.indexOf('createParticleScroll') >= 0 &&
   SCENE.indexOf('createVHS') >= 0 &&
   SCENE.indexOf('createDecryptReveal') >= 0,
   'original Canvas UI engines stay active in the scene');
+assert.ok(SCENE.indexOf('_periodFull = 1000 / 45') >= 0 &&
+  SCENE.indexOf('_periodLight = 1000 / 24') >= 0 &&
+  SCENE.indexOf('this._accum') >= 0 &&
+  SCENE.indexOf('this._tickPrev') >= 0,
+  'T01/T02 scheduler keeps accumulated time and fractional remainder');
+assert.ok(SCENE.indexOf('setSelectOpen') >= 0 &&
+  SCENE.indexOf('setReveal') >= 0 &&
+  SCENE.indexOf("dispatchEvent(new PointerEvent('pointermove'") < 0,
+  'D01/S02 explicit transition arbitration and no synthetic pointermove');
+assert.ok(VENDOR.indexOf('hasCanvasUI') >= 0 &&
+  VENDOR.indexOf('hasCapture') >= 0 &&
+  VENDOR.indexOf("document.head.appendChild(pseudoStyle)") < 0 &&
+  VENDOR.indexOf('onclone') >= 0,
+  'P05/V04 capture capability split and isolated clone (no live style mutation)');
+assert.ok(SCENE.indexOf('_drawBrainNoise') >= 0 && SCENE.indexOf('BRAIN_FRAMES') >= 0 &&
+  SCENE.indexOf('/static/neural/brain/prisma-static.png?v=') >= 0,
+  'B02/B03 64-frame brain cycle, local cold noise and static fallback');
+assert.ok(SCENE.indexOf("'neural.vhs'") < 0 &&
+  SCENE.indexOf('neural-vhs-off') < 0 &&
+  SCENE.indexOf('vhsObserver') >= 0,
+  'V01/V02 no legacy vhs preference; no DOM snapshot observer path used');
 
 // ── 3. Root state/computed/methods for quality + VHS + status summary ────
 assert.strictEqual(data.neuralQuality, 'auto');
-assert.strictEqual(data.neuralVhs, true);
+assert.strictEqual('neuralVhs' in data, false,
+  'V01 independent user VHS state is removed');
 assert.deepStrictEqual(computed.neuralQualityOptions.call({}).map(o => o.value),
   ['auto', 'full', 'light', 'off']);
 assert.strictEqual(typeof methods.setNeuralQuality, 'function');
-assert.strictEqual(typeof methods.toggleNeuralVhs, 'function');
+assert.strictEqual('toggleNeuralVhs' in methods, false);
 assert.strictEqual(typeof methods._neuralInit, 'function');
 assert.strictEqual(typeof methods._neuralOnRoute, 'function');
 assert.strictEqual(typeof methods.refreshNeuralStatus, 'function');
+assert.ok(methods._neuralLoadPrefs.toString().indexOf("removeItem('neural.vhs')") >= 0,
+  'V01 legacy neural.vhs=0 is ignored and cleaned on load');
 assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/ai/llm', headerTitle: 'x' }), 'ИИ');
 assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', headerTitle: 'x' }), 'Память');
 
@@ -491,7 +543,9 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
   // ── 5. True static «Без анимаций» / reduced-motion contract ───────────
   {
     assert.ok(SCENE.indexOf('this._staticMode = (mode === \'off\')') >= 0 &&
-      SCENE.indexOf('this._clearTransitions();\n      this.detachScroll();\n      this._disposeVhs();') >= 0,
+      SCENE.indexOf('_clearTransitions();') >= 0 &&
+      SCENE.indexOf('this.detachScroll();') >= 0 &&
+      SCENE.indexOf('this._disposeVhs();') >= 0,
       'off mode clears transitions, detaches ParticleScroll and disposes VHS');
     assert.ok(SCENE.indexOf('if (wasStatic) {') >= 0 &&
       SCENE.indexOf('this.attachScroll([target]);') >= 0,
@@ -664,8 +718,19 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     const noData = statusCtx({ statusData: null, statusError: null });
     assert.strictEqual(noData.neuralStatusFreshness.ok, false);
     assert.strictEqual(noData.neuralStatusState, 'unknown');
-    assert.strictEqual(noData.neuralStatusProblem, true);
+    assert.strictEqual(noData.neuralStatusProblem, false,
+      'P04 unknown/initial wait is not presented as confirmed breakage');
     assert.strictEqual(noData.neuralStatusLabel, 'Состояние неизвестно');
+    const waiting = statusCtx({ statusData: null, statusError: null,
+      statusLoading: true, statusDelayed: false });
+    assert.strictEqual(waiting.neuralStatusState, 'loading');
+    assert.strictEqual(waiting.neuralStatusProblem, false);
+    assert.strictEqual(waiting.neuralStatusLabel, 'Получаем состояние…');
+    const delayed = statusCtx({ statusData: null, statusError: null,
+      statusLoading: true, statusDelayed: true });
+    assert.strictEqual(delayed.neuralStatusState, 'delayed');
+    assert.strictEqual(delayed.neuralStatusLabel, 'Ответ задерживается');
+    assert.strictEqual(delayed.neuralStatusProblem, false);
 
     const errorOnly = statusCtx({
       statusData: null,
@@ -700,7 +765,8 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
       heartbeatHealth: { state: 'unknown', label: 'Нет данных', reason: 'метрик нет' }
     });
     assert.strictEqual(hbUnknown.neuralStatusState, 'unknown');
-    assert.strictEqual(hbUnknown.neuralStatusProblem, true);
+    assert.strictEqual(hbUnknown.neuralStatusProblem, false,
+      'P04 unknown measurement is neutral, not a red problem');
 
     const codeContext = statusCtx({
       statusData: freshData,
@@ -723,15 +789,22 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
 
     assert.ok(INDEX.indexOf('@click="refreshNeuralStatus()"') >= 0 &&
       INDEX.indexOf(':disabled="!statusData" @click="refreshNeuralStatus()"') < 0 &&
-      INDEX.indexOf('class="nc-btn nc-btn--quiet"\n                          :aria-busy=') >= 0,
+      INDEX.indexOf(':aria-busy="statusLoading ? \'true\' : \'false\'"') >= 0,
       'Обновить is not blocked by missing statusData');
     assert.ok(INDEX.indexOf(':data-state="neuralStatusState"') >= 0 &&
       INDEX.indexOf('data-problem="neuralStatusProblem ? \'1\' : \'0\'"') >= 0 &&
       INDEX.indexOf(':aria-label="neuralStatusAria"') >= 0,
       'status line/frame/statusbar reflect honest non-ok state with aria');
+    const appLoadStatus = methods.loadStatus.toString();
     assert.ok(/statusLoading: false/.test(fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8')) &&
-      /finally \{[\s\S]*statusLoading = this._statusInflight > 0/.test(fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8')),
-      'loadStatus tracks in-flight state and always releases it');
+      /_statusPromise/.test(appLoadStatus) &&
+      /finally \{[\s\S]*statusLoading = self\._statusInflight > 0/.test(appLoadStatus) &&
+      /\/api\/status\/summary/.test(appLoadStatus) &&
+      /timeoutMs/.test(appLoadStatus) &&
+      /AbortController/.test(appLoadStatus),
+      'P03 loadStatus dedupes, times out, aborts, loads fast summary then full and releases busy state');
+    assert.ok(/unsupported_capability/.test(methods.healthLabel.toString()),
+      'U07 unsupported_capability is explained as a capability fact');
   }
 
   // ── 8. Shared ASCII controls + ParticleSelect adoption ─────────────────

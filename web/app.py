@@ -13,10 +13,13 @@ Lifespan: cache.init() при старте (идемпотентно; R6 — PG 
 __APP_VERSION__ → актуальная версия (только в `?v=` у скриптов — версиони-
 рование без хэш-имён). / → /web/.
 """
+import hashlib
 import logging
+import re
 import time
+from pathlib import Path
 from contextlib import asynccontextmanager
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -70,6 +73,42 @@ _EXT_MEDIA_TYPES = {
 }
 
 
+# Content fingerprints for public static assets. HTML itself (and private API
+# responses) stay no-store; immutable caching is granted only when the URL
+# carries the exact hash of the served bytes, so an old/rolled-back client
+# keeps a coherently cached asset group while new HTML fetches fresh groups.
+_HASH_CACHE: dict[tuple[str, int, int], str] = {}
+
+
+def _file_hash(path: str | Path) -> str:
+    try:
+        p = str(path)
+        st = __import__("os").stat(p)
+        key = (p, st.st_mtime_ns, st.st_size)
+        cached = _HASH_CACHE.get(key)
+        if cached:
+            return cached
+        with open(p, "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()[:12]
+        _HASH_CACHE[key] = digest
+        return digest
+    except OSError:
+        return ""
+
+
+def _hash_query_matches(scope, full_path) -> bool:
+    try:
+        raw = scope.get("query_string", b"")
+        qs = parse_qs(raw.decode("latin-1")) if isinstance(raw, bytes) else parse_qs(str(raw))
+        supplied = (qs.get("h") or [""])[0]
+        if not supplied:
+            return False
+        expected = _file_hash(full_path)
+        return bool(expected) and supplied == expected
+    except Exception:
+        return False
+
+
 class CacheControlStaticFiles(StaticFiles):
     """84.21.2: Cache-Control для веб-файлов (обход кэша WebView + ETag/304).
     Имя файла — из full_path (аргумент супер-метода): на 304 Starlette отдаёт
@@ -87,19 +126,54 @@ class CacheControlStaticFiles(StaticFiles):
         no_cache = suffix.endswith(self._NO_CACHE_SUFFIXES)
         resp = super().file_response(full_path, stat_result, scope,
                                      status_code)
-        resp.headers["Cache-Control"] = (
-            "no-cache, no-store, must-revalidate" if no_cache
-            else "public, max-age=86400"
-        )
+        if _hash_query_matches(scope, full_path):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif no_cache:
+            resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        else:
+            resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
 
 
+def _fingerprint_html(text: str) -> str:
+    """Substitute __APP_VERSION__ and append content hash `&h=` to local
+    versioned static asset URLs (immutable cache only for exact bytes)."""
+    from pathlib import Path
+    web_root = Path(__file__).resolve().parent
+    project_root = web_root.parent
+
+    def repl(match):
+        quote, url = match.group(1), match.group(2)
+        path_part = url.split("?", 1)[0]
+        if path_part.startswith("/web/"):
+            rel = path_part[len("/web/"):]
+            fs = web_root / rel
+        elif path_part.startswith("/static/"):
+            rel = path_part[len("/static/"):]
+            fs = web_root / "static" / rel
+        else:
+            return quote + url + quote
+        digest = _file_hash(fs)
+        if path_part == "/static/app.css":
+            try:
+                digest = hashlib.sha256(
+                    _render_app_css().encode("utf-8")).hexdigest()[:12]
+            except Exception:
+                pass
+        if digest:
+            return f"{quote}{path_part}?v={APP_VERSION}&h={digest}{quote}"
+        return f"{quote}{path_part}?v={APP_VERSION}{quote}"
+
+    pattern = re.compile(r"""(["'])(/(?:web|static)/[^"'?]+)\?v=__APP_VERSION__\1""")
+    return pattern.sub(repl, text)
+
+
 def _render_index() -> str:
-    """index.html с подстановкой __APP_VERSION__ (версионирование `?v=`)."""
+    """index.html с подстановкой __APP_VERSION__ и fingerprint `&h=`."""
     from pathlib import Path
     src = Path(__file__).resolve().parent / "index.html"
     text = src.read_text(encoding="utf-8")
-    return text.replace(_VERSION_TAG, APP_VERSION)
+    return _fingerprint_html(text).replace(_VERSION_TAG, APP_VERSION)
 
 
 def _render_app_css() -> str:
@@ -129,6 +203,7 @@ def _render_shop(index: str) -> str:
         start, end = f'<!-- shop:{name} -->', f'<!-- /shop:{name} -->'
         fragment = index[index.index(start) + len(start):index.index(end)]
         page = page.replace(start, fragment)
+    page = _fingerprint_html(page)
     return page.replace(_VERSION_TAG, APP_VERSION)
 
 
@@ -364,6 +439,8 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
 
     rendered_index = _render_index()   # один раз at startup (84.21.2)
     rendered_css = _render_app_css()   # F4 10.16: подстановка ?v= в @font-face
+    rendered_css_hash = hashlib.sha256(
+        rendered_css.encode("utf-8")).hexdigest()[:12]
     _startup_diag()                    # 10.17 (F1): host/scheme/path (R17)
 
     # Маршруты html ДО app.mount (mount перехватывает всё /web/*):
@@ -397,10 +474,14 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     from fastapi.responses import Response
 
     @app.get("/static/app.css", include_in_schema=False)
-    async def static_app_css():
+    async def static_app_css(request: Request):
+        supplied = request.query_params.get("h") or ""
+        cache_ctl = ("public, max-age=31536000, immutable"
+                     if supplied == rendered_css_hash
+                     else "no-cache, no-store, must-revalidate")
         return Response(
             content=rendered_css, media_type="text/css",
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            headers={"Cache-Control": cache_ctl},
         )
 
     # FIX (backlog «app.css content-length», 22.10.2026, прод-проба
@@ -411,10 +492,14 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # диагностика `curl -I`; тело HEAD Starlette отбрасывает по методу,
     # content-length == длине GET-тела.
     @app.head("/static/app.css", include_in_schema=False)
-    async def static_app_css_head():
+    async def static_app_css_head(request: Request):
+        supplied = request.query_params.get("h") or ""
+        cache_ctl = ("public, max-age=31536000, immutable"
+                     if supplied == rendered_css_hash
+                     else "no-cache, no-store, must-revalidate")
         return Response(
             content=rendered_css, media_type="text/css",
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            headers={"Cache-Control": cache_ctl},
         )
 
     @app.get("/", include_in_schema=False)

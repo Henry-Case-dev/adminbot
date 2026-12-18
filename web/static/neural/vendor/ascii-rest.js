@@ -17,7 +17,6 @@
 
   // web/static/neural/vendor/ascii-rest/src/mount.ts
   function mount(el, piece, options = {}) {
-    var _a, _b;
     const make = typeof piece === "function" ? piece : piece.default;
     const meta13 = typeof piece === "function" ? {} : piece.meta;
     const { fps = meta13.fps ?? 30, motion = false, ...rest } = { ...meta13.options, ...options };
@@ -50,8 +49,8 @@
       const next = new Int32Array(cols * rows2);
       const nextColor = color && new Uint8Array(cols * rows2);
       const lastColor = color && new Uint8Array(cols * rows2);
-      (_a = canvas.style).display || (_a.display = "block");
-      (_b = canvas.style).width || (_b.width = "100%");
+      canvas.style.display ||= "block";
+      canvas.style.width ||= "100%";
       canvas.style.aspectRatio = `${cols} / ${rows2 * cell}`;
       const size = () => {
         width = canvas.clientWidth;
@@ -427,45 +426,50 @@
     };
   }
   var STYLES = [
-    (p) => {
-      const n = Math.floor(p * (W - 2));
-      return "[" + "=".repeat(n) + (n < W - 2 ? ">" + " ".repeat(W - 3 - n) : "") + "]";
+    (p, w = W) => {
+      const n = Math.floor(p * (w - 2));
+      return "[" + "=".repeat(n) + (n < w - 2 ? ">" + " ".repeat(w - 3 - n) : "") + "]";
     },
-    (p) => {
-      const e = Math.round(p * (W - 2) * 8);
+    (p, w = W) => {
+      const e = Math.round(p * (w - 2) * 8);
       const n = e >> 3;
-      return "\u2595" + "\u2588".repeat(n) + (n < W - 2 ? EIGHTHS[e & 7] + " ".repeat(W - 3 - n) : "") + "\u258F";
+      return "\u2595" + "\u2588".repeat(n) + (n < w - 2 ? EIGHTHS[e & 7] + " ".repeat(w - 3 - n) : "") + "\u258F";
     },
-    (p) => {
-      const n = Math.floor(p * (W - 2));
-      return "[" + "#".repeat(n) + ".".repeat(W - 2 - n) + "]";
+    (p, w = W) => {
+      const n = Math.floor(p * (w - 2));
+      return "[" + "#".repeat(n) + ".".repeat(w - 2 - n) + "]";
     },
-    (p) => {
-      const n = Math.floor(p * 14 + 1e-9);
-      return ("\u2588 ".repeat(n) + "\u2591 ".repeat(14 - n)).slice(0, W - 1) + " ";
+    (p, w = W) => {
+      const lamps = Math.max(4, Math.floor(w / 2));
+      const n = Math.floor(p * lamps + 1e-9);
+      return ("\u2588 ".repeat(n) + "\u2591 ".repeat(lamps - n)).slice(0, w - 1) + " ";
     },
-    (p) => {
-      const h = Math.floor(p * W * 2);
+    (p, w = W) => {
+      const h = Math.floor(p * w * 2);
       const n = h >> 1;
-      return "\u2501".repeat(n) + (n < W ? (h & 1 ? "\u257E" : "\u2500") + "\u2500".repeat(W - 1 - n) : "");
+      return "\u2501".repeat(n) + (n < w ? (h & 1 ? "\u257E" : "\u2500") + "\u2500".repeat(w - 1 - n) : "");
     }
   ];
-  function progressBar({ labels = meta3.options.labels, values } = {}) {
+  function progressBar({ labels = meta3.options.labels, values, width, labelWidth } = {}) {
     const { cols, rows: rows2 } = meta3;
     if (Array.isArray(values) && values.length) {
+      const outCols = Math.max(20, Math.min(cols, Math.round(Number(width) || cols)));
+      const lw = Math.max(0, Math.min(13, labelWidth == null ? 13 : Math.round(labelWidth)));
+      const barW = Math.max(8, outCols - lw - (lw > 0 ? 2 : 1) - 4);
       const texts = [];
       const n = Math.min(values.length, STYLES.length);
       for (let i = 0; i < n; i++) {
         const item = values[i];
         const p = Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
-        const label = String(item.label || "").slice(0, 13).padEnd(13, " ");
+        const rawLabel = String(item.label || "");
+        const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") + " " : "";
         const pct = String(Math.round(p * 100)).padStart(3, " ") + "%";
-        const line = (label + " " + STYLES[i](p) + " " + pct).slice(0, cols);
+        const line = (label + STYLES[i](p, barW) + " " + pct).slice(0, outCols);
         texts.push(line);
       }
-      const out = new Array(rows2).fill(" ".repeat(cols));
+      const out = new Array(rows2).fill(" ".repeat(outCols));
       const top = Math.max(0, Math.floor((rows2 - n) / 2));
-      for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(cols, " ");
+      for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(outCols, " ");
       const still = out.join("\n");
       return () => still;
     }
@@ -557,9 +561,13 @@
   var DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
   var DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
   var MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-  function digitalClock({ hour12 = false, seconds = true, date = true } = {}) {
+  var DAYS_RU = ["\u0432\u043E\u0441\u043A\u0440\u0435\u0441\u0435\u043D\u044C\u0435", "\u043F\u043E\u043D\u0435\u0434\u0435\u043B\u044C\u043D\u0438\u043A", "\u0432\u0442\u043E\u0440\u043D\u0438\u043A", "\u0441\u0440\u0435\u0434\u0430", "\u0447\u0435\u0442\u0432\u0435\u0440\u0433", "\u043F\u044F\u0442\u043D\u0438\u0446\u0430", "\u0441\u0443\u0431\u0431\u043E\u0442\u0430"];
+  var MONTHS_RU = ["\u044F\u043D\u0432\u0430\u0440\u044F", "\u0444\u0435\u0432\u0440\u0430\u043B\u044F", "\u043C\u0430\u0440\u0442\u0430", "\u0430\u043F\u0440\u0435\u043B\u044F", "\u043C\u0430\u044F", "\u0438\u044E\u043D\u044F", "\u0438\u044E\u043B\u044F", "\u0430\u0432\u0433\u0443\u0441\u0442\u0430", "\u0441\u0435\u043D\u0442\u044F\u0431\u0440\u044F", "\u043E\u043A\u0442\u044F\u0431\u0440\u044F", "\u043D\u043E\u044F\u0431\u0440\u044F", "\u0434\u0435\u043A\u0430\u0431\u0440\u044F"];
+  function digitalClock({ hour12 = false, seconds = true, date = true, time, locale } = {}) {
     const { cols, rows: rows2 } = meta4;
     const top = date ? 1 : 2;
+    const fixed = typeof time === "number" && Number.isFinite(time) ? time : null;
+    const ru = String(locale || "").toLowerCase().indexOf("ru") === 0;
     const grid = Array.from({ length: rows2 }, () => new Array(cols).fill(" "));
     const digit = (x, n) => {
       const mask = n < 0 ? 0 : DIGITS[n];
@@ -575,7 +583,7 @@
     return (t) => {
       const wall = Date.now() / 1e3;
       if (offset === null || wall - (offset + t) > 0.25 || offset + t - wall > 60) offset = wall - t;
-      const secs = offset + t;
+      const secs = fixed !== null ? fixed : offset + t;
       const now = new Date(secs * 1e3);
       const on = secs - Math.floor(secs) < 0.5;
       let h = now.getHours();
@@ -595,7 +603,7 @@
         x += 2 * DW + 2;
       });
       if (date) {
-        let line = DAYS[now.getDay()] + " " + now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear();
+        let line = (ru ? DAYS_RU[now.getDay()] : DAYS[now.getDay()]) + " " + now.getDate() + " " + (ru ? MONTHS_RU[now.getMonth()] : MONTHS[now.getMonth()]) + " " + now.getFullYear();
         if (hour12) line += pm ? "  pm" : "  am";
         const c0 = Math.floor((cols - line.length) / 2);
         for (let i = 0; i < line.length; i++) grid[top + DH + 1][c0 + i] = line[i];
@@ -1096,7 +1104,7 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function gauge({ label = "load", unit = "%", min = 0, max = 100 } = {}) {
+  function gauge({ label = "load", unit = "%", min = 0, max = 100, value: fixedValue } = {}) {
     const { cols, rows: rows2 } = meta9;
     const H = rows2 * 2;
     const CX = 27, CY = 27;
@@ -1143,14 +1151,16 @@
       put(s, Math.round(x - (s.length - 1) / 2), Math.floor((y + 0.5) / 2));
     }
     const rand = mulberry324(42);
-    const targets = [55];
-    const states = [[30, 0]];
+    const fixedNum = typeof fixedValue === "number" && Number.isFinite(fixedValue) ? fixedValue : null;
+    const targets = [fixedNum !== null ? Math.max(0, Math.min(100, (fixedNum - min) / Math.max(1e-9, max - min) * 100)) : 55];
+    const states = [fixedNum !== null ? [targets[0], 0] : [30, 0]];
     const a = ZETA * W0, w = W0 * Math.sqrt(1 - ZETA * ZETA);
     const spring = (x0, v0, T, s) => {
       const A = x0 - T, B = (v0 + a * A) / w, e = Math.exp(-a * s), c = Math.cos(w * s), n = Math.sin(w * s);
       return [T + e * (A * c + B * n), e * (-a * (A * c + B * n) + w * (-A * n + B * c))];
     };
     const value = (t) => {
+      if (fixedNum !== null) return targets[0];
       const k = Math.floor(t / HOLD3);
       while (targets.length <= k) {
         const last = targets[targets.length - 1];

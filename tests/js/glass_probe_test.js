@@ -78,12 +78,15 @@ res.then((r) => {
 
   // ── 4. index.html: порядок загрузки и файлы ─────────────────────────────
   const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
-  const iProbe = INDEX.indexOf('/static/glass-probe.js');
-  const iGlass = INDEX.indexOf('/static/glass.js');
-  const iApp = INDEX.indexOf('/web/app.js');
-  assert.ok(iProbe > 0, 'glass-probe.js подключён в index.html');
-  assert.ok(iProbe < iGlass, 'glass-probe.js ДО glass.js (§1.3.4)');
-  assert.ok(iGlass < iApp, 'glass.js ДО app.js (§1.3.4)');
+  // P02 corrective: legacy glass probe/layers are excluded from the Neural
+  // admin main entry; the files stay for the isolated teststand.
+  assert.strictEqual(INDEX.indexOf('/static/glass-probe.js'), -1,
+    'glass-probe.js не загружается основной админкой');
+  assert.strictEqual(INDEX.indexOf('/static/glass.js'), -1,
+    'glass.js не загружается основной админкой');
+  assert.ok(fs.existsSync(path.join(ROOT, 'web', 'static', 'glass-probe.js')) &&
+    fs.existsSync(path.join(ROOT, 'web', 'static', 'glass.js')),
+    'legacy glass-probe/glass files retained for teststand');
 
   const APP_JS = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
   assert.ok(APP_JS.indexOf('__GlassProbe') >= 0,

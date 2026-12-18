@@ -305,12 +305,14 @@ assert.strictEqual(dg.layers.length, 0, 'stop снимает слои');
 
 /* ── 4. index.html: порядок подключения ──────────────────────────────────── */
 const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
-const iP = INDEX.indexOf('/static/glass-probe.js');
-const iR = INDEX.indexOf('/static/glass-refraction.js');
-const iGlass = INDEX.indexOf('/static/glass.js');
-const iApp = INDEX.indexOf('/web/app.js');
-assert.ok(iR > 0, 'glass-refraction.js подключён в index.html');
-assert.ok(iR > iGlass && iR < iApp, 'порядок: glass.js → glass-refraction.js → app.js');
+// P02 corrective: legacy refraction stack is excluded from the Neural admin
+// entry; the module stays available for the isolated teststand.
+assert.strictEqual(INDEX.indexOf('/static/glass-refraction.js'), -1,
+  'glass-refraction.js не загружается основной админкой');
+assert.strictEqual(INDEX.indexOf('/static/glass-probe.js'), -1,
+  'glass-probe.js не загружается основной админкой');
+assert.ok(fs.existsSync(path.join(ROOT, 'web', 'static', 'glass-refraction.js')),
+  'legacy glass-refraction.js retained for teststand');
 
 /* ── 5. Фон production не мутируется модулем ─────────────────────────────── */
 const MOD = fs.readFileSync(path.join(ROOT, 'web', 'static', 'glass-refraction.js'), 'utf8');

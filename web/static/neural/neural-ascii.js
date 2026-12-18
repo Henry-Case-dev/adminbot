@@ -31,17 +31,35 @@
   }
 
   function trimBlankLines(text) {
-    return String(text || '').replace(/^\n+/, '').replace(/\n+$/, '');
+    // U01: strip only outer rows consisting entirely of whitespace; preserve
+    // internal blank separators, leading offsets and all drawing columns.
+    var lines = String(text == null ? '' : text).split('\n');
+    var start = 0;
+    var end = lines.length;
+    function blank(line) { return !/\S/.test(line); }
+    while (start < end && blank(lines[start])) start++;
+    while (end > start && blank(lines[end - 1])) end--;
+    return lines.slice(start, end).join('\n');
   }
 
-  function valuesProgress(values) {
+  function valuesProgress(values, opts) {
     // The original 48x11 recipe reserves blank rows around fewer bars; keep
-    // the exact glyphs and only trim unused outer blank rows for density.
-    return trimBlankLines(frameText('progress-bar', 0, {
-      values: (values || []).map(function (v) {
-        return { label: v.label, value: Number(v.value) || 0 };
+    // the exact glyphs/values and only trim unused outer blank rows. On narrow
+    // screens the table width and label column are recalculated instead of
+    // shrinking the font.
+    opts = opts || {};
+    var list = (values || []).filter(function (v) {
+      return v && v.value != null && isFinite(Number(v.value));
+    });
+    if (!list.length) return '';
+    var patch = {
+      values: list.map(function (v) {
+        return { label: v.label, value: Number(v.value) };
       })
-    }));
+    };
+    if (opts.width) patch.width = opts.width;
+    if (opts.labelWidth != null) patch.labelWidth = opts.labelWidth;
+    return trimBlankLines(frameText('progress-bar', 0, patch));
   }
 
   function durationRu(seconds) {

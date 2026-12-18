@@ -9,7 +9,19 @@
   if (!(window.Telegram && Telegram.WebApp)) return;
   var wa = Telegram.WebApp;
   var _tp = wa.themeParams || {};
-  wa.ready();
+  // P02: Telegram ready() is coordinated with the visible safe shell: the
+  // static splash stays until app-ready; ready() is sent exactly once then.
+  function sendTelegramReady() {
+    if (sendTelegramReady._sent) return;
+    if (!document.body || !document.body.classList.contains('app-ready')) return;
+    sendTelegramReady._sent = true;
+    try { wa.ready(); } catch (e0) { /* old SDK */ }
+  }
+  if (document.body && document.body.classList.contains('app-ready')) {
+    sendTelegramReady();
+  } else if (typeof window.addEventListener === 'function') {
+    window.addEventListener('adminbot-app-ready', sendTelegramReady);
+  }
   wa.expand();
   // F2 round 10.25 (ADR-1025-9 D1/T-2536): фолбэки темы → палитра §8
   // (Background #090D17 / Surface #151B2A) вместо прежних OD4-фолбэков.

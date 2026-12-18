@@ -479,7 +479,8 @@ assert.strictEqual(methods.experienceOutcomeLabel.call({},
   assert.ok(computed.experienceFeedEmptyReason.call(lctx)
     .indexOf('уроки недоступны (HTTP 503)') >= 0);
   // Локальное время последнего успеха не подменяется серверным generated_at.
-  assert.strictEqual(methods.loadStatus.toString().indexOf('statusLastOkAt') > 0,
+  assert.strictEqual(
+    (methods.loadStatus.toString() + methods._applyStatusData.toString()).indexOf('statusLastOkAt') > 0,
     true, 'MAC-S15-11: успешный ответ фиксирует время');
 }
 

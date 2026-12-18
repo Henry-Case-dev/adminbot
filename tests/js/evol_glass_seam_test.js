@@ -26,15 +26,24 @@ const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+const TESTSTAND = fs.readFileSync(
+  path.join(ROOT, 'tests', 'glass-teststand', 'glass-teststand.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'web', 'static', 'app.css'), 'utf8');
 const REFRACT = fs.readFileSync(
   path.join(ROOT, 'web', 'static', 'glass-refraction.js'), 'utf8');
 
 /* ── Разбор #lg-lens ─────────────────────────────────────────────────────── */
-const lensStart = INDEX.indexOf('<filter id="lg-lens"');
-assert.ok(lensStart > 0, '#lg-lens must exist');
-const lensBlock = INDEX.slice(lensStart, INDEX.indexOf('</filter>', lensStart));
-assert.strictEqual(INDEX.split('<filter id="lg-lens"').length - 1, 1,
+// P02 corrective: the Neural main entry no longer loads legacy liquid-glass
+// layers or embeds the inline lens filter; the frozen filter copy is kept in
+// the isolated legacy teststand and verified there byte-for-byte by shape.
+assert.strictEqual(INDEX.indexOf('<filter id="lg-lens"'), -1,
+  'P02: main Neural entry must not embed the legacy #lg-lens filter');
+assert.strictEqual(INDEX.indexOf('/static/glass-probe.js'), -1,
+  'P02: main Neural entry must not load glass-probe.js');
+const lensStart = TESTSTAND.indexOf('<filter id="lg-lens"');
+assert.ok(lensStart > 0, '#lg-lens must exist in the isolated teststand');
+const lensBlock = TESTSTAND.slice(lensStart, TESTSTAND.indexOf('</filter>', lensStart));
+assert.strictEqual(TESTSTAND.split('<filter id="lg-lens"').length - 1, 1,
   'exactly one #lg-lens filter');
 
 function attr(block, name) {
@@ -233,6 +242,26 @@ const ALLOWED = [
   'web/static/neural/neural-ascii.js',
   'web/static/neural/neural-vendor.js',
   'web/static/neural/vendor/canvas-ui.js',
+  'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',
+  'web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts',
+  // ADMIN-UI-R2-CORRECTIVE-01 (18.12.2026): boot/VHS/brain/effects/UX
+  // corrective pass; legacy glass/background sources above remain untouched.
+  'web/shop.html',
+  'web/static/boot-watchdog.js',
+  'web/static/telegram-init.js',
+  'web/static/neural/neural.css',
+  'web/static/neural/neural-scene.js',
+  'web/static/neural/neural-console.js',
+  'web/static/neural/neural-ascii.js',
+  'web/static/neural/neural-vendor.js',
+  'web/static/neural/brain/prisma-atlas.png',
+  'web/static/neural/brain/prisma-static.png',
+  'web/static/neural/vendor/ascii-rest.js',
+  'web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts',
+  'web/static/neural/vendor/canvas-ui.js',
+  'web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts',
   'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',
   'web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts',
 ];

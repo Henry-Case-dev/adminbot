@@ -9,6 +9,10 @@ export interface DigitalClockOptions {
   hour12: boolean;
   seconds: boolean;
   date: boolean;
+  /** Adminbot adaptation: render a specific real timestamp (epoch seconds) instead of ticking wall clock. */
+  time?: number;
+  /** Adminbot adaptation: Russian date words. */
+  locale?: string;
 }
 
 export const meta = {
@@ -38,9 +42,14 @@ const DIGITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
-export default function digitalClock({ hour12 = false, seconds = true, date = true }: Partial<DigitalClockOptions> = {}): Frame {
+const DAYS_RU = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
+const MONTHS_RU = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+export default function digitalClock({ hour12 = false, seconds = true, date = true, time, locale }: Partial<DigitalClockOptions> = {}): Frame {
   const { cols, rows } = meta;
   const top = date ? 1 : 2;
+  const fixed = typeof time === "number" && Number.isFinite(time) ? time : null;
+  const ru = String(locale || "").toLowerCase().indexOf("ru") === 0;
   const grid = Array.from({ length: rows }, () => new Array<string>(cols).fill(" "));
 
   // Unlit segments stay faintly visible, like the glass of a real display.
@@ -61,7 +70,7 @@ export default function digitalClock({ hour12 = false, seconds = true, date = tr
   return (t) => {
     const wall = Date.now() / 1000;
     if (offset === null || wall - (offset + t) > 0.25 || offset + t - wall > 60) offset = wall - t;
-    const secs = offset + t;
+    const secs = fixed !== null ? fixed : offset + t;
     const now = new Date(secs * 1000);
     const on = secs - Math.floor(secs) < 0.5;
 
@@ -85,7 +94,8 @@ export default function digitalClock({ hour12 = false, seconds = true, date = tr
     });
 
     if (date) {
-      let line = DAYS[now.getDay()] + " " + now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear();
+      let line = (ru ? DAYS_RU[now.getDay()] : DAYS[now.getDay()]) + " " + now.getDate() + " " +
+        (ru ? MONTHS_RU[now.getMonth()] : MONTHS[now.getMonth()]) + " " + now.getFullYear();
       if (hour12) line += pm ? "  pm" : "  am";
       const c0 = Math.floor((cols - line.length) / 2);
       for (let i = 0; i < line.length; i++) grid[top + DH + 1][c0 + i] = line[i];
