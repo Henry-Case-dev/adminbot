@@ -1,11 +1,11 @@
 # Release candidate 2.58.366 — Admin UI R2 full migration on production 2.58.365
 
 **Release metadata commit:** `68c5b55a52a178c68c3d61387eade9491e9bc7b5` (`release(2.58.366): admin UI full migration on production 2.58.365 release metadata`)
-**Final product candidate (review fixes):** `f2b849cd6904c18ac0da54ff6f6b2970529c60bd` (`fix(admin-ui): true static mode, honest status/key-history, ASCII controls and ParticleSelect migration`)
+**Final product candidate (review fixes):** `6191f90ebed6bab3fda084b00332e76dcdeeaae8` (`fix(admin-ui): truthful key-history window and accessible in-flow ParticleSelect adapter`), on top of prior review-fix candidate `f2b849cd6904c18ac0da54ff6f6b2970529c60bd`
 **Evidence commit:** the commit adding this file on top of the candidate commit
 **Merge commit:** `c1dbf99fd2d9ffca745baa076a535e422d094a08` (`merge(2.58.366): integrate accepted production 2.58.365 Browser Use into admin UI full migration`)
 **Branch:** `feature/admin-ui-r2-full-migration`
-**Admin UI product candidate:** `f2b849cd6904c18ac0da54ff6f6b2970529c60bd`; previous accepted UI candidate `7242600bf60bf4ee68890cf1b7e7272096aceb2e` / evidence HEAD `c8d9cee4bf460180ad7bc681d3189caefab1d086`
+**Admin UI product candidate:** `6191f90ebed6bab3fda084b00332e76dcdeeaae8`; prior review-fix candidate `f2b849cd6904c18ac0da54ff6f6b2970529c60bd`; previous accepted UI candidate `7242600bf60bf4ee68890cf1b7e7272096aceb2e` / evidence HEAD `c8d9cee4bf460180ad7bc681d3189caefab1d086`
 **Accepted production state merged:** merged parent `4baeedbfd` (`origin/master`); its product ancestor `8deef368a85c8adb60b9ef264698cf2a9e3642ae` is the 2.58.365 Browser Use release metadata (`8deef368a` is an ancestor of `4baeedbfd`)
 **Production base:** `ebba4dcd502b40febbc2b7a461fe97db32859228` (2.58.364)
 **Date:** 18.12.2026
@@ -14,9 +14,9 @@
 ## Integrated branches and merge
 
 - Fetched `origin/master` (`4baeedbfd`, evidence for accepted 2.58.365) and merged it into `feature/admin-ui-r2-full-migration` with `--no-ff --no-commit` at prior candidate `c8d9cee4b`. Merge completed automatically with **no conflicts**.
-- Preserved both sides: full Admin UI migration (`web/app.js`, `web/index.html`, `web/static/neural/**` and UI tests/evidence from `7242600bf`/`c8d9cee4b`, plus review-fix candidate `f2b849cd6`) and all 2.58.365 Browser Use backend/capability/tests/evidence/docs/version metadata (`services/browser_use.py`, `services/capability_catalog.py`, `services/universal_capabilities.py`, `services/direct_execution.py`, `services/postgen_vision.py`, `bot.py`, semantic harness, Browser Use tests/evidence, 2.58.365 release evidence).
-- Ancestry verified: `4baeedbfd` (and its product ancestor `8deef368a`) and `c8d9cee4b`/`7242600bf`/`f2b849cd6` are ancestors of the evidence HEAD.
-- `git diff 4baeedbfd..f2b849cd6 -- services config bot.py manage.py web/app.py web/api handlers tests/test_browser_use_capability_01.py` is only `config/settings.py` version/comment (2.58.366). UI migration and review fixes add no backend/API/prompt/personality/schema changes beyond merged Browser Use; `web/` diff vs earlier accepted UI candidate `c8d9cee4b` contains only the review-fix changes in `f2b849cd6`.
+- Preserved both sides: full Admin UI migration (`web/app.js`, `web/index.html`, `web/static/neural/**` and UI tests/evidence from `7242600bf`/`c8d9cee4b`, plus review-fix candidates `f2b849cd6` and `6191f90eb`) and all 2.58.365 Browser Use backend/capability/tests/evidence/docs/version metadata (`services/browser_use.py`, `services/capability_catalog.py`, `services/universal_capabilities.py`, `services/direct_execution.py`, `services/postgen_vision.py`, `bot.py`, semantic harness, Browser Use tests/evidence, 2.58.365 release evidence).
+- Ancestry verified: `4baeedbfd` (and its product ancestor `8deef368a`) and `c8d9cee4b`/`7242600bf`/`f2b849cd6`/`6191f90eb` are ancestors of the evidence HEAD.
+- `git diff 4baeedbfd..6191f90eb -- services config bot.py manage.py web/app.py web/api handlers tests/test_browser_use_capability_01.py` is only `config/settings.py` version/comment (2.58.366). UI migration and review fixes add no backend/API/prompt/personality/schema changes beyond merged Browser Use; `web/` diff vs earlier accepted UI candidate `c8d9cee4b` contains only the review-fix changes in `f2b849cd6` and `6191f90eb`.
 
 ## Version 2.58.366 identity
 
@@ -35,11 +35,11 @@ No stale 2.58.365 current-version pins remain (2.58.365 remains in history text 
 
 ## Summary of changes
 
-- **Admin UI full migration (including final review fixes at `f2b849cd6`):** real Vue admin shell (`web/index.html` + `web/app.js` + `web/static/neural/*`) is the default integrated Neural Console; all existing admin functions, API contracts and RBAC preserved; legacy Aurora/Polygon/glass shell inactive; shop §11.4 save/timeout/abort-after-POST reconciliation/CAS-token scoping/close-while-saving/conflict/refresh-failure/stale-notice fixes; true static «Без анимаций» mode (no scene RAF/Particle Scroll/Decrypt/VHS/CSS animations, clean restore); truthful Russian key-history ASCII sparkline (real 300s slot span, no `keys`/`36s ago`); honest `/api/status` error/stale/unknown states with recovery and human Russian reasons; shared ASCII checkbox/radio/switch controls; original Canvas UI ParticleSelect accessible adapter across real admin selects + scope shell; Particle Select live WebGL canvas fix; 320px layout fix; KPI contrast fix.
+- **Admin UI full migration (including final review fixes at `f2b849cd6` and residual-blocker fixes at `6191f90eb`):** real Vue admin shell (`web/index.html` + `web/app.js` + `web/static/neural/*`) is the default integrated Neural Console; all existing admin functions, API contracts and RBAC preserved; legacy Aurora/Polygon/glass shell inactive; shop §11.4 save/timeout/abort-after-POST reconciliation/CAS-token scoping/close-while-saving/conflict/refresh-failure/stale-notice fixes; true static «Без анимаций» mode (no scene RAF/Particle Scroll/Decrypt/VHS/CSS animations, clean restore); truthful Russian key-history ASCII sparkline over the exact 36-bar displayed window with separate full-history total (no `keys`/`36s ago`, no full-history span over a subset); honest `/api/status` error/stale/unknown states with recovery and human Russian reasons; shared ASCII checkbox/radio/switch controls; original Canvas UI ParticleSelect accessible adapter mounted in natural DOM flow across real admin selects (accessible labels/focus, programmatic value sync, preserved optgroups, static off/reduced menus with animated restore) + scope shell; Particle Select live WebGL canvas fix; 320px layout fix; KPI contrast fix.
 - **Browser Use retained from 2.58.365:** universal headless Chromium capability through existing capability catalog/action runtime, SafeFetcher/EgressGuard isolation, per-chat incognito context, screenshots/vision/media delivery, existing tests and evidence unchanged.
 - **Preserved:** all 2.58.365 fixes, prompts, personality/Law 14, schema 65/56/55, shop/moderation/vote behavior.
 
-## Release verification (executed on final product candidate `f2b849cd6`; version metadata unchanged from `68c5b55a5`)
+## Release verification (executed on final product candidate `6191f90eb`; version metadata unchanged from `68c5b55a5`)
 
 Environment: `/home/node/.venvs/adminbot/bin/python` (Python 3.12), Node v22.24.0.
 
@@ -56,11 +56,11 @@ git diff --check
 node tests/js/admin_ui_r2_full_migration_test.js
 -> ADMIN-UI-R2-FULL-MIGRATION-OK (extended regressions for static mode, sparkline, status error/stale, ASCII controls/ParticleSelect, nested-media CSS)
 
-targeted JS shell/nav/forms/shop/moderation/save tests (31 files) + 5 extra status/health tests
--> PASS (36/36)
+targeted JS shell/nav/forms/shop/moderation/save tests (31 files) + 5 extra status/health tests + controls/disk tests
+-> PASS (38/38)
 
 node plans/features/admin-ui-r2-full-migration-01/evidence/verify_rendered.js
--> PASS: rendered-summary.json ok=true (static off mode, sparkline, /api/status 503/stale/recovery,
+-> PASS: rendered-summary.json ok=true (288-sample sparkline displayed-window truth, static off mode + static select menus and restore, model dialog focus/Tab/label/programmatic/group checks, /api/status 503/stale/recovery,
    scope + shop/moderation/model/filter controls, ParticleSelect WebGL, moderation POST payload,
    contrast 0 failures, 10 sizes no overflow/clipped)
 
@@ -81,7 +81,7 @@ pytest -q tests/test_shop_admin_inheritance_reset.py tests/test_shop_chat_config
   tests/test_shop_menu_behavior_js.py tests/test_moderation_342_regressions.py \
   tests/test_moderation_admin_rights_01.py tests/test_moderation_pricing_arch_01.py \
   tests/test_webapp_rbac_ui.py tests/test_webapp_api.py
--> 454 passed, 0 failed (16 pre-existing warnings; rerun on f2b849cd6)
+-> 454 passed, 0 failed (16 pre-existing warnings; rerun on 6191f90eb)
 
 git status --porcelain=v1 --untracked-files=all
 -> 0 lines (clean test tree)
@@ -90,14 +90,14 @@ git status --porcelain=v1 --untracked-files=all
 Retained prior acceptance evidence for the earlier UI candidate at `c8d9cee4b` (read-only reference; unchanged):
 `evidence/review-source-inputs-admin-ui-r2-full/executor-functional/reverify2/validation.md`
 and `evidence/review-source-inputs-admin-ui-r2-full/executor-visual/reverify2/validation.md`.
-Final review-fix evidence for `f2b849cd6`: `plans/features/admin-ui-r2-full-migration-01/evidence/README.md`,
+Final review-fix evidence for `6191f90eb` (including prior `f2b849cd6` fixes): `plans/features/admin-ui-r2-full-migration-01/evidence/README.md`,
 `checks.json`, `rendered-summary.json` and updated screenshots in that evidence directory.
 Previous final Reviewer findings are recorded read-only at
-`evidence/review-source-inputs-admin-ui-r2-final-2.58.366/REVIEWER_FINDINGS.md`; all four blockers were addressed in `f2b849cd6` and require fresh independent re-verification/review.
+`evidence/review-source-inputs-admin-ui-r2-final-2.58.366/REVIEWER_FINDINGS.md`; all four blockers were addressed in `f2b849cd6`, and residual reverify3 blockers in the sparkline displayed window and select adapter were fixed in `6191f90eb`; fresh independent re-verification/review is still required.
 
 ## Deployment prerequisites (for DevOps after independent review)
 
-1. Deploy product candidate commit `f2b849cd6` (branch ref including it; release metadata 2.58.366 already at `68c5b55a5` in lineage) via standard `git pull --ff-only` + `systemctl restart admin_bot`; verify exact deployed SHA/identity, `/healthz`, service health, logs and effective `APP_VERSION` 2.58.366.
+1. Deploy product candidate commit `6191f90eb` (branch ref including it; release metadata 2.58.366 already at `68c5b55a5` in lineage) via standard `git pull --ff-only` + `systemctl restart admin_bot`; verify exact deployed SHA/identity, `/healthz`, service health, logs and effective `APP_VERSION` 2.58.366.
 2. No new OS dependencies expected: Neural Console static assets are same-origin files under `web/static/neural/` served by the existing web app; no new backend services/env required.
 3. Browser Use Chromium engine was already installed/verified for 2.58.365 production; verify availability as service user (no root/owner profile) and record `browser_use` truthful availability. Do not mix with Telegram test profile.
 4. No database migration or schema step is required (schema unchanged 65/56/55). No new required secrets/env.

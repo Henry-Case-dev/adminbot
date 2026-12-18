@@ -41,7 +41,7 @@ function blend(fg, bg) {
   const summary = {
     base: BASE, candidateVersion: '2.58.366',
     particleSelect: {}, staticMode: {}, statusFault: {}, sparkline: {},
-    formsAndSelects: {}, sizes: [], contrast: {}, screenshots: []
+    formsAndSelects: {}, staticSelect: {}, sizes: [], contrast: {}, screenshots: []
   };
   const errors = [];
   async function resetFixture() {
@@ -211,7 +211,7 @@ function blend(fg, bg) {
     await context.close();
   }
 
-  // ── 1b. True static «Без анимаций» mode + clean restore ────────────────
+  // ── 1b. True static «Без анимаций» mode + clean restore + 288-sample spark
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -219,23 +219,88 @@ function blend(fg, bg) {
     page.on('console', function (m) {
       if (m.type() === 'error') errors.push('off console: ' + m.text().split('\n')[0]);
     });
+    await page.addInitScript(function () {
+      window.__psTrace = [];
+      window.__psRafCount = 0;
+      var origCtx = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type) {
+        var res = null;
+        try { res = origCtx.apply(this, arguments); } catch (e) {}
+        if (this.className && String(this.className).indexOf('cui-ps') >= 0) {
+          window.__psTrace.push({ type: type, ok: !!res, cls: String(this.className) });
+        }
+        return res;
+      };
+      var origRaf = window.requestAnimationFrame;
+      window.requestAnimationFrame = function (cb) {
+        try {
+          if (String((new Error()).stack || '').indexOf('canvas-ui.js') >= 0) {
+            window.__psRafCount++;
+          }
+        } catch (e) {}
+        return origRaf.call(window, cb);
+      };
+    });
+    const sparkNow = Math.floor(Date.now() / 1000);
+    const longSparkSamples = [];
+    for (var lsi = 0; lsi < 288; lsi++) {
+      var sparkFail = [0, 2, 9, 17, 270].indexOf(lsi) >= 0;
+      longSparkSamples.push({
+        ts: sparkNow - (288 - lsi) * 300,
+        ok: !sparkFail,
+        http_status: sparkFail ? 504 : 200
+      });
+    }
+    await page.route('**/api/status/key-history', async function (route) {
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          version: 1, generated_at: new Date().toISOString(),
+          providers: [{
+            module_id: 'chat', module_title: 'Основной диалог',
+            provider: 'openai', model: 'gpt-4.1',
+            samples: longSparkSamples
+          }]
+        })
+      });
+    });
     await page.goto(BASE + '/web/?fault=0#/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.nc-home-hero', { timeout: 15000 });
     await waitDecrypt(page);
     await page.waitForTimeout(1200);
     var spark = await page.evaluate(function () {
+      var text = (document.querySelector('.nc-spark-wrap pre') || {}).innerText || '';
+      var barLine = text.split('\n').filter(function (line) {
+        return line.indexOf('Доступ') >= 0;
+      })[0] || '';
+      var bars = barLine.match(/[▁▂▃▄▅▆▇█]/g) || [];
       return {
         label: (document.querySelector('.nc-spark-wrap .nc-mono-small') || {}).innerText || '',
-        text: (document.querySelector('.nc-spark-wrap pre') || {}).innerText || ''
+        text: text,
+        displayedBars: bars.length,
+        lowBars: bars.filter(function (b) { return b === '▁'; }).length,
+        highBars: bars.filter(function (b) { return b === '█'; }).length
       };
     });
     summary.sparkline = {
       label: spark.label, text: spark.text,
+      samplesTotal: 288,
+      displayedBars: spark.displayedBars,
+      lowBars: spark.lowBars,
+      highBars: spark.highBars,
       containsEnglishKeys: /\bkeys\b/.test(spark.label + '\n' + spark.text),
       containsFalseSecondsAgo: /s ago/.test(spark.text),
-      truthfulRussianSpan: spark.text.indexOf('назад') >= 0 && spark.text.indexOf('сейчас') >= 0 &&
+      containsEnglishHeaders: /\bmin\b|\bmax\b/.test(spark.text),
+      truthfulRussianSpan: spark.text.indexOf('2 ч 55 мин назад') >= 0 &&
+        spark.text.indexOf('сейчас') >= 0 &&
         spark.label.indexOf('Доступность ключа/провайдера') >= 0 &&
         spark.label.indexOf('шаг 5 мин') >= 0,
+      displayedWindowLabel: spark.label.indexOf('на графике 35 из 36 за 2 ч 55 мин') >= 0 &&
+        spark.label.indexOf('всего 283 из 288') >= 0 &&
+        spark.label.indexOf('23 ч 55 мин') < 0 &&
+        spark.text.indexOf('23 ч 55 мин') < 0,
+      barsMatchDisplayedWindow: spark.displayedBars === 36 &&
+        spark.lowBars === 1 && spark.highBars === 35,
       originalBarsPreserved: /[▁▂▃▄▅▆▇█]/.test(spark.text)
     };
     await page.screenshot({ path: path.join(SHOTS, 'status-spark-1440.png') });
@@ -285,8 +350,36 @@ function blend(fg, bg) {
       };
     });
     await page.screenshot({ path: path.join(SHOTS, 'quality-off-1440.png') });
+    var psBeforeOffOpen = await page.evaluate(function () {
+      return {
+        raf: window.__psRafCount,
+        trace: window.__psTrace.length,
+        anims: document.getAnimations().length
+      };
+    });
     await page.locator('.nc-top-quality .cui-ps-trigger').click();
     await page.waitForSelector('.nc-top-quality .cui-ps-option');
+    await page.waitForTimeout(250);
+    var offSelectMenu = await page.evaluate(function (before) {
+      var root = document.querySelector('.nc-top-quality');
+      var canvas = root.querySelector('.cui-ps-canvas');
+      var popup = root.querySelector('.cui-ps-popup');
+      var rect = popup.getBoundingClientRect();
+      return {
+        open: !!root.querySelector('.cui-ps[data-open]'),
+        popupVisible: rect.width > 0 && rect.height > 0 &&
+          getComputedStyle(popup).opacity !== '0',
+        optionCount: root.querySelectorAll('.cui-ps-option').length,
+        listboxRole: popup.getAttribute('role'),
+        canvasDisplay: getComputedStyle(canvas).display,
+        canvasWidth: canvas.width,
+        hostDisplay: getComputedStyle(root.querySelector('.cui-ps-host')).display,
+        rafDelta: window.__psRafCount - before.raf,
+        traceDelta: window.__psTrace.length - before.trace,
+        animationCount: document.getAnimations().length
+      };
+    }, psBeforeOffOpen);
+    await page.screenshot({ path: path.join(SHOTS, 'static-select-off-1440.png') });
     await page.locator('.nc-top-quality .cui-ps-option', { hasText: 'Авто' }).first().click();
     await page.waitForTimeout(1600);
     var restoredA = await page.evaluate(function () {
@@ -303,12 +396,38 @@ function blend(fg, bg) {
       return window.NeuralScene.stats().frames;
     });
     await page.screenshot({ path: path.join(SHOTS, 'quality-restored-1440.png') });
+    await page.locator('.nc-top-quality .cui-ps-trigger').click();
+    await page.waitForSelector('.nc-top-quality .cui-ps-option');
+    await page.waitForTimeout(350);
+    var restoredSelectOpen = await page.evaluate(function () {
+      var root = document.querySelector('.nc-top-quality');
+      var canvas = root.querySelector('.cui-ps-canvas');
+      return {
+        open: !!root.querySelector('.cui-ps[data-open]'),
+        canvasDisplay: getComputedStyle(canvas).display,
+        canvasWidth: canvas.width,
+        hostDisplay: getComputedStyle(root.querySelector('.cui-ps-host')).display,
+        webgl2Traced: window.__psTrace.some(function (x) {
+          return x.type === 'webgl2' && x.ok;
+        })
+      };
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
     summary.staticMode = {
       offBefore: offBefore, offAfter: offAfter, staticScopeFiltered: staticScopeFiltered,
+      offSelectMenu: offSelectMenu, restoredSelectOpen: restoredSelectOpen,
       frameDeltaWhileOffAndScrolling: offAfter.frames - offBefore.frames,
       canvasCountDelta: offAfter.canvasCount - offBefore.canvasCount,
       restored: restoredA,
       framesResumedAfterRestore: restoredA.framesLater > restoredA.frames,
+      staticSelectMenuOk: offSelectMenu.open && offSelectMenu.popupVisible &&
+        offSelectMenu.optionCount >= 2 && offSelectMenu.listboxRole === 'listbox' &&
+        offSelectMenu.canvasDisplay === 'none' && offSelectMenu.rafDelta === 0 &&
+        offSelectMenu.traceDelta === 0 && offSelectMenu.animationCount === 0,
+      restoredSelectAnimated: restoredSelectOpen.open &&
+        restoredSelectOpen.canvasDisplay === 'block' && restoredSelectOpen.canvasWidth > 0 &&
+        restoredSelectOpen.hostDisplay === 'block' && restoredSelectOpen.webgl2Traced,
       ok: offBefore.quality === 'off' && offBefore.scrollOverlays === 0 &&
         offBefore.decryptOverlays === 0 && !offBefore.vhsOutput &&
         offBefore.vhsBoxAnimation === 'none' && offBefore.vhsTrackAnimation === 'none' &&
@@ -320,7 +439,8 @@ function blend(fg, bg) {
         restoredA.vhsOutput && restoredA.vhsBoxAnimation !== 'none' &&
         restoredA.framesLater > restoredA.frames
     };
-    summary.screenshots.push('quality-off-1440.png', 'quality-restored-1440.png');
+    summary.screenshots.push('quality-off-1440.png', 'static-select-off-1440.png',
+      'quality-restored-1440.png');
     await context.close();
   }
 
@@ -572,7 +692,16 @@ function blend(fg, bg) {
         var r = el.getBoundingClientRect();
         return r.width > 2 && r.height > 2;
       };
-      var selects = Array.from(e.querySelectorAll('select')).filter(vis);
+      var logicalVis = function (s) {
+        if (s.classList.contains('nc-native-select-hidden')) {
+          var root = s.nextElementSibling;
+          if (!root || !root.classList.contains('nc-native-select-root')) return false;
+          var rr = root.getBoundingClientRect();
+          return rr.width > 2 && rr.height > 2 && getComputedStyle(root).display !== 'none';
+        }
+        return vis(s);
+      };
+      var selects = Array.from(e.querySelectorAll('select')).filter(logicalVis);
       var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(vis);
       var cbs = Array.from(e.querySelectorAll('input[type=checkbox]')).filter(function (i) {
         return vis(i) && !i.classList.contains('sr-only') && getComputedStyle(i).opacity !== '0';
@@ -594,8 +723,10 @@ function blend(fg, bg) {
         triggerPointerEvents: roots[0] ? getComputedStyle(roots[0].querySelector('.cui-ps-trigger')).pointerEvents : null
       };
     });
-    // open the first visible ParticleSelect on the moderation editor (long action mute)
-    var firstTrigger = page.locator('.nc-native-select-root:visible .cui-ps-trigger').first();
+    // open the moderation editor long-action mute ParticleSelect trigger
+    var firstTrigger = page.locator(
+      '[data-shop-admin-editor] [data-shop-admin-long-mode="mute"] + .nc-native-select-root .cui-ps-trigger'
+    ).first();
     await firstTrigger.click();
     await page.waitForTimeout(300);
     var mainSelectOpen = await page.evaluate(function () {
@@ -632,7 +763,10 @@ function blend(fg, bg) {
     await page.waitForTimeout(350);
     var tForeverRect = await page.evaluate(function () {
       var s = document.querySelector('[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]');
-      var r = s.getBoundingClientRect();
+      var root = s && s.nextElementSibling &&
+        s.nextElementSibling.classList.contains('nc-native-select-root')
+        ? s.nextElementSibling : null;
+      var r = (root || s).getBoundingClientRect();
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     });
     await page.mouse.click(tForeverRect.left + tForeverRect.width / 2,
@@ -680,10 +814,17 @@ function blend(fg, bg) {
     await page.waitForSelector('.app-shell', { timeout: 15000 });
     await page.waitForTimeout(1200);
     var filterSelect = await page.evaluate(function () {
-      var selects = Array.from(document.querySelectorAll('select')).filter(function (s) {
+      var logicalVis = function (s) {
+        if (s.classList.contains('nc-native-select-hidden')) {
+          var root = s.nextElementSibling;
+          if (!root || !root.classList.contains('nc-native-select-root')) return false;
+          var rr = root.getBoundingClientRect();
+          return rr.width > 2 && rr.height > 2 && getComputedStyle(root).display !== 'none';
+        }
         var r = s.getBoundingClientRect();
         return r.width > 2 && r.height > 2;
-      });
+      };
+      var selects = Array.from(document.querySelectorAll('select')).filter(logicalVis);
       var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(function (r) {
         var rect = r.getBoundingClientRect();
         return rect.width > 2 && rect.height > 2 && getComputedStyle(r).display !== 'none';
@@ -720,21 +861,103 @@ function blend(fg, bg) {
     await page.waitForTimeout(350);
     var modelControls = await page.evaluate(function () {
       var drawer = document.querySelector('[data-model-task-editor]');
-      var selects = Array.from(drawer.querySelectorAll('select')).filter(function (s) {
+      var logicalVis = function (s) {
+        if (s.classList.contains('nc-native-select-hidden')) {
+          var root = s.nextElementSibling;
+          if (!root || !root.classList.contains('nc-native-select-root')) return false;
+          var rr = root.getBoundingClientRect();
+          return rr.width > 2 && rr.height > 2 && getComputedStyle(root).display !== 'none';
+        }
         var r = s.getBoundingClientRect();
         return r.width > 2 && r.height > 2;
-      });
+      };
+      var selects = Array.from(drawer.querySelectorAll('select')).filter(logicalVis);
       var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(function (r) {
         var rr = r.getBoundingClientRect();
         return rr.width > 2 && rr.height > 2 && getComputedStyle(r).display !== 'none';
       });
+      const primarySel = drawer.querySelector('[data-model-task-primary]');
+      const primaryRoot = primarySel && primarySel.nextElementSibling;
+      const primaryTrigger = primaryRoot && primaryRoot.querySelector('.cui-ps-trigger');
+      const trigger = primaryTrigger;
       return {
         visibleSelects: selects.length,
         enhanced: selects.filter(function (s) { return s.classList.contains('nc-native-select-hidden'); }).length,
-        visibleParticleRoots: roots.length
+        visibleParticleRoots: roots.length,
+        primaryRootInDialog: !!(primaryRoot && drawer.contains(primaryRoot)),
+        primaryRootAfterSelect: !!(primaryRoot && primarySel.nextElementSibling === primaryRoot),
+        triggerInDialog: !!(trigger && drawer.contains(trigger)),
+        triggerRole: trigger ? trigger.getAttribute('role') : null,
+        triggerHasPopup: trigger ? trigger.getAttribute('aria-haspopup') : null,
+        triggerControls: trigger ? trigger.getAttribute('aria-controls') : null,
+        triggerExpanded: trigger ? trigger.getAttribute('aria-expanded') : null,
+        triggerAccessibleName: trigger ? (trigger.getAttribute('aria-labelledby') ||
+          trigger.getAttribute('aria-label') || '') : null,
+        nativeSelectAriaHidden: primarySel ? primarySel.getAttribute('aria-hidden') : null,
+        nativeSelectTabindex: primarySel ? primarySel.getAttribute('tabindex') : null
       };
     });
-    await page.locator('.nc-native-select-root:visible .cui-ps-trigger').first().click();
+
+    // Label click must focus the visible combobox, not the hidden native select.
+    await page.locator('[data-model-task-editor] label.model-task-drawer__field')
+      .filter({ has: page.locator('[data-model-task-primary]') })
+      .locator('span').first().click();
+    var labelFocus = await page.evaluate(function () {
+      var sel = document.querySelector('[data-model-task-primary]');
+      var root = sel && sel.nextElementSibling;
+      var trigger = root && root.querySelector('.cui-ps-trigger');
+      var active = document.activeElement;
+      return {
+        activeIsVisibleTrigger: active === trigger,
+        activeIsNativeSelect: active === sel,
+        activeTag: active ? active.tagName : null,
+        activeRole: active ? active.getAttribute('role') : null
+      };
+    });
+
+    // Tab/Shift+Tab order inside the dialog follows natural DOM order.
+    await page.locator('[data-model-task-editor] input[type=radio]').last().focus();
+    await page.keyboard.press('Tab');
+    var tabAfterFirst = await page.evaluate(function () {
+      var a = document.activeElement;
+      var root = a && a.closest ? a.closest('.nc-native-select-root') : null;
+      var sel = root ? root.previousElementSibling : null;
+      return {
+        inDialog: !!(a && a.closest && a.closest('[data-model-task-editor]')),
+        role: a ? a.getAttribute('role') : null,
+        className: a ? String(a.className || '') : '',
+        associated: sel && sel.getAttribute('data-model-task-primary') !== null ? 'primary' :
+          (sel && sel.getAttribute('data-model-task-reserve') !== null ? 'reserve' : null)
+      };
+    });
+    await page.keyboard.press('Tab');
+    var tabAfterSecond = await page.evaluate(function () {
+      var a = document.activeElement;
+      var root = a && a.closest ? a.closest('.nc-native-select-root') : null;
+      var sel = root ? root.previousElementSibling : null;
+      return {
+        inDialog: !!(a && a.closest && a.closest('[data-model-task-editor]')),
+        role: a ? a.getAttribute('role') : null,
+        className: a ? String(a.className || '') : '',
+        associated: sel && sel.getAttribute('data-model-task-primary') !== null ? 'primary' :
+          (sel && sel.getAttribute('data-model-task-reserve') !== null ? 'reserve' : null)
+      };
+    });
+    await page.keyboard.press('Shift+Tab');
+    var shiftTabBack = await page.evaluate(function () {
+      var a = document.activeElement;
+      var root = a && a.closest ? a.closest('.nc-native-select-root') : null;
+      var sel = root ? root.previousElementSibling : null;
+      return {
+        inDialog: !!(a && a.closest && a.closest('[data-model-task-editor]')),
+        role: a ? a.getAttribute('role') : null,
+        associated: sel && sel.getAttribute('data-model-task-primary') !== null ? 'primary' :
+          (sel && sel.getAttribute('data-model-task-reserve') !== null ? 'reserve' : null)
+      };
+    });
+    var focusOrder = { labelFocus: labelFocus, tab1: tabAfterFirst, tab2: tabAfterSecond, shiftTab: shiftTabBack };
+
+    await page.locator('[data-model-task-primary] + .nc-native-select-root .cui-ps-trigger').first().click();
     await page.waitForTimeout(280);
     var modelSelectOpen = await page.evaluate(function () {
       var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
@@ -746,9 +969,22 @@ function blend(fg, bg) {
         options: Array.from(root.querySelectorAll('.cui-ps-option')).map(function (o) {
           return o.innerText.trim();
         }),
+        groups: Array.from(root.querySelectorAll('.cui-ps-group')).map(function (g) {
+          return {
+            role: g.getAttribute('role'),
+            label: g.getAttribute('aria-label'),
+            heading: (g.querySelector('.cui-ps-group-label') || {}).textContent || '',
+            headingVisible: !!(g.querySelector('.cui-ps-group-label') &&
+              g.querySelector('.cui-ps-group-label').getBoundingClientRect().height > 0),
+            options: Array.from(g.querySelectorAll('.cui-ps-option')).map(function (o) {
+              return o.innerText.trim();
+            })
+          };
+        }),
         canvasShown: getComputedStyle(root.querySelector('.cui-ps-canvas')).display === 'block'
       };
     });
+    await page.screenshot({ path: path.join(SHOTS, 'model-task-select-groups-1440.png') });
     await page.evaluate(function () {
       var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
         return r.querySelector('.cui-ps[data-open]');
@@ -764,6 +1000,46 @@ function blend(fg, bg) {
       var d = window.__adminbotVm && window.__adminbotVm.modelTaskDraft;
       return { selectValue: sel ? sel.value : null, draftPrimary: d ? d.primary : null };
     });
+    var programmaticSync = await page.evaluate(function () {
+      var sel = document.querySelector('[data-model-task-primary]');
+      var root = sel && sel.nextElementSibling;
+      var trigger = root && root.querySelector('.cui-ps-trigger');
+      var current = root && root.querySelector('[data-current]');
+      var service = Array.from(sel.options).find(function (o) { return o.value === 'service.primary'; });
+      var conn = Array.from(sel.options).find(function (o) { return o.value === 'connection:conn-1'; });
+      var steps = [];
+      if (service) {
+        sel.value = service.value;
+        steps.push({
+          step: 'value',
+          nativeValue: sel.value,
+          triggerText: trigger ? trigger.innerText.trim() : '',
+          currentText: current ? current.textContent : ''
+        });
+      }
+      if (conn) {
+        sel.selectedIndex = conn.index;
+        steps.push({
+          step: 'selectedIndex',
+          nativeValue: sel.value,
+          triggerText: trigger ? trigger.innerText.trim() : '',
+          currentText: current ? current.textContent : ''
+        });
+      }
+      if (service) {
+        service.selected = true;
+        steps.push({
+          step: 'optionSelected',
+          nativeValue: sel.value,
+          triggerText: trigger ? trigger.innerText.trim() : '',
+          currentText: current ? current.textContent : ''
+        });
+      }
+      if (conn) {
+        sel.selectedIndex = conn.index;
+      }
+      return steps;
+    });
     await page.screenshot({ path: path.join(SHOTS, 'model-task-editor-1440.png') });
     summary.formsAndSelects = {
       scopeOpen: scopeOpen, scopeFiltered: scopeFiltered, scopeSelected: scopeSelected,
@@ -773,7 +1049,8 @@ function blend(fg, bg) {
         tiers: savePost.body.pricing && savePost.body.pricing.tiers } : null,
       filterSelect: filterSelect,
       modelRadios: modelRadios, modelControls: modelControls,
-      modelSelectOpen: modelSelectOpen, modelSelected: modelSelected,
+      modelFocusOrder: focusOrder, modelSelectOpen: modelSelectOpen,
+      modelSelected: modelSelected, programmaticSync: programmaticSync,
       errors: localErrors,
       ok: scopeOpen.panelOptions >= 2 && scopeOpen.hasSearch &&
         scopeOpen.avatarOrInitialCount >= 2 && scopeOpen.effectOpen && scopeOpen.canvasShown &&
@@ -809,13 +1086,169 @@ function blend(fg, bg) {
         modelControls.visibleParticleRoots >= 1 &&
         modelSelectOpen.open && modelSelectOpen.canvasShown &&
         modelSelectOpen.options.some(function (o) { return o.indexOf('gpt-4.1-mini') >= 0; }) &&
+        modelControls.primaryRootInDialog && modelControls.primaryRootAfterSelect &&
+        modelControls.triggerInDialog && modelControls.triggerRole === 'combobox' &&
+        modelControls.triggerHasPopup === 'listbox' && !!modelControls.triggerControls &&
+        modelControls.triggerExpanded === 'false' &&
+        !!modelControls.triggerAccessibleName &&
+        modelControls.nativeSelectAriaHidden === 'true' &&
+        modelControls.nativeSelectTabindex === '-1' &&
+        focusOrder.labelFocus.activeIsVisibleTrigger &&
+        !focusOrder.labelFocus.activeIsNativeSelect &&
+        focusOrder.labelFocus.activeRole === 'combobox' &&
+        focusOrder.tab1.inDialog && focusOrder.tab1.role === 'combobox' &&
+        focusOrder.tab1.associated === 'primary' &&
+        focusOrder.tab2.inDialog && focusOrder.tab2.role === 'combobox' &&
+        focusOrder.tab2.associated === 'reserve' &&
+        focusOrder.shiftTab.inDialog && focusOrder.shiftTab.role === 'combobox' &&
+        focusOrder.shiftTab.associated === 'primary' &&
+        modelSelectOpen.groups.length === 2 &&
+        modelSelectOpen.groups[0].role === 'group' &&
+        modelSelectOpen.groups[0].heading === 'Модели и группы' &&
+        modelSelectOpen.groups[0].headingVisible &&
+        modelSelectOpen.groups[0].options.some(function (o) { return o.indexOf('gpt-4.1') >= 0; }) &&
+        modelSelectOpen.groups[1].role === 'group' &&
+        modelSelectOpen.groups[1].heading === 'Дополнительные подключения' &&
+        modelSelectOpen.groups[1].headingVisible &&
+        modelSelectOpen.groups[1].options.some(function (o) { return o.indexOf('gpt-4.1-mini') >= 0; }) &&
         modelSelected.selectValue === 'connection:conn-1' &&
         modelSelected.draftPrimary === 'connection:conn-1' &&
+        programmaticSync.length === 3 &&
+        programmaticSync[0].step === 'value' &&
+        programmaticSync[0].nativeValue === 'service.primary' &&
+        programmaticSync[0].triggerText.indexOf('gpt-4.1') >= 0 &&
+        programmaticSync[1].step === 'selectedIndex' &&
+        programmaticSync[1].nativeValue === 'connection:conn-1' &&
+        programmaticSync[1].triggerText.indexOf('gpt-4.1-mini') >= 0 &&
+        programmaticSync[2].step === 'optionSelected' &&
+        programmaticSync[2].nativeValue === 'service.primary' &&
+        programmaticSync[2].triggerText.indexOf('gpt-4.1') >= 0 &&
         localErrors.length === 0
     };
     summary.screenshots.push('scope-particle-open-1440.png', 'shop-editor-1440.png',
       'shop-moderation-editor-1440.png', 'shop-moderation-saved-1440.png',
-      'oversight-filters-1440.png', 'model-task-editor-1440.png');
+      'oversight-filters-1440.png', 'model-task-select-groups-1440.png',
+      'model-task-editor-1440.png');
+    await context.close();
+  }
+
+  // ── 1e. Off/reduced static menu for enhanced native select adapter ──────
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    var staticErrors = [];
+    page.on('pageerror', function (e) { staticErrors.push('pageerror: ' + e.message); });
+    page.on('console', function (m) {
+      if (m.type() === 'error') staticErrors.push('console: ' + m.text().split('\n')[0]);
+    });
+    await page.addInitScript(function () {
+      try { localStorage.setItem('neural.quality', 'off'); } catch (e) {}
+      window.__psTrace = [];
+      window.__psRafCount = 0;
+      var origCtx = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type) {
+        var res = null;
+        try { res = origCtx.apply(this, arguments); } catch (e) {}
+        if (this.className && String(this.className).indexOf('cui-ps') >= 0) {
+          window.__psTrace.push({ type: type, ok: !!res, cls: String(this.className) });
+        }
+        return res;
+      };
+      var origRaf = window.requestAnimationFrame;
+      window.requestAnimationFrame = function (cb) {
+        try {
+          if (String((new Error()).stack || '').indexOf('canvas-ui.js') >= 0) {
+            window.__psRafCount++;
+          }
+        } catch (e) {}
+        return origRaf.call(window, cb);
+      };
+    });
+    await page.goto(BASE + '/web/?fault=0#/oversight', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.app-shell', { timeout: 15000 });
+    await page.waitForSelector('.nc-native-select-root .cui-ps-trigger', { timeout: 10000 });
+    await page.waitForTimeout(800);
+    const beforeStaticMenu = await page.evaluate(function () {
+      return {
+        quality: document.querySelector('.app-shell').getAttribute('data-quality'),
+        raf: window.__psRafCount,
+        trace: window.__psTrace.length,
+        anims: document.getAnimations().length
+      };
+    });
+    await page.locator('.nc-native-select-root .cui-ps-trigger').first().click();
+    await page.waitForSelector('.nc-native-select-root .cui-ps[data-open] .cui-ps-option', { timeout: 5000 });
+    await page.waitForTimeout(250);
+    const staticSelectOpen = await page.evaluate(function (before) {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        return r.querySelector('.cui-ps[data-open]');
+      });
+      if (!root) return { open: false };
+      var sel = root.previousElementSibling;
+      var canvas = root.querySelector('.cui-ps-canvas');
+      var popup = root.querySelector('.cui-ps-popup');
+      var rect = popup.getBoundingClientRect();
+      return {
+        open: true,
+        popupVisible: rect.width > 0 && rect.height > 0 &&
+          getComputedStyle(popup).opacity !== '0',
+        optionCount: root.querySelectorAll('.cui-ps-option').length,
+        listboxRole: popup.getAttribute('role'),
+        canvasDisplay: getComputedStyle(canvas).display,
+        canvasWidth: canvas.width,
+        hostDisplay: getComputedStyle(root.querySelector('.cui-ps-host')).display,
+        rafDelta: window.__psRafCount - before.raf,
+        traceDelta: window.__psTrace.length - before.trace,
+        webgl2Traces: window.__psTrace.filter(function (x) { return x.type === 'webgl2' && x.ok; }).length,
+        animationCount: document.getAnimations().length,
+        nativeTag: sel ? sel.tagName : null,
+        nativeValueBefore: sel ? sel.value : null,
+        triggerBefore: root.querySelector('.cui-ps-trigger').innerText.trim()
+      };
+    }, beforeStaticMenu);
+    await page.screenshot({ path: path.join(SHOTS, 'static-main-select-off-1440.png') });
+    const pickedStatic = await page.evaluate(function () {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        return r.querySelector('.cui-ps[data-open]');
+      });
+      if (!root) return { ok: false };
+      var sel = root.previousElementSibling;
+      var options = Array.from(root.querySelectorAll('.cui-ps-option'));
+      var target = options.find(function (o) {
+        return o.getAttribute('aria-selected') !== 'true' &&
+          o.getAttribute('aria-disabled') !== 'true';
+      }) || options[0];
+      var text = target ? target.innerText.trim() : '';
+      if (target) target.click();
+      return {
+        pickedText: text,
+        nativeValue: sel ? sel.value : null,
+        triggerText: root.querySelector('.cui-ps-trigger').innerText.trim(),
+        openClosed: !root.querySelector('.cui-ps[data-open]')
+      };
+    });
+    await page.waitForTimeout(300);
+    summary.staticSelect = {
+      before: beforeStaticMenu,
+      open: staticSelectOpen,
+      picked: pickedStatic,
+      errors: staticErrors,
+      ok: beforeStaticMenu.quality === 'off' &&
+        beforeStaticMenu.anims === 0 &&
+        staticSelectOpen.open && staticSelectOpen.popupVisible &&
+        staticSelectOpen.optionCount >= 2 &&
+        staticSelectOpen.listboxRole === 'listbox' &&
+        staticSelectOpen.canvasDisplay === 'none' &&
+        staticSelectOpen.rafDelta === 0 &&
+        staticSelectOpen.traceDelta === 0 &&
+        staticSelectOpen.webgl2Traces === 0 &&
+        staticSelectOpen.animationCount === 0 &&
+        pickedStatic.pickedText &&
+        pickedStatic.triggerText === pickedStatic.pickedText &&
+        pickedStatic.openClosed &&
+        staticErrors.length === 0
+    };
+    summary.screenshots.push('static-main-select-off-1440.png');
     await context.close();
   }
 
@@ -911,10 +1344,15 @@ function blend(fg, bg) {
     summary.particleSelect.canvasShownOnClose &&
     summary.particleSelect.contextNotPoisoned &&
     summary.sparkline.truthfulRussianSpan &&
+    summary.sparkline.displayedWindowLabel &&
+    summary.sparkline.barsMatchDisplayedWindow &&
     !summary.sparkline.containsEnglishKeys &&
     !summary.sparkline.containsFalseSecondsAgo &&
+    !summary.sparkline.containsEnglishHeaders &&
     summary.sparkline.originalBarsPreserved &&
-    summary.staticMode.ok &&
+    summary.staticMode.ok && summary.staticMode.staticSelectMenuOk &&
+    summary.staticMode.restoredSelectAnimated &&
+    summary.staticSelect.ok &&
     summary.statusFault.ok &&
     summary.formsAndSelects.ok &&
     summary.contrast.failures.length === 0 &&

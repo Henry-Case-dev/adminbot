@@ -32,7 +32,7 @@
   "staticMode": {
     "offBefore": {
       "quality": "off",
-      "frames": 73,
+      "frames": 60,
       "scrollOverlays": 0,
       "decryptOverlays": 0,
       "vhsOutput": false,
@@ -43,7 +43,7 @@
       "canvasCount": 11
     },
     "offAfter": {
-      "frames": 73,
+      "frames": 60,
       "scrollOverlays": 0,
       "decryptOverlays": 0,
       "canvasCount": 11,
@@ -51,17 +51,38 @@
       "scopePanelClosed": true
     },
     "staticScopeFiltered": 2,
+    "offSelectMenu": {
+      "open": true,
+      "popupVisible": true,
+      "optionCount": 4,
+      "listboxRole": "listbox",
+      "canvasDisplay": "none",
+      "canvasWidth": 420,
+      "hostDisplay": "block",
+      "rafDelta": 0,
+      "traceDelta": 0,
+      "animationCount": 0
+    },
+    "restoredSelectOpen": {
+      "open": true,
+      "canvasDisplay": "block",
+      "canvasWidth": 420,
+      "hostDisplay": "block",
+      "webgl2Traced": true
+    },
     "frameDeltaWhileOffAndScrolling": 0,
     "canvasCountDelta": 0,
     "restored": {
       "quality": "auto",
-      "frames": 84,
+      "frames": 71,
       "scrollOverlays": 1,
       "vhsOutput": true,
       "vhsBoxAnimation": "nc-grain",
-      "framesLater": 95
+      "framesLater": 77
     },
     "framesResumedAfterRestore": true,
+    "staticSelectMenuOk": true,
+    "restoredSelectAnimated": true,
     "ok": true
   },
   "statusFault": {
@@ -83,13 +104,13 @@
       "kpiCount": 4
     },
     "staleAfterSuccess": {
-      "statusLineText": "Статус устарел\nпоказаны последние подтверждённые данные · 18.12.2026, 05:33:14",
+      "statusLineText": "Статус устарел\nпоказаны последние подтверждённые данные · 18.12.2026, 06:43:23",
       "statusLineState": "problem",
       "frameState": "problem",
       "statusbarProblem": "1",
       "statusbarState": "problem",
-      "statusbarAria": "Статус устарел. показаны последние подтверждённые данные · 18.12.2026, 05:33:14. Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 05:33:14)",
-      "problemText": "Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 05:33:14)",
+      "statusbarAria": "Статус устарел. показаны последние подтверждённые данные · 18.12.2026, 06:43:23. Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 06:43:23)",
+      "problemText": "Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 06:43:23)",
       "staleNote": "",
       "kpiCount": 4
     },
@@ -102,11 +123,18 @@
     "ok": true
   },
   "sparkline": {
-    "label": "Доступность ключа/провайдера · Основной диалог: 22 из 24 за 1 ч 55 мин (шаг 5 мин)",
-    "text": "                                                                        \n                                                                        \n                                                                        \n                                                             мин   макс \n  Доступ                ██▁██████████▁██████████▏    1.00   0.00  1.00  \n            1 ч 55 мин назад                  сейчас                    \n                                                                        \n                                                                        \n                                                                        ",
+    "label": "Доступность ключа/провайдера · Основной диалог: на графике 35 из 36 за 2 ч 55 мин (шаг 5 мин) · всего 283 из 288",
+    "text": "                                                                        \n                                                                        \n                                                                        \n                                                             мин   макс \n  Доступ    ██████████████████▁█████████████████▏    1.00   0.00  1.00  \n            2 ч 55 мин назад              сейчас                        \n                                                                        \n                                                                        \n                                                                        ",
+    "samplesTotal": 288,
+    "displayedBars": 36,
+    "lowBars": 1,
+    "highBars": 35,
     "containsEnglishKeys": false,
     "containsFalseSecondsAgo": false,
+    "containsEnglishHeaders": false,
     "truthfulRussianSpan": true,
+    "displayedWindowLabel": true,
+    "barsMatchDisplayedWindow": true,
     "originalBarsPreserved": true
   },
   "formsAndSelects": {
@@ -134,7 +162,7 @@
     "moderationControls": {
       "visibleSelects": 8,
       "enhancedSelects": 8,
-      "visibleParticleRoots": 2,
+      "visibleParticleRoots": 8,
       "badNativeCheckboxes": 0,
       "checkedSvgCount": 6,
       "rootPointerEvents": "none",
@@ -230,7 +258,42 @@
     "modelControls": {
       "visibleSelects": 2,
       "enhanced": 2,
-      "visibleParticleRoots": 2
+      "visibleParticleRoots": 2,
+      "primaryRootInDialog": true,
+      "primaryRootAfterSelect": true,
+      "triggerInDialog": true,
+      "triggerRole": "combobox",
+      "triggerHasPopup": "listbox",
+      "triggerControls": "cui-ps-16-list",
+      "triggerExpanded": "false",
+      "triggerAccessibleName": "nc-select-label-4 cui-ps-16-value",
+      "nativeSelectAriaHidden": "true",
+      "nativeSelectTabindex": "-1"
+    },
+    "modelFocusOrder": {
+      "labelFocus": {
+        "activeIsVisibleTrigger": true,
+        "activeIsNativeSelect": false,
+        "activeTag": "BUTTON",
+        "activeRole": "combobox"
+      },
+      "tab1": {
+        "inDialog": true,
+        "role": "combobox",
+        "className": "cui-ps-trigger",
+        "associated": "primary"
+      },
+      "tab2": {
+        "inDialog": true,
+        "role": "combobox",
+        "className": "cui-ps-trigger",
+        "associated": "reserve"
+      },
+      "shiftTab": {
+        "inDialog": true,
+        "role": "combobox",
+        "associated": "primary"
+      }
     },
     "modelSelectOpen": {
       "open": true,
@@ -239,11 +302,83 @@
         "gpt-4.1 · openai",
         "Свой резерв · gpt-4.1-mini"
       ],
+      "groups": [
+        {
+          "role": "group",
+          "label": "Модели и группы",
+          "heading": "Модели и группы",
+          "headingVisible": true,
+          "options": [
+            "gpt-4.1 · openai"
+          ]
+        },
+        {
+          "role": "group",
+          "label": "Дополнительные подключения",
+          "heading": "Дополнительные подключения",
+          "headingVisible": true,
+          "options": [
+            "Свой резерв · gpt-4.1-mini"
+          ]
+        }
+      ],
       "canvasShown": true
     },
     "modelSelected": {
       "selectValue": "connection:conn-1",
       "draftPrimary": "connection:conn-1"
+    },
+    "programmaticSync": [
+      {
+        "step": "value",
+        "nativeValue": "service.primary",
+        "triggerText": "gpt-4.1 · openai",
+        "currentText": "gpt-4.1 · openai"
+      },
+      {
+        "step": "selectedIndex",
+        "nativeValue": "connection:conn-1",
+        "triggerText": "Свой резерв · gpt-4.1-mini",
+        "currentText": "Свой резерв · gpt-4.1-mini"
+      },
+      {
+        "step": "optionSelected",
+        "nativeValue": "service.primary",
+        "triggerText": "gpt-4.1 · openai",
+        "currentText": "gpt-4.1 · openai"
+      }
+    ],
+    "errors": [],
+    "ok": true
+  },
+  "staticSelect": {
+    "before": {
+      "quality": "off",
+      "raf": 0,
+      "trace": 0,
+      "anims": 0
+    },
+    "open": {
+      "open": true,
+      "popupVisible": true,
+      "optionCount": 5,
+      "listboxRole": "listbox",
+      "canvasDisplay": "none",
+      "canvasWidth": 442,
+      "hostDisplay": "block",
+      "rafDelta": 0,
+      "traceDelta": 0,
+      "webgl2Traces": 0,
+      "animationCount": 0,
+      "nativeTag": "SELECT",
+      "nativeValueBefore": "chat_id",
+      "triggerBefore": "по ID чата"
+    },
+    "picked": {
+      "pickedText": "активность",
+      "nativeValue": "is_active",
+      "triggerText": "активность",
+      "openClosed": true
     },
     "errors": [],
     "ok": true
@@ -485,6 +620,7 @@
     "particle-select-open-1440.png",
     "status-spark-1440.png",
     "quality-off-1440.png",
+    "static-select-off-1440.png",
     "quality-restored-1440.png",
     "status-error-503-1440.png",
     "status-stale-1440.png",
@@ -494,7 +630,9 @@
     "shop-moderation-editor-1440.png",
     "shop-moderation-saved-1440.png",
     "oversight-filters-1440.png",
+    "model-task-select-groups-1440.png",
     "model-task-editor-1440.png",
+    "static-main-select-off-1440.png",
     "home-320.png",
     "home-360.png"
   ],
