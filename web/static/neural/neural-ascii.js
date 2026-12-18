@@ -30,12 +30,18 @@
     } catch (e) { return function () {}; }
   }
 
+  function trimBlankLines(text) {
+    return String(text || '').replace(/^\n+/, '').replace(/\n+$/, '');
+  }
+
   function valuesProgress(values) {
-    return frameText('progress-bar', 0, {
+    // The original 48x11 recipe reserves blank rows around fewer bars; keep
+    // the exact glyphs and only trim unused outer blank rows for density.
+    return trimBlankLines(frameText('progress-bar', 0, {
       values: (values || []).map(function (v) {
         return { label: v.label, value: Number(v.value) || 0 };
       })
-    });
+    }));
   }
 
   function sparkline(values, opts) {
@@ -52,7 +58,7 @@
     });
     var finite = vals.filter(Number.isFinite);
     return {
-      text: text,
+      text: trimBlankLines(text),
       last: vals.length && Number.isFinite(vals[vals.length - 1]) ? vals[vals.length - 1] : null,
       min: finite.length ? Math.min.apply(null, finite) : null,
       max: finite.length ? Math.max.apply(null, finite) : null
@@ -65,6 +71,18 @@
     frameText: frameText,
     mount: mount,
     valuesProgress: valuesProgress,
-    sparkline: sparkline
+    sparkline: sparkline,
+    skeletonText: function (opts) {
+      return trimBlankLines(frameText('skeleton', 0, opts || { lines: 3, image: true, avatar: true }));
+    },
+    gaugeText: function (opts) {
+      return trimBlankLines(frameText('gauge', 0, opts || {}));
+    },
+    clockText: function (opts) {
+      return trimBlankLines(frameText('digital-clock', 0, opts || {}));
+    },
+    notFoundText: function (opts) {
+      return trimBlankLines(frameText('not-found', 0, opts || {}));
+    }
   };
 })(typeof window === 'undefined' ? globalThis : window);

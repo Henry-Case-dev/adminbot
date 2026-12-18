@@ -224,6 +224,13 @@ const ALLOWED = [
   // Это API-текст, НЕ оптика: защищённые файлы стекла/фона/линзы
   // по-прежнему проверяются побайтово.
   'web/api/shop.py',
+  // ADMIN-UI-R2-FULL-MIGRATION-01 (18.12.2026): новая тема Neural Console
+  // заменяет оптику в admin UI; старые glass-файлы остаются байт-в-байт
+  // (PROTECTED выше), меняются только фронтенд-точки входа и новые модули.
+  'web/static/neural/neural.css',
+  'web/static/neural/neural-scene.js',
+  'web/static/neural/neural-console.js',
+  'web/static/neural/neural-ascii.js',
 ];
 changed.forEach(function (rel) {
   assert.ok(ALLOWED.indexOf(rel) >= 0,

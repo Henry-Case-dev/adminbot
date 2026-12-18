@@ -180,6 +180,9 @@
     this._onPointer = this._onPointer.bind(this);
     this._onContextLost = this._onContextLost.bind(this);
     this._onContextRestored = this._onContextRestored.bind(this);
+    this._onPageHide = this._onPageHide.bind(this);
+    this._onPageShow = this._onPageShow.bind(this);
+    this._bfcachePaused = false;
     this._tick = this._tick.bind(this);
     this.mouse = [0.5, 0.5, 0];
   }
@@ -231,6 +234,8 @@
     }
     window.addEventListener('resize', this._onResize, { passive: true });
     window.addEventListener('orientationchange', this._onResize, { passive: true });
+    window.addEventListener('pagehide', this._onPageHide);
+    window.addEventListener('pageshow', this._onPageShow);
     document.addEventListener('visibilitychange', this._onVisibility);
     this._applyMode();
     if (this.bgCanvas) {
@@ -276,7 +281,7 @@
   };
 
   Scene.prototype._onVisibility = function () {
-    this.visible = !document.hidden;
+    this.visible = !document.hidden && !this._bfcachePaused;
     if (this.visible) {
       this.last = 0;
       this._wake();
@@ -285,6 +290,28 @@
       // leave a static frame, no continuous work
       this._renderStatic();
     }
+  };
+
+  // Back/forward cache: pause the decorative loop, finish any transition
+  // masks and keep the page resurrectable; pageshow restores exactly once.
+  Scene.prototype._onPageHide = function (e) {
+    if (!e || !e.persisted) return;
+    this._bfcachePaused = true;
+    this._cancel();
+    this._clearTransitions();
+    this.invalidateVhs();
+    this._renderStatic();
+  };
+
+  Scene.prototype._onPageShow = function (e) {
+    if (!e || !e.persisted) return;
+    this._bfcachePaused = false;
+    this.visible = !document.hidden;
+    this.last = 0;
+    this._resize();
+    this._applyMode();
+    if (this.vhs) this._refreshVhs();
+    if (this.brainCanvas) this.attachBrain();
   };
 
   Scene.prototype._onPointer = function (e) {
@@ -557,8 +584,13 @@
   };
 
   Scene.prototype.attachBrain = function () {
-    var c = this.root.querySelector('[data-neural-brain]');
-    if (!c) return;
+    var c = this.root ? this.root.querySelector('[data-neural-brain]') : null;
+    if (!c) {
+      if (this._brainIO) { this._brainIO.disconnect(); this._brainIO = null; }
+      this.brainCanvas = null;
+      this.brainCtx = null;
+      return;
+    }
     if (c !== this.brainCanvas) {
       this.brainCanvas = c;
       c.width = 320;
@@ -628,11 +660,13 @@
     if (q !== 'auto' && q !== 'full' && q !== 'light' && q !== 'off') q = 'auto';
     this.quality = q;
     this.stats.mode = q;
+    if (this.root) this.root.setAttribute('data-quality', q);
     this._applyMode();
   };
 
   Scene.prototype.setVhs = function (on) {
     this.vhs = !!on;
+    if (this.root) this.root.setAttribute('data-vhs', this.vhs ? 'on' : 'off');
     this._applyVhs();
   };
 
@@ -684,7 +718,7 @@
   };
 
   Scene.prototype._wake = function () {
-    if (this.running || !this.visible) return;
+    if (this.running || !this.visible || this._bfcachePaused) return;
     if (this._mode() === 'off') return;
     this.running = true;
     this.last = 0;
@@ -785,12 +819,15 @@
       if (this._resizeTimer) clearTimeout(this._resizeTimer);
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('orientationchange', this._onResize);
+      window.removeEventListener('pagehide', this._onPageHide);
+      window.removeEventListener('pageshow', this._onPageShow);
       document.removeEventListener('visibilitychange', this._onVisibility);
       if (this._reducedQuery && this._reducedQuery.removeEventListener && this._onReduced) {
         this._reducedQuery.removeEventListener('change', this._onReduced);
       }
       if (this._brainIO) this._brainIO.disconnect();
       if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
+      if (this.vendor.scrollObserver) { this.vendor.scrollObserver.disconnect(); this.vendor.scrollObserver = null; }
       if (this._onVhsInput && this.root) {
         this.root.removeEventListener('input', this._onVhsInput, true);
         this.root.removeEventListener('change', this._onVhsInput, true);
@@ -816,7 +853,10 @@
           if (lose) lose.loseContext();
         } catch (e) { /* no-op */ }
       }
-      if (this.root) this.root.removeAttribute('data-gl-lost');
+      if (this.root) {
+        this.root.removeAttribute('data-gl-lost');
+        this.root.removeAttribute('data-reduced');
+      }
       this.atlas = null;
       // Release DOM canvases so leaving the prototype surface leaves no
       // hidden GPU/canvas objects behind. They are recreated in init().
@@ -873,6 +913,16 @@
       });
       this.vendor.vhsObserver.observe(this.root, {
         childList: true, subtree: true, characterData: true
+      });
+      // Re-capture local scroll texture when async data changes the page;
+      // otherwise scattered particles would use an outdated initial frame.
+      this.vendor.scrollObserver = new MutationObserver(function () {
+        var item = self.vendor.scroll;
+        if (!item || !item.alive || item.busy) return;
+        if (item.captureTimer) clearTimeout(item.captureTimer);
+        item.captureTimer = setTimeout(function () {
+          if (item.alive && item.capture) item.capture();
+        }, 420);
       });
     }
     this._onVhsInput = function () {
@@ -1007,6 +1057,9 @@
     }
     this.vendor.scrollCapture = capture;
     item.capture = capture;
+    if (this.vendor.scrollObserver && content) {
+      try { this.vendor.scrollObserver.observe(content, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    }
     layout();
     capture();
     item.onScroll = function () {
@@ -1023,6 +1076,9 @@
   };
 
   Scene.prototype.detachScroll = function () {
+    if (this.vendor.scrollObserver) {
+      try { this.vendor.scrollObserver.disconnect(); } catch (e) {}
+    }
     var item = this.vendor.scroll;
     if (this._scrollResize) {
       window.removeEventListener('resize', this._scrollResize);
@@ -1089,14 +1145,22 @@
       var start = performance.now();
       var duration = 560;
       var cleaned = false;
+      var guardTimer = null;
       function cleanup() {
         if (cleaned) return;
         cleaned = true;
+        if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
         try { engine.destroy(); } catch (e) {}
         if (out.parentNode) out.parentNode.removeChild(out);
         if (src) { src.width = 0; src.height = 0; }
       }
-      self.vendor.revealCleanups.push(cleanup);
+      // Hard cleanup guard: slow/throttled RAF (background/software renderer)
+      // must never leave a transition mask over the live DOM.
+      guardTimer = setTimeout(cleanup, duration + 420);
+      self.vendor.revealCleanups.push(function () {
+        if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+        cleanup();
+      });
       function sweep(now) {
         if (seq !== self.vendor.revealSeq || !out.isConnected) { cleanup(); return; }
         var p = Math.min(1, (now - start) / duration);

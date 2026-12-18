@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-neural-ui>
 <head>
   <meta charset="utf-8">
   <!-- hotfix4 (T-2516, ADR-1025-8 D2): viewport-fit=cover — корректные
@@ -114,9 +114,6 @@
     </div>
   </div>
   <div id="app" v-cloak aria-busy="true">
-    <!-- Neural Console design prototype. Mounted always; visible only for
-         ?ui=neural on #/ and #/ai/llm. Uses the real Vue root data and APIs. -->
-    <neural-console></neural-console>
     <div class="app-shell"
          :class="[{ 'fullscreen-mode': isFullscreen }, 'shell-' + shellMode,
                   iaV2 ? 'ia-v2' : 'ia-legacy',
@@ -126,6 +123,10 @@
                   shellGraphiteV3 ? 'shell-v3' : 'shell-v3-off',
                   drawerOpen ? 'drawer-open' : '',
                   statusRecordOpen ? 'sfeed-modal-open' : '']">
+      <!-- Neural Console scene: one owner for Thread light, Prisma Brain,
+           VHS and local transitions (aria-hidden, never intercepts input). -->
+      <div class="nc-bg" aria-hidden="true"><canvas data-neural-bg></canvas></div>
+      <div class="nc-vhs" aria-hidden="true"><span class="nc-vhs__track"></span></div>
       <!-- ═══ F1 (ADR-1025-1 D6, §4.2): desktop sidebar — СТРОГО ≥1200 px.
            В 768–1199 и <768 постоянной панели нет: навигация в drawer. -->
       <aside v-if="iaV2 && hasSidebar" class="app-sidebar" data-glass="shell"
@@ -137,6 +138,8 @@
              действие (сворачивание/разворачивание), пустой контейнер не
              остаётся — место занимает сама кнопка (44×44). -->
         <div class="sidebar-top">
+          <button type="button" class="nc-brand nc-brand--side" @click="shellNavTo('#/')"
+                  aria-label="На главную"><b>Adminbot</b></button>
           <!-- EVOL-023 §3: сворачивание постоянной панели на desktop — только
                иконки (rail 68 px), состояние персистится (localStorage),
                подписи остаются в title/aria-label. Маршруты/RBAC не меняются;
@@ -149,7 +152,8 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph('chevron_right') }}</span>
           </button>
         </div>
-        <nav class="sidebar-nav" aria-label="Основные разделы">
+        <nav class="sidebar-nav nc-nav" aria-label="Основные разделы">
+          <p class="nc-nav__label">Работа</p>
           <button v-for="n in sidebarGroups.pub" :key="'sb-' + n.id"
                   type="button" class="sidebar-link"
                   :class="{ active: activeNav === n.id }"
@@ -158,6 +162,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
+          <p v-if="sidebarGroups.admin.length" class="nc-nav__label">Управление</p>
           <div v-if="sidebarGroups.admin.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.admin" :key="'sb-' + n.id"
                   type="button" class="sidebar-link"
@@ -167,6 +172,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
+          <p v-if="sidebarGroups.local.length" class="nc-nav__label">Доступ</p>
           <div v-if="sidebarGroups.local.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.local" :key="'sb-' + n.id"
                   type="button" class="sidebar-link"
@@ -184,6 +190,8 @@
               data-glass="shell"
               :class="{ 'header-compact-v2': headerCompactV2 }"
               style="border-radius:0;">
+        <button type="button" class="nc-brand nc-brand--top" @click="shellNavTo('#/')"
+                aria-label="На главную"><b>Adminbot</b></button>
         <!-- D (ADR-1025-12 D5, T-2606…T-2610): компактная двухстрочная шапка
              при IA v2 + UI_HEADER_COMPACT_V2=ON. Строка 1 — навигация/
              заголовок + ⛶ (правый верхний угол, в безопасной зоне; нативные
@@ -374,6 +382,15 @@
             <span class="header-search-label">Поиск</span>
             <kbd class="header-search-kbd" aria-hidden="true">Ctrl K</kbd>
           </button>
+          <!-- Neural Console controls: device-local appearance only. -->
+          <neural-select class="nc-top-quality" :model-value="neuralQuality"
+                         :options="neuralQualityOptions" label="Эффекты"
+                         aria-label="Качество эффектов"
+                         @change="setNeuralQuality"></neural-select>
+          <button type="button" class="nc-btn nc-btn--quiet nc-vhs-btn"
+                  :aria-pressed="neuralVhs ? 'true' : 'false'"
+                  title="Аналоговый слой поверх интерфейса"
+                  @click="toggleNeuralVhs()">VHS</button>
           <!-- §6.1 v2.1 (решение владельца): app-level «…» удалён полностью.
                На его месте — ЕДИНСТВЕННАЯ кнопка fullscreen (иконка по
                реальному режиму, компактный оптический размер, tap ≥44px).
@@ -579,7 +596,7 @@
           </div>
         </div>
 
-        <main v-else class="scroll-area grid gap-4 grid-cols-1"
+        <main v-else class="scroll-area nc-main grid gap-4 grid-cols-1"
               :class="workspaceSurfaceClass"
               :data-workspace-surface="workspaceSurfaceClass
                 ? moduleClass(workspaceModule) : null"
@@ -587,6 +604,10 @@
               :aria-label="workspaceModule && workspace.door === 'modules'
                 ? (workspaceTabLabel(workspaceTab) + ': ' + workspaceModule.title) : null"
               style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-content: start;">
+          <neural-frame class="nc-page-frame"
+                        :variant="neuralFrameVariant"
+                        :title="neuralFrameTitle"
+                        :state="neuralFrameState">
           <!-- T-1100: hub-экраны (карточная сетка → дочерние маршруты) -->
           <template v-if="hubCards">
             <!-- ═══ EVOL-028 (W10): «ИИ» — рабочая панель, а не витрина ссылок.
@@ -20240,6 +20261,83 @@
             </div>
           </template>
           <template v-else-if="activeTab === 'status'">
+            <!-- ═══ Статус: Neural Console overview + detailed status below ═══ -->
+            <section class="nc-home-hero col-span-full" data-particle-scroll>
+              <div class="nc-home-summary">
+                <div class="nc-home-summary__head">
+                  <h2 class="nc-h2">Состояние</h2>
+                  <button type="button" class="nc-btn nc-btn--quiet"
+                          :disabled="!statusData" @click="refreshNeuralStatus()">Обновить</button>
+                </div>
+                <div class="nc-status-line" :data-state="neuralStatusProblem ? 'problem' : 'ok'">
+                  <span class="nc-pip" aria-hidden="true"></span>
+                  <span>{{ neuralStatusLabel }}</span>
+                  <small>{{ neuralBotStateLabel }}</small>
+                </div>
+                <div v-if="neuralProblemText" class="nc-problem">{{ neuralProblemText }}</div>
+                <neural-ascii v-if="!statusData && !statusError" decorative recipe="spinners"
+                              :options="{ names: ['scan'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
+                <div v-if="statusData" class="nc-kpis">
+                  <div class="nc-kpi">
+                    <div class="nc-kpi__label">Версия</div>
+                    <div class="nc-kpi__value">{{ neuralBotVersion }}</div>
+                    <div class="nc-kpi__meta">запуск {{ neuralStartedAt }}</div>
+                  </div>
+                  <div class="nc-kpi">
+                    <div class="nc-kpi__label">Аптайм</div>
+                    <div class="nc-kpi__value">{{ neuralUptime }}</div>
+                    <div class="nc-kpi__meta">{{ neuralErrorsLabel }}</div>
+                  </div>
+                  <div class="nc-kpi" :data-state="logErrorCount ? 'problem' : null">
+                    <div class="nc-kpi__label">Ошибки</div>
+                    <div class="nc-kpi__value">{{ logErrorCount == null ? '—' : logErrorCount }}</div>
+                    <div class="nc-kpi__meta">в журнале</div>
+                  </div>
+                  <div class="nc-kpi" :data-state="logWarnCount ? 'warning' : null">
+                    <div class="nc-kpi__label">Предупреждения</div>
+                    <div class="nc-kpi__value">{{ logWarnCount == null ? '—' : logWarnCount }}</div>
+                    <div class="nc-kpi__meta">в журнале</div>
+                  </div>
+                </div>
+                <div v-if="statusError" class="nc-error">{{ statusError }}</div>
+                <div class="nc-row">
+                  <span class="nc-row__label">Последнее действие</span>
+                  <span class="nc-row__value">{{ neuralLastAction }}</span>
+                </div>
+                <div class="nc-row">
+                  <span class="nc-row__label">Контекст</span>
+                  <span class="nc-row__value">{{ neuralContextText }}</span>
+                </div>
+                <pre v-if="neuralContextProgress" class="nc-ascii nc-progress"
+                     role="progressbar" aria-label="Заполнение контекста"
+                     aria-valuemin="0" aria-valuemax="100"
+                     :aria-valuenow="neuralContextPercent">{{ neuralContextProgress }}</pre>
+                <div v-if="neuralResourcesProgress">
+                  <pre class="nc-ascii nc-progress" role="img"
+                       :aria-label="neuralResourcesAria">{{ neuralResourcesProgress }}</pre>
+                </div>
+                <div v-if="neuralKeySpark" class="nc-spark-wrap">
+                  <div class="nc-mono-small">{{ neuralKeySparkLabel }}</div>
+                  <pre class="nc-ascii" aria-hidden="true">{{ neuralKeySpark }}</pre>
+                </div>
+                <div>
+                  <h3 class="nc-h3">Модели</h3>
+                  <div v-if="!neuralLlmRows.length" class="nc-empty">
+                    <template v-if="!statusData">Загружаем состояние…</template>
+                    <template v-else>Провайдеры не настроены.</template>
+                  </div>
+                  <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row">
+                    <span class="nc-llm-row__role">{{ m.role }}</span>
+                    <span class="nc-llm-row__model">{{ m.model }}</span>
+                    <span class="nc-llm-row__state" :data-ok="m.ok ? '1' : '0'">
+                      {{ m.healthText }}</span>
+                  </div>
+                </div>
+              </div>
+              <neural-frame variant="vertical" title="Мозг">
+                <div class="nc-brain"><canvas data-neural-brain aria-hidden="true"></canvas></div>
+              </neural-frame>
+            </section>
             <!-- ═══ Статус ═══ -->
             <!-- T-1101: Oversight — добавочный экран (global-only), карточка
                  на дашборде (в эталоне нет, НЕ удалять). -->
@@ -23441,7 +23539,15 @@
               </div>
             </div>
           </template>
+          </neural-frame>
         </main>
+        <footer class="nc-statusbar" aria-label="Состояние">
+          <span :data-problem="neuralStatusProblem ? '1' : '0'"><span class="nc-dot"></span>{{ neuralStatusLabel }}</span>
+          <span class="nc-statusbar__hide-sm">Версия <b>{{ neuralBotVersion }}</b></span>
+          <span class="nc-statusbar__hide-sm">Проверено <b>{{ statusCheckedAt }}</b></span>
+          <span class="nc-statusbar__gap"></span>
+          <span class="nc-statusbar__hide-sm">Эффекты: <b>{{ neuralQualityLabel }}</b> · <b>{{ neuralBackendLabel }}</b></span>
+        </footer>
       <!-- ═══ F1 (§4.3/§4.4, UPD §8.3/§8.4): shell-навигация планшета/мобилы ═══ -->
       <!-- ASAP-UI-02 §2.1: ОДИН механизм мобильной/планшетной навигации —
            drawer. Он же открывается на телефоне (<768) кнопкой навигации в
@@ -23468,6 +23574,7 @@
                  d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
             <span class="sidebar-label">Поиск</span>
           </button>
+          <p class="nc-nav__label">Работа</p>
           <div class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.pub" :key="'dr-' + n.id"
                   type="button" class="sidebar-link"
@@ -23477,6 +23584,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
+          <p v-if="sidebarGroups.admin.length" class="nc-nav__label">Управление</p>
           <div v-if="sidebarGroups.admin.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.admin" :key="'dr-' + n.id"
                   type="button" class="sidebar-link"
@@ -23486,6 +23594,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
+          <p v-if="sidebarGroups.local.length" class="nc-nav__label">Доступ</p>
           <div v-if="sidebarGroups.local.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.local" :key="'dr-' + n.id"
                   type="button" class="sidebar-link"
@@ -23500,6 +23609,14 @@
                переносится в ТОТ ЖЕ drawer (не меню, не панель, без дублей):
                один и тот же единственный источник (me) и существующие стили
                аватара. -->
+          <div class="nc-drawer-actions">
+            <neural-select :model-value="neuralQuality" :options="neuralQualityOptions"
+                           label="Эффекты" aria-label="Качество эффектов"
+                           @change="setNeuralQuality"></neural-select>
+            <button type="button" class="nc-btn nc-btn--quiet"
+                    :aria-pressed="neuralVhs ? 'true' : 'false'"
+                    @click="toggleNeuralVhs()">VHS</button>
+          </div>
           <div v-if="me" class="sidebar-profile" data-drawer-profile
                :title="meUserTitle">
             <img v-if="meAvatarUrl" :src="meAvatarUrl" alt=""
