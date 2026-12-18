@@ -1,0 +1,131 @@
+{
+  "home-1440": {
+    "frameTitle": "Статус",
+    "overlays": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "light",
+      "avgMs": 150.42,
+      "p95Ms": 433.3,
+      "frames": 39,
+      "brainFrame": 16,
+      "dpr": 1,
+      "reduced": false,
+      "vhs": true,
+      "webgl2": true
+    },
+    "overflow": 0,
+    "errors": []
+  },
+  "llm-1440": {
+    "frameTitle": "ИИ",
+    "overlays": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "light",
+      "avgMs": 112.37,
+      "p95Ms": 266.7,
+      "frames": 35,
+      "brainFrame": 0,
+      "dpr": 1,
+      "reduced": false,
+      "vhs": true,
+      "webgl2": true
+    },
+    "overflow": 0,
+    "errors": []
+  },
+  "memory-1440": {
+    "frameTitle": "Память",
+    "overlays": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "light",
+      "avgMs": 93.59,
+      "p95Ms": 216.6,
+      "frames": 52,
+      "brainFrame": 0,
+      "dpr": 1,
+      "reduced": false,
+      "vhs": true,
+      "webgl2": true
+    },
+    "overflow": 0,
+    "errors": []
+  },
+  "oversight-1440": {
+    "frameTitle": "Аналитика",
+    "overlays": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "full",
+      "avgMs": 226.65,
+      "p95Ms": 616.5,
+      "frames": 10,
+      "brainFrame": 0,
+      "dpr": 1,
+      "reduced": false,
+      "vhs": true,
+      "webgl2": true
+    },
+    "overflow": 0,
+    "errors": []
+  },
+  "shop-1440": {
+    "frameTitle": "Магазин",
+    "overlays": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "light",
+      "avgMs": 120.09,
+      "p95Ms": 383.3,
+      "frames": 34,
+      "brainFrame": 0,
+      "dpr": 1,
+      "reduced": false,
+      "vhs": true,
+      "webgl2": true
+    },
+    "overflow": 0,
+    "errors": []
+  },
+  "home-390": {
+    "overflow": 0,
+    "headerOverflow": 0,
+    "drawerOpen": true,
+    "overlays": 0,
+    "errors": []
+  },
+  "llm-390": {
+    "overflow": 0,
+    "frameTitle": "ИИ",
+    "overlays": 0,
+    "errors": []
+  },
+  "problem-1440": {
+    "frameState": "problem",
+    "redSurfaces": 3,
+    "statusLine": "Есть проблема Ошибка опроса",
+    "overlays": 0,
+    "errors": []
+  },
+  "reduced-1440": {
+    "reduced": true,
+    "effective": "off",
+    "frames": 0,
+    "overlays": 0,
+    "errors": []
+  },
+  "canvas2d-1440": {
+    "backend": "canvas2d",
+    "webgl2": false,
+    "frame": true,
+    "overlays": 0,
+    "errors": []
+  }
+}
