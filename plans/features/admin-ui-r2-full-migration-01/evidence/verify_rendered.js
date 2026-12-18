@@ -38,8 +38,27 @@ function blend(fg, bg) {
     executablePath: '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--use-gl=swiftshader']
   });
-  const summary = { base: BASE, particleSelect: {}, sizes: [], contrast: {}, screenshots: [] };
+  const summary = {
+    base: BASE, candidateVersion: '2.58.366',
+    particleSelect: {}, staticMode: {}, statusFault: {}, sparkline: {},
+    formsAndSelects: {}, sizes: [], contrast: {}, screenshots: []
+  };
   const errors = [];
+  async function resetFixture() {
+    const res = await fetch(BASE + '/__test/reset', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    if (!res.ok) throw new Error('fixture reset failed ' + res.status);
+  }
+  async function waitDecrypt(page) {
+    for (var di = 0; di < 40; di++) {
+      var busy = await page.evaluate(function () {
+        return document.querySelectorAll('.nc-decrypt-overlay').length > 0;
+      });
+      if (!busy) break;
+      await page.waitForTimeout(150);
+    }
+  }
 
   // ── 1. ParticleSelect original WebGL engine + context safety ───────────
   {
@@ -113,7 +132,11 @@ function blend(fg, bg) {
       before: before, opened: opened, closing: closing,
       canvasShownOnOpen: opened.display === 'block' && opened.width > 0 && opened.height > 0,
       canvasShownOnClose: closing.display === 'block' && closing.width > 0,
-      contextNotPoisoned: !before.live2dPoison && !opened.live2dPoison && opened.webgl2Ok
+      contextNotPoisoned: !before.live2dPoison && !opened.live2dPoison && opened.webgl2Ok,
+      liveElementContext: {
+        webgl2Acquired: opened.webgl2Ok,
+        has2dContextOnLiveElement: before.live2dPoison || opened.live2dPoison
+      }
     };
     // contrast sample on actual status summary
     var contrast = await page.evaluate(function () {
@@ -185,6 +208,614 @@ function blend(fg, bg) {
     summary.contrast = { samples: contrast, failures: contrast.filter(function (x) { return !x.passes; }) };
     await page.screenshot({ path: path.join(SHOTS, 'home-1440.png') });
     summary.screenshots.push('home-1440.png', 'particle-select-open-1440.png');
+    await context.close();
+  }
+
+  // ── 1b. True static «Без анимаций» mode + clean restore ────────────────
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    page.on('pageerror', function (e) { errors.push('off pageerror: ' + e.message); });
+    page.on('console', function (m) {
+      if (m.type() === 'error') errors.push('off console: ' + m.text().split('\n')[0]);
+    });
+    await page.goto(BASE + '/web/?fault=0#/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.nc-home-hero', { timeout: 15000 });
+    await waitDecrypt(page);
+    await page.waitForTimeout(1200);
+    var spark = await page.evaluate(function () {
+      return {
+        label: (document.querySelector('.nc-spark-wrap .nc-mono-small') || {}).innerText || '',
+        text: (document.querySelector('.nc-spark-wrap pre') || {}).innerText || ''
+      };
+    });
+    summary.sparkline = {
+      label: spark.label, text: spark.text,
+      containsEnglishKeys: /\bkeys\b/.test(spark.label + '\n' + spark.text),
+      containsFalseSecondsAgo: /s ago/.test(spark.text),
+      truthfulRussianSpan: spark.text.indexOf('назад') >= 0 && spark.text.indexOf('сейчас') >= 0 &&
+        spark.label.indexOf('Доступность ключа/провайдера') >= 0 &&
+        spark.label.indexOf('шаг 5 мин') >= 0,
+      originalBarsPreserved: /[▁▂▃▄▅▆▇█]/.test(spark.text)
+    };
+    await page.screenshot({ path: path.join(SHOTS, 'status-spark-1440.png') });
+    summary.screenshots.push('status-spark-1440.png');
+    await page.locator('.nc-top-quality .cui-ps-trigger').click();
+    await page.waitForSelector('.nc-top-quality .cui-ps-option');
+    await page.locator('.nc-top-quality .cui-ps-option', { hasText: 'Без анимаций' }).click();
+    await page.waitForTimeout(900);
+    var offBefore = await page.evaluate(function () {
+      return {
+        quality: document.querySelector('.app-shell').getAttribute('data-quality'),
+        frames: window.NeuralScene.stats().frames,
+        scrollOverlays: document.querySelectorAll('.nc-scroll-overlay').length,
+        decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+        vhsOutput: !!document.querySelector('.nc-vhs-output'),
+        vhsBoxAnimation: getComputedStyle(document.querySelector('.nc-vhs'), '::after').animationName,
+        vhsTrackAnimation: getComputedStyle(document.querySelector('.nc-vhs__track')).animationName,
+        vhsVisibility: getComputedStyle(document.querySelector('.nc-vhs')).visibility,
+        cssAnimationCount: document.getAnimations().length,
+        canvasCount: document.querySelectorAll('canvas').length
+      };
+    });
+    await page.evaluate(function () {
+      var m = document.querySelector('.nc-main'); if (m) m.scrollTop = 620;
+    });
+    await page.waitForTimeout(650);
+    await page.evaluate(function () {
+      var m = document.querySelector('.nc-main'); if (m) m.scrollTop = 0;
+    });
+    await page.waitForTimeout(350);
+    // interactions remain usable in static mode: scope search/open + close
+    await page.locator('.scope-trigger').click();
+    await page.waitForSelector('#scope-panel');
+    await page.locator('#scope-panel input[type=search]').fill('Тест');
+    await page.waitForTimeout(150);
+    var staticScopeFiltered = await page.locator('#scope-panel .scope-option').count();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    var offAfter = await page.evaluate(function () {
+      return {
+        frames: window.NeuralScene.stats().frames,
+        scrollOverlays: document.querySelectorAll('.nc-scroll-overlay').length,
+        decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+        canvasCount: document.querySelectorAll('canvas').length,
+        cssAnimationCount: document.getAnimations().length,
+        scopePanelClosed: !document.querySelector('#scope-panel')
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'quality-off-1440.png') });
+    await page.locator('.nc-top-quality .cui-ps-trigger').click();
+    await page.waitForSelector('.nc-top-quality .cui-ps-option');
+    await page.locator('.nc-top-quality .cui-ps-option', { hasText: 'Авто' }).first().click();
+    await page.waitForTimeout(1600);
+    var restoredA = await page.evaluate(function () {
+      return {
+        quality: document.querySelector('.app-shell').getAttribute('data-quality'),
+        frames: window.NeuralScene.stats().frames,
+        scrollOverlays: document.querySelectorAll('.nc-scroll-overlay').length,
+        vhsOutput: !!document.querySelector('.nc-vhs-output'),
+        vhsBoxAnimation: getComputedStyle(document.querySelector('.nc-vhs'), '::after').animationName
+      };
+    });
+    await page.waitForTimeout(900);
+    restoredA.framesLater = await page.evaluate(function () {
+      return window.NeuralScene.stats().frames;
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'quality-restored-1440.png') });
+    summary.staticMode = {
+      offBefore: offBefore, offAfter: offAfter, staticScopeFiltered: staticScopeFiltered,
+      frameDeltaWhileOffAndScrolling: offAfter.frames - offBefore.frames,
+      canvasCountDelta: offAfter.canvasCount - offBefore.canvasCount,
+      restored: restoredA,
+      framesResumedAfterRestore: restoredA.framesLater > restoredA.frames,
+      ok: offBefore.quality === 'off' && offBefore.scrollOverlays === 0 &&
+        offBefore.decryptOverlays === 0 && !offBefore.vhsOutput &&
+        offBefore.vhsBoxAnimation === 'none' && offBefore.vhsTrackAnimation === 'none' &&
+        offBefore.vhsVisibility === 'hidden' && offBefore.cssAnimationCount === 0 &&
+        offAfter.frames === offBefore.frames && offAfter.scrollOverlays === 0 &&
+        offAfter.decryptOverlays === 0 && offAfter.canvasCount === offBefore.canvasCount &&
+        offAfter.cssAnimationCount === 0 && offAfter.scopePanelClosed && staticScopeFiltered >= 1 &&
+        restoredA.quality === 'auto' && restoredA.scrollOverlays >= 1 &&
+        restoredA.vhsOutput && restoredA.vhsBoxAnimation !== 'none' &&
+        restoredA.framesLater > restoredA.frames
+    };
+    summary.screenshots.push('quality-off-1440.png', 'quality-restored-1440.png');
+    await context.close();
+  }
+
+  // ── 1c. /api/status error/stale/unknown honesty + Refresh recovery ──────
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    var localErrors = [];
+    page.on('pageerror', function (e) { localErrors.push('pageerror: ' + e.message); });
+    page.on('console', function (m) {
+      if (m.type() === 'error' && m.text().indexOf('503') < 0) {
+        localErrors.push('console: ' + m.text().split('\n')[0]);
+      }
+    });
+    var fail503 = true;
+    await page.route('**/api/status', async function (route) {
+      if (fail503) {
+        await route.fulfill({
+          status: 503, contentType: 'application/json',
+          body: JSON.stringify({ detail: 'status unavailable' })
+        });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.goto(BASE + '/web/?fault=0#/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.nc-status-line', { timeout: 15000 });
+    await page.waitForTimeout(1500);
+    var firstLoad503 = await page.evaluate(function () {
+      var line = document.querySelector('.nc-status-line');
+      var bar = document.querySelector('.nc-statusbar [data-problem]');
+      var btn = document.querySelector('.nc-home-summary .nc-btn');
+      return {
+        statusLineText: line ? line.innerText : '',
+        statusLineState: line ? line.getAttribute('data-state') : null,
+        frameState: (document.querySelector('.nc-page-frame') || {}).dataset ? document.querySelector('.nc-page-frame').dataset.state : null,
+        statusbarProblem: bar ? bar.getAttribute('data-problem') : null,
+        statusbarState: bar ? bar.getAttribute('data-state') : null,
+        statusbarAria: bar ? bar.getAttribute('aria-label') : '',
+        problemText: (document.querySelector('.nc-problem') || {}).innerText || '',
+        refreshDisabled: btn ? btn.disabled : null,
+        kpiCount: document.querySelectorAll('.nc-kpi').length
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'status-error-503-1440.png') });
+    fail503 = false;
+    await page.locator('.nc-home-summary .nc-btn').click();
+    await page.waitForFunction(function () {
+      var l = document.querySelector('.nc-status-line');
+      return l && l.getAttribute('data-state') === 'ok';
+    }, null, { timeout: 10000 });
+    await page.waitForTimeout(500);
+    var recovered = await page.evaluate(function () {
+      var line = document.querySelector('.nc-status-line');
+      var bar = document.querySelector('.nc-statusbar [data-problem]');
+      return {
+        statusLineState: line ? line.getAttribute('data-state') : null,
+        frameState: document.querySelector('.nc-page-frame').dataset.state,
+        statusbarProblem: bar ? bar.getAttribute('data-problem') : null,
+        kpiCount: document.querySelectorAll('.nc-kpi').length
+      };
+    });
+    fail503 = true;
+    await page.locator('.nc-home-summary .nc-btn').click();
+    await page.waitForFunction(function () {
+      var l = document.querySelector('.nc-status-line');
+      return l && l.getAttribute('data-state') !== 'ok';
+    }, null, { timeout: 10000 });
+    await page.waitForTimeout(500);
+    var staleAfterSuccess = await page.evaluate(function () {
+      var line = document.querySelector('.nc-status-line');
+      var bar = document.querySelector('.nc-statusbar [data-problem]');
+      return {
+        statusLineText: line ? line.innerText : '',
+        statusLineState: line ? line.getAttribute('data-state') : null,
+        frameState: document.querySelector('.nc-page-frame').dataset.state,
+        statusbarProblem: bar ? bar.getAttribute('data-problem') : null,
+        statusbarState: bar ? bar.getAttribute('data-state') : null,
+        statusbarAria: bar ? bar.getAttribute('aria-label') : '',
+        problemText: (document.querySelector('.nc-problem') || {}).innerText || '',
+        staleNote: (document.querySelector('.nc-stale-note') || {}).innerText || '',
+        kpiCount: document.querySelectorAll('.nc-kpi').length
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'status-stale-1440.png') });
+    fail503 = false;
+    await page.locator('.nc-home-summary .nc-btn').click();
+    await page.waitForFunction(function () {
+      var l = document.querySelector('.nc-status-line');
+      return l && l.getAttribute('data-state') === 'ok';
+    }, null, { timeout: 10000 });
+    await page.waitForTimeout(400);
+    var recoveredAgain = await page.evaluate(function () {
+      var line = document.querySelector('.nc-status-line');
+      var bar = document.querySelector('.nc-statusbar [data-problem]');
+      return {
+        statusLineState: line ? line.getAttribute('data-state') : null,
+        frameState: document.querySelector('.nc-page-frame').dataset.state,
+        statusbarProblem: bar ? bar.getAttribute('data-problem') : null
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'status-recovered-1440.png') });
+    summary.statusFault = {
+      firstLoad503: firstLoad503, recovered: recovered,
+      staleAfterSuccess: staleAfterSuccess, recoveredAgain: recoveredAgain,
+      errors: localErrors,
+      ok: firstLoad503.statusLineState !== 'ok' && firstLoad503.frameState !== 'normal' &&
+        firstLoad503.statusbarProblem === '1' && firstLoad503.refreshDisabled === false &&
+        /Статус недоступен/.test(firstLoad503.statusLineText) &&
+        recovered.statusLineState === 'ok' && recovered.frameState === 'normal' &&
+        recovered.statusbarProblem === '0' && recovered.kpiCount === 4 &&
+        staleAfterSuccess.statusLineState !== 'ok' && staleAfterSuccess.frameState !== 'normal' &&
+        staleAfterSuccess.statusbarProblem === '1' && staleAfterSuccess.kpiCount === 4 &&
+        /устарел/i.test(staleAfterSuccess.statusLineText) &&
+        /последние подтверждённые данные/i.test(staleAfterSuccess.statusLineText) &&
+        staleAfterSuccess.statusbarAria.length > 0 &&
+        recoveredAgain.statusLineState === 'ok' && recoveredAgain.frameState === 'normal' &&
+        recoveredAgain.statusbarProblem === '0' && localErrors.length === 0
+    };
+    summary.screenshots.push('status-error-503-1440.png', 'status-stale-1440.png',
+      'status-recovered-1440.png');
+    await context.close();
+  }
+
+  // ── 1d. Shared ASCII controls, ParticleSelect on real selectors, scope ──
+  {
+    await resetFixture();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    var localErrors = [];
+    page.on('pageerror', function (e) { localErrors.push('pageerror: ' + e.message); });
+    page.on('console', function (m) {
+      if (m.type() === 'error') localErrors.push('console: ' + m.text().split('\n')[0]);
+    });
+    await page.addInitScript(function () {
+      window.__psTrace = [];
+      var orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type) {
+        var res = null;
+        try { res = orig.apply(this, arguments); } catch (e) {}
+        if (this.className && String(this.className).indexOf('cui-ps') >= 0) {
+          window.__psTrace.push({ type: type, ok: !!res, cls: String(this.className) });
+        }
+        return res;
+      };
+    });
+    const modelRoutingFixture = {
+      text_routing: { slots: [] },
+      connections: [
+        { id: 'conn-1', name: 'Свой резерв', provider: 'openai',
+          model: 'gpt-4.1-mini', base_url: 'https://model.example/v1',
+          has_key: true, key_last4: '1234', in_use_by: ['factcheck.analysis'] }
+      ],
+      text_tasks: [
+        { id: 'factcheck.analysis', label: 'Проверка фактов',
+          description: 'Проверка утверждений по источникам', group: 'Проверка и качество',
+          role: 'service', source: 'inherited', supports_reserve: true, reserve_reason: '',
+          choices: [
+            { id: 'service.primary', label: 'Основная модель',
+              provider: 'openai', model: 'gpt-4.1', base_url: '' }
+          ],
+          assignment: null,
+          chain: [{ provider: 'openai', model: 'gpt-4.1' }] }
+      ]
+    };
+    await page.route('**/api/model-routing', async function (route) {
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify(modelRoutingFixture)
+      });
+    });
+    await page.goto(BASE + '/web/?fault=0#/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.app-shell', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    // scope selector keeps search/avatars and triggers original ParticleSelect shell
+    await page.locator('.scope-trigger').click();
+    await page.waitForSelector('#scope-panel');
+    await page.waitForTimeout(220);
+    var scopeOpen = await page.evaluate(function () {
+      var effectCanvas = document.querySelector('.nc-scope-select-effect .cui-ps-canvas');
+      return {
+        panelOptions: document.querySelectorAll('#scope-panel .scope-option').length,
+        hasSearch: !!document.querySelector('#scope-panel input[type=search]'),
+        avatarOrInitialCount: document.querySelectorAll('#scope-panel .scope-option img, #scope-panel .scope-option .scope-initial').length,
+        effectOpen: !!document.querySelector('.nc-scope-select-effect .cui-ps[data-open]'),
+        canvasShown: effectCanvas ? (getComputedStyle(effectCanvas).display === 'block' && effectCanvas.width > 0) : false,
+        webgl2Acquired: window.__psTrace.some(function (x) { return x.type === 'webgl2' && x.ok; })
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'scope-particle-open-1440.png') });
+    await page.locator('#scope-panel input[type=search]').fill('Тест');
+    await page.waitForTimeout(150);
+    var scopeFiltered = await page.locator('#scope-panel .scope-option').count();
+    await page.locator('#scope-panel .scope-option', { hasText: 'Тестовая' }).click();
+    await page.waitForFunction(function () {
+      return (document.querySelector('.scope-trigger') || {}).innerText.indexOf('Тестовая') >= 0;
+    }, null, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    var scopeSelected = await page.evaluate(function () {
+      return {
+        trigger: (document.querySelector('.scope-trigger') || {}).innerText || '',
+        activeChatStored: localStorage.getItem('adminbot.active_chat_id'),
+        panelClosed: !document.querySelector('#scope-panel')
+      };
+    });
+    // shop moderation editor: pixel controls + ParticleSelect selection -> real POST
+    await page.locator('[data-shop-entry]').click();
+    await page.waitForSelector('[data-shop-products]', { timeout: 10000 });
+    await page.locator('[data-shop-admin-open]').click();
+    await page.waitForSelector('[data-shop-admin-product]', { timeout: 10000 });
+    await page.locator('[data-shop-admin-product="personality"] [data-shop-admin-open-editor]').click();
+    await page.waitForFunction(function () {
+      var e = document.querySelector('[data-shop-admin-editor]');
+      return e && !e.querySelector('[data-shop-admin-skeleton]') && e.querySelector('[data-shop-admin-method-price="immediate"]');
+    }, null, { timeout: 10000 });
+    await page.waitForTimeout(500);
+    var personalityControls = await page.evaluate(function () {
+      var e = document.querySelector('[data-shop-admin-editor]');
+      var cbs = Array.from(e.querySelectorAll('input[type=checkbox]')).filter(function (i) {
+        return getComputedStyle(i).opacity !== '0' && !i.classList.contains('sr-only');
+      });
+      var tracks = Array.from(e.querySelectorAll('.shop-switch__track'));
+      var trackAfter = tracks[0] ? getComputedStyle(tracks[0], '::after') : null;
+      return {
+        visibleCheckboxes: cbs.length,
+        badNativeCheckboxes: cbs.filter(function (i) {
+          var cs = getComputedStyle(i);
+          return cs.appearance !== 'none' || cs.borderRadius !== '0px';
+        }).length,
+        checkedSvgCount: cbs.filter(function (i) {
+          return i.checked && getComputedStyle(i).backgroundImage.indexOf('data:image/svg+xml') >= 0;
+        }).length,
+        switchTrackRadius: tracks[0] ? getComputedStyle(tracks[0]).borderRadius : null,
+        switchThumbRadius: trackAfter ? trackAfter.borderRadius : null
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'shop-editor-1440.png') });
+    await page.locator('[data-shop-admin-cancel]').click().catch(function () {});
+    await page.waitForTimeout(300);
+    await page.locator('[data-shop-admin-product="moderation"] [data-shop-admin-open-editor]').click();
+    await page.waitForFunction(function () {
+      var e = document.querySelector('[data-shop-admin-editor]');
+      return e && !e.querySelector('[data-shop-admin-skeleton]') && e.querySelector('[data-shop-admin-long-action="mute"]');
+    }, null, { timeout: 10000 });
+    await page.waitForTimeout(700);
+    var moderationControls = await page.evaluate(function () {
+      var e = document.querySelector('[data-shop-admin-editor]');
+      var vis = function (el) {
+        var r = el.getBoundingClientRect();
+        return r.width > 2 && r.height > 2;
+      };
+      var selects = Array.from(e.querySelectorAll('select')).filter(vis);
+      var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(vis);
+      var cbs = Array.from(e.querySelectorAll('input[type=checkbox]')).filter(function (i) {
+        return vis(i) && !i.classList.contains('sr-only') && getComputedStyle(i).opacity !== '0';
+      });
+      return {
+        visibleSelects: selects.length,
+        enhancedSelects: selects.filter(function (s) {
+          return s.classList.contains('nc-native-select-hidden');
+        }).length,
+        visibleParticleRoots: roots.length,
+        badNativeCheckboxes: cbs.filter(function (i) {
+          var cs = getComputedStyle(i);
+          return cs.appearance !== 'none' || cs.borderRadius !== '0px';
+        }).length,
+        checkedSvgCount: cbs.filter(function (i) {
+          return i.checked && getComputedStyle(i).backgroundImage.indexOf('data:image/svg+xml') >= 0;
+        }).length,
+        rootPointerEvents: roots[0] ? getComputedStyle(roots[0]).pointerEvents : null,
+        triggerPointerEvents: roots[0] ? getComputedStyle(roots[0].querySelector('.cui-ps-trigger')).pointerEvents : null
+      };
+    });
+    // open the first visible ParticleSelect on the moderation editor (long action mute)
+    var firstTrigger = page.locator('.nc-native-select-root:visible .cui-ps-trigger').first();
+    await firstTrigger.click();
+    await page.waitForTimeout(300);
+    var mainSelectOpen = await page.evaluate(function () {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        return r.querySelector('.cui-ps[data-open]');
+      });
+      if (!root) return { open: false };
+      var canvas = root.querySelector('.cui-ps-canvas');
+      return {
+        open: true,
+        optionCount: root.querySelectorAll('.cui-ps-option').length,
+        listboxRole: (root.querySelector('.cui-ps-popup') || {}).getAttribute ? root.querySelector('.cui-ps-popup').getAttribute('role') : null,
+        canvasShown: !!canvas && getComputedStyle(canvas).display === 'block' && canvas.width > 0,
+        webgl2Acquired: window.__psTrace.some(function (x) { return x.type === 'webgl2' && x.ok; })
+      };
+    });
+    await page.locator('.nc-native-select-root .cui-ps-option', { hasText: /^Бесплатно$/ }).first().click().catch(async function () {
+      await page.evaluate(function () {
+        var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+          return r.querySelector('.cui-ps[data-open]');
+        });
+        var opt = root && Array.from(root.querySelectorAll('.cui-ps-option')).find(function (o) {
+          return o.innerText.trim() === 'Бесплатно';
+        });
+        if (opt) opt.click();
+      });
+    });
+    await page.waitForTimeout(450);
+    // make third moderation tariff indefinite via its real ParticleSelect selector
+    await page.evaluate(function () {
+      var row = document.querySelector('[data-shop-tier-row="t-forever"]');
+      if (row) row.scrollIntoView({ block: 'center' });
+    });
+    await page.waitForTimeout(350);
+    var tForeverRect = await page.evaluate(function () {
+      var s = document.querySelector('[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]');
+      var r = s.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    });
+    await page.mouse.click(tForeverRect.left + tForeverRect.width / 2,
+      tForeverRect.top + tForeverRect.height / 2);
+    await page.waitForTimeout(350);
+    await page.evaluate(function (rect) {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        var rr = r.getBoundingClientRect();
+        return Math.abs(rr.left - rect.left) < 3 && Math.abs(rr.top - rect.top) < 3;
+      });
+      var opt = root && Array.from(root.querySelectorAll('.cui-ps-option')).find(function (o) {
+        return o.innerText.trim() === 'Бессрочно';
+      });
+      if (opt) opt.click();
+    }, tForeverRect);
+    await page.waitForTimeout(450);
+    var editState = await page.evaluate(function () {
+      var mute = document.querySelector('[data-shop-admin-long-mode="mute"]');
+      var forever = document.querySelector('[data-shop-tier-row="t-forever"] [data-shop-tier-duration-mode]');
+      return {
+        muteMode: mute ? mute.value : null,
+        foreverMode: forever ? forever.value : null,
+        draftMute: (window.__adminbotVm.shopAdminDraft.longActions || []).find(function (a) {
+          return a.key === 'mute';
+        }).mode
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'shop-moderation-editor-1440.png') });
+    var savePost = null;
+    page.on('request', function (r) {
+      if (r.method() === 'POST' && r.url().indexOf('/api/shop/admin/catalog/moderation') >= 0) {
+        savePost = { url: r.url(), body: JSON.parse(r.postData() || '{}') };
+      }
+    });
+    await page.locator('[data-shop-admin-save]').click();
+    await page.waitForTimeout(1500);
+    var mutePayload = savePost && savePost.body && savePost.body.action_pricing &&
+      savePost.body.action_pricing.mute && savePost.body.action_pricing.mute.mode;
+    var foreverPayload = savePost && savePost.body && savePost.body.pricing &&
+      Array.isArray(savePost.body.pricing.tiers) &&
+      (savePost.body.pricing.tiers.find(function (t) { return t.id === 't-forever'; }) || {}).indefinite;
+    await page.screenshot({ path: path.join(SHOTS, 'shop-moderation-saved-1440.png') });
+    // filter select on oversight (auto-enhanced dynamic route)
+    await page.goto(BASE + '/web/?fault=0#/oversight', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.app-shell', { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    var filterSelect = await page.evaluate(function () {
+      var selects = Array.from(document.querySelectorAll('select')).filter(function (s) {
+        var r = s.getBoundingClientRect();
+        return r.width > 2 && r.height > 2;
+      });
+      var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(function (r) {
+        var rect = r.getBoundingClientRect();
+        return rect.width > 2 && rect.height > 2 && getComputedStyle(r).display !== 'none';
+      });
+      return {
+        visibleSelects: selects.length,
+        enhanced: selects.filter(function (s) { return s.classList.contains('nc-native-select-hidden'); }).length,
+        visibleParticleRoots: roots.length
+      };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'oversight-filters-1440.png') });
+    // model/provider selection: representative routing snapshot renders the
+    // real task editor with native selects/radios enhanced by the shared adapter.
+    await page.goto(BASE + '/web/?fault=0#/ai/llm', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.app-shell', { timeout: 15000 });
+    await page.waitForSelector('[data-model-task-edit]', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    await page.locator('[data-model-task-edit]').first().click();
+    await page.waitForSelector('[data-model-task-editor]', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    var modelRadios = await page.evaluate(function () {
+      var radios = Array.from(document.querySelectorAll('[data-model-task-editor] input[type=radio]'));
+      return radios.map(function (i) {
+        var cs = getComputedStyle(i);
+        return {
+          value: i.value, checked: i.checked, appearance: cs.appearance,
+          borderRadius: cs.borderRadius,
+          checkedSvg: i.checked ? getComputedStyle(i).backgroundImage.indexOf('data:image/svg+xml') >= 0 : null
+        };
+      });
+    });
+    // switch to own model mode -> model/provider selects appear
+    await page.locator('[data-model-task-editor] input[type=radio]').last().check({ force: true });
+    await page.waitForTimeout(350);
+    var modelControls = await page.evaluate(function () {
+      var drawer = document.querySelector('[data-model-task-editor]');
+      var selects = Array.from(drawer.querySelectorAll('select')).filter(function (s) {
+        var r = s.getBoundingClientRect();
+        return r.width > 2 && r.height > 2;
+      });
+      var roots = Array.from(document.querySelectorAll('.nc-native-select-root')).filter(function (r) {
+        var rr = r.getBoundingClientRect();
+        return rr.width > 2 && rr.height > 2 && getComputedStyle(r).display !== 'none';
+      });
+      return {
+        visibleSelects: selects.length,
+        enhanced: selects.filter(function (s) { return s.classList.contains('nc-native-select-hidden'); }).length,
+        visibleParticleRoots: roots.length
+      };
+    });
+    await page.locator('.nc-native-select-root:visible .cui-ps-trigger').first().click();
+    await page.waitForTimeout(280);
+    var modelSelectOpen = await page.evaluate(function () {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        return r.querySelector('.cui-ps[data-open]');
+      });
+      if (!root) return { open: false };
+      return {
+        open: true,
+        options: Array.from(root.querySelectorAll('.cui-ps-option')).map(function (o) {
+          return o.innerText.trim();
+        }),
+        canvasShown: getComputedStyle(root.querySelector('.cui-ps-canvas')).display === 'block'
+      };
+    });
+    await page.evaluate(function () {
+      var root = Array.from(document.querySelectorAll('.nc-native-select-root')).find(function (r) {
+        return r.querySelector('.cui-ps[data-open]');
+      });
+      var opt = root && Array.from(root.querySelectorAll('.cui-ps-option')).find(function (o) {
+        return o.innerText.indexOf('gpt-4.1-mini') >= 0;
+      });
+      if (opt) opt.click();
+    });
+    await page.waitForTimeout(450);
+    var modelSelected = await page.evaluate(function () {
+      var sel = document.querySelector('[data-model-task-primary]');
+      var d = window.__adminbotVm && window.__adminbotVm.modelTaskDraft;
+      return { selectValue: sel ? sel.value : null, draftPrimary: d ? d.primary : null };
+    });
+    await page.screenshot({ path: path.join(SHOTS, 'model-task-editor-1440.png') });
+    summary.formsAndSelects = {
+      scopeOpen: scopeOpen, scopeFiltered: scopeFiltered, scopeSelected: scopeSelected,
+      personalityControls: personalityControls, moderationControls: moderationControls,
+      mainSelectOpen: mainSelectOpen, editState: editState,
+      savePost: savePost ? { url: savePost.url, action_pricing: savePost.body.action_pricing,
+        tiers: savePost.body.pricing && savePost.body.pricing.tiers } : null,
+      filterSelect: filterSelect,
+      modelRadios: modelRadios, modelControls: modelControls,
+      modelSelectOpen: modelSelectOpen, modelSelected: modelSelected,
+      errors: localErrors,
+      ok: scopeOpen.panelOptions >= 2 && scopeOpen.hasSearch &&
+        scopeOpen.avatarOrInitialCount >= 2 && scopeOpen.effectOpen && scopeOpen.canvasShown &&
+        scopeOpen.webgl2Acquired && scopeFiltered >= 1 &&
+        scopeSelected.trigger.indexOf('Тестовая') >= 0 && scopeSelected.panelClosed &&
+        personalityControls.badNativeCheckboxes === 0 &&
+        personalityControls.checkedSvgCount >= 1 &&
+        personalityControls.switchTrackRadius === '0px' &&
+        personalityControls.switchThumbRadius === '0px' &&
+        moderationControls.visibleSelects >= 1 &&
+        moderationControls.enhancedSelects === moderationControls.visibleSelects &&
+        moderationControls.visibleParticleRoots >= 1 &&
+        moderationControls.badNativeCheckboxes === 0 &&
+        moderationControls.checkedSvgCount >= 1 &&
+        moderationControls.rootPointerEvents === 'none' &&
+        moderationControls.triggerPointerEvents === 'auto' &&
+        mainSelectOpen.open && mainSelectOpen.optionCount >= 3 &&
+        mainSelectOpen.listboxRole === 'listbox' && mainSelectOpen.canvasShown &&
+        mainSelectOpen.webgl2Acquired &&
+        editState.muteMode === 'free' && editState.draftMute === 'free' &&
+        editState.foreverMode === 'indefinite' &&
+        mutePayload === 'free' && foreverPayload === true &&
+        filterSelect.visibleSelects >= 1 &&
+        filterSelect.enhanced === filterSelect.visibleSelects &&
+        filterSelect.visibleParticleRoots >= 1 &&
+        modelRadios.length === 2 &&
+        modelRadios.every(function (r) {
+          return r.appearance === 'none' && r.borderRadius === '0px' &&
+            (!r.checked || r.checkedSvg);
+        }) &&
+        modelControls.visibleSelects >= 1 &&
+        modelControls.enhanced === modelControls.visibleSelects &&
+        modelControls.visibleParticleRoots >= 1 &&
+        modelSelectOpen.open && modelSelectOpen.canvasShown &&
+        modelSelectOpen.options.some(function (o) { return o.indexOf('gpt-4.1-mini') >= 0; }) &&
+        modelSelected.selectValue === 'connection:conn-1' &&
+        modelSelected.draftPrimary === 'connection:conn-1' &&
+        localErrors.length === 0
+    };
+    summary.screenshots.push('scope-particle-open-1440.png', 'shop-editor-1440.png',
+      'shop-moderation-editor-1440.png', 'shop-moderation-saved-1440.png',
+      'oversight-filters-1440.png', 'model-task-editor-1440.png');
     await context.close();
   }
 
@@ -279,6 +910,13 @@ function blend(fg, bg) {
     summary.particleSelect.canvasShownOnOpen &&
     summary.particleSelect.canvasShownOnClose &&
     summary.particleSelect.contextNotPoisoned &&
+    summary.sparkline.truthfulRussianSpan &&
+    !summary.sparkline.containsEnglishKeys &&
+    !summary.sparkline.containsFalseSecondsAgo &&
+    summary.sparkline.originalBarsPreserved &&
+    summary.staticMode.ok &&
+    summary.statusFault.ok &&
+    summary.formsAndSelects.ok &&
     summary.contrast.failures.length === 0 &&
     summary.sizes.every(function (x) {
       return x.docOverflow <= 0 && x.bodyOverflow <= 0 &&

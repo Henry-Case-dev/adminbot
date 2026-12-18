@@ -1,5 +1,6 @@
 {
   "base": "http://127.0.0.1:8899",
+  "candidateVersion": "2.58.366",
   "particleSelect": {
     "before": {
       "liveCanvas": true,
@@ -22,7 +23,230 @@
     },
     "canvasShownOnOpen": true,
     "canvasShownOnClose": true,
-    "contextNotPoisoned": true
+    "contextNotPoisoned": true,
+    "liveElementContext": {
+      "webgl2Acquired": true,
+      "has2dContextOnLiveElement": false
+    }
+  },
+  "staticMode": {
+    "offBefore": {
+      "quality": "off",
+      "frames": 73,
+      "scrollOverlays": 0,
+      "decryptOverlays": 0,
+      "vhsOutput": false,
+      "vhsBoxAnimation": "none",
+      "vhsTrackAnimation": "none",
+      "vhsVisibility": "hidden",
+      "cssAnimationCount": 0,
+      "canvasCount": 11
+    },
+    "offAfter": {
+      "frames": 73,
+      "scrollOverlays": 0,
+      "decryptOverlays": 0,
+      "canvasCount": 11,
+      "cssAnimationCount": 0,
+      "scopePanelClosed": true
+    },
+    "staticScopeFiltered": 2,
+    "frameDeltaWhileOffAndScrolling": 0,
+    "canvasCountDelta": 0,
+    "restored": {
+      "quality": "auto",
+      "frames": 84,
+      "scrollOverlays": 1,
+      "vhsOutput": true,
+      "vhsBoxAnimation": "nc-grain",
+      "framesLater": 95
+    },
+    "framesResumedAfterRestore": true,
+    "ok": true
+  },
+  "statusFault": {
+    "firstLoad503": {
+      "statusLineText": "Статус недоступен\nподтверждённых данных статуса ещё нет",
+      "statusLineState": "unknown",
+      "frameState": "problem",
+      "statusbarProblem": "1",
+      "statusbarState": "unknown",
+      "statusbarAria": "Статус недоступен. подтверждённых данных статуса ещё нет. Не удалось получить статус сервера (HTTP 503) — подтверждённых данных статуса ещё нет",
+      "problemText": "Не удалось получить статус сервера (HTTP 503) — подтверждённых данных статуса ещё нет",
+      "refreshDisabled": false,
+      "kpiCount": 0
+    },
+    "recovered": {
+      "statusLineState": "ok",
+      "frameState": "normal",
+      "statusbarProblem": "0",
+      "kpiCount": 4
+    },
+    "staleAfterSuccess": {
+      "statusLineText": "Статус устарел\nпоказаны последние подтверждённые данные · 18.12.2026, 05:33:14",
+      "statusLineState": "problem",
+      "frameState": "problem",
+      "statusbarProblem": "1",
+      "statusbarState": "problem",
+      "statusbarAria": "Статус устарел. показаны последние подтверждённые данные · 18.12.2026, 05:33:14. Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 05:33:14)",
+      "problemText": "Не удалось получить статус сервера (HTTP 503) — показаны последние подтверждённые данные (18.12.2026, 05:33:14)",
+      "staleNote": "",
+      "kpiCount": 4
+    },
+    "recoveredAgain": {
+      "statusLineState": "ok",
+      "frameState": "normal",
+      "statusbarProblem": "0"
+    },
+    "errors": [],
+    "ok": true
+  },
+  "sparkline": {
+    "label": "Доступность ключа/провайдера · Основной диалог: 22 из 24 за 1 ч 55 мин (шаг 5 мин)",
+    "text": "                                                                        \n                                                                        \n                                                                        \n                                                             мин   макс \n  Доступ                ██▁██████████▁██████████▏    1.00   0.00  1.00  \n            1 ч 55 мин назад                  сейчас                    \n                                                                        \n                                                                        \n                                                                        ",
+    "containsEnglishKeys": false,
+    "containsFalseSecondsAgo": false,
+    "truthfulRussianSpan": true,
+    "originalBarsPreserved": true
+  },
+  "formsAndSelects": {
+    "scopeOpen": {
+      "panelOptions": 4,
+      "hasSearch": true,
+      "avatarOrInitialCount": 4,
+      "effectOpen": true,
+      "canvasShown": true,
+      "webgl2Acquired": true
+    },
+    "scopeFiltered": 2,
+    "scopeSelected": {
+      "trigger": "Т\nТестовая\nЧАТ\n▾",
+      "activeChatStored": "-1001987654321",
+      "panelClosed": true
+    },
+    "personalityControls": {
+      "visibleCheckboxes": 2,
+      "badNativeCheckboxes": 0,
+      "checkedSvgCount": 2,
+      "switchTrackRadius": "0px",
+      "switchThumbRadius": "0px"
+    },
+    "moderationControls": {
+      "visibleSelects": 8,
+      "enhancedSelects": 8,
+      "visibleParticleRoots": 2,
+      "badNativeCheckboxes": 0,
+      "checkedSvgCount": 6,
+      "rootPointerEvents": "none",
+      "triggerPointerEvents": "auto"
+    },
+    "mainSelectOpen": {
+      "open": true,
+      "optionCount": 5,
+      "listboxRole": "listbox",
+      "canvasShown": true,
+      "webgl2Acquired": true
+    },
+    "editState": {
+      "muteMode": "free",
+      "foreverMode": "indefinite",
+      "draftMute": "free"
+    },
+    "savePost": {
+      "url": "http://127.0.0.1:8899/api/shop/admin/catalog/moderation",
+      "action_pricing": {
+        "mute": {
+          "mode": "free"
+        },
+        "ban": {
+          "mode": "tiers"
+        },
+        "warn": {
+          "enabled": true,
+          "price_xtr": 5
+        },
+        "delete_message": {
+          "enabled": true,
+          "price_xtr": 0
+        }
+      },
+      "tiers": [
+        {
+          "id": "t-hour",
+          "name": "Час",
+          "label": "Час",
+          "description": "",
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 10,
+          "enabled": true,
+          "order": 0
+        },
+        {
+          "id": "t-day",
+          "name": "Сутки",
+          "label": "Сутки",
+          "description": "",
+          "duration_seconds": 86400,
+          "indefinite": false,
+          "price_xtr": 30,
+          "enabled": true,
+          "order": 1
+        },
+        {
+          "id": "t-forever",
+          "name": "Навсегда",
+          "label": "Навсегда",
+          "description": "",
+          "duration_seconds": null,
+          "indefinite": true,
+          "price_xtr": 100,
+          "enabled": true,
+          "order": 2
+        }
+      ]
+    },
+    "filterSelect": {
+      "visibleSelects": 1,
+      "enhanced": 1,
+      "visibleParticleRoots": 1
+    },
+    "modelRadios": [
+      {
+        "value": "inherit",
+        "checked": true,
+        "appearance": "none",
+        "borderRadius": "0px",
+        "checkedSvg": true
+      },
+      {
+        "value": "own",
+        "checked": false,
+        "appearance": "none",
+        "borderRadius": "0px",
+        "checkedSvg": null
+      }
+    ],
+    "modelControls": {
+      "visibleSelects": 2,
+      "enhanced": 2,
+      "visibleParticleRoots": 2
+    },
+    "modelSelectOpen": {
+      "open": true,
+      "options": [
+        "Выберите настроенное подключение…",
+        "gpt-4.1 · openai",
+        "Свой резерв · gpt-4.1-mini"
+      ],
+      "canvasShown": true
+    },
+    "modelSelected": {
+      "selectValue": "connection:conn-1",
+      "draftPrimary": "connection:conn-1"
+    },
+    "errors": [],
+    "ok": true
   },
   "sizes": [
     {
@@ -259,6 +483,18 @@
   "screenshots": [
     "home-1440.png",
     "particle-select-open-1440.png",
+    "status-spark-1440.png",
+    "quality-off-1440.png",
+    "quality-restored-1440.png",
+    "status-error-503-1440.png",
+    "status-stale-1440.png",
+    "status-recovered-1440.png",
+    "scope-particle-open-1440.png",
+    "shop-editor-1440.png",
+    "shop-moderation-editor-1440.png",
+    "shop-moderation-saved-1440.png",
+    "oversight-filters-1440.png",
+    "model-task-editor-1440.png",
     "home-320.png",
     "home-360.png"
   ],

@@ -1,23 +1,27 @@
 {
   "task": "ADMIN-UI-R2-FULL-MIGRATION-01",
+  "version": "2.58.366",
   "base": "ebba4dcd5",
   "prototype": "959f9c055",
-  "candidate": "7242600bf60bf4ee68890cf1b7e7272096aceb2e",
+  "candidate": "f2b849cd6904c18ac0da54ff6f6b2970529c60bd",
+  "product_candidate_note": "f2b849cd6 is the product review-fix commit; 68c5b55a5 retains the 2.58.366 release metadata on top of merged 2.58.365 state 4baeedbfd",
   "checks": {
-    "node_check": "pass",
-    "py_compile": "pass",
-    "admin_ui_r2_full_migration_test": "pass",
-    "targeted_js_suite": "13/13 pass",
-    "js_sweep": "139 pass / 20 pre-existing fail / 0 timeout (159 files; baseline 138/20)",
-    "python_targeted": "129 passed",
-    "verify_rendered": "pass: particle select open/close + context, contrast 0 failures, 10 sizes no overflow/clipped",
-    "review_fixture_rerun": "03 PS true/true; 04 all sizes pass + contrastFailures []; 07 context not poisoned + 320 fixed; 02 shop timeout/refresh/recovery pass"
+    "node_check": "pass (web/app.js, neural-*.js, vendor/canvas-ui.js, admin_ui_r2_full_migration_test.js)",
+    "py_compile": "pass (web/app.py, web/api/*.py)",
+    "version_contract": "VERSION_CONTRACT_OK 2.58.366",
+    "param_registry_check": "CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны",
+    "admin_ui_r2_full_migration_test": "pass (ADMIN-UI-R2-FULL-MIGRATION-OK; extended regressions: static off/reduced, sparkline truthfulness, status error/stale/unknown, ASCII controls + select/scope adapter, nested media CSS helper)",
+    "targeted_js_suite": "31/31 pass (shell/nav/forms/shop/moderation/save contracts) + 5 extra status/health JS tests pass",
+    "python_targeted": "454 passed, 16 pre-existing warnings",
+    "verify_rendered": "PASS (rendered-summary.json ok=true): static off mode zero frames/canvas/overlay/animations while scrolling, clean restore; truthful Russian key sparkline; /api/status 503 -> stale/error -> Refresh recovery; scope search/avatars + ParticleSelect shell; shop/personality/moderation/module/model/filter controls pixel + ParticleSelect + real moderation POST payload (mute=free, t-forever indefinite=true); contrast 0 failures; 10 responsive sizes no overflow/clipped",
+    "git_diff_check": "clean"
   },
   "gaps": [
-    "preview fixture backend only",
-    "software WebGL only",
-    "no physical Telegram/WebView/iOS/Safari/Android run",
-    "native HTML-in-Canvas unavailable in container",
-    "no production deploy by Builder"
+    "local representative fixture server only (no production backend/PG/Telegram/Stars)",
+    "headless Chromium + SwiftShader software WebGL only; no hardware/mobile GPU FPS/INP/soak",
+    "native HTML-in-Canvas unavailable in container; CanvasUI raster compatibility path exercised",
+    "no physical Telegram WebView/Android/iOS/Safari/WebKit run",
+    "model routing editor rendered with a representative /api/model-routing fixture intercept (not a live backend)",
+    "no production deploy by Builder; independent Reviewer acceptance pending"
   ]
 }
