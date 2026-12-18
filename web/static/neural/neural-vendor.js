@@ -43,10 +43,23 @@
       logging: false, useCORS: true,
       ignoreElements: function (n) {
         if (!n || !n.classList) return false;
-        return n.classList.contains('nc-bg') ||
-          n.classList.contains('nc-vhs') ||
-          n.classList.contains('nc-vendor-overlay') ||
-          n.hasAttribute('data-neural-bg');
+        var cls = String(n.className || '');
+        // Never clone/getContext('2d') on live effect canvases: a canvas is
+        // single-context, and html2canvas would poison ParticleSelect's
+        // WebGL2 context (or other live GPU layers) before the first open.
+        if (cls.indexOf('cui-ps-canvas') >= 0 ||
+            cls.indexOf('cui-ps-host') >= 0 ||
+            cls.indexOf('nc-vhs') >= 0 ||
+            cls.indexOf('nc-bg') >= 0 ||
+            cls.indexOf('nc-vendor-overlay') >= 0 ||
+            n.hasAttribute('data-neural-bg') ||
+            n.hasAttribute('data-neural-brain')) {
+          return true;
+        }
+        if (String(n.tagName || '').toUpperCase() === 'CANVAS') {
+          if (cls.indexOf('cui-ps') >= 0 || cls.indexOf('nc-') >= 0) return true;
+        }
+        return false;
       }
     };
     // html2canvas 1.4.1 fails parsing ::before/::after content on form

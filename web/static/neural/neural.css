@@ -14,7 +14,7 @@ html[data-neural-ui] {
   --ui-line: #3a3f47;
   --ui-text: #e9ebef;
   --ui-muted: #9da4ae;
-  --ui-dim: #737b85;
+  --ui-dim: #8f98a3;
   --ui-accent: #a9c6ff;
   --ui-success: #79d6a3;
   --ui-warning: #e5b86b;
@@ -672,8 +672,8 @@ html[data-neural-ui] #app {
 }
 .nc-kpi__label {
   color: var(--ui-dim);
-  font: 10px/1.2 var(--nc-mono);
-  letter-spacing: 0.06em;
+  font: 500 11px/1.25 var(--nc-mono);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .nc-kpi__value {
@@ -1819,7 +1819,8 @@ html[data-neural-ui] main.scroll-area {
   overflow-y: auto;
   overflow-x: hidden;
   width: 100%;
-  max-width: none;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr) !important;
   padding: 14px 18px 24px;
   background: transparent !important;
   scroll-padding-top: 14px;
@@ -1838,10 +1839,15 @@ html[data-neural-ui] .nc-page-frame {
 }
 html[data-neural-ui] .nc-page-frame > .nc-frame__content {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   align-content: start;
   min-width: 0;
+  max-width: 100%;
+}
+html[data-neural-ui] .nc-page-frame > .nc-frame__content > * {
+  min-width: 0;
+  max-width: 100%;
 }
 html[data-neural-ui] .nc-page-frame .nc-geometry [data-part="inner"] {
   fill: rgba(11, 13, 16, 0.72);
@@ -1877,24 +1883,32 @@ html[data-neural-ui] .nc-page-frame[data-state="problem"] { --nc-frame: var(--ui
 /* home neural summary + brain */
 html[data-neural-ui] .nc-home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
   gap: 16px;
   align-items: start;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
+html[data-neural-ui] .nc-home-hero > * { min-width: 0; max-width: 100%; }
 html[data-neural-ui] .nc-home-summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--ui-border);
   background: rgba(18, 20, 23, 0.9);
 }
+html[data-neural-ui] .nc-home-summary > * { min-width: 0; max-width: 100%; }
 html[data-neural-ui] .nc-home-summary__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 html[data-neural-ui] .nc-home-summary__head .nc-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; }
@@ -2325,4 +2339,36 @@ html[data-neural-ui] .scope-trigger .badge { border-radius: 0; }
   }
   html[data-neural-ui] .app-shell.shell-mobile .scope-trigger { width: 100%; max-width: 100%; }
   html[data-neural-ui] .app-shell.shell-mobile .scope-name { max-width: none; flex: 1 1 auto; }
+}
+
+
+/* narrow viewport safety (320px+) */
+html[data-neural-ui] .nc-home-summary pre,
+html[data-neural-ui] .nc-home-summary .nc-ascii,
+html[data-neural-ui] .nc-progress,
+html[data-neural-ui] .nc-spark-wrap .nc-ascii {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+html[data-neural-ui] .nc-progress-line { min-width: 0; max-width: 100%; }
+html[data-neural-ui] .nc-status-line { flex-wrap: wrap; }
+html[data-neural-ui] .nc-row { flex-wrap: wrap; }
+html[data-neural-ui] .nc-row__label,
+html[data-neural-ui] .nc-row__value { min-width: 0; overflow-wrap: anywhere; }
+html[data-neural-ui] .nc-kpis { min-width: 0; max-width: 100%; }
+html[data-neural-ui] .nc-kpi { min-width: 0; }
+html[data-neural-ui] .nc-kpi__value,
+html[data-neural-ui] .nc-kpi__meta { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  html[data-neural-ui] .nc-home-summary .nc-progress { font-size: 9px; line-height: 1.2; }
+  html[data-neural-ui] .nc-home-summary .nc-ascii-recipe { font-size: 10px; }
+}
+@media (max-width: 380px) {
+  html[data-neural-ui] .header-user { display: none !important; }
+  html[data-neural-ui] .scope-tech { display: none !important; }
+  html[data-neural-ui] .nc-brand--top { font-size: 13px; padding: 2px; }
+  html[data-neural-ui] .nc-brand--top b { font-size: 13px; }
+  html[data-neural-ui] .nc-home-summary { padding: 10px; }
+  html[data-neural-ui] .nc-home-summary__head .nc-btn { max-width: 100%; }
 }

@@ -231,6 +231,7 @@ const ALLOWED = [
   'web/static/neural/neural-scene.js',
   'web/static/neural/neural-console.js',
   'web/static/neural/neural-ascii.js',
+  'web/static/neural/neural-vendor.js',
 ];
 changed.forEach(function (rel) {
   assert.ok(ALLOWED.indexOf(rel) >= 0,

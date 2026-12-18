@@ -22,8 +22,8 @@
   <!-- F4 T-1654: CSS-канон вынесен из inline-блока стилей — кэшируется и
        парсится параллельно; версионирование ?v= сохранено. -->
   <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__">
-  <!-- Neural Console prototype (?ui=neural): tokens, frames, ASCII components,
-       VHS and responsive shell. Opt-in only; the current admin is untouched. -->
+  <!-- Neural Console integrated theme (default admin surface): tokens,
+       frames, ASCII components, VHS and responsive shell. -->
   <link rel="stylesheet" href="/static/neural/neural.css?v=__APP_VERSION__">
   <!-- HOTFIX9 (ADR-1025-17 D5): chrome-стили vendored @liquidglassjs/core 0.5.3
        (same-origin, CSP style-src 'self'). Сборка — tools/vendor/build.mjs. -->
@@ -25138,8 +25138,8 @@
        app.js: computed берут `window.StatusAnalytics`. Процентов/шкал не
        вводит: только целые счётчики одного прогона. -->
   <script src="/static/status-analytics.js?v=__APP_VERSION__"></script>
-  <!-- Neural Console prototype modules (opt-in ?ui=neural). Loaded before
-       app.js so the Vue root can register the components synchronously. -->
+  <!-- Neural Console integrated modules (default admin surface). Loaded
+       before app.js so the Vue root can register components synchronously. -->
   <script src="/static/neural/vendor/html2canvas.min.js?v=__APP_VERSION__"></script>
   <script src="/static/neural/vendor/canvas-ui.js?v=__APP_VERSION__"></script>
   <script src="/static/neural/vendor/ascii-rest.js?v=__APP_VERSION__"></script>

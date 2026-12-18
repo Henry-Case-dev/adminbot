@@ -3406,6 +3406,17 @@
   var _neuralScene = null;
   var _neuralStatsTimer = null;
   var _neuralRouteHook = null;
+
+  function _shopScopeEq(a, b) {
+    return String(a == null ? '' : a) === String(b == null ? '' : b);
+  }
+  function _shopScopedApiOptions(chatId) {
+    var opts = { chatId: chatId == null ? null : chatId, timeoutMs: 20000 };
+    // api() treats null chatId as "use current active chat"; explicit global
+    // suppresses X-Chat-Id so global reconciliation never reads a chat scope.
+    if (chatId == null) opts.global = true;
+    return opts;
+  }
   // F24 (ADR-1024-24 D1/C3): подписки на TMA-fullscreen-события. Ссылки на
   // колбэки храним модульно — `offEvent` в beforeUnmount должен получить
   // РОВНО ТУ ЖЕ функцию (иначе listener не снимается).
@@ -39888,9 +39899,22 @@
       shopAdminCloseEditor: function () {
         var d = this.shopAdminDraft;
         if (!d) return;
-        // Close is always available, even while a save/reset is in flight:
-        // cancel the request instead of trapping the form.
-        if (d.saving || d.resetting) {
+        if (d.saving) {
+          // The POST may already have reached the server. Never drop the
+          // draft or present the abort as a rollback: keep the editor open,
+          // mark the outcome unknown and let saveProduct reconcile the
+          // original scope after aborting only the transport.
+          if (!d._closeDuringSave) {
+            d._closeDuringSave = true;
+            d.error = 'Запрос сохранения уже отправлен: исход неизвестен. '
+              + 'Состояние сверяется с сервером.';
+          }
+          this.shopAdminAbortSave();
+          return;
+        }
+        // Reset is separate from the draft save contract; preserve its
+        // existing explicit close behaviour.
+        if (d.resetting) {
           this.shopAdminAbortSave();
           this.shopAdminCloseEditorNow();
           return;
@@ -41304,7 +41328,9 @@
         d.saving = true;
         d.error = '';
         this.shopAdminNotice = '';
+        var postStarted = false;
         try {
+          postStarted = true;
           await this.api(
             '/api/shop/admin/catalog/' + encodeURIComponent(d.key),
             {
@@ -41323,30 +41349,66 @@
           }
           this.shopAdminCloseEditorNow();
           this.shopAdminNotice = 'Настройки сохранены.';
-          // The write is already confirmed; a failed list refresh is a
-          // separate fact and must not masquerade as a failed save.
-          try {
-            if (typeof this.loadShop === 'function') await this.loadShop();
-            if (typeof this.loadShopAdminOverview === 'function') {
-              await this.loadShopAdminOverview();
+          // The write is already confirmed; refresh errors are a separate
+          // fact. Keep the refresh tied to the saved scope, and never run
+          // duplicate admin overview GETs (loadShop skipOverview below).
+          var refreshFailures = [];
+          if (_shopScopeEq(this.activeChatId, d.chatId)) {
+            try {
+              if (typeof this.loadShop === 'function') {
+                await this.loadShop({ skipOverview: true });
+              }
+              if (this.shopError) refreshFailures.push(this.shopError);
+            } catch (refreshErr) {
+              refreshFailures.push((refreshErr && refreshErr.message) || 'витрина недоступна');
             }
-            if (this.shopAdminError) {
-              this.shopAdminNotice = 'Настройки сохранены, но список '
-                + 'не обновился: ' + this.shopAdminError;
+            if (_shopScopeEq(this.activeChatId, d.chatId)) {
+              try {
+                if (typeof this.loadShopAdminOverview === 'function') {
+                  await this.loadShopAdminOverview();
+                }
+                if (this.shopAdminError) refreshFailures.push(this.shopAdminError);
+              } catch (refreshErr2) {
+                refreshFailures.push((refreshErr2 && refreshErr2.message) || 'управление недоступно');
+              }
+            } else {
+              try {
+                await this.api('/api/shop/admin/overview', _shopScopedApiOptions(d.chatId));
+              } catch (refreshErr3) {
+                refreshFailures.push((refreshErr3 && refreshErr3.message) || 'управление недоступно');
+              }
             }
-          } catch (refreshErr) {
+          } else {
+            // The active chat changed while the POST was in flight; verify
+            // the saved original scope without touching the displayed state
+            // of the new chat.
+            try {
+              await this.api('/api/shop/admin/overview', _shopScopedApiOptions(d.chatId));
+            } catch (refreshErr4) {
+              refreshFailures.push((refreshErr4 && refreshErr4.message) || 'управление недоступно');
+            }
+            try {
+              await this.api('/api/shop/catalog', _shopScopedApiOptions(d.chatId));
+            } catch (refreshErr5) {
+              refreshFailures.push((refreshErr5 && refreshErr5.message) || 'витрина недоступна');
+            }
+          }
+          if (refreshFailures.length) {
             this.shopAdminNotice = 'Настройки сохранены, но список '
-              + 'не обновился: '
-              + ((refreshErr && refreshErr.message) || 'ошибка загрузки') + '.';
+              + 'не обновился: ' + refreshFailures.join('; ');
           }
           return true;
         } catch (e) {
           if (this.shopAdminDraft !== d) return false;
-          if (e && e.aborted && e.timeout) {
-            // The POST may already have reached the server. Never present the
-            // timeout as a rollback or silently retry: keep the draft, mark
-            // the outcome unknown and re-read the original scope.
-            d.error = this.shopAdminSaveErrorMessage(e)
+          if (postStarted && e && (e.aborted || e.timeout)) {
+            // Timeout OR abort after the POST was initiated: the request may
+            // already have reached the server. Never treat this as rollback,
+            // never auto-retry; keep the draft, state the unknown outcome and
+            // reconcile the original scope before any manual retry.
+            var unknownPrefix = e.timeout
+              ? 'Сервер не ответил вовремя. Черновик сохранён — повторите сохранение.'
+              : 'Запрос сохранения прерван после отправки. Черновик сохранён.';
+            d.error = unknownPrefix
               + ' Исход записи неизвестен — состояние сверяется с сервером.';
             if (typeof this.shopAdminReconcileAfterUnknownSave === 'function') {
               await this.shopAdminReconcileAfterUnknownSave(d);
@@ -41368,38 +41430,72 @@
       shopAdminReconcileAfterUnknownSave: async function (d) {
         if (!d) return false;
         var notes = [];
-        try {
-          if (typeof this.loadShop === 'function') await this.loadShop();
-        } catch (e) {
-          notes.push('витрина: ' + ((e && e.message) || 'ошибка'));
-        }
-        try {
-          if (typeof this.loadShopAdminOverview === 'function') {
-            await this.loadShopAdminOverview();
+        var ov = null;
+        if (_shopScopeEq(this.activeChatId, d.chatId)) {
+          try {
+            if (typeof this.loadShop === 'function') {
+              await this.loadShop({ skipOverview: true });
+            }
+            if (this.shopError) notes.push('витрина: ' + this.shopError);
+          } catch (e) {
+            notes.push('витрина: ' + ((e && e.message) || 'ошибка'));
           }
-          if (this.shopAdminError) {
-            notes.push('управление: ' + this.shopAdminError);
+          if (_shopScopeEq(this.activeChatId, d.chatId)) {
+            try {
+              if (typeof this.loadShopAdminOverview === 'function') {
+                await this.loadShopAdminOverview();
+              }
+              if (this.shopAdminError) {
+                notes.push('управление: ' + this.shopAdminError);
+              }
+              ov = this.shopAdminOverview || null;
+            } catch (e2) {
+              notes.push('управление: ' + ((e2 && e2.message) || 'ошибка'));
+            }
+          } else {
+            // Scope changed during the reconcile await; read the original
+            // scope directly without mutating displayed state.
+            try {
+              ov = await this.api('/api/shop/admin/overview', _shopScopedApiOptions(d.chatId));
+            } catch (e2b) {
+              notes.push('управление: ' + ((e2b && e2b.message) || 'ошибка'));
+            }
           }
-        } catch (e2) {
-          notes.push('управление: ' + ((e2 && e2.message) || 'ошибка'));
+        } else {
+          // Active chat moved to another scope while POST was in flight:
+          // never read/write the new chat's state or advance its token.
+          try {
+            ov = await this.api('/api/shop/admin/overview', _shopScopedApiOptions(d.chatId));
+          } catch (e3) {
+            notes.push('управление: ' + ((e3 && e3.message) || 'ошибка'));
+          }
         }
         // Keep the user's draft byte-for-byte; only advance the concurrency
-        // tokens to the freshly read scope when the same product is present.
-        var ov = this.shopAdminOverview || null;
+        // token that belongs to the draft's original scope.
         if (ov && this.shopAdminDraft === d) {
           var scope = ov.scope || {};
+          var scopeResponseOk = true;
+          if (Object.prototype.hasOwnProperty.call(scope, 'chat_id')) {
+            if (d.chatId != null && !_shopScopeEq(scope.chat_id, d.chatId)) {
+              scopeResponseOk = false;
+            } else if (d.chatId == null && scope.chat_id != null) {
+              scopeResponseOk = false;
+            }
+          }
           var product = null;
           var rows = Array.isArray(ov.products) ? ov.products : [];
           for (var i = 0; i < rows.length; i++) {
             if (rows[i] && rows[i].key === d.key) { product = rows[i]; break; }
           }
-          if (d.chatId != null) {
-            var nextUpd = (product && product.chat_updated_at)
+          if (!scopeResponseOk) {
+            notes.push('управление: ответ относится к другой области');
+          } else if (d.chatId != null) {
+            var nextUpd = (product && (product.chat_updated_at || product.updated_at))
               || scope.updated_at || null;
             if (nextUpd) d.expectedUpdatedAt = nextUpd;
           } else if (product) {
             var nextRev = product.revision || product.config_revision
-              || scope.revision || null;
+              || scope.revision || scope.config_revision || null;
             if (nextRev) d.expectedConfigRevision = nextRev;
           }
         }
@@ -42190,7 +42286,9 @@
         this.shopNotice = String(text || '').replace(/\u2b50\ufe0f?/g, '★');
         this.shopNoticeKind = kind || 'info';
       },
-      loadShop: async function () {
+      loadShop: async function (opts) {
+        opts = opts || {};
+        var skipOverview = opts.skipOverview === true;
         var chatId = this.activeChatId;
         var epoch = Number(this.shopEpoch || 0) + 1;
         this.shopEpoch = epoch;
@@ -42250,7 +42348,7 @@
           this.loadShopBalance();
           await this.loadShopOrders();
           if (epoch !== this.shopEpoch) return;
-          if (this.isGlobalAdmin && !this.shopCompact) this.loadShopAdminOverview();
+          if (this.isGlobalAdmin && !this.shopCompact && !skipOverview) this.loadShopAdminOverview();
         } catch (e) {
           if (epoch !== this.shopEpoch) return;
           if (e && e.aborted && !e.timeout) return;
@@ -42338,6 +42436,9 @@
             return;
           }
           this.shopAdminOverview = data;
+          if (String(this.shopAdminNotice || '').indexOf('список не обновился') >= 0) {
+            this.shopAdminNotice = '';
+          }
           if (this.shopAdminPendingOpenKey
               && String(chatId == null ? '' : chatId)
                  === String(this.activeChatId == null ? ''
