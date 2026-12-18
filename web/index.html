@@ -20267,14 +20267,16 @@
                 <div class="nc-home-summary__head">
                   <h2 class="nc-h2">Состояние</h2>
                   <button type="button" class="nc-btn nc-btn--quiet"
-                          :disabled="!statusData" @click="refreshNeuralStatus()">Обновить</button>
+                          :aria-busy="statusLoading ? 'true' : 'false'"
+                          @click="refreshNeuralStatus()">{{ statusLoading ? 'Обновление…' : 'Обновить' }}</button>
                 </div>
-                <div class="nc-status-line" :data-state="neuralStatusProblem ? 'problem' : 'ok'">
+                <div class="nc-status-line" :data-state="neuralStatusState"
+                     :aria-label="neuralStatusAria" role="status">
                   <span class="nc-pip" aria-hidden="true"></span>
                   <span>{{ neuralStatusLabel }}</span>
-                  <small>{{ neuralBotStateLabel }}</small>
+                  <small>{{ neuralStatusDetail }}</small>
                 </div>
-                <div v-if="neuralProblemText" class="nc-problem">{{ neuralProblemText }}</div>
+                <div v-if="neuralProblemText" class="nc-problem" role="status">{{ neuralProblemText }}</div>
                 <neural-ascii v-if="!statusData && !statusError" decorative recipe="spinners"
                               :options="{ names: ['scan'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
                 <div v-if="statusData" class="nc-kpis">
@@ -20299,7 +20301,6 @@
                     <div class="nc-kpi__meta">в журнале</div>
                   </div>
                 </div>
-                <div v-if="statusError" class="nc-error">{{ statusError }}</div>
                 <div class="nc-row">
                   <span class="nc-row__label">Последнее действие</span>
                   <span class="nc-row__value">{{ neuralLastAction }}</span>
@@ -20459,7 +20460,7 @@
                 <span class="msr" aria-hidden="true">{{ iconGlyph('smart_toy') }}</span>
                 <div class="status-hero__title">{{ botDisplayName || 'Бот' }}</div>
                 <span v-if="statusData" class="badge"
-                      :class="stateBadge(statusData.bot.state)">{{ statusData.bot.state }}</span>
+                      :class="stateBadge(statusData.bot.state)">{{ neuralBotStateLabel }}</span>
                 <span v-else class="spinner"></span>
                 <span class="health-status-line" data-health-inline="bot"
                       role="status" aria-live="polite"
@@ -23542,7 +23543,9 @@
           </neural-frame>
         </main>
         <footer class="nc-statusbar" aria-label="Состояние">
-          <span :data-problem="neuralStatusProblem ? '1' : '0'"><span class="nc-dot"></span>{{ neuralStatusLabel }}</span>
+          <span :data-problem="neuralStatusProblem ? '1' : '0'"
+                :data-state="neuralStatusState"
+                :aria-label="neuralStatusAria" :title="neuralStatusAria"><span class="nc-dot"></span>{{ neuralStatusLabel }}</span>
           <span class="nc-statusbar__hide-sm">Версия <b>{{ neuralBotVersion }}</b></span>
           <span class="nc-statusbar__hide-sm">Проверено <b>{{ statusCheckedAt }}</b></span>
           <span class="nc-statusbar__gap"></span>

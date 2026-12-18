@@ -53,6 +53,10 @@ const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural.css'), 'utf8');
 const SCENE = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural-scene.js'), 'utf8');
 const VENDOR = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural-vendor.js'), 'utf8');
+const CONSOLE = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural-console.js'), 'utf8');
+const ASCII = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural-ascii.js'), 'utf8');
+const CANVAS_UI = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui.js'), 'utf8');
+const VENDOR_SRC = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui', 'src', 'ParticleScrollVanilla.ts'), 'utf8');
 const methods = captured.methods;
 const computed = captured.computed;
 const data = captured.data();
@@ -75,18 +79,38 @@ assert.ok(INDEX.indexOf('v-for="n in sidebarGroups.pub"') >= 0 &&
   INDEX.indexOf('v-for="n in sidebarGroups.local"') >= 0,
   'navigation reuses the existing RBAC-filtered route registry');
 function cssRuleHidesSelector(css, selectorRe) {
-  // Split at rule braces and inspect only the selector directly owning the
-  // declaration block (handles @media blocks without matching descendants).
-  return String(css || '').split('}').some(function (chunk) {
-    var at = chunk.indexOf('{');
-    if (at < 0) return false;
-    var selector = chunk.slice(0, at);
-    var body = chunk.slice(at + 1);
-    if (!/display\s*:\s*none/i.test(body)) return false;
-    return selector.split(',').some(function (part) {
-      return selectorRe.test(part.trim());
-    });
-  });
+  // Brace-aware parser: inspects every style rule at any nesting depth
+  // (including @media blocks) and checks only the selector directly owning
+  // the declaration block.
+  var text = String(css || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  var stack = [];
+  var buf = '';
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (ch === '{') {
+      var prelude = buf.trim();
+      buf = '';
+      stack.push({
+        prelude: prelude,
+        at: prelude.charAt(0) === '@',
+        bodyStart: i + 1
+      });
+    } else if (ch === '}') {
+      var top = stack.pop();
+      buf = '';
+      if (!top || top.at) continue;
+      var body = text.slice(top.bodyStart, i);
+      if (/\{/.test(body)) continue;
+      if (!/display\s*:\s*none/i.test(body)) continue;
+      var selectors = top.prelude.split(',');
+      for (var si = 0; si < selectors.length; si++) {
+        if (selectorRe.test(selectors[si].trim())) return true;
+      }
+    } else {
+      buf += ch;
+    }
+  }
+  return false;
 }
 var shellRuleRe = /(?:^|[\s>+~])\.app-shell(?:\.[\w-]+)*\s*$/;
 assert.strictEqual(cssRuleHidesSelector(CSS, shellRuleRe), false,
@@ -99,6 +123,9 @@ assert.strictEqual(
 assert.strictEqual(
   cssRuleHidesSelector('html[data-neural-ui] .app-shell { display: none; }', shellRuleRe),
   true, 'direct .app-shell hide rule would be detected');
+assert.strictEqual(
+  cssRuleHidesSelector('@media (max-width: 640px) { html[data-neural-ui] .app-shell { display: none; } }', shellRuleRe),
+  true, 'media-nested direct .app-shell hide rule is detected');
 assert.ok(/html\[data-neural-ui\] \.aurora-bg[\s\S]*display:\s*none/.test(CSS),
   'legacy Aurora/Polygon scene is disabled in the new theme');
 assert.ok(INDEX.indexOf('?ui=neural') < 0 &&
@@ -457,6 +484,206 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     await methods.loadShop.call(lc);
     assert.strictEqual(lc.overviewCalls, 1,
       'default loadShop still triggers its existing overview refresh');
+  }
+
+  // ── 5. True static «Без анимаций» / reduced-motion contract ───────────
+  {
+    assert.ok(SCENE.indexOf('this._staticMode = (mode === \'off\')') >= 0 &&
+      SCENE.indexOf('this._clearTransitions();\n      this.detachScroll();\n      this._disposeVhs();') >= 0,
+      'off mode clears transitions, detaches ParticleScroll and disposes VHS');
+    assert.ok(SCENE.indexOf('if (wasStatic) {') >= 0 &&
+      SCENE.indexOf('this.attachScroll([target]);') >= 0,
+      'leaving static mode restores local scroll effect');
+    assert.ok(VENDOR_SRC.indexOf('data-quality="off"]') >= 0 &&
+      VENDOR_SRC.indexOf('effectsDisabled()') >= 0 &&
+      CANVAS_UI.indexOf('effectsDisabled()') >= 0,
+      'ParticleScrollVanilla refuses to start under data-quality=off/reduced');
+    assert.ok(CSS.indexOf('html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs') >= 0 &&
+      /html\[data-neural-ui\] \.app-shell\[data-quality="off"\] \*,[\s\S]*animation:\s*none !important/.test(CSS),
+      'off mode hides VHS and disables continuous CSS animations');
+    assert.strictEqual(CSS.indexOf('.neural-console'), -1,
+      'inert prototype .neural-console state selectors are removed');
+    assert.ok(/html\[data-neural-ui\] \.app-shell\[data-reduced="1"\] \*,[\s\S]*animation:\s*none !important/.test(CSS),
+      'reduced-motion static mode disables CSS animations');
+  }
+
+  // ── 6. Truthful key-history ASCII sparkline + Russian copy ─────────────
+  {
+    global.window.NeuralASCII = undefined;
+    require(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'ascii-rest.js'));
+    global.window.AsciiRest = globalThis.AsciiRest;
+    require(path.join(ROOT, 'web', 'static', 'neural', 'neural-ascii.js'));
+    assert.ok(global.window.NeuralASCII, 'NeuralASCII loads for sparkline test');
+    const now = Math.floor(Date.now() / 1000);
+    const samples = [];
+    for (let i = 24; i >= 1; i--) {
+      samples.push({ ts: now - i * 300, ok: (i % 11 !== 0) });
+    }
+    const keyCtx = {
+      keyHistory: { providers: [{ module_id: 'chat', module_title: 'Основной диалог', samples }] },
+      _neuralKeyHistoryAxis: methods._neuralKeyHistoryAxis,
+      _neuralDurationRu: methods._neuralDurationRu
+    };
+    const axis = methods._neuralKeyHistoryAxis.call(keyCtx, samples);
+    assert.strictEqual(axis.slotSeconds, 300,
+      'slot interval is derived from real sample timestamps (300s)');
+    assert.strictEqual(axis.spanSeconds, 23 * 300,
+      'span is derived from real timestamps');
+    assert.strictEqual(axis.spanText, '1 ч 55 мин');
+    const label = computed.neuralKeySparkLabel.call(keyCtx);
+    assert.ok(label.indexOf('Доступность ключа/провайдера') >= 0,
+      'series label is human-readable Russian, not keys');
+    assert.ok(label.indexOf('22 из 24') >= 0 && label.indexOf('1 ч 55 мин') >= 0 &&
+      label.indexOf('шаг 5 мин') >= 0, 'label carries honest counts/span/step');
+    assert.strictEqual(/keys/.test(label), false);
+    const iso = samples.map(function (x) { return { ts: new Date(x.ts * 1000).toISOString(), ok: x.ok }; });
+    const axisIso = methods._neuralKeyHistoryAxis.call(keyCtx, iso);
+    assert.strictEqual(axisIso.spanSeconds, 23 * 300,
+      'ISO timestamps from the fixture API produce the same truthful span');
+    const sp = global.window.NeuralASCII.sparkline(samples.map(function (x) { return x.ok ? 1 : 0; }), {
+      min: 0, max: 1, label: 'Доступ', rate: 1 / axis.slotSeconds,
+      spanSeconds: axis.spanSeconds, spanText: axis.spanText, axis: 'ru'
+    });
+    assert.ok(sp.text.indexOf('Доступ') >= 0, 'ASCII sparkline keeps Russian series label');
+    assert.ok(sp.text.indexOf('1 ч 55 мин назад') >= 0 && sp.text.indexOf('сейчас') >= 0,
+      'time axis is truthful Russian span, not false seconds');
+    assert.strictEqual(/\bkeys\b/.test(sp.text), false);
+    assert.strictEqual(/s ago/.test(sp.text), false);
+    assert.ok(/[▁▂▃▄▅▆▇█]/.test(sp.text), 'original ascii.rest block bars remain');
+    assert.strictEqual(ASCII.indexOf("opts.label || 'keys'"), -1,
+      'adapter no longer defaults to English keys');
+  }
+
+  // ── 7. Honest /api/status error/stale/unknown state ────────────────────
+  {
+    function statusCtx(extra) {
+      const c = Object.assign({
+        statusData: null, statusError: null, statusLastOkAt: 0,
+        statusCheckedAt: '18.12.2026, 05:00:00',
+        botSectionHealth: { state: 'normal', label: 'Норма', reason: '' },
+        heartbeatHealth: { state: 'normal', label: 'Норма', reason: '' },
+        healthLabel: methods.healthLabel,
+        _neuralHumanReason: methods._neuralHumanReason
+      }, extra || {});
+      ['neuralStatusFreshness', 'neuralStatusState', 'neuralStatusProblem',
+        'neuralStatusLabel', 'neuralStatusDetail', 'neuralProblemText',
+        'neuralBotStateLabel', 'neuralStatusAria'].forEach(function (name) {
+        Object.defineProperty(c, name, {
+          configurable: true,
+          get: function () { return computed[name].call(c); }
+        });
+      });
+      return c;
+    }
+    const nowIso = new Date().toISOString();
+    const freshData = {
+      bot: { state: 'polling', version: '2.58.366' },
+      uptime: { generated_at: nowIso },
+      server: { cpu_percent: 20, memory: { percent: 40 }, disk: { percent: 50 } },
+      llm: [{ module_title: 'Диалог', health: { status: 'ok', ok: true } }]
+    };
+    const fresh = statusCtx({ statusData: freshData });
+    assert.strictEqual(fresh.neuralStatusProblem, false);
+    assert.strictEqual(fresh.neuralStatusState, 'ok');
+    assert.strictEqual(fresh.neuralStatusLabel, 'Работает');
+
+    const noData = statusCtx({ statusData: null, statusError: null });
+    assert.strictEqual(noData.neuralStatusFreshness.ok, false);
+    assert.strictEqual(noData.neuralStatusState, 'unknown');
+    assert.strictEqual(noData.neuralStatusProblem, true);
+    assert.strictEqual(noData.neuralStatusLabel, 'Состояние неизвестно');
+
+    const errorOnly = statusCtx({
+      statusData: null,
+      statusError: 'Не удалось получить статус сервера (HTTP 503).'
+    });
+    assert.strictEqual(errorOnly.neuralStatusProblem, true);
+    assert.notStrictEqual(errorOnly.neuralStatusState, 'ok');
+    assert.ok(/Статус недоступен/.test(errorOnly.neuralStatusLabel));
+    assert.ok(/HTTP 503/.test(errorOnly.neuralProblemText));
+
+    const staleAfterSuccess = statusCtx({
+      statusData: freshData,
+      statusError: 'Не удалось получить статус сервера (HTTP 503).'
+    });
+    assert.strictEqual(staleAfterSuccess.neuralStatusProblem, true);
+    assert.strictEqual(staleAfterSuccess.neuralStatusState, 'problem');
+    assert.ok(/устарел/i.test(staleAfterSuccess.neuralStatusLabel));
+    assert.ok(/последние подтверждённые данные/i.test(staleAfterSuccess.neuralStatusDetail));
+    assert.ok(/показаны последние подтверждённые данные/i.test(staleAfterSuccess.neuralProblemText));
+
+    const staleData = statusCtx({
+      statusData: Object.assign({}, freshData, {
+        uptime: { generated_at: new Date(Date.now() - 600000).toISOString() }
+      })
+    });
+    assert.strictEqual(staleData.neuralStatusFreshness.ok, false);
+    assert.strictEqual(staleData.neuralStatusState, 'problem');
+    assert.ok(/устарел/i.test(staleData.neuralProblemText));
+
+    const hbUnknown = statusCtx({
+      statusData: freshData,
+      heartbeatHealth: { state: 'unknown', label: 'Нет данных', reason: 'метрик нет' }
+    });
+    assert.strictEqual(hbUnknown.neuralStatusState, 'unknown');
+    assert.strictEqual(hbUnknown.neuralStatusProblem, true);
+
+    const codeContext = statusCtx({
+      statusData: freshData,
+      botSectionHealth: { state: 'failed', label: 'Сбой', reason: 'polling_error' },
+      heartbeatHealth: { state: 'failed', label: 'Сбой', reason: 'критическая нагрузка 95%' },
+      statusData2: null
+    });
+    codeContext.statusData = Object.assign({}, freshData, {
+      llm: [{ module_title: 'Эмбеддинги', health: { status: 'timeout', ok: false } }]
+    });
+    assert.strictEqual(codeContext.neuralStatusState, 'problem');
+    assert.ok(codeContext.neuralProblemText.indexOf('timeout') < 0,
+      'raw provider code timeout is not shown in main summary');
+    assert.ok(/таймаут/i.test(codeContext.neuralProblemText));
+    assert.ok(codeContext.neuralProblemText.indexOf('polling_error') < 0,
+      'raw polling_error code is not shown in main summary');
+    assert.ok(/ошибка опроса Telegram/i.test(codeContext.neuralProblemText));
+    assert.strictEqual(methods._neuralHumanReason.call({}, 'unreachable'),
+      'провайдер недоступен');
+
+    assert.ok(INDEX.indexOf('@click="refreshNeuralStatus()"') >= 0 &&
+      INDEX.indexOf(':disabled="!statusData" @click="refreshNeuralStatus()"') < 0 &&
+      INDEX.indexOf('class="nc-btn nc-btn--quiet"\n                          :aria-busy=') >= 0,
+      'Обновить is not blocked by missing statusData');
+    assert.ok(INDEX.indexOf(':data-state="neuralStatusState"') >= 0 &&
+      INDEX.indexOf('data-problem="neuralStatusProblem ? \'1\' : \'0\'"') >= 0 &&
+      INDEX.indexOf(':aria-label="neuralStatusAria"') >= 0,
+      'status line/frame/statusbar reflect honest non-ok state with aria');
+    assert.ok(/statusLoading: false/.test(fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8')) &&
+      /finally \{[\s\S]*statusLoading = this._statusInflight > 0/.test(fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8')),
+      'loadStatus tracks in-flight state and always releases it');
+  }
+
+  // ── 8. Shared ASCII controls + ParticleSelect adoption ─────────────────
+  {
+    assert.ok(CSS.indexOf('html[data-neural-ui] input[type="checkbox"]:not(.sr-only)') >= 0 &&
+      CSS.indexOf(':checked {') >= 0 &&
+      CSS.indexOf('data:image/svg+xml') >= 0 &&
+      /accent-color:\s*transparent !important/.test(CSS) &&
+      /border-radius:\s*0 !important/.test(CSS),
+      'real admin checkboxes/radios use shared pixel/ASCII visuals, not native blue');
+    assert.ok(CSS.indexOf('html[data-neural-ui] .ctl-toggle__track') >= 0 &&
+      CSS.indexOf('html[data-neural-ui] .shop-switch__track') >= 0 &&
+      CSS.indexOf('.nc-scope-select-effect') >= 0,
+      'switches and scope ParticleSelect shell use shared neural styles');
+    assert.ok(CONSOLE.indexOf('function enhanceSelects') >= 0 &&
+      CONSOLE.indexOf('createParticleSelect') >= 0 &&
+      CONSOLE.indexOf('onChange: function (v) { pick(rec, v); }') >= 0 &&
+      CONSOLE.indexOf('syncScopeEffect') >= 0 &&
+      CONSOLE.indexOf("onChange: function () { /* animation never mutates model */ }") >= 0,
+      'shared accessible adapter applies original ParticleSelect to native selects and scope');
+    const appSrc = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
+    assert.ok(appSrc.indexOf('__NeuralConsole.enhanceSelects(document)') >= 0,
+      'integrated admin shell initialises the select adapter');
+    assert.ok(CONSOLE.indexOf('dispatchEvent(new Event(\'change\'') >= 0 &&
+      CONSOLE.indexOf('dispatchEvent(new Event(\'input\'') >= 0,
+      'real picks dispatch native input/change so v-model/@change contracts run');
   }
 
   console.log('ADMIN-UI-R2-FULL-MIGRATION-OK');

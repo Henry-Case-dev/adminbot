@@ -232,6 +232,8 @@ const ALLOWED = [
   'web/static/neural/neural-console.js',
   'web/static/neural/neural-ascii.js',
   'web/static/neural/neural-vendor.js',
+  'web/static/neural/vendor/canvas-ui.js',
+  'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',
 ];
 changed.forEach(function (rel) {
   assert.ok(ALLOWED.indexOf(rel) >= 0,

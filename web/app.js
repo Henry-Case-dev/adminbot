@@ -3405,6 +3405,7 @@
   // Vue's reactive proxy graph). One scene owner for the whole shell.
   var _neuralScene = null;
   var _neuralStatsTimer = null;
+  var _neuralSelectEnhancer = null;
   var _neuralRouteHook = null;
 
   function _shopScopeEq(a, b) {
@@ -9196,6 +9197,7 @@
         // status
         statusData: null,
         statusError: null,
+        statusLoading: false,
         statusTimer: null,
         // SELF-DIAG-01 D6 (`SD1-D6-12/16`): блок «Самодиагностика» на
         // существующей странице «Статус» — снимок фактического состояния +
@@ -16291,27 +16293,99 @@
         if (!this.neuralStats) return '—';
         return this.neuralStats.webgl2 ? 'WebGL2' : 'Canvas2D';
       },
-      neuralStatusProblem: function () {
+      neuralStatusFreshness: function () {
+        var s = this.statusData || null;
+        var err = this.statusError || '';
+        if (!s) {
+          return { ok: false, unknown: true, stale: false,
+                   reason: err || 'данные статуса ещё не получены' };
+        }
+        if (err) {
+          return { ok: false, unknown: false, stale: true, reason: err };
+        }
+        var gen = s.uptime && s.uptime.generated_at;
+        if (!gen) {
+          return { ok: false, unknown: true, stale: false,
+                   reason: 'нет отметки времени телеметрии' };
+        }
+        var t = Date.parse(gen);
+        if (isNaN(t)) {
+          return { ok: false, unknown: true, stale: false,
+                   reason: 'отметка времени телеметрии некорректна' };
+        }
+        if ((Date.now() - t) > 120000 || s.stale === true
+            || (s.bot && s.bot.stale === true)) {
+          return { ok: false, unknown: false, stale: true,
+                   reason: 'телеметрия устарела' };
+        }
+        return { ok: true, unknown: false, stale: false, reason: '' };
+      },
+      neuralStatusState: function () {
+        var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (!f.ok) return f.stale ? 'problem' : 'unknown';
         var bad = ['warning', 'degraded', 'failed'];
         var b = this.botSectionHealth || null;
-        if (b && bad.indexOf(b.state) >= 0) return true;
+        if (b && b.state === 'failed') return 'problem';
         var h = this.heartbeatHealth || null;
-        if (h && bad.indexOf(h.state) >= 0) return true;
-        return false;
+        if (h && h.state === 'failed') return 'problem';
+        var cards = (this.statusData && this.statusData.llm) || [];
+        var cardWarn = false;
+        for (var i = 0; i < cards.length; i++) {
+          var hc = cards[i] && cards[i].health;
+          var st = hc && hc.status;
+          if (st === 'error') return 'problem';
+          if (st === 'timeout' || st === 'unreachable') cardWarn = true;
+        }
+        if (cardWarn) return 'warning';
+        if (b && bad.indexOf(b.state) >= 0) return 'warning';
+        if (h && bad.indexOf(h.state) >= 0) return 'warning';
+        if (b && b.state === 'unknown') return 'unknown';
+        if (h && h.state === 'unknown') return 'unknown';
+        return 'ok';
+      },
+      neuralStatusProblem: function () {
+        return this.neuralStatusState !== 'ok';
       },
       neuralStatusLabel: function () {
-        if (this.statusError) return 'Статус недоступен';
-        if (this.neuralStatusProblem) return 'Есть проблема';
+        var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (!f.ok) {
+          if (this.statusError) {
+            return this.statusData ? 'Статус устарел' : 'Статус недоступен';
+          }
+          if (f.stale) return 'Данные устарели';
+          return 'Состояние неизвестно';
+        }
+        var state = this.neuralStatusState;
+        if (state === 'problem') return 'Есть проблема';
+        if (state === 'warning') return 'Требует внимания';
+        if (state === 'unknown') return 'Состояние неизвестно';
         var st = this.statusData && this.statusData.bot && this.statusData.bot.state;
         if (st === 'polling' || st === 'running') return 'Работает';
         return this.neuralBotStateLabel;
+      },
+      neuralStatusDetail: function () {
+        var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (!f.ok) {
+          if (this.statusData) {
+            return 'показаны последние подтверждённые данные · ' +
+              this.statusCheckedAt;
+          }
+          return 'подтверждённых данных статуса ещё нет';
+        }
+        return this.neuralBotStateLabel;
+      },
+      neuralStatusAria: function () {
+        var parts = [this.neuralStatusLabel];
+        if (this.neuralStatusDetail) parts.push(this.neuralStatusDetail);
+        if (this.neuralProblemText) parts.push(this.neuralProblemText);
+        return parts.filter(Boolean).join('. ');
       },
       neuralBotStateLabel: function () {
         var st = this.statusData && this.statusData.bot && this.statusData.bot.state;
         return ({
           polling: 'Опрос Telegram', running: 'Работает', stopping: 'Остановка',
           stopped: 'Остановлен', starting: 'Запуск', polling_error: 'Ошибка опроса'
-        })[st] || (st || 'Состояние неизвестно');
+        })[st] || 'Состояние неизвестно';
       },
       neuralBotVersion: function () {
         return (this.statusData && this.statusData.bot && this.statusData.bot.version) || '—';
@@ -16335,22 +16409,44 @@
         return n + ' ' + w + ' с запуска';
       },
       neuralProblemText: function () {
-        if (this.statusError) return this.statusError;
+        var self = this;
         var parts = [];
+        var f = this.neuralStatusFreshness || { ok: false, stale: false };
+        if (this.statusError) {
+          var statusMsg = String(this.statusError).replace(/[.]+$/, '');
+          parts.push(statusMsg + (this.statusData
+            ? (' — показаны последние подтверждённые данные' +
+              (this.statusCheckedAt && this.statusCheckedAt !== '—'
+                ? ' (' + this.statusCheckedAt + ')' : ''))
+            : ' — подтверждённых данных статуса ещё нет'));
+        } else if (!f.ok) {
+          parts.push('Статус недоступен: ' + (f.reason || 'нет подтверждённых данных'));
+          if (this.statusData) {
+            parts.push('Показаны последние подтверждённые данные' +
+              (this.statusCheckedAt && this.statusCheckedAt !== '—'
+                ? ' (' + this.statusCheckedAt + ')' : ''));
+          }
+        }
         var b = this.botSectionHealth || null;
         if (b && ['warning', 'degraded', 'failed'].indexOf(b.state) >= 0) {
-          parts.push('Бот: ' + b.label + (b.reason ? ' (' + b.reason + ')' : ''));
+          parts.push('Бот: ' + b.label +
+            (b.reason ? ' (' + this._neuralHumanReason(b.reason) + ')' : ''));
         }
         var h = this.heartbeatHealth || null;
         if (h && ['warning', 'degraded', 'failed'].indexOf(h.state) >= 0) {
-          parts.push('Сердцебиение: ' + h.label + (h.reason ? ' (' + h.reason + ')' : ''));
+          parts.push('Сердцебиение: ' + h.label +
+            (h.reason ? ' (' + this._neuralHumanReason(h.reason) + ')' : ''));
+        } else if (h && h.state === 'unknown' && f.ok) {
+          parts.push('Сердцебиение: нет подтверждённых данных' +
+            (h.reason ? ' (' + this._neuralHumanReason(h.reason) + ')' : ''));
         }
         var cards = (this.statusData && this.statusData.llm) || [];
         cards.forEach(function (c) {
           if (!c || !c.health) return;
           var st = c.health.status;
           if (st === 'error' || st === 'timeout' || st === 'unreachable') {
-            parts.push((c.module_title || c.module_id || c.provider) + ': ' + st);
+            parts.push((c.module_title || c.module_id || c.provider) + ': ' +
+              self.healthLabel(c.health).toLowerCase());
           }
         });
         return parts.join('; ');
@@ -16425,7 +16521,17 @@
         var samples = (p && p.samples) || [];
         if (!samples.length || !window.NeuralASCII) return '';
         var vals = samples.slice(-40).map(function (x) { return x.ok ? 1 : 0; });
-        var sp = window.NeuralASCII.sparkline(vals, { width: 40, min: 0, max: 1 });
+        var axis = this._neuralKeyHistoryAxis(samples) ||
+          { slotSeconds: 300, spanSeconds: 0, spanText: '' };
+        var sp = window.NeuralASCII.sparkline(vals, {
+          width: 40, min: 0, max: 1,
+          label: 'Доступ',
+          rate: axis.slotSeconds > 0 ? (1 / axis.slotSeconds) : (1 / 300),
+          slotSeconds: axis.slotSeconds,
+          spanSeconds: axis.spanSeconds,
+          spanText: axis.spanText,
+          axis: 'ru'
+        });
         return (sp && sp.text) || '';
       },
       neuralKeySparkLabel: function () {
@@ -16435,7 +16541,13 @@
         var s = p.samples || [];
         var ok = 0;
         s.forEach(function (x) { if (x.ok) ok++; });
-        return (p.module_title || p.module_id) + ': ' + ok + ' из ' + s.length;
+        var axis = this._neuralKeyHistoryAxis(s);
+        var span = axis && axis.spanText
+          ? (' за ' + axis.spanText + ' (шаг ' + this._neuralDurationRu(axis.slotSeconds) + ')')
+          : '';
+        return 'Доступность ключа/провайдера · ' +
+          (p.module_title || p.module_id || 'провайдер') + ': ' +
+          ok + ' из ' + s.length + span;
       },
       neuralFrameVariant: function () {
         if (this.activeTab === 'oversight') return 'diagnostic';
@@ -49227,6 +49339,9 @@
       },
       loadStatus: async function () {
         var epoch = this.scopeEpoch;   // D2: снимок scope (permsoc-телеметрия per chat)
+        if (!this._statusInflight) this._statusInflight = 0;
+        this._statusInflight += 1;
+        this.statusLoading = true;
         try {
           var st = await this.api('/api/status');
           if (!this._scopeGuard(epoch)) return;   // scope сменился — ответ старый
@@ -49254,6 +49369,9 @@
           }
           // §15: недоступность API → UNKNOWN (не «0»).
           this._applyHeartbeatSample({ missing: true });
+        } finally {
+          this._statusInflight = Math.max(0, (this._statusInflight || 1) - 1);
+          this.statusLoading = this._statusInflight > 0;
         }
         // F6 (ADR-1025-19 D5/§21): компактное превью последнего вызова на
         // Статусе (global admin). Отдельный лёгкий путь — только /usage/latest;
@@ -59202,6 +59320,78 @@
       loreLoadHistory: function () { return this.loadHistory(); },
       openLoreHistory: function () { return this.loadHistory(); },
     // ═══ Neural Console shell methods ═══════════════════════════════════
+      _neuralHumanReason: function (code) {
+        var map = {
+          polling_error: 'ошибка опроса Telegram',
+          timeout: 'таймаут проверки',
+          error: 'ошибка проверки',
+          unreachable: 'провайдер недоступен',
+          ok: 'норма',
+          healthy: 'нагрузка в норме',
+          warning: 'повышенная нагрузка',
+          critical: 'критическая нагрузка',
+          not_configured: 'не настроен',
+          stopped: 'остановлен',
+          disabled: 'отключено',
+          starting: 'запуск',
+          missing: 'нет данных'
+        };
+        var s = String(code == null ? '' : code).trim();
+        if (!s) return '';
+        if (map[s]) return map[s];
+        if (map[s.toLowerCase()]) return map[s.toLowerCase()];
+        if (/^[a-z][a-z0-9_]*$/i.test(s)) return 'состояние требует внимания';
+        return s;
+      },
+      _neuralKeyHistoryAxis: function (samples) {
+        var stamps = [];
+        (samples || []).forEach(function (x) {
+          if (!x) return;
+          var v = x.ts;
+          var ts = (typeof v === 'number') ? v : Date.parse(v);
+          if (!isFinite(ts)) return;
+          // backend stores integer epoch seconds; ISO strings parse to ms.
+          if (ts > 100000000000) ts = ts / 1000;
+          stamps.push(ts);
+        });
+        stamps.sort(function (a, b) { return a - b; });
+        var diffs = [];
+        for (var i = 1; i < stamps.length; i++) {
+          var d = stamps[i] - stamps[i - 1];
+          if (d > 0) diffs.push(d);
+        }
+        diffs.sort(function (a, b) { return a - b; });
+        var slot = diffs.length
+          ? diffs[Math.floor(diffs.length / 2)]
+          : (stamps.length > 1 && stamps[stamps.length - 1] > stamps[0]
+            ? (stamps[stamps.length - 1] - stamps[0]) / (stamps.length - 1)
+            : 300);
+        if (!isFinite(slot) || slot <= 0) slot = 300;
+        var span = stamps.length > 1
+          ? (stamps[stamps.length - 1] - stamps[0])
+          : 0;
+        if (!isFinite(span) || span < 0) span = 0;
+        return {
+          slotSeconds: slot,
+          spanSeconds: span,
+          spanText: this._neuralDurationRu(span)
+        };
+      },
+      _neuralDurationRu: function (seconds) {
+        var s = Math.max(0, Math.round(Number(seconds) || 0));
+        if (!s) return '';
+        if (s >= 86400) {
+          var d = Math.round(s / 86400);
+          return d + ' дн';
+        }
+        if (s >= 3600) {
+          var h = Math.floor(s / 3600);
+          var m = Math.round((s % 3600) / 60);
+          return m ? (h + ' ч ' + m + ' мин') : (h + ' ч');
+        }
+        if (s >= 60) return Math.round(s / 60) + ' мин';
+        return s + ' с';
+      },
     _neuralLoadPrefs: function () {
       try {
         var q = localStorage.getItem('neural.quality');
@@ -59224,6 +59414,16 @@
         _neuralScene = null;
       }
       this._neuralStopLegacy();
+      try {
+        if (window.__NeuralConsole
+            && typeof window.__NeuralConsole.enhanceSelects === 'function') {
+          if (!_neuralSelectEnhancer) {
+            _neuralSelectEnhancer = window.__NeuralConsole.enhanceSelects(document);
+          } else if (typeof _neuralSelectEnhancer.scan === 'function') {
+            _neuralSelectEnhancer.scan();
+          }
+        }
+      } catch (e) { /* progressive enhancement never blocks admin */ }
       try {
         _neuralScene = window.NeuralScene.create(root);
         _neuralScene.setQuality(this.neuralQuality);
@@ -59272,6 +59472,9 @@
         try { _neuralScene.setQuality(q); } catch (e2) {}
       }
       this.neuralStats = window.NeuralScene ? window.NeuralScene.stats() : this.neuralStats;
+      if (q !== 'off' && typeof this._neuralOnRoute === 'function') {
+        this._neuralOnRoute();
+      }
     },
     toggleNeuralVhs: function () {
       this.neuralVhs = !this.neuralVhs;
@@ -59325,6 +59528,10 @@
     },
 
     beforeUnmount: function () {
+      if (_neuralSelectEnhancer && typeof _neuralSelectEnhancer.destroy === 'function') {
+        try { _neuralSelectEnhancer.destroy(); } catch (e) {}
+        _neuralSelectEnhancer = null;
+      }
       this.stopStatusPolling();
       this.stopCognitionPolling();     // F5/R10.11-5: нет stale-таймера
       this.stopDossierFeedPolling();   // 10.20 (T-1897): нет stale-таймера
@@ -61836,7 +62043,7 @@
     if (id === 'bot') {
       var st = payload.state || (payload.bot && payload.bot.state) || '';
       if (!st) return 'нет поля bot.state';
-      if (st === 'polling_error') return 'polling_error';
+      if (st === 'polling_error') return 'ошибка опроса Telegram';
       if (st === 'starting') return 'запуск, вердикта ещё нет';
       if (st === 'stopped') return 'бот остановлен';
       return '';

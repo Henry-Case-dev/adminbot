@@ -691,21 +691,43 @@
 
   Scene.prototype._applyMode = function () {
     var mode = this._mode();
+    var wasStatic = this._staticMode === true;
     this.stats.mode = this.quality;
     this.stats.effective = mode;
-    this._applyVhs();
+    this._staticMode = (mode === 'off');
     if (this.root) {
       this.root.setAttribute('data-reduced', this.reduced ? '1' : '0');
     }
     if (mode === 'off') {
+      // True static mode: no scene loop, no VHS engine/CSS layer, no
+      // Particle Scroll overlay and no transition masks over the live DOM.
+      this._clearTransitions();
+      this.detachScroll();
+      this._disposeVhs();
       this._cancel();
       this.brainFrame = 0;
       this._renderStatic();
       return;
     }
+    this._applyVhs();
+    if (wasStatic) {
+      // Restoring from static mode must bring local effects back without a
+      // route change.
+      var target = this._findScrollTarget();
+      if (target) this.attachScroll([target]);
+    }
     this._resizeTargets();
     this._renderStatic();
     this._wake();
+  };
+
+  Scene.prototype._findScrollTarget = function () {
+    try {
+      var doc = (this.root && this.root.ownerDocument) || document;
+      if (!doc || !doc.querySelector) return null;
+      return doc.querySelector('.nc-home-hero')
+        || doc.querySelector('.nc-page-frame .nc-frame__content > *');
+    } catch (e) { return null; }
   };
 
   Scene.prototype._renderStatic = function () {
@@ -1090,7 +1112,11 @@
       if (item.onScroll) item.content.removeEventListener('scroll', item.onScroll);
       if (item.ro) item.ro.disconnect();
       if (item.engine) { try { item.engine.destroy(); } catch (e) {} }
-      if (item.output && item.output.parentNode) item.output.parentNode.removeChild(item.output);
+      if (item.output) {
+        if (item.output.parentNode) item.output.parentNode.removeChild(item.output);
+        var oi = this.overlays.indexOf(item.output);
+        if (oi >= 0) this.overlays.splice(oi, 1);
+      }
       if (item.source) { item.source.width = 0; item.source.height = 0; }
     }
     this.vendor.scroll = null;
@@ -1202,6 +1228,7 @@
       brainFrame: this.brainFrame,
       dpr: window.devicePixelRatio || 1,
       reduced: this.reduced,
+      static: this._mode() === 'off',
       vhs: this.vhs,
       webgl2: !!this.threadOk
     };

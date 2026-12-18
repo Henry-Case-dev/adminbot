@@ -150,19 +150,6 @@ html[data-neural-ui] #app {
 }
 
 /* ── shell ─────────────────────────────────────────────────────────────── */
-.neural-console {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  grid-template-rows: 52px minmax(0, 1fr) 26px;
-  background: var(--ui-bg);
-  color: var(--ui-text);
-  overflow: hidden;
-  isolation: isolate;
-}
-
 .nc-bg {
   position: absolute;
   inset: 0;
@@ -178,10 +165,10 @@ html[data-neural-ui] #app {
   opacity: var(--nc-bg-opacity);
   filter: contrast(1.06);
 }
-.neural-console[data-quality="off"] .nc-bg canvas {
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-bg canvas {
   opacity: 0.5;
 }
-.neural-console[data-quality="light"] .nc-bg canvas {
+html[data-neural-ui] .app-shell[data-quality="light"] .nc-bg canvas {
   opacity: calc(var(--nc-bg-opacity) * 0.85);
 }
 .nc-bg::after {
@@ -196,7 +183,7 @@ html[data-neural-ui] #app {
 .nc-bg canvas.is-lost {
   opacity: 0.2;
 }
-.neural-console[data-gl-lost="1"] .nc-bg {
+html[data-neural-ui] .app-shell[data-gl-lost="1"] .nc-bg {
   background-color: var(--ui-bg);
   background-image: repeating-linear-gradient(
     135deg,
@@ -206,7 +193,7 @@ html[data-neural-ui] #app {
     transparent 7px
   );
 }
-.neural-console[data-gl-lost="1"] .nc-bg canvas {
+html[data-neural-ui] .app-shell[data-gl-lost="1"] .nc-bg canvas {
   opacity: 0;
 }
 
@@ -220,7 +207,7 @@ html[data-neural-ui] #app {
   opacity: 1;
   transition: opacity 220ms ease;
 }
-.neural-console[data-vhs="off"] .nc-vhs {
+html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs {
   opacity: 0;
 }
 .nc-vhs.has-engine::before,
@@ -1046,7 +1033,7 @@ textarea.nc-input {
     brightness(1.08) contrast(1.06);
   mix-blend-mode: screen;
 }
-.neural-console[data-quality="off"] .nc-brain canvas {
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-brain canvas {
   filter: drop-shadow(0 0 10px rgba(126, 178, 255, 0.12));
 }
 
@@ -1068,6 +1055,7 @@ textarea.nc-input {
 }
 .nc-status-line[data-state="problem"] .nc-pip { background: var(--ui-danger); }
 .nc-status-line[data-state="warning"] .nc-pip { background: var(--ui-warning); }
+.nc-status-line[data-state="unknown"] .nc-pip { background: var(--ui-warning); }
 .nc-status-line small { color: var(--ui-muted); font-family: var(--nc-sans); }
 .nc-problem {
   padding: 9px 11px;
@@ -1250,16 +1238,16 @@ textarea.nc-input {
   z-index: 11500;
   pointer-events: none;
 }
-.neural-console [data-particle-scroll] {
+html[data-neural-ui] [data-particle-scroll] {
   position: relative;
 }
-.neural-console [data-particle-scroll] > :not(.nc-scroll-particles) {
+html[data-neural-ui] [data-particle-scroll] > :not(.nc-scroll-particles) {
   opacity: calc(0.66 + 0.34 * var(--ns-reveal, 1));
   transform: translateY(calc((1 - var(--ns-reveal, 1)) * 10px));
   transition: opacity 120ms linear, transform 120ms linear;
 }
-.neural-console[data-quality="off"] [data-particle-scroll] > :not(.nc-scroll-particles),
-.neural-console[data-reduced="1"] [data-particle-scroll] > :not(.nc-scroll-particles) {
+html[data-neural-ui] .app-shell[data-quality="off"] [data-particle-scroll] > :not(.nc-scroll-particles),
+html[data-neural-ui] .app-shell[data-reduced="1"] [data-particle-scroll] > :not(.nc-scroll-particles) {
   opacity: 1;
   transform: none;
   transition: none;
@@ -1272,7 +1260,6 @@ textarea.nc-input {
   .nc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
-  .neural-console { grid-template-columns: 64px minmax(0, 1fr); }
   .nc-nav { padding: 10px 6px; }
   .nc-nav__label, .nc-nav__hint, .nc-nav button span:not(.nc-nav__code) {
     display: none;
@@ -1321,10 +1308,6 @@ textarea.nc-input {
   }
 }
 @media (max-width: 640px) {
-  .neural-console {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 50px minmax(0, 1fr) 24px;
-  }
   .nc-top, .nc-main, .nc-statusbar, .nc-nav { grid-column: 1; }
   .nc-nav { display: none; }
   .nc-btn.nc-drawer-btn { display: inline-flex; }
@@ -1364,7 +1347,7 @@ textarea.nc-input {
   .nc-frame[data-state="problem"] .nc-geometry [data-part="inner"] {
     animation: none;
   }
-  .neural-console [data-particle-scroll] > :not(.nc-scroll-particles) {
+  html[data-neural-ui] .app-shell[data-reduced="1"] [data-particle-scroll] > :not(.nc-scroll-particles) {
     opacity: 1;
     transform: none;
     transition: none;
@@ -1571,6 +1554,29 @@ html[data-neural-ui] .nc-vhs__track {
 }
 html[data-neural-ui].neural-vhs-off .nc-vhs,
 html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs { opacity: 0; }
+/* True static mode (quality off / prefers-reduced-motion): hide the VHS
+   layer and disable every continuous CSS animation/transition on the shell. */
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs::after,
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs__track,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs::after,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs__track {
+  animation: none !important;
+}
+html[data-neural-ui] .app-shell[data-quality="off"] *,
+html[data-neural-ui] .app-shell[data-quality="off"] *::before,
+html[data-neural-ui] .app-shell[data-quality="off"] *::after,
+html[data-neural-ui] .app-shell[data-reduced="1"] *,
+html[data-neural-ui] .app-shell[data-reduced="1"] *::before,
+html[data-neural-ui] .app-shell[data-reduced="1"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
 
 /* shell columns and stacking */
 html[data-neural-ui] .app-shell > .main-header,
@@ -1605,6 +1611,8 @@ html[data-neural-ui] .nc-statusbar .nc-dot {
   margin-right: 6px;
 }
 html[data-neural-ui] .nc-statusbar [data-problem="1"] .nc-dot { background: var(--ui-danger); }
+html[data-neural-ui] .nc-statusbar [data-problem="1"][data-state="warning"] .nc-dot,
+html[data-neural-ui] .nc-statusbar [data-problem="1"][data-state="unknown"] .nc-dot { background: var(--ui-warning); }
 html[data-neural-ui] .nc-statusbar__gap { flex: 1 1 auto; }
 html[data-neural-ui] .nc-brand {
   display: inline-flex;
@@ -2081,17 +2089,152 @@ html[data-neural-ui] .spinner {
 }
 html[data-neural-ui] .ctl-toggle__track,
 html[data-neural-ui] .ctl-switch,
-html[data-neural-ui] .module-toggle .ctl-toggle__track {
-  border-radius: 0;
+html[data-neural-ui] .module-toggle .ctl-toggle__track,
+html[data-neural-ui] .shop-switch__track {
+  border-radius: 0 !important;
   background: #16191d;
   border: 1px solid #6f7885;
 }
-html[data-neural-ui] .ctl-toggle__thumb { border-radius: 0; background: var(--ui-accent); }
-html[data-neural-ui] .ctl-check__box {
-  border-radius: 0;
-  background: #16191d;
-  border: 1px solid #97a1ae;
+html[data-neural-ui] .ctl-toggle__thumb,
+html[data-neural-ui] .shop-switch__track::after {
+  border-radius: 0 !important;
+  background: #6f7885;
 }
+html[data-neural-ui] .ctl-toggle input:checked ~ .ctl-toggle__track,
+html[data-neural-ui] .shop-switch input:checked + .shop-switch__track {
+  background: #1c2430 !important;
+  border-color: #7f9fd4 !important;
+}
+html[data-neural-ui] .ctl-toggle input:checked ~ .ctl-toggle__track .ctl-toggle__thumb,
+html[data-neural-ui] .shop-switch input:checked + .shop-switch__track::after {
+  background: var(--ui-accent) !important;
+}
+html[data-neural-ui] .ctl-toggle input:focus-visible ~ .ctl-toggle__track,
+html[data-neural-ui] .shop-switch input:focus-visible + .shop-switch__track {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+html[data-neural-ui] .ctl-toggle input:disabled ~ .ctl-toggle__track,
+html[data-neural-ui] .shop-switch input:disabled + .shop-switch__track {
+  opacity: 0.45;
+}
+html[data-neural-ui] .ctl-toggle:has(input:disabled),
+html[data-neural-ui] .shop-switch:has(input:disabled) { cursor: not-allowed; }
+
+/* Shared ASCII checkbox/radio language for real admin controls. */
+html[data-neural-ui] input[type="checkbox"]:not(.sr-only):not(.shop-switch input),
+html[data-neural-ui] input[type="radio"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+  border: 1px solid #97a1ae !important;
+  border-radius: 0 !important;
+  background: #121417 !important;
+  accent-color: transparent !important;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+html[data-neural-ui] input[type="checkbox"]:not(.sr-only):not(.shop-switch input):checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M2 2l6 6M8 2L2 8' fill='none' stroke='%23a9c6ff' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 12px;
+}
+html[data-neural-ui] input[type="checkbox"]:not(.sr-only):not(.shop-switch input):indeterminate {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M2 5h6' fill='none' stroke='%23a9c6ff' stroke-width='2'/%3E%3C/svg%3E") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 12px;
+}
+html[data-neural-ui] input[type="radio"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect x='3' y='3' width='4' height='4' fill='%23a9c6ff'/%3E%3C/svg%3E") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 12px;
+}
+html[data-neural-ui] .nc-check input:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M2 2l6 6M8 2L2 8' fill='none' stroke='%23a9c6ff' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+}
+html[data-neural-ui] .nc-check input:indeterminate {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M2 5h6' fill='none' stroke='%23a9c6ff' stroke-width='2'/%3E%3C/svg%3E") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+}
+html[data-neural-ui] input[type="checkbox"]:not(.sr-only):not(.shop-switch input):focus-visible,
+html[data-neural-ui] input[type="radio"]:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+html[data-neural-ui] input[type="checkbox"]:not(.sr-only):not(.shop-switch input):disabled,
+html[data-neural-ui] input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+html[data-neural-ui] .shop-editor-panel .shop-check input[type="checkbox"],
+html[data-neural-ui] .shop-editor-panel .shop-os-check input[type="checkbox"],
+html[data-neural-ui] .shop-editor-panel .shop-tier-enabled input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: transparent;
+}
+/* Native selects enhanced by the accessible ParticleSelect adapter keep the
+   hidden native element as layout/semantics host; the visible trigger is
+   positioned over it. */
+html[data-neural-ui] select.nc-native-select-hidden {
+  opacity: 0 !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: none; }
+.nc-native-select-root {
+  position: fixed;
+  z-index: 11600;
+  min-width: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.nc-native-select-root .cui-ps-trigger,
+.nc-native-select-root .cui-ps-popup,
+.nc-native-select-root .cui-ps-option { pointer-events: auto; }
+.nc-native-select-root .cui-ps { height: 100%; }
+.nc-native-select-root .cui-ps-trigger {
+  height: 100%;
+  min-height: 36px;
+  border-radius: 0 !important;
+  font-family: var(--nc-mono);
+}
+.nc-native-select-root[data-invalid="1"] .cui-ps-trigger {
+  box-shadow: inset 0 0 0 1px var(--ui-danger) !important;
+}
+.nc-native-select-root[data-disabled="1"] { pointer-events: none; }
+/* Custom scope listbox keeps its search/avatars/grouped DOM; the original
+   ParticleSelect engine drives the trigger's particle opening/closing while
+   its own duplicate menu is visually suppressed behind the real panel. */
+.nc-scope-select-effect {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+}
+.nc-scope-select-effect .cui-ps { height: 100%; }
+.nc-scope-select-effect .cui-ps-trigger {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  height: 100%;
+}
+.nc-scope-select-effect .cui-ps-host { opacity: 0 !important; pointer-events: none !important; }
+.nc-scope-select-effect .cui-ps-popup { pointer-events: none !important; }
+.nc-scope-select-effect .cui-ps-canvas { pointer-events: none !important; }
 
 /* tables and dense admin surfaces */
 html[data-neural-ui] table { border-collapse: collapse; }

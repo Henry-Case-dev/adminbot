@@ -599,9 +599,18 @@ void main () {
     let visible = true;
     let lag = 0;
     let lastScrollTop = content.scrollTop;
+    function effectsDisabled() {
+      try {
+        return Boolean(
+          content && typeof content.closest === "function" && content.closest('[data-quality="off"], [data-reduced="1"]')
+        );
+      } catch {
+        return false;
+      }
+    }
     function frame(now) {
       if (destroyed) return;
-      if (!visible) {
+      if (!visible || effectsDisabled()) {
         running = false;
         return;
       }
@@ -633,7 +642,7 @@ void main () {
       raf = requestAnimationFrame(frame);
     }
     function start() {
-      if (destroyed || running || !visible) return;
+      if (destroyed || running || !visible || effectsDisabled()) return;
       running = true;
       lastTime = performance.now();
       raf = requestAnimationFrame(frame);
@@ -641,6 +650,7 @@ void main () {
     wake = start;
     start();
     function onScroll() {
+      if (effectsDisabled()) return;
       if (nativeHtml) paintable.requestPaint();
       start();
     }

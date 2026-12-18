@@ -44,18 +44,65 @@
     }));
   }
 
+  function durationRu(seconds) {
+    var s = Math.max(0, Math.round(Number(seconds) || 0));
+    if (!s) return '';
+    if (s >= 86400) return Math.round(s / 86400) + ' дн';
+    if (s >= 3600) {
+      var h = Math.floor(s / 3600);
+      var m = Math.round((s % 3600) / 60);
+      return m ? (h + ' ч ' + m + ' мин') : (h + ' ч');
+    }
+    if (s >= 60) return Math.round(s / 60) + ' мин';
+    return s + ' с';
+  }
+
+  function localizeSparklineFrame(text, opts) {
+    // The vendored ascii.rest sparkline computes a generic English "Ns ago"
+    // axis from a samples/second rate. For real 5-minute buckets that label
+    // is misleading; keep the original bars/values/algorithm untouched and
+    // replace only the presentation axis/header with truthful Russian text.
+    var lines = String(text || '').split('\n');
+    var cols = 72;
+    var x0 = 12;
+    var W = 36;
+    var spanText = opts.spanText ||
+      (opts.spanSeconds ? durationRu(opts.spanSeconds) : '');
+    var axisLine = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (/\bago\b/.test(lines[i]) || /now\s*$/.test(lines[i])) {
+        axisLine = i;
+        break;
+      }
+      if (/\bmin\b/.test(lines[i]) && /\bmax\b/.test(lines[i])) {
+        lines[i] = lines[i].replace(/\bmin\b/g, 'мин').replace(/\bmax\b/g, 'макс');
+        if (lines[i].length > cols) lines[i] = lines[i].slice(0, cols);
+      }
+    }
+    if (axisLine >= 0) {
+      if (spanText) {
+        var left = (spanText + ' назад').padEnd(W - 2);
+        lines[axisLine] = (' '.repeat(x0) + left + 'сейчас').slice(0, cols).padEnd(cols);
+      } else {
+        lines[axisLine] = ' '.repeat(cols);
+      }
+    }
+    return lines.join('\n');
+  }
+
   function sparkline(values, opts) {
     opts = opts || {};
     var vals = Array.from(values || []);
     var text = frameText('sparkline', 0, {
       series: [{
-        label: opts.label || 'keys', unit: opts.unit || '', lo: opts.min, hi: opts.max,
+        label: opts.label || 'Доступ', unit: opts.unit || '', lo: opts.min, hi: opts.max,
         digits: opts.digits == null ? 2 : opts.digits,
         values: vals
       }],
       range: opts.range !== false,
       rate: opts.rate || 1
     });
+    if (opts.axis !== 'en') text = localizeSparklineFrame(text, opts);
     var finite = vals.filter(Number.isFinite);
     return {
       text: trimBlankLines(text),
