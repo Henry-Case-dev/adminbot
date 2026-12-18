@@ -4,7 +4,7 @@
   "routes": {
     "320": {
       "#/": {
-        "textNodes": 417,
+        "textNodes": 428,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -124,7 +124,7 @@
         }
       },
       "#/ai/prompts": {
-        "textNodes": 33,
+        "textNodes": 84,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -164,7 +164,7 @@
         }
       },
       "#/analytics": {
-        "textNodes": 417,
+        "textNodes": 428,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -184,7 +184,27 @@
         }
       },
       "#/oversight": {
-        "textNodes": 32,
+        "textNodes": 44,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 23,
+          "root": 0
+        }
+      },
+      "#/oversight?tab=models": {
+        "textNodes": 44,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -224,7 +244,7 @@
         }
       },
       "#/shop": {
-        "textNodes": 66,
+        "textNodes": 51,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -244,7 +264,7 @@
         }
       },
       "#/permsoc": {
-        "textNodes": 18,
+        "textNodes": 7,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -266,7 +286,7 @@
     },
     "390": {
       "#/": {
-        "textNodes": 419,
+        "textNodes": 430,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -386,7 +406,7 @@
         }
       },
       "#/ai/prompts": {
-        "textNodes": 35,
+        "textNodes": 86,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -426,7 +446,7 @@
         }
       },
       "#/analytics": {
-        "textNodes": 419,
+        "textNodes": 430,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -446,7 +466,27 @@
         }
       },
       "#/oversight": {
-        "textNodes": 34,
+        "textNodes": 46,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/oversight?tab=models": {
+        "textNodes": 46,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -486,7 +526,7 @@
         }
       },
       "#/shop": {
-        "textNodes": 68,
+        "textNodes": 53,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -506,7 +546,7 @@
         }
       },
       "#/permsoc": {
-        "textNodes": 20,
+        "textNodes": 9,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -528,7 +568,7 @@
     },
     "1440": {
       "#/": {
-        "textNodes": 488,
+        "textNodes": 499,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -648,7 +688,7 @@
         }
       },
       "#/ai/prompts": {
-        "textNodes": 72,
+        "textNodes": 123,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -688,7 +728,7 @@
         }
       },
       "#/analytics": {
-        "textNodes": 488,
+        "textNodes": 501,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -709,6 +749,26 @@
       },
       "#/oversight": {
         "textNodes": 72,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/oversight?tab=models": {
+        "textNodes": 87,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -768,7 +828,7 @@
         }
       },
       "#/permsoc": {
-        "textNodes": 54,
+        "textNodes": 43,
         "minFontPx": 12,
         "below12Count": 0,
         "below12Unique": 0,
@@ -1171,9 +1231,9 @@
             "text": "flags.image_generation_enabled"
           }
         },
-        "cursorBefore": "module:mod_vision"
+        "cursorBefore": ""
       },
-      "cursorAfter": "setting:flags.summary_enabled",
+      "cursorAfter": "section:modules",
       "keyboardMoved": true
     },
     "empty@320": {
@@ -1481,7 +1541,7 @@
         "rootClass": "cui-ps-popup",
         "rect": {
           "x": 1000,
-          "y": 215,
+          "y": 214,
           "w": 123,
           "h": 50
         },
@@ -1504,7 +1564,7 @@
         "withinViewport": true,
         "rect": {
           "x": 1000,
-          "y": 215,
+          "y": 214,
           "w": 123,
           "h": 50
         },
@@ -1520,7 +1580,7 @@
       "rootClass": "pv-menu",
       "rect": {
         "x": 296,
-        "y": 808,
+        "y": 563,
         "w": 513,
         "h": 127
       },
@@ -1561,7 +1621,7 @@
         "rootClass": "cui-ps-popup",
         "rect": {
           "x": 100,
-          "y": 446,
+          "y": 471,
           "w": 123,
           "h": 50
         },
@@ -1584,7 +1644,7 @@
         "withinViewport": true,
         "rect": {
           "x": 100,
-          "y": 446,
+          "y": 471,
           "w": 123,
           "h": 50
         },
@@ -1600,7 +1660,7 @@
       "rootClass": "pv-menu",
       "rect": {
         "x": 58,
-        "y": 917,
+        "y": 578,
         "w": 274,
         "h": 127
       },
@@ -1641,7 +1701,7 @@
         "rootClass": "cui-ps-popup",
         "rect": {
           "x": 100,
-          "y": 712,
+          "y": 470,
           "w": 123,
           "h": 50
         },
@@ -1664,7 +1724,7 @@
         "withinViewport": true,
         "rect": {
           "x": 100,
-          "y": 712,
+          "y": 470,
           "w": 123,
           "h": 50
         },
@@ -1680,7 +1740,7 @@
       "rootClass": "pv-menu",
       "rect": {
         "x": 58,
-        "y": 925,
+        "y": 578,
         "w": 204,
         "h": 169
       },

@@ -125,7 +125,8 @@ async function scan(page, rootSel) {
   await sleep(900);
 
   const routes = ['#/', '#/modules', '#/modules/summary', '#/memory', '#/ai', '#/ai/llm',
-    '#/ai/prompts', '#/ai/speech', '#/analytics', '#/oversight', '#/access', '#/shop', '#/permsoc'];
+    '#/ai/prompts', '#/ai/speech', '#/analytics', '#/oversight', '#/oversight?tab=models',
+    '#/access', '#/shop', '#/permsoc'];
   const minFont = { value: 99 };
   const below = [];
   const record = (where, res) => {
@@ -144,6 +145,15 @@ async function scan(page, rootSel) {
     for (const r of routes) {
       await page.evaluate(h => { location.hash = h; }, r);
       await sleep(r === '#/modules/summary' ? 900 : 650);
+      if (r === '#/oversight?tab=models') {
+        // Fresh viewport mount for the key-history Chart.js canvas (avoids the
+        // probe-only hidden-tab resize artefact; see round5_ui.js).
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('.app-shell');
+        await page.waitForFunction(() => !!window.NeuralScene && !!window.__adminbotVm);
+        await page.waitForFunction(() => window.NeuralVendor && typeof window.NeuralVendor.hasCapture === 'function' && window.NeuralVendor.hasCapture(), null, { timeout: 20000 }).catch(() => {});
+        await sleep(1000);
+      }
       const res = await scan(page);
       out.routes[w][r] = res;
       record(`${w} ${r}`, res);

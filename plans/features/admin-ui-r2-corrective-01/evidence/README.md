@@ -1,7 +1,7 @@
 # ADMIN-UI-R2-CORRECTIVE-01 — evidence
 
-**Кандидат (product):** `246771fa5e658d70fc234014c950d2b110d95a48` (ветка `feature/admin-ui-r2-corrective-01`).
-**Verification/evidence commit:** `8a179de5869fd450a55daa70f7ff1a8530fd8ea2`.
+**Кандидат (product):** `4114477a967cde330a547f82981a58509c384094` (ветка `feature/admin-ui-r2-corrective-01`).
+**Verification/evidence commit:** `(этот evidence-коммит; итоговый SHA фиксируется следующим docs-коммитом)`.
 **Версия приложения:** `2.58.366` (номер версии не менялся; кандидат идентифицируется SHA; bump — шаг выпуска).
 **Базовое сравнение (read-only, не изменялось):**
 `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective/baseline/` (`baseline.md`, `raw/`, `shots/`).
@@ -18,7 +18,11 @@
 - Локальный фикстур (`scripts/fixture_server.py`) отдаёт `web/` из worktree и синтетические `/api/*`.
   `/api/status/summary` воспроизводит **реальную быструю проекцию** `StatusService.build_snapshot(quick=True)`:
   `uptime.buckets=[]`, `permsoc.pending=true`, глобальный `context`, тяжёлые секции `null`, кэшированные карточки
-  LLM; `summary_http` и `status_http` задаются раздельно. Фикстур не является продуктом и в поставку не входит.
+  LLM; `summary_http` и `status_http` задаются раздельно. В раунде-5 фикстур дополнен репрезентативными
+  синтетическими строками для табличных экранов (key-history, lessons/stories, матрица доступов, магазинные
+  голосования/история/заказы/таймеры, промпты, processes/runs/incidents/funnel) — только для проверки вёрстки
+  и типографики; reviewer-фикстуры во входных каталогах не изменялись. Фикстур не является продуктом и в
+  поставку не входит.
 - Python: проектное окружение — `/home/node/.venvs/adminbot/bin/python` (Python 3.12 venv). В нём проходят
   `pytest` и рабочие контракты; системный `python3` без зависимостей проекта использовался только для
   `py_compile`/фикстура. Прогон критических наборов в venv: **360 passed** (`raw/round2_pytest_summary.json`):
@@ -54,7 +58,7 @@
 | B01–B04 Prisma Brain | 64 кадра давали только 33 уникальных изображения (симметрия pitch cos(2φ)); 21.88 MiB при дублях | Генератор: `poseForFrame(i)` с `pitch=-2°+1.2°·cos(phase)`; декодирование всех 64 ячеек PNG подтверждает **64/64 пиксельно уникальных**, 0 соседних дублей, static = frame 0; 8×8 320×280, 2560×2240, 2 791 348 B; декодированный RGBA 22 937 600 B (21.88 MiB); без ствола, white>0.88 2.5%, midtones 48%; холодный шум 160×140 с мелким зерном, ограничен окном мозга; статический fallback при отключённом атласе; версия URL `v=7` | `raw/b03_atlas_analysis.json`, `evidence/scripts/b03_atlas_uniqueness.js`, `raw/effects_vhs_brain.json`, `raw/provenance.json`, `tests/js/admin_ui_r2_corrective_test.js` |
 | D01/D02 переходы | memory/status record, shop editor не давали Decrypt; model-task drawer захватывал 1440×900; speech/workspace/oversight вкладки не имели локальной цели; pending snapshot не отменялся скроллом; затем раунд-2: memory/status `.modal-title` reveal отменялся/смещался анимацией входа `.sfeed-modal` | Локальные цели: memory/status record → `.modal-title`, shop editor → `.shop-modal__title`, model-task drawer → `.model-task-drawer__title` внутри панели, speech → `.speech-row`, workspace tab → `[data-workspace-stage]`, oversight tab → локальный блок; ни одного полноэкранного/1440×900 overlay; **раунд-3:** для анимированного локального контейнера overlay монтируется в его локальных координатах и наследует transform (`host`), плюс по-кадровое сопровождение `styleRectFor`; memory/status follow y-ход 11.3 px с max rect delta 0.1 px, lifetime 281–376 ms (номинал 280 ms + finish timer 320 ms), progress монотонен; pending scroll/input/focus/copy/route/resize/close отменяют без поздних масок; 20/50 быстрых переходов без утечек | `raw/round3_d01.json`, `shots/round3_d01_*_mid.png`, `raw/round2_d01_probe.json`, `raw/round2_d01_dialogs.json`, `raw/round2_d01_extra.json`, `tests/js/admin_ui_r2_corrective_test.js` |
 | S01 Particle Scroll | снимок `.nc-main`; оседание 1450–2000 ms; дубли/призраки | Только локальный видимый блок (`.hub-card`/`.card.p-4`), логи/карта/графики/поля исключены; wheel/touch не перехватываются; смена направления/прыжок сбрасывают цель; один overlay одновременно; таймеры оседания уменьшены до 140+300=440 ms (nominal), в чистом прогоне к 550 ms 0 overlays/0 scrollItems, maxOverlays=1; дублей строк/заголовков нет | `raw/round2_s01_probe.json`, `raw/button_scroll_transitions.json` |
-| U02/U05/U06/U08 | U02 узкий sparkline `scrollWidth 477 > clientWidth`; U05 повтор строки «Норма 2026-…» и разъехавшиеся заголовки/данные, растянутые селекты; U06 no-toggle терял причину; U08 padding 12 px, touch <44, шрифты 11 px; затем раунд-2: видимый текст <12 px в статусе/лентах/ASCII/кнопках, stale `.nc-problem` красный, heartbeat reason обрезан | U02: 320 px — 33 колонки/окно 12, `scrollWidth=clientWidth=246`, 390 px — 43/22/316, шрифт 12 px, без горизонтального скролла; U05: заголовки Бот/Сердцебиение/Сервер синхронизированы 48/48/48 px, данные стартуют на одной y=467 (1440) / y=927 (checks), heartbeat reason «нагрузка в норме 61%» полностью видим (259×14, `sw=cw`, `sh=ch`), фильтры графа 112/144 px, heat/log 128 px; U06: карточка «Напоминания» показывает «Не работает: нет провайдера», тумблера нет; U08: `.nc-page-frame` padding `40px 16px 22px` на 320/390, coarse touch min-height 44 (0 элементов <44), **раунд-3:** видимый минимум шрифта 12 px и 0 элементов <12 px на всех проверенных маршрутах/диалогах при 320/390/1440 (и в probe reviewer 320–1920), 0 overflow, stale `.nc-problem[data-state="warning"]` использует warning-рамку/фон/текст и восстанавливается; **раунд-4:** W12-токены подняты до 12 px, палитра (input 16, row title 14, meta/sub 13, group/key/scope/close 12) и `.module-master-note` 13 px; 0 узлов <12 px на 13 маршрутах (вкл. `#/modules/summary`), палитре (open/typed/empty), 4 диалогах и overlay (scope/select/pv-menu) при 1440/390/320, page/panel overflow 0 | `raw/round3_ui.json`, `raw/round4_ui.json`, `shots/round4_palette_*.png`, `shots/round4_modules_summary_*.png`, `shots/round3_ui_health_strip.png`, `shots/round3_ui_stale_warning.png`, `raw/round2_checks.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_ai_memory_frames.json` |
+| U02/U05/U06/U08 | U02 узкий sparkline `scrollWidth 477 > clientWidth`; U05 повтор строки «Норма 2026-…» и разъехавшиеся заголовки/данные, растянутые селекты; U06 no-toggle терял причину; U08 padding 12 px, touch <44, шрифты 11 px; затем раунд-2: видимый текст <12 px в статусе/лентах/ASCII/кнопках, stale `.nc-problem` красный, heartbeat reason обрезан | U02: 320 px — 33 колонки/окно 12, `scrollWidth=clientWidth=246`, 390 px — 43/22/316, шрифт 12 px, без горизонтального скролла; U05: заголовки Бот/Сердцебиение/Сервер синхронизированы 48/48/48 px, данные стартуют на одной y=467 (1440) / y=927 (checks), heartbeat reason «нагрузка в норме 61%» полностью видим (259×14, `sw=cw`, `sh=ch`), фильтры графа 112/144 px, heat/log 128 px; U06: карточка «Напоминания» показывает «Не работает: нет провайдера», тумблера нет; U08: `.nc-page-frame` padding `40px 16px 22px` на 320/390, coarse touch min-height 44 (0 элементов <44), **раунд-3:** видимый минимум шрифта 12 px и 0 элементов <12 px на всех проверенных маршрутах/диалогах при 320/390/1440 (и в probe reviewer 320–1920), 0 overflow, stale `.nc-problem[data-state="warning"]` использует warning-рамку/фон/текст и восстанавливается; **раунд-4:** W12-токены подняты до 12 px, палитра (input 16, row title 14, meta/sub 13, group/key/scope/close 12) и `.module-master-note` 13 px; 0 узлов <12 px на 13 маршрутах (вкл. `#/modules/summary`), палитре (open/typed/empty), 4 диалогах и overlay (scope/select/pv-menu) при 1440/390/320, page/panel overflow 0; **раунд-5:** `thead th`/`.avail-list th` подняты с 11 до 12 px (key-history и все таблицы), grid-контейнер с широкой таблицей больше не расширяет `.nc-main` на 390/320, узкие колонки key-history перераспределены так что заголовки 12 px остаются в одну строку; 209 состояний на 1440/390/320 (все Oversight/Shop/Access/module tabs, память, промпты, логи, таблицы, `#/oversight?tab=models`): `below12Total=0`, `minFontPx=12`, overflow 0 | `raw/round3_ui.json`, `raw/round4_ui.json`, `raw/round5_ui.json`, `shots/round4_palette_*.png`, `shots/round4_modules_summary_*.png`, `shots/round5_oversight_models_*.png`, `shots/round3_ui_health_strip.png`, `shots/round3_ui_stale_warning.png`, `raw/round2_checks.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_ai_memory_frames.json` |
 | U01/U03/U04/U07 | U01 пустые строки; U03/U07 проходят; U04 12 рецептов | Сохранено: `valuesProgress` 1/3/0 строк без внешних пустых, 0% = 0%; 12 рецептов, 8 реально смонтированы, 4 условных честно не подключены; `unsupported_capability` → «Модель не поддерживает эту задачу», код в `data-health-code`/title; память/поиск/фильтр/запись без регрессий | `raw/u01_ascii_probe.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/*.png` |
 
 ### 2.1. Раунд-3: устранение двух блокеров независимой проверки раунда-2
@@ -142,6 +146,48 @@
   контрактом U08 round-4 (W12-токены, палитра, module-master-note). JS: **17/17 PASS**; Python venv:
   **360 passed**; 0 ошибок в браузерных пробах.
 
+### 2.3. Раунд-5: устранение остаточного блокера U08 (`thead th` 11px в Oversight → «Модели и расходы»)
+
+- **Причина.** Глобальное правило `html[data-neural-ui] thead th { font: 500 11px/1.3 … }`
+  (`web/static/neural/neural.css`, прежние строки 2268–2274) не было поднято ни одним из итоговых
+  12px-блоков. На `#/oversight?tab=models` таблица истории доступности ключей (`table.avail-list`)
+  показывала видимые заголовки `МОДУЛЬ`, `ПРОВАЙДЕР`, `МОДЕЛЬ`, `КОД`, `СТАТУС` размером 11 px на
+  1440/390/320. Дополнительно широкий аудит табличных экранов с репрезентативными строками выявил:
+  grid-контейнер `.col-span-full.grid` с таблицей в `overflow-x-auto` расширял `.nc-main` на 390/320
+  (655/725 px у memory tables), а фиксированные узкие колонки `КОД`/`СТАТУС` key-history при 12 px
+  переносили заголовки по одной букве на 320/390.
+- **Исправление (`web/static/neural/neural.css`).** `thead th` поднят до `500 12px/1.3`;
+  итоговый раунд-5 floor `thead th, .avail-list th { font-size: 12px; line-height: 1.3; }`;
+  `.nc-frame__content > .grid { grid-auto-columns: minmax(0, 1fr); }` — широкая таблица скроллится
+  внутри своего `overflow-x-auto`, а не растягивает страницу; для `.keys-avail .avail-list` на
+  ≤760 px перераспределены ширины колонок (27/18/27/11/17%), на ≤479 px (скрытый «Провайдер»)
+  — 27/34/14/25% и padding 4 px, чтобы 12px-заголовки оставались однострочными (20 px) на 390/320;
+  на 1440 px базовые пропорции `app.css` не меняются. Typography-иерархия, палитра, modules/summary,
+  D01, health/stale/touch не затронуты.
+- **Доказательство (`raw/round5_ui.json`, `shots/round5_oversight_models_*.png`).** Новый широкий
+  `probes/round5_ui.js` на 1440/390/320 прошёл **209 состояний**: 27 маршрутов (вкл.
+  `#/oversight?tab=models`, `#/status/graph`, `#/how`, все доступные `#/modules/*`, `#/memory/rag`,
+  `#/ai/prompts`, `#/access/roles`, `#/shop`, `#/permsoc`), все 7 вкладок Oversight через реальные
+  элементы управления (desktop-таб-панель / mobile-dropdown) + подпредставления `learning`, `runs`,
+  `incidents`, статус-логи с 3 реальными строками, таблицы памяти (2 урока, 2 истории), 3 вкладки
+  Access + раскрытая матрица параметров (3 строки), библиотека/каталог/редактор промптов (3 промпта),
+  7 вкладок управления магазином (голосования, история, заказы, таймеры — 2 строки), все вкладки
+  workspace модулей. Итог: `minFontPx=12`, `below12Total=0`, `badOverflow=0` (doc/body/main
+  overflow 0, элементов за viewport нет); видимые `thead th` — все 12 px на 1440/390/320
+  (`МОДУЛЬ/ПРОВАЙДЕР/МОДЕЛЬ/КОД/СТАТУС` на 1440; `МОДУЛЬ/МОДЕЛЬ/КОД/СТАТУС` на 390/320),
+  заголовки key-history однострочные 20 px, строки 2; lessons/stories и matrix-заголовки 12 px;
+  скриншоты таблицы: `round5_oversight_models_{1440,390,320}.png` (прокручено к key-history),
+  `round5_shop_admin_settings_390.png`. Для key-history на 320/390 использован чистый mount
+  вкладки (как у пользователя): canvas графика 236×120 внутри карточки; синтетическое изменение
+  viewport при скрытой вкладке давало probe-артефакт 300px canvas и в evidence не учитывается.
+- **Пробники и регрессии.** `round3_ui.js` и `round4_ui.js` повторены на текущем кандидате
+  (`raw/round3_ui.json`, `raw/round4_ui.json`): `minFontPx=12`, `below12Total=0`, overflow 0,
+  палитра (open/typed/empty), modules/summary, 4 диалога, overlay, health strip 48 px / `61%`,
+  stale warning/recovery и coarse-touch 44 px сохранены. `probes/round4_ui.js` дополнен маршрутом
+  `#/oversight?tab=models`; `tests/js/admin_ui_r2_corrective_test.js` — контрактом round-5
+  (`thead th`/`.avail-list th` 12 px и grid overflow guard). JS: **17/17 PASS**; Python venv:
+  **360 passed** (34.29s); ошибок/console-ошибок в браузерных пробах 0.
+
 ### Замечания к локальным числам и §7
 
 - `raw/launch_bench.json` — 10 запусков (5 cold + 5 warm, 1440×900 DPR1) в headless Chromium/SwiftShader:
@@ -179,7 +225,7 @@
 | S01 | `neural-scene.js::attachScroll/_scrollCandidates/_findScrollTarget/_armScrollSettle`, `vendor/canvas-ui/src/ParticleScrollVanilla.ts` (metrics/rowTarget/poke/invalidateSource), `neural-console.js` select/button | `raw/round2_s01_probe.json`, `raw/button_scroll_transitions.json` | направление/прыжок проверены синтетической прокруткой; реальное колесо/тач — Reviewer |
 | S02 | `neural-console.js::enhanceSelects/NeuralSelect/spawnButtonBurst`, `vendor/canvas-ui/src/ParticleSelectVanilla.ts` (без замены движка), `neural.css` compact root widths | `raw/interactions.json`, `raw/select_touch.json`, `raw/round2_checks.json` | — |
 | U01–U04 | `neural-ascii.js::trimBlankLines/valuesProgress/sparklineGeometry/sparkline`, `vendor/ascii-rest/src/pieces/sparkline.ts` (cols/labelWidth/valueWidth/rangeWidth), `neural-console.js::NeuralAscii`, `index.html` вызовы рецептов | `raw/u01_ascii_probe.json`, `raw/round2_ui_extra.json`, `raw/round2_checks.json`, `shots/status-clock-details-1440.png` | Kotlin/wave-text/radar/heartbeat осознанно не подключены (нет продуктовой задачи/данных, см. карту) |
-| U05–U08 | `web/static/neural/neural.css` (каскад corrective, итоговый 12px floor, W12-токены/палитра/module-master-note раунда-4, warning/health-строки), `web/index.html` шаблоны (`.nc-problem :data-state`), `web/app.js::healthLabel/healthTechnicalCode/moduleStateText/moduleFreshness/_neuralProgressOpts/_neuralSparkOpts/lockAuth` | `raw/round3_ui.json`, `raw/round4_ui.json`, `raw/round2_checks.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/round3_ui_*.png`, `shots/round4_*.png`, `shots/*.png` | визуальная приёмка на реальном Telegram/устройствах — Reviewer |
+| U05–U08 | `web/static/neural/neural.css` (каскад corrective, итоговый 12px floor, W12-токены/палитра/module-master-note раунда-4, `thead th`/`table`-заголовки и grid-overflow guard раунда-5, warning/health-строки), `web/index.html` шаблоны (`.nc-problem :data-state`), `web/app.js::healthLabel/healthTechnicalCode/moduleStateText/moduleFreshness/_neuralProgressOpts/_neuralSparkOpts/lockAuth` | `raw/round3_ui.json`, `raw/round4_ui.json`, `raw/round5_ui.json`, `raw/round2_checks.json`, `raw/round2_ui_audit.json`, `raw/round2_ui_extra.json`, `raw/round2_ui_ai_memory_frames.json`, `shots/round3_ui_*.png`, `shots/round4_*.png`, `shots/round5_oversight_models_*.png`, `shots/*.png` | визуальная приёмка на реальном Telegram/устройствах — Reviewer |
 
 **Таймкоды исходной записи §0.1:** P01/P02 00:01–00:09,15; VHS V02 00:09,40–00:10,15; B01–B04
 00:11–00:12; T01–T03/P03 00:12–00:32,80; S01/U05 00:33,30–00:50,40; P03/P04 00:51,07–00:59,80;
@@ -220,12 +266,18 @@ D01/D02 01:00,30–01:03,30; U06 01:03,30–01:08,90; U07 01:09,90–01:16. В �
   320/390/1440 по 13 маршрутам (вкл. `#/modules/summary`), палитре open/typed `мод` и диалогам,
   health strip 48 px и полный reason «61%», stale warning-цвета и recovery, coarse touch 44 px;
   скриншоты `shots/round3_ui_health_strip.png`, `round3_ui_stale_warning.png`.
-- `raw/round4_ui.json` — раунд-4 U08: полный видимый typography-аудит 1440/390/320 по 13 маршрутам,
-  палитре (open hint / typed `мод` — группы, описания, ключи / пустой результат), 4 диалогам и
-  динамическим overlay (scope panel, enhanced select popup, pv menu): `below12Total=0`, `minFontPx=12`,
-  overflow 0; `shots/round4_palette_{open,typed,empty}_{1440,390,320}.png`,
-  `round4_modules_summary_{1440,390,320}.png`, `round4_scope_panel_{390,320}.png`,
-  `round4_select_popup_{390,320}.png`.
+- `raw/round4_ui.json` — раунд-4 U08 (повторён на кандидате раунда-5): полный видимый typography-аудит
+  1440/390/320 по 14 маршрутам (вкл. `#/oversight?tab=models`), палитре (open hint / typed `мод` — группы,
+  описания, ключи / пустой результат), 4 диалогам и динамическим overlay (scope panel, enhanced select
+  popup, pv menu): `below12Total=0`, `minFontPx=12`, overflow 0;
+  `shots/round4_palette_{open,typed,empty}_{1440,390,320}.png`, `round4_modules_summary_{1440,390,320}.png`,
+  `round4_scope_panel_{390,320}.png`, `round4_select_popup_{390,320}.png`.
+- `raw/round5_ui.json` — раунд-5 широкий U08-аудит таблиц/экранов: 209 состояний на 1440/390/320
+  (27 маршрутов, все 7 Oversight вкладок через реальные контролы + learning/runs/incidents, логи,
+  lessons/stories, Access roles+matrix, prompts library/catalog/editor, 7 shop admin вкладок,
+  все доступные module workspace вкладки): `minFontPx=12`, `below12Total=0`, `badOverflow=0`,
+  `thead th` key-history 12 px (5 колонок на 1440, 4 на 390/320), таблицы lessons/stories/matrix 12 px;
+  `shots/round5_oversight_models_{1440,390,320}.png`, `round5_shop_admin_settings_390.png`.
 - `raw/round2_checks.json` — boot/ready shop+main, aria-busy/data-vue-ready, health strip alignment, compact
   selects, narrow sparkline/padding/overflow, U06 reminder card, touch/typography, hidden/off/reduced RAF
   (обновлён на кандидате раунда-3).
@@ -257,7 +309,7 @@ D01/D02 01:00,30–01:03,30; U06 01:03,30–01:08,90; U07 01:09,90–01:16. В �
 - `shots/` — скриншоты 1440/390/320: главная, модули, память/запись, карта/логи/статус, редакторы, магазин,
   палитра, select-edge и др.; `brain/brain-frame-{00,16,32,48}.png` — превью нового атласа (64 уникальных кадра).
 - `scripts/` — `fixture_server.py`, `probes/round3_d01.js`, `probes/round3_ui.js`, `probes/round4_ui.js`,
-  `probes/round2_checks.js`, `probes/round2_status.js`, `probes/p02_graphics10.js`,
+  `probes/round5_ui.js`, `probes/round2_checks.js`, `probes/round2_status.js`, `probes/p02_graphics10.js`,
   `scripts/b03_atlas_uniqueness.js`, а также существующие воспроизводимые пробы.
 
 ## 6. Как повторить основные проверки
@@ -286,6 +338,8 @@ FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/n
   node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round3_ui.js
 FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
   node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round4_ui.js
+FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
+  node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round5_ui.js
 FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \
   node plans/features/admin-ui-r2-corrective-01/evidence/scripts/probes/round2_checks.js
 FIXTURE_BASE=http://127.0.0.1:8895 NODE_PATH=/workspace/vanilla-dream/frontend/node_modules \

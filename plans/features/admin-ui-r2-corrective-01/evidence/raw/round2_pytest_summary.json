@@ -1,8 +1,8 @@
 {
-  "command": "/home/node/.venvs/adminbot/bin/python -m pytest -q -p no:cacheprovider --basetemp=/tmp/opencode/pytest-tmp4 tests/test_admin_ui_r2_corrective.py tests/test_status_service.py tests/test_webapp_status_control.py tests/test_routes_contract_barriers.py tests/test_webapp_design_tokens_round1025.py tests/test_webapp_api.py tests/test_webapp_hotfix6_round1025.py",
+  "command": "/home/node/.venvs/adminbot/bin/python -m pytest -q -p no:cacheprovider --basetemp=/tmp/opencode/pytest-tmp5 tests/test_admin_ui_r2_corrective.py tests/test_status_service.py tests/test_webapp_status_control.py tests/test_routes_contract_barriers.py tests/test_webapp_design_tokens_round1025.py tests/test_webapp_api.py tests/test_webapp_hotfix6_round1025.py",
   "virtualenv": "/home/node/.venvs/adminbot/bin/python (Python 3.12 venv; system python3 lacks project deps)",
   "rc": 0,
-  "result": "360 passed, 2 warnings in 64.42s (0:01:04)",
+  "result": "360 passed, 2 warnings in 34.29s (0:00:34)",
   "previously_failing_candidate_tests_now_green": [
     "tests/test_status_service.py::TestSnapshot::test_snapshot_structure",
     "tests/test_webapp_status_control.py::TestStatusEndpoint::test_status_public_for_all_roles",
@@ -14,6 +14,7 @@
   "notes": [
     "HTML documents (/web/shop.html?h=, /web/index.html?h=) stay no-cache, no-store, must-revalidate even with matching h.",
     "Exact fingerprinted .js/.css bytes receive immutable; /api/status preserves original strict key set; projection marker only on /api/status/summary.",
-    "Full pytest collection of the entire repository was not run in this corrective pass; the relevant suites above plus JS contracts were run in the project venv."
+    "Full pytest collection of the entire repository was not run in this corrective pass; the relevant suites above plus JS contracts were run in the project venv.",
+    "Round-5 rerun after table-header/grid-overflow CSS fix: 360 passed, 2 warnings in 34.29s (same critical suites)."
   ]
 }

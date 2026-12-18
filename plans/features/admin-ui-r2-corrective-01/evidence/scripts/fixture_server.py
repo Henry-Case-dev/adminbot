@@ -112,6 +112,9 @@ def base_config_items() -> list[dict]:
         item("temporal.quiet_hours_end", "temporal", "temporal_time", "Конец тихих часов", "Локальное время, когда тишина заканчивается.", "str", "08:00"),
         item("temporal.digest_time", "temporal", "temporal_time", "Время сводки", "Когда отправлять плановую сводку чата.", "str", "21:00"),
         item("prompts.writer_style_prompt", "prompts", "prompts_writer", "Стиль ответов", "Сохранённый авторский текст, который задаёт манеру речи.", "str", "Пиши коротко и по делу. Не повторяй вопрос."),
+        item("prompts.summary_l1_clusterizer_system_prompt", "prompts", "prompts_summary", "Кластеризатор L1", "Группировка сообщений по темам для гибридной сводки.", "str", "Раздели переписку на смысловые темы.", stage="synthesizer"),
+        item("prompts.summary_l2_writer_system_prompt", "prompts", "prompts_summary", "Писатель статьи L2", "Собирает краткую статью из кластеров.", "str", "Напиши короткую сводку по темам.", stage="synthesizer"),
+        item("prompts.summary_system_prompt", "prompts", "prompts_summary", "Системный промпт сводки", "Инструкция для сводки переписки чата.", "str", "Сделай краткую сводку переписки.", stage="verbalizer"),
         item("content.info_how_it_works", "content", "content_help", "Справка «Как это работает»", "Текст, который бот показывает по команде /help.", "str", "Админка управляет чатом, а не наоборот."),
     ]
 
@@ -124,6 +127,7 @@ GROUPS = [
     ("flags", "flags_random", "Случайность"),
     ("flags", "flags_images", "Изображения"), ("flags", "flags_vision", "Распознавание"),
     ("temporal", "temporal_time", "Время"), ("prompts", "prompts_writer", "Авторские промпты"),
+    ("prompts", "prompts_summary", "Промпты сводок"),
     ("content", "content_help", "Справка"),
 ]
 
@@ -562,6 +566,265 @@ def key_history_payload():
         ],
     }
 
+def memory_lessons_payload():
+    now = time.time()
+    return {
+        "enabled": True, "state": "active", "count": 2,
+        "lessons": [
+            {"lesson_id": "ls-001", "version": 2, "scope": "global",
+             "type": "retrieval", "status": "active",
+             "applicability": "вопросы о сроках и датах",
+             "grounds_count": 3, "versions": {"policy": "append"},
+             "applications_count": 4,
+             "counters": {"success": 2, "failure": 1, "unknown": 1},
+             "recommendation": "Проверять дату события в первую очередь.",
+             "exceptions": "без даты — не применять", "applied": True,
+             "trace_available": True, "trace_ids": ["ep-101"],
+             "updated_at": iso(now - 600), "created_at": iso(now - 1200)},
+            {"lesson_id": "ls-002", "version": 1, "scope": "chat",
+             "scope_chat_id": -1001987654321, "type": "failure_pattern",
+             "status": "validated", "applicability": "повторные запросы",
+             "grounds_count": 1, "versions": {"policy": "replace"},
+             "applications_count": 0,
+             "counters": {"success": 0, "failure": 0, "unknown": 0},
+             "recommendation": "Не повторять уже известный вопрос.",
+             "exceptions": "", "applied": False, "trace_available": False,
+             "updated_at": iso(now - 3600), "created_at": iso(now - 7200)},
+        ],
+    }
+
+def stories_summary_payload():
+    return {
+        "enabled": True, "state": "ok", "manage_enabled": True,
+        "chat_id": -1001987654321,
+        "counters": {"total": 2, "new_window": 1, "extended_window": 1,
+                     "pending_verification": 1, "contradictions_window": 0},
+        "progress": {
+            "episodes_build": {"state": "ok", "last_outcome": "success",
+                               "last_ts": time.time()},
+            "episodes_backfill": {"state": "completed", "active": False},
+        },
+    }
+
+def _story_row(story_id, title, summary, state, verification, episodes):
+    now = time.time()
+    return {
+        "story_id": story_id, "title": title, "display_title": title,
+        "summary": summary, "state": state, "verification": verification,
+        "content_status": "ok", "has_overrides": False,
+        "excluded_from_retrieval": False,
+        "event_start_ts": int(now - 7200), "event_end_ts": int(now - 3600),
+        "discovered_at": int(now - 3000), "updated_at": int(now - 1800),
+        "num_episodes": episodes, "expected_version": 2,
+        "participants": [5885953495, 777000111],
+        "display_names": [
+            {"id": 5885953495, "name": "Preview", "ambiguous": False},
+            {"id": 777000111, "name": "Reader", "ambiguous": False},
+        ],
+        "claims": [],
+    }
+
+def stories_payload():
+    return {
+        "enabled": True, "manage_enabled": True, "has_more": False,
+        "next_cursor": None, "total": 2,
+        "items": [
+            _story_row("st-001", "Проверка релиза",
+                       "Договорились проверить сборку после обеда.", "open",
+                       "tentative", 3),
+            _story_row("st-002", "Настройка магазина",
+                       "Обсудили порядок проверки цены после сохранения.",
+                       "closed", "confirmed", 2),
+        ],
+    }
+
+def stories_feed_payload():
+    now = time.time()
+    return {
+        "enabled": True, "cursor": 1,
+        "events": [
+            {"id": 1, "event": "story_built", "title": "Проверка релиза",
+             "text": "Собрана история из трёх эпизодов.", "outcome": "success",
+             "story_id": "st-001", "event_start": int(now - 7200),
+             "event_end": int(now - 3600), "discovered_at": int(now - 3000),
+             "participants": [5885953495, 777000111],
+             "display_names": [
+                 {"id": 5885953495, "name": "Preview", "ambiguous": False},
+                 {"id": 777000111, "name": "Reader", "ambiguous": False},
+             ],
+             "ts": int(now - 600)},
+        ],
+    }
+
+def access_param_permissions_payload():
+    items = {}
+    rows = [
+        ("format.reply_length", "Длина ответов", "format", "format_length",
+         "Длина и объём", "format", "Формат", "status", "Статус", 1,
+         ["user", "moderator"], ["local_admin"]),
+        ("limits.chat_context_budget_tokens", "Бюджет контекста", "limits",
+         "limits_context", "Контекст", "limits", "Лимиты", "status",
+         "Статус", 1, ["user"], ["moderator", "local_admin"]),
+        ("prompts.writer_style_prompt", "Стиль ответов", "prompts",
+         "prompts_writer", "Авторские промпты", "prompts", "Промпты", "ai",
+         "ИИ", 2, ["moderator"], ["local_admin"]),
+    ]
+    for (key, title, cat, grp, grp_title, tab, tab_title, nav, nav_title,
+         nav_order, view_roles, edit_roles) in rows:
+        items[key] = {
+            "key": key, "title": title, "category": cat, "group": grp,
+            "group_title": grp_title, "group_order": 10, "tab": tab,
+            "tab_title": tab_title, "nav": nav, "nav_title": nav_title,
+            "nav_order": nav_order, "default": False, "secret": False,
+            "view_roles": view_roles, "edit_roles": edit_roles,
+        }
+    return {"items": items}
+
+def prompts_catalog_payload():
+    return {
+        "families": [
+            {"id": "summary", "title": "Саммаризация", "prompts": [
+                {"block_id": "prompts.summary_l1_clusterizer_system_prompt",
+                 "pg_key": "prompts.summary_l1_clusterizer_system_prompt",
+                 "purpose": "Кластеризатор L1"},
+                {"block_id": "prompts.summary_l2_writer_system_prompt",
+                 "pg_key": "prompts.summary_l2_writer_system_prompt",
+                 "purpose": "Писатель статьи L2"},
+            ]},
+            {"id": "writer", "title": "Речь", "prompts": [
+                {"block_id": "prompts.writer_style_prompt",
+                 "pg_key": "prompts.writer_style_prompt",
+                 "purpose": "Стиль ответов"},
+            ]},
+        ],
+    }
+
+def oversight_processes_payload():
+    return {
+        "coverage": {"active": 1, "implemented": 2, "disabled": 0,
+                      "not_run": 0, "not_instrumented": 0},
+        "processes": [
+            {"process_id": "summary.window", "widget_id": "summary",
+             "status": "implemented", "purpose": "Плановая сводка переписки чата.",
+             "owner_feature": "summary", "version": 2,
+             "stages": ["collect", "build", "publish"],
+             "stages_to_events": {"build": "SUMMARY_WINDOW_BUILD"},
+             "event_names": ["SUMMARY_WINDOW_BUILD"],
+             "trigger_kind": "schedule", "schedule": "21:00",
+             "inputs": ["messages"], "outputs": ["summary_article"],
+             "settings_ref": ["MCA_SUMMARY_ENABLED"]},
+            {"process_id": "memory.lessons", "widget_id": "memory",
+             "status": "implemented",
+             "purpose": "Обновление уроков после проверенного опыта.",
+             "owner_feature": "memory", "version": 1,
+             "stages": ["collect", "validate"], "inputs": ["episodes"],
+             "outputs": ["lessons"]},
+        ],
+    }
+
+def oversight_runs_payload():
+    now = int(time.time())
+    return {
+        "runs": [
+            {"pipeline_run_id": "run-0001", "status": "succeeded",
+             "pipeline_type": "summary", "pipeline_version": 2,
+             "component": "summary.window", "updated_ts": now - 120,
+             "started_ts": now - 300, "stages_ok": 3, "stages_failed": 0,
+             "stalled": False, "chat_id": -1001987654321},
+            {"pipeline_run_id": "run-0002", "status": "partial",
+             "pipeline_type": "summary", "pipeline_version": 2,
+             "component": "summary.window", "updated_ts": now - 900,
+             "started_ts": now - 1200, "stages_ok": 2, "stages_failed": 1,
+             "stalled": False, "chat_id": -1001987654321},
+        ],
+        "counts": {"succeeded": 1, "partial": 1},
+        "next_cursor": None,
+    }
+
+def oversight_incidents_payload():
+    now = int(time.time())
+    return {
+        "incidents": [
+            {"incident_id": "inc-1", "severity": 2,
+             "title": "Повторные ошибки провайдера", "count": 3,
+             "first_ts": now - 3600, "last_ts": now - 300,
+             "fingerprint": "provider_timeout:embeddings",
+             "status": "active", "resolved": False, "acknowledged": False,
+             "process_id": "memory.index", "stage": "build",
+             "pipeline_type": "memory"},
+        ],
+        "cursor": now,
+    }
+
+def oversight_funnel_payload():
+    return {
+        "enabled": True,
+        "episodes": {"total": 12, "success": 8, "failure": 2, "unknown": 2},
+        "lessons": {"candidate": 3, "validated": 2, "active": 2,
+                    "suspended": 0, "superseded": 1, "new_in_period": 1},
+        "applications": {"total": 4, "unique_lessons": 2, "success": 2,
+                         "failure": 1, "unknown": 1},
+        "feedback": {"total": 5, "unique_episodes": 4},
+        "notes": ["Выборка за период."],
+    }
+
+def factcheck_temporal_runs_payload():
+    now = time.time()
+    return {"runs": [
+        {"run_id": 1, "chat_id": -1001987654321,
+         "created_at": iso(now - 1800), "assessment_mode": "auto",
+         "factual_verdict": "supported", "temporal_status": "current",
+         "date_source": "published", "cache_hit": False,
+         "fallback_used": False},
+        {"run_id": 2, "chat_id": None, "created_at": iso(now - 5400),
+         "assessment_mode": "manual", "factual_verdict": "unclear",
+         "temporal_status": "stale", "date_source": "missing",
+         "cache_hit": True, "fallback_used": True},
+    ]}
+
+def shop_admin_votes_payload():
+    now = int(time.time())
+    return {"available": True, "items": [
+        {"vote_id": "v-1", "action_label": "Мут", "target_label": "Участник",
+         "chat_title": "Тестовая", "initiator_label": "Preview",
+         "outcome": "open", "duration_label": "1 час",
+         "created_at": iso(now - 600), "closes_at": iso(now + 600),
+         "remaining_seconds": 600, "votes_for": 2, "votes_against": 1,
+         "financial_state": "stars_paid", "price_xtr": 10,
+         "refund_state": "none", "conditions": ["без спама"],
+         "proposal_text": "Ограничить участника на час.", "poll_link": None},
+    ]}
+
+def shop_admin_history_payload():
+    return {"available": True, "items": shop_admin_votes_payload()["items"],
+            "total": 1, "offset": 0, "limit": 20, "has_more": False,
+            "note": ""}
+
+def shop_admin_timers_payload():
+    return {"available": True, "scope": "global", "chat_id": None,
+            "inherited": False, "updated_at": iso(),
+            "actions": [
+                {"kind": "long", "action": "mute", "label": "Мут",
+                 "ranges": [[3600, 3600], [None, 7200]],
+                 "indefinite": 7200},
+                {"kind": "one_shot", "action": "kick", "label": "Кик",
+                 "vote_seconds": 3600},
+            ]}
+
+def shop_admin_menu_behavior_payload():
+    return {"available": True, "scope": "global", "chat_id": None,
+            "tier_wait_seconds": 30, "idle_ttl_seconds": 120}
+
+def shop_admin_orders_payload():
+    return {"orders": [
+        {"order_id": "ord-1", "product_key": "moderation",
+         "product_title": "Модерация", "created_at": iso(),
+         "scope": "chat", "chat_id": -1001987654321,
+         "status": "delivered", "status_tone": "ok",
+         "financial_state": "paid", "amount_xtr": 10,
+         "buyer_name": "Preview", "buyer_id": 5885953495},
+    ]}
+
 def price_label(price):
     return "%s ★" % price
 
@@ -699,6 +962,7 @@ def shop_admin_overview(headers):
         },
         "products": products,
         "orders": [], "replacements": [], "replacements_available": False,
+        "actions": [], "actions_note": "",
         "emergency": {"stopped": False, "can_stop": True, "generation": 1},
     }
 
@@ -835,6 +1099,29 @@ def api_get(path, query, headers):
         return 200, {"items": dossier_feed_payload(), "total": 8, "limit": 16}
     if path == "/api/oversight/summary":
         return 200, {"problems": 3, "errors": 1, "warnings": 2}
+    if path == "/api/oversight/processes":
+        return 200, oversight_processes_payload()
+    if path == "/api/oversight/runs":
+        return 200, oversight_runs_payload()
+    if path == "/api/oversight/incidents":
+        return 200, oversight_incidents_payload()
+    if path == "/api/oversight/incidents/changes":
+        payload = oversight_incidents_payload()
+        return 200, {"cursor": payload["cursor"], "changes": []}
+    if path == "/api/oversight/experience/funnel":
+        return 200, oversight_funnel_payload()
+    if path == "/api/memory/lessons":
+        return 200, memory_lessons_payload()
+    if path == "/api/stories/summary":
+        return 200, stories_summary_payload()
+    if path == "/api/stories/feed":
+        return 200, stories_feed_payload()
+    if path == "/api/stories":
+        return 200, stories_payload()
+    if path == "/api/factcheck/temporal/runs":
+        return 200, factcheck_temporal_runs_payload()
+    if path == "/api/factcheck/temporal/aggregate":
+        return 200, {"runs": 2, "note": "fixture aggregate"}
     if path == "/api/shop/catalog":
         return 200, shop_catalog_payload(headers)
     if path == "/api/shop/orders":
@@ -847,7 +1134,11 @@ def api_get(path, query, headers):
             return 403, {"detail": "forbidden"}
         return 200, shop_admin_overview(headers)
     if path == "/api/shop/admin/orders":
-        return 200, {"ok": True, "orders": []}
+        return 200, shop_admin_orders_payload()
+    if path.startswith("/api/shop/admin/orders/"):
+        order_id = urllib.parse.unquote(path.rsplit("/", 1)[-1])
+        return 200, {"order": shop_admin_orders_payload()["orders"][0]
+                     if order_id else None}
     if path == "/api/shop/admin/task-scope":
         return 200, {"ok": True, "scope": {"kind": "chat" if chat_id_from_headers(headers) is not None else "global",
                                            "available": True},
@@ -855,13 +1146,13 @@ def api_get(path, query, headers):
                      "catalog": {"tools": [], "tool_groups": [], "params": [],
                                  "param_groups": [], "modules": [], "module_areas": []}}
     if path == "/api/shop/admin/votes":
-        return 200, {"ok": True, "votes": []}
+        return 200, shop_admin_votes_payload()
     if path == "/api/shop/admin/votes/history":
-        return 200, {"ok": True, "rows": []}
+        return 200, shop_admin_history_payload()
     if path == "/api/shop/admin/menu-behavior":
-        return 200, {"ok": True, "settings": {}}
+        return 200, shop_admin_menu_behavior_payload()
     if path == "/api/shop/admin/vote-timers":
-        return 200, {"ok": True, "timers": []}
+        return 200, shop_admin_timers_payload()
     if path == "/api/speech/overview":
         return 200, speech_overview()
     if path == "/api/speech/core":
@@ -896,7 +1187,7 @@ def api_get(path, query, headers):
     if path == "/api/persona/self-model":
         return 200, {"rules": [], "applied": 0, "rejected": 0}
     if path == "/api/prompts/catalog":
-        return 200, {"families": [], "prompts": []}
+        return 200, prompts_catalog_payload()
     if path == "/api/roles":
         return 200, {"roles": [{"role_name": "admin", "title": "Администратор",
                                 "permissions": {"wildcard": True}, "role_type": "global_admin"},
@@ -910,7 +1201,7 @@ def api_get(path, query, headers):
         return 200, {"role_name": path.split("/api/roles/", 1)[1],
                      "permissions": {}, "tree": {"sections": [], "actions": [], "params": [], "keys": []}}
     if path == "/api/access/param_permissions":
-        return 200, {"items": []}
+        return 200, access_param_permissions_payload()
     if path == "/api/access/diagnostic_policy":
         return 200, {"items": []}
     if path == "/api/admins":

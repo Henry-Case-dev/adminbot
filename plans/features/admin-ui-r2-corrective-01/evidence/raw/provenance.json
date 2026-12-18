@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T20:27:00Z",
-  "product_commit": "246771fa5e658d70fc234014c950d2b110d95a48",
-  "product_tree": "4de383832df7c81d7454487b73a8d61235647edb",
+  "generated_at": "2026-12-18T21:18:28Z",
+  "product_commit": "4114477a967cde330a547f82981a58509c384094",
+  "product_tree": "c8f603a692bb84fefb9ff8f4e987148532e492ed",
   "branch": "feature/admin-ui-r2-corrective-01",
   "app_version": "2.58.366 (unchanged from deployed base; release step owns version bump)",
   "upstream": {
@@ -42,8 +42,8 @@
     "chromium": "156.0.8078.129 headless /usr/bin/chromium",
     "renderer": "SwiftShader WebGL2 software; no hardware GPU, no real Telegram Desktop/WebView/mobile device",
     "playwright": "/workspace/vanilla-dream/frontend/node_modules (1.66.1 in global cache)",
-    "fixture": "temporary loopback fixture http://127.0.0.1:8895 (reviewer round-3 used 8894) serving worktree web/ with synthetic safe data and real quick-status shape; not production; no Telegram auth/secrets/PII/HAR",
-    "python_runtime_tests": "/home/node/.venvs/adminbot/bin/python (Python 3.12 venv) collects/runs; critical suites 360 passed; system python3 lacks project deps and is used only for py_compile/fixture; full repository pytest collection not run in this pass"
+    "fixture": "temporary loopback fixture http://127.0.0.1:8895 (reviewer round-4 used 8895) serving worktree web/ with synthetic safe data (including representative table rows for oversight/shop/memory/access/prompts) and real quick-status shape; not production; no Telegram auth/secrets/PII/HAR",
+    "python_runtime_tests": "/home/node/.venvs/adminbot/bin/python (Python 3.12 venv) collects/runs; critical suites 360 passed (round-5 rerun 34.29s); system python3 lacks project deps and is used only for py_compile/fixture; full repository pytest collection not run in this pass"
   },
   "files_sha256": {
     "services/status_service.py": "495453902d88e6f46c94a2165bece9809c44942deb698095f90b0a202dd1fa38",
@@ -60,7 +60,7 @@
     "web/static/neural/neural-console.js": "b41a2c6af69eb75c7d67ff5c4bec49c819b912718df74f113f62ba604fff08d7",
     "web/static/neural/neural-scene.js": "878a9bcf2c10f18cf31bbb6e020a69e9ed737d20fc3b92680e9433b987a6e83f",
     "web/static/neural/neural-vendor.js": "5af1200b52192ccbc93591469216dae1d9088b50a2b541a51879163cb0008689",
-    "web/static/neural/neural.css": "3825c9adcc9fbfd0335b6662aa369230c5dfc8cb24ff47da9f8ecd919dfcff5c",
+    "web/static/neural/neural.css": "d2e86e431aeebb57e60382eec3a31974a0ff9275f478b78828320f238422f46b",
     "web/static/neural/vendor/ascii-rest.js": "8aa2f546b2f40294c8a8fb8b9c2d40e8d4933bbdc38a0720da0b36b5c0f9f504",
     "web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts": "260fc990a688d87137fa09b2a158eb99b534238893f192d6b141254b1d8c1c30",
     "web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts": "fb95e9c53281cad4ee13dbeec43747c602077bb3cf98ad120fd34db21230c874",
@@ -132,6 +132,58 @@
       ],
       "below12Total": 0,
       "minFontPx": 12
+    },
+    "round5_evidence": [
+      "raw/round5_ui.json",
+      "shots/round5_oversight_models_{1440,390,320}.png",
+      "shots/round5_shop_admin_settings_390.png",
+      "scripts/probes/round5_ui.js",
+      "scripts/fixture_server.py"
+    ],
+    "round5_typography_audit": {
+      "states": 209,
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "routes_including": [
+        "#/oversight?tab=models",
+        "#/memory/rag",
+        "#/access/roles",
+        "#/ai/prompts",
+        "#/shop",
+        "#/?scroll=logs",
+        "#/modules/*"
+      ],
+      "oversight_tabs": [
+        "overview",
+        "processes",
+        "runs",
+        "incidents",
+        "memory",
+        "models",
+        "summary"
+      ],
+      "shop_admin_tabs": [
+        "products",
+        "votes",
+        "history",
+        "orders",
+        "actions",
+        "finance",
+        "settings"
+      ],
+      "tables_checked": [
+        "key-history",
+        "lessons",
+        "stories",
+        "roles matrix"
+      ],
+      "below12Total": 0,
+      "minFontPx": 12,
+      "badOverflow": 0,
+      "note": "fixture extended with representative synthetic rows for oversight/shop/memory/access/prompt tables; review input fixture untouched"
     }
   }
 }

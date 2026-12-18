@@ -1,0 +1,8079 @@
+{
+  "base": "http://127.0.0.1:8895",
+  "task": "Round-5 wide U08 typography/overflow audit: routes, tables, Oversight tabs, shop admin, access matrix, prompts, memory, logs, modules",
+  "states": {
+    "route #/@1440": {
+      "width": 1440,
+      "hash": "#/",
+      "textNodes": 499,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/status/graph@1440": {
+      "width": 1440,
+      "hash": "#/status/graph",
+      "textNodes": 498,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/how@1440": {
+      "width": 1440,
+      "hash": "#/how",
+      "textNodes": 53,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules@1440": {
+      "width": 1440,
+      "hash": "#/modules",
+      "textNodes": 93,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/summary@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary",
+      "textNodes": 73,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/budgets@1440": {
+      "width": 1440,
+      "hash": "#/modules/budgets",
+      "textNodes": 78,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/images@1440": {
+      "width": 1440,
+      "hash": "#/modules/images",
+      "textNodes": 55,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/vision@1440": {
+      "width": 1440,
+      "hash": "#/modules/vision",
+      "textNodes": 64,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/random@1440": {
+      "width": 1440,
+      "hash": "#/modules/random",
+      "textNodes": 193,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/time@1440": {
+      "width": 1440,
+      "hash": "#/modules/time",
+      "textNodes": 58,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory@1440": {
+      "width": 1440,
+      "hash": "#/memory",
+      "textNodes": 126,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/rag@1440": {
+      "width": 1440,
+      "hash": "#/memory/rag",
+      "textNodes": 172,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "ТИП",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "ТИП",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/lore@1440": {
+      "width": 1440,
+      "hash": "#/memory/lore",
+      "textNodes": 89,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/relations@1440": {
+      "width": 1440,
+      "hash": "#/memory/relations",
+      "textNodes": 44,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai@1440": {
+      "width": 1440,
+      "hash": "#/ai",
+      "textNodes": 77,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/llm@1440": {
+      "width": 1440,
+      "hash": "#/ai/llm",
+      "textNodes": 139,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/prompts@1440": {
+      "width": 1440,
+      "hash": "#/ai/prompts",
+      "textNodes": 123,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/names@1440": {
+      "width": 1440,
+      "hash": "#/ai/names",
+      "textNodes": 56,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/speech@1440": {
+      "width": 1440,
+      "hash": "#/ai/speech",
+      "textNodes": 111,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/persona@1440": {
+      "width": 1440,
+      "hash": "#/ai/persona",
+      "textNodes": 111,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight@1440": {
+      "width": 1440,
+      "hash": "#/oversight",
+      "textNodes": 72,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight?tab=models@1440": {
+      "width": 1440,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 87,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "ПРОВАЙДЕР",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "ПРОВАЙДЕР",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access@1440": {
+      "width": 1440,
+      "hash": "#/access",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/roles@1440": {
+      "width": 1440,
+      "hash": "#/access/roles",
+      "textNodes": 80,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/local@1440": {
+      "width": 1440,
+      "hash": "#/access/local",
+      "textNodes": 56,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/admins@1440": {
+      "width": 1440,
+      "hash": "#/access/admins",
+      "textNodes": 60,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/shop@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 93,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/permsoc@1440": {
+      "width": 1440,
+      "hash": "#/permsoc",
+      "textNodes": 43,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "logs status@1440": {
+      "width": 1440,
+      "hash": "#/",
+      "textNodes": 509,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 3,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight overview@1440": {
+      "width": 1440,
+      "hash": "#/oversight",
+      "textNodes": 72,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight processes@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=processes",
+      "textNodes": 95,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 2,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight learning@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=learning",
+      "textNodes": 115,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview runs@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview incidents@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 60,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight runs@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight incidents@1440": {
+      "width": 1440,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 60,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight memory@1440": {
+      "width": 1440,
+      "hash": "#/oversight?tab=memory",
+      "textNodes": 144,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ПРОВЕРЕН",
+          "fs": 12
+        },
+        {
+          "text": "ЧАТ",
+          "fs": 12
+        },
+        {
+          "text": "РЕЖИМ",
+          "fs": 12
+        },
+        {
+          "text": "ИТОГ",
+          "fs": 12
+        },
+        {
+          "text": "АКТУАЛЬНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "ДАТА ИЗ",
+          "fs": 12
+        },
+        {
+          "text": "МЕТКИ",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "text-xs w-full",
+          "rows": 3,
+          "th": [
+            "ПРОВЕРЕН",
+            "ЧАТ",
+            "РЕЖИМ",
+            "ИТОГ",
+            "АКТУАЛЬНОСТЬ",
+            "ДАТА ИЗ",
+            "МЕТКИ"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight models@1440": {
+      "width": 1440,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 87,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "ПРОВАЙДЕР",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "ПРОВАЙДЕР",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight summary@1440": {
+      "width": 1440,
+      "hash": "#/oversight?tab=summary",
+      "textNodes": 63,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "memory rag tables@1440": {
+      "width": 1440,
+      "hash": "#/memory/rag",
+      "textNodes": 172,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "ТИП",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "НАЗВАНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "СОСТОЯНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ПРОВЕРКА",
+          "fs": 12
+        },
+        {
+          "text": "СОБЫТИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОБНАРУЖЕНА",
+          "fs": 12
+        },
+        {
+          "text": "ОБРАБОТКА",
+          "fs": 12
+        },
+        {
+          "text": "ЭПИЗОДОВ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИЯ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "ТИП",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "НАЗВАНИЕ",
+            "СОСТОЯНИЕ",
+            "ПРОВЕРКА",
+            "СОБЫТИЯ",
+            "ОБНАРУЖЕНА",
+            "ОБРАБОТКА",
+            "ЭПИЗОДОВ",
+            "ВЕРСИЯ",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Права роли@1440": {
+      "width": 1440,
+      "hash": "#/access/roles",
+      "textNodes": 80,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Доступ к параметрам@1440": {
+      "width": 1440,
+      "hash": "#/access/roles",
+      "textNodes": 133,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ПАРАМЕТР",
+          "fs": 12
+        },
+        {
+          "text": "ЧТЕНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ЗАПИСЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "ПАРАМЕТР",
+          "fs": 12
+        },
+        {
+          "text": "ЧТЕНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ЗАПИСЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "ПАРАМЕТР",
+          "fs": 12
+        },
+        {
+          "text": "ЧТЕНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ЗАПИСЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "ПАРАМЕТР",
+            "ЧТЕНИЕ",
+            "ЗАПИСЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "ПАРАМЕТР",
+            "ЧТЕНИЕ",
+            "ЗАПИСЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "ПАРАМЕТР",
+            "ЧТЕНИЕ",
+            "ЗАПИСЬ",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Фактические гейты@1440": {
+      "width": 1440,
+      "hash": "#/access/roles",
+      "textNodes": 94,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library@1440": {
+      "width": 1440,
+      "hash": "#/ai/prompts",
+      "textNodes": 123,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts catalog@1440": {
+      "width": 1440,
+      "hash": "#/ai/prompts",
+      "textNodes": 141,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library summary@1440": {
+      "width": 1440,
+      "hash": "#/ai/prompts/summary",
+      "textNodes": 99,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts editor@1440": {
+      "width": 1440,
+      "hash": "#/ai/prompts/summary",
+      "textNodes": 99,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/overview@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary",
+      "textNodes": 95,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/settings@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/settings",
+      "textNodes": 84,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/clusterizer@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/clusterizer",
+      "textNodes": 79,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/writer@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/writer",
+      "textNodes": 79,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/models@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/models",
+      "textNodes": 96,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/testing@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/testing",
+      "textNodes": 94,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/styles@1440": {
+      "width": 1440,
+      "hash": "#/modules/summary/styles",
+      "textNodes": 85,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/overview@1440": {
+      "width": 1440,
+      "hash": "#/modules/random",
+      "textNodes": 85,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/settings@1440": {
+      "width": 1440,
+      "hash": "#/modules/random/settings",
+      "textNodes": 204,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module time@1440": {
+      "width": 1440,
+      "hash": "#/modules/time",
+      "textNodes": 58,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module budgets/overview@1440": {
+      "width": 1440,
+      "hash": "#/modules/budgets",
+      "textNodes": 89,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module images/overview@1440": {
+      "width": 1440,
+      "hash": "#/modules/images",
+      "textNodes": 77,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/overview@1440": {
+      "width": 1440,
+      "hash": "#/modules/vision",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/models@1440": {
+      "width": 1440,
+      "hash": "#/modules/vision/models",
+      "textNodes": 106,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module reminders@1440": {
+      "width": 1440,
+      "hash": "#/modules/reminders",
+      "textNodes": 59,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin products@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 102,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin votes@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 88,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 1,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin history@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 80,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 1,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin orders@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 1,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin actions@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 70,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin finance@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 81,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin settings@1440": {
+      "width": 1440,
+      "hash": "#/shop",
+      "textNodes": 135,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 2,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/@390": {
+      "width": 390,
+      "hash": "#/",
+      "textNodes": 430,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/status/graph@390": {
+      "width": 390,
+      "hash": "#/status/graph",
+      "textNodes": 427,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/how@390": {
+      "width": 390,
+      "hash": "#/how",
+      "textNodes": 19,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules@390": {
+      "width": 390,
+      "hash": "#/modules",
+      "textNodes": 59,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/summary@390": {
+      "width": 390,
+      "hash": "#/modules/summary",
+      "textNodes": 48,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/budgets@390": {
+      "width": 390,
+      "hash": "#/modules/budgets",
+      "textNodes": 52,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/images@390": {
+      "width": 390,
+      "hash": "#/modules/images",
+      "textNodes": 40,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/vision@390": {
+      "width": 390,
+      "hash": "#/modules/vision",
+      "textNodes": 55,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/random@390": {
+      "width": 390,
+      "hash": "#/modules/random",
+      "textNodes": 167,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/time@390": {
+      "width": 390,
+      "hash": "#/modules/time",
+      "textNodes": 21,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory@390": {
+      "width": 390,
+      "hash": "#/memory",
+      "textNodes": 92,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/rag@390": {
+      "width": 390,
+      "hash": "#/memory/rag",
+      "textNodes": 140,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "Тип",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/lore@390": {
+      "width": 390,
+      "hash": "#/memory/lore",
+      "textNodes": 52,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/relations@390": {
+      "width": 390,
+      "hash": "#/memory/relations",
+      "textNodes": 7,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai@390": {
+      "width": 390,
+      "hash": "#/ai",
+      "textNodes": 43,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/llm@390": {
+      "width": 390,
+      "hash": "#/ai/llm",
+      "textNodes": 113,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/prompts@390": {
+      "width": 390,
+      "hash": "#/ai/prompts",
+      "textNodes": 104,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/names@390": {
+      "width": 390,
+      "hash": "#/ai/names",
+      "textNodes": 19,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/speech@390": {
+      "width": 390,
+      "hash": "#/ai/speech",
+      "textNodes": 73,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/persona@390": {
+      "width": 390,
+      "hash": "#/ai/persona",
+      "textNodes": 73,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight@390": {
+      "width": 390,
+      "hash": "#/oversight",
+      "textNodes": 25,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight?tab=models@390": {
+      "width": 390,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "Провайдер",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access@390": {
+      "width": 390,
+      "hash": "#/access",
+      "textNodes": 41,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/roles@390": {
+      "width": 390,
+      "hash": "#/access/roles",
+      "textNodes": 34,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/local@390": {
+      "width": 390,
+      "hash": "#/access/local",
+      "textNodes": 19,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/admins@390": {
+      "width": 390,
+      "hash": "#/access/admins",
+      "textNodes": 23,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/shop@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 53,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/permsoc@390": {
+      "width": 390,
+      "hash": "#/permsoc",
+      "textNodes": 9,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "logs status@390": {
+      "width": 390,
+      "hash": "#/",
+      "textNodes": 440,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 3,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight overview@390": {
+      "width": 390,
+      "hash": "#/oversight",
+      "textNodes": 34,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight processes@390": {
+      "width": 390,
+      "hash": "#/oversight?view=processes",
+      "textNodes": 57,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 2,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight learning@390": {
+      "width": 390,
+      "hash": "#/oversight?view=learning",
+      "textNodes": 77,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview runs@390": {
+      "width": 390,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 37,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview incidents@390": {
+      "width": 390,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight runs@390": {
+      "width": 390,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 37,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight incidents@390": {
+      "width": 390,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight memory@390": {
+      "width": 390,
+      "hash": "#/oversight?tab=memory",
+      "textNodes": 106,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ПРОВЕРЕН",
+          "fs": 12
+        },
+        {
+          "text": "ЧАТ",
+          "fs": 12
+        },
+        {
+          "text": "РЕЖИМ",
+          "fs": 12
+        },
+        {
+          "text": "ИТОГ",
+          "fs": 12
+        },
+        {
+          "text": "АКТУАЛЬНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "ДАТА ИЗ",
+          "fs": 12
+        },
+        {
+          "text": "МЕТКИ",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "text-xs w-full",
+          "rows": 3,
+          "th": [
+            "ПРОВЕРЕН",
+            "ЧАТ",
+            "РЕЖИМ",
+            "ИТОГ",
+            "АКТУАЛЬНОСТЬ",
+            "ДАТА ИЗ",
+            "МЕТКИ"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight models@390": {
+      "width": 390,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "Провайдер",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight summary@390": {
+      "width": 390,
+      "hash": "#/oversight?tab=summary",
+      "textNodes": 25,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "memory rag tables@390": {
+      "width": 390,
+      "hash": "#/memory/rag",
+      "textNodes": 129,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "НАЗВАНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ПРОВЕРКА",
+          "fs": 12
+        },
+        {
+          "text": "СОБЫТИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОБНАРУЖЕНА",
+          "fs": 12
+        },
+        {
+          "text": "ОБРАБОТКА",
+          "fs": 12
+        },
+        {
+          "text": "ЭПИЗОДОВ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИЯ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "Тип",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "НАЗВАНИЕ",
+            "Состояние",
+            "ПРОВЕРКА",
+            "СОБЫТИЯ",
+            "ОБНАРУЖЕНА",
+            "ОБРАБОТКА",
+            "ЭПИЗОДОВ",
+            "ВЕРСИЯ",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Права роли@390": {
+      "width": 390,
+      "hash": "#/access/roles",
+      "textNodes": 34,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Доступ к параметрам@390": {
+      "width": 390,
+      "hash": "#/access/roles",
+      "textNodes": 77,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "Параметр",
+            "Чтение",
+            "Запись",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Фактические гейты@390": {
+      "width": 390,
+      "hash": "#/access/roles",
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library@390": {
+      "width": 390,
+      "hash": "#/ai/prompts",
+      "textNodes": 86,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts catalog@390": {
+      "width": 390,
+      "hash": "#/ai/prompts",
+      "textNodes": 104,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library summary@390": {
+      "width": 390,
+      "hash": "#/ai/prompts/summary",
+      "textNodes": 27,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts editor@390": {
+      "width": 390,
+      "hash": "#/ai/prompts/summary/synthesizer/prompts.summary_l1_clusterizer_system_prompt",
+      "textNodes": 39,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/overview@390": {
+      "width": 390,
+      "hash": "#/modules/summary",
+      "textNodes": 58,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/settings@390": {
+      "width": 390,
+      "hash": "#/modules/summary/settings",
+      "textNodes": 47,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/clusterizer@390": {
+      "width": 390,
+      "hash": "#/modules/summary/clusterizer",
+      "textNodes": 42,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/writer@390": {
+      "width": 390,
+      "hash": "#/modules/summary/writer",
+      "textNodes": 42,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/models@390": {
+      "width": 390,
+      "hash": "#/modules/summary/models",
+      "textNodes": 59,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/testing@390": {
+      "width": 390,
+      "hash": "#/modules/summary/testing",
+      "textNodes": 57,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/styles@390": {
+      "width": 390,
+      "hash": "#/modules/summary/styles",
+      "textNodes": 48,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/overview@390": {
+      "width": 390,
+      "hash": "#/modules/random",
+      "textNodes": 48,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/settings@390": {
+      "width": 390,
+      "hash": "#/modules/random/settings",
+      "textNodes": 167,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module time@390": {
+      "width": 390,
+      "hash": "#/modules/time",
+      "textNodes": 21,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module budgets/overview@390": {
+      "width": 390,
+      "hash": "#/modules/budgets",
+      "textNodes": 52,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module images/overview@390": {
+      "width": 390,
+      "hash": "#/modules/images",
+      "textNodes": 40,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module images/models@390": {
+      "width": 390,
+      "hash": "#/modules/images/models",
+      "textNodes": 56,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module images/testing@390": {
+      "width": 390,
+      "hash": "#/modules/images/testing",
+      "textNodes": 40,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/overview@390": {
+      "width": 390,
+      "hash": "#/modules/vision",
+      "textNodes": 38,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/models@390": {
+      "width": 390,
+      "hash": "#/modules/vision/models",
+      "textNodes": 69,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module reminders@390": {
+      "width": 390,
+      "hash": "#/modules/reminders",
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin products@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 68,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin votes@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 54,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 1,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin history@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 1,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin orders@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 41,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 1,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin actions@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 36,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin finance@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 47,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin settings@390": {
+      "width": 390,
+      "hash": "#/shop",
+      "textNodes": 104,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 2,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/@320": {
+      "width": 320,
+      "hash": "#/",
+      "textNodes": 428,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/status/graph@320": {
+      "width": 320,
+      "hash": "#/status/graph",
+      "textNodes": 425,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/how@320": {
+      "width": 320,
+      "hash": "#/how",
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules@320": {
+      "width": 320,
+      "hash": "#/modules",
+      "textNodes": 57,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/summary@320": {
+      "width": 320,
+      "hash": "#/modules/summary",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/budgets@320": {
+      "width": 320,
+      "hash": "#/modules/budgets",
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/images@320": {
+      "width": 320,
+      "hash": "#/modules/images",
+      "textNodes": 27,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/vision@320": {
+      "width": 320,
+      "hash": "#/modules/vision",
+      "textNodes": 53,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/random@320": {
+      "width": 320,
+      "hash": "#/modules/random",
+      "textNodes": 165,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/modules/time@320": {
+      "width": 320,
+      "hash": "#/modules/time",
+      "textNodes": 19,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory@320": {
+      "width": 320,
+      "hash": "#/memory",
+      "textNodes": 90,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/rag@320": {
+      "width": 320,
+      "hash": "#/memory/rag",
+      "textNodes": 138,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "Тип",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/lore@320": {
+      "width": 320,
+      "hash": "#/memory/lore",
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/memory/relations@320": {
+      "width": 320,
+      "hash": "#/memory/relations",
+      "textNodes": 5,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai@320": {
+      "width": 320,
+      "hash": "#/ai",
+      "textNodes": 41,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/llm@320": {
+      "width": 320,
+      "hash": "#/ai/llm",
+      "textNodes": 111,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/prompts@320": {
+      "width": 320,
+      "hash": "#/ai/prompts",
+      "textNodes": 102,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/names@320": {
+      "width": 320,
+      "hash": "#/ai/names",
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/speech@320": {
+      "width": 320,
+      "hash": "#/ai/speech",
+      "textNodes": 71,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/ai/persona@320": {
+      "width": 320,
+      "hash": "#/ai/persona",
+      "textNodes": 71,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight@320": {
+      "width": 320,
+      "hash": "#/oversight",
+      "textNodes": 23,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/oversight?tab=models@320": {
+      "width": 320,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 44,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "Провайдер",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access@320": {
+      "width": 320,
+      "hash": "#/access",
+      "textNodes": 39,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/roles@320": {
+      "width": 320,
+      "hash": "#/access/roles",
+      "textNodes": 30,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/local@320": {
+      "width": 320,
+      "hash": "#/access/local",
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/access/admins@320": {
+      "width": 320,
+      "hash": "#/access/admins",
+      "textNodes": 21,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/shop@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 51,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "route #/permsoc@320": {
+      "width": 320,
+      "hash": "#/permsoc",
+      "textNodes": 7,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "logs status@320": {
+      "width": 320,
+      "hash": "#/",
+      "textNodes": 438,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 3,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight overview@320": {
+      "width": 320,
+      "hash": "#/oversight",
+      "textNodes": 32,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight processes@320": {
+      "width": 320,
+      "hash": "#/oversight?view=processes",
+      "textNodes": 55,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 2,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight learning@320": {
+      "width": 320,
+      "hash": "#/oversight?view=learning",
+      "textNodes": 75,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview runs@320": {
+      "width": 320,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 35,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight subview incidents@320": {
+      "width": 320,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 20,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight runs@320": {
+      "width": 320,
+      "hash": "#/oversight?view=runs",
+      "textNodes": 35,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 2,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight incidents@320": {
+      "width": 320,
+      "hash": "#/oversight?view=incidents",
+      "textNodes": 20,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 1
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight memory@320": {
+      "width": 320,
+      "hash": "#/oversight?tab=memory",
+      "textNodes": 104,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ПРОВЕРЕН",
+          "fs": 12
+        },
+        {
+          "text": "ЧАТ",
+          "fs": 12
+        },
+        {
+          "text": "РЕЖИМ",
+          "fs": 12
+        },
+        {
+          "text": "ИТОГ",
+          "fs": 12
+        },
+        {
+          "text": "АКТУАЛЬНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "ДАТА ИЗ",
+          "fs": 12
+        },
+        {
+          "text": "МЕТКИ",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "text-xs w-full",
+          "rows": 3,
+          "th": [
+            "ПРОВЕРЕН",
+            "ЧАТ",
+            "РЕЖИМ",
+            "ИТОГ",
+            "АКТУАЛЬНОСТЬ",
+            "ДАТА ИЗ",
+            "МЕТКИ"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight models@320": {
+      "width": 320,
+      "hash": "#/oversight?tab=models",
+      "textNodes": 44,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "МОДУЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "МОДЕЛЬ",
+          "fs": 12
+        },
+        {
+          "text": "КОД",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "МОДУЛЬ",
+            "Провайдер",
+            "МОДЕЛЬ",
+            "КОД",
+            "СТАТУС"
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 2,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "oversight summary@320": {
+      "width": 320,
+      "hash": "#/oversight?tab=summary",
+      "textNodes": 23,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "memory rag tables@320": {
+      "width": 320,
+      "hash": "#/memory/rag",
+      "textNodes": 127,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [
+        {
+          "text": "ОБЛАСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "СТАТУС",
+          "fs": 12
+        },
+        {
+          "text": "УСЛОВИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОСНОВАНИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИИ",
+          "fs": 12
+        },
+        {
+          "text": "ПРИМЕНЕНИЙ",
+          "fs": 12
+        },
+        {
+          "text": "ИСХОДЫ (У/П/?)",
+          "fs": 12
+        },
+        {
+          "text": "ПОЛЕЗНОСТЬ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        },
+        {
+          "text": "НАЗВАНИЕ",
+          "fs": 12
+        },
+        {
+          "text": "ПРОВЕРКА",
+          "fs": 12
+        },
+        {
+          "text": "СОБЫТИЯ",
+          "fs": 12
+        },
+        {
+          "text": "ОБНАРУЖЕНА",
+          "fs": 12
+        },
+        {
+          "text": "ОБРАБОТКА",
+          "fs": 12
+        },
+        {
+          "text": "ЭПИЗОДОВ",
+          "fs": 12
+        },
+        {
+          "text": "ВЕРСИЯ",
+          "fs": 12
+        },
+        {
+          "text": "",
+          "fs": 12
+        }
+      ],
+      "tables": [
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "ОБЛАСТЬ",
+            "Тип",
+            "СТАТУС",
+            "УСЛОВИЯ",
+            "ОСНОВАНИЯ",
+            "ВЕРСИИ",
+            "ПРИМЕНЕНИЙ",
+            "ИСХОДЫ (У/П/?)",
+            "ПОЛЕЗНОСТЬ",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list",
+          "rows": 3,
+          "th": [
+            "НАЗВАНИЕ",
+            "Состояние",
+            "ПРОВЕРКА",
+            "СОБЫТИЯ",
+            "ОБНАРУЖЕНА",
+            "ОБРАБОТКА",
+            "ЭПИЗОДОВ",
+            "ВЕРСИЯ",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 2,
+        "storiesRows": 2,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Права роли@320": {
+      "width": 320,
+      "hash": "#/access/roles",
+      "textNodes": 30,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Доступ к параметрам@320": {
+      "width": 320,
+      "hash": "#/access/roles",
+      "textNodes": 73,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cls": "avail-list matrix-table",
+          "rows": 2,
+          "th": [
+            "Параметр",
+            "Чтение",
+            "Запись",
+            ""
+          ]
+        }
+      ],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "access roles Фактические гейты@320": {
+      "width": 320,
+      "hash": "#/access/roles",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 3,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library@320": {
+      "width": 320,
+      "hash": "#/ai/prompts",
+      "textNodes": 84,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts catalog@320": {
+      "width": 320,
+      "hash": "#/ai/prompts",
+      "textNodes": 102,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts library summary@320": {
+      "width": 320,
+      "hash": "#/ai/prompts/summary",
+      "textNodes": 25,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "prompts editor@320": {
+      "width": 320,
+      "hash": "#/ai/prompts/summary/synthesizer/prompts.summary_l1_clusterizer_system_prompt",
+      "textNodes": 37,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": true,
+        "promptTreeItems": 3,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/overview@320": {
+      "width": 320,
+      "hash": "#/modules/summary",
+      "textNodes": 56,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/settings@320": {
+      "width": 320,
+      "hash": "#/modules/summary/settings",
+      "textNodes": 45,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/clusterizer@320": {
+      "width": 320,
+      "hash": "#/modules/summary/clusterizer",
+      "textNodes": 40,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/writer@320": {
+      "width": 320,
+      "hash": "#/modules/summary/writer",
+      "textNodes": 40,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/models@320": {
+      "width": 320,
+      "hash": "#/modules/summary/models",
+      "textNodes": 57,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/testing@320": {
+      "width": 320,
+      "hash": "#/modules/summary/testing",
+      "textNodes": 55,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module summary/styles@320": {
+      "width": 320,
+      "hash": "#/modules/summary/styles",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/overview@320": {
+      "width": 320,
+      "hash": "#/modules/random",
+      "textNodes": 46,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module random/settings@320": {
+      "width": 320,
+      "hash": "#/modules/random/settings",
+      "textNodes": 165,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module time@320": {
+      "width": 320,
+      "hash": "#/modules/time",
+      "textNodes": 19,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module budgets/overview@320": {
+      "width": 320,
+      "hash": "#/modules/budgets",
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module images/overview@320": {
+      "width": 320,
+      "hash": "#/modules/images",
+      "textNodes": 38,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/overview@320": {
+      "width": 320,
+      "hash": "#/modules/vision",
+      "textNodes": 36,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module vision/models@320": {
+      "width": 320,
+      "hash": "#/modules/vision/models",
+      "textNodes": 67,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "module reminders@320": {
+      "width": 320,
+      "hash": "#/modules/reminders",
+      "textNodes": 20,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin products@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 66,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin votes@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 52,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 1,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin history@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 44,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 1,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin orders@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 39,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 1,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin actions@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 34,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin finance@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 45,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 0,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    },
+    "shop admin settings@320": {
+      "width": 320,
+      "hash": "#/shop",
+      "textNodes": 102,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12": [],
+      "ths": [],
+      "tables": [],
+      "markers": {
+        "keyHistoryRows": 0,
+        "lessonsRows": 0,
+        "storiesRows": 0,
+        "matrixRows": 0,
+        "timerRows": 2,
+        "shopVotes": 0,
+        "shopHistory": 0,
+        "shopOrders": 0,
+        "shopActions": 0,
+        "promptEditor": false,
+        "promptTreeItems": 0,
+        "logRows": 0,
+        "processCards": 0,
+        "runRows": 0,
+        "incidentCards": 0
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0
+      },
+      "overflowBad": []
+    }
+  },
+  "routesByWidth": {
+    "320": {
+      "#/": 12,
+      "#/status/graph": 12,
+      "#/how": 12,
+      "#/modules": 12,
+      "#/modules/summary": 12,
+      "#/modules/budgets": 12,
+      "#/modules/images": 12,
+      "#/modules/vision": 12,
+      "#/modules/random": 12,
+      "#/modules/time": 12,
+      "#/memory": 12,
+      "#/memory/rag": 12,
+      "#/memory/lore": 12,
+      "#/memory/relations": 12,
+      "#/ai": 12,
+      "#/ai/llm": 12,
+      "#/ai/prompts": 12,
+      "#/ai/names": 12,
+      "#/ai/speech": 12,
+      "#/ai/persona": 12,
+      "#/oversight": 12,
+      "#/oversight?tab=models": 12,
+      "#/access": 12,
+      "#/access/roles": 12,
+      "#/access/local": 12,
+      "#/access/admins": 12,
+      "#/shop": 12,
+      "#/permsoc": 12
+    },
+    "390": {
+      "#/": 12,
+      "#/status/graph": 12,
+      "#/how": 12,
+      "#/modules": 12,
+      "#/modules/summary": 12,
+      "#/modules/budgets": 12,
+      "#/modules/images": 12,
+      "#/modules/vision": 12,
+      "#/modules/random": 12,
+      "#/modules/time": 12,
+      "#/memory": 12,
+      "#/memory/rag": 12,
+      "#/memory/lore": 12,
+      "#/memory/relations": 12,
+      "#/ai": 12,
+      "#/ai/llm": 12,
+      "#/ai/prompts": 12,
+      "#/ai/names": 12,
+      "#/ai/speech": 12,
+      "#/ai/persona": 12,
+      "#/oversight": 12,
+      "#/oversight?tab=models": 12,
+      "#/access": 12,
+      "#/access/roles": 12,
+      "#/access/local": 12,
+      "#/access/admins": 12,
+      "#/shop": 12,
+      "#/permsoc": 12
+    },
+    "1440": {
+      "#/": 12,
+      "#/status/graph": 12,
+      "#/how": 12,
+      "#/modules": 12,
+      "#/modules/summary": 12,
+      "#/modules/budgets": 12,
+      "#/modules/images": 12,
+      "#/modules/vision": 12,
+      "#/modules/random": 12,
+      "#/modules/time": 12,
+      "#/memory": 12,
+      "#/memory/rag": 12,
+      "#/memory/lore": 12,
+      "#/memory/relations": 12,
+      "#/ai": 12,
+      "#/ai/llm": 12,
+      "#/ai/prompts": 12,
+      "#/ai/names": 12,
+      "#/ai/speech": 12,
+      "#/ai/persona": 12,
+      "#/oversight": 12,
+      "#/oversight?tab=models": 12,
+      "#/access": 12,
+      "#/access/roles": 12,
+      "#/access/local": 12,
+      "#/access/admins": 12,
+      "#/shop": 12,
+      "#/permsoc": 12
+    }
+  },
+  "errors": [],
+  "consoleErrors": [],
+  "below12Total": 0,
+  "minFontPx": null,
+  "badOverflow": [],
+  "typography": {
+    "minFontPx": 12,
+    "below12Total": 0
+  }
+}
