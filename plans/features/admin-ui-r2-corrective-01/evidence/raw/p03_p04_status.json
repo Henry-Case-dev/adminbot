@@ -1,0 +1,519 @@
+{
+  "A": {
+    "a1": {
+      "ts": 1754,
+      "vm": {
+        "statusData": true,
+        "partial": true,
+        "loading": false,
+        "refreshing": true,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "краткая сводка · подробности загружаются",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": true
+      },
+      "dom": {
+        "line": "Работает краткая сводка · подробности загружаются",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "—",
+          "—"
+        ],
+        "refresh": "Обновить",
+        "partialNote": "Краткая сводка получена; подробности моделей ещё загружаются.",
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:21                                            \n            18.12.2026, 17:03:21"
+        ],
+        "errCard": null
+      }
+    },
+    "a2": {
+      "ts": 2440,
+      "vm": {
+        "statusData": true,
+        "partial": true,
+        "loading": false,
+        "refreshing": true,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "краткая сводка · подробности загружаются",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": true
+      },
+      "dom": {
+        "line": "Работает краткая сводка · подробности загружаются",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "—",
+          "—"
+        ],
+        "refresh": "Обновить",
+        "partialNote": "Краткая сводка получена; подробности моделей ещё загружаются.",
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:21                                            \n            18.12.2026, 17:03:21"
+        ],
+        "errCard": null
+      }
+    },
+    "reqsAfterLeave": [
+      "/api/status/summary",
+      "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+      "/api/status"
+    ],
+    "reqs": [
+      "/api/status/summary",
+      "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+      "/api/status",
+      "/api/status/summary",
+      "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+      "/api/status"
+    ],
+    "a3": {
+      "ts": 4647,
+      "vm": {
+        "statusData": true,
+        "partial": true,
+        "loading": false,
+        "refreshing": true,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "краткая сводка · подробности загружаются",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": true
+      },
+      "dom": {
+        "line": "Работает краткая сводка · подробности загружаются",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "—",
+          "—"
+        ],
+        "refresh": "Обновить",
+        "partialNote": "Краткая сводка получена; подробности моделей ещё загружаются.",
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:24                                            \n            18.12.2026, 17:03:24"
+        ],
+        "errCard": null
+      }
+    },
+    "errs": []
+  },
+  "B": {
+    "b1": {
+      "ts": 1429,
+      "vm": {
+        "statusData": false,
+        "partial": false,
+        "loading": true,
+        "refreshing": false,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "loading",
+        "label": "Получаем состояние…",
+        "detail": "",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Получаем состояние…",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": " █······ ╭──────────────────────────────────────────────────╮ │ │ │ ░░░░░░▒▒▒▒▓▒",
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "—",
+          "—",
+          "—",
+          "—"
+        ],
+        "refresh": "▄ ▄ ▀   \n           \n           \nОбновляем…",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 2,
+        "checked": [
+          "—",
+          "—"
+        ],
+        "errCard": null
+      }
+    },
+    "b2": {
+      "ts": 4434,
+      "vm": {
+        "statusData": false,
+        "partial": false,
+        "loading": true,
+        "refreshing": false,
+        "delayed": true,
+        "err": null,
+        "detailErr": null,
+        "state": "delayed",
+        "label": "Ответ задерживается",
+        "detail": "сводка ещё не пришла · остальные разделы доступны",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Ответ задерживается сводка ещё не пришла · остальные разделы доступны",
+        "frameState": "normal",
+        "waitNote": "Ответ задерживается — остальные разделы продолжают работать.",
+        "wait": " ·░▓█··· ╭──────────────────────────────────────────────────╮ │ │ │ ░░░░░░▒▒▒▒▓▒",
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "—",
+          "—",
+          "—",
+          "—"
+        ],
+        "refresh": "▀ ▄ ▄   \n           \n           \nОбновляем…",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 2,
+        "checked": [
+          "—",
+          "—"
+        ],
+        "errCard": null
+      }
+    },
+    "b3": {
+      "ts": 8638,
+      "vm": {
+        "statusData": false,
+        "partial": false,
+        "loading": false,
+        "refreshing": false,
+        "delayed": false,
+        "err": "Статус не ответил вовремя — таймаут запроса.",
+        "detailErr": null,
+        "state": "problem",
+        "label": "Статус недоступен",
+        "detail": "подтверждённых данных статуса ещё нет",
+        "problem": true,
+        "problemText": "Статус не ответил вовремя — таймаут запроса — подтверждённых данных статуса ещё нет",
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Статус недоступен подтверждённых данных статуса ещё нет",
+        "frameState": "problem",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": "Статус не ответил вовремя — таймаут запроса. Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет.",
+        "retry": true,
+        "kpis": [
+          "—",
+          "—",
+          "—",
+          "—"
+        ],
+        "refresh": "Обновить",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [],
+        "errCard": "card p-5 text-yellow-200 col-span-full nc-error-window"
+      }
+    },
+    "b4": {
+      "ts": 9822,
+      "vm": {
+        "statusData": true,
+        "partial": false,
+        "loading": false,
+        "refreshing": false,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "Опрос Telegram",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Работает Опрос Telegram",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "0",
+          "0"
+        ],
+        "refresh": "Обновить",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:34                                            \n            18.12.2026, 17:03:34"
+        ],
+        "errCard": null
+      }
+    },
+    "reqs": [
+      "/api/status/summary",
+      "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+      "/api/status/summary",
+      "/api/status",
+      "/api/status/logs?level=ALL&limit=1",
+      "/api/status/key-history"
+    ]
+  },
+  "C": {
+    "c1": {
+      "ts": 1705,
+      "vm": {
+        "statusData": false,
+        "partial": false,
+        "loading": false,
+        "refreshing": false,
+        "delayed": false,
+        "err": "Не удалось получить статус сервера (HTTP 503).",
+        "detailErr": null,
+        "state": "problem",
+        "label": "Статус недоступен",
+        "detail": "подтверждённых данных статуса ещё нет",
+        "problem": true,
+        "problemText": "Не удалось получить статус сервера (HTTP 503) — подтверждённых данных статуса ещё нет",
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Статус недоступен подтверждённых данных статуса ещё нет",
+        "frameState": "problem",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": "Не удалось получить статус сервера (HTTP 503). Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет.",
+        "retry": true,
+        "kpis": [
+          "—",
+          "—",
+          "—",
+          "—"
+        ],
+        "refresh": "Обновить",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [],
+        "errCard": "card p-5 text-yellow-200 col-span-full nc-error-window"
+      }
+    },
+    "c2": {
+      "ts": 2860,
+      "vm": {
+        "statusData": true,
+        "partial": false,
+        "loading": false,
+        "refreshing": false,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "Опрос Telegram",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Работает Опрос Telegram",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "0",
+          "0"
+        ],
+        "refresh": "Обновить",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:37                                            \n            18.12.2026, 17:03:37"
+        ],
+        "errCard": null
+      }
+    }
+  },
+  "D": {
+    "before": {
+      "ts": 1093,
+      "vm": {
+        "statusData": false,
+        "partial": false,
+        "loading": true,
+        "refreshing": false,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "loading",
+        "label": "Получаем состояние…",
+        "detail": "",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Получаем состояние…",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": " █······ ╭──────────────────────────────────────────────────╮ │ │ │ ░░░░░░▒▒▒▒▓▒",
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "—",
+          "—",
+          "—",
+          "—"
+        ],
+        "refresh": "▄ ▄ ▀   \n           \n           \nОбновляем…",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 2,
+        "checked": [
+          "—",
+          "—"
+        ],
+        "errCard": null
+      }
+    },
+    "res": {
+      "epoch": 1,
+      "loading": true,
+      "promise": true
+    },
+    "after": {
+      "ts": 3847,
+      "vm": {
+        "statusData": true,
+        "partial": false,
+        "loading": false,
+        "refreshing": false,
+        "delayed": false,
+        "err": null,
+        "detailErr": null,
+        "state": "ok",
+        "label": "Работает",
+        "detail": "Опрос Telegram",
+        "problem": false,
+        "problemText": null,
+        "detailBusy": false
+      },
+      "dom": {
+        "line": "Работает Опрос Telegram",
+        "frameState": "normal",
+        "waitNote": null,
+        "wait": null,
+        "problem": null,
+        "errBanner": null,
+        "retry": false,
+        "kpis": [
+          "2.58.366",
+          "3д 7ч",
+          "0",
+          "0"
+        ],
+        "refresh": "Обновить",
+        "partialNote": null,
+        "spinners": 0,
+        "asciiSpinners": 0,
+        "checked": [
+          "2.58.366",
+          "18.12.2026, 17:03:41                                            \n            18.12.2026, 17:03:41"
+        ],
+        "errCard": null
+      }
+    },
+    "reqs": [
+      {
+        "url": "/api/status/summary",
+        "t": 19064
+      },
+      {
+        "url": "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+        "t": 19065
+      },
+      {
+        "url": "/api/status/summary",
+        "t": 19623
+      },
+      {
+        "url": "/api/status",
+        "t": 21152
+      },
+      {
+        "url": "/api/status/logs?level=ALL&limit=1",
+        "t": 21273
+      },
+      {
+        "url": "/api/status/key-history",
+        "t": 21273
+      }
+    ]
+  }
+}

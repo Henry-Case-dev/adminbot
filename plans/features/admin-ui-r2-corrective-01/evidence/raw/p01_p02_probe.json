@@ -1,0 +1,367 @@
+[
+  {
+    "label": "delay app.js 3s",
+    "samples": [
+      {
+        "readyState": "interactive",
+        "ts": 553,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 400
+      },
+      {
+        "readyState": "interactive",
+        "ts": 1660,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 1500
+      },
+      {
+        "readyState": "complete",
+        "ts": 3841,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 20,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 3400
+      },
+      {
+        "readyState": "complete",
+        "ts": 5046,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 88,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 4600
+      }
+    ],
+    "extra": null,
+    "errs": []
+  },
+  {
+    "label": "delay vue 3s",
+    "samples": [
+      {
+        "readyState": "interactive",
+        "ts": 537,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 500
+      },
+      {
+        "readyState": "interactive",
+        "ts": 1642,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 1600
+      },
+      {
+        "readyState": "complete",
+        "ts": 3709,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 45,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 3600
+      },
+      {
+        "readyState": "complete",
+        "ts": 5018,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 88,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 4800
+      }
+    ],
+    "extra": null,
+    "errs": []
+  },
+  {
+    "label": "delay neural.css 3s",
+    "samples": [
+      {
+        "readyState": "interactive",
+        "ts": 550,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 500
+      },
+      {
+        "readyState": "interactive",
+        "ts": 1656,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 1600
+      },
+      {
+        "readyState": "complete",
+        "ts": 3723,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 45,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 3600
+      },
+      {
+        "readyState": "complete",
+        "ts": 4930,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 88,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 4800
+      }
+    ],
+    "extra": null,
+    "errs": []
+  },
+  {
+    "label": "abort app.js",
+    "samples": [
+      {
+        "readyState": "complete",
+        "ts": 333,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Админка не открылась",
+        "fallback": "Не удалось загрузить основной файл админки. Проверьте соединение или обновите приложение. Повторить",
+        "appReady": false,
+        "shell": true,
+        "at": 300
+      },
+      {
+        "readyState": "complete",
+        "ts": 938,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Админка не открылась",
+        "fallback": "Не удалось загрузить основной файл админки. Проверьте соединение или обновите приложение. Повторить",
+        "appReady": false,
+        "shell": true,
+        "at": 900
+      },
+      {
+        "readyState": "complete",
+        "ts": 1645,
+        "appDisplay": "none",
+        "appVcloak": true,
+        "moustache": 0,
+        "visibleControls": 0,
+        "splashVisible": true,
+        "splashText": "Админка не открылась",
+        "fallback": "Не удалось загрузить основной файл админки. Проверьте соединение или обновите приложение. Повторить",
+        "appReady": false,
+        "shell": true,
+        "at": 1600
+      }
+    ],
+    "extra": null,
+    "errs": []
+  },
+  {
+    "label": "abort graphics",
+    "samples": [
+      {
+        "readyState": "complete",
+        "ts": 748,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 20,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 600
+      },
+      {
+        "readyState": "complete",
+        "ts": 1656,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 82,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 1500
+      },
+      {
+        "readyState": "complete",
+        "ts": 2669,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 82,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 2500
+      }
+    ],
+    "extra": {
+      "shell": true,
+      "selects": 4,
+      "enhanced": 0,
+      "canvasUI": false,
+      "capture": false,
+      "vue": true,
+      "statusData": true,
+      "vhsBase": true
+    },
+    "errs": []
+  },
+  {
+    "label": "delay graphics 3s",
+    "samples": [
+      {
+        "readyState": "complete",
+        "ts": 732,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 20,
+        "splashVisible": true,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": false,
+        "shell": true,
+        "at": 600
+      },
+      {
+        "readyState": "complete",
+        "ts": 1750,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 82,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 1600
+      },
+      {
+        "readyState": "complete",
+        "ts": 3756,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 82,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 3600
+      },
+      {
+        "readyState": "complete",
+        "ts": 4801,
+        "appDisplay": "block",
+        "appVcloak": false,
+        "moustache": 0,
+        "visibleControls": 88,
+        "splashVisible": false,
+        "splashText": "Открываем админку…",
+        "fallback": null,
+        "appReady": true,
+        "shell": true,
+        "at": 4600
+      }
+    ],
+    "extra": {
+      "ready": true,
+      "selects": 4,
+      "enhanced": 4,
+      "canvasUI": true,
+      "capture": true
+    },
+    "errs": []
+  }
+]

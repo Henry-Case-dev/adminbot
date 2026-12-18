@@ -1,0 +1,270 @@
+{
+  "main": {
+    "vhs0": {
+      "buttons": 0,
+      "vhsTextButtons": 0,
+      "box": {
+        "cls": "nc-vhs has-engine",
+        "opacity": "1",
+        "vis": "visible",
+        "before": "block",
+        "after": "block",
+        "track": "block"
+      },
+      "out": {
+        "vis": "visible",
+        "disp": "block",
+        "op": "0.045"
+      },
+      "dataVhs": "on",
+      "snapCount": 0,
+      "snapLog": []
+    },
+    "inv": {
+      "outVis": "visible",
+      "base": "block"
+    },
+    "mut": {
+      "boxOpacity": "1",
+      "before": "block",
+      "outVis": "visible",
+      "outComputedVis": "visible",
+      "outDisp": "block",
+      "snapCount": 0
+    },
+    "brain": {
+      "atlas": {
+        "w": 2560,
+        "h": 2240,
+        "src": "v=6"
+      },
+      "frames": 64,
+      "seqLen": 65,
+      "unique": 64,
+      "repeats": [],
+      "first10": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "last": [
+        62,
+        63,
+        0
+      ],
+      "noise": true,
+      "noiseW": 80,
+      "noiseH": 70,
+      "noiseRange": 114,
+      "brainPixels": 22611,
+      "canvasStyle": {
+        "blend": "normal",
+        "filter": "drop-shadow(rgba(2, 6, 14, 0.95) 0px 0px 2px) drop-shadow(rgba(112, 164, 255, 0.24) 0px 0px 18px) brightness(1.04) contrast(1.08)"
+      }
+    },
+    "off": {
+      "quality": "off",
+      "boxOpacity": "0.78",
+      "boxVis": "visible",
+      "beforeDisplay": "block",
+      "afterAnim": "none",
+      "trackAnim": "none",
+      "sceneEffective": "off",
+      "frames": 22
+    },
+    "off2": 22,
+    "reduced": {
+      "mode": "off",
+      "boxOpacity": "0.78",
+      "boxVis": "visible",
+      "before": "block",
+      "afterAnim": "none",
+      "outDisplay": null,
+      "frames": 26
+    },
+    "reduced2": 26,
+    "snap": {
+      "w": 743,
+      "h": 477,
+      "inputAlpha": 0,
+      "priceAlpha": 0,
+      "stylesUnchanged": true,
+      "linksUnchanged": true
+    },
+    "duringScroll": {
+      "overlays": [
+        {
+          "rect": {
+            "x": 262,
+            "y": 712,
+            "width": 371,
+            "height": 188,
+            "top": 712,
+            "right": 633,
+            "bottom": 900,
+            "left": 262
+          },
+          "vis": "visible"
+        }
+      ],
+      "scrollOverlays": [
+        {
+          "t": 9104,
+          "rect": {
+            "x": 224,
+            "y": 0,
+            "width": 300,
+            "height": 150,
+            "top": 0,
+            "right": 524,
+            "bottom": 150,
+            "left": 224
+          },
+          "vis": "hidden",
+          "cls": "nc-vendor-overlay nc-scroll-overlay"
+        },
+        {
+          "t": 10795,
+          "rect": {
+            "x": 224,
+            "y": 0,
+            "width": 300,
+            "height": 150,
+            "top": 0,
+            "right": 524,
+            "bottom": 150,
+            "left": 224
+          },
+          "vis": "hidden",
+          "cls": "nc-vendor-overlay nc-scroll-overlay"
+        }
+      ],
+      "snaps": [
+        "DIV.hub-card",
+        "DIV.card.p-4"
+      ],
+      "mainRect": {
+        "x": 224,
+        "y": 60,
+        "width": 1216,
+        "height": 814,
+        "top": 60,
+        "right": 1440,
+        "bottom": 874,
+        "left": 224
+      },
+      "mainScrollH": 5641
+    },
+    "afterScroll": {
+      "overlays": 0,
+      "snaps": 3
+    },
+    "logsScroll": {
+      "overlays": [],
+      "snaps": [
+        "DIV.nc-home-summary",
+        "DIV.hub-card",
+        "DIV.card.p-4"
+      ],
+      "logsRect": {
+        "x": 262,
+        "y": 544.875,
+        "width": 1139.984375,
+        "height": 279.78125,
+        "top": 544.875,
+        "right": 1401.984375,
+        "bottom": 824.65625,
+        "left": 262
+      }
+    },
+    "decMid": {
+      "count": 0,
+      "seen": [],
+      "pm": 0
+    },
+    "decEnd": {
+      "count": 0,
+      "seen": [
+        {
+          "t": 14510,
+          "rect": {
+            "x": 262,
+            "y": 224,
+            "width": 1140,
+            "height": 18,
+            "top": 224,
+            "right": 1402,
+            "bottom": 242,
+            "left": 262
+          }
+        }
+      ],
+      "pm": 0,
+      "snaps": [
+        "DIV.hub-card",
+        "DIV.card.p-4",
+        "SECTION.module-group",
+        "H2.module-group-title"
+      ],
+      "frameTitle": "МОДУЛИ",
+      "toolbarOverlay": false
+    },
+    "selBefore": {
+      "enhanced": 0,
+      "nativeHidden": 0
+    },
+    "selOpen": {
+      "expanded": "true",
+      "popup": true,
+      "popupVisible": true,
+      "canvas": true,
+      "canvasSize": [
+        343,
+        354
+      ],
+      "sceneOwner": "select",
+      "options": 4
+    },
+    "selEsc": {
+      "expanded": "false",
+      "owner": null
+    },
+    "selChosen": {
+      "change": 0,
+      "expanded": "false"
+    },
+    "btnCount": {
+      "err": "no btn"
+    },
+    "btnAfter": {
+      "impulseAfter": 0
+    },
+    "hiddenTest": {
+      "before": {
+        "running": true,
+        "frames": 110
+      },
+      "mid": {
+        "running": false
+      },
+      "stoppedDelta": 0,
+      "resumedDelta": 4,
+      "runningAfter": true
+    },
+    "errs": []
+  },
+  "fallback": {
+    "atlasReady": false,
+    "staticFile": "/static/neural/brain/prisma-static.png?v=6",
+    "brainPixels": 22611,
+    "noise": true
+  },
+  "fallbackErrors": []
+}

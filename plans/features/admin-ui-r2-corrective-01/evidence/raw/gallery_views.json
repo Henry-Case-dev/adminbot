@@ -1,0 +1,256 @@
+{
+  "errors": [],
+  "views": {
+    "home1440": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "brainOrder": "0",
+      "progress": [
+        {
+          "lines": 1,
+          "w": 708,
+          "cw": 708
+        },
+        {
+          "lines": 3,
+          "w": 708,
+          "cw": 708
+        }
+      ],
+      "brainNoise": true,
+      "vhsButtons": 0,
+      "vhs": true,
+      "summaryText": "Состояние\nОбновить\nЕсть проблема\nОшибка опроса\nБот: Сбой (ошибка опроса Telegram); Сердцебиение: Сбой (бот не работает); Эмбеддинги: таймаут\nПовторить\nВЕРСИЯ\n2.58.366\nзапуск 15.12.2026, 09:38:39\nАПТАЙМ\n3д 7ч\n2 ошибки с запуска\nОШИБКИ\n1\nв журнале\nПРЕДУПРЕЖДЕНИЯ\n1\nв журнале\nПоследнее действие\nопублико"
+    },
+    "status1440": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "logs": 3,
+      "mapSkeleton": false,
+      "mapCanvas": true,
+      "gauge": true,
+      "clock": false,
+      "asciiEls": 3
+    },
+    "modules1440": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "catW": 1140,
+      "groups": [
+        {
+          "t": "ПРОЧЕЕ\n3",
+          "n": 3,
+          "cols": 5,
+          "cardW": 218
+        },
+        {
+          "t": "ПРОЧЕЕ\n2",
+          "n": 2,
+          "cols": 5,
+          "cardW": 218
+        },
+        {
+          "t": "ПРОЧЕЕ\n1",
+          "n": 1,
+          "cols": 5,
+          "cardW": 218
+        }
+      ],
+      "checked": null,
+      "toolbar": {
+        "h": 88,
+        "cols": "718.281px 383.719px"
+      }
+    },
+    "memory1440": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "n": 8,
+      "first": {
+        "title": "Подготовка релиза",
+        "bodyH": 38,
+        "text": "Подготовка релиза\nУчастник договорился проверить сборку после обеда и прислать короткий список изменений.\nВторая строка заметки остаётся читаемой в карточке памяти.\nфакт\nподтвержде"
+      },
+      "filters": [
+        {
+          "t": "▣\nВсё\n8",
+          "active": true,
+          "bg": "rgb(27, 30, 34)"
+        },
+        {
+          "t": "▢\nФакты\n8",
+          "active": false,
+          "bg": "rgba(22, 25, 29, 0.8)"
+        },
+        {
+          "t": "▢\nЛюди\n0",
+          "active": false,
+          "bg": "rgba(22, 25, 29, 0.8)"
+        },
+        {
+          "t": "▢\nСвязи\n0",
+          "active": false,
+          "bg": "rgba(22, 25, 29, 0.8)"
+        },
+        {
+          "t": "▢\nКонтекст\n0",
+          "active": false,
+          "bg": "rgba(22, 25, 29, 0.8)"
+        },
+        {
+          "t": "▢\nЭпизоды\n0",
+          "active": false,
+          "bg": "rgba(22, 25, 29, 0.8)"
+        }
+      ]
+    },
+    "memoryExpand": {
+      "dialog": true,
+      "dialogTitle": "факт Подготовка релиза",
+      "dialogText": "факт Подготовка релиза\nНовые факты · запись #9000\n✕\nПолный текст\nУчастник договорился проверить сборку после обеда и прислать короткий список изменений.\nВторая строка заметки остаётся читаемой в карточке памяти.\nТип записи\nНовый факт\nЧат / область\nТестовая\nchat_id -1001987654321\nСубъект\nПодготовка релиза\nСвязанный Tele",
+      "inline": false,
+      "bodyH": 38,
+      "bodyScrollW": 0
+    },
+    "memorySearch": {
+      "n": 1,
+      "first": "Подготовка релиза"
+    },
+    "memoryFilter": {
+      "n": 8,
+      "empty": false,
+      "active": [
+        "▣\nФакты\n8"
+      ]
+    },
+    "home390": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "brainOrder": "-1",
+      "progress": [
+        {
+          "lines": 1,
+          "w": 324,
+          "cw": 324,
+          "fs": "12px"
+        },
+        {
+          "lines": 3,
+          "w": 324,
+          "cw": 324,
+          "fs": "12px"
+        }
+      ],
+      "brainW": 350
+    },
+    "modules390": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "cols": [
+        1,
+        1,
+        1
+      ],
+      "toolbar": 172,
+      "toolbarOverflow": 0
+    },
+    "memory390": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "n": 8
+    },
+    "home320": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "brainOrder": "-1",
+      "progress": [
+        {
+          "lines": 1,
+          "w": 254,
+          "cw": 254,
+          "fs": "12px"
+        },
+        {
+          "lines": 3,
+          "w": 254,
+          "cw": 254,
+          "fs": "12px"
+        }
+      ],
+      "brainW": 280
+    },
+    "modules320": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "cols": [
+        1,
+        1,
+        1
+      ],
+      "toolbar": 172,
+      "toolbarOverflow": 0
+    },
+    "memory320": {
+      "overflow": 0,
+      "mainOverflow": 0,
+      "n": 8
+    }
+  },
+  "dialogs": {
+    "model": {
+      "rect": {
+        "x": 880,
+        "y": 0,
+        "width": 560,
+        "height": 900,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "left": 880
+      },
+      "overflowY": "auto",
+      "scrollH": 900,
+      "clientH": 900,
+      "transform": "none",
+      "bodyH": 97.390625,
+      "accent": "206.453px",
+      "accentDisplay": "block",
+      "corner": "block",
+      "scrolled": 0
+    },
+    "shop": {
+      "rect": {
+        "x": 340,
+        "y": 40,
+        "width": 760,
+        "height": 820,
+        "top": 40,
+        "right": 1100,
+        "bottom": 860,
+        "left": 340
+      },
+      "overflow": "hidden",
+      "overflowY": "hidden",
+      "bodyScrollH": 1232,
+      "bodyClientH": 670,
+      "accent": "240px",
+      "corner": "block"
+    },
+    "palette": {
+      "rect": {
+        "x": 360,
+        "y": 48,
+        "width": 720,
+        "height": 153.5,
+        "top": 48,
+        "right": 1080,
+        "bottom": 201.5,
+        "left": 360
+      },
+      "overflow": "hidden",
+      "accent": "240px",
+      "corner": "block"
+    }
+  },
+  "checks": {}
+}

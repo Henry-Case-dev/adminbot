@@ -1,0 +1,46 @@
+{
+  "shellMs": 813,
+  "tReady": 31547,
+  "early": {
+    "appReady": true,
+    "splashVisible": false,
+    "modules": 6,
+    "canvasUI": false,
+    "capture": false,
+    "atlasReady": false,
+    "enhancedNative": 0,
+    "selects": 0,
+    "search": true
+  },
+  "action": {
+    "value": "саммар",
+    "shown": 1,
+    "title": "Саммаризация"
+  },
+  "after": {
+    "canvasUI": true,
+    "capture": true,
+    "atlasReady": false,
+    "enhancedNative": 0,
+    "nativeSelects": 0,
+    "scene": {
+      "backend": "webgl2",
+      "quality": "auto",
+      "effective": "light",
+      "avgMs": 105.74,
+      "p95Ms": 133.5,
+      "effectMs": 0.1,
+      "cadence": 24,
+      "frames": 435,
+      "brainFrame": 0,
+      "dpr": 1,
+      "reduced": false,
+      "static": false,
+      "vhs": true,
+      "webgl2": true,
+      "canvas2dStatic": false,
+      "autoMode": "light"
+    }
+  },
+  "errs": []
+}

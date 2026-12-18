@@ -1,0 +1,24 @@
+{
+  "info": {
+    "options": 7,
+    "root": "nc-native-select-root nc-select field w-32 shrink-0"
+  },
+  "open": {
+    "expanded": "true",
+    "popVisible": true,
+    "rect": {
+      "l": 37,
+      "t": 307,
+      "r": 353,
+      "b": 549
+    },
+    "within": true,
+    "options": 7
+  },
+  "picked": {
+    "value": "WARNING",
+    "expanded": "false",
+    "oneNativeHidden": true
+  },
+  "errs": []
+}

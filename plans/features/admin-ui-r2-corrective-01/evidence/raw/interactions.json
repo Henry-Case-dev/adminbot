@@ -1,0 +1,299 @@
+{
+  "errors": [],
+  "startup": {
+    "startup": {
+      "splashVisible": true,
+      "appInert": true,
+      "appDisplay": "block",
+      "appVueReady": "1",
+      "appBusy": "false",
+      "activeInsideApp": false
+    },
+    "afterTab": {
+      "tag": "BODY",
+      "insideApp": false,
+      "cls": ""
+    },
+    "ready": {
+      "splashVisible": false,
+      "appInert": false,
+      "appReady": true,
+      "appDisplay": "block",
+      "appBusy": "false"
+    }
+  },
+  "clock": {
+    "present": true,
+    "open": true,
+    "text": " ░░░░ ████ ████ ████ ░░░░ ████ ░░ ██ ██ ░░ ██ ░░ ██ ░░ ██ ██ ██ ██ ░░ ██ ██ ░░ ██ ██ ░░ ██ ░░ ██ ██ ██ ██ ██ ░░░░ ████ ████ ████ ████ ████ ░░ ██ ██ ██ ██ ░░ ██ ",
+    "lines": 11,
+    "hasBlocks": true
+  },
+  "nativeSelect": {
+    "open": {
+      "expanded": "true",
+      "popup": true,
+      "popupVisible": true,
+      "options": 7,
+      "owner": "select"
+    },
+    "picked": {
+      "nativeValue": "WARNING",
+      "changes": [
+        {
+          "val": "WARNING",
+          "ts": 5200.5999999940395
+        }
+      ],
+      "triggerText": "WARNING",
+      "expanded": "false",
+      "logReqs": [
+        "/api/status/logs?level=WARNING&limit=200"
+      ],
+      "owner": "scroll"
+    },
+    "esc": {
+      "expanded": "false",
+      "owner": null
+    },
+    "tabAfter": {
+      "tag": "BUTTON",
+      "text": "Саммари",
+      "cls": "btn-ghost log-chip text-xs shrink-0"
+    },
+    "tabBack": {
+      "tag": "BUTTON",
+      "role": "combobox",
+      "label": "Уровень логов"
+    }
+  },
+  "injected": {
+    "enhanced": {
+      "enhanced": true,
+      "rootCls": "nc-native-select-root nc-select",
+      "options": 5,
+      "groups": [
+        "Основные",
+        "Дополнительные"
+      ]
+    },
+    "open": {
+      "expanded": "true",
+      "rect": {
+        "left": 1212,
+        "top": 546,
+        "right": 1432,
+        "bottom": 852,
+        "width": 220,
+        "height": 306
+      },
+      "withinViewport": true,
+      "groups": [
+        "Основные",
+        "Дополнительные"
+      ],
+      "opts": [
+        {
+          "t": "Короткая",
+          "dis": null
+        },
+        {
+          "t": "Очень длинное название модели провайдера с переносом и уточн",
+          "dis": null
+        },
+        {
+          "t": "Отключённый вариант",
+          "dis": "true"
+        },
+        {
+          "t": "Вторая группа",
+          "dis": null
+        },
+        {
+          "t": "Пятая",
+          "dis": null
+        }
+      ],
+      "sceneOwner": "select"
+    },
+    "disClick": {
+      "val": "1",
+      "expanded": "true"
+    },
+    "pick": {
+      "val": "4",
+      "text": "Вторая группа",
+      "expanded": "false",
+      "focusOnTrigger": true
+    },
+    "outside": {
+      "expanded": "false",
+      "owner": null
+    }
+  },
+  "button": {
+    "impulseNow": {
+      "impulses": 0,
+      "seen": 0
+    },
+    "btnAfter": {
+      "impulses": 0,
+      "seen": 0,
+      "reqs": []
+    }
+  },
+  "transitions": {
+    "single": {
+      "decs": [
+        {
+          "t": 18243.09999999404,
+          "w": 1140,
+          "h": 18,
+          "cls": "nc-vendor-overlay nc-decrypt-overlay"
+        }
+      ],
+      "maxActive": 1,
+      "overlays": 0,
+      "snaps": [
+        "SECTION.module-group",
+        "H2.module-group-title"
+      ],
+      "owner": null,
+      "groupTitle": "ПРОЧЕЕ\n3",
+      "toolbarRect": {
+        "x": 262,
+        "y": 120,
+        "width": 1140,
+        "height": 87.609375,
+        "top": 120,
+        "right": 1402,
+        "bottom": 207.609375,
+        "left": 262
+      }
+    },
+    "inputCancel": {
+      "overlays": 0,
+      "owner": "scroll"
+    },
+    "midDialog": {
+      "dialog": false,
+      "overlays": 0,
+      "owner": null,
+      "focusInside": false
+    },
+    "after50": {
+      "maxActive": 1,
+      "decCount": 2,
+      "decMaxDur": 55,
+      "overlays": 0,
+      "decLayerRects": [],
+      "badSnaps": [],
+      "snaps": [
+        "DIV.nc-home-summary",
+        "DIV.nc-home-summary__head",
+        "H2.module-group-title",
+        "DIV.hub-head.col-span-full",
+        "DIV.hub-head.col-span-full",
+        "DIV.hub-head.col-span-full",
+        "H2.nc-frame__title",
+        "DIV.nc-home-summary__head"
+      ],
+      "sceneDecrypts": null,
+      "sceneDecryptsLen": 0,
+      "sceneScrolls": 0,
+      "sceneReveals": 0,
+      "owner": null
+    },
+    "modDuring": []
+  },
+  "scroll": {
+    "mid": {
+      "active": [
+        {
+          "x": 262,
+          "y": 73,
+          "width": 564,
+          "height": 105,
+          "top": 73,
+          "right": 826,
+          "bottom": 178,
+          "left": 262
+        }
+      ],
+      "snaps": [
+        "DIV.hub-card"
+      ],
+      "maxActive": 1,
+      "owner": "scroll",
+      "scrollItems": 1
+    },
+    "after": {
+      "overlays": 0,
+      "snaps": [
+        "DIV.hub-card",
+        "DIV.hub-card",
+        "DIV.nc-home-summary",
+        "DIV.card.p-4"
+      ],
+      "maxActive": 1,
+      "scrollItems": 0,
+      "bad": []
+    },
+    "logs": {
+      "overlays": [],
+      "snaps": [
+        "DIV.nc-home-summary",
+        "DIV.hub-card"
+      ],
+      "maxActive": 1
+    },
+    "wheel": {
+      "defaultPrevented": false,
+      "dispatchRet": true
+    },
+    "inputFocus": {
+      "overlays": 0,
+      "scrollItems": 0
+    }
+  },
+  "resize": {
+    "overflow": 0,
+    "w": 1000,
+    "h": 700,
+    "phase": 37.29830000000003,
+    "running": true
+  },
+  "bfcache": {
+    "hidden": {
+      "running": false,
+      "paused": true,
+      "visible": true
+    },
+    "shown": {
+      "running": true,
+      "paused": false,
+      "visible": true,
+      "phase": 37.581700000000026
+    }
+  },
+  "gl": {
+    "avail": true,
+    "lost": {
+      "glLost": true,
+      "overlay": false,
+      "mainVisible": true
+    },
+    "restored": {
+      "glLost": false,
+      "running": true,
+      "frames": 306
+    }
+  },
+  "hidden": {
+    "before": true,
+    "mid": false,
+    "stoppedDelta": 0,
+    "runningAfter": true,
+    "frames": 315
+  }
+}

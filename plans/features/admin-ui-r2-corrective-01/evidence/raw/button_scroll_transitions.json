@@ -1,0 +1,280 @@
+{
+  "buttons": [
+    {
+      "cls": "nc-btn nc-btn--quiet",
+      "rect": {
+        "x": 904.15625,
+        "y": 134,
+        "width": 82.96875,
+        "height": 32,
+        "top": 134,
+        "right": 987.125,
+        "bottom": 166,
+        "left": 904.15625
+      },
+      "visible": true
+    },
+    {
+      "cls": "btn-ghost text-xs ml-auto",
+      "rect": {
+        "x": 911.75,
+        "y": 3250.1875,
+        "width": 88.578125,
+        "height": 40,
+        "top": 3250.1875,
+        "right": 1000.328125,
+        "bottom": 3290.1875,
+        "left": 911.75
+      },
+      "visible": true
+    },
+    {
+      "cls": "btn-ghost text-sm shrink-0",
+      "rect": {
+        "x": 368.359375,
+        "y": 5445.765625,
+        "width": 98.21875,
+        "height": 40,
+        "top": 5445.765625,
+        "right": 466.578125,
+        "bottom": 5485.765625,
+        "left": 368.359375
+      },
+      "visible": true
+    }
+  ],
+  "duringDown": {
+    "imp": 1,
+    "events": [
+      {
+        "t": 3296,
+        "n": 1
+      }
+    ]
+  },
+  "afterClick": {
+    "imp": 0,
+    "events": [
+      {
+        "t": 3296,
+        "n": 1
+      },
+      {
+        "t": 3418,
+        "n": 1
+      },
+      {
+        "t": 3524,
+        "n": 1
+      },
+      {
+        "t": 3534,
+        "n": 1
+      },
+      {
+        "t": 3541,
+        "n": 1
+      },
+      {
+        "t": 3546,
+        "n": 1
+      }
+    ],
+    "expandedLess": true
+  },
+  "reqs": [
+    "/api/status/summary",
+    "/api/status",
+    "/api/status/logs?level=ALL&limit=1",
+    "/api/status/key-history",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status"
+  ],
+  "kbdImp": {
+    "imp": 1,
+    "events": [
+      {
+        "t": 4572,
+        "n": 1
+      },
+      {
+        "t": 4579,
+        "n": 1
+      }
+    ]
+  },
+  "kbdAfter": {
+    "imp": 0,
+    "events": [
+      {
+        "t": 4572,
+        "n": 1
+      },
+      {
+        "t": 4579,
+        "n": 1
+      },
+      {
+        "t": 4691,
+        "n": 1
+      },
+      {
+        "t": 4703,
+        "n": 1
+      },
+      {
+        "t": 4711,
+        "n": 1
+      },
+      {
+        "t": 4716,
+        "n": 1
+      }
+    ]
+  },
+  "kbdReqs": [
+    "/api/status/summary",
+    "/api/status",
+    "/api/status/logs?level=ALL&limit=1",
+    "/api/status/key-history",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status/summary",
+    "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+    "/api/status"
+  ],
+  "typeahead": {
+    "expanded": "true",
+    "active": "OpenAI",
+    "opts": [
+      {
+        "t": "OpenAI",
+        "sel": "true",
+        "aria": null
+      },
+      {
+        "t": "Anthropic",
+        "sel": "false",
+        "aria": null
+      },
+      {
+        "t": "Gemini",
+        "sel": "false",
+        "aria": null
+      },
+      {
+        "t": "Mistral",
+        "sel": "false",
+        "aria": null
+      }
+    ]
+  },
+  "typeaheadPick": "mistral",
+  "logsClean": {
+    "overlays": 0,
+    "snaps": [],
+    "maxActive": 0,
+    "scrollItems": 0
+  },
+  "inputCancel": {
+    "overlays": 0,
+    "scrollItems": 0,
+    "activeTag": "INPUT"
+  },
+  "trans50": {
+    "overlays": 0,
+    "maxActive": 1,
+    "created": 17,
+    "sample": [
+      {
+        "t": 12957.59999999404,
+        "w": 1140,
+        "h": 18,
+        "x": 262,
+        "y": 224
+      },
+      {
+        "t": 13745.90000000596,
+        "w": 47,
+        "h": 15,
+        "x": 258,
+        "y": 82
+      },
+      {
+        "t": 15674.09999999404,
+        "w": 1140,
+        "h": 21,
+        "x": 262,
+        "y": 120
+      },
+      {
+        "t": 16796.90000000596,
+        "w": 1140,
+        "h": 21,
+        "x": 262,
+        "y": 120
+      },
+      {
+        "t": 17177.09999999404,
+        "w": 55,
+        "h": 15,
+        "x": 258,
+        "y": 82
+      },
+      {
+        "t": 18817.70000000298,
+        "w": 47,
+        "h": 15,
+        "x": 258,
+        "y": 82
+      }
+    ],
+    "decArrays": 0,
+    "scrollItems": 0,
+    "reveals": 0,
+    "owner": null,
+    "canvases": 4
+  },
+  "errs": []
+}

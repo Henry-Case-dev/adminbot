@@ -1,0 +1,310 @@
+{
+  "generated_at": "2026-12-18T17:13:52.290Z",
+  "vendor": {
+    "path": "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-01-9cf68bedec9c-3878b356/web/static/neural/vendor/ascii-rest.js",
+    "sha256": "3136308d8d829045b577d67b8fd3f482a17902d33fd02f88f60517d0b64991a3"
+  },
+  "adapter": {
+    "path": "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-01-9cf68bedec9c-3878b356/web/static/neural/neural-ascii.js",
+    "sha256": "74136c3b7736f495df3c79f6b2c2c247a1fccc0307a77a84470dff92f0f68693"
+  },
+  "piece_names": [
+    "spinners",
+    "skeleton",
+    "progress-bar",
+    "digital-clock",
+    "kotlin",
+    "wave-text",
+    "scramble",
+    "heartbeat",
+    "gauge",
+    "radar",
+    "sparkline",
+    "not-found"
+  ],
+  "valuesProgress": {
+    "one_indicator": {
+      "line_count": 1,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 0,
+      "preview": " 0|Контекст      [=======>                   ]  28%",
+      "error": null
+    },
+    "three_indicators": {
+      "line_count": 3,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 2,
+      "preview": " 0|Процессор     [======>                    ]  23%\n 1|Память        ▕████████████████▌          ▏  61%\n 2|Диск          [#############..............]  51%",
+      "error": null
+    },
+    "zero_indicators": {
+      "line_count": 1,
+      "line_lengths": [
+        0
+      ],
+      "blank_line_count": 1,
+      "leading_blank": 1,
+      "leading_blank_repr": [
+        "\"\""
+      ],
+      "trailing_blank": 1,
+      "trailing_blank_repr": [
+        "\"\""
+      ],
+      "first_content_index": -1,
+      "last_content_index": 1,
+      "preview": " 0|",
+      "error": null
+    },
+    "zero_value": {
+      "line_count": 1,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 0,
+      "preview": " 0|Контекст      [>                          ]   0%",
+      "error": null
+    },
+    "cyrillic_long_label": {
+      "line_count": 1,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 0,
+      "preview": " 0|Заполнение ко [===========================] 100%",
+      "error": null
+    },
+    "raw_recipe_1": {
+      "line_count": 11,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 10,
+      "leading_blank": 5,
+      "leading_blank_repr": [
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \""
+      ],
+      "trailing_blank": 5,
+      "trailing_blank_repr": [
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \""
+      ],
+      "first_content_index": 5,
+      "last_content_index": 5,
+      "preview": " 0|                                                \n 1|                                                \n 2|                                                \n 3|                                                \n 4|                                                \n 5|Контекст      [=======>                   ]  28%\n 6|                                                \n 7|                                                \n 8|                                                \n 9|                                                \n10|                                                "
+    },
+    "raw_recipe_3": {
+      "line_count": 11,
+      "line_lengths": [
+        48
+      ],
+      "blank_line_count": 8,
+      "leading_blank": 4,
+      "leading_blank_repr": [
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \""
+      ],
+      "trailing_blank": 4,
+      "trailing_blank_repr": [
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \"",
+        "\"                                                \""
+      ],
+      "first_content_index": 4,
+      "last_content_index": 6,
+      "preview": " 0|                                                \n 1|                                                \n 2|                                                \n 3|                                                \n 4|Процессор     [======>                    ]  23%\n 5|Память        ▕████████████████▌          ▏  61%\n 6|Диск          [#############..............]  51%\n 7|                                                \n 8|                                                \n 9|                                                \n10|                                                "
+    }
+  },
+  "sparkline": {
+    "binary_36": {
+      "line_count": 3,
+      "line_lengths": [
+        72
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 2,
+      "preview": " 0|                                                             мин   макс \n 1|  Доступ    ▁██████▁██████▁██████▁██████▁██████▁▏    0.00   0.00  1.00  \n 2|            3 ч назад                     сейчас                        ",
+      "last": 0,
+      "min": 0,
+      "max": 1,
+      "error": null
+    },
+    "numeric_12": {
+      "line_count": 3,
+      "line_lengths": [
+        72
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 2,
+      "preview": " 0|                                                             мин   макс \n 1|  Доступ                            ▂▂▃▃▄▅▅▆▆▇▇█▏   12.00   1.00 12.00  \n 2|            1 ч назад                     сейчас                        ",
+      "last": 12,
+      "min": 1,
+      "max": 12,
+      "error": null
+    },
+    "empty": {
+      "line_count": 2,
+      "line_lengths": [
+        72
+      ],
+      "blank_line_count": 0,
+      "leading_blank": 0,
+      "leading_blank_repr": [],
+      "trailing_blank": 0,
+      "trailing_blank_repr": [],
+      "first_content_index": 0,
+      "last_content_index": 1,
+      "preview": " 0|                                                             мин   макс \n 1|  Доступ                                        ▏                       ",
+      "last": null,
+      "min": null,
+      "max": null,
+      "error": null
+    }
+  },
+  "otherRecipes": {
+    "spinners": {
+      "nonempty": true,
+      "length": 59,
+      "blank_lines": 4,
+      "leading_blank": 2,
+      "trailing_blank": 2,
+      "error": null
+    },
+    "skeleton": {
+      "nonempty": true,
+      "length": 1218,
+      "blank_lines": 0,
+      "leading_blank": 0,
+      "trailing_blank": 0,
+      "error": null
+    },
+    "progress-bar": {
+      "nonempty": true,
+      "length": 538,
+      "blank_lines": 10,
+      "leading_blank": 5,
+      "trailing_blank": 5,
+      "error": null
+    },
+    "digital-clock": {
+      "nonempty": true,
+      "length": 780,
+      "blank_lines": 3,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "kotlin": {
+      "nonempty": true,
+      "length": 1595,
+      "blank_lines": 2,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "wave-text": {
+      "nonempty": true,
+      "length": 184,
+      "blank_lines": 4,
+      "leading_blank": 2,
+      "trailing_blank": 2,
+      "error": null
+    },
+    "scramble": {
+      "nonempty": true,
+      "length": 134,
+      "blank_lines": 2,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "heartbeat": {
+      "nonempty": true,
+      "length": 1094,
+      "blank_lines": 2,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "gauge": {
+      "nonempty": true,
+      "length": 1007,
+      "blank_lines": 2,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "radar": {
+      "nonempty": true,
+      "length": 1349,
+      "blank_lines": 2,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "sparkline": {
+      "nonempty": true,
+      "length": 656,
+      "blank_lines": 4,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    },
+    "not-found": {
+      "nonempty": true,
+      "length": 1280,
+      "blank_lines": 4,
+      "leading_blank": 1,
+      "trailing_blank": 1,
+      "error": null
+    }
+  }
+}
