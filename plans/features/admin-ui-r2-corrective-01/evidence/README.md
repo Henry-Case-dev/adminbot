@@ -1,7 +1,7 @@
 # ADMIN-UI-R2-CORRECTIVE-01 — evidence
 
 **Кандидат (product):** `3bcdc2936698da83d296c70ea5efba803b4d3756` (ветка `feature/admin-ui-r2-corrective-01`).
-**Verification/evidence commit:** `(этот evidence-коммит; итоговый SHA фиксируется следующим docs-коммитом)`.
+**Verification/evidence commit:** `c182bd3578a087c92cf136ecacaf806687ebbb7a`.
 **Версия приложения:** `2.58.366` (номер версии не менялся; кандидат идентифицируется SHA; bump — шаг выпуска).
 **Базовое сравнение (read-only, не изменялось):**
 `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective/baseline/` (`baseline.md`, `raw/`, `shots/`).
