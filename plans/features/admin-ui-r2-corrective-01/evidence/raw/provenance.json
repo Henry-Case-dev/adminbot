@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-18T21:18:28Z",
-  "product_commit": "4114477a967cde330a547f82981a58509c384094",
-  "product_tree": "c8f603a692bb84fefb9ff8f4e987148532e492ed",
+  "generated_at": "2026-12-18T21:44:29Z",
+  "product_commit": "2995795fe6a76ac010ea2d7e984b792b87b58d04",
+  "product_tree": "903b6adf4983ebd689662ea33aa15da5c06a1c93",
   "branch": "feature/admin-ui-r2-corrective-01",
-  "app_version": "2.58.366 (unchanged from deployed base; release step owns version bump)",
+  "app_version": "2.58.367 (release metadata; product behavior code unchanged from 4114477a9)",
   "upstream": {
     "canvas-ui": {
       "repo": "DavidHDev/canvas-ui",
