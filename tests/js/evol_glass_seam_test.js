@@ -234,6 +234,7 @@ const ALLOWED = [
   'web/static/neural/neural-vendor.js',
   'web/static/neural/vendor/canvas-ui.js',
   'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',
+  'web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts',
 ];
 changed.forEach(function (rel) {
   assert.ok(ALLOWED.indexOf(rel) >= 0,

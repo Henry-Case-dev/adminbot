@@ -57,6 +57,7 @@ const CONSOLE = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neur
 const ASCII = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural-ascii.js'), 'utf8');
 const CANVAS_UI = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui.js'), 'utf8');
 const VENDOR_SRC = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui', 'src', 'ParticleScrollVanilla.ts'), 'utf8');
+const SELECT_VENDOR_SRC = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'vendor', 'canvas-ui', 'src', 'ParticleSelectVanilla.ts'), 'utf8');
 const methods = captured.methods;
 const computed = captured.computed;
 const data = captured.data();
@@ -552,6 +553,78 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     assert.ok(/[▁▂▃▄▅▆▇█]/.test(sp.text), 'original ascii.rest block bars remain');
     assert.strictEqual(ASCII.indexOf("opts.label || 'keys'"), -1,
       'adapter no longer defaults to English keys');
+    assert.strictEqual(global.window.NeuralASCII.sparklineWidth, 36,
+      'sparkline adapter exposes the original 36-column render window');
+
+    // Full real backend history (up to 288 samples): the label/axis must
+    // describe exactly the last 36 rendered bars, keeping total stats separate.
+    const longSamples = [];
+    for (let idx = 0; idx < 288; idx++) {
+      const ok = [0, 2, 9, 17, 270].indexOf(idx) < 0;
+      longSamples.push({ ts: now - (288 - idx) * 300, ok: ok });
+    }
+    const longCtx = {
+      keyHistory: { providers: [{ module_id: 'chat', module_title: 'Основной диалог', samples: longSamples }] },
+      _neuralKeyHistoryAxis: methods._neuralKeyHistoryAxis,
+      _neuralDurationRu: methods._neuralDurationRu
+    };
+    const longLabel = computed.neuralKeySparkLabel.call(longCtx);
+    const longSpark = computed.neuralKeySpark.call(longCtx);
+    assert.ok(longLabel.indexOf('на графике 35 из 36') >= 0,
+      '288-sample label counts the shown 36-bar window separately');
+    assert.ok(longLabel.indexOf('за 2 ч 55 мин') >= 0 &&
+      longLabel.indexOf('шаг 5 мин') >= 0,
+      '288-sample label span/step come from the displayed window, not full history');
+    assert.ok(longLabel.indexOf('всего 283 из 288') >= 0,
+      'total history count is explicit and separate');
+    assert.strictEqual(longLabel.indexOf('23 ч 55 мин'), -1,
+      'label never advertises the full-history span over a 36-bar subset');
+    assert.ok(longSpark.indexOf('2 ч 55 мин назад') >= 0 &&
+      longSpark.indexOf('сейчас') >= 0, 'axis matches the 36-bar displayed window');
+    assert.ok(longSpark.indexOf('23 ч 55 мин') < 0,
+      'axis does not claim the hidden full-history span');
+    assert.strictEqual(/\bkeys\b/.test(longLabel + longSpark), false);
+    assert.strictEqual(/s ago/.test(longSpark), false);
+    assert.strictEqual(/\bmin\b|\bmax\b/.test(longSpark), false,
+      'sparkline headers stay Russian');
+    const longBarLine = longSpark.split('\n').find(function (line) {
+      return line.indexOf('Доступ') >= 0;
+    }) || '';
+    const longBars = longBarLine.match(/[▁▂▃▄▅▆▇█]/g) || [];
+    assert.strictEqual(longBars.length, 36, 'displayed bar count is the 36-window');
+    assert.strictEqual(longBars.filter(function (b) { return b === '▁'; }).length, 1,
+      'visible failure in the last window is actually drawn as a low bar');
+    assert.strictEqual(longBars.filter(function (b) { return b === '█'; }).length, 35,
+      'older failures outside the window do not falsify the bars');
+
+    // Exact boundary: 36 samples fill the window; 6 samples show partial span.
+    const samples36 = longSamples.slice(-36);
+    const ctx36 = {
+      keyHistory: { providers: [{ module_id: 'chat', module_title: 'Основной диалог', samples: samples36 }] },
+      _neuralKeyHistoryAxis: methods._neuralKeyHistoryAxis,
+      _neuralDurationRu: methods._neuralDurationRu
+    };
+    const label36 = computed.neuralKeySparkLabel.call(ctx36);
+    const spark36 = computed.neuralKeySpark.call(ctx36);
+    assert.ok(label36.indexOf('35 из 36') >= 0 && label36.indexOf('всего') < 0,
+      '36-sample history is the full displayed window with no separate total');
+    assert.ok(label36.indexOf('2 ч 55 мин') >= 0 && spark36.indexOf('2 ч 55 мин назад') >= 0,
+      '36-sample span matches displayed window (35 intervals * 300s)');
+    const samples6 = longSamples.slice(-6).map(function (x) { return { ts: x.ts, ok: x.ok !== false }; });
+    // ensure deterministic failure in a 6-sample fixture (5 of 6 ok)
+    samples6[0].ok = false;
+    const ctx6 = {
+      keyHistory: { providers: [{ module_id: 'chat', module_title: 'Основной диалог', samples: samples6 }] },
+      _neuralKeyHistoryAxis: methods._neuralKeyHistoryAxis,
+      _neuralDurationRu: methods._neuralDurationRu
+    };
+    const label6 = computed.neuralKeySparkLabel.call(ctx6);
+    const spark6 = computed.neuralKeySpark.call(ctx6);
+    assert.ok(label6.indexOf('5 из 6') >= 0 && label6.indexOf('25 мин') >= 0 &&
+      label6.indexOf('шаг 5 мин') >= 0, '6-sample label uses its real 25-minute span');
+    assert.ok(spark6.indexOf('25 мин назад') >= 0 && spark6.indexOf('сейчас') >= 0,
+      '6-sample axis matches its displayed samples');
+    assert.strictEqual(/s ago|\bmin\b|\bmax\b|\bkeys\b/.test(spark6), false);
   }
 
   // ── 7. Honest /api/status error/stale/unknown state ────────────────────
@@ -684,6 +757,41 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     assert.ok(CONSOLE.indexOf('dispatchEvent(new Event(\'change\'') >= 0 &&
       CONSOLE.indexOf('dispatchEvent(new Event(\'input\'') >= 0,
       'real picks dispatch native input/change so v-model/@change contracts run');
+    assert.ok(CONSOLE.indexOf('sel.parentNode.insertBefore(root, sel.nextSibling)') >= 0 &&
+      CONSOLE.indexOf('document.body.appendChild(root)') < 0,
+      'visible combobox is mounted in the original parent flow, not at body end');
+    assert.ok(CONSOLE.indexOf('onDocClickCapture') >= 0 &&
+      CONSOLE.indexOf('event.preventDefault()') >= 0 &&
+      CONSOLE.indexOf('rec.instance.focus()') >= 0,
+      'associated label click focuses the visible combobox, not hidden native select');
+    assert.ok(CONSOLE.indexOf('defineSelectorHooks') >= 0 &&
+      CONSOLE.indexOf('optionSelectedDesc') >= 0 &&
+      CONSOLE.indexOf('Object.defineProperty(sel, \'value\'') >= 0 &&
+      CONSOLE.indexOf('Object.defineProperty(sel, \'selectedIndex\'') >= 0 &&
+      CONSOLE.indexOf('Object.defineProperty(opt, \'selected\'') >= 0,
+      'programmatic value/selectedIndex/option.selected updates sync visible trigger');
+    assert.ok(CONSOLE.indexOf('group: it.group') >= 0 &&
+      CONSOLE.indexOf("aria-required") >= 0 &&
+      CONSOLE.indexOf("aria-invalid") >= 0 &&
+      CONSOLE.indexOf("aria-labelledby") >= 0,
+      'adapter forwards optgroup groups and required/invalid/accessible-name state');
+    assert.ok(CSS.indexOf('html[data-neural-ui] select.nc-native-select-hidden') >= 0 &&
+      /position:\s*absolute !important/.test(CSS.slice(
+        CSS.indexOf('select.nc-native-select-hidden'),
+        CSS.indexOf('select.nc-native-select-hidden') + 500)),
+      'hidden native select is out of flow/focus; visible trigger keeps layout slot');
+    assert.ok(CANVAS_UI.indexOf('.cui-ps-group{') >= 0 &&
+      CANVAS_UI.indexOf('.cui-ps-group-label{') >= 0 &&
+      CANVAS_UI.indexOf('setAttribute("role", "group")') >= 0 &&
+      CANVAS_UI.indexOf('heading.textContent = groupName') >= 0,
+      'visual ParticleSelect popup renders accessible group headings/roles');
+    assert.ok(CANVAS_UI.indexOf('function effectsDisabled()') >= 0 &&
+      CANVAS_UI.indexOf('data-quality="off"') >= 0 &&
+      CANVAS_UI.indexOf('!effectsDisabled() && rendererReady()') >= 0 &&
+      CANVAS_UI.indexOf('if (!effectsDisabled()) {\n          popup.animate(') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('function effectsDisabled()') >= 0 &&
+      SELECT_VENDOR_SRC.indexOf('group?: string;') >= 0,
+      'ParticleSelect is static/no-animation under off/reduced and restores animated mode dynamically');
   }
 
   console.log('ADMIN-UI-R2-FULL-MIGRATION-OK');

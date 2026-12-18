@@ -156,6 +156,8 @@ export interface ParticleSelectItem {
   color?: string;
   /** Shows the item but skips it for selection. */
   disabled?: boolean;
+  /** Optional visible group heading (native optgroup preserved by adapters). */
+  group?: string;
 }
 
 export type ParticleSelectSide = "bottom" | "top" | "auto";
@@ -290,6 +292,8 @@ const CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373
 .cui-ps-swatch{flex:none;width:8px;height:8px;border-radius:999px}
 .cui-ps-check{flex:none;width:14px;height:14px;margin-left:auto;opacity:0}
 .cui-ps-option[aria-selected=true] .cui-ps-check{opacity:1}
+.cui-ps-group{display:flex;flex-direction:column;flex:none}
+.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .cui-ps-canvas{position:absolute;z-index:60;display:block;pointer-events:none}`;
 
 const PANEL_VS = `#version 300 es
@@ -1184,6 +1188,7 @@ export function createParticleSelect(
   let phase: Phase = "closed";
   let side: 1 | -1 = 1;
   let highlighted = -1;
+  let optionEls: HTMLElement[] = [];
   let destroyed = false;
   let raf = 0;
   let handoffPending = false;
@@ -1281,7 +1286,7 @@ export function createParticleSelect(
     return list
       .map(
         (item) =>
-          `${item.value}\u0001${item.label}\u0001${item.color ?? ""}\u0001${item.disabled ? 1 : 0}`,
+          `${item.value}\u0001${item.label}\u0001${item.color ?? ""}\u0001${item.disabled ? 1 : 0}\u0001${item.group ?? ""}`,
       )
       .join("\u0002");
   }
@@ -1300,8 +1305,21 @@ export function createParticleSelect(
     return value === "dither" ? 1 : value === "ascii" ? 2 : 0;
   }
 
+  function effectsDisabled() {
+    if (reducedMotion) return true;
+    try {
+      return Boolean(
+        container.closest?.('[data-quality="off"], [data-reduced="1"]') ||
+          root.closest?.('[data-quality="off"], [data-reduced="1"]') ||
+          document.querySelector?.('.app-shell[data-quality="off"], .app-shell[data-reduced="1"]'),
+      );
+    } catch {
+      return false;
+    }
+  }
+
   function particlesOn() {
-    return rendererReady() && !reducedMotion;
+    return !effectsDisabled() && rendererReady();
   }
 
   function relRect(el: Element | Range) {
@@ -1354,8 +1372,30 @@ export function createParticleSelect(
   function renderItems() {
     popup.textContent = "";
     valueEl.textContent = "";
+    optionEls = [];
+    let currentGroup: string | null = null;
+    let groupEl: HTMLElement = popup;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
+      const groupName = String(item.group ?? "").replace(/\s+/g, " ").trim();
+      if (currentGroup === null || groupName !== currentGroup) {
+        currentGroup = groupName;
+        if (groupName) {
+          const group = document.createElement("div");
+          group.className = "cui-ps-group";
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", groupName);
+          const heading = document.createElement("div");
+          heading.className = "cui-ps-group-label";
+          heading.setAttribute("role", "presentation");
+          heading.textContent = groupName;
+          group.append(heading);
+          popup.append(group);
+          groupEl = group;
+        } else {
+          groupEl = popup;
+        }
+      }
       const option = document.createElement("div");
       option.className = "cui-ps-option";
       option.id = `${uid}-opt-${i}`;
@@ -1372,7 +1412,8 @@ export function createParticleSelect(
       text.className = "cui-ps-text";
       text.textContent = item.label;
       option.append(text, svgIcon(CHECK_PATH, "cui-ps-check", "1.75"));
-      popup.append(option);
+      groupEl.append(option);
+      optionEls.push(option);
 
       const sizer = document.createElement("span");
       sizer.dataset.sizer = "";
@@ -1399,7 +1440,7 @@ export function createParticleSelect(
 
   function syncSelection() {
     const index = indexOf(selected);
-    const options = popup.children;
+    const options = optionEls;
     for (let i = 0; i < options.length; i++) {
       options[i].setAttribute("aria-selected", i === index ? "true" : "false");
     }
@@ -1438,7 +1479,7 @@ export function createParticleSelect(
 
   function setHighlight(index: number, scroll = true) {
     if (highlighted === index) return;
-    const options = popup.children;
+    const options = optionEls;
     if (highlighted >= 0 && options[highlighted]) {
       options[highlighted].removeAttribute("data-highlighted");
     }
@@ -1711,9 +1752,11 @@ export function createParticleSelect(
       ctx.stroke();
     }
 
-    const options = popup.children;
+    const options = Array.from(
+      popup.querySelectorAll<HTMLElement>(".cui-ps-option, .cui-ps-group-label"),
+    );
     for (let i = 0; i < options.length; i++) {
-      const option = options[i] as HTMLElement;
+      const option = options[i];
       const os = getComputedStyle(option);
       const rect = option.getBoundingClientRect();
       const x = rect.left - popupBox.left;
@@ -2363,15 +2406,17 @@ export function createParticleSelect(
       openedWithParticles = false;
       measure();
       hideMenu(false);
-      popup.animate(
-        reducedMotion
-          ? [{ opacity: 0 }, { opacity: 1 }]
-          : [
-              { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
-              { opacity: 1, transform: "none" },
-            ],
-        { duration: 150, easing: EASE },
-      );
+      if (!effectsDisabled()) {
+        popup.animate(
+          reducedMotion
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
+                { opacity: 1, transform: "none" },
+              ],
+          { duration: 150, easing: EASE },
+        );
+      }
       requestNativePaint();
       scrollHighlightIntoView();
       return;
@@ -2422,8 +2467,16 @@ export function createParticleSelect(
     onOpenChange?.(false);
     const accent = accentFor(indexOf(selected));
 
-    if (!animated) {
+    if (!animated || effectsDisabled()) {
       phase = "closed";
+      cancelClosePending();
+      if (morphActive) endMorph();
+      if (effectsDisabled()) {
+        host.style.display = "none";
+        output.style.display = "none";
+        rendererClear();
+        return;
+      }
       const animation = popup.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 100,
         easing: EASE,
@@ -2573,7 +2626,7 @@ export function createParticleSelect(
   }
 
   function scrollHighlightIntoView() {
-    const el = highlighted >= 0 ? (popup.children[highlighted] as HTMLElement) : null;
+    const el = highlighted >= 0 ? optionEls[highlighted] : null;
     if (el && popup.scrollHeight > popup.clientHeight) {
       el.scrollIntoView({ block: "nearest" });
     }
@@ -2827,7 +2880,7 @@ export function createParticleSelect(
   }
 
   function prewarm() {
-    if (!config.disabled && !reducedMotion) rendererReady();
+    if (!config.disabled && !effectsDisabled()) rendererReady();
   }
 
   trigger.addEventListener("click", onTriggerClick);

@@ -16520,11 +16520,16 @@
         var p = kh && kh.providers && kh.providers[0];
         var samples = (p && p.samples) || [];
         if (!samples.length || !window.NeuralASCII) return '';
-        var vals = samples.slice(-40).map(function (x) { return x.ok ? 1 : 0; });
-        var axis = this._neuralKeyHistoryAxis(samples) ||
+        // The original ascii.rest sparkline renders its last W=36 samples.
+        // Show and label exactly that displayed window; never advertise the
+        // full-history span over the visible subset.
+        var sparkW = window.NeuralASCII.sparklineWidth || 36;
+        var shown = samples.slice(-sparkW);
+        var vals = shown.map(function (x) { return x.ok ? 1 : 0; });
+        var axis = this._neuralKeyHistoryAxis(shown) ||
           { slotSeconds: 300, spanSeconds: 0, spanText: '' };
         var sp = window.NeuralASCII.sparkline(vals, {
-          width: 40, min: 0, max: 1,
+          width: sparkW, windowWidth: sparkW, min: 0, max: 1,
           label: 'Доступ',
           rate: axis.slotSeconds > 0 ? (1 / axis.slotSeconds) : (1 / 300),
           slotSeconds: axis.slotSeconds,
@@ -16538,16 +16543,28 @@
         var kh = this.keyHistory;
         var p = kh && kh.providers && kh.providers[0];
         if (!p) return 'Нет данных';
-        var s = p.samples || [];
-        var ok = 0;
-        s.forEach(function (x) { if (x.ok) ok++; });
-        var axis = this._neuralKeyHistoryAxis(s);
+        var all = p.samples || [];
+        if (!all.length) {
+          return 'Доступность ключа/провайдера · ' +
+            (p.module_title || p.module_id || 'провайдер') + ': нет данных';
+        }
+        var sparkW = (window.NeuralASCII && window.NeuralASCII.sparklineWidth) || 36;
+        var shown = all.slice(-sparkW);
+        var okShown = 0;
+        shown.forEach(function (x) { if (x.ok) okShown++; });
+        var okAll = 0;
+        all.forEach(function (x) { if (x.ok) okAll++; });
+        var axis = this._neuralKeyHistoryAxis(shown);
         var span = axis && axis.spanText
           ? (' за ' + axis.spanText + ' (шаг ' + this._neuralDurationRu(axis.slotSeconds) + ')')
           : '';
-        return 'Доступность ключа/провайдера · ' +
-          (p.module_title || p.module_id || 'провайдер') + ': ' +
-          ok + ' из ' + s.length + span;
+        var title = 'Доступность ключа/провайдера · ' +
+          (p.module_title || p.module_id || 'провайдер') + ': ';
+        if (all.length > shown.length) {
+          return title + 'на графике ' + okShown + ' из ' + shown.length + span +
+            ' · всего ' + okAll + ' из ' + all.length;
+        }
+        return title + okShown + ' из ' + shown.length + span;
       },
       neuralFrameVariant: function () {
         if (this.activeTab === 'oversight') return 'diagnostic';

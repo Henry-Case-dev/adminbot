@@ -2189,19 +2189,34 @@ html[data-neural-ui] .shop-editor-panel .shop-tier-enabled input[type="checkbox"
   accent-color: transparent;
 }
 /* Native selects enhanced by the accessible ParticleSelect adapter keep the
-   hidden native element as layout/semantics host; the visible trigger is
-   positioned over it. */
+   real <select> as the value/form source hidden from layout and focus, while
+   the visible combobox trigger is mounted in the same parent flow directly
+   after it so Tab/Shift+Tab order and dialog focus containment are preserved. */
 html[data-neural-ui] select.nc-native-select-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
   opacity: 0 !important;
+  pointer-events: none !important;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
 }
 html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: none; }
 .nc-native-select-root {
-  position: fixed;
-  z-index: 11600;
+  position: relative;
   min-width: 0;
-  margin: 0;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   pointer-events: none;
 }
 .nc-native-select-root .cui-ps-trigger,

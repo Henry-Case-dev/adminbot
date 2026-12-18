@@ -207,10 +207,10 @@
 
   // ── accessible native <select> → original ParticleSelect adapter ───────
   // Keeps the real <select> in place as the value/validation/RBAC source of
-  // truth (v-model, @change, :value, disabled, options, optgroups) and
-  // overlays the original Canvas UI ParticleSelect trigger/menu on its exact
-  // box. Trigger animation never mutates the model; only a real pick sets
-  // the native value and dispatches native input/change events.
+  // truth (v-model, @change, :value, disabled, options, optgroups) and mounts
+  // the original Canvas UI ParticleSelect trigger/menu in its natural DOM
+  // slot (not at the end of body). Trigger animation never mutates the model;
+  // only a real pick sets the native value and dispatches native input/change.
   var selectEnhancer = null;
 
   function enhanceSelects(scope) {
@@ -225,44 +225,129 @@
     }
     var records = new Map();
     var destroyed = false;
-    var layoutFrame = 0;
     var scanFrame = 0;
-    var sharedRO = typeof ResizeObserver === 'function'
-      ? new ResizeObserver(function () { scheduleLayout(); }) : null;
-    var sharedIO = typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver(function () { scheduleLayout(); }) : null;
+    var resetTimer = 0;
     var scopeEffect = null;
     var scopeEffectOpen = false;
     var scopeEffectTrigger = null;
+    var labelSeq = 0;
+    var hookedOptions = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var selectProto = root.HTMLSelectElement && root.HTMLSelectElement.prototype;
+    var optionProto = root.HTMLOptionElement && root.HTMLOptionElement.prototype;
+    var valueDesc = selectProto ? Object.getOwnPropertyDescriptor(selectProto, 'value') : null;
+    var indexDesc = selectProto ? Object.getOwnPropertyDescriptor(selectProto, 'selectedIndex') : null;
+    var optionSelectedDesc = optionProto
+      ? Object.getOwnPropertyDescriptor(optionProto, 'selected') : null;
 
     function textOf(el) {
       return String((el && el.textContent) || '').replace(/\s+/g, ' ').trim();
     }
 
-    function deriveLabel(sel) {
-      var aria = sel.getAttribute('aria-label');
-      if (aria) return String(aria).trim();
+    function labelElement(sel) {
+      try {
+        if (sel.labels && sel.labels.length) return sel.labels[0];
+      } catch (e0) {}
       if (sel.id) {
         try {
           var lab = document.querySelector('label[for="' +
             String(sel.id).replace(/"/g, '\\"') + '"]');
-          if (lab) {
-            var lt = textOf(lab);
-            if (lt) return lt;
+          if (lab) return lab;
+        } catch (e1) {}
+      }
+      return sel.closest ? sel.closest('label') : null;
+    }
+
+    function deriveLabel(sel) {
+      var aria = sel.getAttribute('aria-label');
+      if (aria) return String(aria).trim();
+      var labelledby = sel.getAttribute('aria-labelledby');
+      if (labelledby) {
+        var idParts = String(labelledby).trim().split(/\s+/);
+        var byText = [];
+        for (var bi = 0; bi < idParts.length; bi++) {
+          try {
+            var ref = document.getElementById(idParts[bi]);
+            var rt = textOf(ref);
+            if (rt) byText.push(rt);
+          } catch (eRef) {}
+        }
+        if (byText.length) return byText.join(' ').trim();
+      }
+      var lab = labelElement(sel);
+      if (lab) {
+        var copy = lab.cloneNode(true);
+        var inner = copy.querySelectorAll
+          ? copy.querySelectorAll('select, .nc-native-select-root') : [];
+        for (var i = 0; i < inner.length; i++) {
+          if (inner[i].parentNode) inner[i].parentNode.removeChild(inner[i]);
+        }
+        var lt = textOf(copy);
+        if (lt) return lt;
+      }
+      return String(sel.getAttribute('title') || '').trim();
+    }
+
+    function labelTextTarget(sel, rootEl) {
+      var lab = labelElement(sel);
+      if (!lab) return null;
+      if (rootEl && lab.contains && lab.contains(rootEl)) {
+        var kids = lab.children || [];
+        for (var i = 0; i < kids.length; i++) {
+          var child = kids[i];
+          if (child === sel || child === rootEl) continue;
+          if (child.contains && (child.contains(sel) || child.contains(rootEl))) continue;
+          if (textOf(child)) return child;
+        }
+        return null;
+      }
+      return lab;
+    }
+
+    function ownerSelectOfOption(opt) {
+      var p = opt && opt.parentNode;
+      if (p && p.tagName === 'OPTGROUP') p = p.parentNode;
+      return p && p.tagName === 'SELECT' ? p : null;
+    }
+
+    function hookOption(opt) {
+      if (!opt || !optionSelectedDesc || !optionSelectedDesc.get ||
+          !optionSelectedDesc.set || !hookedOptions) return;
+      if (opt.__ncSelectedHook || hookedOptions.has(opt)) {
+        try { hookedOptions.add(opt); } catch (e0) {}
+        return;
+      }
+      try {
+        hookedOptions.add(opt);
+        try {
+          Object.defineProperty(opt, '__ncSelectedHook', {
+            configurable: true, enumerable: false, value: true
+          });
+        } catch (eMark) {}
+        Object.defineProperty(opt, 'selected', {
+          configurable: true,
+          enumerable: false,
+          get: function () { return optionSelectedDesc.get.call(this); },
+          set: function (v) {
+            optionSelectedDesc.set.call(this, v);
+            var sel = ownerSelectOfOption(this);
+            var rec = sel ? records.get(sel) : null;
+            if (rec) syncContent(rec);
+          }
+        });
+      } catch (e1) {}
+    }
+
+    function unhookOptions(sel) {
+      var opts = sel && sel.options;
+      if (!opts) return;
+      for (var i = 0; i < opts.length; i++) {
+        try {
+          if (opts[i].__ncSelectedHook) {
+            delete opts[i].selected;
+            delete opts[i].__ncSelectedHook;
           }
         } catch (e) {}
       }
-      var wrap = sel.closest ? sel.closest('label') : null;
-      if (wrap) {
-        var copy = wrap.cloneNode(true);
-        var innerSelects = copy.querySelectorAll ? copy.querySelectorAll('select') : [];
-        for (var i = 0; i < innerSelects.length; i++) {
-          if (innerSelects[i].parentNode) innerSelects[i].parentNode.removeChild(innerSelects[i]);
-        }
-        var wt = textOf(copy);
-        if (wt) return wt;
-      }
-      return String(sel.getAttribute('title') || '').trim();
     }
 
     function readItems(sel) {
@@ -273,13 +358,17 @@
         if (!o || o.hidden) continue;
         var val = String(o.value);
         var label = String(o.label || o.textContent || val).replace(/\s+/g, ' ').trim();
-        var group = o.parentNode && o.parentNode.tagName === 'OPTGROUP'
-          ? String(o.parentNode.label || '').replace(/\s+/g, ' ').trim() : '';
+        var groupParent = o.parentNode && o.parentNode.tagName === 'OPTGROUP'
+          ? o.parentNode : null;
+        var group = groupParent
+          ? String(groupParent.label || '').replace(/\s+/g, ' ').trim() : '';
+        var disabled = !!o.disabled || !!(groupParent && groupParent.disabled);
         if (!label) label = val;
+        hookOption(o);
         out.push({
           value: val,
           label: label,
-          disabled: !!o.disabled,
+          disabled: disabled,
           group: group
         });
       }
@@ -287,12 +376,14 @@
     }
 
     function activeValue(sel, items) {
+      if (!items.length) return null;
+      var idx = sel.selectedIndex;
+      if (idx == null || idx < 0) return null;
       var v = sel.value == null ? '' : String(sel.value);
       for (var i = 0; i < items.length; i++) {
         if (items[i].value === v) return v;
       }
-      if (items.length && sel.selectedIndex < 0) return null;
-      return v && items.some(function (it) { return it.value === v; }) ? v : null;
+      return null;
     }
 
     function isSkipped(sel) {
@@ -321,118 +412,151 @@
       syncContent(rec);
     }
 
+    function syncRootClasses(rec) {
+      var sel = rec.sel;
+      var rootEl = rec.root;
+      var keep = [];
+      var list = sel.classList || [];
+      for (var i = 0; i < list.length; i++) {
+        var cls = list[i];
+        if (cls === 'nc-native-select-hidden') continue;
+        if (cls.indexOf('nc-') === 0) continue;
+        keep.push(cls);
+      }
+      var next = 'nc-native-select-root nc-select' +
+        (keep.length ? (' ' + keep.join(' ')) : '');
+      if (rootEl.className !== next) rootEl.className = next;
+    }
+
+    function syncRootVisibility(rec) {
+      var sel = rec.sel;
+      var rootEl = rec.root;
+      var hidden = !!sel.hidden;
+      try { rootEl.hidden = hidden; } catch (e) {}
+      if (sel.style) {
+        rootEl.style.maxWidth = sel.style.maxWidth || '';
+        rootEl.style.width = sel.style.width || '';
+        rootEl.style.minWidth = sel.style.minWidth || '';
+        rootEl.style.minHeight = sel.style.minHeight || '';
+      }
+      var inlineNone = !!(sel.style && sel.style.display === 'none');
+      if (inlineNone) rootEl.style.display = 'none';
+      else if (!hidden && rootEl.style.display === 'none') rootEl.style.display = '';
+    }
+
+    function applyA11y(rec) {
+      var sel = rec.sel;
+      var trigger = rec.trigger;
+      var popup = rec.popup;
+      var labelText = rec.lastLabel || 'Выбор значения';
+      var target = labelTextTarget(sel, rec.root);
+      var labelId = '';
+      if (target) {
+        if (!target.id) {
+          try { target.id = 'nc-select-label-' + (++labelSeq); } catch (e0) {}
+        }
+        labelId = target.id || '';
+      }
+      if (trigger) {
+        if (labelId && rec.currentEl && rec.currentEl.id) {
+          trigger.setAttribute('aria-labelledby', labelId + ' ' + rec.currentEl.id);
+          trigger.removeAttribute('aria-label');
+        } else {
+          trigger.removeAttribute('aria-labelledby');
+          trigger.setAttribute('aria-label', labelText);
+        }
+        if (rec.lastRequired) trigger.setAttribute('aria-required', 'true');
+        else trigger.removeAttribute('aria-required');
+        if (rec.lastInvalid) trigger.setAttribute('aria-invalid', 'true');
+        else trigger.removeAttribute('aria-invalid');
+        if (rec.lastDescribed) trigger.setAttribute('aria-describedby', rec.lastDescribed);
+        else trigger.removeAttribute('aria-describedby');
+      }
+      if (popup) {
+        if (labelId) {
+          popup.setAttribute('aria-labelledby', labelId);
+          popup.removeAttribute('aria-label');
+        } else {
+          popup.removeAttribute('aria-labelledby');
+          popup.setAttribute('aria-label', labelText);
+        }
+      }
+    }
+
     function syncContent(rec) {
       if (!rec || rec.dead) return;
       var sel = rec.sel;
       if (!sel.isConnected) { destroyRecord(rec); return; }
+      syncRootClasses(rec);
+      syncRootVisibility(rec);
       var items = readItems(sel);
       var key = items.map(function (it) {
-        return it.value + '\u0001' + it.label + '\u0001' + (it.disabled ? 1 : 0);
+        return it.value + '\u0001' + it.label + '\u0001' +
+          (it.disabled ? 1 : 0) + '\u0001' + it.group;
       }).join('\u0002');
       var value = activeValue(sel, items);
       var label = deriveLabel(sel);
       var disabled = !!sel.disabled;
       var invalid = sel.getAttribute('aria-invalid') === 'true'
-        || (sel.classList && sel.classList.contains('is-invalid'));
+        || (sel.classList && (sel.classList.contains('is-invalid')
+          || sel.classList.contains('invalid')
+          || sel.classList.contains('error')));
+      var required = !!sel.required;
+      var described = sel.getAttribute('aria-describedby') || '';
       if (key !== rec.itemsKey || value !== rec.lastValue ||
           label !== rec.lastLabel || disabled !== rec.lastDisabled ||
-          invalid !== rec.lastInvalid) {
+          invalid !== rec.lastInvalid || required !== rec.lastRequired ||
+          described !== rec.lastDescribed) {
         rec.itemsKey = key;
         rec.lastValue = value;
         rec.lastLabel = label;
         rec.lastDisabled = disabled;
         rec.lastInvalid = invalid;
+        rec.lastRequired = required;
+        rec.lastDescribed = described;
         rec.root.setAttribute('data-disabled', disabled ? '1' : '0');
         rec.root.setAttribute('data-invalid', invalid ? '1' : '0');
+        rec.root.setAttribute('data-required', required ? '1' : '0');
         var opts = {
           items: items.map(function (it) {
-            return { value: it.value, label: it.label, disabled: it.disabled };
+            return {
+              value: it.value, label: it.label,
+              disabled: it.disabled, group: it.group
+            };
           }),
           value: value,
+          label: '',
           ariaLabel: label || 'Выбор значения',
           disabled: disabled,
-          placeholder: 'Не выбрано'
+          placeholder: 'Не выбрано',
+          color: '#a9c6ff',
+          mode: 'particle',
+          particleSize: 3,
+          spread: 0.5,
+          turbulence: 0.5,
+          shade: 0.5,
+          speed: 1,
+          swatches: false,
+          side: 'auto'
         };
         try { rec.instance.setOptions(opts); } catch (e) {}
       }
+      applyA11y(rec);
     }
 
-    function visibleBox(sel) {
-      var r = sel.getBoundingClientRect();
-      if (!r || r.width < 2 || r.height < 2) return null;
-      var cs;
-      try { cs = getComputedStyle(sel); } catch (e) {}
-      if (cs && (cs.visibility === 'hidden' || cs.display === 'none')) return null;
-      var left = r.left, top = r.top, right = r.right, bottom = r.bottom;
-      var p = sel.parentElement;
-      while (p && p.nodeType === 1 && p !== document.body) {
-        var ps;
-        try { ps = getComputedStyle(p); } catch (e2) {}
-        if (ps && (/(hidden|auto|scroll|clip)/.test(ps.overflow + ' ' +
-            ps.overflowX + ' ' + ps.overflowY))) {
-          var pr = p.getBoundingClientRect();
-          left = Math.max(left, pr.left);
-          top = Math.max(top, pr.top);
-          right = Math.min(right, pr.right);
-          bottom = Math.min(bottom, pr.bottom);
-        }
-        p = p.parentElement;
-      }
-      var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-      if (vw && vh) {
-        left = Math.max(left, 0);
-        top = Math.max(top, 0);
-        right = Math.min(right, vw);
-        bottom = Math.min(bottom, vh);
-      }
-      if (right - left < 2 || bottom - top < 2) return null;
-      return {
-        fullLeft: r.left, fullTop: r.top,
-        width: r.width, height: r.height,
-        clipLeft: Math.max(0, r.left - left),
-        clipTop: Math.max(0, r.top - top),
-        clipRight: Math.max(0, right - r.right),
-        clipBottom: Math.max(0, bottom - r.bottom)
-      };
+    function syncAllContent() {
+      if (destroyed) return;
+      Array.from(records.values()).forEach(function (rec) { syncContent(rec); });
     }
 
     function syncLayout(rec) {
       if (!rec || rec.dead) return;
-      var sel = rec.sel;
-      if (!sel.isConnected) { destroyRecord(rec); return; }
-      var box = visibleBox(sel);
-      if (!box) {
-        rec.root.style.display = 'none';
-        return;
-      }
-      rec.root.style.display = 'block';
-      rec.root.style.left = Math.round(box.fullLeft) + 'px';
-      rec.root.style.top = Math.round(box.fullTop) + 'px';
-      rec.root.style.width = Math.round(box.width) + 'px';
-      rec.root.style.height = Math.round(box.height) + 'px';
-      if (rec.trigger) {
-        var clipped = box.clipLeft > 0.5 || box.clipTop > 0.5 ||
-          box.clipRight > 0.5 || box.clipBottom > 0.5;
-        rec.trigger.style.clipPath = clipped
-          ? ('inset(' + Math.round(box.clipTop) + 'px ' +
-             Math.round(box.clipRight) + 'px ' +
-             Math.round(box.clipBottom) + 'px ' +
-             Math.round(box.clipLeft) + 'px)')
-          : '';
-      }
+      if (!rec.sel.isConnected) { destroyRecord(rec); return; }
+      syncRootVisibility(rec);
     }
 
     function syncAllLayout() {
       records.forEach(function (rec) { syncLayout(rec); });
-    }
-
-    function scheduleLayout() {
-      if (layoutFrame || destroyed) return;
-      layoutFrame = requestAnimationFrame(function () {
-        layoutFrame = 0;
-        if (!destroyed) syncAllLayout();
-      });
     }
 
     function scheduleScan() {
@@ -447,29 +571,33 @@
       if (!rec || rec.dead) return;
       rec.dead = true;
       try { if (rec.mo) rec.mo.disconnect(); } catch (e) {}
-      if (rec.ro) { try { rec.ro.disconnect(); } catch (e2) {} }
-      if (sharedRO) { try { sharedRO.unobserve(rec.sel); } catch (e3) {} }
-      if (sharedIO) { try { sharedIO.unobserve(rec.sel); } catch (e4) {} }
       try { rec.sel.removeEventListener('change', rec.onNative); } catch (e5) {}
       try { rec.sel.removeEventListener('input', rec.onNative); } catch (e6) {}
+      try { delete rec.sel.value; } catch (e7a) {}
+      try { delete rec.sel.selectedIndex; } catch (e7b) {}
+      unhookOptions(rec.sel);
       try { if (rec.instance) rec.instance.destroy(); } catch (e7) {}
       try { if (rec.root && rec.root.parentNode) rec.root.parentNode.removeChild(rec.root); } catch (e8) {}
       try { rec.sel.classList.remove('nc-native-select-hidden'); } catch (e9) {}
-      try { rec.sel.removeAttribute('aria-hidden'); } catch (e10) {}
-      try { rec.sel.removeAttribute('tabindex'); } catch (e11) {}
+      try {
+        if (rec.origAriaHidden == null) rec.sel.removeAttribute('aria-hidden');
+        else rec.sel.setAttribute('aria-hidden', rec.origAriaHidden);
+      } catch (e10) {}
+      try {
+        if (rec.origTabindex == null) rec.sel.removeAttribute('tabindex');
+        else rec.sel.setAttribute('tabindex', rec.origTabindex);
+      } catch (e11) {}
+      try { rec.sel.removeAttribute('data-neural-select-enhanced'); } catch (e12) {}
       records.delete(rec.sel);
     }
 
     function destroyAll() {
       destroyed = true;
-      if (layoutFrame) cancelAnimationFrame(layoutFrame);
       if (scanFrame) cancelAnimationFrame(scanFrame);
-      document.removeEventListener('scroll', scheduleLayout, true);
-      window.removeEventListener('resize', scheduleLayout);
-      document.removeEventListener('click', scheduleLayout, true);
+      if (resetTimer) clearTimeout(resetTimer);
+      document.removeEventListener('click', onDocClickCapture, true);
+      document.removeEventListener('reset', onDocReset, true);
       if (globalMO) globalMO.disconnect();
-      if (sharedRO) sharedRO.disconnect();
-      if (sharedIO) sharedIO.disconnect();
       if (scopeEffect) {
         try { scopeEffect.instance.destroy(); } catch (e0) {}
         try { if (scopeEffect.root.parentNode) scopeEffect.root.parentNode.removeChild(scopeEffect.root); } catch (e00) {}
@@ -481,88 +609,157 @@
       selectEnhancer = null;
     }
 
+    function onDocClickCapture(event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('.nc-native-select-root')) return;
+      var lab = target.closest('label');
+      if (!lab) return;
+      var control = null;
+      try { control = lab.control; } catch (e0) {}
+      if (!control && lab.htmlFor) {
+        try { control = document.getElementById(lab.htmlFor); } catch (e1) {}
+      }
+      if (!control || control.tagName !== 'SELECT') return;
+      var rec = records.get(control);
+      if (!rec || rec.dead) return;
+      event.preventDefault();
+      try {
+        if (rec.instance && rec.instance.focus) rec.instance.focus();
+        else if (rec.trigger) rec.trigger.focus();
+      } catch (e2) {}
+    }
+
+    function onDocReset() {
+      if (destroyed) return;
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () {
+        resetTimer = 0;
+        syncAllContent();
+      }, 0);
+      syncAllContent();
+    }
+
+    function defineSelectorHooks(rec) {
+      var sel = rec.sel;
+      try {
+        if (valueDesc && valueDesc.get && valueDesc.set) {
+          Object.defineProperty(sel, 'value', {
+            configurable: true,
+            enumerable: false,
+            get: function () { return valueDesc.get.call(this); },
+            set: function (v) {
+              valueDesc.set.call(this, v);
+              syncContent(rec);
+            }
+          });
+        }
+      } catch (e0) {}
+      try {
+        if (indexDesc && indexDesc.get && indexDesc.set) {
+          Object.defineProperty(sel, 'selectedIndex', {
+            configurable: true,
+            enumerable: false,
+            get: function () { return indexDesc.get.call(this); },
+            set: function (v) {
+              indexDesc.set.call(this, v);
+              syncContent(rec);
+            }
+          });
+        }
+      } catch (e1) {}
+    }
+
     function attach(sel) {
       if (isSkipped(sel) || records.has(sel)) return;
       if (sel.hasAttribute('data-neural-select-enhanced')) return;
-      sel.setAttribute('data-neural-select-enhanced', '1');
+      if (!sel.parentNode) return;
+      var initItems = readItems(sel);
+      var initValue = activeValue(sel, initItems);
+      var initLabel = deriveLabel(sel);
       var root = document.createElement('div');
       root.className = 'nc-native-select-root nc-select';
       root.setAttribute('data-neural-native-select', '');
-      root.style.display = 'none';
-      document.body.appendChild(root);
       var instance = null;
-      var initItems = readItems(sel);
-      var initValue = activeValue(sel, initItems);
-      try {
-        instance = window.NeuralVendor.createParticleSelect({ root: root }, {
-          items: initItems.map(function (it) {
-            return { value: it.value, label: it.label, disabled: it.disabled };
-          }),
-          value: initValue,
-          label: '',
-          placeholder: 'Не выбрано',
-          ariaLabel: deriveLabel(sel) || 'Выбор значения',
-          disabled: !!sel.disabled,
-          color: '#a9c6ff',
-          mode: 'particle',
-          particleSize: 3,
-          spread: 0.5,
-          turbulence: 0.5,
-          shade: 0.5,
-          speed: 1,
-          swatches: false,
-          side: 'auto',
-          onChange: function (v) { pick(rec, v); }
-        });
-      } catch (err) { instance = null; }
-      if (!instance) {
+      var rec = {
+        sel: sel, root: root, trigger: null, popup: null, currentEl: null,
+        instance: null, dead: false, itemsKey: null, lastValue: '__init__',
+        lastLabel: '__init__', lastDisabled: null, lastInvalid: null,
+        lastRequired: null, lastDescribed: null, mo: null,
+        origAriaHidden: sel.getAttribute('aria-hidden'),
+        origTabindex: sel.getAttribute('tabindex')
+      };
+      var keep = [];
+      var list = sel.classList || [];
+      for (var ci = 0; ci < list.length; ci++) {
+        var cls = list[ci];
+        if (cls === 'nc-native-select-hidden' || cls.indexOf('nc-') === 0) continue;
+        keep.push(cls);
+      }
+      root.className = 'nc-native-select-root nc-select' +
+        (keep.length ? (' ' + keep.join(' ')) : '');
+      sel.parentNode.insertBefore(root, sel.nextSibling);
+      try { rec.instance = window.NeuralVendor.createParticleSelect({ root: root }, {
+        items: initItems.map(function (it) {
+          return {
+            value: it.value, label: it.label,
+            disabled: it.disabled, group: it.group
+          };
+        }),
+        value: initValue,
+        label: '',
+        placeholder: 'Не выбрано',
+        ariaLabel: initLabel || 'Выбор значения',
+        disabled: !!sel.disabled,
+        color: '#a9c6ff',
+        mode: 'particle',
+        particleSize: 3,
+        spread: 0.5,
+        turbulence: 0.5,
+        shade: 0.5,
+        speed: 1,
+        swatches: false,
+        side: 'auto',
+        onChange: function (v) { pick(rec, v); }
+      }); } catch (err) { rec.instance = null; }
+      if (!rec.instance) {
         if (root.parentNode) root.parentNode.removeChild(root);
-        sel.removeAttribute('data-neural-select-enhanced');
+        records.delete(sel);
         return;
       }
+      rec.trigger = root.querySelector('.cui-ps-trigger');
+      rec.popup = root.querySelector('.cui-ps-popup');
+      rec.currentEl = root.querySelector('[data-current]');
+      sel.setAttribute('data-neural-select-enhanced', '1');
       sel.classList.add('nc-native-select-hidden');
       sel.setAttribute('aria-hidden', 'true');
       sel.setAttribute('tabindex', '-1');
-      var rec = {
-        sel: sel, root: root, instance: instance, dead: false,
-        trigger: root.querySelector('.cui-ps-trigger'),
-        itemsKey: null, lastValue: '__init__', lastLabel: '__init__',
-        lastDisabled: null, lastInvalid: null, mo: null, ro: null
-      };
       rec.onNative = function () {
         syncContent(rec);
-        syncLayout(rec);
       };
       sel.addEventListener('change', rec.onNative);
       sel.addEventListener('input', rec.onNative);
       root.addEventListener('pointerdown', function () {
-        syncContent(rec); syncLayout(rec);
-      }, true);
-      root.addEventListener('pointerenter', function () {
-        syncContent(rec); syncLayout(rec);
+        syncContent(rec);
       }, true);
       root.addEventListener('focusin', function () {
-        syncContent(rec); syncLayout(rec);
-      }, true);
-      root.addEventListener('keydown', function () {
-        syncContent(rec); syncLayout(rec);
+        syncContent(rec);
       }, true);
       if (typeof MutationObserver === 'function') {
         rec.mo = new MutationObserver(function () {
-          syncContent(rec); syncLayout(rec);
+          syncContent(rec);
         });
         rec.mo.observe(sel, {
           childList: true, subtree: true, characterData: true,
           attributes: true,
-          attributeFilter: ['disabled', 'class', 'aria-label', 'aria-invalid',
-            'style', 'hidden', 'title']
+          attributeFilter: ['disabled', 'class', 'aria-label', 'aria-labelledby',
+            'aria-describedby', 'aria-invalid', 'required', 'style', 'hidden',
+            'title', 'value', 'multiple']
         });
       }
-      if (sharedRO) { try { sharedRO.observe(sel); } catch (e) {} }
-      if (sharedIO) { try { sharedIO.observe(sel); } catch (e2) {} }
       records.set(sel, rec);
+      defineSelectorHooks(rec);
       syncContent(rec);
-      syncLayout(rec);
     }
 
     function destroyScopeEffect() {
@@ -584,14 +781,14 @@
       if (!wrap || !trig) { destroyScopeEffect(); return; }
       if (!scopeEffect || scopeEffectTrigger !== trig || !scopeEffect.root.isConnected) {
         destroyScopeEffect();
-        var root = document.createElement('div');
-        root.className = 'nc-scope-select-effect nc-select';
-        root.setAttribute('aria-hidden', 'true');
-        root.setAttribute('data-neural-scope-effect', '');
-        wrap.appendChild(root);
+        var rootEl = document.createElement('div');
+        rootEl.className = 'nc-scope-select-effect nc-select';
+        rootEl.setAttribute('aria-hidden', 'true');
+        rootEl.setAttribute('data-neural-scope-effect', '');
+        wrap.appendChild(rootEl);
         var inst = null;
         try {
-          inst = window.NeuralVendor.createParticleSelect({ root: root }, {
+          inst = window.NeuralVendor.createParticleSelect({ root: rootEl }, {
             items: [{ value: '0', label: 'Весь бот' }],
             value: '0',
             label: '',
@@ -611,12 +808,12 @@
           });
         } catch (e3) { inst = null; }
         if (!inst) {
-          if (root.parentNode) root.parentNode.removeChild(root);
+          if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
           return;
         }
-        var pt = root.querySelector('.cui-ps-trigger');
+        var pt = rootEl.querySelector('.cui-ps-trigger');
         if (pt) { pt.setAttribute('tabindex', '-1'); pt.setAttribute('aria-hidden', 'true'); }
-        scopeEffect = { root: root, instance: inst };
+        scopeEffect = { root: rootEl, instance: inst };
         scopeEffectTrigger = trig;
       }
       scopeEffect.root.style.left = Math.round(trig.offsetLeft) + 'px';
@@ -669,41 +866,36 @@
       } catch (e) { list = []; }
       for (var i = 0; i < list.length; i++) attach(list[i]);
       syncScopeEffect();
-      scheduleLayout();
     }
 
     var globalMO = new MutationObserver(function (mutations) {
       var needScan = false;
-      var needLayout = false;
       for (var i = 0; i < mutations.length; i++) {
         var m = mutations[i];
-        if (m.type === 'childList') {
-          needScan = true;
-          needLayout = true;
-          break;
+        if (m.type === 'childList') { needScan = true; break; }
+        if (m.type === 'attributes') {
+          var an = m.attributeName;
+          if (an === 'data-quality' || an === 'data-reduced') { needScan = true; break; }
         }
-        if (m.type === 'attributes') { needLayout = true; }
       }
       if (needScan) scheduleScan();
-      if (needLayout) scheduleLayout();
     });
     try {
       globalMO.observe(document.body, {
         childList: true, subtree: true,
-        attributes: true, attributeFilter: ['class', 'hidden']
+        attributes: true,
+        attributeFilter: ['class', 'hidden', 'data-quality', 'data-reduced']
       });
     } catch (e) {}
 
-    document.addEventListener('scroll', scheduleLayout, true);
-    document.addEventListener('click', scheduleLayout, true);
-    window.addEventListener('resize', scheduleLayout, { passive: true });
-    if (window.visualViewport) {
-      try {
-        window.visualViewport.addEventListener('resize', scheduleLayout, { passive: true });
-        window.visualViewport.addEventListener('scroll', scheduleLayout, { passive: true });
-      } catch (e2) {}
-    }
-    selectEnhancer = { scan: scan, destroy: destroyAll, records: records };
+    document.addEventListener('click', onDocClickCapture, true);
+    document.addEventListener('reset', onDocReset, true);
+    selectEnhancer = {
+      scan: scan,
+      destroy: destroyAll,
+      records: records,
+      syncAll: syncAllContent
+    };
     scan();
     return selectEnhancer;
   }

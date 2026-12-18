@@ -57,15 +57,18 @@
     return s + ' с';
   }
 
+  var SPARK_WINDOW_WIDTH = 36;
+
   function localizeSparklineFrame(text, opts) {
     // The vendored ascii.rest sparkline computes a generic English "Ns ago"
     // axis from a samples/second rate. For real 5-minute buckets that label
     // is misleading; keep the original bars/values/algorithm untouched and
-    // replace only the presentation axis/header with truthful Russian text.
+    // replace only the presentation axis/header with truthful Russian text
+    // for the exact displayed window.
     var lines = String(text || '').split('\n');
     var cols = 72;
     var x0 = 12;
-    var W = 36;
+    var W = opts.windowWidth || SPARK_WINDOW_WIDTH;
     var spanText = opts.spanText ||
       (opts.spanSeconds ? durationRu(opts.spanSeconds) : '');
     var axisLine = -1;
@@ -81,8 +84,9 @@
     }
     if (axisLine >= 0) {
       if (spanText) {
-        var left = (spanText + ' назад').padEnd(W - 2);
-        lines[axisLine] = (' '.repeat(x0) + left + 'сейчас').slice(0, cols).padEnd(cols);
+        var nowLabel = 'сейчас';
+        var left = (spanText + ' назад').padEnd(Math.max(0, W - nowLabel.length));
+        lines[axisLine] = (' '.repeat(x0) + left + nowLabel).slice(0, cols).padEnd(cols);
       } else {
         lines[axisLine] = ' '.repeat(cols);
       }
@@ -115,6 +119,7 @@
   root.NeuralASCII = {
     pieceNames: ['spinners', 'skeleton', 'progress-bar', 'digital-clock', 'kotlin',
       'wave-text', 'scramble', 'heartbeat', 'gauge', 'radar', 'sparkline', 'not-found'],
+    sparklineWidth: SPARK_WINDOW_WIDTH,
     frameText: frameText,
     mount: mount,
     valuesProgress: valuesProgress,

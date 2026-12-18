@@ -858,6 +858,8 @@ void main () {
 .cui-ps-swatch{flex:none;width:8px;height:8px;border-radius:999px}
 .cui-ps-check{flex:none;width:14px;height:14px;margin-left:auto;opacity:0}
 .cui-ps-option[aria-selected=true] .cui-ps-check{opacity:1}
+.cui-ps-group{display:flex;flex-direction:column;flex:none}
+.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .cui-ps-canvas{position:absolute;z-index:60;display:block;pointer-events:none}`;
   var PANEL_VS = `#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -1627,6 +1629,7 @@ void main() {
     let phase = "closed";
     let side = 1;
     let highlighted = -1;
+    let optionEls = [];
     let destroyed = false;
     let raf = 0;
     let handoffPending = false;
@@ -1713,7 +1716,7 @@ void main() {
     }
     function keyOf(list) {
       return list.map(
-        (item) => `${item.value}${item.label}${item.color ?? ""}${item.disabled ? 1 : 0}`
+        (item) => `${item.value}${item.label}${item.color ?? ""}${item.disabled ? 1 : 0}${item.group ?? ""}`
       ).join("");
     }
     function indexOf(value) {
@@ -1727,8 +1730,20 @@ void main() {
       const value = String(config.mode).toLowerCase();
       return value === "dither" ? 1 : value === "ascii" ? 2 : 0;
     }
+    function effectsDisabled() {
+      if (reducedMotion) return true;
+      try {
+        return Boolean(
+          container.closest?.('[data-quality="off"], [data-reduced="1"]') ||
+            root.closest?.('[data-quality="off"], [data-reduced="1"]') ||
+            document.querySelector?.('.app-shell[data-quality="off"], .app-shell[data-reduced="1"]')
+        );
+      } catch {
+        return false;
+      }
+    }
     function particlesOn() {
-      return rendererReady() && !reducedMotion;
+      return !effectsDisabled() && rendererReady();
     }
     function relRect(el) {
       const r = el.getBoundingClientRect();
@@ -1774,8 +1789,30 @@ void main() {
     function renderItems() {
       popup.textContent = "";
       valueEl.textContent = "";
+      optionEls = [];
+      let currentGroup = null;
+      let groupEl = popup;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
+        const groupName = String(item.group ?? "").replace(/\s+/g, " ").trim();
+        if (currentGroup === null || groupName !== currentGroup) {
+          currentGroup = groupName;
+          if (groupName) {
+            const group = document.createElement("div");
+            group.className = "cui-ps-group";
+            group.setAttribute("role", "group");
+            group.setAttribute("aria-label", groupName);
+            const heading = document.createElement("div");
+            heading.className = "cui-ps-group-label";
+            heading.setAttribute("role", "presentation");
+            heading.textContent = groupName;
+            group.append(heading);
+            popup.append(group);
+            groupEl = group;
+          } else {
+            groupEl = popup;
+          }
+        }
         const option = document.createElement("div");
         option.className = "cui-ps-option";
         option.id = `${uid}-opt-${i}`;
@@ -1792,7 +1829,8 @@ void main() {
         text.className = "cui-ps-text";
         text.textContent = item.label;
         option.append(text, svgIcon(CHECK_PATH, "cui-ps-check", "1.75"));
-        popup.append(option);
+        groupEl.append(option);
+        optionEls.push(option);
         const sizer = document.createElement("span");
         sizer.dataset.sizer = "";
         sizer.setAttribute("aria-hidden", "true");
@@ -1816,7 +1854,7 @@ void main() {
     }
     function syncSelection() {
       const index = indexOf(selected);
-      const options2 = popup.children;
+      const options2 = optionEls;
       for (let i = 0; i < options2.length; i++) {
         options2[i].setAttribute("aria-selected", i === index ? "true" : "false");
       }
@@ -1853,7 +1891,7 @@ void main() {
     }
     function setHighlight(index, scroll = true) {
       if (highlighted === index) return;
-      const options2 = popup.children;
+      const options2 = optionEls;
       if (highlighted >= 0 && options2[highlighted]) {
         options2[highlighted].removeAttribute("data-highlighted");
       }
@@ -2107,7 +2145,9 @@ void main() {
         roundRect(ctx, borderWidth / 2, borderWidth / 2, pw - borderWidth, ph - borderWidth, radius);
         ctx.stroke();
       }
-      const options2 = popup.children;
+      const options2 = Array.from(
+        popup.querySelectorAll(".cui-ps-option, .cui-ps-group-label")
+      );
       for (let i = 0; i < options2.length; i++) {
         const option = options2[i];
         const os = getComputedStyle(option);
@@ -2711,13 +2751,15 @@ void main() {
         openedWithParticles = false;
         measure();
         hideMenu(false);
-        popup.animate(
-          reducedMotion ? [{ opacity: 0 }, { opacity: 1 }] : [
-            { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
-            { opacity: 1, transform: "none" }
-          ],
-          { duration: 150, easing: EASE }
-        );
+        if (!effectsDisabled()) {
+          popup.animate(
+            reducedMotion ? [{ opacity: 0 }, { opacity: 1 }] : [
+              { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
+              { opacity: 1, transform: "none" }
+            ],
+            { duration: 150, easing: EASE }
+          );
+        }
         requestNativePaint();
         scrollHighlightIntoView();
         return;
@@ -2765,8 +2807,16 @@ void main() {
       popup.style.pointerEvents = "none";
       onOpenChange?.(false);
       const accent = accentFor(indexOf(selected));
-      if (!animated) {
+      if (!animated || effectsDisabled()) {
         phase = "closed";
+        cancelClosePending();
+        if (morphActive) endMorph();
+        if (effectsDisabled()) {
+          host.style.display = "none";
+          output.style.display = "none";
+          rendererClear();
+          return;
+        }
         const animation = popup.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: 100,
           easing: EASE
@@ -2906,7 +2956,7 @@ void main() {
       output.style.display = "none";
     }
     function scrollHighlightIntoView() {
-      const el = highlighted >= 0 ? popup.children[highlighted] : null;
+      const el = highlighted >= 0 ? optionEls[highlighted] : null;
       if (el && popup.scrollHeight > popup.clientHeight) {
         el.scrollIntoView({ block: "nearest" });
       }
@@ -3141,7 +3191,7 @@ void main() {
       if (reducedMotion) finishAll();
     }
     function prewarm() {
-      if (!config.disabled && !reducedMotion) rendererReady();
+      if (!config.disabled && !effectsDisabled()) rendererReady();
     }
     trigger.addEventListener("click", onTriggerClick);
     trigger.addEventListener("keydown", onKeyDown);
