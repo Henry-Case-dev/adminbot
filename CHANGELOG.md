@@ -2,6 +2,13 @@
 
 Краткая хронология релизов и этапов разработки. Новые записи — сверху. Полный журнал коммитов доступен через `git log`, подробные отчёты и артефакты приёмки — в [`plans/reports/`](plans/reports/), спецификации этапов — в [`plans/archive/`](plans/archive/).
 
+## 2.58.367 — 18.12.2026
+
+- Корректирующий релиз `ADMIN-UI-R2-CORRECTIVE-01` поверх production 2.58.366 (веб-админка Neural Console), без изменения серверной бизнес-логики: исправлены запуск, splash и готовность (`#app` скрыт/`inert`/`aria-busy` до `_markAppReady`, один `ready()` после видимого экрана, понятная ошибка/повтор при сбое основного JS), быстрый `/api/status/summary` с отделённой тяжёлой диагностикой и прежним строгим `/api/status`, корректное кеширование HTML/API/fingerprinted-ассетов, остановка RAF в скрытой вкладке и режиме «Без анимаций», стабильный планировщик Thread light, постоянный процедурный VHS без кнопки, Prisma Brain с 64/64 уникальными кадрами атласа v7 и статическим fallback, локальные Decrypt Reveal/Particle Scroll/Particle Select и кнопочный импульс, рецепты ascii.rest, минимальный видимый шрифт 12px, адаптивность 320–1440px, рамки Dead Space, health strip и локальная прокрутка широких таблиц.
+- Реализация выполнена в ветке `feature/admin-ui-r2-corrective-01` (принятый продуктовый коммит `4114477a9`, evidence `bbb7c88e1`, кандидат `473a718ad`); независимое ревью и визуальная приёмка — `READY_TO_SHIP`/`PASSED` (`evidence/release-2.58.367-admin-ui-r2-corrective/REVIEW.md`, коммит `e1e8f2098`).
+- Авторские промпты, Personality Core/Style/Expression, Law 14, схема (`user_version` 65, shop 56, votes 55) и серверное поведение 2.58.366 не менялись; prompt identity `FACTORY_SET_SHA256_12 1ade908a92cc`, `seal_integrity` пуст, prompt audit 410/96/94/2/0.
+- Доказательства: `evidence/release-2.58.367-admin-ui-r2-corrective/README.md` и `plans/features/admin-ui-r2-corrective-01/evidence/`. Откат — на production 2.58.366 (`07bc3e0a7c497359689a6aa4cae622b8c6a2b6a2`), код возврата только, схема и данные не меняются.
+
 ## 2.58.366 — 18.12.2026
 
 - Комбинированный релиз `ADMIN-UI-R2-FULL-MIGRATION-01` поверх production 2.58.365: полная миграция реальной веб-админки на Vue-оболочку Neural Console (единое приложение `web/index.html` + `web/app.js` + статические neural-ассеты, прежний функционал/API/RBAC сохранён, старая Aurora/Polygon/glass-оболочка неактивна по умолчанию), исправления сохранения магазина по §11.4 (тайм-аут/обрыв после POST, сверка с сервером и CAS-токеном в исходной области, гонки закрытия редактора, ошибки обновления списка) и исправления ревью (Particle Select WebGL на живом canvas, 320px компоновка, контраст KPI-подписей).
