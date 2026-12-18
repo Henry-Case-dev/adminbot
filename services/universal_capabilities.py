@@ -1002,6 +1002,49 @@ async def send_media(router, arguments: dict, ctx) -> str:
     })
 
 
+# ── browser use ────────────────────────────────────────────────────────────
+
+async def browser(router, arguments: dict, ctx) -> str:
+    """Thin capability handler for the shared headless Chromium service."""
+    from services import action_runtime as _action_runtime
+    from services import browser_use as _browser
+    from services import media_artifacts as _store
+
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return _error("no_chat", "Не определён текущий чат")
+    args = arguments if isinstance(arguments, dict) else {}
+    db = getattr(getattr(router, "deps", None), "db", None)
+    try:
+        result = await _browser.execute(
+            args, chat_id=chat_id, ctx=ctx, db=db)
+    except _browser.BrowserToolError as exc:
+        return _error(exc.reason, exc.message, **exc.extra)
+    except Exception as exc:
+        logger.warning("[universal] browser failed | chat=%s | error=%s",
+                       chat_id, type(exc).__name__)
+        return _error("browser_failed",
+                      "Не удалось выполнить действие браузера")
+    artifact = result.pop("_artifact_obj", None)
+    if artifact is not None:
+        try:
+            artifact_ref = artifact.as_ref()
+            media_ref = artifact.media_ref()
+            _publish(ctx, "browser", artifacts=(artifact_ref,),
+                     media=(media_ref,))
+            fetched = getattr(ctx, "turn_fetched_media_ids", None)
+            if isinstance(fetched, set):
+                fetched.add(str(artifact.asset_id))
+            result.setdefault("artifact_ref",
+                              _action_runtime.encode_ref_token(artifact_ref))
+            result.setdefault("media_ref",
+                              _action_runtime.encode_ref_token(media_ref))
+        except Exception:
+            logger.debug("[universal] browser artifact publish failed",
+                         exc_info=False)
+    return _json(result)
+
+
 # ── chat analytics / summary / shop service request ────────────────────────
 
 async def get_chat_analytics(router, arguments: dict, ctx) -> str:

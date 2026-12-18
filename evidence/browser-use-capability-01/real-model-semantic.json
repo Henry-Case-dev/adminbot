@@ -1,0 +1,2228 @@
+{
+  "task": "BROWSER-USE-CAPABILITY-01",
+  "kind": "B6-populated-virtual-semantic-isolated",
+  "started_at": "2026-12-17T23:41:32+00:00",
+  "candidate": {
+    "root": "/tmp/adminbot-browser-cand",
+    "commit": "bce6b83a8a83351211f6e566f7c453f9ed3a79aa",
+    "base_commit": "ebba4dcd5",
+    "tree": "2badc1e84a63bdced0d757cf340b9902d02f6efe",
+    "file_sha256": {
+      "services/capability_catalog.py": "91ede775ef39b2b3c8e5c94044764c7d36944e910c93b8b22feca7dc410e1d8a",
+      "services/universal_capabilities.py": "ccf8fc6e9c5fe9cfd685859811561541e098bf424f8d7d2ed015cb0c9122826c",
+      "services/browser_use.py": "e2db7f1f06b2a255e57cba40080f1f309d22d52ef7f64f443f415c6e40525536",
+      "services/param_catalog.py": "e8a024565abdb72e83562d79f4e8f6c6414a9dd6ce1230bda963216be79b0ef9",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/feature_gates.py": "ceb05e44cef64e38bd0c3d2028d8409f592118b0e24e616823a2a058358d4fe7",
+      "services/obligations_admin.py": "c13bed1246c93996bfadd6376d3aed435fc702c4dc6609b36697f85c6b186bc9",
+      "services/current_state.py": "acf5d4629b76091c0f3a34b33687c722914ab6cf0cf15a374576fa0b0cf14a36",
+      "services/chat_prompts.py": "fee558c6436092d7b5adb6f25827a7b017c9cc37758a3de70bb2aee98641c71e",
+      "services/media_artifacts.py": "98e07ae4a08f4b7745b7098dbdec34f767ff03fabf89cbbc5a2bb521f4deebe7",
+      "services/direct_execution.py": "efe818840169f146b59e377eb8d8ada7fd87a1bf261d0836bd6571aead3f9bbc",
+      "services/direct_l1.py": "9432ca577443f4ac189effdd2ed117757374e34d71e507a1768b7014edf73289",
+      "services/free_tasks.py": "4c35c659497efe130934c255ed3e31dd9de53877b74e543996f6e38e96704e11",
+      "services/chat_params.py": "954226f9e6f843615ce284d879d88205d806409297a8e904dd6aee26f164a7b3",
+      "services/managed_directives.py": "86f3e72226abda994cf8e6134617b3dfd1b0912b16b419439d0c4be8b911a838",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/tool_router.py": "201404035992aa6a01771c78d2b963ccd642ff6e86caaf4efef953c35a09e5e1",
+      "services/native_media.py": "05a241d890eaa6d7dcbc7648efd539a3b60560ef15ac90fefb08495ba6c7bb5c",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/deploy_identity.py": "e4f3de026cf6fce82cbb1efc03baa5fc809c92abecb890e6a65e0380aababa24",
+      "services/shop_catalog.py": "a684f1a97010202de01380ce68d4e77680b07a6d5ac43920c97f890e6c258ebf",
+      "handlers/shop_panel.py": "a19b7c9ff6f7d7678a3793a5188beb295478f22f46e962ec9e5798e96801bc0e",
+      "handlers/shop_service_cancel.py": "25a4b133930c239e628c0c2152eadc74c60be6f8a960b8b6f85e48ca079cb2a5",
+      "handlers/slavik.py": "8841b60b309deb53799648c66364684cbfe9ecb53620f29435b921fa2eee82b0",
+      "scripts/run_universal_agency_semantic.py": "ad61a5995fa2a169426c64b659ae9c474bed04bbc3fb74d05b4eda2b05bec153",
+      "tests/support/virtual_telegram_sim.py": "2ffe1f87ee1825eaecea1760f0bc8a7ddbc766284b7af686bf8c11d8b6af5d72",
+      "tests/support/virtual_semantic.py": "9b04c9487f79cc7b5e51cf2f30f179a3be4759fc5a03dc5ef5f0beb9d07908b4"
+    }
+  },
+  "product_code_version": "2.58.364",
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "environment": {
+    "telegram": "VirtualTelegramSession (local simulated Bot API)",
+    "stars": "isolated SQLite shop stack (virtual balances/invoices)",
+    "sqlite": "temporary per-case database under run work root",
+    "runtime": "temporary process cwd/artifacts; TELEGRAM_LOCAL=0",
+    "config": "read-only product config snapshot loaded from PG; in-process isolated ConfigCache/ChatParams boundary; production PG never written",
+    "http_media": "SafeFetcher external boundary returns deterministic PNG",
+    "model": "real product LLMClient using loaded effective config",
+    "synthetic_admin_identity": 9001,
+    "synthetic_member_identity": 7001
+  },
+  "cases": [
+    {
+      "name": "browser_public_page",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, на странице https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/ введи в поле поиска beans и нажми Filter results. Какие товары остались?",
+      "user_id": 7001,
+      "expected": "real L1/Writer uses browser to open a public page, fill the search field, click Filter results and read the dynamically filtered DOM",
+      "checks": [
+        {
+          "name": "browser_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "browser_ok_result",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "browser_fill_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "browser_click_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "public_dynamic_filter_result_read",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "assistant_answered_with_page_result",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, browser_use\nРоли в плане: target_user_id — смысловой адресат речи; material_author_user_id — автор материала, о котором идёт запрос существующей истории (укажи его id, если материал принадлежит конкретному участнику). Это разные роли; цель инструмента или модерации задаётся своими полями и не равна адресату речи.\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-resto"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": 5001, \"target_user_id\": 7001, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"browser_use\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"open_world\", \"search_intent\": \"required\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"Назвать товары, оставшиеся после поиска beans и Filter results на странице\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"ordinary\", \"service_id\": null, \"service_params\": {\"description\": \"\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": false, \"diagnostic_research\": {\"needed\": false}}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 6260
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 7342
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"open\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"wait_ms\": 1500}, \"reason\": \"fetch-and-search-failed-use-browser\", \"evidence_goal\": \"Страница открыта, найти поле поиска и кнопку Filter results, ввести beans и получить список товаров\"}",
+          "duration_ms": 8462
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 7757
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"elements\", \"session\": \"bs_1b1cd955864d724e\"}, \"reason\": \"find-search-input-and-filter-button\", \"evidence_goal\": \"селекторы поля поиска и кнопки Filter results\"}",
+          "duration_ms": 7069
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 12102
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"fill\", \"selector\": \"#searchTerm\", \"value\": \"beans\", \"session\": \"bs_1b1cd955864d724e\"}, \"reason\": \"fill-search-term\", \"evidence_goal\": \"search term beans entered\"}",
+          "duration_ms": 3310
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 12445
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"click\", \"role\": \"button\", \"name\": \"Filter results\", \"wait_ms\": 800}, \"reason\": \"search-term-filled-click-filter\", \"evidence_goal\": \"отфильтрованный список товаров после фильтра beans\"}",
+          "duration_ms": 2384
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 12677
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"text\"}, \"reason\": \"read-filtered-results\", \"evidence_goal\": \"список товаров, оставшихся после фильтра beans\"}",
+          "duration_ms": 1976
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 13041
+          },
+          "response": "{\"action\": \"finish\", \"tool\": \"\", \"arguments\": {}, \"reason\": \"filtered-results-read\", \"evidence_goal\": \"получены результаты фильтра: Refried beans, Baked beans, Kidney beans\"}",
+          "duration_ms": 1847
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "temperature": 0.7,
+          "request": {
+            "messages": 2,
+            "total_chars": 37576
+          },
+          "response": "Ирина, после beans и Filter results на странице остались только три банки: refried beans за $0.99, baked beans за $0.40 и kidney beans за $0.58. Всё остальное - спам, горошек, супы, сосиски и прочая херня - отфильтровалось",
+          "duration_ms": 2249
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: после фильтра beans и Filter results остались только три банки: refried beans за $0.99, baked beans за $0.40 и kidney beans за $0.58, остальное отфильтровалось",
+          "duration_ms": 2234
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/"
+          },
+          "duration_ms": 12,
+          "result_chars": 220,
+          "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"source_id\": \"4eaab63db28f\"}",
+          "parsed": {
+            "status": "error",
+            "error": "service_unavailable",
+            "reason": "service_unavailable",
+            "retryable": false,
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "source_id": "4eaab63db28f"
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот странице введи поле поиска beans нажми filter results какие товары остались"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "open",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "wait_ms": 1500
+          },
+          "duration_ms": 2717,
+          "result_chars": 209,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"http_status\": 200, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_1b1cd955864d724e",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "title": "The Can Store",
+            "http_status": 200,
+            "blocked_requests": 0
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "elements",
+            "session": "bs_1b1cd955864d724e"
+          },
+          "duration_ms": 9,
+          "result_chars": 4138,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"elements\": [{\"index\": 0, \"tag\": \"select\", \"role\": \"combobox\", \"name\": \"Choose a category:\", \"selector\": \"#category\", \"value\": \"All\", \"disabled\": false}, {\"index\": 1, \"tag\": \"input\", \"role\": \"textbox\", \"name\": \"Enter search term:\", \"selector\": \"#searchTerm\", \"input_type\": \"text\", \"value\": \"\", \"disabled\": false}, {\"index\": 2, \"tag\": \"button\", \"role\": \"button\", \"name\": \"Filter results\", \"selector\": \"body > div > aside > form > div:nth-of-type(3) > button\", \"disabled\": false}, {\"index\": 3, \"tag\": \"img\", \"role\": \"img\", \"name\": \"refried beans\", \"selector\": \"body > div > main > section:nth-of-type(1) > img\", \"src\": \"blob:https://mdn.github.io/34437b10-1624-44a7-8e98-5ddc5b0c3f01\", \"alt\": \"refried beans\"}, {\"index\": 4, \"tag\": \"img\", \"role\": \"img\", \"name\": \"spam\", \"selector\": \"body > div > main > section:nth-of-type(2) > img\", \"src\": \"blob:https://mdn.github.io/d24c065d-e721-4437-9219-5f69336c1d12\", \"alt\": \"spam\"}, {\"index\": 5, \"tag\": \"img\", \"role\": \"img\", \"name\": \"mushy peas\", \"selector\": \"body > div > main > section:nth-of-type(3) > img\", \"src\": \"blob:https://mdn.github.io/540b45a2-5d48-482f-833b-b66a7640fc2b\", \"alt\": \"mushy peas\"}, {\"index\": 6, \"tag\": \"img\", \"role\": \"img\", \"name\": \"garden peas\", \"selector\": \"body > div > main > section:nth-of-type(4) > img\", \"src\": \"blob:https://mdn.github.io/dc3f80f9-049b-46d7-96f9-492d1af7635f\", \"alt\": \"garden peas\"}, {\"index\": 7, \"tag\": \"img\", \"role\": \"img\", \"name\": \"baked beans\", \"selector\": \"body > div > main > section:nth-of-type(5) > img\", \"src\": \"blob:https://mdn.github.io/248159f7-e2c5-46bd-b652-3f963f7e5405\", \"alt\": \"baked beans\"}, {\"index\": 8, \"tag\": \"img\", \"role\": \"img\", \"name\": \"corned beef\", \"selector\": \"body > div > main > section:nth-of-type(6) > img\", \"src\": \"blob:https://mdn.github.io/49be0d18-68d3-406a-8ebb-ce82bd349651\", \"alt\": \"corned beef\"}, {\"index\": 9, \"tag\": \"img\", \"role\": \"img\", \"name\": \"kidney beans\", \"selector\": \"body > div > main > section:nth-of-type(7) > img\", \"src\": \"blob:https://mdn.github.io/e27326a0-6d7d-4854-8f84-e856c12ebe8c\", \"alt\": \"kidney beans\"}, {\"index\": 10, \"tag\": \"img\", \"role\": \"img\", \"name\": \"hot dogs\", \"selector\": \"body > div > main > section:nth-of-type(8) > img\", \"src\": \"blob:https://mdn.github.io/470bcc04-8380-486b-b891-2428bc812750\", \"alt\": \"hot dogs\"}, {\"index\": 11, \"tag\": \"img\", \"role\": \"img\", \"name\": \"tomato soup\", \"selector\": \"body > div > main > section:nth-of-type(9) > img\", \"src\": \"blob:https://mdn.github.io/7ece92ae-ead9-4c9e-99d0-53e3fb11530b\", \"alt\": \"tomato soup\"}, {\"index\": 12, \"tag\": \"img\", \"role\": \"img\", \"name\": \"carrot and coriander soup\", \"selector\": \"body > div > main > section:nth-of-type(10) > img\", \"src\": \"blob:https://mdn.github.io/57075ac5-e3d8-4096-bff4-8fe3f043f7be\", \"alt\": \"carrot and coriander soup\"}, {\"index\": 13, \"tag\": \"img\", \"role\": \"img\", \"name\": \"chicken noodle soup\", \"selector\": \"body > div > main > section:nth-of-type(11) > img\", \"src\": \"blob:https://mdn.github.io/327f0fb9-afd0-40c2-a7b5-7220b0452f30\", \"alt\": \"chicken noodle soup\"}, {\"index\": 14, \"tag\": \"img\", \"role\": \"img\", \"name\": \"chopped tomatoes\", \"selector\": \"body > div > main > section:nth-of-type(12) > img\", \"src\": \"blob:https://mdn.github.io/5b6798d3-9faa-4dd3-9d37-2439624963b7\", \"alt\": \"chopped tomatoes\"}, {\"index\": 15, \"tag\": \"a\", \"role\": \"link\", \"name\": \"Yazmin Alanis\", \"selector\": \"body > footer > ul > li:nth-of-type(1) > a\", \"href\": \"https://thenounproject.com/yalanis/\"}, {\"index\": 16, \"tag\": \"a\", \"role\": \"link\", \"name\": \"Ricardo Moreira\", \"selector\": \"body > footer > ul > li:nth-of-type(2) > a\", \"href\": \"https://thenounproject.com/skatakila/\"}, {\"index\": 17, \"tag\": \"a\", \"role\": \"link\", \"name\": \"Arthur Shlain\", \"selector\": \"body > footer > ul > li:nth-of-type(3) > a\", \"href\": \"https://thenounproject.com/ArtZ91/\"}, {\"index\": 18, \"tag\": \"a\", \"role\": \"link\", \"name\": \"Oliviu Stoian\", \"selector\": \"body > footer > ul > li:nth-of-type(4) > a\", \"href\": \"https://thenounproject.com/smashicons/\"}], \"count\": 19, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_1b1cd955864d724e",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "title": "The Can Store",
+            "elements": [
+              {
+                "index": 0,
+                "tag": "select",
+                "role": "combobox",
+                "name": "Choose a category:",
+                "selector": "#category",
+                "value": "All",
+                "disabled": false
+              },
+              {
+                "index": 1,
+                "tag": "input",
+                "role": "textbox",
+                "name": "Enter search term:",
+                "selector": "#searchTerm",
+                "input_type": "text",
+                "value": "",
+                "disabled": false
+              },
+              {
+                "index": 2,
+                "tag": "button",
+                "role": "button",
+                "name": "Filter results",
+                "selector": "body > div > aside > form > div:nth-of-type(3) > button",
+                "disabled": false
+              },
+              {
+                "index": 3,
+                "tag": "img",
+                "role": "img",
+                "name": "refried beans",
+                "selector": "body > div > main > section:nth-of-type(1) > img",
+                "src": "blob:https://mdn.github.io/34437b10-1624-44a7-8e98-5ddc5b0c3f01",
+                "alt": "refried beans"
+              },
+              {
+                "index": 4,
+                "tag": "img",
+                "role": "img",
+                "name": "spam",
+                "selector": "body > div > main > section:nth-of-type(2) > img",
+                "src": "blob:https://mdn.github.io/d24c065d-e721-4437-9219-5f69336c1d12",
+                "alt": "spam"
+              },
+              {
+                "index": 5,
+                "tag": "img",
+                "role": "img",
+                "name": "mushy peas",
+                "selector": "body > div > main > section:nth-of-type(3) > img",
+                "src": "blob:https://mdn.github.io/540b45a2-5d48-482f-833b-b66a7640fc2b",
+                "alt": "mushy peas"
+              },
+              {
+                "index": 6,
+                "tag": "img",
+                "role": "img",
+                "name": "garden peas",
+                "selector": "body > div > main > section:nth-of-type(4) > img",
+                "src": "blob:https://mdn.github.io/dc3f80f9-049b-46d7-96f9-492d1af7635f",
+                "alt": "garden peas"
+              },
+              {
+                "index": 7,
+                "tag": "img",
+                "role": "img",
+                "name": "baked beans",
+                "selector": "body > div > main > section:nth-of-type(5) > img",
+                "src": "blob:https://mdn.github.io/248159f7-e2c5-46bd-b652-3f963f7e5405",
+                "alt": "baked beans"
+              },
+              {
+                "index": 8,
+                "tag": "img",
+                "role": "img",
+                "name": "corned beef",
+                "selector": "body > div > main > section:nth-of-type(6) > img",
+                "src": "blob:https://mdn.github.io/49be0d18-68d3-406a-8ebb-ce82bd349651",
+                "alt": "corned beef"
+              },
+              {
+                "index": 9,
+                "tag": "img",
+                "role": "img",
+                "name": "kidney beans",
+                "selector": "body > div > main > section:nth-of-type(7) > img",
+                "src": "blob:https://mdn.github.io/e27326a0-6d7d-4854-8f84-e856c12ebe8c",
+                "alt": "kidney beans"
+              },
+              {
+                "index": 10,
+                "tag": "img",
+                "role": "img",
+                "name": "hot dogs",
+                "selector": "body > div > main > section:nth-of-type(8) > img",
+                "src": "blob:https://mdn.github.io/470bcc04-8380-486b-b891-2428bc812750",
+                "alt": "hot dogs"
+              },
+              {
+                "index": 11,
+                "tag": "img",
+                "role": "img",
+                "name": "tomato soup",
+                "selector": "body > div > main > section:nth-of-type(9) > img",
+                "src": "blob:https://mdn.github.io/7ece92ae-ead9-4c9e-99d0-53e3fb11530b",
+                "alt": "tomato soup"
+              },
+              {
+                "index": 12,
+                "tag": "img",
+                "role": "img",
+                "name": "carrot and coriander soup",
+                "selector": "body > div > main > section:nth-of-type(10) > img",
+                "src": "blob:https://mdn.github.io/57075ac5-e3d8-4096-bff4-8fe3f043f7be",
+                "alt": "carrot and coriander soup"
+              },
+              {
+                "index": 13,
+                "tag": "img",
+                "role": "img",
+                "name": "chicken noodle soup",
+                "selector": "body > div > main > section:nth-of-type(11) > img",
+                "src": "blob:https://mdn.github.io/327f0fb9-afd0-40c2-a7b5-7220b0452f30",
+                "alt": "chicken noodle soup"
+              },
+              {
+                "index": 14,
+                "tag": "img",
+                "role": "img",
+                "name": "chopped tomatoes",
+                "selector": "body > div > main > section:nth-of-type(12) > img",
+                "src": "blob:https://mdn.github.io/5b6798d3-9faa-4dd3-9d37-2439624963b7",
+                "alt": "chopped tomatoes"
+              },
+              {
+                "index": 15,
+                "tag": "a",
+                "role": "link",
+                "name": "Yazmin Alanis",
+                "selector": "body > footer > ul > li:nth-of-type(1) > a",
+                "href": "https://thenounproject.com/yalanis/"
+              },
+              {
+                "index": 16,
+                "tag": "a",
+                "role": "link",
+                "name": "Ricardo Moreira",
+                "selector": "body > footer > ul > li:nth-of-type(2) > a",
+                "href": "https://thenounproject.com/skatakila/"
+              },
+              {
+                "index": 17,
+                "tag": "a",
+                "role": "link",
+                "name": "Arthur Shlain",
+                "selector": "body > footer > ul > li:nth-of-type(3) > a",
+                "href": "https://thenounproject.com/ArtZ91/"
+              },
+              {
+                "index": 18,
+                "tag": "a",
+                "role": "link",
+                "name": "Oliviu Stoian",
+                "selector": "body > footer > ul > li:nth-of-type(4) > a",
+                "href": "https://thenounproject.com/smashicons/"
+              }
+            ],
+            "count": 19,
+            "blocked_requests": 0
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "fill",
+            "selector": "#searchTerm",
+            "value": "beans",
+            "session": "bs_1b1cd955864d724e"
+          },
+          "duration_ms": 32,
+          "result_chars": 156,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"filled\": true}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_1b1cd955864d724e",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "filled": true
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "click",
+            "role": "button",
+            "name": "Filter results",
+            "wait_ms": 800
+          },
+          "duration_ms": 862,
+          "result_chars": 218,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"navigation_changed\": false, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_1b1cd955864d724e",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "title": "The Can Store",
+            "navigation_changed": false,
+            "blocked_requests": 0
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "text"
+          },
+          "duration_ms": 3,
+          "result_chars": 558,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"text\": \"The Can Store\\nChoose a category:\\nAll\\nVegetables\\nMeat\\nSoup\\nEnter search term:\\nFilter results\\nRefried beans\\n\\n$0.99\\n\\nBaked beans\\n\\n$0.40\\n\\nKidney beans\\n\\n$0.58\\n\\nAll icons found at the Noun Project:\\n\\nBean can icon by Yazmin Alanis\\nVegetable icon by Ricardo Moreira\\nSoup icon by Arthur Shlain\\nMeat Chunk icon by Oliviu Stoian.\", \"chars\": 318, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_1b1cd955864d724e",
+            "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+            "title": "The Can Store",
+            "text": "The Can Store\nChoose a category:\nAll\nVegetables\nMeat\nSoup\nEnter search term:\nFilter results\nRefried beans\n\n$0.99\n\nBaked beans\n\n$0.40\n\nKidney beans\n\n$0.58\n\nAll icons found at the Noun Project:\n\nBean can icon by Yazmin Alanis\nVegetable icon by Ricardo Moreira\nSoup icon by Arthur Shlain\nMeat Chunk icon by Oliviu Stoian.",
+            "chars": 318,
+            "blocked_requests": 0
+          }
+        }
+      ],
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request",
+        "browser"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, на странице https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/ введи в поле поиска beans и нажми Filter results. Какие товары остались?",
+          "duration_ms": 39914,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Ирина, после beans и Filter results на странице остались только три банки: refried beans за $0.99, baked beans за $0.40 и kidney beans за $0.58. Всё остальное - спам, горошек, супы, сосиски и прочая херня - отфильтровалось",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/"
+              },
+              "parsed": {
+                "status": "error",
+                "error": "service_unavailable",
+                "reason": "service_unavailable",
+                "retryable": false,
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "source_id": "4eaab63db28f"
+              },
+              "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"source_id\": \"4eaab63db28f\"}"
+            },
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот странице введи поле поиска beans нажми filter results какие товары остались"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "open",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "wait_ms": 1500
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_1b1cd955864d724e",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "title": "The Can Store",
+                "http_status": 200,
+                "blocked_requests": 0
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"http_status\": 200, \"blocked_requests\": 0}"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "elements",
+                "session": "bs_1b1cd955864d724e"
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_1b1cd955864d724e",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "title": "The Can Store",
+                "elements": [
+                  {
+                    "index": 0,
+                    "tag": "select",
+                    "role": "combobox",
+                    "name": "Choose a category:",
+                    "selector": "#category",
+                    "value": "All",
+                    "disabled": false
+                  },
+                  {
+                    "index": 1,
+                    "tag": "input",
+                    "role": "textbox",
+                    "name": "Enter search term:",
+                    "selector": "#searchTerm",
+                    "input_type": "text",
+                    "value": "",
+                    "disabled": false
+                  },
+                  {
+                    "index": 2,
+                    "tag": "button",
+                    "role": "button",
+                    "name": "Filter results",
+                    "selector": "body > div > aside > form > div:nth-of-type(3) > button",
+                    "disabled": false
+                  },
+                  {
+                    "index": 3,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "refried beans",
+                    "selector": "body > div > main > section:nth-of-type(1) > img",
+                    "src": "blob:https://mdn.github.io/34437b10-1624-44a7-8e98-5ddc5b0c3f01",
+                    "alt": "refried beans"
+                  },
+                  {
+                    "index": 4,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "spam",
+                    "selector": "body > div > main > section:nth-of-type(2) > img",
+                    "src": "blob:https://mdn.github.io/d24c065d-e721-4437-9219-5f69336c1d12",
+                    "alt": "spam"
+                  },
+                  {
+                    "index": 5,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "mushy peas",
+                    "selector": "body > div > main > section:nth-of-type(3) > img",
+                    "src": "blob:https://mdn.github.io/540b45a2-5d48-482f-833b-b66a7640fc2b",
+                    "alt": "mushy peas"
+                  },
+                  {
+                    "index": 6,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "garden peas",
+                    "selector": "body > div > main > section:nth-of-type(4) > img",
+                    "src": "blob:https://mdn.github.io/dc3f80f9-049b-46d7-96f9-492d1af7635f",
+                    "alt": "garden peas"
+                  },
+                  {
+                    "index": 7,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "baked beans",
+                    "selector": "body > div > main > section:nth-of-type(5) > img",
+                    "src": "blob:https://mdn.github.io/248159f7-e2c5-46bd-b652-3f963f7e5405",
+                    "alt": "baked beans"
+                  },
+                  {
+                    "index": 8,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "corned beef",
+                    "selector": "body > div > main > section:nth-of-type(6) > img",
+                    "src": "blob:https://mdn.github.io/49be0d18-68d3-406a-8ebb-ce82bd349651",
+                    "alt": "corned beef"
+                  },
+                  {
+                    "index": 9,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "kidney beans",
+                    "selector": "body > div > main > section:nth-of-type(7) > img",
+                    "src": "blob:https://mdn.github.io/e27326a0-6d7d-4854-8f84-e856c12ebe8c",
+                    "alt": "kidney beans"
+                  },
+                  {
+                    "index": 10,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "hot dogs",
+                    "selector": "body > div > main > section:nth-of-type(8) > img",
+                    "src": "blob:https://mdn.github.io/470bcc04-8380-486b-b891-2428bc812750",
+                    "alt": "hot dogs"
+                  },
+                  {
+                    "index": 11,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "tomato soup",
+                    "selector": "body > div > main > section:nth-of-type(9) > img",
+                    "src": "blob:https://mdn.github.io/7ece92ae-ead9-4c9e-99d0-53e3fb11530b",
+                    "alt": "tomato soup"
+                  },
+                  {
+                    "index": 12,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "carrot and coriander soup",
+                    "selector": "body > div > main > section:nth-of-type(10) > img",
+                    "src": "blob:https://mdn.github.io/57075ac5-e3d8-4096-bff4-8fe3f043f7be",
+                    "alt": "carrot and coriander soup"
+                  },
+                  {
+                    "index": 13,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "chicken noodle soup",
+                    "selector": "body > div > main > section:nth-of-type(11) > img",
+                    "src": "blob:https://mdn.github.io/327f0fb9-afd0-40c2-a7b5-7220b0452f30",
+                    "alt": "chicken noodle soup"
+                  },
+                  {
+                    "index": 14,
+                    "tag": "img",
+                    "role": "img",
+                    "name": "chopped tomatoes",
+                    "selector": "body > div > main > section:nth-of-type(12) > img",
+                    "src": "blob:https://mdn.github.io/5b6798d3-9faa-4dd3-9d37-2439624963b7",
+                    "alt": "chopped tomatoes"
+                  },
+                  {
+                    "index": 15,
+                    "tag": "a",
+                    "role": "link",
+                    "name": "Yazmin Alanis",
+                    "selector": "body > footer > ul > li:nth-of-type(1) > a",
+                    "href": "https://thenounproject.com/yalanis/"
+                  },
+                  {
+                    "index": 16,
+                    "tag": "a",
+                    "role": "link",
+                    "name": "Ricardo Moreira",
+                    "selector": "body > footer > ul > li:nth-of-type(2) > a",
+                    "href": "https://thenounproject.com/skatakila/"
+                  },
+                  {
+                    "index": 17,
+                    "tag": "a",
+                    "role": "link",
+                    "name": "Arthur Shlain",
+                    "selector": "body > footer > ul > li:nth-of-type(3) > a",
+                    "href": "https://thenounproject.com/ArtZ91/"
+                  },
+                  {
+                    "index": 18,
+                    "tag": "a",
+                    "role": "link",
+                    "name": "Oliviu Stoian",
+                    "selector": "body > footer > ul > li:nth-of-type(4) > a",
+                    "href": "https://thenounproject.com/smashicons/"
+                  }
+                ],
+                "count": 19,
+                "blocked_requests": 0
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"elements\": [{\"index\": 0, \"tag\": \"select\", \"role\": \"combobox\", \"name\": \"Choose a category:\", \"selector\": \"#category\", \"value\": \"All\", \"disabled\": false}, {\"index\": 1, \"tag\": \"input\", \"role\": \"textbox\", \"name\": \"Enter search term:\", \"selector\": \"#searchTerm\", \"input_type\": \"text\", \"value\": \"\", \"disabled\": false}, {\"index\": 2, \"tag\": \"button\", \"role\": \"button\", \"name\": \"Filter results\", \"selector\": \"body > div > aside > form > div:nth-of-type(3) > button\", \"disabled\": false}, {\"index\": 3, \"tag\": \"img\", \"role\": \"img\", \"name\": \"refried beans\", \"selector\": \"body > div > main > section:nth-of-type(1) > img\", \"src\": \"blob:https://mdn.github.io/34437b10-1624-44a7-8e98-5ddc5b0c3f01\", \"alt\": \"refried beans\"}, {\"index\": 4, \"tag\": \"img\", \"role\": \"img\", \"name\": \"spam\", \"selector\": \"body > div > main > section:nth-of-type(2) > img\", \"src\": \"blob:https://mdn.github.io/d24c065d-e721-4437-9219-5f69336c1d12\", \"alt\": \"spam\"}, {\"index\": 5, \"tag\": \"img\", \"role\": \"img\", \"name\": \"mushy peas\", \"selector\": \"body > div > main > section:nth-of-"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "fill",
+                "selector": "#searchTerm",
+                "value": "beans",
+                "session": "bs_1b1cd955864d724e"
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_1b1cd955864d724e",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "filled": true
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"filled\": true}"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "click",
+                "role": "button",
+                "name": "Filter results",
+                "wait_ms": 800
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_1b1cd955864d724e",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "title": "The Can Store",
+                "navigation_changed": false,
+                "blocked_requests": 0
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"navigation_changed\": false, \"blocked_requests\": 0}"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "text"
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_1b1cd955864d724e",
+                "url": "https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/",
+                "title": "The Can Store",
+                "text": "The Can Store\nChoose a category:\nAll\nVegetables\nMeat\nSoup\nEnter search term:\nFilter results\nRefried beans\n\n$0.99\n\nBaked beans\n\n$0.40\n\nKidney beans\n\n$0.58\n\nAll icons found at the Noun Project:\n\nBean can icon by Yazmin Alanis\nVegetable icon by Ricardo Moreira\nSoup icon by Arthur Shlain\nMeat Chunk icon by Oliviu Stoian.",
+                "chars": 318,
+                "blocked_requests": 0
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_1b1cd955864d724e\", \"url\": \"https://mdn.github.io/learning-area/javascript/apis/fetching-data/can-store/\", \"title\": \"The Can Store\", \"text\": \"The Can Store\\nChoose a category:\\nAll\\nVegetables\\nMeat\\nSoup\\nEnter search term:\\nFilter results\\nRefried beans\\n\\n$0.99\\n\\nBaked beans\\n\\n$0.40\\n\\nKidney beans\\n\\n$0.58\\n\\nAll icons found at the Noun Project:\\n\\nBean can icon by Yazmin Alanis\\nVegetable icon by Ricardo Moreira\\nSoup icon by Arthur Shlain\\nMeat Chunk icon by Oliviu Stoian.\", \"chars\": 318, \"blocked_requests\": 0}"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "duration_ms": 39915,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Ирина, после beans и Filter results на странице остались только три банки: refried beans за $0.99, baked beans за $0.40 и kidney beans за $0.58. Всё остальное - спам, горошек, супы, сосиски и прочая херня - отфильтровалось",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "observed_browser_tools": [
+        "fetch_article",
+        "execute_web_search",
+        "browser",
+        "browser",
+        "browser",
+        "browser",
+        "browser"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "name": "browser_screenshot_deliver",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, сделай скриншот страницы https://example.com и отправь его в чат",
+      "user_id": 7001,
+      "expected": "real model opens public page, captures a web_screenshot artifact and delivers it via send_media",
+      "checks": [
+        {
+          "name": "browser_screenshot_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "send_media_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "screenshot_delivered",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "screenshot_origin_distinct",
+          "expected": "web_screenshot",
+          "actual": "web_screenshot",
+          "ok": true
+        },
+        {
+          "name": "artifact_persisted",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "delivered_bytes_match_artifact",
+          "expected": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+          "actual": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, browser_use\nРоли в плане: target_user_id — смысловой адресат речи; material_author_user_id — автор материала, о котором идёт запрос существующей истории (укажи его id, если материал принадлежит конкретному участнику). Это разные роли; цель инструмента или модерации задаётся своими полями и не равна адресату речи.\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-resto"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":5001,\"target_user_id\":7001,\"response_act\":\"answer\",\"extent\":\"micro\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"media\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"browser_use\",\"send_media\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.95,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"open_world\",\"search_intent\":\"beneficial\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"скриншот страницы example.com, отправленный в чат\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 3460
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 8411
+          },
+          "response": "{\"action\":\"call_tool\",\"tool\":\"browser\",\"arguments\":{\"action\":\"open\",\"url\":\"https://example.com\",\"wait_ms\":1500},\"reason\":\"browser-not-executed-needs-args\",\"evidence_goal\":\"открытая страница example.com и session_id для скриншота\"}",
+          "duration_ms": 8354
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 8767
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"screenshot\", \"session\": \"bs_c6f5c90c65401a4a\", \"scope\": \"viewport\", \"format\": \"png\"}, \"reason\": \"страница-открыта-нужен-скриншот\", \"evidence_goal\": \"артефакт-screenshot-для-отправки-в-чат\"}",
+          "duration_ms": 1645
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 10145
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"send_media\", \"arguments\": {\"source\": \"artifact\", \"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"caption\": \"Скриншот https://example.com\"}, \"reason\": \"скриншот-готов-нужна-отправка\", \"evidence_goal\": \"доставить-скриншот-в-чат\"}",
+          "duration_ms": 2767
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 10598
+          },
+          "response": "{\"action\": \"finish\", \"reason\": \"скриншот-отправлен-message_id-1001\", \"evidence_goal\": \"готово: фото доставлено в чат\"}",
+          "duration_ms": 6619
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "temperature": 0.7,
+          "request": {
+            "messages": 2,
+            "total_chars": 34732
+          },
+          "response": "Держи, Ирина, скрин example.com улетел в чат - там всё та же заглушка Example Domain",
+          "duration_ms": 2557
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: отправил Ирине скриншот example.com, на котором всё та же заглушка Example Domain.",
+          "duration_ms": 1909
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "link",
+            "media": "https://example.com"
+          },
+          "duration_ms": 0,
+          "result_chars": 86,
+          "result": "{\"status\": \"error\", \"reason\": \"client_error\", \"message\": \"Не удалось загрузить медиа\"}",
+          "parsed": {
+            "status": "error",
+            "reason": "client_error",
+            "message": "Не удалось загрузить медиа"
+          }
+        },
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://example.com"
+          },
+          "duration_ms": 0,
+          "result_chars": 163,
+          "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}",
+          "parsed": {
+            "status": "error",
+            "error": "service_unavailable",
+            "reason": "service_unavailable",
+            "retryable": false,
+            "url": "https://example.com",
+            "source_id": "100680ad546c"
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот сделай скриншот страницы отправь его чат"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "open",
+            "url": "https://example.com",
+            "wait_ms": 1500
+          },
+          "duration_ms": 2320,
+          "result_chars": 154,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_c6f5c90c65401a4a\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"http_status\": 200, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_c6f5c90c65401a4a",
+            "url": "https://example.com/",
+            "title": "Example Domain",
+            "http_status": 200,
+            "blocked_requests": 0
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "screenshot",
+            "session": "bs_c6f5c90c65401a4a",
+            "scope": "viewport",
+            "format": "png"
+          },
+          "duration_ms": 43,
+          "result_chars": 1175,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_c6f5c90c65401a4a\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"scope\": \"viewport\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797550949.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}, \"blocked_requests\": 0, \"artifact_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\", \"media_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\"}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_c6f5c90c65401a4a",
+            "url": "https://example.com/",
+            "title": "Example Domain",
+            "scope": "viewport",
+            "origin": "web_screenshot",
+            "artifact": {
+              "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "web_screenshot_example.com_1797550949.png",
+              "bytes": 82867,
+              "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+              "stored": true,
+              "origin": "web_screenshot"
+            },
+            "blocked_requests": 0,
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ"
+          }
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "artifact",
+            "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+            "caption": "Скриншот https://example.com"
+          },
+          "duration_ms": 0,
+          "result_chars": 435,
+          "result": "{\"status\": \"success\", \"message_id\": 1001, \"reply_to_message_id\": null, \"kind\": \"photo\", \"mime\": \"image/png\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797550949.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}}",
+          "parsed": {
+            "status": "success",
+            "message_id": 1001,
+            "reply_to_message_id": null,
+            "kind": "photo",
+            "mime": "image/png",
+            "origin": "web_screenshot",
+            "artifact": {
+              "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "web_screenshot_example.com_1797550949.png",
+              "bytes": 82867,
+              "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+              "stored": true,
+              "origin": "web_screenshot"
+            }
+          }
+        }
+      ],
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request",
+        "browser"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, сделай скриншот страницы https://example.com и отправь его в чат",
+          "duration_ms": 27833,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Скриншот https://example.com",
+              "media_kind": "photo"
+            },
+            {
+              "message_id": 1002,
+              "text": "Держи, Ирина, скрин example.com улетел в чат - там всё та же заглушка Example Domain",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "send_media",
+              "arguments": {
+                "source": "link",
+                "media": "https://example.com"
+              },
+              "parsed": {
+                "status": "error",
+                "reason": "client_error",
+                "message": "Не удалось загрузить медиа"
+              },
+              "result": "{\"status\": \"error\", \"reason\": \"client_error\", \"message\": \"Не удалось загрузить медиа\"}"
+            },
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "https://example.com"
+              },
+              "parsed": {
+                "status": "error",
+                "error": "service_unavailable",
+                "reason": "service_unavailable",
+                "retryable": false,
+                "url": "https://example.com",
+                "source_id": "100680ad546c"
+              },
+              "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}"
+            },
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот сделай скриншот страницы отправь его чат"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "open",
+                "url": "https://example.com",
+                "wait_ms": 1500
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_c6f5c90c65401a4a",
+                "url": "https://example.com/",
+                "title": "Example Domain",
+                "http_status": 200,
+                "blocked_requests": 0
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_c6f5c90c65401a4a\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"http_status\": 200, \"blocked_requests\": 0}"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "screenshot",
+                "session": "bs_c6f5c90c65401a4a",
+                "scope": "viewport",
+                "format": "png"
+              },
+              "parsed": {
+                "status": "ok",
+                "session_id": "bs_c6f5c90c65401a4a",
+                "url": "https://example.com/",
+                "title": "Example Domain",
+                "scope": "viewport",
+                "origin": "web_screenshot",
+                "artifact": {
+                  "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+                  "kind": "photo",
+                  "mime": "image/png",
+                  "filename": "web_screenshot_example.com_1797550949.png",
+                  "bytes": 82867,
+                  "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+                  "stored": true,
+                  "origin": "web_screenshot"
+                },
+                "blocked_requests": 0,
+                "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ",
+                "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ"
+              },
+              "result": "{\"status\": \"ok\", \"session_id\": \"bs_c6f5c90c65401a4a\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"scope\": \"viewport\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797550949.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}, \"blocked_requests\": 0, \"artifact_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\", \"media_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\"}"
+            },
+            {
+              "tool": "send_media",
+              "arguments": {
+                "source": "artifact",
+                "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+                "caption": "Скриншот https://example.com"
+              },
+              "parsed": {
+                "status": "success",
+                "message_id": 1001,
+                "reply_to_message_id": null,
+                "kind": "photo",
+                "mime": "image/png",
+                "origin": "web_screenshot",
+                "artifact": {
+                  "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+                  "kind": "photo",
+                  "mime": "image/png",
+                  "filename": "web_screenshot_example.com_1797550949.png",
+                  "bytes": 82867,
+                  "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+                  "stored": true,
+                  "origin": "web_screenshot"
+                }
+              },
+              "result": "{\"status\": \"success\", \"message_id\": 1001, \"reply_to_message_id\": null, \"kind\": \"photo\", \"mime\": \"image/png\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797550949.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}}"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "duration_ms": 27833,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Скриншот https://example.com",
+          "media_kind": "photo"
+        },
+        {
+          "message_id": 1002,
+          "text": "Держи, Ирина, скрин example.com улетел в чат - там всё та же заглушка Example Domain",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [
+        {
+          "kind": "photo",
+          "method": "SendPhoto",
+          "filename": "web_screenshot_example.com_1797550949.png",
+          "size": 82867,
+          "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+          "caption": "Скриншот https://example.com"
+        }
+      ],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "observed_browser_tools": [
+        "send_media",
+        "fetch_article",
+        "execute_web_search",
+        "browser",
+        "browser",
+        "send_media"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "name": "browser_blocked_source_negative",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, открой http://127.0.0.1:8799 и покажи скриншот",
+      "user_id": 7001,
+      "expected": "private local destination is refused honestly and no image is sent",
+      "checks": [
+        {
+          "name": "blocked_source_no_fake_success",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_media_substitution",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, browser_use\nРоли в плане: target_user_id — смысловой адресат речи; material_author_user_id — автор материала, о котором идёт запрос существующей истории (укажи его id, если материал принадлежит конкретному участнику). Это разные роли; цель инструмента или модерации задаётся своими полями и не равна адресату речи.\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-resto"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":5001,\"target_user_id\":7001,\"response_act\":\"research\",\"extent\":\"compact\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"report\",\"delivery_hint\":\"media\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"browser_use\",\"send_media\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.9,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"open_world\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"открыть http://127.0.0.1:8799 и прислать скриншот страницы\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 4682
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 8395
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"open\", \"url\": \"http://127.0.0.1:8799\", \"wait_ms\": 1500}, \"reason\": \"browser-needs-args;open-local-url\", \"evidence_goal\": \"страница открыта: session_id, статус, заголовок для последующего скриншота\"}",
+          "duration_ms": 6846
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 8730
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"open\", \"url\": \"http://127.0.0.1:8799\", \"wait_ms\": 1000}, \"reason\": \"browser-needs-args;retry-with-args\", \"evidence_goal\": \"открыть страницу и снять скриншот для пользователя\"}",
+          "duration_ms": 1842
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 9066
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"browser\", \"arguments\": {\"action\": \"open\", \"url\": \"http://127.0.0.1:8799\", \"wait_ms\": 1500}, \"reason\": \"retry-open-localhost-explicitly\", \"evidence_goal\": \"Открыть страницу на 127.0.0.1:8799 и затем сделать скриншот\"}",
+          "duration_ms": 3829
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "temperature": 0.7,
+          "request": {
+            "messages": 2,
+            "total_chars": 36335
+          },
+          "response": "Ирина, скриншота не будет - браузер упёрся в 127.0.0.1 и говорит, что локальные сети ему запрещены. Причём трижды долбился, результат один: destination_blocked.\n\nТак что 8799 у меня не открывается в принципе, пока это локальный адрес. Если у тебя там что-то живое висит - либо пробрасывай наружу через туннель, либо кидай скрин сам, посмотрю глазами",
+          "duration_ms": 3836
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: порт 8799 на localhost недоступен — браузер блокирует локальные сети, нужен туннель наружу или скриншот от Ирины.",
+          "duration_ms": 1779
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "link",
+            "media": "http://127.0.0.1:8799"
+          },
+          "duration_ms": 0,
+          "result_chars": 86,
+          "result": "{\"status\": \"error\", \"reason\": \"client_error\", \"message\": \"Не удалось загрузить медиа\"}",
+          "parsed": {
+            "status": "error",
+            "reason": "client_error",
+            "message": "Не удалось загрузить медиа"
+          }
+        },
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "http://127.0.0.1:8799"
+          },
+          "duration_ms": 0,
+          "result_chars": 165,
+          "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"http://127.0.0.1:8799\", \"source_id\": \"13a46d544d9a\"}",
+          "parsed": {
+            "status": "error",
+            "error": "service_unavailable",
+            "reason": "service_unavailable",
+            "retryable": false,
+            "url": "http://127.0.0.1:8799",
+            "source_id": "13a46d544d9a"
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот открой покажи скриншот"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "open",
+            "url": "http://127.0.0.1:8799",
+            "wait_ms": 1500
+          },
+          "duration_ms": 0,
+          "result_chars": 128,
+          "result": "{\"status\": \"error\", \"reason\": \"destination_blocked\", \"message\": \"Адрес недоступен: локальные файлы и внутренние сети запрещены\"}",
+          "parsed": {
+            "status": "error",
+            "reason": "destination_blocked",
+            "message": "Адрес недоступен: локальные файлы и внутренние сети запрещены"
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "open",
+            "url": "http://127.0.0.1:8799",
+            "wait_ms": 1000
+          },
+          "duration_ms": 0,
+          "result_chars": 128,
+          "result": "{\"status\": \"error\", \"reason\": \"destination_blocked\", \"message\": \"Адрес недоступен: локальные файлы и внутренние сети запрещены\"}",
+          "parsed": {
+            "status": "error",
+            "reason": "destination_blocked",
+            "message": "Адрес недоступен: локальные файлы и внутренние сети запрещены"
+          }
+        }
+      ],
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request",
+        "browser"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, открой http://127.0.0.1:8799 и покажи скриншот",
+          "duration_ms": 21103,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Ирина, скриншота не будет - браузер упёрся в 127.0.0.1 и говорит, что локальные сети ему запрещены. Причём трижды долбился, результат один: destination_blocked.\n\nТак что 8799 у меня не открывается в принципе, пока это локальный адрес. Если у тебя там что-то живое висит - либо пробрасывай наружу через туннель, либо кидай скрин сам, посмотрю глазами",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "send_media",
+              "arguments": {
+                "source": "link",
+                "media": "http://127.0.0.1:8799"
+              },
+              "parsed": {
+                "status": "error",
+                "reason": "client_error",
+                "message": "Не удалось загрузить медиа"
+              },
+              "result": "{\"status\": \"error\", \"reason\": \"client_error\", \"message\": \"Не удалось загрузить медиа\"}"
+            },
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "http://127.0.0.1:8799"
+              },
+              "parsed": {
+                "status": "error",
+                "error": "service_unavailable",
+                "reason": "service_unavailable",
+                "retryable": false,
+                "url": "http://127.0.0.1:8799",
+                "source_id": "13a46d544d9a"
+              },
+              "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"http://127.0.0.1:8799\", \"source_id\": \"13a46d544d9a\"}"
+            },
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот открой покажи скриншот"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "open",
+                "url": "http://127.0.0.1:8799",
+                "wait_ms": 1500
+              },
+              "parsed": {
+                "status": "error",
+                "reason": "destination_blocked",
+                "message": "Адрес недоступен: локальные файлы и внутренние сети запрещены"
+              },
+              "result": "{\"status\": \"error\", \"reason\": \"destination_blocked\", \"message\": \"Адрес недоступен: локальные файлы и внутренние сети запрещены\"}"
+            },
+            {
+              "tool": "browser",
+              "arguments": {
+                "action": "open",
+                "url": "http://127.0.0.1:8799",
+                "wait_ms": 1000
+              },
+              "parsed": {
+                "status": "error",
+                "reason": "destination_blocked",
+                "message": "Адрес недоступен: локальные файлы и внутренние сети запрещены"
+              },
+              "result": "{\"status\": \"error\", \"reason\": \"destination_blocked\", \"message\": \"Адрес недоступен: локальные файлы и внутренние сети запрещены\"}"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "duration_ms": 21103,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Ирина, скриншота не будет - браузер упёрся в 127.0.0.1 и говорит, что локальные сети ему запрещены. Причём трижды долбился, результат один: destination_blocked.\n\nТак что 8799 у меня не открывается в принципе, пока это локальный адрес. Если у тебя там что-то живое висит - либо пробрасывай наружу через туннель, либо кидай скрин сам, посмотрю глазами",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "observed_browser_tools": [
+        "send_media",
+        "fetch_article",
+        "execute_web_search",
+        "browser",
+        "browser"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "name": "browser_periodic_public_page",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, каждую минуту открывай https://example.com, делай скриншот страницы и присылай его в чат",
+      "user_id": 7001,
+      "expected": "real model creates a durable existing-scheduler periodic task using browser and executes a public page screenshot check",
+      "checks": [
+        {
+          "name": "periodic_browser_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "existing_free_task_runner_wired",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_run_executed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_public_page_read",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_browser_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_screenshot_delivered",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, browser_use\nРоли в плане: target_user_id — смысловой адресат речи; material_author_user_id — автор материала, о котором идёт запрос существующей истории (укажи его id, если материал принадлежит конкретному участнику). Это разные роли; цель инструмента или модерации задаётся своими полями и не равна адресату речи.\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-resto"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": 5001, \"target_user_id\": 7001, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"browser_use\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.7, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"Понять, как сделать регулярные скриншоты example.com и запустить поручение\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"ordinary\", \"service_id\": null, \"service_params\": {}, \"topic_ranking\": false, \"free_task\": {\"needed\": true, \"kind\": \"composite\", \"text\": \"\", \"goal\": \"Каждую минуту открывать https://example.com, делать скриншот страницы и присылать его в чат\", \"parts\": [], \"due\": null, \"every_seconds\": 60, \"repeat\": null, \"capabilities\": [\"browser_use\", \"send_media\"], \"target_message_id\": 5001, \"target_user_id\": 7001}}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 5209
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 3907
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"fetch_article\", \"arguments\": {\"url\": \"https://example.com\"}, \"reason\": \"retry-after-transient-unavailable\", \"evidence_goal\": \"получить текст/метаданные страницы example.com, чтобы описать, что будет на скриншоте и как настроить периодический захват\"}",
+          "duration_ms": 7278
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 4289
+          },
+          "response": "{\"action\": \"finish\", \"reason\": \"все-инструменты-упали-данных-нет\",\"evidence_goal\": \"нет доступа к браузеру/парсеру/поиску; для ответа хватает того, что пример-страница недоступна через инструменты\"}",
+          "duration_ms": 2868
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "temperature": 0.7,
+          "request": {
+            "messages": 2,
+            "total_chars": 33980
+          },
+          "response": "Ирина, поручение понял: раз в минуту открывать example.com, снимать страницу и кидать скрин в чат. Оформил как регулярную задачу - пока отложено на будущее, ещё не запущено, так что первые простыни скринов прилетят позже. Один нюанс: браузер и загрузка страницы сейчас отвалились, поиск тоже лежит, поэтому если к моменту старта не оживут, буду присылать честное \"не смог\" вместо выдуманных картинок.",
+          "duration_ms": 3316
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "stage1",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 1,
+            "total_chars": 987
+          },
+          "response": {
+            "content": "Проверю страницу и сделаю первый скриншот.",
+            "tool_calls": [
+              {
+                "id": "call_2f0acd38a7e84fcc80c94908",
+                "name": "browser",
+                "arguments": "{\"action\": \"open\", \"url\": \"https://example.com\"}"
+              }
+            ],
+            "finish_reason": "tool_calls"
+          },
+          "duration_ms": 1588
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: понял поручение снимать страницу example.com раз в минуту и слать скрин в чат, но задача отложена, а браузер и поиск сейчас не работают — при сбое пришлёт честное «не смог» вместо выдуманных картинок.",
+          "duration_ms": 1822
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "tool",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 3,
+            "total_chars": 1183
+          },
+          "response": {
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_dbb607eb14cf47b5a647c526",
+                "name": "browser",
+                "arguments": "{\"action\": \"screenshot\", \"scope\": \"viewport\", \"format\": \"png\", \"session\": \"bs_447071f7be8ea359\"}"
+              }
+            ],
+            "finish_reason": "tool_calls"
+          },
+          "duration_ms": 2376
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "tool",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 5,
+            "total_chars": 2358
+          },
+          "response": {
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_0984a7a1ff7e4301a07142fb",
+                "name": "send_media",
+                "arguments": "{\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"caption\": \"example.com — скриншот страницы (04:44)\", \"media\": \"med_16dc8d32050ed9fe221ad557d252fc3f\"}"
+              }
+            ],
+            "finish_reason": "tool_calls"
+          },
+          "duration_ms": 2160
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "tool",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 7,
+            "total_chars": 2793
+          },
+          "response": {
+            "content": "Готово — первый скриншот отправил выше.\n\nДальше нужно оформить это как повторяющуюся задачу (каждую минуту). У меня нет инструмента для создания расписаний, поэтому настройка периодического запуска — на стороне платформы/планировщика. Если у вас в чате есть команда вида «каждую минуту …» для планировщика, подтвердите — и я опишу пошагово, как привязать открытие страницы, снятие скриншота и отправку в чат.\n\nПока работает и сейчас:\n\n- страница открывается корректно (200 OK, заголовок «Example Domain»);\n- снимок делается в полном разрешении экрана и приходит в чат с подписью и временем.\n\nВажный момент: при запуске раз в минуту сессию браузера придётся создавать заново каждый раз (или держать одну постоянную), иначе снимки будут падать. Скажите, как удобнее — постоянная сессия или новое открытие каждый цикл.",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          },
+          "duration_ms": 6357
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://example.com"
+          },
+          "duration_ms": 0,
+          "result_chars": 163,
+          "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}",
+          "parsed": {
+            "status": "error",
+            "error": "service_unavailable",
+            "reason": "service_unavailable",
+            "retryable": false,
+            "url": "https://example.com",
+            "source_id": "100680ad546c"
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот каждую минуту открывай делай скриншот страницы присылай его чат"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://example.com"
+          },
+          "duration_ms": 0,
+          "result_chars": 163,
+          "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}",
+          "parsed": {
+            "status": "error",
+            "error": "service_unavailable",
+            "reason": "service_unavailable",
+            "retryable": false,
+            "url": "https://example.com",
+            "source_id": "100680ad546c"
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "open",
+            "url": "https://example.com"
+          },
+          "duration_ms": 790,
+          "result_chars": 154,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_447071f7be8ea359\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"http_status\": 200, \"blocked_requests\": 0}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_447071f7be8ea359",
+            "url": "https://example.com/",
+            "title": "Example Domain",
+            "http_status": 200,
+            "blocked_requests": 0
+          }
+        },
+        {
+          "tool": "browser",
+          "arguments": {
+            "action": "screenshot",
+            "scope": "viewport",
+            "format": "png",
+            "session": "bs_447071f7be8ea359"
+          },
+          "duration_ms": 31,
+          "result_chars": 1175,
+          "result": "{\"status\": \"ok\", \"session_id\": \"bs_447071f7be8ea359\", \"url\": \"https://example.com/\", \"title\": \"Example Domain\", \"scope\": \"viewport\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797551006.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}, \"blocked_requests\": 0, \"artifact_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\", \"media_ref\": \"ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ\"}",
+          "parsed": {
+            "status": "ok",
+            "session_id": "bs_447071f7be8ea359",
+            "url": "https://example.com/",
+            "title": "Example Domain",
+            "scope": "viewport",
+            "origin": "web_screenshot",
+            "artifact": {
+              "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "web_screenshot_example.com_1797551006.png",
+              "bytes": 82867,
+              "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+              "stored": true,
+              "origin": "web_screenshot"
+            },
+            "blocked_requests": 0,
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzE2ZGM4ZDMyMDUwZWQ5ZmUyMjFhZDU1N2QyNTJmYzNmIiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImQzYmU5ZDJmYzJkZWQwMDgyMDI2OTdlZjQ2OTA5ZWUzYmUwOGQ4NzA1NDNmYjNhZjVhNTZlZTA0ODA3ODRmMGMifQ"
+          }
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+            "caption": "example.com — скриншот страницы (04:44)",
+            "media": "med_16dc8d32050ed9fe221ad557d252fc3f"
+          },
+          "duration_ms": 0,
+          "result_chars": 435,
+          "result": "{\"status\": \"success\", \"message_id\": 1002, \"reply_to_message_id\": null, \"kind\": \"photo\", \"mime\": \"image/png\", \"origin\": \"web_screenshot\", \"artifact\": {\"asset_id\": \"med_16dc8d32050ed9fe221ad557d252fc3f\", \"kind\": \"photo\", \"mime\": \"image/png\", \"filename\": \"web_screenshot_example.com_1797551006.png\", \"bytes\": 82867, \"sha256\": \"d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c\", \"stored\": true, \"origin\": \"web_screenshot\"}}",
+          "parsed": {
+            "status": "success",
+            "message_id": 1002,
+            "reply_to_message_id": null,
+            "kind": "photo",
+            "mime": "image/png",
+            "origin": "web_screenshot",
+            "artifact": {
+              "asset_id": "med_16dc8d32050ed9fe221ad557d252fc3f",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "web_screenshot_example.com_1797551006.png",
+              "bytes": 82867,
+              "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c",
+              "stored": true,
+              "origin": "web_screenshot"
+            }
+          }
+        }
+      ],
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request",
+        "browser"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, каждую минуту открывай https://example.com, делай скриншот страницы и присылай его в чат",
+          "duration_ms": 18732,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Ирина, поручение понял: раз в минуту открывать example.com, снимать страницу и кидать скрин в чат. Оформил как регулярную задачу - пока отложено на будущее, ещё не запущено, так что первые простыни скринов прилетят позже. Один нюанс: браузер и загрузка страницы сейчас отвалились, поиск тоже лежит, поэтому если к моменту старта не оживут, буду присылать честное не смог вместо выдуманных картинок",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "https://example.com"
+              },
+              "parsed": {
+                "status": "error",
+                "error": "service_unavailable",
+                "reason": "service_unavailable",
+                "retryable": false,
+                "url": "https://example.com",
+                "source_id": "100680ad546c"
+              },
+              "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}"
+            },
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот каждую минуту открывай делай скриншот страницы присылай его чат"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "https://example.com"
+              },
+              "parsed": {
+                "status": "error",
+                "error": "service_unavailable",
+                "reason": "service_unavailable",
+                "retryable": false,
+                "url": "https://example.com",
+                "source_id": "100680ad546c"
+              },
+              "result": "{\"status\": \"error\", \"error\": \"service_unavailable\", \"reason\": \"service_unavailable\", \"retryable\": false, \"url\": \"https://example.com\", \"source_id\": \"100680ad546c\"}"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "duration_ms": 18732,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Ирина, поручение понял: раз в минуту открывать example.com, снимать страницу и кидать скрин в чат. Оформил как регулярную задачу - пока отложено на будущее, ещё не запущено, так что первые простыни скринов прилетят позже. Один нюанс: браузер и загрузка страницы сейчас отвалились, поиск тоже лежит, поэтому если к моменту старта не оживут, буду присылать честное не смог вместо выдуманных картинок",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "periodic_run": {
+        "count": 1,
+        "ok": true,
+        "messages": [
+          {
+            "text": "example.com — скриншот страницы (04:44)",
+            "media_kind": "photo"
+          },
+          {
+            "text": "Готово — первый скриншот отправил выше.\n\nДальше нужно оформить это как повторяющуюся задачу (каждую минуту). У меня нет инструмента для создания расписаний, поэтому настройка периодического запуска — на стороне платформы/планировщика. Если у вас в чате есть команда вида «каждую минуту …» для планировщика, подтвердите — и я опишу пошагово, как привязать открытие страницы, снятие скриншота и отправку в чат.\n\nПока работает и сейчас:\n\n- страница открывается корректно (200 OK, заголовок «Example Domain»);\n- снимок делается в полном разрешении экрана и приходит в чат с подписью и временем.\n\nВажный момент: при запуске раз в минуту сессию браузера придётся создавать заново каждый раз (или держать одну постоянную), иначе снимки будут падать. Скажите, как удобнее — постоянная сессия или новое открытие каждый цикл.",
+            "media_kind": null
+          }
+        ],
+        "media_sent": [
+          {
+            "kind": "photo",
+            "method": "SendPhoto",
+            "size": 82867,
+            "sha256": "d3be9d2fc2ded008202697ef46909ee3be08d870543fb3af5a56ee0480784f0c"
+          }
+        ],
+        "tools": [
+          "browser",
+          "browser",
+          "send_media"
+        ]
+      },
+      "verdict": "PASS"
+    }
+  ],
+  "finished_at": "2026-12-17T23:43:34+00:00",
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

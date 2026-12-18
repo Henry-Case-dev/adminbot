@@ -359,6 +359,9 @@ code_source / 2 allowlist / 0 вне реестра.
 `services/outgoing_delivery_links.py` и `services/turn_message_refs.py`
 (доставка/социальные ссылки прямого чата, prompt-констант нет) — 409 файлов /
 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+BROWSER-USE-CAPABILITY-01 добавил `services/browser_use.py` (универсальная
+возможность headless-браузера через Playwright, prompt-констант нет) — 410
+файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

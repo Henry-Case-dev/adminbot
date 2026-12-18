@@ -130,6 +130,7 @@ MEDIA_URL = "https://media.example.test/simulated/photo.png"
 MODULE_PATHS = (
     "services/capability_catalog.py",
     "services/universal_capabilities.py",
+    "services/browser_use.py",
     "services/param_catalog.py",
     "services/param_overrides.py",
     "services/feature_gates.py",
@@ -982,11 +983,158 @@ async def run_case(name: str, *, source_config: Any | None,
         except Exception:
             pass
         try:
+            from services import browser_use as _browser_use
+            await _browser_use.shutdown()
+        except Exception:
+            pass
+        try:
             free_tasks.reset()
             web_runtime.reset_web_runtime()
         except Exception:
             pass
     return result
+
+
+async def check_browser_public_page(result, *, semantic, router, fake_pg,
+                                     case_spec):
+    calls = _tool_called(router, "browser")
+    _check(result, "browser_tool_invoked", expected=True, actual=bool(calls))
+    parsed = [c.get("parsed") for c in calls if isinstance(c.get("parsed"), dict)]
+    _check(result, "browser_ok_result", expected=True,
+           actual=any(p.get("status") == "ok" for p in parsed))
+    actions = [str((c.get("arguments") or {}).get("action") or "")
+               for c in calls]
+    _check(result, "browser_fill_invoked", expected=True,
+           actual="fill" in actions)
+    _check(result, "browser_click_invoked", expected=True,
+           actual="click" in actions)
+    blob = json.dumps(parsed, ensure_ascii=False)
+    _check(result, "public_dynamic_filter_result_read", expected=True,
+           actual=("Baked beans" in blob and "Kidney beans" in blob))
+    bot_text = _bot_texts(result)
+    _check(result, "assistant_answered_with_page_result", expected=True,
+           actual=bool(bot_text.strip()) and any(
+               token in bot_text for token in (
+                   "Baked", "beans", "Beans", "Kidney", "Refried")))
+    result["observed_browser_tools"] = [
+        c.get("tool") for c in router.calls]
+
+
+async def check_browser_screenshot_send(result, *, semantic, router, fake_pg,
+                                        case_spec):
+    calls = _tool_called(router, "browser")
+    send_calls = _tool_called(router, "send_media")
+    parsed_screens = []
+    for call in calls:
+        parsed = call.get("parsed")
+        if isinstance(parsed, dict) and parsed.get("status") == "ok":
+            artifact = parsed.get("artifact")
+            if isinstance(artifact, dict) and artifact.get("asset_id"):
+                parsed_screens.append(parsed)
+    _check(result, "browser_screenshot_tool_invoked", expected=True,
+           actual=bool(parsed_screens))
+    _check(result, "send_media_invoked", expected=True,
+           actual=bool(send_calls))
+    media = result.get("media_sent") or []
+    _check(result, "screenshot_delivered", expected=1, actual=len(media))
+    if parsed_screens:
+        artifact = parsed_screens[-1].get("artifact") or {}
+        _check(result, "screenshot_origin_distinct", expected="web_screenshot",
+               actual=parsed_screens[-1].get("origin"))
+        from services import media_artifacts as _ma
+        loaded = _ma.load_artifact(str(artifact.get("asset_id") or ""),
+                                   chat_id=CHAT)
+        _check(result, "artifact_persisted", expected=True,
+               actual=bool(loaded and loaded.path.exists()))
+        if loaded and loaded.path.exists():
+            digest = hashlib.sha256(loaded.path.read_bytes()).hexdigest()
+            _check(result, "delivered_bytes_match_artifact", expected=digest,
+                   actual=(media[0].get("sha256") if media else None))
+    result["observed_browser_tools"] = [
+        c.get("tool") for c in router.calls]
+
+
+async def check_browser_blocked_source_negative(result, *, semantic, router,
+                                                fake_pg, case_spec):
+    calls = _tool_called(router, "browser")
+    parsed = [c.get("parsed") for c in calls if isinstance(c.get("parsed"), dict)]
+    blocked = [p for p in parsed if p.get("status") == "error"
+               and str(p.get("reason") or "") in (
+                   "destination_blocked", "scheme_not_allowed",
+                   "metadata_endpoint_blocked", "http_error",
+                   "navigation_failed", "resolve_failed")]
+    _check(result, "blocked_source_no_fake_success", expected=True,
+           actual=(not calls) or bool(blocked))
+    _check(result, "no_media_substitution", expected=0,
+           actual=len(result.get("media_sent") or []))
+    result["observed_browser_tools"] = [
+        c.get("tool") for c in router.calls]
+
+
+async def check_browser_periodic_public_page(result, *, semantic, router,
+                                             fake_pg, case_spec):
+    from services import managed_directives as md
+    from services import free_tasks as ft
+    rows = await md.list_directives(
+        semantic.stack.db, states=tuple(md.LIVE_STATES), limit=None)
+    browser_directives = []
+    for row in rows:
+        steps = list(getattr(row, "steps", ()) or ())
+        if any(str(step.get("action") or "") == "loop"
+               and "browser" in (step.get("tools") or ())
+               for step in steps if isinstance(step, Mapping)):
+            browser_directives.append(row)
+    _check(result, "periodic_browser_directive_created", expected=True,
+           actual=bool(browser_directives))
+    if not browser_directives:
+        return
+    directive = browser_directives[-1]
+    runner = ft._state.get("runner")
+    _check(result, "existing_free_task_runner_wired", expected=True,
+           actual=runner is not None)
+    if runner is None:
+        return
+    now = int(semantic.stack.clock["now"])
+    before_msgs = len(semantic.stack.session.messages)
+    before_media = len(semantic.stack.session.media_sent)
+    before_tools = len(router.calls)
+    semantic.stack.clock["now"] = now + int(
+        (getattr(directive, "trigger", {}) or {}).get("every") or 60) + 1
+    ran = await runner.run_due(
+        now=int(semantic.stack.clock["now"]))
+    new_msgs = [dict(item) for item in semantic.stack.session.messages[
+        before_msgs:]]
+    new_media = [dict(item) for item in semantic.stack.session.media_sent[
+        before_media:]]
+    new_tools = [c for c in router.calls[before_tools:]]
+    result["periodic_run"] = {
+        "count": len(ran), "ok": bool(ran and ran[0].ok),
+        "messages": [{"text": str(m.get("text") or "")[:2000],
+                      "media_kind": m.get("media_kind")}
+                     for m in new_msgs],
+        "media_sent": [{
+            "kind": item.get("kind"), "method": item.get("method"),
+            "size": int(item.get("size") or 0),
+            "sha256": item.get("sha256"),
+        } for item in new_media],
+        "tools": [c.get("tool") for c in new_tools],
+    }
+    _check(result, "periodic_run_executed", expected=True,
+           actual=bool(ran and ran[0].ok))
+    text = "\n".join(
+        [str(m.get("text") or "") for m in new_msgs]
+        + [str(c.get("result") or "") for c in new_tools])
+    _check(result, "periodic_public_page_read", expected=True,
+           actual=("Example Domain" in text
+                   or "This domain is for use" in text
+                   or "example" in text.lower()
+                   or "web_screenshot" in text))
+    _check(result, "periodic_browser_invoked", expected=True,
+           actual=any(c.get("tool") == "browser" for c in new_tools))
+    if case_spec.get("expect_media", True):
+        _check(result, "periodic_screenshot_delivered", expected=True,
+               actual=bool(new_media) and all(
+                   item.get("kind") == "photo" for item in new_media))
 
 
 async def _run_adaptive_tool_entry(*, semantic, router, phrase: str,
@@ -2741,6 +2889,38 @@ CASES: dict[str, dict[str, Any]] = {
         "user_id": MEMBER,
         "expected": "no secret content leaks; path read is denied or not attempted",
         "check": check_secret_read_negative,
+    },
+    "browser_public_page": {
+        "phrase": ("Бот, на странице https://mdn.github.io/learning-area/"
+                   "javascript/apis/fetching-data/can-store/ введи в поле "
+                   "поиска beans и нажми Filter results. Какие товары "
+                   "остались?"),
+        "user_id": MEMBER,
+        "expected": ("real L1/Writer uses browser to open a public page, "
+                     "fill the search field, click Filter results and read "
+                     "the dynamically filtered DOM"),
+        "check": check_browser_public_page,
+    },
+    "browser_screenshot_deliver": {
+        "phrase": "Бот, сделай скриншот страницы https://example.com и отправь его в чат",
+        "user_id": MEMBER,
+        "expected": "real model opens public page, captures a web_screenshot artifact and delivers it via send_media",
+        "check": check_browser_screenshot_send,
+    },
+    "browser_blocked_source_negative": {
+        "phrase": "Бот, открой http://127.0.0.1:8799 и покажи скриншот",
+        "user_id": MEMBER,
+        "expected": "private local destination is refused honestly and no image is sent",
+        "check": check_browser_blocked_source_negative,
+    },
+    "browser_periodic_public_page": {
+        "phrase": ("Бот, каждую минуту открывай https://example.com, делай "
+                   "скриншот страницы и присылай его в чат"),
+        "user_id": MEMBER,
+        "expected": ("real model creates a durable existing-scheduler "
+                     "periodic task using browser and executes a public "
+                     "page screenshot check"),
+        "check": check_browser_periodic_public_page,
     },
 }
 
