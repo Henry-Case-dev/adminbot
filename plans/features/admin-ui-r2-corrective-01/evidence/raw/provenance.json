@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T18:52:28Z",
-  "product_commit": "3bcdc2936698da83d296c70ea5efba803b4d3756",
-  "product_tree": "8c6b625ae175dc322a578ab0e6a28428d5364c59",
+  "generated_at": "2026-12-18T20:27:00Z",
+  "product_commit": "246771fa5e658d70fc234014c950d2b110d95a48",
+  "product_tree": "4de383832df7c81d7454487b73a8d61235647edb",
   "branch": "feature/admin-ui-r2-corrective-01",
   "app_version": "2.58.366 (unchanged from deployed base; release step owns version bump)",
   "upstream": {
@@ -42,34 +42,34 @@
     "chromium": "156.0.8078.129 headless /usr/bin/chromium",
     "renderer": "SwiftShader WebGL2 software; no hardware GPU, no real Telegram Desktop/WebView/mobile device",
     "playwright": "/workspace/vanilla-dream/frontend/node_modules (1.66.1 in global cache)",
-    "fixture": "temporary loopback fixture http://127.0.0.1:8895/8897 serving worktree web/ with synthetic safe data and real quick-status shape; not production; no Telegram auth/secrets/PII/HAR",
+    "fixture": "temporary loopback fixture http://127.0.0.1:8895 (reviewer round-3 used 8894) serving worktree web/ with synthetic safe data and real quick-status shape; not production; no Telegram auth/secrets/PII/HAR",
     "python_runtime_tests": "/home/node/.venvs/adminbot/bin/python (Python 3.12 venv) collects/runs; critical suites 360 passed; system python3 lacks project deps and is used only for py_compile/fixture; full repository pytest collection not run in this pass"
   },
   "files_sha256": {
-    "web/static/neural/brain/prisma-atlas.png": "ea78515d19b0e1a443e51aca78c6cc8dc8316c3249ac54865d6370756e9b7c54",
-    "web/static/neural/brain/prisma-static.png": "a4018842681d764f72bc9d99d45ac6708898a08b46f6988ecba37aa9127c21cd",
-    "web/static/neural/vendor/canvas-ui.js": "02e65b79d1336e5300f1820db440dbc09d3e88ccf7827f356b0a427f669bed10",
-    "web/static/neural/vendor/ascii-rest.js": "8aa2f546b2f40294c8a8fb8b9c2d40e8d4933bbdc38a0720da0b36b5c0f9f504",
-    "web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts": "abc4f548fe6b65c997b5cae31bd6cf5d19dc02269209c42d59fecc4c33a1a1a0",
-    "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts": "1c77c00df6b40b9a6723614d844ce93f357589bf44017d6a1144a06765928e6b",
-    "web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts": "48e13db929da8a519f6cb04248fccbf31a09be7efbfc8ae23eb422e4353fc2fc",
-    "web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts": "260fc990a688d87137fa09b2a158eb99b534238893f192d6b141254b1d8c1c30",
-    "web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts": "fb95e9c53281cad4ee13dbeec43747c602077bb3cf98ad120fd34db21230c874",
-    "web/static/neural/vendor/ascii-rest/src/pieces/sparkline.ts": "1d40513e3cf85f24109569a370074609dd24e3232076a8a8118a925612eae1f1",
-    "web/static/neural/neural-scene.js": "3f0823f66ddc99a78fa3dbb6d8e6ea96943b63c9254d1c2be3e57870f85f6f23",
-    "web/static/neural/neural-console.js": "b41a2c6af69eb75c7d67ff5c4bec49c819b912718df74f113f62ba604fff08d7",
-    "web/static/neural/neural-vendor.js": "5af1200b52192ccbc93591469216dae1d9088b50a2b541a51879163cb0008689",
-    "web/static/neural/neural-ascii.js": "6535a265573e7561a4c277a626b2bc42d286307eaafbc28b7b83dd49d67e0f8f",
-    "web/static/neural/neural.css": "dd8bd698fe77e0ff022a9d11f3da367a8355cc0f2e5b8108ec2a7f195566cd25",
-    "web/static/boot-watchdog.js": "193a2d4cbe6b17b319663cf2f05549ab7c84218ede38c9e8121cc90bc6cfa795",
-    "web/static/telegram-init.js": "3a239b6132963574ebdf34c348a62ccb91df27fb0cb83afc92381257ccb7c74a",
+    "services/status_service.py": "495453902d88e6f46c94a2165bece9809c44942deb698095f90b0a202dd1fa38",
+    "tools/neural_brain_render.mjs": "ad180908d2369414c363881243b722ea97168498e966a70ff1d20f01067eb399",
+    "web/api/routes.py": "3e4a9c5057cbb9bbacda84ce5f4a8a4881c9dee772fc5ac4f5d4a19983a4c7ed",
     "web/app.js": "60a461f9ec4b78f828f81706ff82caf6d7f32ffb36719445d025b24f2b8aa7d0",
     "web/app.py": "4e4dd931ccd785c61690369054064ea386d3eaa593768a14b46951a0b25909f3",
-    "web/index.html": "6c0f7a5c7e48b1439b61cf047567f0d203a3d784f3d671f954fbac09514804d7",
+    "web/index.html": "3ec682fdaf9067a7379d7ac9ca05466ecb73e20e0052961f42c27877db99fb48",
     "web/shop.html": "5e22c079e88c11139b356f404c2c2ea62e541ac92ade19672cc64cb0e19244f9",
-    "web/api/routes.py": "3e4a9c5057cbb9bbacda84ce5f4a8a4881c9dee772fc5ac4f5d4a19983a4c7ed",
-    "services/status_service.py": "495453902d88e6f46c94a2165bece9809c44942deb698095f90b0a202dd1fa38",
-    "tools/neural_brain_render.mjs": "ad180908d2369414c363881243b722ea97168498e966a70ff1d20f01067eb399"
+    "web/static/boot-watchdog.js": "193a2d4cbe6b17b319663cf2f05549ab7c84218ede38c9e8121cc90bc6cfa795",
+    "web/static/neural/brain/prisma-atlas.png": "ea78515d19b0e1a443e51aca78c6cc8dc8316c3249ac54865d6370756e9b7c54",
+    "web/static/neural/brain/prisma-static.png": "a4018842681d764f72bc9d99d45ac6708898a08b46f6988ecba37aa9127c21cd",
+    "web/static/neural/neural-ascii.js": "6535a265573e7561a4c277a626b2bc42d286307eaafbc28b7b83dd49d67e0f8f",
+    "web/static/neural/neural-console.js": "b41a2c6af69eb75c7d67ff5c4bec49c819b912718df74f113f62ba604fff08d7",
+    "web/static/neural/neural-scene.js": "878a9bcf2c10f18cf31bbb6e020a69e9ed737d20fc3b92680e9433b987a6e83f",
+    "web/static/neural/neural-vendor.js": "5af1200b52192ccbc93591469216dae1d9088b50a2b541a51879163cb0008689",
+    "web/static/neural/neural.css": "3825c9adcc9fbfd0335b6662aa369230c5dfc8cb24ff47da9f8ecd919dfcff5c",
+    "web/static/neural/vendor/ascii-rest.js": "8aa2f546b2f40294c8a8fb8b9c2d40e8d4933bbdc38a0720da0b36b5c0f9f504",
+    "web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts": "260fc990a688d87137fa09b2a158eb99b534238893f192d6b141254b1d8c1c30",
+    "web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts": "fb95e9c53281cad4ee13dbeec43747c602077bb3cf98ad120fd34db21230c874",
+    "web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts": "48e13db929da8a519f6cb04248fccbf31a09be7efbfc8ae23eb422e4353fc2fc",
+    "web/static/neural/vendor/ascii-rest/src/pieces/sparkline.ts": "1d40513e3cf85f24109569a370074609dd24e3232076a8a8118a925612eae1f1",
+    "web/static/neural/vendor/canvas-ui.js": "02e65b79d1336e5300f1820db440dbc09d3e88ccf7827f356b0a427f669bed10",
+    "web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts": "abc4f548fe6b65c997b5cae31bd6cf5d19dc02269209c42d59fecc4c33a1a1a0",
+    "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts": "1c77c00df6b40b9a6723614d844ce93f357589bf44017d6a1144a06765928e6b",
+    "web/static/telegram-init.js": "3a239b6132963574ebdf34c348a62ccb91df27fb0cb83afc92381257ccb7c74a"
   },
   "protected_original_unchanged": {
     "canvas-ui/original": true,
@@ -89,5 +89,49 @@
     "wave-text": "not used: decorative wave has no product data task",
     "heartbeat": "not used: no real BPM series; existing ECG canvas based on real heartbeat telemetry retained",
     "radar": "not used: no meaningful spatial contact data/API"
+  },
+  "verification_rounds": {
+    "round3_evidence": [
+      "raw/round3_d01.json",
+      "raw/round3_ui.json",
+      "shots/round3_d01_*_mid.png",
+      "shots/round3_ui_health_strip.png",
+      "shots/round3_ui_stale_warning.png"
+    ],
+    "round4_evidence": [
+      "raw/round4_ui.json",
+      "shots/round4_*_{1440,390,320}.png",
+      "shots/round4_scope_panel_{390,320}.png",
+      "shots/round4_select_popup_{390,320}.png",
+      "scripts/probes/round4_ui.js"
+    ],
+    "js_contracts": "17/17 PASS",
+    "python_contracts": "360 passed",
+    "round4_typography_audit": {
+      "routes": 13,
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "palette_states": [
+        "open (empty query)",
+        "typed 'мод' (groups/rows/descriptions/keys)",
+        "no-results empty"
+      ],
+      "dialogs": [
+        "memory record",
+        "status record",
+        "model-task drawer",
+        "shop editor"
+      ],
+      "overlays": [
+        "scope panel",
+        "enhanced select popup",
+        "prompt/version more menu"
+      ],
+      "below12Total": 0,
+      "minFontPx": 12
+    }
   }
 }

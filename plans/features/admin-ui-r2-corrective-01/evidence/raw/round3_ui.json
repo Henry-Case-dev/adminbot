@@ -1,16 +1,21 @@
 {
-  "base": "http://127.0.0.1:8898",
+  "base": "http://127.0.0.1:8895",
   "task": "Round-3 U08 typography floor / U05 health / P04 stale verification",
   "typography": {
     "routes": {
       "320": {
         "#/": {
-          "count": 355,
+          "count": 352,
           "min": 12,
           "lowCount": 0
         },
         "#/modules": {
           "count": 54,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/modules/summary": {
+          "count": 36,
           "min": 12,
           "lowCount": 0
         },
@@ -76,6 +81,11 @@
           "min": 12,
           "lowCount": 0
         },
+        "#/modules/summary": {
+          "count": 38,
+          "min": 12,
+          "lowCount": 0
+        },
         "#/memory": {
           "count": 87,
           "min": 12,
@@ -135,6 +145,11 @@
         },
         "#/modules": {
           "count": 86,
+          "min": 12,
+          "lowCount": 0
+        },
+        "#/modules/summary": {
+          "count": 68,
           "min": 12,
           "lowCount": 0
         },
@@ -198,7 +213,7 @@
         "low": []
       },
       "statusRecord": {
-        "count": 453,
+        "count": 450,
         "min": 12,
         "lowCount": 0,
         "low": []
@@ -218,6 +233,44 @@
     },
     "below12Total": 0,
     "minFontPx": 12,
+    "palette": {
+      "320": {
+        "open": {
+          "count": 356,
+          "min": 12,
+          "lowCount": 0
+        },
+        "typed": {
+          "count": 423,
+          "min": 12,
+          "lowCount": 0
+        }
+      },
+      "390": {
+        "open": {
+          "count": 358,
+          "min": 12,
+          "lowCount": 0
+        },
+        "typed": {
+          "count": 425,
+          "min": 12,
+          "lowCount": 0
+        }
+      },
+      "1440": {
+        "open": {
+          "count": 419,
+          "min": 12,
+          "lowCount": 0
+        },
+        "typed": {
+          "count": 486,
+          "min": 12,
+          "lowCount": 0
+        }
+      }
+    },
     "below12": []
   },
   "overflow": {
@@ -230,6 +283,13 @@
         "bad": []
       },
       "#/modules": {
+        "vw": 320,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/modules/summary": {
         "vw": 320,
         "doc": 0,
         "body": 0,
@@ -322,6 +382,13 @@
         "main": 0,
         "bad": []
       },
+      "#/modules/summary": {
+        "vw": 390,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
       "#/memory": {
         "vw": 390,
         "doc": 0,
@@ -402,6 +469,13 @@
         "bad": []
       },
       "#/modules": {
+        "vw": 1440,
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "bad": []
+      },
+      "#/modules/summary": {
         "vw": 1440,
         "doc": 0,
         "body": 0,

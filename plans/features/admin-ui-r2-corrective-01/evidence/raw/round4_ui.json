@@ -1,0 +1,1745 @@
+{
+  "base": "http://127.0.0.1:8895",
+  "task": "Round-4 U08 robust typography floor: routes, palette open/typed/empty, dialogs, overlays",
+  "routes": {
+    "320": {
+      "#/": {
+        "textNodes": 417,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules": {
+        "textNodes": 57,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules/summary": {
+        "textNodes": 45,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/memory": {
+        "textNodes": 90,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai": {
+        "textNodes": 41,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/llm": {
+        "textNodes": 111,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/prompts": {
+        "textNodes": 33,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/speech": {
+        "textNodes": 71,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/analytics": {
+        "textNodes": 417,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/oversight": {
+        "textNodes": 32,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/access": {
+        "textNodes": 39,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/shop": {
+        "textNodes": 66,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/permsoc": {
+        "textNodes": 18,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      }
+    },
+    "390": {
+      "#/": {
+        "textNodes": 419,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules": {
+        "textNodes": 59,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules/summary": {
+        "textNodes": 47,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/memory": {
+        "textNodes": 92,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai": {
+        "textNodes": 43,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/llm": {
+        "textNodes": 113,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/prompts": {
+        "textNodes": 35,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/speech": {
+        "textNodes": 73,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/analytics": {
+        "textNodes": 419,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/oversight": {
+        "textNodes": 34,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/access": {
+        "textNodes": 41,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/shop": {
+        "textNodes": 68,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/permsoc": {
+        "textNodes": 20,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      }
+    },
+    "1440": {
+      "#/": {
+        "textNodes": 488,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules": {
+        "textNodes": 93,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/modules/summary": {
+        "textNodes": 73,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/memory": {
+        "textNodes": 126,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai": {
+        "textNodes": 77,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/llm": {
+        "textNodes": 139,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/prompts": {
+        "textNodes": 72,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/ai/speech": {
+        "textNodes": 111,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/analytics": {
+        "textNodes": 488,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/oversight": {
+        "textNodes": 72,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/access": {
+        "textNodes": 75,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/shop": {
+        "textNodes": 93,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "#/permsoc": {
+        "textNodes": 54,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "app-ready",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      }
+    }
+  },
+  "palette": {
+    "open@1440": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 360,
+          "y": 48,
+          "w": 720,
+          "h": 152
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "inputFocused": true,
+        "rect": {
+          "x": 360,
+          "y": 48,
+          "w": 720,
+          "h": 152
+        },
+        "panelScrollW": 718,
+        "panelClientW": 718,
+        "listScrollW": 718,
+        "listClientW": 718,
+        "metaText": "Название, часть ключа или prompt_id.\nGLOBAL",
+        "closeText": "Esc"
+      }
+    },
+    "typed@1440": {
+      "scan": {
+        "textNodes": 71,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 360,
+          "y": 48,
+          "w": 720,
+          "h": 630
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "rows": 20,
+        "groups": [
+          "РАЗДЕЛЫ",
+          "МОДУЛИ",
+          "НАСТРОЙКИ",
+          "МОДЕЛИ",
+          "ДАННЫЕ"
+        ],
+        "metaText": "20 · ↑↓ выбор · Enter открыть\nGLOBAL",
+        "fonts": {
+          "input": {
+            "px": 16,
+            "text": ""
+          },
+          "close": {
+            "px": 12,
+            "text": "Esc"
+          },
+          "meta": {
+            "px": 13,
+            "text": "20 · ↑↓ выбор · Enter открыть GLOBAL"
+          },
+          "scope": {
+            "px": 12,
+            "text": "GLOBAL"
+          },
+          "groupTitle": {
+            "px": 12,
+            "text": "РАЗДЕЛЫ"
+          },
+          "rowTitle": {
+            "px": 14,
+            "text": "Модули"
+          },
+          "rowSub": {
+            "px": 13,
+            "text": "Раздел"
+          },
+          "rowKey": {
+            "px": 12,
+            "text": "flags.image_generation_enabled"
+          }
+        },
+        "cursorBefore": ""
+      },
+      "cursorAfter": "section:modules",
+      "keyboardMoved": true
+    },
+    "empty@1440": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 360,
+          "y": 48,
+          "w": 720,
+          "h": 170
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "text": "Ничего не найдено. Проверьте название, ключ или права доступа — поиск показывает только доступные вам объекты.",
+        "fs": 13
+      },
+      "closed": {
+        "open": false,
+        "activeIsTrigger": false
+      }
+    },
+    "open@390": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "inputFocused": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "panelScrollW": 388,
+        "panelClientW": 388,
+        "listScrollW": 388,
+        "listClientW": 388,
+        "metaText": "Название, часть ключа или prompt_id.\nGLOBAL",
+        "closeText": "Esc"
+      }
+    },
+    "typed@390": {
+      "scan": {
+        "textNodes": 71,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "rows": 20,
+        "groups": [
+          "РАЗДЕЛЫ",
+          "МОДУЛИ",
+          "НАСТРОЙКИ",
+          "МОДЕЛИ",
+          "ДАННЫЕ"
+        ],
+        "metaText": "20 · ↑↓ выбор · Enter открыть\nGLOBAL",
+        "fonts": {
+          "input": {
+            "px": 16,
+            "text": ""
+          },
+          "close": {
+            "px": 12,
+            "text": "Esc"
+          },
+          "meta": {
+            "px": 13,
+            "text": "20 · ↑↓ выбор · Enter открыть GLOBAL"
+          },
+          "scope": {
+            "px": 12,
+            "text": "GLOBAL"
+          },
+          "groupTitle": {
+            "px": 12,
+            "text": "РАЗДЕЛЫ"
+          },
+          "rowTitle": {
+            "px": 14,
+            "text": "Модули"
+          },
+          "rowSub": {
+            "px": 13,
+            "text": "Раздел"
+          },
+          "rowKey": {
+            "px": 12,
+            "text": "flags.image_generation_enabled"
+          }
+        },
+        "cursorBefore": ""
+      },
+      "cursorAfter": "section:modules",
+      "keyboardMoved": true
+    },
+    "empty@390": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "text": "Ничего не найдено. Проверьте название, ключ или права доступа — поиск показывает только доступные вам объекты.",
+        "fs": 13
+      },
+      "closed": {
+        "open": false,
+        "activeIsTrigger": false
+      }
+    },
+    "open@320": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "inputFocused": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "panelScrollW": 318,
+        "panelClientW": 318,
+        "listScrollW": 318,
+        "listClientW": 318,
+        "metaText": "Название, часть ключа или prompt_id.\nGLOBAL",
+        "closeText": "Esc"
+      }
+    },
+    "typed@320": {
+      "scan": {
+        "textNodes": 71,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "rows": 20,
+        "groups": [
+          "РАЗДЕЛЫ",
+          "МОДУЛИ",
+          "НАСТРОЙКИ",
+          "МОДЕЛИ",
+          "ДАННЫЕ"
+        ],
+        "metaText": "20 · ↑↓ выбор · Enter открыть\nGLOBAL",
+        "fonts": {
+          "input": {
+            "px": 16,
+            "text": ""
+          },
+          "close": {
+            "px": 12,
+            "text": "Esc"
+          },
+          "meta": {
+            "px": 13,
+            "text": "20 · ↑↓ выбор · Enter открыть GLOBAL"
+          },
+          "scope": {
+            "px": 12,
+            "text": "GLOBAL"
+          },
+          "groupTitle": {
+            "px": 12,
+            "text": "РАЗДЕЛЫ"
+          },
+          "rowTitle": {
+            "px": 14,
+            "text": "Модули"
+          },
+          "rowSub": {
+            "px": 13,
+            "text": "Раздел"
+          },
+          "rowKey": {
+            "px": 12,
+            "text": "flags.image_generation_enabled"
+          }
+        },
+        "cursorBefore": "module:mod_vision"
+      },
+      "cursorAfter": "setting:flags.summary_enabled",
+      "keyboardMoved": true
+    },
+    "empty@320": {
+      "scan": {
+        "textNodes": 4,
+        "minFontPx": 12,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "palette-panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 844
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "text": "Ничего не найдено. Проверьте название, ключ или права доступа — поиск показывает только доступные вам объекты.",
+        "fs": 13
+      },
+      "closed": {
+        "open": false,
+        "activeIsTrigger": false
+      }
+    }
+  },
+  "dialogs": {
+    "memory@1440": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 384,
+        "y": 90,
+        "w": 672,
+        "h": 720
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "statusRecord@1440": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 384,
+        "y": 90,
+        "w": 672,
+        "h": 720
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "model@1440": {
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "model-task-drawer__panel card",
+      "rect": {
+        "x": 880,
+        "y": 0,
+        "w": 560,
+        "h": 900
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "shopEditor@1440": {
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "shop-modal",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 900
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "memory@390": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 0,
+        "y": 68,
+        "w": 390,
+        "h": 776
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "statusRecord@390": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 0,
+        "y": 68,
+        "w": 390,
+        "h": 776
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "model@390": {
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "model-task-drawer__panel card",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "shopEditor@390": {
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "shop-modal",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "memory@320": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 0,
+        "y": 68,
+        "w": 320,
+        "h": 776
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "statusRecord@320": {
+      "textNodes": 50,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "modal-card card p-5 w-full max-w-2xl sfeed-modal",
+      "rect": {
+        "x": 0,
+        "y": 68,
+        "w": 320,
+        "h": 776
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "model@320": {
+      "textNodes": 17,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "model-task-drawer__panel card",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 844
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "shopEditor@320": {
+      "textNodes": 22,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "shop-modal",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 844
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    }
+  },
+  "overlays": {
+    "scopePanel@1440": {
+      "textNodes": 12,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "scope-panel card-solid glass-overlay",
+      "rect": {
+        "x": 774,
+        "y": 54,
+        "w": 275,
+        "h": 226
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "selectPopup@1440": {
+      "scan": {
+        "textNodes": 1,
+        "minFontPx": 13,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "cui-ps-popup",
+        "rect": {
+          "x": 1000,
+          "y": 215,
+          "w": 123,
+          "h": 50
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "options": 1,
+        "optionFonts": [
+          13,
+          13,
+          13,
+          13
+        ],
+        "withinViewport": true,
+        "rect": {
+          "x": 1000,
+          "y": 215,
+          "w": 123,
+          "h": 50
+        },
+        "text": "Все типы"
+      }
+    },
+    "pvMenu@1440": {
+      "textNodes": 3,
+      "minFontPx": 14,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "pv-menu",
+      "rect": {
+        "x": 296,
+        "y": 808,
+        "w": 513,
+        "h": 127
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "scopePanel@390": {
+      "textNodes": 12,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "scope-panel card-solid glass-overlay",
+      "rect": {
+        "x": 8,
+        "y": 580,
+        "w": 374,
+        "h": 256
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "selectPopup@390": {
+      "scan": {
+        "textNodes": 1,
+        "minFontPx": 13,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "cui-ps-popup",
+        "rect": {
+          "x": 100,
+          "y": 446,
+          "w": 123,
+          "h": 50
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "options": 1,
+        "optionFonts": [
+          13,
+          13,
+          13,
+          13
+        ],
+        "withinViewport": true,
+        "rect": {
+          "x": 100,
+          "y": 446,
+          "w": 123,
+          "h": 50
+        },
+        "text": "Все типы"
+      }
+    },
+    "pvMenu@390": {
+      "textNodes": 3,
+      "minFontPx": 14,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "pv-menu",
+      "rect": {
+        "x": 58,
+        "y": 917,
+        "w": 274,
+        "h": 127
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "scopePanel@320": {
+      "textNodes": 12,
+      "minFontPx": 12,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "scope-panel card-solid glass-overlay",
+      "rect": {
+        "x": 8,
+        "y": 580,
+        "w": 304,
+        "h": 256
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    },
+    "selectPopup@320": {
+      "scan": {
+        "textNodes": 1,
+        "minFontPx": 13,
+        "below12Count": 0,
+        "below12Unique": 0,
+        "below12": [],
+        "rootClass": "cui-ps-popup",
+        "rect": {
+          "x": 100,
+          "y": 712,
+          "w": 123,
+          "h": 50
+        },
+        "overflow": {
+          "doc": 0,
+          "body": 0,
+          "main": 0,
+          "root": 0
+        }
+      },
+      "state": {
+        "present": true,
+        "options": 1,
+        "optionFonts": [
+          13,
+          13,
+          13,
+          13
+        ],
+        "withinViewport": true,
+        "rect": {
+          "x": 100,
+          "y": 712,
+          "w": 123,
+          "h": 50
+        },
+        "text": "Все типы"
+      }
+    },
+    "pvMenu@320": {
+      "textNodes": 3,
+      "minFontPx": 14,
+      "below12Count": 0,
+      "below12Unique": 0,
+      "below12": [],
+      "rootClass": "pv-menu",
+      "rect": {
+        "x": 58,
+        "y": 925,
+        "w": 204,
+        "h": 169
+      },
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "main": 0,
+        "root": 0
+      }
+    }
+  },
+  "below12Total": 0,
+  "minFontPx": null,
+  "errors": [],
+  "consoleErrors": [],
+  "modulesSummaryNotes": {
+    "320": [
+      {
+        "text": "Управляется из каталога «Модули» — здесь только состояние. К каталогу →",
+        "fontSizePx": 13,
+        "rect": {
+          "x": 58,
+          "y": 1036,
+          "w": 204,
+          "h": 115
+        },
+        "overflowX": 0
+      }
+    ],
+    "390": [
+      {
+        "text": "Управляется из каталога «Модули» — здесь только состояние. К каталогу →",
+        "fontSizePx": 13,
+        "rect": {
+          "x": 58,
+          "y": 947,
+          "w": 274,
+          "h": 97
+        },
+        "overflowX": 0
+      }
+    ],
+    "1440": [
+      {
+        "text": "Управляется из каталога «Модули» — здесь только состояние. К каталогу →",
+        "fontSizePx": 13,
+        "rect": {
+          "x": 296,
+          "y": 629,
+          "w": 513,
+          "h": 80
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "typography": {
+    "minFontPx": 12,
+    "below12Total": 0,
+    "below12": []
+  }
+}

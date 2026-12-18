@@ -52,8 +52,14 @@ const overflowCheck = () => {
     if (!e.offsetWidth || !e.offsetHeight) return false;
     const r = e.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return false;
-    if (e.closest('.viz-heat,[style*="overflow-x:auto"],pre,.matrix-table,.shop-table-wrap')) return false;
+    if (e.closest('.viz-heat,[style*="overflow-x:auto"],pre,.matrix-table,.shop-table-wrap,.workspace-tabs--scroll')) return false;
     if (getComputedStyle(e).position === 'fixed') return false;
+    let scrollX = false;
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && a.scrollWidth > a.clientWidth + 1) { scrollX = true; break; }
+    }
+    if (scrollX) return false;
     return r.right > innerWidth + 1.5 || r.left < -1.5;
   }).slice(0, 6).map(e => ({
     tag: e.tagName, cls: String(e.className).slice(0, 55),
@@ -96,8 +102,8 @@ async function waitGraphics(page) {
   await waitGraphics(page);
   await sleep(900);
 
-  const routes = ['#/', '#/modules', '#/memory', '#/ai', '#/ai/llm', '#/ai/prompts', '#/ai/speech',
-    '#/analytics', '#/oversight', '#/access', '#/shop', '#/permsoc'];
+  const routes = ['#/', '#/modules', '#/modules/summary', '#/memory', '#/ai', '#/ai/llm', '#/ai/prompts',
+    '#/ai/speech', '#/analytics', '#/oversight', '#/access', '#/shop', '#/permsoc'];
 
   // U08 typography floor + responsive overflow across routes and widths.
   const minFont = { value: 99 };
@@ -119,6 +125,30 @@ async function waitGraphics(page) {
         for (const x of typo.low) if (below12.length < 80) below12.push(Object.assign({ where: w + ' ' + r }, x));
       }
       out.overflow[w][r] = ovf;
+    }
+    // Command palette (teleported to body): open hint + typed results.
+    await page.evaluate(() => { location.hash = '#/'; });
+    await sleep(600);
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.palette-panel');
+    await sleep(400);
+    const palOpen = await page.evaluate(scanTypography);
+    await page.locator('.palette-input').fill('мод');
+    await sleep(400);
+    const palTyped = await page.evaluate(scanTypography);
+    await page.keyboard.press('Escape');
+    await sleep(250);
+    out.typography.palette = out.typography.palette || {};
+    out.typography.palette[w] = {
+      open: { count: palOpen.count, min: palOpen.min, lowCount: palOpen.lowCount },
+      typed: { count: palTyped.count, min: palTyped.min, lowCount: palTyped.lowCount }
+    };
+    for (const [label, typo] of [['paletteOpen', palOpen], ['paletteTyped', palTyped]]) {
+      if (typo.min < minFont.value) minFont.value = typo.min;
+      if (typo.lowCount) {
+        out.typography.below12Total += typo.lowCount;
+        for (const x of typo.low) if (below12.length < 80) below12.push(Object.assign({ where: w + ' ' + label }, x));
+      }
     }
   }
 
