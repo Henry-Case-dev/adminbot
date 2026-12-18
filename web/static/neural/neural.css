@@ -3582,3 +3582,40 @@ html[data-neural-ui] details.advanced > summary::before { font-size: 12px; }
    grid below its readable minimum (internal horizontal scroll allowed). */
 html[data-neural-ui] .viz-heat__hours,
 html[data-neural-ui] .viz-heat__row { min-width: 480px; }
+
+/* ── Round-3 verification residual: U08 typography floor for W12 surfaces ──
+   W12 declared --w12-fs-micro:10px / --w12-fs-small:11px on body without a
+   neural override; the command palette (teleported to body), modules
+   summary note and auxiliary W12 labels therefore rendered below 12 CSS px.
+   Raise the shared W12 tokens and give the palette a readable hierarchy:
+   search/rows 14–16 px, descriptions/meta 12–13 px. */
+html[data-neural-ui] body { --w12-fs-micro: 12px; --w12-fs-small: 12px; }
+html[data-neural-ui] .palette-input { font-size: 16px; line-height: 1.35; }
+html[data-neural-ui] .palette-close { font-size: 12px; }
+html[data-neural-ui] .palette-meta {
+  font-size: 13px; line-height: 1.35; flex-wrap: wrap; row-gap: 2px;
+}
+html[data-neural-ui] .palette-meta > span { min-width: 0; overflow-wrap: anywhere; }
+html[data-neural-ui] .palette-scope { font-size: 12px; flex: 0 0 auto; }
+html[data-neural-ui] .palette-group-title {
+  font-size: 12px; line-height: 1.3;
+}
+html[data-neural-ui] .palette-row-title { font-size: 14px; line-height: 1.25; }
+html[data-neural-ui] .palette-row-sub { font-size: 13px; line-height: 1.35; }
+html[data-neural-ui] .palette-row-key { font-size: 12px; line-height: 1.25; }
+html[data-neural-ui] .palette-empty { font-size: 13px; line-height: 1.4; }
+html[data-neural-ui] .module-master-note { font-size: 13px; line-height: 1.35; }
+html[data-neural-ui] .inspector-honest-note,
+html[data-neural-ui] .inspector-not-sent,
+html[data-neural-ui] .prompt-editor-meta,
+html[data-neural-ui] .prompt-editor-meta code,
+html[data-neural-ui] .conn-check-meta,
+html[data-neural-ui] .initiative-flag-group__note,
+html[data-neural-ui] .initiative-flag-row__hint,
+html[data-neural-ui] .fs-safe-overlay__label,
+html[data-neural-ui] .nc-select__label,
+html[data-neural-ui] .nc-select-menu__hint,
+html[data-neural-ui] .nc-scope__badge,
+html[data-neural-ui] .nc-cat-list em,
+html[data-neural-ui] .nc-readonly,
+html[data-neural-ui] .nc-field__state { font-size: 12px; }

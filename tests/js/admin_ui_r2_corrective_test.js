@@ -390,6 +390,15 @@ function pngRows(file) {
       /html\[data-neural-ui\] \.sfeed-item__badge,\s*\n?\s*html\[data-neural-ui\] \.sfeed-item__date,\s*\n?\s*html\[data-neural-ui\] \.exp-feed__tab\s*\{\s*font-size:\s*12px;\s*\}/.test(css) &&
       /html\[data-neural-ui\] \.graph-search \.btn-ghost\s*\{\s*font-size:\s*12px;\s*\}/.test(css),
       'U08 visible typography floor rules cover ASCII, frame titles, feed badges and graph controls');
+    assert.ok(/html\[data-neural-ui\] body\s*\{\s*--w12-fs-micro:\s*12px;\s*--w12-fs-small:\s*12px;\s*\}/.test(css) &&
+      /html\[data-neural-ui\] \.palette-input\s*\{[^}]*font-size:\s*16px/s.test(css) &&
+      /html\[data-neural-ui\] \.palette-meta\s*\{[^}]*font-size:\s*13px/s.test(css) &&
+      /html\[data-neural-ui\] \.palette-group-title\s*\{[^}]*font-size:\s*12px/s.test(css) &&
+      /html\[data-neural-ui\] \.palette-row-title\s*\{[^}]*font-size:\s*14px/s.test(css) &&
+      /html\[data-neural-ui\] \.palette-row-sub\s*\{[^}]*font-size:\s*13px/s.test(css) &&
+      /html\[data-neural-ui\] \.palette-row-key\s*\{[^}]*font-size:\s*12px/s.test(css) &&
+      /html\[data-neural-ui\] \.module-master-note\s*\{[^}]*font-size:\s*13px/s.test(css),
+      'U08 round-4 typography floor covers command palette and modules summary note');
   }
 
   console.log('ADMIN-UI-R2-CORRECTIVE-OK');
