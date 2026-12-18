@@ -1944,19 +1944,6 @@
     var vh0 = window.innerHeight || this.cssH;
     if (r0.width < 24 || r0.height < 14 || r0.bottom <= 0 || r0.top >= vh0) return;
     var origin = opts.origin || null;
-    // Local start point: near the leading edge/action, clamped into the block.
-    var sx = r0.width * 0.12;
-    var sy = r0.height * 0.5;
-    if (opts.from === 'top') { sx = r0.width * 0.5; sy = 0; }
-    else if (opts.from === 'left') { sx = 0; sy = r0.height * 0.5; }
-    else if (opts.from === 'center' || opts.keyboard) { sx = r0.width * 0.5; sy = r0.height * 0.5; }
-    else if (origin && typeof origin.clientX === 'number') {
-      sx = clamp(origin.clientX - r0.left, 0, r0.width);
-      sy = clamp(origin.clientY - r0.top, 0, r0.height);
-    } else if (origin && typeof origin.left === 'number') {
-      sx = clamp(origin.left + origin.width / 2 - r0.left, 0, r0.width);
-      sy = clamp(origin.top + origin.height / 2 - r0.top, 0, r0.height);
-    }
     this._transitionOwner = 'decrypt';
     this._revealTarget = target;
     this._revealRect = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
@@ -1997,29 +1984,98 @@
         }
         return;
       }
-      // Recompute local origin after delayed capture (same semantic target).
-      var originX = sx;
-      if (opts.from === 'top') originX = r.width * 0.5;
-      var originY = opts.from === 'top' ? 0 : sy;
-      if (origin && typeof origin.clientX === 'number') {
-        originX = clamp(origin.clientX - r.left, 0, r.width);
-        originY = clamp(origin.clientY - r.top, 0, r.height);
+      self._revealRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      // Local origin in the target's own box, recomputed whenever the target
+      // rect moves (e.g. a dialog enter animation) so the one-way reveal stays
+      // aligned with the real moving local title.
+      function localOrigin(rect) {
+        if (opts.from === 'top') return { x: rect.width * 0.5, y: 0 };
+        if (opts.from === 'left') return { x: 0, y: rect.height * 0.5 };
+        if (opts.from === 'center' || opts.keyboard) {
+          return { x: rect.width * 0.5, y: rect.height * 0.5 };
+        }
+        if (origin && typeof origin.clientX === 'number') {
+          return {
+            x: clamp(origin.clientX - rect.left, 0, rect.width),
+            y: clamp(origin.clientY - rect.top, 0, rect.height)
+          };
+        }
+        if (origin && typeof origin.left === 'number') {
+          return {
+            x: clamp(origin.left + origin.width / 2 - rect.left, 0, rect.width),
+            y: clamp(origin.top + origin.height / 2 - rect.top, 0, rect.height)
+          };
+        }
+        return { x: rect.width * 0.12, y: rect.height * 0.5 };
+      }
+      var startOrigin = localOrigin(r);
+      var originX = startOrigin.x;
+      var originY = startOrigin.y;
+      // If the local target is inside an actively transformed/animated local
+      // container (dialog enter animation, drawer slide), mount the overlay in
+      // that container using its local coordinates so it inherits the same
+      // transform and stays glued to the moving target between frames.
+      var host = null;
+      (function () {
+        var p = target.parentElement;
+        var vw = window.innerWidth || self.cssW || 1440;
+        var vh = window.innerHeight || self.cssH || 900;
+        while (p && p !== document.body && p !== document.documentElement && p !== self.root) {
+          var cs = null;
+          try { cs = window.getComputedStyle(p); } catch (e) {}
+          if (cs && cs.position && cs.position !== 'static' &&
+              cs.transform && cs.transform !== 'none' &&
+              p.offsetWidth > 24 && p.offsetHeight > 14 &&
+              p.offsetWidth < vw * 0.96 && p.offsetHeight < vh * 0.96) {
+            host = p;
+            break;
+          }
+          p = p.parentElement;
+        }
+      })();
+      function styleRectFor(targetRect) {
+        if (!host) {
+          return {
+            left: Math.round(targetRect.left),
+            top: Math.round(targetRect.top),
+            width: Math.max(1, Math.round(targetRect.width)),
+            height: Math.max(1, Math.round(targetRect.height))
+          };
+        }
+        var hr = host.getBoundingClientRect();
+        var sx = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1;
+        var sy = host.offsetHeight > 0 && hr.height > 0 ? hr.height / host.offsetHeight : 1;
+        if (!isFinite(sx) || sx <= 0) sx = 1;
+        if (!isFinite(sy) || sy <= 0) sy = 1;
+        var left = (targetRect.left - hr.left) / sx - host.clientLeft;
+        var top = (targetRect.top - hr.top) / sy - host.clientTop;
+        return {
+          left: Math.round(left * 10) / 10,
+          top: Math.round(top * 10) / 10,
+          width: Math.max(1, Math.round((targetRect.width / sx) * 10) / 10),
+          height: Math.max(1, Math.round((targetRect.height / sy) * 10) / 10)
+        };
       }
       var out = document.createElement('canvas');
       out.className = 'nc-vendor-overlay nc-decrypt-overlay';
       out.setAttribute('aria-hidden', 'true');
-      out.style.cssText = 'position:fixed;left:' + Math.round(r.left) + 'px;top:' +
-        Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' +
-        Math.round(r.height) + 'px;z-index:35;pointer-events:none;display:block;';
-      self.root.appendChild(out);
+      var initStyle = styleRectFor(r);
+      out.style.cssText = 'position:' + (host ? 'absolute' : 'fixed') +
+        ';left:' + initStyle.left + 'px;top:' + initStyle.top +
+        'px;width:' + initStyle.width + 'px;height:' + initStyle.height +
+        'px;z-index:35;pointer-events:none;display:block;';
+      (host || self.root).appendChild(out);
       self.overlays.push(out);
       var src = document.createElement('canvas');
-      var maxRadius = Math.max(
-        Math.hypot(originX, originY),
-        Math.hypot(r.width - originX, originY),
-        Math.hypot(originX, r.height - originY),
-        Math.hypot(r.width - originX, r.height - originY)
-      ) + 10;
+      function radiusFor(rect, ox, oy) {
+        return Math.max(
+          Math.hypot(ox, oy),
+          Math.hypot(rect.width - ox, oy),
+          Math.hypot(ox, rect.height - oy),
+          Math.hypot(rect.width - ox, rect.height - oy)
+        ) + 10;
+      }
+      var maxRadius = radiusFor(r, originX, originY);
       var engine = NeuralVendor.createDecryptReveal({
         source: src, content: target, output: out, raster: true
       }, {
@@ -2064,15 +2120,18 @@
       engine.resize();
       var start = (typeof performance !== 'undefined' && performance.now)
         ? performance.now() : Date.now();
-      var duration = 320; // 180–400 ms one-way
+      var duration = 280; // 180–400 ms one-way, sustained local reveal
+      var lastRect = initStyle;
       var cleaned = false;
       var guardTimer = null;
+      var finishTimer = null;
       var rafId = 0;
       var moveListener = null;
       function cleanup() {
         if (cleaned) return;
         cleaned = true;
         if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+        if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
         if (rafId) cancelAnimationFrame(rafId);
         rafId = 0;
         if (moveListener) {
@@ -2092,6 +2151,7 @@
         self._revealTarget = null;
       }
       guardTimer = setTimeout(cleanup, duration + 350);
+      finishTimer = setTimeout(cleanup, duration + 40);
       self.vendor.revealCleanups.push(cleanup);
       moveListener = function () { cleanup(); };
       window.addEventListener('scroll', moveListener, true);
@@ -2108,12 +2168,28 @@
         if (seq !== self.vendor.revealSeq || !out.isConnected) { cleanup(); return; }
         if (isSensitiveFocus() || !target.isConnected) { cleanup(); return; }
         var cr = target.getBoundingClientRect();
-        if (!cr.width || !cr.height ||
-            Math.abs(cr.left - r.left) > 2 || Math.abs(cr.top - r.top) > 2 ||
-            Math.abs(cr.width - r.width) > 2 || Math.abs(cr.height - r.height) > 2) {
-          // Element moved/closed: never leave a stale floating mask.
+        var vhNow2 = window.innerHeight || self.cssH;
+        if (!cr.width || !cr.height || cr.bottom <= 0 || cr.top >= vhNow2) {
+          // Element collapsed/closed/offscreen: never leave a stale mask.
           cleanup();
           return;
+        }
+        // Follow the current local target rect every frame. Dialog enter
+        // animations move/scale the title for ~220ms; the overlay tracks the
+        // real element instead of being cancelled or left at a stale rect.
+        self._revealRect = { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom };
+        var cur = styleRectFor(cr);
+        if (cur.left !== lastRect.left || cur.top !== lastRect.top ||
+            cur.width !== lastRect.width || cur.height !== lastRect.height) {
+          out.style.left = cur.left + 'px';
+          out.style.top = cur.top + 'px';
+          out.style.width = cur.width + 'px';
+          out.style.height = cur.height + 'px';
+          lastRect = cur;
+          var lo = localOrigin(cr);
+          originX = lo.x;
+          originY = lo.y;
+          maxRadius = radiusFor(cr, originX, originY);
         }
         var p = clamp((curNow - start) / duration, 0, 1);
         var eased = p * p * (3 - 2 * p);

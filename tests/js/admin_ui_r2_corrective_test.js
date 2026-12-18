@@ -368,6 +368,30 @@ function pngRows(file) {
       'mobile drawer and desktop sidebar keep fixed shell positioning');
   }
 
+  // ── Round-2 residuals: D01 sustained local reveal + U08 12px floor ──────
+  {
+    const index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural.css'), 'utf8');
+    assert.ok(/function localOrigin\(rect\)/.test(SCENE_SRC) &&
+      /function styleRectFor\(targetRect\)/.test(SCENE_SRC) &&
+      /host = p;/.test(SCENE_SRC) &&
+      /out\.style\.left = cur\.left \+ 'px'/.test(SCENE_SRC) &&
+      /finishTimer = setTimeout\(cleanup, duration \+ 40\)/.test(SCENE_SRC) &&
+      !/Math\.abs\(cr\.left - r\.left\) > 2/.test(SCENE_SRC),
+      'D01 reveal follows the moving local target/host instead of cancelling on dialog enter motion');
+    assert.ok(/\.nc-problem\[data-state="warning"\]\s*\{[^}]*border-color:\s*var\(--ui-warning\)/s.test(css) &&
+      /class="nc-problem"\s*\n?\s*:data-state="neuralStatusState"/.test(index),
+      'P04 stale status warning box is bound to warning state, not danger red');
+    assert.ok(/\.status-health__head\s*\.health-status-line__reason\s*\{[^}]*white-space:\s*normal/s.test(css) &&
+      /\.status-health__head \.health-status-line__reason\s*\{[^}]*overflow:\s*visible/s.test(css),
+      'U05 heartbeat inline reason wraps/reads fully instead of ellipsis clipping');
+    assert.ok(/html\[data-neural-ui\] \.nc-ascii-recipe,\s*\n?\s*html\[data-neural-ui\] \.nc-ascii-spinner\s*\{\s*font-size:\s*12px !important;\s*\}/.test(css) &&
+      /html\[data-neural-ui\] \.nc-frame\[data-variant="vertical"\] \.nc-frame__title/.test(css) &&
+      /html\[data-neural-ui\] \.sfeed-item__badge,\s*\n?\s*html\[data-neural-ui\] \.sfeed-item__date,\s*\n?\s*html\[data-neural-ui\] \.exp-feed__tab\s*\{\s*font-size:\s*12px;\s*\}/.test(css) &&
+      /html\[data-neural-ui\] \.graph-search \.btn-ghost\s*\{\s*font-size:\s*12px;\s*\}/.test(css),
+      'U08 visible typography floor rules cover ASCII, frame titles, feed badges and graph controls');
+  }
+
   console.log('ADMIN-UI-R2-CORRECTIVE-OK');
 })().catch(function (e) {
   console.error(e);

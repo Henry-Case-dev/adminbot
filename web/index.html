@@ -20319,7 +20319,8 @@
                 <div v-if="statusDelayed && !statusData" class="nc-wait-note" role="status">
                   Ответ задерживается — остальные разделы продолжают работать.
                 </div>
-                <div v-if="neuralProblemText && !statusError" class="nc-problem" role="status">
+                <div v-if="neuralProblemText && !statusError" class="nc-problem"
+                     :data-state="neuralStatusState" role="status">
                   <span>{{ neuralProblemText }}</span>
                   <button v-if="!statusLoading" type="button" class="nc-btn nc-btn--quiet"
                           data-status-retry @click="refreshNeuralStatus()">Повторить</button>

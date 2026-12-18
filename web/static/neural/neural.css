@@ -3412,3 +3412,173 @@ html[data-neural-ui] .nc-native-select-root.viz-heat__select {
   min-width: 8rem;
   margin-left: auto;
 }
+
+/* ── Round-2 independent verification corrective pass ──────────────────── */
+/* U08: visible typography floor ≥12 CSS px across remaining status, ribbon,
+   feed, map/ASCII and control surfaces (body 14–16, service 12–14). */
+html[data-neural-ui] .nc-status-line small { font-size: 12px; }
+html[data-neural-ui] .nc-brand span { font-size: 12px; }
+html[data-neural-ui] .nc-refresh-marker { font-size: 12px; }
+html[data-neural-ui] .nc-btn-ascii,
+html[data-neural-ui] .nc-btn-ascii .nc-ascii,
+html[data-neural-ui] .nc-btn-ascii pre { font-size: 12px; }
+html[data-neural-ui] .ribbon-title { font-size: 13px; }
+html[data-neural-ui] .ribbon-hint { font-size: 12px; }
+html[data-neural-ui] .sfeed-item__badge,
+html[data-neural-ui] .sfeed-item__date,
+html[data-neural-ui] .exp-feed__tab { font-size: 12px; }
+html[data-neural-ui] .graph-search .btn-ghost { font-size: 12px; }
+html[data-neural-ui] .nc-frame__title,
+html[data-neural-ui] .nc-frame[data-variant="vertical"] .nc-frame__title,
+html[data-neural-ui] .nc-page-frame > .nc-frame__title { font-size: 12px; }
+html[data-neural-ui] .nc-log__meta { font-size: 12px; }
+html[data-neural-ui] .nc-ascii-recipe,
+html[data-neural-ui] .nc-ascii-spinner { font-size: 12px !important; }
+html[data-neural-ui] .nc-map-skeleton .nc-ascii-recipe { max-height: 104px; line-height: 1.15; }
+html[data-neural-ui] .nc-home-summary .nc-ascii-recipe { font-size: 12px !important; line-height: 1.2; }
+html[data-neural-ui] .rec-src li,
+html[data-neural-ui] .rec-src-note,
+html[data-neural-ui] .rec-rel { font-size: 12px; }
+html[data-neural-ui] .rec-src-note { line-height: 1.4; }
+
+/* U05/P04: stale/incomplete confirmed data is warning, not danger-red. */
+html[data-neural-ui] .nc-problem[data-state="warning"] {
+  border-color: var(--ui-warning);
+  background: rgba(229, 184, 107, 0.08);
+  color: #f6dfb7;
+}
+
+/* U05: heartbeat inline reason reads fully in the health strip instead of
+   clipping the percentage behind ellipsis; the status line takes its own row
+   so all three segment headers share one synchronized band height. */
+html[data-neural-ui] .status-health__seg > .status-health__head {
+  overflow: visible;
+  flex-wrap: wrap !important;
+  align-content: center;
+  row-gap: 2px;
+  min-height: 48px !important;
+  white-space: normal;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .status-hero__title,
+html[data-neural-ui] .status-health__seg > .status-health__head .text-sm.font-bold,
+html[data-neural-ui] .status-health__seg > .status-health__head .badge {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .text-sm.font-bold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.25;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .text-sm.font-bold .msr {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .health-status-line {
+  flex: 1 1 100%;
+  height: auto;
+  min-height: 20px;
+  max-height: none;
+  overflow: visible;
+  flex-wrap: nowrap;
+  align-items: center;
+  line-height: 1.2;
+  white-space: normal;
+  padding: 0;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .health-status-line .msr {
+  flex: 0 0 16px;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .health-status-line__label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+html[data-neural-ui] .status-health__seg > .status-health__head .health-status-line__reason {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+/* U08 round-2: remaining dense/status/shop/speech/chart labels below 12px. */
+html[data-neural-ui] .nc-statusbar,
+html[data-neural-ui] .nc-statusbar b,
+html[data-neural-ui] .nc-statusbar span { font-size: 12px; }
+html[data-neural-ui] .nc-nav__label,
+html[data-neural-ui] .nc-nav__hint,
+html[data-neural-ui] .nc-nav__code { font-size: 12px; }
+html[data-neural-ui] .scope-initial,
+html[data-neural-ui] .header-user-initial { font-size: 12px; }
+html[data-neural-ui] :is(
+  .nav-label, .scope-tech-body, .log-row, .log-code, .log-ts, .log-msg,
+  .log-exc, .lore-diff-line, .hb-tip,
+  .ribbon-ts, .ribbon-empty__text, .ribbon-empty__reason,
+  .cog-legend, .cog-card__scope, .cog-card__fact, .cog-card__label,
+  .cog-card__key, .cog-card__hint, .cog-card__label-hint, .cog-card__absent,
+  .cog-card__link, .cog-card__go, .cog-card__link--more,
+  .cog-search-results__meta, .cog-omni__caption, .cog-omni__row-meta,
+  .cog-omni__row-snippet, .cog-omni__row-variants, .cog-communities__item,
+  .run-card__facts, .run-card__reason, .run-card__foot, .run-card__links,
+  .run-card__links a, .run-card__source, .run-stage, .run-stage__label,
+  .run-stage__value, .run-stage__arrow, .badge-btn,
+  .token-flow__note, .token-flow__metrics, .token-flow__edge,
+  .breadcrumb, .breadcrumb-link, .breadcrumb-sep,
+  .help-toc-link.lvl-3, .pipe-node__explain, .pipe-edge, .pipe-plan__reason,
+  .topics-item__when, .topics-item__counts,
+  .fs-geom-diag-pre, .more-menu-profile-meta, .cover-sec-title,
+  .cover-prompt-pre, .mem-kv__row, .mem-kv__empty, .mem-ind__label,
+  .mem-ind__sub, .mem-ind__reason, .mem-link, .mem-kv__details summary,
+  .observer-kpi__label, .observer-kpi__meta, .observer-kpi__sub,
+  .observer-reason, .exp-window__title, .exp-window__row,
+  .viz-heat__hour, .viz-heat__day, .viz-heat__legend,
+  .viz-route__label, .viz-route__num, .viz-flow__label, .viz-flow__caption,
+  .viz-wf__label, .viz-wf__num, .viz-deps__title, .viz-deps__chip,
+  .speech-card-sub, .speech-card-detail, .speech-adv-title,
+  .speech-layers-sub, .speech-layer-desc, .speech-layer-detail,
+  .speech-layers-note, .speech-pre, .speech-scrollable, .speech-hash,
+  .speech-diff-line, .speech-preview-line,
+  .prompt-history-diff, .prompt-history-view,
+  .rec-label, .rec-hint, .rec-val--mono,
+  .vr-state__label, .vr-fact, .exp-stage__count, .exp-stage__meta,
+  .exp-stage__reason, .exp-stage__detail, .ep-item__what, .ep-item__meta,
+  .meme-row, .meme-unavailable, .meme-quota, .meme-analytics,
+  .meme-prompt-text, .meme-prompt-input, .meme-field-error, .meme-budget,
+  .meme-stage-code, .meme-stage-facts, .meme-diag-block, .meme-diag-plaque,
+  .oversight-sort__label, .roles-item__meta, .roles-tree__owner,
+  .roles-preview__label, .module-override-reset, .module-status-line,
+  .module-health, .module-catalog-caption, .module-card-checked,
+  .module-card .module-control-row__label, .module-effective-inline,
+  .module-conflict-compact, .module-conflict-compact .btn-ghost,
+  .module-kind, .module-effective, .module-conflict__title,
+  .module-conflict__diff, .module-tristate-btn, .workspace-chip,
+  .module-parent-chip__label, .w10-section__hint, .mem-item__meta,
+  .matrix-perm-summary, .oversight-focus-note,
+  .ini-switch__btn, .ini-row__id, .ini-pipeline__idx, .ini-pipeline__code,
+  .ini-row__code, .ini-pre,
+  .shop-scope, .shop-balance__label, .shop-balance__hint, .shop-tab__count,
+  .shop-card__status, .shop-card__privilege, .shop-card__conditions,
+  .shop-card__conflict, .shop-list__sub, .shop-state, .shop-kpi__label,
+  .shop-kpi__hint, .shop-table__head, .shop-table__sub, .shop-table__price,
+  .shop-table__scope, .shop-details, .shop-details code, .shop-emergency__sub,
+  .shop-field__label, .shop-hint, .shop-tier__duration, .shop-card__tier,
+  .shop-card__tier-name, .shop-card__tier-duration, .shop-card__tier-price,
+  .shop-tier-edit__check, .shop-tier-edit__unit, .shop-tier-row--head,
+  .shop-tier-label, .shop-tier-enabled, .shop-field__error,
+  .shop-editor-help, .shop-task-scope-sub, .shop-task-scope-row .field,
+  .shop-timer-table__head, .shop-timer-mobile-label, .shop-vote-card__sub,
+  .shop-vote-grid span, .shop-history__sub, .shop-pager__info,
+  .shop-editor-scope__initial
+) { font-size: 12px; }
+html[data-neural-ui] .matrix-table td[data-label]::before,
+html[data-neural-ui] details.advanced > summary::before { font-size: 12px; }
+/* Heat hour labels are real text: keep 12px without squeezing the 24-col
+   grid below its readable minimum (internal horizontal scroll allowed). */
+html[data-neural-ui] .viz-heat__hours,
+html[data-neural-ui] .viz-heat__row { min-width: 480px; }
