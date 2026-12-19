@@ -15,13 +15,13 @@
     "h": 160
    },
    "brainTiming": {
-    "posterRequestedAt": 967.4000000059605,
-    "posterLoadedAt": 967.4000000059605,
+    "posterRequestedAt": 957.3000000119209,
+    "posterLoadedAt": 957.3000000119209,
     "posterFailedAt": null,
-    "atlasRequestedAt": 1031.9000000059605,
+    "atlasRequestedAt": 1021.5,
     "atlasLoadedAt": null,
     "atlasFailedAt": null,
-    "firstDrawnAt": 968,
+    "firstDrawnAt": 958,
     "firstAtlasFrameAt": null
    },
    "statusVisible": false,
@@ -39,20 +39,20 @@
     "vis": "hidden",
     "op": "0"
    },
-   "canvasAlpha": 22012,
+   "canvasAlpha": 22129,
    "noise": {
     "w": 192,
     "h": 160
    },
    "brainTiming": {
-    "posterRequestedAt": 967.4000000059605,
-    "posterLoadedAt": 967.4000000059605,
+    "posterRequestedAt": 957.3000000119209,
+    "posterLoadedAt": 957.3000000119209,
     "posterFailedAt": null,
-    "atlasRequestedAt": 1031.9000000059605,
-    "atlasLoadedAt": 5540.300000011921,
+    "atlasRequestedAt": 1021.5,
+    "atlasLoadedAt": 5536,
     "atlasFailedAt": null,
-    "firstDrawnAt": 968,
-    "firstAtlasFrameAt": 5540.300000011921
+    "firstDrawnAt": 958,
+    "firstAtlasFrameAt": 5536
    },
    "statusVisible": false,
    "brainRect": {
@@ -70,20 +70,20 @@
    "vis": "hidden",
    "op": "0"
   },
-  "canvasAlpha": 22159,
+  "canvasAlpha": 22187,
   "noise": {
    "w": 192,
    "h": 160
   },
   "brainTiming": {
-   "posterRequestedAt": 618.5,
+   "posterRequestedAt": 691.5,
    "posterLoadedAt": null,
-   "posterFailedAt": 618.5,
-   "atlasRequestedAt": 728.2999999821186,
-   "atlasLoadedAt": 1139.199999988079,
+   "posterFailedAt": 691.5,
+   "atlasRequestedAt": 807.5,
+   "atlasLoadedAt": 1290.7999999821186,
    "atlasFailedAt": null,
-   "firstDrawnAt": 1139.4000000059605,
-   "firstAtlasFrameAt": 1139.199999988079
+   "firstDrawnAt": 1291,
+   "firstAtlasFrameAt": 1290.7999999821186
   },
   "statusVisible": false,
   "brainRect": {
@@ -107,12 +107,12 @@
     "h": 160
    },
    "brainTiming": {
-    "posterRequestedAt": 629.7000000178814,
+    "posterRequestedAt": 611.1999999880791,
     "posterLoadedAt": null,
-    "posterFailedAt": 629.7000000178814,
-    "atlasRequestedAt": 723.4000000059605,
+    "posterFailedAt": 611.1999999880791,
+    "atlasRequestedAt": 698.0999999940395,
     "atlasLoadedAt": null,
-    "atlasFailedAt": 1130.800000011921,
+    "atlasFailedAt": 1185.9000000059605,
     "firstDrawnAt": null,
     "firstAtlasFrameAt": null
    },
@@ -137,14 +137,14 @@
     "h": 160
    },
    "brainTiming": {
-    "posterRequestedAt": 3507.7000000178814,
-    "posterLoadedAt": 3562.2000000178814,
-    "posterFailedAt": 629.7000000178814,
-    "atlasRequestedAt": 3957.800000011921,
-    "atlasLoadedAt": 3963.5999999940395,
-    "atlasFailedAt": 1130.800000011921,
-    "firstDrawnAt": 3562.300000011921,
-    "firstAtlasFrameAt": 3963.5999999940395
+    "posterRequestedAt": 3875.5,
+    "posterLoadedAt": 3932.300000011921,
+    "posterFailedAt": null,
+    "atlasRequestedAt": 4325.800000011921,
+    "atlasLoadedAt": 4334.5,
+    "atlasFailedAt": null,
+    "firstDrawnAt": 3932.5,
+    "firstAtlasFrameAt": 4334.5999999940395
    },
    "statusVisible": false,
    "brainRect": {

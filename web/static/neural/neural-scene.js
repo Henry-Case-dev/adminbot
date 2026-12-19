@@ -180,6 +180,14 @@
     'pre', 'code', '.prompt-body', '.prompt-editor', '.kv-editor',
     '.shop-checkout', '.payment', '.speech-editor'
   ].join(',');
+  // Dialog-shell reveal input holes: native inputs/caret stay visible while
+  // the rest of the shell is ciphered. Route/card reveals keep the whole field
+  // opaque (no native text through cipher); focusing an input cancels that
+  // local reveal regionally and restores the native control immediately.
+  var REVEAL_INPUT_SELECTOR = [
+    'input', 'textarea', 'select', '[contenteditable="true"]',
+    '.cui-ps-popup', '.cui-ps-canvas'
+  ].join(',');
 
   function Scene(rootEl) {
     this.root = rootEl;
@@ -357,7 +365,7 @@
         var tag = String(t.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
             t.isContentEditable) {
-          self._cancelLocalTransitions('input', t);
+          self._cancelLocalTransitions(e && e.type === 'focusin' ? 'focus' : 'input', t);
         }
       };
       this.root.addEventListener('focusin', this._onRootInput, true);
@@ -376,7 +384,7 @@
       var tag = String(t.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
           t.isContentEditable) {
-        self._cancelLocalTransitions('input', t);
+        self._cancelLocalTransitions(e && e.type === 'focusin' ? 'focus' : 'input', t);
       }
     };
     document.addEventListener('focusin', this._onDocInput, true);
@@ -1159,28 +1167,35 @@
     var ph = t * 0.22;
     for (var y = 0; y < H; y++) {
       var v = y / H;
-      var rowSeed = fastRand(y, Math.floor(t * 3));
-      var rowShift = (!still && rowSeed > 0.93)
-        ? (fastRand(y * 5 + 2, Math.floor(t * 4)) - 0.5) * 0.18 : 0;
-      var lineGain = (!still && (y % 2 === 0) && fastRand(y, 17) > 0.55)
-        ? 0.06 : 0;
+      var rowSeed = fastRand(y * 3 + 1, Math.floor(t * 4));
+      var rowPhase = (!still && rowSeed > 0.82)
+        ? (fastRand(y * 5 + 2, Math.floor(t * 6)) - 0.5) * 0.08 : 0;
+      var rowTrace = rowSeed > 0.88 ? (0.4 + 0.6 * fastRand(y * 11 + 3, Math.floor(t * 5))) : 0;
       for (var x = 0; x < W; x++) {
-        var u = x / W + rowShift;
-        // Fine grain / strand scales closer to the brain material, without a
-        // giant separate cloud plate.
-        var n1 = valueNoise(u * 8.5 + Math.sin(ph) * 0.55, v * 7.5 + Math.cos(ph) * 0.35);
-        var n2 = valueNoise(u * 21.0 + 3.1, v * 18.0 - ph * 0.4);
-        var n3 = valueNoise(u * 46.0 + 8.2, v * 40.0 + ph * 0.25);
-        var streak = fastRand(Math.floor(x / 5) + 11, y * 3 + Math.floor(t * 2) * 7);
-        var dens = clamp((n1 * 0.34 + n2 * 0.34 + n3 * 0.22 + streak * 0.10 - 0.34) * 3.4, 0, 1);
-        dens = clamp(dens * (0.86 + 0.14 * Math.sin(t * 0.9 + v * 7.0)) + lineGain, 0, 1);
-        var grain = fastRand(x * 7 + 13, y * 11 + Math.floor(t * 8) * 5) - 0.5;
-        var lum = 72 + 146 * dens + grain * 30;
+        var u = x / W + rowPhase;
+        // Fine, cold horizontal interference + grain (no large cloud bank or
+        // vertical streak plate). High frequencies keep the field delicate.
+        var n1 = valueNoise(u * 26.0 + Math.sin(ph) * 0.35, v * 34.0 + Math.cos(ph) * 0.25);
+        var n2 = valueNoise(u * 68.0 + 3.1, v * 70.0 - ph * 0.3);
+        var grain = fastRand(x * 7 + 13, y * 11 + Math.floor(t * 10) * 5) - 0.5;
+        var dens = clamp((n1 * 0.42 + n2 * 0.30 + grain * 0.28 - 0.30) * 2.5, 0, 1);
+        // Sparse thin horizontal interference dashes, drifting in time.
+        var seg = 2 + Math.floor(fastRand(y * 7 + 2, Math.floor(t * 3)) * 6);
+        var segOn = fastRand(Math.floor(x / seg) + y * 13, Math.floor(t * 7) * 3 + y) > 0.57 ? 1 : 0;
+        var trace = rowTrace * segOn * (0.35 + 0.65 * fastRand(x * 3 + 5, y * 17));
+        var signal = clamp(dens * 0.58 + trace * 0.46 + grain * 0.10, 0, 1);
         var o = (y * W + x) * 4;
-        data[o] = Math.round(lum * 0.68 + 16);
-        data[o + 1] = Math.round(lum * 0.81 + 17);
-        data[o + 2] = Math.round(Math.min(255, lum * 0.98 + 28));
-        data[o + 3] = Math.round(48 + 190 * dens + grain * 16);
+        // Sparse dark field: a large share of pixels stay fully transparent so
+        // the window is not a bright nonzero rectangular plate.
+        if (signal < 0.135) {
+          data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 0;
+          continue;
+        }
+        var lum = 12 + 88 * signal;
+        data[o] = Math.round(lum * 0.66 + 6);
+        data[o + 1] = Math.round(lum * 0.82 + 8);
+        data[o + 2] = Math.round(Math.min(190, lum * 1.04 + 14));
+        data[o + 3] = Math.round(clamp(12 + 88 * dens + 118 * trace + grain * 12, 0, 190));
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -1249,12 +1264,19 @@
     }
   };
 
-  Scene.prototype._cancelRevealTransitions = function (keepFixed, regionRect) {
+  Scene.prototype._cancelRevealTransitions = function (keepFixed, regionRect, opts) {
+    opts = opts || {};
     var items = this.vendor.revealItems.slice();
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
       if (!item || item._cleaned) continue;
       if (regionRect && !rectsIntersect(item.rect || rectOf(item.target), regionRect)) continue;
+      // A safe dialog shell reveal keeps the focused input hole native during
+      // the opening focus event; actual typing/copy still cancels regionally.
+      if (opts.focusOnly && item.inputSafe && opts.inputEl &&
+          item.target && item.target.contains && item.target.contains(opts.inputEl)) {
+        continue;
+      }
       if (keepFixed && item.target && item.rect &&
           item.target.isConnected && item.target.getBoundingClientRect) {
         var cur = item.target.getBoundingClientRect();
@@ -1315,7 +1337,7 @@
   };
 
   Scene.prototype._cancelLocalTransitions = function (reason, targetEl) {
-    if (reason === 'input' || reason === 'copy' || reason === 'select' || reason === 'menu') {
+    if (reason === 'input' || reason === 'focus' || reason === 'copy' || reason === 'select' || reason === 'menu') {
       var region = null;
       if (reason === 'select') {
         var sel = null;
@@ -1329,8 +1351,10 @@
         region = rectOf(targetEl, 6);
       }
       if (region) {
-        this._cancelRevealTransitions(false, region);
-        if (this._scrollBandRect && rectsIntersect(this._scrollBandRect, region)) {
+        this._cancelRevealTransitions(false, region, {
+          focusOnly: reason === 'focus', inputEl: targetEl
+        });
+        if (reason !== 'focus' && this._scrollBandRect && rectsIntersect(this._scrollBandRect, region)) {
           this._settleScrollImmediate(reason);
         }
       } else {
@@ -1548,7 +1572,8 @@
       this._vhsGeomDirty = true;
       this._updateVhsSourceIfNeeded(0, true);
     } else if (layer === 'scroll') {
-      this._invalidateScrollCache();
+      // Budget changes only adjust grain density; never drop prewarmed safe
+      // snapshots or block geometry mid-scroll (cache is reused/rescaled).
       if (this.vendor.scrollEngine && this.vendor.scrollEngine.setOptions) {
         // Preserve the original mechanics; only grain spacing changes.
         try {
@@ -1609,21 +1634,35 @@
       this.slowSince = 0;
       if (!this.fastSince) this.fastSince = ms;
       var fastFor = ms - this.fastSince;
-      if (fastFor > 4000 && (this._budget.thread > 0 || this._budget.vhs > 0 ||
-          this._budget.scroll > 0 || this._budget.decrypt > 0 || this._autoMode === 'light')) {
+      var needBudget = this._budget.thread > 0 || this._budget.vhs > 0 ||
+        this._budget.scroll > 0 || this._budget.decrypt > 0;
+      var needMode = this._autoMode === 'light';
+      var changed = false;
+      if (needBudget && fastFor > 4000) {
         if (this._budget.thread > 0) this._applyBudgetLevel('thread', 0, 'performance recovered');
         if (this._budget.vhs > 0) this._applyBudgetLevel('vhs', 0, 'performance recovered');
         if (this._budget.scroll > 0) this._applyBudgetLevel('scroll', 0, 'performance recovered');
         if (this._budget.decrypt > 0) this._applyBudgetLevel('decrypt', 0, 'performance recovered');
-        if (this._autoMode === 'light' && fastFor > 8000) {
-          this._autoMode = 'full';
-          this._emitSystemMode();
-        }
-        this.fastSince = 0;
+        changed = true;
+      }
+      // Full-profile recovery needs its own longer sustained fast window;
+      // keep fastSince across the intermediate budget restore so continuous
+      // fast frames can reach it after cooldown.
+      if (needMode && fastFor > 8000) {
+        this._autoMode = 'full';
+        this._emitSystemMode();
+        changed = true;
+      }
+      if (changed) {
         this.slowSince = 0;
         this.frameTimes = [];
         this.effectTimes = [];
         this._autoCooldownUntil = ms + 6000;
+        // Once both budgets and mode are restored the fast window is done;
+        // while only budgets were restored and mode is still light, keep the
+        // fast clock running so the later mode restore is reachable.
+        if (!this._autoMode || this._autoMode === 'full') this.fastSince = 0;
+        if (this._autoMode === 'full' && !needBudget) this.fastSince = 0;
         this._resizeTargets();
         this._applyVhs();
         this._renderStatic();
@@ -1959,19 +1998,26 @@
     ctx.clearRect(0, 0, targetW, targetH);
     var still = this.reduced || this._mode() === 'off';
     var t = still ? 0 : time;
-    // 1) Slow moving diagonal thread-like hatch structure across the field.
+    // 1) Delicate, broken diagonal thread hatch (closer to the reference's
+    // subtle analog surface than a uniform bright procedural overlay).
     ctx.save();
-    ctx.globalAlpha = 0.5;
-    var hatchGap = 11 * Math.max(0.7, sx * 1.7);
+    ctx.globalAlpha = 0.34;
+    var hatchGap = 14 * Math.max(0.7, sx * 1.7);
     var phase = t * 0.35;
     for (var d = -targetH; d < targetW + targetH; d += hatchGap) {
       var grad = (Math.sin((d + phase * 18) * 0.045) + 1) * 0.5;
-      ctx.strokeStyle = 'rgba(150, 176, 214, ' + (0.06 + 0.13 * grad) + ')';
+      var segSeed = Math.floor(d * 0.37 + t * 1.3);
+      ctx.strokeStyle = 'rgba(150, 176, 214, ' + (0.028 + 0.07 * grad) + ')';
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(d, 0);
-      ctx.lineTo(d + targetH * 0.72, targetH);
-      ctx.stroke();
+      for (var hy = 0; hy < targetH; hy += 22) {
+        if (fastRand(segSeed, Math.floor(hy / 22)) < 0.36) continue;
+        var l0 = hy + fastRand(segSeed + 5, hy) * 8;
+        var l1 = Math.min(targetH, l0 + 10 + fastRand(segSeed + 9, hy) * 14);
+        ctx.beginPath();
+        ctx.moveTo(d + l0 * 0.72, l0);
+        ctx.lineTo(d + l1 * 0.72, l1);
+        ctx.stroke();
+      }
     }
     ctx.restore();
     // 2) Render layout-linked masses/contours/headings.
@@ -2002,11 +2048,15 @@
           ctx.globalAlpha = 1;
         } catch (e) {}
       }
-      if (it.bw > 0 || it.kind === 'panel' || it.kind === 'bar') {
-        ctx.strokeStyle = it.border && it.border !== 'rgba(0, 0, 0, 0)'
-          ? it.border : 'rgba(142, 164, 198, 0.42)';
-        ctx.globalAlpha = it.kind === 'panel' ? 0.62 : 0.75;
-        ctx.lineWidth = Math.max(1, it.bw * Math.max(sx, sy));
+      // Draw only real borders; borderless panels can inherit light text
+      // color in computed borderTopColor and must not create invented frames.
+      if (it.bw > 0) {
+        var strokeCol = it.border && it.border !== 'rgba(0, 0, 0, 0)' &&
+          it.border !== 'rgb(229, 231, 235)' && it.border !== 'rgb(255, 255, 255)'
+          ? it.border : 'rgba(142, 164, 198, 0.30)';
+        ctx.strokeStyle = strokeCol;
+        ctx.globalAlpha = it.kind === 'panel' ? 0.42 : 0.55;
+        ctx.lineWidth = Math.max(1, Math.min(2, it.bw * Math.max(sx, sy)));
         ctx.strokeRect(x + 0.5, y + 0.5,
           Math.max(1, ww - 1), Math.max(1, hh - 1));
         ctx.globalAlpha = 1;
@@ -2292,7 +2342,52 @@
         var elInfo = this._styleForScroll(el);
         var hasSurfaceBg = elInfo.bg && elInfo.bg !== 'rgba(0, 0, 0, 0)' && elInfo.bg !== 'transparent';
         if (!hasSurfaceBg) continue;
-        this._scrollBlocks.push({ el: el, stripOnly: true });
+        // Parent is only a logical container; real content comes from split
+        // child strips (prewarmed/captured like normal blocks). Drop any stale
+        // whole-parent snapshot so it cannot hide/oversize the child strip cache.
+        if (this._scrollCache && this._scrollCache.has(el)) {
+          var staleSnap = this._scrollCache.get(el);
+          if (staleSnap && staleSnap.width && staleSnap.height) {
+            this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) - staleSnap.width * staleSnap.height);
+          }
+          this._scrollCache.delete(el);
+        }
+        var parentEntry = { el: el, stripOnly: true, surfaceOnly: true, headings: [] };
+        this._scrollBlocks.push(parentEntry);
+        var addedStrips = 0;
+        var sceneSelf = this;
+        var walkStrips = function (root, depth) {
+          if (!root || !root.children) return;
+          for (var ci = 0; ci < root.children.length && addedStrips < 24; ci++) {
+            var childEl = root.children[ci];
+            if (!childEl || !childEl.getBoundingClientRect) continue;
+            try { if (childEl.closest && childEl.closest(SCROLL_EXCLUDE)) continue; } catch (eS) {}
+            var cr = childEl.getBoundingClientRect();
+            if (cr.width < 40 || cr.height < 20) continue;
+            if (cr.height > ch * 1.55 && depth < 2 && childEl.children && childEl.children.length &&
+                !(childEl.matches && childEl.matches('.card, section, .sfeed-viewport, .w10-section'))) {
+              walkStrips(childEl, depth + 1);
+              if (addedStrips) continue;
+            }
+            if (overlapsChosen(childEl, cr)) continue;
+            seen.push({ el: childEl, rect: cr });
+            var stripHeads = [];
+            try {
+              var sh = childEl.querySelectorAll('h1,h2,h3,h4,.card-title,.w10-section__title,.module-group-title,.nc-frame__title,.nc-h2,.hub-head,h5,strong');
+              for (var shi = 0; shi < sh.length && shi < 10; shi++) stripHeads.push(sh[shi]);
+            } catch (eSh) {}
+            sceneSelf._scrollBlocks.push({ el: childEl, headings: stripHeads, stripParent: el });
+            addedStrips++;
+          }
+        };
+        walkStrips(el, 0);
+        if (!addedStrips) {
+          // No safe child strips: capture the long block itself as a real
+          // safe snapshot instead of painting neutral bars.
+          this._scrollBlocks.pop();
+          seen.push({ el: el, rect: r });
+          this._scrollBlocks.push({ el: el, headings: [] });
+        }
         continue;
       }
       seen.push({ el: el, rect: r });
@@ -2342,6 +2437,7 @@
     if (!scroller) return [];
     var sr = scroller.getBoundingClientRect();
     var ch = Math.max(1, sr.height || scroller.clientHeight);
+    var center = sr.top + sr.height * 0.5;
     var out = [];
     var list = this._scrollBlocks || [];
     for (var i = 0; i < list.length; i++) {
@@ -2350,9 +2446,10 @@
       if (this._scrollCache.has(el)) continue;
       var r = el.getBoundingClientRect();
       if (r.bottom < sr.top - ch * 0.9 || r.top > sr.bottom + ch * 1.4) continue;
-      out.push(el);
+      out.push({ el: el, dist: Math.abs((r.top + r.bottom) * 0.5 - center) });
     }
-    return out;
+    out.sort(function (a, b) { return a.dist - b.dist; });
+    return out.map(function (x) { return x.el; });
   };
 
   Scene.prototype._scheduleScrollPrewarm = function (delay) {
@@ -2454,7 +2551,9 @@
         }
       }
       ops.push({ el: el, x: x, y: y, w: w, h: h, snap: snap, st: st,
-                 headOps: headOps, stripOnly: blocks[i].stripOnly === true });
+                 headOps: headOps, stripOnly: blocks[i].stripOnly === true,
+                 surfaceOnly: blocks[i].surfaceOnly === true,
+                 stripParent: blocks[i].stripParent || null });
     }
     var headings = [];
     var hl = this._scrollHeadings || [];
@@ -2497,6 +2596,12 @@
     // Paint cached real snapshots or safe geometry fallback of actual surfaces.
     for (var k = 0; k < ops.length; k++) {
       var op = ops[k];
+      // Long container parents contribute no fake neutral panel; split child
+      // strips paint real snapshots. An uncached child strip stays transparent
+      // (native DOM remains) rather than replacing real content with bars.
+      if (op.stripOnly && op.surfaceOnly) continue;
+      if (op.stripParent && !op.snap) continue;
+      if (op.snap === null && op.stripOnly) continue;
       ctx.save();
       ctx.beginPath();
       ctx.rect(Math.max(0, op.x), Math.max(0, op.y),
@@ -2508,7 +2613,7 @@
         ctx.fillStyle = hasBg ? st.bg : 'rgba(20, 25, 35, 0.72)';
         ctx.fillRect(op.x, op.y, op.w, op.h);
       }
-      if (st.border && st.border !== 'rgba(0, 0, 0, 0)') {
+      if (!op.stripOnly && st.border && st.border !== 'rgba(0, 0, 0, 0)') {
         ctx.strokeStyle = st.border;
         ctx.lineWidth = Math.max(1, (st.bw || 1) * sx);
         ctx.strokeRect(op.x + 0.5, op.y + 0.5,
@@ -2543,6 +2648,8 @@
     // Punch sensitive/interactive holes and active reveal regions: native DOM
     // remains visible, focused and interactive there.
     ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
+    ctx.globalAlpha = 1;
     for (var p = 0; p < sens.length; p++) {
       ctx.fillRect(sens[p].x, sens[p].y, sens[p].w, sens[p].h);
     }
@@ -2860,6 +2967,28 @@
           el.querySelector('[role="dialog"]');
         if (mtPanel) el = mtPanel;
       }
+      if (el.matches && el.matches('.model-task-drawer, [data-model-task-editor], .model-task-drawer__panel')) {
+        // Full-height drawer (560x900): reveal its local header shell rather
+        // than an oversized panel that cannot be a local semantic area.
+        var mtHead = el.querySelector('.model-task-drawer__head');
+        if (mtHead && this._localArea(mtHead, vw, vh)) return mtHead;
+        var mtTitle = el.querySelector('.model-task-drawer__title');
+        if (mtTitle && this._localArea(mtTitle, vw, vh)) return mtTitle;
+      }
+      if (el.matches && el.matches('.palette-panel, .palette-root')) {
+        var palEl = el.matches('.palette-root')
+          ? el.querySelector('.palette-panel') : el;
+        if (palEl) {
+          var pr = palEl.getBoundingClientRect();
+          if (pr.width >= 60 && pr.height >= 26 &&
+              pr.width <= vw * 0.92 && pr.height <= vh * 0.80 &&
+              pr.width * pr.height <= 720000) return palEl;
+          var palHead = palEl.querySelector('.palette-head');
+          if (palHead && this._localArea(palHead, vw, vh)) return palHead;
+          var palMeta = palEl.querySelector('.palette-meta');
+          if (palMeta && this._localArea(palMeta, vw, vh)) return palMeta;
+        }
+      }
       if (el.matches && el.matches('.shop-modal, [data-shop-admin-editor]')) {
         var shopPanel = el.querySelector('.shop-modal__panel, .shop-editor-panel') ||
           el.querySelector('[role="dialog"]');
@@ -2966,7 +3095,7 @@
         var panelArea = this._localArea(el, vw, vh);
         if (panelArea && !el.matches('.speech-fullscreen, .palette-panel')) return el;
         // Large dialogs: reveal a safe local card/section or heading region.
-        var inner = el.querySelectorAll('.card, .speech-section, .modal-head, .shop-section, section');
+        var inner = el.querySelectorAll('.card, .speech-section, .modal-head, .shop-section, .model-task-drawer__head, section');
         for (var k = 0; k < inner.length; k++) {
           var ia = this._localArea(inner[k], vw, vh);
           if (ia && (!inner[k].closest || !inner[k].closest(REVEAL_EXCLUDE))) return inner[k];
@@ -2985,7 +3114,7 @@
     } catch (e) { return null; }
   };
 
-  Scene.prototype._drawRevealFallbackSource = function (src, target, rect, dpr) {
+  Scene.prototype._drawRevealFallbackSource = function (src, target, rect, dpr, inputSafe) {
     var sw = Math.max(80, Math.min(960, Math.round(rect.width * Math.min(dpr, 1.35) * 0.85)));
     var sh = Math.max(48, Math.round(sw * rect.height / Math.max(1, rect.width)));
     src.width = sw; src.height = sh;
@@ -2993,78 +3122,137 @@
     if (!ctx) return;
     var sx = sw / Math.max(1, rect.width), sy = sh / Math.max(1, rect.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, sw, sh);
+    ctx.globalCompositeOperation = 'source-over';
+    // Opaque cold base: the encrypted cipher field must sit over the page and
+    // never leak legible native text through translucent card backgrounds.
+    ctx.fillStyle = '#08090b';
+    ctx.fillRect(0, 0, sw, sh);
     var info = this._styleForScroll(target);
     var bg = info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent'
       ? info.bg : 'rgba(18, 22, 32, 0.92)';
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, sw, sh);
-    if (info.border && info.border !== 'rgba(0, 0, 0, 0)') {
+    // Subtle neutral surface tone so even quiet card areas become a structured
+    // glyph field in the original cell/shape shader.
+    ctx.fillStyle = 'rgba(34, 46, 68, 0.26)';
+    ctx.fillRect(0, 0, sw, sh);
+    if (info.bw > 0 && info.border && info.border !== 'rgba(0, 0, 0, 0)') {
       ctx.strokeStyle = info.border;
       ctx.lineWidth = Math.max(1, (info.bw || 1) * sx);
       ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
     } else {
       ctx.strokeStyle = 'rgba(150, 170, 200, 0.5)';
+      ctx.lineWidth = 1;
       ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
     }
-    // Neutral real structure: heading bars, divider, card silhouette; no
-    // private text bytes are used as pseudo-cipher.
-    var heads = [];
+    // Real container silhouettes/rows at actual geometry.
+    var boxes = [];
     try {
-      var hs = target.querySelectorAll('h1,h2,h3,h4,.card-title,.modal-title,' +
-        '.nc-frame__title,.w10-section__title,.module-group-title,.hub-head,' +
-        '.nc-home-summary__head .nc-h2,.nc-h2,.workspace-h1');
-      for (var i = 0; i < hs.length && i < 6; i++) {
-        var hr = hs[i].getBoundingClientRect();
-        if (hr.width < 8 || hr.height < 6) continue;
-        heads.push({
-          x: (hr.left - rect.left) * sx, y: (hr.top - rect.top) * sy,
-          w: Math.min(sw, hr.width * sx), h: Math.max(2, hr.height * sy * 0.42)
-        });
-      }
-    } catch (eH) {}
-    ctx.fillStyle = 'rgba(210, 224, 246, 0.62)';
-    for (var j = 0; j < heads.length; j++) {
-      var h = heads[j];
-      ctx.fillRect(h.x, h.y, h.w, h.h);
-    }
-    // Additional neutral content bars derived from child cards/paragraphs
-    // geometry (structure only, not text).
-    var lines = [];
-    try {
-      var ps = target.querySelectorAll('.card, .w10-row, .hub-card, .status-block, p, li, .kv-row');
-      for (var p = 0; p < ps.length && p < 10; p++) {
+      var ps = target.querySelectorAll('.card, .w10-row, .hub-card, .status-block, .mem-item, .kv-row, .palette-meta, .palette-group-title, .palette-row, .model-task-drawer__head, .model-task-drawer__modes, .model-task-drawer__field, .model-task-drawer__actions');
+      for (var p = 0; p < ps.length && p < 60; p++) {
         var pr = ps[p].getBoundingClientRect();
-        if (pr.width < 20 || pr.height < 8) continue;
-        if (pr.top < rect.top - 4 || pr.top > rect.bottom) continue;
-        lines.push({
+        if (pr.width < 12 || pr.height < 6) continue;
+        if (pr.bottom <= rect.top || pr.top >= rect.bottom) continue;
+        boxes.push({
           x: (pr.left - rect.left) * sx, y: (pr.top - rect.top) * sy,
           w: Math.min(sw, pr.width * sx), h: Math.min(sh, pr.height * sy)
         });
       }
     } catch (eP) {}
-    for (var l = 0; l < lines.length; l++) {
-      var ln = lines[l];
-      ctx.fillStyle = 'rgba(112, 138, 178, 0.35)';
-      ctx.fillRect(ln.x, ln.y, ln.w, Math.min(ln.h, 3));
-      var rows = Math.min(4, Math.floor(ln.h / 6));
-      for (var rr = 1; rr <= rows; rr++) {
-        ctx.fillStyle = 'rgba(146, 164, 196, 0.28)';
-        ctx.fillRect(ln.x + 2, ln.y + rr * 5, Math.max(4, ln.w * (0.55 + 0.35 * fastRand(l + rr, 3))), 1);
-      }
+    for (var b = 0; b < boxes.length; b++) {
+      var bx = boxes[b];
+      ctx.fillStyle = 'rgba(30, 40, 58, 0.34)';
+      ctx.fillRect(bx.x, bx.y, bx.w, bx.h);
+      ctx.strokeStyle = 'rgba(112, 138, 178, 0.30)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx.x + 0.5, bx.y + 0.5, Math.max(1, bx.w - 1), Math.max(1, bx.h - 1));
     }
-    // Punch sensitive/interactive holes so native DOM shows through at once.
-    ctx.globalCompositeOperation = 'destination-out';
+    // Dense geometry-only text rows: every leaf text/control region of the
+    // actual target becomes horizontal bars so the original cipher cell pass
+    // yields a full structured glyph field across the real content layout
+    // (never reading or encoding private text bytes).
+    var leafCount = 0;
     try {
-      var sens = target.querySelectorAll(SENSITIVE_SELECTOR);
-      for (var s = 0; s < sens.length && s < 80; s++) {
-        var sr = sens[s].getBoundingClientRect();
-        if (sr.width < 1 || sr.height < 1) continue;
-        ctx.fillRect((sr.left - rect.left) * sx - 1, (sr.top - rect.top) * sy - 1,
-          sr.width * sx + 2, sr.height * sy + 2);
+      var all = target.querySelectorAll('*');
+      for (var li = 0; li < all.length && leafCount < 180; li++) {
+        var el = all[li];
+        if (!el || !el.getBoundingClientRect) continue;
+        var hasOwnText = false;
+        if (el.childNodes) {
+          for (var cn = 0; cn < el.childNodes.length; cn++) {
+            if (el.childNodes[cn].nodeType === 3) { hasOwnText = true; break; }
+          }
+        }
+        if (!hasOwnText && el.children && el.children.length) continue;
+        if (!hasOwnText) continue;
+        var er = el.getBoundingClientRect();
+        if (er.width < 4 || er.height < 4) continue;
+        if (er.bottom <= rect.top || er.top >= rect.bottom) continue;
+        var ex = (er.left - rect.left) * sx, ey = (er.top - rect.top) * sy;
+        var ew = Math.min(sw - Math.max(0, ex), er.width * sx);
+        if (ew < 4) continue;
+        var cs = null;
+        try { cs = window.getComputedStyle(el); } catch (eC) {}
+        var lineH = 12;
+        try {
+          var lh = parseFloat(cs && cs.lineHeight);
+          if (isFinite(lh) && lh > 4) lineH = lh;
+          else {
+            var fs = parseFloat(cs && cs.fontSize);
+            if (isFinite(fs) && fs > 4) lineH = fs * 1.25;
+          }
+        } catch (eL) {}
+        var rows = Math.max(1, Math.min(5, Math.round(er.height / Math.max(6, lineH))));
+        var rowStep = (er.height * sy) / rows;
+        for (var rr = 0; rr < rows; rr++) {
+          var frac = 0.48 + 0.44 * fastRand(li * 7 + rr * 3 + 1, 11);
+          if (li % 5 === 0 && rr === rows - 1) frac = 0.32 + 0.3 * fastRand(li, 5);
+          var barH = Math.max(1.6, Math.min(4, rowStep * 0.45));
+          ctx.fillStyle = rr === 0 ? 'rgba(214, 228, 250, 0.62)' : 'rgba(172, 194, 226, 0.50)';
+          ctx.fillRect(ex, ey + rr * rowStep + rowStep * 0.25, Math.max(2, ew * frac), barH);
+        }
+        leafCount++;
       }
-    } catch (eS) {}
-    ctx.globalCompositeOperation = 'source-over';
+    } catch (eAll) {}
+    // Headings as broader bright bands.
+    var heads = [];
+    try {
+      var hs = target.querySelectorAll('h1,h2,h3,h4,.card-title,.modal-title,' +
+        '.nc-frame__title,.w10-section__title,.module-group-title,.hub-head,' +
+        '.nc-home-summary__head .nc-h2,.nc-h2,.workspace-h1,.model-task-drawer__title');
+      for (var i = 0; i < hs.length && i < 8; i++) {
+        var hr = hs[i].getBoundingClientRect();
+        if (hr.width < 8 || hr.height < 6) continue;
+        if (hr.bottom <= rect.top || hr.top >= rect.bottom) continue;
+        heads.push({
+          x: (hr.left - rect.left) * sx, y: (hr.top - rect.top) * sy,
+          w: Math.min(sw, hr.width * sx), h: Math.max(3, Math.min(10, hr.height * sy * 0.46))
+        });
+      }
+    } catch (eH) {}
+    ctx.fillStyle = 'rgba(232, 240, 255, 0.78)';
+    for (var j = 0; j < heads.length; j++) {
+      var h = heads[j];
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+    }
+    // Input-safe dialog shells leave native input/caret holes; regular local
+    // reveals stay fully opaque so no native text/filters show through.
+    if (inputSafe) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.globalAlpha = 1;
+      try {
+        var sens = target.querySelectorAll(REVEAL_INPUT_SELECTOR);
+        for (var s = 0; s < sens.length && s < 40; s++) {
+          var sr = sens[s].getBoundingClientRect();
+          if (sr.width < 1 || sr.height < 1) continue;
+          if (sr.bottom <= rect.top || sr.top >= rect.bottom) continue;
+          ctx.fillRect((sr.left - rect.left) * sx - 2, (sr.top - rect.top) * sy - 2,
+            sr.width * sx + 4, sr.height * sy + 4);
+        }
+      } catch (eS) {}
+      ctx.globalCompositeOperation = 'source-over';
+    }
   };
 
   Scene.prototype._flushPendingReveals = function () {
@@ -3118,7 +3306,8 @@
     var origin = opts.origin || null;
     var item = {
       target: target, rect: { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom },
-      seq: seq, cleanup: null, _cleaned: false, _cancelled: false
+      seq: seq, cleanup: null, _cleaned: false, _cancelled: false,
+      inputSafe: opts.inputSafe === true
     };
     this.vendor.revealItems.push(item);
     if (!this.vendor.revealPending) this.vendor.revealPending = [];
@@ -3163,16 +3352,24 @@
     this.vendor.revealCleanups.push(cleanup);
 
     // Overlay placement: follow a transformed local dialog host if present
-    // so the mask stays glued to its entering animation.
+    // so the mask stays glued to its entering animation. Teleported/fixed
+    // dialogs (command palette, model-task drawer, modals) mount the overlay
+    // inside their own top layer so it is never painted below the dialog.
     var host = null;
+    var dialogHost = null;
     (function () {
       var p = target.parentElement;
       var vw = window.innerWidth || self.cssW || 1440;
       var vh = window.innerHeight || self.cssH || 900;
       while (p && p !== document.body && p !== document.documentElement && p !== self.root) {
+        if (!dialogHost && p.matches && p.matches(
+            '.palette-root, .model-task-drawer, .modal-backdrop, .shop-modal, ' +
+            '.app-drawer, .speech-fullscreen, .status-record-modal')) {
+          dialogHost = p;
+        }
         var cs = null;
         try { cs = window.getComputedStyle(p); } catch (e) {}
-        if (cs && cs.position && cs.position !== 'static' &&
+        if (!host && cs && cs.position && cs.position !== 'static' &&
             cs.transform && cs.transform !== 'none' &&
             p.offsetWidth > 24 && p.offsetHeight > 14 &&
             p.offsetWidth < vw * 0.96 && p.offsetHeight < vh * 0.96) {
@@ -3184,19 +3381,22 @@
     })();
     function styleRectFor(targetRect) {
       if (!host) {
+        // Fixed viewport positioning (route overlays in root and dialog
+        // overlays mounted on body) keeps target-relative rects exact.
         return {
           left: Math.round(targetRect.left), top: Math.round(targetRect.top),
           width: Math.max(1, Math.round(targetRect.width)),
           height: Math.max(1, Math.round(targetRect.height))
         };
       }
-      var hr = host.getBoundingClientRect();
-      var sx = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1;
-      var sy = host.offsetHeight > 0 && hr.height > 0 ? hr.height / host.offsetHeight : 1;
+      var base = host;
+      var hr = base.getBoundingClientRect();
+      var sx = base.offsetWidth > 0 && hr.width > 0 ? hr.width / base.offsetWidth : 1;
+      var sy = base.offsetHeight > 0 && hr.height > 0 ? hr.height / base.offsetHeight : 1;
       if (!isFinite(sx) || sx <= 0) sx = 1;
       if (!isFinite(sy) || sy <= 0) sy = 1;
-      var left = (targetRect.left - hr.left) / sx - host.clientLeft;
-      var top = (targetRect.top - hr.top) / sy - host.clientTop;
+      var left = (targetRect.left - hr.left) / sx - base.clientLeft;
+      var top = (targetRect.top - hr.top) / sy - base.clientTop;
       return {
         left: Math.round(left * 10) / 10, top: Math.round(top * 10) / 10,
         width: Math.max(1, Math.round((targetRect.width / sx) * 10) / 10),
@@ -3204,14 +3404,19 @@
       };
     }
     var out = document.createElement('canvas');
-    out.className = 'nc-vendor-overlay nc-decrypt-overlay';
+    out.className = 'nc-vendor-overlay nc-decrypt-overlay' +
+      ((dialogHost && !host) ? ' nc-decrypt-overlay--top' : '');
     out.setAttribute('aria-hidden', 'true');
     var initStyle = styleRectFor(r0);
+    // Dialogs are mounted in their own top layer or teleported; a body-level
+    // fixed overlay above the modal layer stays visible and is not patched away
+    // by Vue re-renders of the dialog subtree.
+    var appendHost = host || ((dialogHost && !host) ? (document.body || self.root) : self.root);
     out.style.cssText = 'position:' + (host ? 'absolute' : 'fixed') +
       ';left:' + initStyle.left + 'px;top:' + initStyle.top +
       'px;width:' + initStyle.width + 'px;height:' + initStyle.height +
-      'px;z-index:32;pointer-events:none;display:block;';
-    (host || self.root).appendChild(out);
+      'px;z-index:' + ((dialogHost && !host) ? 20000 : 32) + ';pointer-events:none;display:block;';
+    appendHost.appendChild(out);
     self.overlays.push(out);
     item.out = out;
     var src = document.createElement('canvas');
@@ -3220,7 +3425,7 @@
     // raster (no waiting for HTML capture), then refine with a real safe
     // snapshot if it arrives early enough.
     var dpr0 = Math.min(1.35, window.devicePixelRatio || 1);
-    this._drawRevealFallbackSource(src, target, r0, dpr0);
+    this._drawRevealFallbackSource(src, target, r0, dpr0, item.inputSafe);
     function localOrigin(rect) {
       if (opts.keyboard || opts.from === 'center' || opts.from === 'keyboard') {
         return { x: rect.width * 0.5, y: rect.height * 0.5 };
@@ -3260,10 +3465,10 @@
         source: src, content: target, output: out, raster: true
       }, {
         radius: maxRadius, softness: 0.42, cell: cell, aspect: 0.75,
-        colored: 0.85, color: '#a9c6ff', brightness: 1.12, legibility: 1,
-        contrast: 1.12, exposure: 1.02, scramble: 0.08, scrambleSpeed: 9,
-        edgeWidth: 0.2, edgeFlicker: 0.65, edgeGlow: 1.6, edgeTint: 0.65,
-        aberration: 4.5, passthrough: 0.04, threshold: 0.005,
+        colored: 0.9, color: '#a9c6ff', brightness: 1.28, legibility: 1,
+        contrast: 1.15, exposure: 1.08, scramble: 0.10, scrambleSpeed: 10,
+        edgeWidth: 0.24, edgeFlicker: 0.90, edgeGlow: 2.2, edgeTint: 0.90,
+        aberration: 7.5, passthrough: 0.02, threshold: 0.005,
         background: '#08090b', smoothing: 0
       });
     } catch (e) { engine = null; }
@@ -3275,7 +3480,7 @@
     var cached = this._revealCache && this._revealCache.get(target);
     if (cached && cached.rev === (this._domRev || 0) && Date.now() - cached.at < 3000) {
       try {
-        this._drawRevealFallbackSource(src, target, r0, dpr0);
+        this._drawRevealFallbackSource(src, target, r0, dpr0, item.inputSafe);
         var swC = src.width, shC = src.height;
         src.getContext('2d').drawImage(cached.canvas, 0, 0, swC, shC);
         if (engine.invalidateSource) engine.invalidateSource();
@@ -3286,29 +3491,46 @@
       NeuralVendor.snapshot(target, { scale: 1, backgroundColor: null }).then(function (snap) {
         if (item._cleaned || self.vendor.revealItems.indexOf(item) < 0) return;
         if (routeEpoch !== (self.vendor.routeEpoch || 0)) return;
-        var elapsed = nowMs() - startedAt;
-        if (elapsed > 260 || !snap) return; // too late: keep the working fallback
+        if (!snap) return;
         if (!self._revealCache) self._revealCache = new WeakMap();
-        if (revAt === (self._domRev || 0)) {
+        if (revAt === (self._domRev || 0) && target.isConnected) {
           self._revealCache.set(target, { canvas: snap, rev: revAt, at: Date.now() });
         }
+        var totalDur = clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
+        // Measure refinement age from actual animation start (first painted
+        // sweep frame), not from engine creation; software first-paint delay
+        // must not discard a useful snapshot before anything was shown.
+        var elapsed = sweepStarted ? (nowMs() - startedAt) : 0;
+        // Keep a late but useful snapshot refinement on-screen; only drop it
+        // once the reveal is essentially complete.
+        if (elapsed > totalDur - 45) return;
         try {
           var er = target.getBoundingClientRect();
-          self._drawRevealFallbackSource(src, target, er, dpr0);
+          if (Math.abs(er.width - r0.width) > 3 || Math.abs(er.height - r0.height) > 3) {
+            // Geometry shifted: resize source/overlay path via fallback only.
+            return;
+          }
+          self._drawRevealFallbackSource(src, target, er, dpr0, item.inputSafe);
           var sctx = src.getContext('2d');
           var sw = src.width, sh = src.height;
           sctx.drawImage(snap, 0, 0, sw, sh);
-          // Punch sensitive holes again against current DOM.
-          var scaleX = sw / Math.max(1, er.width), scaleY = sh / Math.max(1, er.height);
-          var sens = target.querySelectorAll(SENSITIVE_SELECTOR);
-          sctx.globalCompositeOperation = 'destination-out';
-          for (var si = 0; si < sens.length && si < 80; si++) {
-            var sr = sens[si].getBoundingClientRect();
-            if (sr.width < 1 || sr.height < 1) continue;
-            sctx.fillRect((sr.left - er.left) * scaleX - 1, (sr.top - er.top) * scaleY - 1,
-              sr.width * scaleX + 2, sr.height * scaleY + 2);
+          // Snapshot pixels are drawn over the opaque fallback; any cleared
+          // sensitive areas remain opaque fallback (no private bytes in source).
+          // Only input-safe dialog shells leave explicit native input holes.
+          if (item.inputSafe) {
+            var scaleX = sw / Math.max(1, er.width), scaleY = sh / Math.max(1, er.height);
+            var sens = target.querySelectorAll(REVEAL_INPUT_SELECTOR);
+            sctx.globalCompositeOperation = 'destination-out';
+            sctx.fillStyle = '#000';
+            sctx.globalAlpha = 1;
+            for (var si = 0; si < sens.length && si < 40; si++) {
+              var sr = sens[si].getBoundingClientRect();
+              if (sr.width < 1 || sr.height < 1) continue;
+              sctx.fillRect((sr.left - er.left) * scaleX - 2, (sr.top - er.top) * scaleY - 2,
+                sr.width * scaleX + 4, sr.height * scaleY + 4);
+            }
+            sctx.globalCompositeOperation = 'source-over';
           }
-          sctx.globalCompositeOperation = 'source-over';
           if (engine.invalidateSource) engine.invalidateSource();
         } catch (eSwap) {}
       }).catch(function () {});
@@ -3316,6 +3538,7 @@
     var duration = clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
     var lastRect = initStyle;
     var lastNow = nowMs();
+    var sweepStarted = false;
     var finish = function () {};
     function isSensitiveFocus() {
       var ae = document.activeElement;
@@ -3329,11 +3552,21 @@
       item._raf = 0;
       if (item._cleaned) return;
       if (pending.cancelled || seq !== self.vendor.revealSeq || !out.isConnected) { finish(); return; }
+      if (!sweepStarted) {
+        // Start the visible progress clock on the first painted sweep frame so
+        // a slow software first frame cannot consume the whole transition
+        // before the cipher/frontier ever appears.
+        sweepStarted = true;
+        startedAt = nowMs();
+        if (item._guardTimer) clearTimeout(item._guardTimer);
+        item._guardTimer = setTimeout(function () { finish(); }, duration + 420);
+        if (engine.setReveal) engine.setReveal(0, originX, originY, maxRadius);
+      }
       var crNow = target.getBoundingClientRect();
       var vhNow = window.innerHeight || self.cssH;
       if (!target.isConnected || !crNow.width || !crNow.height ||
           crNow.bottom <= 0 || crNow.top >= vhNow) { finish(); return; }
-      if (isSensitiveFocus()) {
+      if (!item.inputSafe && isSensitiveFocus()) {
         var ae = document.activeElement;
         if (ae && target.contains && target.contains(ae)) { finish(); return; }
       }
@@ -3360,7 +3593,7 @@
         finish();
       }
     }
-    item._guardTimer = setTimeout(function () { finish(); }, duration + 320);
+    item._guardTimer = setTimeout(function () { finish(); }, duration + 900);
     item._raf = requestAnimationFrame(sweep);
     removePending();
     var moveListener2 = function () {

@@ -212,7 +212,8 @@
       decorative: { type: Boolean, default: false },
       once: { type: Boolean, default: false },
       duration: { type: Number, default: 1600 },
-      trim: { type: Boolean, default: false }
+      trim: { type: Boolean, default: false },
+      fit: { type: Boolean, default: false }
     },
     template: [
       '<pre class="nc-ascii nc-ascii-recipe" role="img"',
@@ -222,18 +223,56 @@
     mounted: function () {
       this._onQuality = function () { this.renderRecipe(); }.bind(this);
       if (root.addEventListener) root.addEventListener('neural-system-mode-change', this._onQuality);
+      this._setupFit();
       this.renderRecipe();
     },
     beforeUnmount: function () {
       if (root.removeEventListener) root.removeEventListener('neural-system-mode-change', this._onQuality);
+      this._teardownFit();
       this.cleanup();
     },
     watch: {
       recipe: function () { this.renderRecipe(); },
       options: { deep: true, handler: function () { this.renderRecipe(); } },
-      fps: function () { this.renderRecipe(); }
+      fps: function () { this.renderRecipe(); },
+      fit: function () { this._setupFit(); this.renderRecipe(); }
     },
     methods: {
+      _measureFitCols: function (el) {
+        var w = 0, fs = 12;
+        try {
+          var host = (el && el.parentElement) || el;
+          w = (host && host.clientWidth) || (el && el.clientWidth) || 0;
+          if (el && root.getComputedStyle) fs = parseFloat(root.getComputedStyle(el).fontSize) || 12;
+        } catch (e) { w = 0; }
+        if (!w) return 0;
+        // Leave a 2px safety margin for font metrics/subpixel rounding so the
+        // pre never reports scrollWidth > clientWidth at 245/308/238px hosts.
+        return Math.max(24, Math.min(64, Math.floor((w - 2) / Math.max(4, fs * 0.61))));
+      },
+      _setupFit: function () {
+        if (!this.fit) return;
+        var el = this.$refs.el;
+        this._fitCols = this._measureFitCols(el);
+        if (typeof ResizeObserver === 'function' && el) {
+          var self = this;
+          if (this._fitObserver) { try { this._fitObserver.disconnect(); } catch (e0) {} }
+          this._fitObserver = new ResizeObserver(function () {
+            var c = self._measureFitCols(self.$refs.el);
+            if (c && c !== self._fitCols) {
+              self._fitCols = c;
+              self.renderRecipe();
+            }
+          });
+          try { this._fitObserver.observe(el.parentElement || el); } catch (e1) {}
+        }
+      },
+      _teardownFit: function () {
+        if (this._fitObserver) {
+          try { this._fitObserver.disconnect(); } catch (e0) {}
+          this._fitObserver = null;
+        }
+      },
       cleanup: function () {
         if (this._onceTimer) { clearTimeout(this._onceTimer); this._onceTimer = null; }
         if (this._cleanup) {
@@ -245,12 +284,17 @@
         this._handleFps = null;
       },
       renderRecipe: function () {
-        this.cleanup();
         var el = this.$refs.el;
-        if (!el || !window.NeuralASCII) return;
-        var opts = this.options || {};
+        if (!el || !window.NeuralASCII) { this.cleanup(); return; }
+        var baseOpts = this.options || {};
+        var opts = baseOpts;
+        if (this.fit) {
+          if (!this._fitCols) this._fitCols = this._measureFitCols(el);
+          if (this._fitCols) opts = Object.assign({}, baseOpts, { cols: this._fitCols });
+        }
         var staticMode = asciiStaticMode();
         if (this.once) {
+          this.cleanup();
           var self = this;
           if (staticMode) {
             var st = window.NeuralASCII.frameText(this.recipe, 0, opts);
@@ -277,6 +321,8 @@
           return;
         }
         if (this.fps > 0 && !staticMode && window.NeuralASCII.mount) {
+          // Preserve the live coordinator handle and animation phase across
+          // options/data updates; only recipe/fps changes remount.
           if (this._handle && this._handle.update &&
               this._handleRecipe === this.recipe && this._handleFps === this.fps) {
             this._handle.update(opts);
@@ -291,6 +337,7 @@
           this._cleanup = this._handle;
           return;
         }
+        this.cleanup();
         var text = window.NeuralASCII.frameText(
           this.recipe, 0, opts
         );

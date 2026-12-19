@@ -152,8 +152,9 @@ assert.ok(CONSOLE_JS.indexOf('window.NeuralASCII.mount') >= 0 &&
   'ASCII-09 shared coordinator handles all ASCII animations/lifecycle');
 assert.ok(ASCII_JS.indexOf('animRaf = requestAnimationFrame(animTick)') >= 0 &&
   ASCII_JS.indexOf('frameMs = 1000 / a.fps') >= 0 &&
-  ASCII_JS.indexOf('steps > 1 ? frameMs / 1000 : dt / 1000') >= 0,
-  'ASCII-09 one RAF with original per-piece fps and hidden pause');
+  ASCII_JS.indexOf('a.t += elapsedMs / 1000') >= 0 &&
+  ASCII_JS.indexOf('steps > 1 ? frameMs / 1000 : dt / 1000') < 0,
+  'ASCII-09 one RAF with real elapsed timebase and per-piece fps');
 assert.ok(INDEX.indexOf('recipe="uptime-bar"') >= 0 &&
   APP.indexOf('statusUptimeBuckets') >= 0 &&
   APP.indexOf('u.buckets') >= 0 && APP.indexOf('this.statusData.uptime') >= 0,
@@ -177,6 +178,29 @@ assert.ok(ASCII_JS.indexOf("'uptime-bar'") >= 0 &&
   const empty = ub.default({ buckets: [] })(0);
   assert.ok(empty.indexOf('—') >= 0 && empty.indexOf('нет истории') >= 0,
     'ASCII-07 no history -> honest dash, no fake history');
+  const many = [];
+  for (let i = 0; i < 288; i++) many.push({ ts: Date.now() - (288 - i) * 300000,
+    status: i % 29 === 0 ? 'down' : 'up' });
+  const agg = ub.default({ buckets: many, label: 'Бот', cols: 32 })(0);
+  assert.ok(agg.indexOf('96.5%') >= 0 && agg.indexOf('288') >= 0 &&
+    agg.indexOf('32') >= 0, 'ASCII-07 aggregates all 288 buckets honestly into 32 cols');
+  assert.ok(agg.indexOf('60 из 60') < 0, 'ASCII-07 no silent 60-of-60 relabeling');
+  const gaps = many.map((b, i) => i < 40 ? { ts: b.ts, status: null } : b);
+  const gapTxt = ub.default({ buckets: gaps, label: 'Бот', cols: 32 })(0);
+  assert.ok(gapTxt.indexOf('неизвестно: 40') >= 0 || gapTxt.indexOf('неизв. 40') >= 0,
+    'ASCII-07 unknown buckets counted explicitly, not zero');
+  assert.ok(gapTxt.indexOf('без данных: 0') < 0 && gapTxt.indexOf('неизвестно: 0') < 0,
+    'ASCII-07 unknown count is not shown as zero');
+  // Critical confirmed-unavailable state holds the rest heart (no pulse).
+  const hb2 = R.pieces.heartbeat;
+  const critA = hb2.default({ series: [0.2], value: 20, state: 'critical' })(0.05);
+  const critB = hb2.default({ series: [0.2], value: 20, state: 'critical' })(0.9);
+  const heartRows2 = (s) => s.split('\n').slice(10, 13).join('\n');
+  assert.strictEqual(heartRows2(critA), heartRows2(critB),
+    'ASCII-03 critical/unavailable state holds static heart');
+  // All rows fit within cols.
+  for (const line of gapTxt.split('\n')) assert.ok(line.length === 32,
+    'ASCII-08 responsive width matches requested cols');
 }
 assert.ok(INVENTORY.indexOf('wave-text') >= 0 &&
   INVENTORY.indexOf('Honest not used') >= 0 &&
@@ -190,6 +214,10 @@ assert.ok(PROV.indexOf('5f46144f3071fa83353db60fa50902520ae1eabc') >= 0 &&
   'ASCII-11 upstream pin/license/build/adaptation provenance');
 assert.ok(!/user.*selector|nc-top-quality/.test(INDEX),
   'ASCII-12 no user effect selector re-introduced');
+assert.ok(/boot-splash__retry[\s\S]{0,80}min-height:\s*44px/.test(CSS) &&
+  /\.nc-ai-loading \.nc-ascii-recipe,[\s\S]{0,400}max-height:\s*none/.test(CSS) &&
+  /html\[data-neural-ui\] \.status-uptime \.nc-ascii[\s\S]{0,160}overflow:\s*visible/.test(CSS),
+  'ASCII-06/07/08 boot retry 44px, skeleton unclipped, uptime responsive pre');
 assert.ok(/hb-ascii/.test(CSS) &&
   /\.hb-wrap--ascii\.hb-warning/.test(CSS) &&
   /\.hb-wrap--ascii\.hb-critical/.test(CSS) &&

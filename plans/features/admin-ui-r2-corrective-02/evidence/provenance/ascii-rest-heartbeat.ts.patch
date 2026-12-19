@@ -1,5 +1,5 @@
 --- web/static/neural/vendor/ascii-rest/original/heartbeat.ts	2026-12-19 16:24:09.167683043 +0000
-+++ web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts	2026-12-19 16:54:39.789398007 +0000
++++ web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts	2026-12-19 18:32:22.061300002 +0000
 @@ -6,8 +6,21 @@
   */
  export interface HeartbeatOptions {
@@ -21,12 +21,12 @@
 +  compact?: boolean;
 +  cols?: number;
  }
- 
+
  export const meta = {
 @@ -56,11 +69,21 @@
    };
  }
- 
+
 -export default function heartbeat({ bpm = meta.options.bpm }: Partial<HeartbeatOptions> = {}): Frame {
 +export default function heartbeat({
 +  bpm = meta.options.bpm,
@@ -43,13 +43,13 @@
    const PX = X0 + W + 3; // the readout panel
    const PW = cols - PX - 1;
 +  const realMode = Array.isArray(series);
- 
+
    // Beat start times in columns, made as far as needed, left fractional so
    // the rate averages true. Breathing sways it a little.
-@@ -103,6 +126,112 @@
+@@ -103,6 +126,113 @@
    const grid = Array.from({ length: rows }, () => new Array<string>(cols).fill(" "));
    const put = (r: number, c: number, s: string) => [...s].forEach((ch, i) => (grid[r][c + i] = ch));
- 
+
 +  if (realMode) {
 +    // Real telemetry trace on the original dotted grid/sweep layout. No
 +    // PQRST/BPM synthesis: only received samples (null = honest gap).
@@ -71,7 +71,8 @@
 +    const lbl = String(label || "cpu").slice(0, 9);
 +    const un = String(unit || "%").slice(0, 4);
 +    const activeState = !(state === "unknown" || state === "disabled" ||
-+      state === "missing" || state === "offline" || state === "unavailable");
++      state === "missing" || state === "offline" || state === "unavailable" ||
++      state === "critical");
 +    const totalRows = compact ? rows + 1 + 10 : rows;
 +    return (t) => {
 +      const rg: string[][] = Array.from({ length: totalRows }, () =>

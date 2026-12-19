@@ -115,9 +115,10 @@ assert.ok(/localStorage\.removeItem\('neural\.quality'\)/.test(APP) &&
 assert.ok(!/localStorage\.(getItem|setItem)\('neural\.(quality|vhs)'/.test(APP) &&
   !/localStorage\.(getItem|setItem)\('neural\.(quality|vhs)'/.test(SCENE),
   'Q01 old preferences cannot affect startup');
-assert.ok(CSS.indexOf('.nc-top-quality') >= 0 &&
-  /\.nc-top-quality[\s\S]{0,80}display:\s*none/.test(CSS),
-  'Q01 removed selector container never reserves layout');
+assert.ok(CSS.indexOf('.nc-top-quality') < 0 &&
+  CSS.indexOf('.neural-vhs-off') < 0 &&
+  CSS.indexOf('.nc-drawer-actions') < 0,
+  'Q01 removed selector containers and dead preference CSS fully removed');
 assert.ok(APP.indexOf('neural-quality-change') < 0 &&
   CONSOLE_SRC.indexOf('neural-system-mode-change') >= 0 &&
   SCENE.indexOf('neural-system-mode-change') >= 0,
@@ -191,6 +192,49 @@ assert.ok(/Slow.*\/ \*?|slowSince/.test(SCENE) &&
   assert.strictEqual(s4._budget.vhs, 0, 'Q02 fast recovery restores VHS budget');
   assert.strictEqual(s4._autoMode, 'full', 'Q02 fast recovery restores full profile after hysteresis');
 
+  // Continuous real-frame recovery: sustained fast frames from light/budget 2
+  // must reach full through the real intermediate 4s budget branch.
+  const s4c = makeAutoScene(Scene);
+  s4c._budget = { thread: 2, vhs: 2, scroll: 2, decrypt: 2 };
+  s4c._autoMode = 'light';
+  s4c._frameWarmupUntil = 0;
+  s4c._autoCooldownUntil = 0;
+  let fullAt = null;
+  let budgetZeroAt = null;
+  for (let f = 0; f < 2100; f++) {
+    const ms = f * 16.7;
+    s4c.frameTimes = s4c.frameTimes || [];
+    s4c.frameTimes.push(16.7);
+    if (s4c.frameTimes.length > 120) s4c.frameTimes.shift();
+    s4c.effectTimes = s4c.effectTimes || [];
+    s4c.effectTimes.push(1.5);
+    if (s4c.effectTimes.length > 60) s4c.effectTimes.shift();
+    s4c._autoTune(ms, 16.7);
+    if (budgetZeroAt == null && f > 100 && s4c._budget.thread === 0 &&
+        s4c._budget.vhs === 0 && s4c._budget.scroll === 0 && s4c._budget.decrypt === 0) {
+      budgetZeroAt = ms;
+    }
+    if (fullAt == null && s4c._autoMode === 'full') fullAt = ms;
+  }
+  assert.ok(budgetZeroAt != null && budgetZeroAt < 12000,
+    'Q02 continuous fast frames restore budgets after cooldown: ' + budgetZeroAt);
+  assert.ok(fullAt != null, 'Q02 continuous fast frames reach full recovery');
+  assert.strictEqual(s4c._autoMode, 'full', 'Q02 effective mode recovered to full');
+  assert.deepStrictEqual(s4c._budget, { thread: 0, vhs: 0, scroll: 0, decrypt: 0 });
+
+  // Scroll budget shifts preserve prewarmed safe snapshots (no mid-scroll wipe).
+  const s4s = makeAutoScene(Scene);
+  const cachedSnap = { width: 10, height: 10 };
+  s4s._scrollCache = new Map([['block', cachedSnap]]);
+  s4s._scrollCachePixels = 100;
+  s4s.vendor = { scrollEngine: { setOptions: () => {} } };
+  let invalidated = 0;
+  s4s._invalidateScrollCache = () => { invalidated++; };
+  s4s._applyBudgetLevel('scroll', 2, 'test');
+  assert.strictEqual(invalidated, 0, 'Q02 scroll budget change preserves prewarmed cache');
+  assert.strictEqual(s4s._scrollCache.get('block'), cachedSnap,
+    'Q02 cached snapshot reused after scroll budget change');
+
   // All layers documented in stats.
   const s5 = makeAutoScene(Scene);
   s5.stats = {};
@@ -217,6 +261,10 @@ assert.ok(SCENE.indexOf('_collectVhsGeometry') >= 0 &&
   /crease:\s*0\.12/.test(SCENE) && /switching:\s*0\.05/.test(SCENE) &&
   /aberration:\s*1\.6/.test(SCENE) && /scanlines:\s*0\.08/.test(SCENE),
   'V01 shader params include wave/jitter/crease/switching/grain/chroma/scanlines');
+assert.ok(/if \(it\.bw > 0\)/.test(SCENE) &&
+  SCENE.indexOf('rgb(229, 231, 235)') >= 0 &&
+  SCENE.indexOf('borderless panels can inherit light text') >= 0,
+  'V01 borderless inherited light borders are not drawn as invented outlines');
 assert.ok(SCENE.indexOf("this.vendor.vhs.invalidateSource()") >= 0 &&
   SCENE.indexOf("this.vendor.vhs.resize()") >= 0 &&
   /_vhsResolutionScale/.test(SCENE),
@@ -238,6 +286,11 @@ assert.ok(SCENE.indexOf('main.scroll-area, .nc-main') >= 0 &&
   /_scrollPoint = function[\s\S]{0,220}0\.78 : 0\.76/.test(SCENE) &&
   /_scrollBandHeight = function[\s\S]{0,260}110[\s\S]{0,120}195/.test(SCENE),
   'S01/S02 real scroll host, frontier 0.76/0.78 and 110-195px band');
+assert.ok(/surfaceOnly: true/.test(SCENE) &&
+  /walkStrips/.test(SCENE) &&
+  /addedStrips/.test(SCENE) &&
+  /No safe child strips: capture the long block itself/.test(SCENE),
+  'S02 long stripOnly parents split into real child strips instead of neutral bars');
 assert.ok(/_prewarmScrollNext/.test(SCENE) &&
   /this\._scrollCache\.get\(el\)/.test(SCENE) &&
   /_buildScrollBlocks/.test(SCENE) &&
@@ -278,6 +331,17 @@ assert.ok(SCENE.indexOf('_drawRevealFallbackSource') >= 0 &&
   /_localArea/.test(SCENE) &&
   /var duration = clamp\(320 \+ Math\.sqrt\(r0\.width \* r0\.height\) \* 0\.36, 360, 520\)/.test(SCENE),
   'D01 local semantic area, immediate structural source and 360-520ms duration');
+assert.ok(SCENE.indexOf("ctx.fillStyle = '#08090b'") >= 0 &&
+  SCENE.indexOf('REVEAL_INPUT_SELECTOR') >= 0 &&
+  SCENE.indexOf('.model-task-drawer__head') >= 0 &&
+  SCENE.indexOf('.palette-panel') >= 0 &&
+  /if \(elapsed > totalDur - 45\) return/.test(SCENE) &&
+  SCENE.indexOf('elapsed > 260') < 0,
+  'D01/D02 opaque cipher source, structured content bars, dialog shells and non-premature snapshot refinement');
+assert.ok(SCENE.indexOf('item.inputSafe') >= 0 &&
+  APP.indexOf('inputSafe: dialogShell') >= 0 &&
+  SCENE.indexOf('REVEAL_INPUT_SELECTOR') >= 0,
+  'D02 dialog input-safe reveal without global typing skip or filter holes');
 assert.ok(SCENE.indexOf('setReveal') >= 0 &&
   DECRYPT_SRC.indexOf('setReveal') >= 0 &&
   DECRYPT_SRC.indexOf('invalidateSource') >= 0 &&
@@ -285,7 +349,7 @@ assert.ok(SCENE.indexOf('setReveal') >= 0 &&
   'D01 original shader explicit progress; no synthetic pointer moves');
 assert.ok(/vendor\.revealItems/.test(SCENE) &&
   /rectsIntersect/.test(SCENE) &&
-  /_cancelRevealTransitions\(false, region\)/.test(SCENE) &&
+  /_cancelRevealTransitions\(false, region[^)]*\)/.test(SCENE) &&
   /styleRectFor\(crNow\)/.test(SCENE) && /rectsIntersect/.test(SCENE),
   'D02 regional arbitration tracks instances/rects instead of a global kill switch');
 assert.ok(SCENE.indexOf('_lastRevealTarget === target && nowMs0 - (this._lastRevealAt || 0) < 900') >= 0,
@@ -324,6 +388,9 @@ assert.ok(/\.nc-brain img\.nc-brain__poster/.test(CSS) &&
   /\.nc-brain\[data-brain-ready\] img\.nc-brain__poster/.test(CSS) &&
   /\.nc-brain__noise[\s\S]{0,260}opacity:\s*0\.92/.test(CSS),
   'B01/B03 stable brain box, poster handoff and light cold noise field');
+assert.ok(/cbRidge/.test(GEN) && /verts\.push\(\[x, y, z, rr, 0\.08 \* Math\.max\(0, cp\), cbRidge\]\)/.test(GEN) &&
+  /opaque black pixels/.test(GEN),
+  'B02 cerebellum vertex has 6 components and generator rejects opaque black frames');
 assert.ok(GEN.indexOf('a < 0.04') < 0 &&
   /boxBlur\(smallA/.test(GEN) &&
   /haloField/.test(GEN) &&
@@ -359,6 +426,18 @@ assert.ok(GEN.indexOf('OUT_EVIDENCE') >= 0 &&
     'B02 soft irregular edge has a real partial-alpha band: ' + partial);
   assert.ok(opaque > 10000, 'B02 solid brain body remains opaque: ' + opaque);
   assert.strictEqual(borderOpaque, 0, 'B02 atlas cell padding prevents neighbor bleed');
+  const countBlackOpaque = (rows, w, h, x0, y0) => {
+    let n = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const r = rows[y0 + y], o = (x0 + x) * 4;
+        if (r[o + 3] === 255 && r[o] < 12 && r[o + 1] < 12 && r[o + 2] < 12) n++;
+      }
+    }
+    return n;
+  };
+  assert.strictEqual(countBlackOpaque(still.rows, 320, 280, 0, 0), 0,
+    'B02 zero opaque pure-black pixels in static poster');
   const bw = (maxX - minX + 1) / still.w, bh = (maxY - minY + 1) / still.h;
   assert.ok(bw >= 0.50 && bw <= 0.78 && bh >= 0.42 && bh <= 0.72,
     'B02 object fills useful brain window proportion: ' + bw.toFixed(2) + 'x' + bh.toFixed(2));
@@ -374,6 +453,11 @@ assert.ok(GEN.indexOf('OUT_EVIDENCE') >= 0 &&
     seen.add(h.digest('hex'));
   }
   assert.strictEqual(seen.size, 64, 'B04 all 64 atlas frames unique');
+  for (let fi = 0; fi < 64; fi++) {
+    const col = fi % 8, row = Math.floor(fi / 8);
+    assert.strictEqual(countBlackOpaque(atlas.rows, 320, 280, col * 320, row * 280), 0,
+      'B02/B04 zero opaque pure-black pixels in atlas frame ' + fi);
+  }
 }
 assert.ok(SCENE.indexOf('BRAIN_FPS = 8') >= 0 &&
   SCENE.indexOf('BRAIN_CYCLE_SECONDS = 8') >= 0 &&

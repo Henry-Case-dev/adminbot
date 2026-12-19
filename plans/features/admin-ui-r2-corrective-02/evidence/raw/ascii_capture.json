@@ -2,7 +2,7 @@
  "hb_critical_shot": true,
  "heartbeat": {
   "initial": {
-   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██      ██    \n                                                 │    ██████  ██████    \n    ·         ·    ·    ·    ·    ·    ·    ·    │    ██          ██    \n                                              ── │    ██████  ██████    \n                                                 │                      \n                                                 │       ▄██▄██▄        \n                                                 │        ▀███▀         \n                                                 │          ▀           \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·    ·    ·         ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██      ██    \n                                                 │    ██████  ██████    \n    ·    ·    ·         ·    ·    ·    ·    ·    │    ██          ██    \n                                               ─ │    ██████  ██████    \n                                                 │                      \n                                                 │        ▄█▄█▄         \n                                                 │         ▀█▀          \n                                                 │                      \n    ·    ·    ·         ·    ·    ·    ·    ·    │                      \n                                                                        ",
    "len": 1094,
    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
    "aria": "Сердцебиение сервера: норма — нагрузка в норме 61%",
@@ -20,18 +20,18 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0.9500000000000006,
+      "t": 1.806699999999999,
       "visible": true,
       "reduced": false,
-      "acc": 2.699999988079071
+      "acc": 6.699999999999022
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 0
+      "acc": 20.100000000000023
      }
     ]
    },
@@ -45,23 +45,23 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 1.3967000000000007,
+      "t": 2.7333999999999996,
       "visible": true,
       "reduced": false,
-      "acc": 29.39999998807889
+      "acc": 13.39999999999884
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 0
+      "acc": 20.100000000000023
      }
     ]
    },
    {
-    "t": 4.03,
+    "t": 2.9,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 68%",
     "len": 1094,
@@ -70,31 +70,64 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 9.599999982118788
-     },
-     {
-      "name": "scramble",
-      "fps": 20,
-      "t": 0.7333999999999998,
-      "visible": true,
-      "reduced": false,
-      "acc": 0
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 0
+      "acc": 20.100000000000023
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.5170000000119208,
+      "visible": true,
+      "reduced": false,
+      "acc": 17.000000011920747
      }
     ]
    },
    {
-    "t": 5.09,
+    "t": 4.12,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 68%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 4.0066999999999995,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.699999999998113
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0.22010000000000002,
+      "visible": false,
+      "reduced": false,
+      "acc": 20.100000000000023
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.8336000000119212,
+      "visible": true,
+      "reduced": false,
+      "acc": 33.60000001192111
+     }
+    ]
+   },
+   {
+    "t": 5.17,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 65%",
     "len": 1094,
@@ -103,31 +136,31 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 34.1999999940399
-     },
-     {
-      "name": "scramble",
-      "fps": 20,
-      "t": 0.4666000000000023,
-      "visible": true,
-      "reduced": false,
-      "acc": 17.399999994038808
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0.0341999999940399,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 0.8666666607065636
+      "acc": 20.100000000000023
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.6332999999999993,
+      "visible": true,
+      "reduced": false,
+      "acc": 33.29999999999927
      }
     ]
    },
    {
-    "t": 6.65,
+    "t": 6.84,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 65%",
     "len": 1094,
@@ -136,31 +169,31 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 16.700000000000728
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 16.700000000000728
+      "acc": 20.100000000000023
      },
      {
       "name": "scramble",
       "fps": 20,
-      "t": 0.5335000000000036,
+      "t": 0.2761000000119202,
       "visible": true,
       "reduced": false,
-      "acc": 0
+      "acc": 26.1000000119202
      }
     ]
    },
    {
-    "t": 7.7,
+    "t": 7.89,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 65%",
     "len": 1094,
@@ -169,23 +202,23 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 16.700000000000728
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 16.700000000000728
+      "acc": 20.100000000000023
      }
     ]
    },
    {
-    "t": 9.25,
+    "t": 9.37,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-critical",
     "badge": "\nСбой\nбот не работает",
     "len": 1094,
@@ -194,31 +227,31 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 6.300000005960101
-     },
-     {
-      "name": "scramble",
-      "fps": 20,
-      "t": 0,
-      "visible": false,
-      "reduced": false,
-      "acc": 6.300000005960101
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 6.300000005960101
+      "acc": 20.100000000000023
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.0005000000238414941,
+      "visible": false,
+      "reduced": false,
+      "acc": 0.5000000238414941
      }
     ]
    },
    {
-    "t": 10.43,
+    "t": 10.51,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-critical",
     "badge": "\nСбой\nбот не работает",
     "len": 1094,
@@ -227,23 +260,23 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 6.300000005960101
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 6.300000005960101
+      "acc": 20.100000000000023
      }
     ]
    },
    {
-    "t": 12.3,
+    "t": 12.35,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 64%",
     "len": 1094,
@@ -252,31 +285,31 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 33.20000000000073
+      "acc": 6.699999999998113
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0.22010000000000002,
+      "visible": false,
+      "reduced": false,
+      "acc": 20.100000000000023
      },
      {
       "name": "scramble",
       "fps": 20,
-      "t": 0.8667999999999995,
+      "t": 0.9499000000000014,
       "visible": true,
       "reduced": false,
-      "acc": 49.899999999999636
-     },
-     {
-      "name": "gauge",
-      "fps": 30,
-      "t": 0.03320000000000073,
-      "visible": false,
-      "reduced": false,
-      "acc": 33.20000000000073
+      "acc": 49.900000000001455
      }
     ]
    },
    {
-    "t": 13.35,
+    "t": 13.41,
     "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
     "badge": "\nНорма\nнагрузка в норме 64%",
     "len": 1094,
@@ -285,18 +318,18 @@
      {
       "name": "heartbeat",
       "fps": 25,
-      "t": 0,
+      "t": 4.0066999999999995,
       "visible": false,
       "reduced": false,
-      "acc": 33.20000000000073
+      "acc": 6.699999999998113
      },
      {
       "name": "gauge",
       "fps": 30,
-      "t": 0.03320000000000073,
+      "t": 0.22010000000000002,
       "visible": false,
       "reduced": false,
-      "acc": 33.20000000000073
+      "acc": 20.100000000000023
      }
     ]
    }
@@ -313,14 +346,14 @@
  "heartbeat_stale": {
   "stale": {
    "wrapClass": "hb-wrap hb-wrap--ascii hb-unknown",
-   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │          —           \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │                      \n                                                 │        ▄█▄█▄         \n                                                 │         ▀█▀          \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │          —           \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │                      \n                                                 │        ▄█▄█▄         \n                                                 │         ▀█▀          \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
    "hasDash": true,
    "badge": "\nНеизвестно\nтелеметрия устарела",
    "aria": "Сердцебиение сервера: нет данных — телеметрия устарела"
   },
   "recovered": {
    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
-   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██  ██        \n                                                 │    ██████  ██████    \n    ·    ·    ·    ·    ·    ·    ·    ·    ·  ─ │        ██      ██    \n                                                 │    ██████  ██████    \n                                                 │                      \n                                                 │       ▄██▄██▄        \n                                                 │       ▀█████▀        \n                                                 │         ▀█▀          \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██  ██        \n                                                 │    ██████  ██████    \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │        ██      ██    \n                                                 │    ██████  ██████    \n                                                 │                      \n                                                 │       ▄██▄██▄        \n                                                 │        ▀███▀         \n                                                 │          ▀           \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
    "hasDash": false,
    "badge": "\nНорма\nнагрузка в норме 64%"
   }
@@ -332,11 +365,11 @@
  },
  "heartbeat_lifecycle": {
   "before": {
-   "entries": 2,
-   "running": false
+   "entries": 3,
+   "running": true
   },
   "after_20_switches": {
-   "entries": 4,
+   "entries": 3,
    "running": true,
    "active": 1
   },
@@ -350,12 +383,12 @@
    {
     "i": 0,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 470,
-     "h": 105,
+     "h": 90,
      "l": 485,
-     "t": 398
+     "t": 405
     },
     "srRect": {
      "w": 1,
@@ -371,12 +404,12 @@
    {
     "i": 1,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 470,
-     "h": 105,
+     "h": 90,
      "l": 485,
-     "t": 398
+     "t": 405
     },
     "srRect": {
      "w": 1,
@@ -392,7 +425,7 @@
    {
     "i": 2,
     "visible": true,
-    "ghost": "                                                            \n                             ▄████▄                         \n                            █  ██  █                        \n                            █ ▄██ ▄█                        \n                            ████████                        \n                            ▀██▀▀██▀                        \n                                                            ",
+    "ghost": "                             ▄▄▄▄                           \n                           ▄██████▄                         \n                           █  ██  █                         \n                           █ ▄██ ▄█                         \n                           ████████                         \n                            ▀▀  ▀▀                          \n                                                            ",
     "ghostRect": {
      "w": 470,
      "h": 105,
@@ -518,8 +551,8 @@
   ],
   "end": {
    "marks": {
-    "dcl": 4976,
-    "ready": 5643.700000017881
+    "dcl": 5039.699999988079,
+    "ready": 5704.799999982119
    },
    "ready": true,
    "splashDisplay": "none",
@@ -541,7 +574,24 @@
   "frames": [
    {
     "i": 0,
-    "visible": false
+    "visible": true,
+    "ghost": "                                                            \n                             ▄████▄                         \n                            █  ██  █                        \n                            █ ▄██ ▄█                        \n                            ████████                        \n                            ▀██▀▀██▀                        \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
    },
    {
     "i": 1,
@@ -574,8 +624,8 @@
   ],
   "end": {
    "marks": {
-    "dcl": 471.7000000178814,
-    "ready": 491.80000001192093
+    "dcl": 581.1000000238419,
+    "ready": 619.8000000119209
    },
    "ready": true,
    "splashDisplay": "none",
@@ -595,12 +645,12 @@
    {
     "i": 0,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 470,
-     "h": 105,
+     "h": 90,
      "l": 485,
-     "t": 398
+     "t": 405
     },
     "srRect": {
      "w": 1,
@@ -616,12 +666,12 @@
    {
     "i": 1,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 470,
-     "h": 105,
+     "h": 90,
      "l": 485,
-     "t": 398
+     "t": 405
     },
     "srRect": {
      "w": 1,
@@ -763,8 +813,8 @@
   ],
   "end": {
    "marks": {
-    "dcl": 4978.5999999940395,
-    "ready": 5647.0999999940395
+    "dcl": 5011.4000000059605,
+    "ready": 5677.9000000059605
    },
    "ready": true,
    "splashDisplay": "none",
@@ -789,7 +839,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -810,7 +860,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -831,7 +881,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -852,7 +902,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -873,7 +923,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -894,7 +944,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -915,7 +965,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -936,7 +986,7 @@
      "w": 470,
      "h": 105,
      "l": 485,
-     "t": 177
+     "t": 176
     },
     "srRect": {
      "w": 1,
@@ -952,7 +1002,7 @@
   ],
   "end": {
    "marks": {
-    "dcl": 136.89999997615814
+    "dcl": 139.69999998807907
    },
    "ready": false,
    "splashDisplay": "grid",
@@ -981,12 +1031,12 @@
    {
     "i": 0,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 253,
-     "h": 56,
+     "h": 48,
      "l": 69,
-     "t": 394
+     "t": 398
     },
     "srRect": {
      "w": 1,
@@ -1149,8 +1199,8 @@
   ],
   "end": {
    "marks": {
-    "dcl": 4402.5999999940395,
-    "ready": 4920.199999988079
+    "dcl": 4409.800000011921,
+    "ready": 4925.5999999940395
    },
    "ready": true,
    "splashDisplay": "none",
@@ -1170,12 +1220,12 @@
    {
     "i": 0,
     "visible": true,
-    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghost": "                            ▄▄▄▄\n                          ▄██████▄\n                          █  ██  █\n                          █ ▄██ ▄█\n                          ████████\n                           ▀▀  ▀▀\n",
     "ghostRect": {
      "w": 253,
-     "h": 56,
+     "h": 48,
      "l": 34,
-     "t": 332
+     "t": 336
     },
     "srRect": {
      "w": 1,
@@ -1338,8 +1388,8 @@
   ],
   "end": {
    "marks": {
-    "dcl": 4392.9000000059605,
-    "ready": 4907.700000017881
+    "dcl": 4387.699999988079,
+    "ready": 4902.5
    },
    "ready": true,
    "splashDisplay": "none",

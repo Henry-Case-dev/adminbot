@@ -149,7 +149,10 @@ function buildMesh() {
       let x = 0.34 * sp * Math.cos(theta) * rr - 0.62;
       let y = 0.25 * cp * rr - 0.34;
       let z = 0.28 * sp * Math.sin(theta) * rr - 0.04;
-      verts.push([x, y, z, rr, 0.08 * Math.max(0, cp)]);
+      // Match the 6-component main-brain vertex contract (cavity, ridge);
+      // a missing ridge produced undefined -> NaN in triangle interpolation.
+      const cbRidge = 0.5 + 0.5 * Math.sin(11 * phi + 3.5 * theta);
+      verts.push([x, y, z, rr, 0.08 * Math.max(0, cp), cbRidge]);
     }
   }
   const cIdx = (i, j) => cbStart + i * (cLon + 1) + j;
@@ -343,6 +346,7 @@ function renderFrame(mesh, yaw, pitch) {
         l *= 1 - 0.82 * Math.min(1, cavity * 1.85);
         l += 0.06 * ridgeV;
         l = Math.pow(Math.max(0, l), 0.86);
+        if (!isFinite(l)) l = 0;
         lum[off] = l;
         cav[off] = Math.min(1, cavity);
         ridgeA[off] = ridgeV;
@@ -453,8 +457,12 @@ function renderFrame(mesh, yaw, pitch) {
       // Subtle scanline every other row.
       if (y % 2 === 0) l *= 0.94;
       l = Math.max(0, Math.min(1.18, l));
+      if (!isFinite(l)) l = 0;
 
       let [r, g, bl] = palette(l);
+      if (!isFinite(r)) r = 0;
+      if (!isFinite(g)) g = 0;
+      if (!isFinite(bl)) bl = 0;
       // Edge region: cold blue/ice signal tint, slightly lighter than grooves,
       // varying by local brightness/noise instead of a uniform outline.
       if (!interior) {
@@ -464,9 +472,17 @@ function renderFrame(mesh, yaw, pitch) {
         g = g * (1 - edgeMix) + (112 + 104 * ice) * edgeMix;
         bl = bl * (1 - edgeMix) + (172 + 70 * ice) * edgeMix;
       }
-      rgba[i * 4] = Math.min(255, Math.round(r));
-      rgba[i * 4 + 1] = Math.min(255, Math.round(g));
-      rgba[i * 4 + 2] = Math.min(255, Math.round(bl));
+      r = Math.min(255, Math.max(0, Math.round(r)));
+      g = Math.min(255, Math.max(0, Math.round(g)));
+      bl = Math.min(255, Math.max(0, Math.round(bl)));
+      // Never emit a pure-black opaque pixel (the NaN/bowl artifact class).
+      if (r + g + bl < 24) {
+        // Deep cold blue groove rather than literal 0,0,0.
+        r = Math.max(r, 4); g = Math.max(g, 9); bl = Math.max(bl, 24);
+      }
+      rgba[i * 4] = r;
+      rgba[i * 4 + 1] = g;
+      rgba[i * 4 + 2] = bl;
       rgba[i * 4 + 3] = Math.round(alpha * 255);
     }
   }
@@ -567,9 +583,24 @@ const atlas = Buffer.alloc(AW * AH * 4);
 const previews = [];
 let staticFrame = null;
 let whiteFraction = 0, midFraction = 0, totalOpaque = 0;
+let blackOpaqueTotal = 0, partialTotal = 0;
 for (let i = 0; i < COUNT; i++) {
   const { yaw, pitch } = poseForFrame(i);
   const frame = renderFrame(mesh, yaw, pitch);
+  let blackOpaque = 0;
+  for (let p = 0; p < frame.length; p += 4) {
+    const a = frame[p + 3];
+    if (a === 255 && frame[p] < 12 && frame[p + 1] < 12 && frame[p + 2] < 12) {
+      blackOpaque++;
+    }
+  }
+  if (blackOpaque > 0) {
+    blackOpaqueTotal += blackOpaque;
+    throw new Error(`frame ${i}: ${blackOpaque} opaque black pixels (NaN/vertex bug)`);
+  }
+  for (let p = 0; p < frame.length; p += 4) {
+    if (frame[p + 3] > 8 && frame[p + 3] < 250) partialTotal++;
+  }
   const col = i % COLS, row = Math.floor(i / COLS);
   for (let y = 0; y < FH; y++) {
     const src = y * FW * 4;
@@ -606,4 +637,5 @@ console.log('frames', COUNT, 'grid', COLS + 'x' + ROWS,
   'atlasKiB', (fs.statSync(OUT_ATLAS).size / 1024).toFixed(1),
   'staticKiB', (fs.statSync(OUT_STATIC).size / 1024).toFixed(1));
 console.log('frame0 stats: white>0.88', (100 * whiteFraction / Math.max(1, totalOpaque)).toFixed(1) + '%',
-  'midtones', (100 * midFraction / Math.max(1, totalOpaque)).toFixed(1) + '%');
+  'midtones', (100 * midFraction / Math.max(1, totalOpaque)).toFixed(1) + '%',
+  'partialAlphaAvg', (partialTotal / COUNT).toFixed(0), 'opaqueBlack', blackOpaqueTotal);

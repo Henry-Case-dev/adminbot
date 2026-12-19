@@ -44,7 +44,7 @@ try:
     if prep.get('trigger'):
       trig = pg.locator('.nc-native-select-root .cui-ps-trigger').first
       trig.click(); pg.wait_for_timeout(2200)
-      pg.screenshot(path=str(SHOTS / 'select_oversight_open_1440.png'))
+      pg.screenshot(path=str(SHOTS / 'select_oversight_open_1440.jpg'), type='jpeg', quality=78)
       report['oversight_open'] = pg.evaluate("""() => {
         const root = document.querySelector('.nc-native-select-root');
         const pop = root && root.querySelector('.cui-ps-popup');
@@ -64,7 +64,7 @@ try:
       }""")
       # cancel with Escape: no change event, popup hidden, focus returns
       pg.keyboard.press('Escape'); pg.wait_for_timeout(450)
-      pg.screenshot(path=str(SHOTS / 'select_oversight_closed_1440.png'))
+      pg.screenshot(path=str(SHOTS / 'select_oversight_closed_1440.jpg'), type='jpeg', quality=78)
       report['oversight_escape'] = pg.evaluate("""() => {
         const pop = document.querySelector('.cui-ps-popup');
         const visible = (el) => { let n=el; while(n&&n.nodeType===1){const cs=getComputedStyle(n); if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0) return false; n=n.parentElement;} return !!(el&&el.getBoundingClientRect().width); };
@@ -83,7 +83,7 @@ try:
                 popupVisible: visible(pop), focusClass: String(document.activeElement && document.activeElement.className || ''),
                 focusInRoot: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.nc-native-select-root'))};
       }""")
-      pg.screenshot(path=str(SHOTS / 'select_oversight_chosen_1440.png'))
+      pg.screenshot(path=str(SHOTS / 'select_oversight_chosen_1440.jpg'), type='jpeg', quality=78)
 
     # 2) Memory filters (two selects) edge/keyboard (fresh page, real route)
     pg.close()
@@ -94,15 +94,33 @@ try:
     except Exception:
       pass
     pg.evaluate("() => { const el=document.querySelector('.nc-native-select-root .cui-ps-trigger'); const m=document.querySelector('main.scroll-area'); if (el && m) { const r=el.getBoundingClientRect(); const mr=m.getBoundingClientRect(); m.scrollTop += Math.max(0, r.top - mr.top - 160); } }")
-    pg.wait_for_timeout(500)
-    mem_trig = pg.locator('.nc-native-select-root .cui-ps-trigger').first
-    try: mem_trig.scroll_into_view_if_needed(timeout=2500)
-    except Exception: pass
+    # The first two memory selects live inside the collapsed "Расширенный поиск"
+    # details; expand it through the real summary click to reach an enabled visible select.
+    try:
+      det = pg.locator('details:has(.nc-native-select-root) > summary').first
+      if det.count():
+        det.click(timeout=4000)
+        pg.wait_for_timeout(400)
+    except Exception:
+      pass
     pg.wait_for_timeout(300)
-    report['memory_precheck'] = pg.evaluate("() => ({n: document.querySelectorAll('.nc-native-select-root .cui-ps-trigger').length, hash: location.hash, vis: [...document.querySelectorAll('.nc-native-select-root .cui-ps-trigger')].map(e=>({rect:e.getBoundingClientRect().toJSON(), disp:getComputedStyle(e).display}))})")
+    mem_trig = pg.locator('.nc-native-select-root .cui-ps-trigger').first
+    try: mem_trig.scroll_into_view_if_needed(timeout=4000)
+    except Exception: pass
+    pg.wait_for_timeout(500)
+    mem_trigger_info = pg.evaluate("""() => {
+      const roots=[...document.querySelectorAll('.nc-native-select-root')];
+      return {n: roots.length, hash: location.hash,
+        vis: roots.map(r=>{const e=r.querySelector('.cui-ps-trigger'); return e?{rect:e.getBoundingClientRect().toJSON(), disp:getComputedStyle(e).display, vis:getComputedStyle(e).visibility, disabled: !!e.disabled, detailsOpen: r.closest('details') ? r.closest('details').open : null}:null;})};
+    }""")
+    report['memory_precheck'] = mem_trigger_info
     if mem_trig.count():
-      pg.evaluate("() => { const el=document.querySelector('.nc-native-select-root .cui-ps-trigger'); if (el) el.click(); }")
-      pg.screenshot(path=str(SHOTS / 'select_memory_open_1440.png'))
+      try:
+        mem_trig.click(timeout=4000)
+      except Exception:
+        pg.evaluate("() => { const el=document.querySelector('.nc-native-select-root .cui-ps-trigger'); if (el) el.click(); }")
+      pg.wait_for_timeout(700)
+      pg.screenshot(path=str(SHOTS / 'select_memory_open_1440.jpg'), type='jpeg', quality=78)
       report['memory_open'] = pg.evaluate("""() => {
         const visible = (el) => { if(!el) return false; let n=el; while(n&&n.nodeType===1){const cs=getComputedStyle(n); if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0) return false; n=n.parentElement;} return !!(el&&el.getBoundingClientRect().width); };
         const roots=[...document.querySelectorAll('.nc-native-select-root')];
@@ -111,9 +129,11 @@ try:
         const r=p&&p.getBoundingClientRect();
         return {visiblePopups:roots.filter(r=>visible(r.querySelector('.cui-ps-popup'))).length,
                 options:p?p.querySelectorAll('.cui-ps-option').length:0,
+                optionTexts:p?[...p.querySelectorAll('.cui-ps-option')].map(o=>o.innerText.trim()):[],
                 rect:r&&{l:Math.round(r.left),t:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)},
                 withinViewport: r?(r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight):null,
-                groups: p?p.querySelectorAll('.cui-ps-group').length:0};
+                groups: p?p.querySelectorAll('.cui-ps-group').length:0,
+                triggerAria: openRoot?openRoot.querySelector('.cui-ps-trigger')?.getAttribute('aria-expanded'):null};
       }""")
       pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 
@@ -122,12 +142,16 @@ try:
     m = c2.new_page()
     m.goto(BASE, wait_until='domcontentloaded'); m.wait_for_timeout(2400)
     m.locator('.scope-trigger').click(); m.wait_for_timeout(2200)
-    m.screenshot(path=str(SHOTS / 'select_scope_mobile_390_open.png'))
+    m.screenshot(path=str(SHOTS / 'select_scope_mobile_390_open.jpg'), type='jpeg', quality=78)
     report['scope_mobile_390'] = m.evaluate("""() => {
       const root=document.querySelector('.nc-scope-select-effect')||document;
       const pop=root.querySelector('.cui-ps-popup'); const r=pop&&pop.getBoundingClientRect();
       const visible = (el) => { if(!el) return false; let n=el; while(n&&n.nodeType===1){const cs=getComputedStyle(n); if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0) return false; n=n.parentElement;} return !!(el&&el.getBoundingClientRect().width); };
-      return {popup:!!pop, visible:visible(pop), options: pop?pop.querySelectorAll('.cui-ps-option').length:0,
+      const nativePanel=document.querySelector('#scope-panel');
+      const nr=nativePanel&&nativePanel.getBoundingClientRect();
+      return {popup:!!pop, visible:visible(pop), effectHostOpacity: (()=>{const h=pop&&pop.parentElement; return h?getComputedStyle(h).opacity:null;})(),
+              scopePanelVisible: !!(nativePanel && visible(nativePanel)), scopePanelRect: nr?{l:Math.round(nr.left),t:Math.round(nr.top),r:Math.round(nr.right),b:Math.round(nr.bottom)}:null,
+              options: pop?pop.querySelectorAll('.cui-ps-option').length:0,
               rect:r&&{l:Math.round(r.left),t:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)},
               withinViewport: r?(r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight):null,
               overflow: document.documentElement.scrollWidth>innerWidth+1};

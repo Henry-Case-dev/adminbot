@@ -1,0 +1,65 @@
+{
+ "generatedAt": "2026-12-19T18:42:43.443Z",
+ "source": "VM of real web/static/neural/neural-scene.js continuous 16.7ms frames (fast p95=16.7ms, effect 1.5ms)",
+ "scenario": "start light with budgets {thread:2,vhs:2,scroll:2,decrypt:2}, sustained fast frames",
+ "budgetZeroAtMs": 5611,
+ "fullAtMs": 11623,
+ "final": {
+  "autoMode": "full",
+  "budget": {
+   "thread": 0,
+   "vhs": 0,
+   "scroll": 0,
+   "decrypt": 0
+  },
+  "effective": "full"
+ },
+ "transitions": [
+  {
+   "atMs": 0,
+   "autoMode": "light",
+   "budget": {
+    "thread": 2,
+    "vhs": 2,
+    "scroll": 2,
+    "decrypt": 2
+   },
+   "effective": "light",
+   "fastSince": 0,
+   "cooldownUntil": 0
+  },
+  {
+   "atMs": 5611,
+   "autoMode": "light",
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "effective": "light",
+   "fastSince": 1603,
+   "cooldownUntil": 11611
+  },
+  {
+   "atMs": 11623,
+   "autoMode": "full",
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "effective": "full",
+   "fastSince": 0,
+   "cooldownUntil": 17623
+  }
+ ],
+ "scrollCachePreserve": {
+  "invalidations": 0,
+  "sizeBefore": 1,
+  "sizeAfter": 1,
+  "snapshotPreserved": true,
+  "pixels": 100
+ }
+}

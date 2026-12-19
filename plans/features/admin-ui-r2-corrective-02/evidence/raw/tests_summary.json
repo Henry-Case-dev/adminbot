@@ -21,6 +21,11 @@
    "tail": "ADMIN-UI-R2-ASCII-ADDENDUM-OK"
   },
   {
+   "test": "admin_ui_r2_round2_regressions_test.js",
+   "rc": 0,
+   "tail": "ADMIN-UI-R2-ROUND2-REGRESSIONS-OK"
+  },
+  {
    "test": "round1025_design_tokens_test.js",
    "rc": 0,
    "tail": "JS-UNIT-OK"
@@ -96,6 +101,9 @@
    "tail": "ASAP42-STEP2C2-LAYOUT-OK"
   }
  ],
+ "js_total": 20,
+ "js_passed": 20,
  "python_rc": 0,
- "python_tail": "361 passed, 2 warnings in 34.05s"
+ "python_tail": "361 passed, 2 warnings in 34.65s",
+ "baseline_fail_log": "raw/regressions_round2_baseline_vs_candidate.txt"
 }

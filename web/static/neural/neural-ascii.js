@@ -69,19 +69,23 @@
     var dt = now - animLast;
     animLast = now;
     if (!isFinite(dt) || dt < 0) dt = 0;
+    // Cap catch-up after hidden/tab throttling (no burst of missed frames),
+    // while normal wall-time elapsed advances the logical clock consistently
+    // at every display refresh rate.
+    var elapsedMs = Math.min(dt, 120);
     for (var i = 0; i < anims.length; i++) {
       var a = anims[i];
       var run = a.visible && !document.hidden && !(a.reduced && !a.motion) && a.fps > 0;
       if (!run) continue;
-      a.acc += dt;
+      // Logical piece time advances with real elapsed active time, so sweep
+      // speed (heartbeat 25 cols/s) and springs match wall time on any rAF rate.
+      a.t += elapsedMs / 1000;
+      a.acc += elapsedMs;
       var frameMs = 1000 / a.fps;
-      if (a.acc < frameMs - 2) continue;
+      if (a.acc < frameMs) continue;
       var steps = Math.floor(a.acc / frameMs);
       a.acc -= steps * frameMs;
-      // Pause/resume and hidden use the same path: cap catch-up to one frame
-      // after a long gap (no burst of missed frames).
-      var adv = steps > 1 ? frameMs / 1000 : dt / 1000;
-      a.t += Math.min(adv, Math.min(0.12, frameMs / 1000 * 1.5));
+      if (a.acc >= frameMs) a.acc = a.acc % frameMs;
       drawEntry(a, false);
     }
     if (animAnyActive()) {
@@ -133,8 +137,11 @@
     if (!mod || typeof mod.default !== 'function') return function () {};
     var meta = mod.meta || {};
     mountOpts = mountOpts || {};
+    var initialOpts = Object.assign({}, opts || {});
+    var initialKey = null;
+    try { initialKey = JSON.stringify(initialOpts); } catch (eInit) {}
     var a = {
-      el: el, name: name, mod: mod, opts: Object.assign({}, opts || {}),
+      el: el, name: name, mod: mod, opts: initialOpts, optsKey: initialKey,
       fps: mountOpts.fps != null ? mountOpts.fps : (meta.fps || 12),
       t: 0, acc: 0, visible: true, reduced: !!(animReduced && animReduced.matches),
       motion: !!mountOpts.motion, built: null
@@ -159,7 +166,12 @@
       animUnbindIfEmpty();
     }
     stop.update = function (nextOpts) {
-      a.opts = Object.assign({}, nextOpts || {});
+      var next = Object.assign({}, nextOpts || {});
+      var key = null;
+      try { key = JSON.stringify(next); } catch (eKey) {}
+      if (key !== null && key === a.optsKey) return;
+      a.optsKey = key;
+      a.opts = next;
       rebuild();
       if (!animAnyActive() || (a.reduced && !a.motion)) drawEntry(a, a.reduced && !a.motion);
       animSync();

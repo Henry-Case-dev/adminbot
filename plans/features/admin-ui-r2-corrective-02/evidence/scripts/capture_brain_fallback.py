@@ -41,10 +41,10 @@ try:
     pg = c.new_page(); pg.goto(BASE, wait_until='domcontentloaded')
     pg.wait_for_timeout(900)
     early = brain_info(pg)
-    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_delayed_atlas_early.png'))
+    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_delayed_atlas_early.jpg'), type='jpeg', quality=78)
     pg.wait_for_timeout(5000)
     late = brain_info(pg)
-    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_delayed_atlas_late.png'))
+    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_delayed_atlas_late.jpg'), type='jpeg', quality=78)
     report['delayed_atlas'] = {'early': early, 'late': late}
     c.close()
     # 2) Poster failed, atlas ok -> static canvas from atlas, no error status
@@ -58,13 +58,13 @@ try:
     c = b.new_context(viewport={'width': 1440, 'height': 900})
     pg = c.new_page(); pg.goto(BASE, wait_until='domcontentloaded'); pg.wait_for_timeout(2200)
     err = brain_info(pg)
-    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_error_state.png'))
+    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_error_state.jpg'), type='jpeg', quality=78)
     fault(brain_static_http=0, brain_atlas_http=0)
     try: pg.locator('[data-brain-retry]').click(timeout=2500)
     except Exception: pass
     pg.wait_for_timeout(2600)
     rec = brain_info(pg)
-    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_retry_recovered.png'))
+    pg.locator('.nc-home-brain-frame').screenshot(path=str(SHOTS / 'brain_retry_recovered.jpg'), type='jpeg', quality=78)
     report['both_failed_retry'] = {'error': err, 'recovered': rec}
     c.close()
     b.close()

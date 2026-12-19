@@ -147,7 +147,8 @@ export default function heartbeat({
     const lbl = String(label || "cpu").slice(0, 9);
     const un = String(unit || "%").slice(0, 4);
     const activeState = !(state === "unknown" || state === "disabled" ||
-      state === "missing" || state === "offline" || state === "unavailable");
+      state === "missing" || state === "offline" || state === "unavailable" ||
+      state === "critical");
     const totalRows = compact ? rows + 1 + 10 : rows;
     return (t) => {
       const rg: string[][] = Array.from({ length: totalRows }, () =>

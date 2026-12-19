@@ -1,6 +1,6 @@
 --- web/static/neural/vendor/ascii-rest/original/uptime-bar.ts	2026-12-19 16:53:32.933362789 +0000
-+++ web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts	2026-12-19 16:54:46.016293045 +0000
-@@ -1,109 +1,83 @@
++++ web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts	2026-12-19 18:32:22.064079313 +0000
+@@ -1,109 +1,133 @@
 +import type { Frame, Meta } from "../types";
 +
  /*
@@ -20,8 +20,10 @@
 +  /** Adminbot adaptation: real status history buckets. */
 +  buckets?: { ts?: string | number; status?: string }[];
 +  label?: string;
++  /** Adminbot adaptation: total character width (responsive container fit). */
++  cols?: number;
  }
- 
+
  export const meta = {
    name: "uptime bar",
    category: "data",
@@ -34,7 +36,7 @@
 +  fps: 0,
 +  options: { label: "Сервис" },
  } satisfies Meta<UptimeBarOptions>;
- 
+
  const DAYS = 60;
 -const MAX = 3; // services shown; the frame has room for three
 -const STEP = 1.25; // seconds per day
@@ -57,31 +59,12 @@
 -    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 -    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 -  };
-+const UNKNOWN = " ";
-+
-+function bucketState(status: unknown): number | null {
-+  const s = String(status || "").toLowerCase();
-+  if (s === "up" || s === "ok" || s === "running") return 2;
-+  if (s === "degraded" || s === "warning") return 1;
-+  if (s === "down" || s === "fail" || s === "failed" || s === "error") return 0;
-+  return null;
-+}
-+
-+function fmtTime(ts: string | number | undefined): string {
-+  if (ts == null || ts === "") return "";
-+  const d = new Date(ts);
-+  if (isNaN(d.getTime())) return "";
-+  const dd = String(d.getDate()).padStart(2, "0");
-+  const mm = String(d.getMonth() + 1).padStart(2, "0");
-+  const hh = String(d.getHours()).padStart(2, "0");
-+  const mi = String(d.getMinutes()).padStart(2, "0");
-+  return `${dd}.${mm} ${hh}:${mi}`;
- }
+-}
 -const hash = (s: number, d: number, k: number) => mulberry32(s * 7919 + d * 104729 + k * 15485863)();
- 
++const UNKNOWN = " ";
+
 -export default function uptimeBar({ services = meta.options.services }: Partial<UptimeBarOptions> = {}): Frame {
-+export default function uptimeBar({ buckets, label = "Сервис" }: Partial<UptimeBarOptions> = {}): Frame {
-   const { cols, rows } = meta;
+-  const { cols, rows } = meta;
 -  const names = services.slice(0, MAX).map((n) => String(n).slice(0, 24));
 -  const left = 2;
 -  const W = DAYS;
@@ -103,7 +86,14 @@
 -    if (st === 2) return 100;
 -    return st === 1 ? 99.9 - hash(s, d, 3) * 0.6 : 96 - hash(s, d, 4) * 9;
 -  };
--
++function bucketState(status: unknown): number | null {
++  const s = String(status || "").toLowerCase();
++  if (s === "up" || s === "ok" || s === "running") return 2;
++  if (s === "degraded" || s === "warning") return 1;
++  if (s === "down" || s === "fail" || s === "failed" || s === "error") return 0;
++  return null;
++}
+
 -  const pad = (l: string, r = "") => (" ".repeat(left) + l + " ".repeat(Math.max(1, W - l.length - r.length)) + r).padEnd(cols);
 -  // "60 days ago ···· 99.92% uptime ···· today", dotted to the bar's width.
 -  const footer = (pct: number) => {
@@ -114,7 +104,17 @@
 -  };
 -  // Fewer services sit in the middle of the frame.
 -  const top = 1 + (MAX - names.length) * 2;
--
++function fmtTime(ts: string | number | undefined): string {
++  if (ts == null || ts === "") return "";
++  const d = new Date(ts);
++  if (isNaN(d.getTime())) return "";
++  const dd = String(d.getDate()).padStart(2, "0");
++  const mm = String(d.getMonth() + 1).padStart(2, "0");
++  const hh = String(d.getHours()).padStart(2, "0");
++  const mi = String(d.getMinutes()).padStart(2, "0");
++  return `${dd}.${mm} ${hh}:${mi}`;
++}
+
 -  return (t) => {
 -    const p = (t + 0.5) / STEP;
 -    const today = START + Math.floor(p);
@@ -142,35 +142,85 @@
 -    while (lines.length < rows) lines.push("");
 -    return lines.slice(0, rows).map((l) => l.padEnd(cols)).join("\n");
 -  };
++export default function uptimeBar({ buckets, label = "Сервис", cols: colsOpt }: Partial<UptimeBarOptions> = {}): Frame {
++  const { rows } = meta;
++  const cols = Math.max(24, Math.min(meta.cols, Math.round(Number(colsOpt) || meta.cols)));
 +  const list = Array.isArray(buckets) ? buckets : [];
-+  const slice = list.slice(-DAYS);
-+  const states = slice.map((b) => bucketState(b && b.status));
-+  const pad60 = new Array(DAYS - states.length).fill(null).concat(states);
-+  let up = 0, down = 0, degraded = 0, unknown = 0, bar = "";
-+  for (let i = 0; i < pad60.length; i++) {
-+    const st = pad60[i];
-+    if (st === 2) { up++; bar += BAR[2]; }
-+    else if (st === 1) { degraded++; bar += BAR[1]; }
-+    else if (st === 0) { down++; bar += BAR[0]; }
-+    else {
-+      if (i >= DAYS - states.length) unknown++;
-+      bar += UNKNOWN;
-+    }
++  // Aggregate ALL real buckets into at most `cols` columns (never silently
++  // drop older buckets and relabel the remainder as the whole window).
++  const barCols = list.length ? Math.min(cols, list.length) : 0;
++  const states = list.map((b) => bucketState(b && b.status));
++  let up = 0, down = 0, degraded = 0, unknown = 0;
++  for (const st of states) {
++    if (st === 2) up++;
++    else if (st === 1) degraded++;
++    else if (st === 0) down++;
++    else unknown++;
 +  }
 +  const known = up + down + degraded;
 +  const pct = known ? ((up + degraded * 0.5) / known) * 100 : null;
 +  const pctText = pct == null ? "—" : pct.toFixed(1) + "%";
-+  const first = fmtTime(slice.length ? slice[0].ts : undefined);
-+  const last = fmtTime(slice.length ? slice[slice.length - 1].ts : undefined);
-+  const period = first && last ? `${first} — ${last}` : (slice.length ? `${slice.length} интервалов` : "нет истории");
-+  const lines: string[] = [];
-+  const line = (s: string) => (s.length > cols ? s.slice(0, cols) : s.padEnd(cols));
-+  lines.push(line(`${String(label).slice(0, 28)}: доступность ${pctText}` +
-+    (unknown ? ` · неизвестно ${unknown}` : "")));
-+  lines.push(line(`недавние ${Math.min(DAYS, slice.length)} из ${slice.length} интервалов`));
-+  lines.push(line(bar));
-+  lines.push(line(`${period}`));
-+  lines.push(line(`интервалов: ${known} известно, ${unknown} без данных`));
++  let bar = "";
++  for (let col = 0; col < barCols; col++) {
++    const from = Math.floor((col * states.length) / barCols);
++    const to = Math.max(from + 1, Math.floor(((col + 1) * states.length) / barCols));
++    let hasUp = false, hasDown = false, hasDeg = false, hasKnown = false;
++    for (let i = from; i < to && i < states.length; i++) {
++      const st = states[i];
++      if (st === 2) { hasUp = true; hasKnown = true; }
++      else if (st === 1) { hasDeg = true; hasKnown = true; }
++      else if (st === 0) { hasDown = true; hasKnown = true; }
++    }
++    if (hasDown) bar += BAR[0];
++    else if (hasDeg && !hasUp) bar += BAR[1];
++    else if (hasKnown) bar += BAR[2];
++    else bar += UNKNOWN;
++  }
++  const first = fmtTime(list.length ? list[0].ts : undefined);
++  const last = fmtTime(list.length ? list[list.length - 1].ts : undefined);
++  const period = first && last ? `${first} — ${last}` : (list.length ? `${list.length} интервалов` : "нет истории");
++  const line = (s: string) => {
++    const t = String(s);
++    return t.length > cols ? t.slice(0, cols) : t.padEnd(cols);
++  };
++  const fit = (variants: string[]) => {
++    for (const v of variants) if (v.length <= cols) return v;
++    return variants[variants.length - 1].slice(0, cols);
++  };
++  const lbl = String(label || "Доступность");
++  const head = fit([
++    `${lbl}: ${pctText}`,
++    `${lbl.slice(0, Math.max(4, cols - pctText.length - 2))}: ${pctText}`,
++    `Доступность: ${pctText}`,
++    `Дост.: ${pctText}`,
++  ]);
++  const periodLine = fit([
++    `период: ${period}`,
++    period,
++    `${first}—${last}`,
++    "период: —",
++  ]);
++  const countsLine = fit([
++    `известно: ${known} · неизвестно: ${unknown}`,
++    `изв. ${known} · неизв. ${unknown}`,
++    `изв.${known} · ?${unknown}`,
++  ]);
++  const totalLine = fit([
++    list.length > barCols
++      ? `интервалов ${list.length} → колонок ${barCols}`
++      : `интервалов: ${list.length}`,
++    list.length > barCols
++      ? `${list.length} инт. → ${barCols} кол.`
++      : `интервалов: ${list.length}`,
++    `${list.length}/${barCols}`,
++  ]);
++  const lines: string[] = [
++    line(head),
++    line(periodLine),
++    line(bar + " ".repeat(Math.max(0, cols - bar.length))),
++    line(countsLine),
++    line(totalLine),
++  ];
 +  while (lines.length < rows) lines.push(" ".repeat(cols));
-+  return () => lines.join("\n");
++  return () => lines.slice(0, rows).join("\n");
  }

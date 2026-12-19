@@ -21,8 +21,8 @@
     `setReveal(progress,x,y,maxRadius)` + `invalidateSource()`; original glyph
     atlas, scramble and edge/fringe shader untouched.
   - `canvas-ui-ParticleSelectVanilla.ts.patch`: retained prior Adminbot
-    accessibility/group/layout adapter patches; original morph/particle engine
-    unchanged by corrective-02.
+    adapter patch (20 hunks: option groups, layout/wrapping CSS, stage wrapper,
+    disabled/hit behavior); original morph/particle engine unchanged by corrective-02.
 - Build command (esbuild 0.28.2 via npx cache; reproducible):
 
 ```bash
@@ -38,20 +38,26 @@ npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts \
   checkout `/tmp/opencode/ascii-repo`).
 - License: MIT (`web/static/neural/vendor/ascii-rest/LICENSE`,
   Copyright (c) 2026 bas3line).
-- Originals preserved unmodified in
-  `web/static/neural/vendor/ascii-rest/original/` for all 12 pieces plus
-  `uptime-bar.ts` (copied from the same pinned revision).
+- Original sources in `web/static/neural/vendor/ascii-rest/original/` for all
+  12 pieces plus `uptime-bar.ts` (copied from the same pinned revision);
+  algorithms/behavior are unchanged, with relative TypeScript imports
+  normalized to local `../types.ts` paths (import declarations moved to top)
+  for the standalone bundle; new `uptime-bar.ts` is byte-identical upstream.
 - Adapted `src/` diffs saved as `ascii-rest-*.patch`:
   - `heartbeat.ts`: original 72×15 grid/dots/sweep/gap/separator/block FONT/
     pixel heart preserved; added real-series mode (`series`, `value`, `label`,
-    `unit`, `state`, compact stacked narrow layout). Synthetic PQRST/BPM path
-    remains only for the upstream demo when `series` is absent; product always
-    supplies real bounded telemetry samples.
+    `unit`, `state`, compact stacked narrow layout); confirmed unavailable
+    `critical` state holds the rest heart. Synthetic PQRST/BPM path remains
+    only for the upstream demo when `series` is absent; product always supplies
+    real bounded deduped telemetry samples.
   - `gauge.ts`: optional real `value` and `fromValue`; original semicircle,
     ticks and spring solver retained (needle settles from previous real
     reading, no demo targets).
-  - `uptime-bar.ts`: original 60-column bar glyphs/layout retained; demo random
-    60-day history replaced by real `/api/status` `uptime.buckets`.
+  - `uptime-bar.ts`: original bar glyphs retained; demo random 60-day history
+    replaced by ALL real `/api/status` `uptime.buckets` aggregated into
+    responsive columns matching host width; unknown buckets counted explicitly
+    (never zero) and visible/aria percentages computed over the same known
+    buckets with honest period/aggregation captions.
   - `progress-bar.ts`, `digital-clock.ts`, `sparkline.ts`: prior real-value/
     width/epoch/localization hooks retained.
 - Boot ghost (`web/static/boot-ghost.js`) is a narrow extraction of the
@@ -72,6 +78,11 @@ npx --no-install esbuild web/static/neural/vendor/ascii-rest/src/index.ts \
 - Generator: `tools/neural_brain_render.mjs` (no external runtime dependency;
   pure Node PNG writer).
 - Rebuild command: `node tools/neural_brain_render.mjs`
+- Round-2 generator fix: cerebellum vertices carry the 6-component contract
+  `[x,y,z,rr,cavity,ridge]` (previously missing ridge -> NaN -> opaque black
+  0,0,0,255), explicit finite guards, cold-blue floor and generator rejection of
+  any opaque-black pixel; regenerated atlas/static/previews verified 0 opaque
+  black pixels in all 64 frames and soft partial-alpha edge.
 - Output: `web/static/neural/brain/prisma-atlas.png` (2560×2240, 64 unique
   320×280 frames on one 8 s / 8 fps sinusoidal cycle), `prisma-static.png`
   (320×280 frame 0 poster/fallback), plus 8 representative preview frames in
@@ -96,5 +107,5 @@ files were not present locally (honest gap confirmed by both analyses).
 ## Hashes
 
 See `../raw/provenance.json` for SHA-256 hashes and sizes of bundles, atlas,
-static poster, scene/console/css, boot ghost/watchdog and generator at the
-candidate checkpoint.
+static poster, scene/console/css, boot ghost/watchdog, generator, provenance
+records and round-2 regression test at the candidate checkpoint.

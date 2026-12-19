@@ -22,7 +22,7 @@ try:
     cdp = ctx.new_cdp_session(pg)
     def cdp_shot(name):
       try:
-        data = cdp.send('Page.captureScreenshot', {'format': 'png'})
+        data = cdp.send('Page.captureScreenshot', {'format': 'jpeg', 'quality': 78})
         (SHOTS / name).write_bytes(base64.b64decode(data['data']))
       except Exception as e:
         pass
@@ -53,7 +53,7 @@ try:
       epoch = pg.evaluate("() => performance.now()")
       pg.evaluate("(h) => { location.hash = h; }", r)
       pg.wait_for_timeout(120)
-      cdp_shot(f'decrypt_cdp_{r.strip("#/").replace("/","_")}_120ms.png')
+      cdp_shot(f'decrypt_cdp_{r.strip("#/").replace("/","_")}_120ms.jpg')
       pg.wait_for_timeout(680)
       evs = pg.evaluate("(t0) => window.__decEvents.filter(e => e.t >= t0 - performance.now()).map(e => ({...e, t: Math.round(e.t)}))", epoch)
       # better: slice by last events count since route change
@@ -66,22 +66,23 @@ try:
       pg.wait_for_timeout(250)
     report['decrypt_routes'] = route_data
 
-    # scroll trace (in-page rAF driven smooth scroll; real scroll events)
+    # scroll trace with fixed document rows crossing the visible frontier band
     pg.evaluate("() => { location.hash = '#/'; }"); pg.wait_for_timeout(1200)
     trace = pg.evaluate("""() => new Promise(resolve => {
       const m = document.querySelector('main.scroll-area');
       m.scrollTop = 0;
       const sc = NeuralScene.current;
       const samples = [];
+      const fixedRows = [800, 900, 1000, 1100, 1200, 1300, 1400];
       const t0 = performance.now();
-      let dir = 1, top = 0;
+      let top = 0;
       const step = () => {
         const el = performance.now() - t0;
-        if (el < 2600) {
-          const phase = el < 1400 ? 1 : -1;
-          top = Math.max(0, Math.min(900, top + phase * 16));
+        if (el < 3200) {
+          const phase = el < 1700 ? 1 : -1;
+          top = Math.max(0, Math.min(1100, top + phase * 36));
           m.scrollTop = top;
-          if (samples.length < 900) {
+          if (samples.length < 1200) {
             const out = sc.vendor.scrollOutput;
             const src = sc.vendor.scrollSource;
             let alpha = 0, total = 0;
@@ -90,19 +91,28 @@ try:
               total = src.width * src.height;
               for (let i=3;i<d.length;i+=4) if (d[i] > 0) alpha++;
             }
+            const rows = {};
+            for (const y of fixedRows) rows[y] = Math.round(sc._scrollRowTarget(y) * 100) / 100;
+            const fractional = Object.values(rows).filter(v => v > 0.01 && v < 0.99);
             samples.push({t: Math.round(el), top: Math.round(m.scrollTop), dir: phase,
               vis: out ? out.style.visibility : null,
               settling: sc._scrollSettling,
-              targetTop: Math.round(sc._scrollRowTarget(m.scrollTop + 100)),
-              targetMid: Math.round(sc._scrollRowTarget(m.scrollTop + 620) * 100) / 100,
-              targetBottom: Math.round(sc._scrollRowTarget(m.scrollTop + 800) * 100) / 100,
+              targetTop: Math.round(sc._scrollRowTarget(m.scrollTop + 100) * 100) / 100,
+              targetMid: rows[1000] != null ? rows[1000] : null,
+              targetMidFractional: rows[900] != null ? rows[900] : null,
+              targetBottom: rows[1300] != null ? rows[1300] : null,
+              rowTargets: rows,
+              fractionalRows: fractional.length,
+              coreAlpha: total ? alpha / total : null,
               srcAlpha: total ? alpha : null, srcTotal: total || null});
           }
           requestAnimationFrame(step);
         } else {
           setTimeout(() => {
             const out = sc.vendor.scrollOutput;
-            resolve({samples: samples, end: {top: m.scrollTop, vis: out ? out.style.visibility : null, settling: sc._scrollSettling}});
+            resolve({samples: samples, fixedRows: fixedRows,
+              fractionalSamples: samples.filter(s => s.fractionalRows > 0).length,
+              end: {top: m.scrollTop, vis: out ? out.style.visibility : null, settling: sc._scrollSettling}});
           }, 700);
         }
       };
@@ -117,7 +127,7 @@ try:
     for i in range(50):
       pg.evaluate("(h) => { location.hash = h; }", ['#/modules','#/ai','#/memory','#/access'][i%4])
       pg.wait_for_timeout(15)
-    pg.wait_for_timeout(700)
+    pg.wait_for_timeout(1200)
     report['rapid50'] = pg.evaluate("""() => ({overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
       scrollOverlays: document.querySelectorAll('.nc-scroll-overlay').length,
       items: NeuralScene.current.vendor.revealItems.length,

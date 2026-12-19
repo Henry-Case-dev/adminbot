@@ -34,9 +34,13 @@ GLSL shader, select morph):
   progress drives the original distance field/ring/glyph shader without
   synthetic pointer events. Original glyph atlas, scramble, colour fringe and
   reveal math unchanged.
-- `src/ParticleSelectVanilla.ts`: unchanged upstream Vanilla engine. Adminbot
-  mounts it from `neural-console.js` on real native `<select>` controls through
-  the existing enhancer; no changes are needed in the component itself.
+- `src/ParticleSelectVanilla.ts`: Adminbot adapter patch retained from prior
+  corrective work (20 hunks in `evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.patch`:
+  option-group headings, layout/wrapping CSS, native-select hit/disabled/empty
+  behavior, stage wrapper and widened trigger hit area). The original
+  trigger/menu morph, particle trajectory, sampling and accessibility engine
+  are preserved; Adminbot mounts it from `neural-console.js` on real native
+  `<select>` controls through the existing enhancer.
 
 ## Build
 

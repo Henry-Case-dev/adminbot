@@ -834,7 +834,7 @@
   // сохранена как parent_off (зарезервировано; сейчас не используется).
   // ═══ MOD-ACL-UX-01 M4A (design D2/И-3): ОДИН источник каталога ══════════
   // Массив `MODULES` удалён: имена/описания/порядок/скоупы приходят из DTO
-  // `GET /api/config.modules[]` (services/module_registry.py → 
+  // `GET /api/config.modules[]` (services/module_registry.py →
   // registry_for_frontend). `WS_MODULES` ниже — НЕ каталог, а рантайм-кэш
   // уже полученного DTO (тот же массив, что `data.modules`) для навигационных
   // хелперов вне компонента (`_wsModuleById`). Ни одной строки названия,
@@ -12921,19 +12921,35 @@
       statusUptimeBuckets: function () {
         var u = (this.statusData && this.statusData.uptime) || null;
         if (!u || !Array.isArray(u.buckets)) return [];
+        // Preserve every real bucket including unknown/gap slots; never filter
+        // them out (that compressed time and turned missing into zeros).
         return u.buckets.filter(function (b) {
-          return b && typeof b === 'object' && (b.status === 'up' || b.status === 'down');
-        }).map(function (b) { return { ts: b.ts, status: b.status }; });
+          return b && typeof b === 'object';
+        }).map(function (b) {
+          var st = String(b.status == null ? '' : b.status).toLowerCase();
+          var norm = (st === 'up' || st === 'ok' || st === 'running') ? 'up'
+            : ((st === 'down' || st === 'fail' || st === 'failed' || st === 'error') ? 'down'
+              : ((st === 'degraded' || st === 'warning') ? 'degraded' : 'unknown'));
+          return { ts: b.ts, status: norm };
+        });
       },
       statusUptimeAria: function () {
         var list = this.statusUptimeBuckets;
         if (!list.length) return 'История доступности: нет данных';
-        var up = 0, down = 0;
-        list.forEach(function (b) { if (b.status === 'up') up++; else down++; });
-        var pct = Math.round((up / Math.max(1, up + down)) * 1000) / 10;
-        return 'История доступности сервиса: ' + list.length +
-          ' интервалов, доступно ' + up + ', недоступно ' + down +
-          ' (' + pct + '%)';
+        var up = 0, down = 0, degraded = 0, unknown = 0;
+        list.forEach(function (b) {
+          if (b.status === 'up') up++;
+          else if (b.status === 'down') down++;
+          else if (b.status === 'degraded') degraded++;
+          else unknown++;
+        });
+        var known = up + down + degraded;
+        var pct = known ? Math.round(((up + degraded * 0.5) / known) * 1000) / 10 : null;
+        return 'История доступности сервиса: ' + list.length + ' интервалов, доступно ' +
+          up + ', недоступно ' + down +
+          (degraded ? ', деградация ' + degraded : '') +
+          (unknown ? ', без данных ' + unknown : '') +
+          ', ' + (pct == null ? 'нет известных интервалов' : pct.toFixed(1) + '%');
       },
       // §15/C2 (T-2599): Canvas 2D доступен и флаг ON. OFF → SVG (откат).
       heartbeatCanvasEnabled: function () {
@@ -49408,8 +49424,14 @@
           ? Math.round(sample.cpu * 1000) / 10 : null;
         var arr = Array.isArray(this.hbSeries) ? this.hbSeries.slice() : [];
         var last = arr.length ? arr[arr.length - 1] : null;
+        // Summary + full projections of one poll arrive ~100 ms apart with the
+        // same measurement; keep one sample when value did not change so the
+        // series/gauge previous value reflects a real prior reading.
+        var sameRecent = !!(last && last.v === realValue &&
+          Math.abs(nowTs - last.ts) < 3000);
         if (!last || last.ts !== nowTs) {
-          arr.push({ ts: nowTs, v: realValue });
+          if (!sameRecent) arr.push({ ts: nowTs, v: realValue });
+          else if (realValue != null) arr[arr.length - 1] = { ts: nowTs, v: realValue };
         } else if (realValue != null && last.v !== realValue) {
           arr[arr.length - 1] = { ts: nowTs, v: realValue };
         } else if (realValue == null && last.v != null) {
@@ -49419,9 +49441,58 @@
         this.hbSeries = arr;
       },
       // §15/C2 (T-2602): тултип hover (desktop) / tap (mobile).
-      toggleHeartbeatTip: function () { this.hbTipOpen = !this.hbTipOpen; },
-      showHeartbeatTip: function () { this.hbTipOpen = true; },
-      hideHeartbeatTip: function () { this.hbTipOpen = false; },
+      onHeartbeatTouch: function () {
+        this._hbTouchAt = Date.now();
+      },
+      _heartbeatTipOutside: function (ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && t.closest('.hb-wrap--ascii')) return;
+        this.hideHeartbeatTip();
+      },
+      _armHeartbeatTipOutside: function () {
+        var self = this;
+        this._disarmHeartbeatTipOutside();
+        this._hbOutsideHandler = function (ev) { self._heartbeatTipOutside(ev); };
+        this._hbEscHandler = function (ev) {
+          if (ev && ev.key === 'Escape') self.hideHeartbeatTip();
+        };
+        if (typeof document !== 'undefined' && document.addEventListener) {
+          document.addEventListener('pointerdown', this._hbOutsideHandler, true);
+          document.addEventListener('touchstart', this._hbOutsideHandler, true);
+          document.addEventListener('keydown', this._hbEscHandler);
+        }
+      },
+      _disarmHeartbeatTipOutside: function () {
+        if (typeof document !== 'undefined' && document.removeEventListener) {
+          if (this._hbOutsideHandler) {
+            document.removeEventListener('pointerdown', this._hbOutsideHandler, true);
+            document.removeEventListener('touchstart', this._hbOutsideHandler, true);
+          }
+          if (this._hbEscHandler) document.removeEventListener('keydown', this._hbEscHandler);
+        }
+        this._hbOutsideHandler = null;
+        this._hbEscHandler = null;
+      },
+      toggleHeartbeatTip: function (ev) {
+        this.hbTipOpen = !this.hbTipOpen;
+        if (this.hbTipOpen) this._armHeartbeatTipOutside();
+        else this._disarmHeartbeatTipOutside();
+      },
+      showHeartbeatTip: function (ev) {
+        // Synthesized mouseenter after touch tap must not immediately toggle
+        // the tooltip closed; touch tap uses a single click path.
+        if (Date.now() - (this._hbTouchAt || 0) < 900) return;
+        this.hbTipOpen = true;
+        this._armHeartbeatTipOutside();
+      },
+      onHeartbeatMouseLeave: function (ev) {
+        if (Date.now() - (this._hbTouchAt || 0) < 900) return;
+        this.hideHeartbeatTip();
+      },
+      hideHeartbeatTip: function () {
+        this.hbTipOpen = false;
+        this._disarmHeartbeatTipOutside();
+      },
       // §15/C2 (T-2599/T-2604): Canvas 2D + rAF (WebGL запрещён). Вне
       // Canvas-окружения/при reduced-motion — статичный кадр без цикла.
       // T-2599 (MEDIUM): цикл живёт ТОЛЬКО на вкладке «Статус» — вне неё
@@ -55092,8 +55163,12 @@
           var payload = await this.api(COG_MAP_ENDPOINT + this._cidQuery(true));
           if (gen !== (this._cogChatGen || 0) ||
               chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
-            this._cogGraphBusy = false;
-            this.cognitionGraphLoading = false;
+            // Discard stale payload, but never clear a newer request's
+            // single-flight/busy owner state.
+            if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen) {
+              this._cogGraphBusy = false;
+              this.cognitionGraphLoading = false;
+            }
             return;                       // ответ устаревшей области — отброшен
           }
           if (!C || typeof C.normalizePayload !== 'function') {
@@ -55131,20 +55206,21 @@
           // устаревшей по `generated_at`); пустой «красивый» граф не рисуем.
           // Ошибка запоминается ВИДИМО (§11, CMV-ERR-06): сообщение плюс
           // действие «Повторить», а не только всплывающий тост.
-          if (e && (e.status === 401 || e.status === 403 || e.status === 503)) {
-            this.cogLoadError = null;  // доступ/сервис: состояние скажет шапка
-          } else {
-            this.cogLoadError = {
-              message: (e && e.message) ? String(e.message) : 'сеть недоступна',
-              at: Date.now(),
-            };
-            this.toast('Когнитивная карта: ' + this.cogLoadError.message, 'err');
+          // All failures (HTTP 500/503, timeout, network) are explicit visible
+          // errors with a working retry; no silent eternal loading skeleton.
+          var errMsg = (e && e.message) ? String(e.message) : 'сеть недоступна';
+          if (e && e.status === 503 && errMsg.indexOf('503') < 0) {
+            errMsg = 'сервис недоступен (HTTP 503)';
+          } else if (e && e.status === 500 && errMsg.indexOf('500') < 0) {
+            errMsg = 'ошибка сервиса (HTTP 500)';
+          } else if (e && e.timeout && errMsg.indexOf('таймаут') < 0) {
+            errMsg = 'таймаут запроса';
           }
+          this.cogLoadError = { message: errMsg, at: Date.now() };
+          this.toast('Когнитивная карта: ' + errMsg, 'err');
         } finally {
           if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen) {
             this._cogGraphBusy = false;
-          }
-          if ((this.activeChatId == null ? null : this.activeChatId) === chatId) {
             this.cognitionGraphLoading = false;
           }
         }
@@ -58125,6 +58201,16 @@
           // «визуализация не загрузилась» (CMV-D §11: состояния не врут).
           renderer = this.cognitionMapVisMissing ? 'failed' : 'missing';
         }
+        if (this.cogLoadError && !this.cognitionGraphData) {
+          var errMsg = String(this.cogLoadError.message || 'ошибка загрузки');
+          return {
+            state: 'error', serverState: null, note: errMsg,
+            notice: { kind: 'error', text: 'карта не загрузилась: ' + errMsg,
+                      sources: [], degraded: false },
+            stale: false, empty: false, degraded: false,
+            generatedAt: null, viewEmpty: false
+          };
+        }
         return C.mapClientState({
           model: this.cognitionGraphData || null,
           renderer: renderer,
@@ -60393,6 +60479,11 @@
     },
     _neuralRevealTarget: function (target, opts) {
       if (!_neuralScene) return;
+      if (!target && typeof document !== 'undefined') {
+        target = document.querySelector('.modal-title') ||
+          document.querySelector('[role="dialog"] .modal-title') ||
+          document.querySelector('.workspace-h1');
+      }
       if (!target) return;
       var nowMs = Date.now();
       // Deduplicate only the same element reached by two hooks of one action
@@ -60400,18 +60491,17 @@
       if (_neuralLastRevealEl === target && (nowMs - _neuralLastRevealAt) < 160) return;
       _neuralLastRevealEl = target;
       _neuralLastRevealAt = nowMs;
-      if (!target && typeof document !== 'undefined') {
-        target = document.querySelector('.modal-title') ||
-          document.querySelector('[role="dialog"] .modal-title') ||
-          document.querySelector('.workspace-h1');
-      }
-      if (!target) return;
       try {
         var ae = typeof document !== 'undefined' ? document.activeElement : null;
         var tag = ae && ae.tagName ? String(ae.tagName).toLowerCase() : '';
         var typing = tag === 'input' || tag === 'textarea' || tag === 'select'
           || (ae && ae.isContentEditable);
-        if (typing) return;
+        var dialogShell = !!(target.matches && target.matches(
+          '.palette-panel, .palette-root, .model-task-drawer, ' +
+          '.model-task-drawer__panel, [data-model-task-editor], [role="dialog"], ' +
+          '.modal-card, .shop-modal__panel, .shop-editor-panel'));
+        var inputInside = !!(ae && target.contains && target.contains(ae));
+        if (typing && !(dialogShell && inputInside)) return;
         var recent = _neuralLastAction && (Date.now() - _neuralLastAction.at) < 600;
         var origin = null;
         var fromTop = opts && opts.from === 'top';
@@ -60421,7 +60511,8 @@
         _neuralScene.reveal(target, Object.assign({
           from: opts && opts.from ? opts.from : 'top',
           origin: origin,
-          keyboard: _neuralInputMode === 'keyboard'
+          keyboard: _neuralInputMode === 'keyboard',
+          inputSafe: dialogShell
         }, opts || {}));
       } catch (e) { /* decorative transition never blocks UI */ }
     },

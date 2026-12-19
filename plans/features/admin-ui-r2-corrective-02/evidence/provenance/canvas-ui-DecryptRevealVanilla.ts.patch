@@ -7,7 +7,7 @@
 +  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
 +  raster?: boolean;
  }
- 
+
  export interface DecryptRevealInstance {
    setOptions: (options: DecryptRevealOptions) => void;
    resize: () => void;
@@ -18,10 +18,10 @@
 +  /** Adminbot adapter: mark the raster source dirty and resume the loop. */
 +  invalidateSource?: () => void;
  }
- 
+
  const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
 @@ -693,21 +700,26 @@
- 
+
    const sourceCtx = source.getContext("2d") as ElementImageContext | null;
    const paintable = source as PaintableCanvas;
 -  const htmlInCanvas = Boolean(
@@ -37,14 +37,14 @@
 +  // `source`; the original shader/algorithm below stays unchanged.
 +  const rasterMode = !nativeHtml && Boolean(elements.raster);
 +  const htmlInCanvas = nativeHtml || rasterMode;
- 
+
 -  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
 +  if (nativeHtml) prepareHtmlInCanvas(source, content);
- 
+
    let contentDirty = false;
    let cellsDirty = true;
    let wake = () => {};
- 
+
 -  if (htmlInCanvas) {
 +  if (nativeHtml) {
      paintable.onpaint = () => {

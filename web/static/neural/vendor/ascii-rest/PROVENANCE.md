@@ -4,11 +4,15 @@
 - **Pinned revision:** `5f46144f3071fa83353db60fa50902520ae1eabc` (merge
   pull request #89; checkout for reference at `/tmp/opencode/ascii-repo`).
 - **License:** MIT — preserved verbatim in `LICENSE` (copyright bas3line).
-- **Original sources preserved unmodified in `original/`:** `spinners.ts`,
+- **Original sources in `original/`:** `spinners.ts`,
   `skeleton.ts`, `progress-bar.ts`, `digital-clock.ts`, `kotlin.ts`,
   `wave-text.ts`, `scramble.ts`, `heartbeat.ts`, `gauge.ts`, `radar.ts`,
   `sparkline.ts`, `not-found.ts`, `uptime-bar.ts`, `types.ts`, `mount.ts`,
-  `width.ts`.
+  `width.ts`. All 12 original pieces and helpers preserve the upstream
+  algorithms/behavior; relative TypeScript imports were normalized to local
+  paths (e.g. `../types` → `../types.ts`, import declarations moved to the top)
+  for the standalone local bundle. The added `original/uptime-bar.ts` is
+  byte-identical to the pinned upstream commit.
 - **Build (reproducible local IIFE bundle):**
 
 ```bash

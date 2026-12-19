@@ -1042,7 +1042,7 @@
       const shownValue = typeof value === "number" && Number.isFinite(value) ? value : lastFinite != null ? Math.round(lastFinite * 100) : null;
       const lbl = String(label || "cpu").slice(0, 9);
       const un = String(unit || "%").slice(0, 4);
-      const activeState = !(state === "unknown" || state === "disabled" || state === "missing" || state === "offline" || state === "unavailable");
+      const activeState = !(state === "unknown" || state === "disabled" || state === "missing" || state === "offline" || state === "unavailable" || state === "critical");
       const totalRows = compact ? rows2 + 1 + 10 : rows2;
       return (t) => {
         const rg = Array.from({ length: totalRows }, () => new Array(outCols).fill(" "));
@@ -1720,7 +1720,6 @@
     fps: 0,
     options: { label: "\u0421\u0435\u0440\u0432\u0438\u0441" }
   };
-  var DAYS2 = 60;
   var BAR = ["\u2581", "\u2596", "\u258C"];
   var UNKNOWN = " ";
   function bucketState(status) {
@@ -1740,44 +1739,88 @@
     const mi = String(d.getMinutes()).padStart(2, "0");
     return `${dd}.${mm} ${hh}:${mi}`;
   }
-  function uptimeBar({ buckets, label = "\u0421\u0435\u0440\u0432\u0438\u0441" } = {}) {
-    const { cols, rows: rows2 } = meta13;
+  function uptimeBar({ buckets, label = "\u0421\u0435\u0440\u0432\u0438\u0441", cols: colsOpt } = {}) {
+    const { rows: rows2 } = meta13;
+    const cols = Math.max(24, Math.min(meta13.cols, Math.round(Number(colsOpt) || meta13.cols)));
     const list = Array.isArray(buckets) ? buckets : [];
-    const slice = list.slice(-DAYS2);
-    const states = slice.map((b) => bucketState(b && b.status));
-    const pad60 = new Array(DAYS2 - states.length).fill(null).concat(states);
-    let up = 0, down = 0, degraded = 0, unknown = 0, bar = "";
-    for (let i = 0; i < pad60.length; i++) {
-      const st = pad60[i];
-      if (st === 2) {
-        up++;
-        bar += BAR[2];
-      } else if (st === 1) {
-        degraded++;
-        bar += BAR[1];
-      } else if (st === 0) {
-        down++;
-        bar += BAR[0];
-      } else {
-        if (i >= DAYS2 - states.length) unknown++;
-        bar += UNKNOWN;
-      }
+    const barCols = list.length ? Math.min(cols, list.length) : 0;
+    const states = list.map((b) => bucketState(b && b.status));
+    let up = 0, down = 0, degraded = 0, unknown = 0;
+    for (const st of states) {
+      if (st === 2) up++;
+      else if (st === 1) degraded++;
+      else if (st === 0) down++;
+      else unknown++;
     }
     const known = up + down + degraded;
     const pct = known ? (up + degraded * 0.5) / known * 100 : null;
     const pctText = pct == null ? "\u2014" : pct.toFixed(1) + "%";
-    const first = fmtTime(slice.length ? slice[0].ts : void 0);
-    const last = fmtTime(slice.length ? slice[slice.length - 1].ts : void 0);
-    const period = first && last ? `${first} \u2014 ${last}` : slice.length ? `${slice.length} \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432` : "\u043D\u0435\u0442 \u0438\u0441\u0442\u043E\u0440\u0438\u0438";
-    const lines2 = [];
-    const line = (s) => s.length > cols ? s.slice(0, cols) : s.padEnd(cols);
-    lines2.push(line(`${String(label).slice(0, 28)}: \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0441\u0442\u044C ${pctText}` + (unknown ? ` \xB7 \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E ${unknown}` : "")));
-    lines2.push(line(`\u043D\u0435\u0434\u0430\u0432\u043D\u0438\u0435 ${Math.min(DAYS2, slice.length)} \u0438\u0437 ${slice.length} \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432`));
-    lines2.push(line(bar));
-    lines2.push(line(`${period}`));
-    lines2.push(line(`\u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432: ${known} \u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E, ${unknown} \u0431\u0435\u0437 \u0434\u0430\u043D\u043D\u044B\u0445`));
+    let bar = "";
+    for (let col = 0; col < barCols; col++) {
+      const from = Math.floor(col * states.length / barCols);
+      const to = Math.max(from + 1, Math.floor((col + 1) * states.length / barCols));
+      let hasUp = false, hasDown = false, hasDeg = false, hasKnown = false;
+      for (let i = from; i < to && i < states.length; i++) {
+        const st = states[i];
+        if (st === 2) {
+          hasUp = true;
+          hasKnown = true;
+        } else if (st === 1) {
+          hasDeg = true;
+          hasKnown = true;
+        } else if (st === 0) {
+          hasDown = true;
+          hasKnown = true;
+        }
+      }
+      if (hasDown) bar += BAR[0];
+      else if (hasDeg && !hasUp) bar += BAR[1];
+      else if (hasKnown) bar += BAR[2];
+      else bar += UNKNOWN;
+    }
+    const first = fmtTime(list.length ? list[0].ts : void 0);
+    const last = fmtTime(list.length ? list[list.length - 1].ts : void 0);
+    const period = first && last ? `${first} \u2014 ${last}` : list.length ? `${list.length} \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432` : "\u043D\u0435\u0442 \u0438\u0441\u0442\u043E\u0440\u0438\u0438";
+    const line = (s) => {
+      const t = String(s);
+      return t.length > cols ? t.slice(0, cols) : t.padEnd(cols);
+    };
+    const fit = (variants) => {
+      for (const v of variants) if (v.length <= cols) return v;
+      return variants[variants.length - 1].slice(0, cols);
+    };
+    const lbl = String(label || "\u0414\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0441\u0442\u044C");
+    const head = fit([
+      `${lbl}: ${pctText}`,
+      `${lbl.slice(0, Math.max(4, cols - pctText.length - 2))}: ${pctText}`,
+      `\u0414\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0441\u0442\u044C: ${pctText}`,
+      `\u0414\u043E\u0441\u0442.: ${pctText}`
+    ]);
+    const periodLine = fit([
+      `\u043F\u0435\u0440\u0438\u043E\u0434: ${period}`,
+      period,
+      `${first}\u2014${last}`,
+      "\u043F\u0435\u0440\u0438\u043E\u0434: \u2014"
+    ]);
+    const countsLine = fit([
+      `\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E: ${known} \xB7 \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E: ${unknown}`,
+      `\u0438\u0437\u0432. ${known} \xB7 \u043D\u0435\u0438\u0437\u0432. ${unknown}`,
+      `\u0438\u0437\u0432.${known} \xB7 ?${unknown}`
+    ]);
+    const totalLine = fit([
+      list.length > barCols ? `\u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432 ${list.length} \u2192 \u043A\u043E\u043B\u043E\u043D\u043E\u043A ${barCols}` : `\u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432: ${list.length}`,
+      list.length > barCols ? `${list.length} \u0438\u043D\u0442. \u2192 ${barCols} \u043A\u043E\u043B.` : `\u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432: ${list.length}`,
+      `${list.length}/${barCols}`
+    ]);
+    const lines2 = [
+      line(head),
+      line(periodLine),
+      line(bar + " ".repeat(Math.max(0, cols - bar.length))),
+      line(countsLine),
+      line(totalLine)
+    ];
     while (lines2.length < rows2) lines2.push(" ".repeat(cols));
-    return () => lines2.join("\n");
+    return () => lines2.slice(0, rows2).join("\n");
   }
 
   // web/static/neural/vendor/ascii-rest/src/index.ts

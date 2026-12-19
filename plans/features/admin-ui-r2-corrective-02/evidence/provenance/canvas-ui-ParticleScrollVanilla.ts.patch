@@ -14,7 +14,7 @@
 +  /** Adminbot adapter: explicit local row progress (0 scattered .. 1 clean). */
 +  rowTarget?: (docRowY: number) => number;
  }
- 
+
  export interface ParticleScrollInstance {
    setOptions: (options: ParticleScrollOptions) => void;
    resize: () => void;
@@ -24,7 +24,7 @@
 +  /** Adminbot adapter: mark the raster source texture dirty before the next frame. */
 +  invalidateSource?: () => void;
  }
- 
+
  const DEFAULTS: Required<ParticleScrollOptions> = {
 @@ -236,6 +249,7 @@
  uniform float uStagger;
@@ -42,7 +42,7 @@
 +  float coverA = mix(1.0, tex.a, uAlphaMask);
 +  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
  }`;
- 
+
  const POINT_VERT = `#version 300 es
 @@ -380,16 +395,36 @@
  ): ParticleScrollInstance | null {
@@ -63,7 +63,7 @@
 +      clientHeight: Math.max(1, content.clientHeight),
 +    };
 +  };
- 
+
    const sourceCtx = source.getContext("2d") as ElementImageContext | null;
    const paintable = source as PaintableCanvas;
 -  const htmlInCanvas = Boolean(
@@ -79,19 +79,19 @@
 +  // `source`; the original shader/algorithm below stays unchanged.
 +  const rasterMode = !nativeHtml && Boolean(elements.raster);
 +  const htmlInCanvas = nativeHtml || rasterMode;
- 
+
    if (!htmlInCanvas) return null;
- 
+
 @@ -402,12 +437,12 @@
    });
    if (!gl || gl.isContextLost()) return null;
- 
+
 -  prepareHtmlInCanvas(source, content);
 +  if (nativeHtml) prepareHtmlInCanvas(source, content);
- 
+
    let contentDirty = false;
    let wake = () => {};
- 
+
 -  if (htmlInCanvas) {
 +  if (nativeHtml) {
      paintable.onpaint = () => {
@@ -117,7 +117,7 @@
 +      contentDirty = true;
      }
    }
- 
+
 @@ -554,7 +591,7 @@
    let introDone = false;
    let introWait = 0;
@@ -126,10 +126,10 @@
 +  let scrollSmooth = metrics().scrollTop;
    syncCanvasSize();
    syncBgColor();
- 
+
 @@ -576,10 +613,15 @@
    }
- 
+
    function rowTargetFor(docRowY: number) {
 +    if (typeof elements.rowTarget === "function") {
 +      try { return Math.min(Math.max(Number(elements.rowTarget(docRowY)) || 0, 0), 1); }
@@ -200,7 +200,7 @@
 +      return false;
 +    }
 +  }
- 
+
    function frame(now: number) {
      if (destroyed) return;
 -    if (!visible) {
@@ -226,7 +226,7 @@
          if (introWait >= 1) introDone = true;
 @@ -776,7 +831,7 @@
    }
- 
+
    function start() {
 -    if (destroyed || running || !visible) return;
 +    if (destroyed || running || !visible || effectsDisabled()) return;
@@ -235,7 +235,7 @@
      raf = requestAnimationFrame(frame);
 @@ -786,7 +841,8 @@
    start();
- 
+
    function onScroll() {
 -    if (htmlInCanvas) paintable.requestPaint!();
 +    if (effectsDisabled()) return;

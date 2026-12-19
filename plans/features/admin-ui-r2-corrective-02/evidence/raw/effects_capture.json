@@ -300,90 +300,71 @@
  "scroll_phases": [
   {
    "phase": 0,
+   "percent": 0,
    "file": "scroll_phase_1440_0.jpg",
-   "top": 130,
-   "vis": "hidden",
+   "top": 120,
+   "wallMs": 3613,
+   "vis": "visible",
    "clip": "inset(556px 0px 0px)",
-   "src": {
-    "w": 669,
-    "h": 449,
-    "alpha": 272072,
-    "total": 300381
-   },
-   "settling": true,
-   "cached": 4
+   "targetMid": null,
+   "frontierBand": "76%..bottom (110-195px band)"
   },
   {
    "phase": 1,
+   "percent": 25,
    "file": "scroll_phase_1440_1.jpg",
-   "top": 260,
-   "vis": "hidden",
+   "top": 480,
+   "wallMs": 4616,
+   "vis": "visible",
    "clip": "inset(556px 0px 0px)",
-   "src": {
-    "w": 669,
-    "h": 449,
-    "alpha": 271755,
-    "total": 300381
-   },
-   "settling": true,
-   "cached": 4
+   "targetMid": null,
+   "frontierBand": "76%..bottom (110-195px band)"
   },
   {
    "phase": 2,
+   "percent": 50,
    "file": "scroll_phase_1440_2.jpg",
-   "top": 390,
-   "vis": "hidden",
+   "top": 960,
+   "wallMs": 6086,
+   "vis": "visible",
    "clip": "inset(556px 0px 0px)",
-   "src": {
-    "w": 669,
-    "h": 449,
-    "alpha": 271910,
-    "total": 300381
-   },
-   "settling": true,
-   "cached": 4
+   "targetMid": null,
+   "frontierBand": "76%..bottom (110-195px band)"
   },
   {
    "phase": 3,
+   "percent": 75,
    "file": "scroll_phase_1440_3.jpg",
-   "top": 520,
-   "vis": "hidden",
+   "top": 1440,
+   "wallMs": 7013,
+   "vis": "visible",
    "clip": "inset(556px 0px 0px)",
-   "src": {
-    "w": 669,
-    "h": 449,
-    "alpha": 262606,
-    "total": 300381
-   },
-   "settling": true,
-   "cached": 4
+   "targetMid": null,
+   "frontierBand": "76%..bottom (110-195px band)"
   },
   {
    "phase": 4,
+   "percent": 100,
    "file": "scroll_phase_1440_4.jpg",
-   "top": 650,
-   "vis": "hidden",
+   "top": 1920,
+   "wallMs": 7887,
+   "vis": "visible",
    "clip": "inset(556px 0px 0px)",
-   "src": {
-    "w": 669,
-    "h": 449,
-    "alpha": 222626,
-    "total": 300381
-   },
-   "settling": true,
-   "cached": 4
+   "targetMid": null,
+   "frontierBand": "76%..bottom (110-195px band)"
   }
  ],
  "scroll_settled": {
-  "top": 650,
-  "vis": "hidden",
+  "settledVis": "hidden",
   "settling": true,
-  "decryptOverlays": 0
+  "overlays": 1
  },
  "scroll_reverse": {
-  "top": 390,
+  "top": 480,
   "vis": "visible",
-  "settling": false
+  "settling": false,
+  "file": "scroll_reverse_1440.jpg",
+  "note": "reverse wheel frame from normal-speed video"
  },
  "decrypt_routes": [
   {
@@ -1127,5 +1108,13 @@
    "nochat": true,
    "roleDeniedText": false
   }
- }
+ },
+ "scroll_phases_note": "Updated round-2 candidate: frames extracted from normal-speed video while overlay visible; raw target trace in round2_capture.json/transitions_capture.json.",
+ "round2_supersedes": [
+  "A-B02/B03/B04 brain assets",
+  "A-S01 scroll phases/trace",
+  "A-D01/D02 decrypt overlay/dialogs",
+  "ASCII/UI/touch",
+  "VHS source tune"
+ ]
 }

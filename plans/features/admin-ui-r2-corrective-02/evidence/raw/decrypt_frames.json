@@ -1,0 +1,291 @@
+{
+ "decrypt_memory": {
+  "frames": [
+   {
+    "prog": 0.34,
+    "target": "card p-4 mem-search-card",
+    "outW": 1140,
+    "outH": 221,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 960,
+     "h": 186,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_memory_00_p34.jpg"
+   },
+   {
+    "prog": 0.7,
+    "target": "card p-4 mem-search-card",
+    "outW": 1140,
+    "outH": 221,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 960,
+     "h": 186,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_memory_01_p70.jpg"
+   },
+   {
+    "prog": 0.92,
+    "target": "card p-4 mem-search-card",
+    "outW": 1140,
+    "outH": 221,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 960,
+     "h": 186,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_memory_02_p92.jpg"
+   },
+   {
+    "prog": 1,
+    "target": "card p-4 mem-search-card",
+    "outW": 1140,
+    "outH": 221,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 960,
+     "h": 186,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_memory_03_p100.jpg"
+   }
+  ],
+  "distinctProgress": [
+   0.34,
+   0.7,
+   0.92,
+   1
+  ],
+  "settled": {
+   "overlays": 0,
+   "items": 0
+  }
+ },
+ "decrypt_palette": {
+  "frames": [
+   {
+    "prog": 0.43,
+    "target": "palette-panel",
+    "outW": 720,
+    "outH": 152,
+    "full": 0.73,
+    "semi": 0.03,
+    "zero": 0.23,
+    "meanA": 0.75,
+    "src": {
+     "w": 612,
+     "h": 129,
+     "zero": 0.24,
+     "semi": 0.01,
+     "full": 0.74
+    },
+    "file": "round2_decrypt_palette_00_p43.jpg"
+   },
+   {
+    "prog": 0.85,
+    "target": "palette-panel",
+    "outW": 720,
+    "outH": 152,
+    "full": 0.73,
+    "semi": 0.03,
+    "zero": 0.23,
+    "meanA": 0.75,
+    "src": {
+     "w": 612,
+     "h": 129,
+     "zero": 0.24,
+     "semi": 0.01,
+     "full": 0.74
+    },
+    "file": "round2_decrypt_palette_01_p85.jpg"
+   },
+   {
+    "prog": 1,
+    "target": "palette-panel",
+    "outW": 720,
+    "outH": 152,
+    "full": 0.73,
+    "semi": 0.03,
+    "zero": 0.23,
+    "meanA": 0.75,
+    "src": {
+     "w": 612,
+     "h": 129,
+     "zero": 0.24,
+     "semi": 0.01,
+     "full": 0.74
+    },
+    "file": "round2_decrypt_palette_02_p100.jpg"
+   }
+  ],
+  "distinctProgress": [
+   0.43,
+   0.85,
+   1
+  ],
+  "typing": {
+   "palette": true,
+   "active": "palette-input",
+   "overlays": 0,
+   "inputRect": {
+    "w": 606,
+    "h": 40
+   }
+  },
+  "typed": {
+   "value": "модул",
+   "overlays": 0,
+   "results": 14
+  }
+ },
+ "model_drawer_button": 1,
+ "decrypt_model_drawer": {
+  "frames": [
+   {
+    "prog": 0.3,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_00_p30.jpg"
+   },
+   {
+    "prog": 0.62,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_01_p62.jpg"
+   },
+   {
+    "prog": 0.75,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_02_p75.jpg"
+   },
+   {
+    "prog": 0.83,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_03_p83.jpg"
+   },
+   {
+    "prog": 0.95,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_04_p95.jpg"
+   },
+   {
+    "prog": 1,
+    "target": "model-task-drawer__head",
+    "outW": 526,
+    "outH": 78,
+    "full": 1,
+    "semi": 0,
+    "zero": 0,
+    "meanA": 1,
+    "src": {
+     "w": 447,
+     "h": 67,
+     "zero": 0,
+     "semi": 0,
+     "full": 1
+    },
+    "file": "round2_decrypt_model_drawer_05_p100.jpg"
+   }
+  ],
+  "distinctProgress": [
+   0.3,
+   0.62,
+   0.75,
+   0.83,
+   0.95,
+   1
+  ],
+  "dialog": {
+   "dialog": true,
+   "items": 0
+  }
+ },
+ "errors": []
+}

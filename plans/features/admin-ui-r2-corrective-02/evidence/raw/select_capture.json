@@ -96,7 +96,10 @@
      "bottom": 645.328125,
      "left": 996.375
     },
-    "disp": "flex"
+    "disp": "flex",
+    "vis": "visible",
+    "disabled": false,
+    "detailsOpen": true
    },
    {
     "rect": {
@@ -109,33 +112,59 @@
      "bottom": 645.328125,
      "left": 1116.375
     },
-    "disp": "flex"
+    "disp": "flex",
+    "vis": "visible",
+    "disabled": false,
+    "detailsOpen": true
    },
    {
     "rect": {
      "x": 855,
-     "y": 741.921875,
+     "y": 1139.515625,
      "width": 513,
      "height": 36,
-     "top": 741.921875,
+     "top": 1139.515625,
      "right": 1368,
-     "bottom": 777.921875,
+     "bottom": 1175.515625,
      "left": 855
     },
-    "disp": "flex"
+    "disp": "flex",
+    "vis": "visible",
+    "disabled": true,
+    "detailsOpen": null
    }
   ]
  },
  "memory_open": {
-  "visiblePopups": 0,
-  "options": 0,
-  "rect": null,
-  "withinViewport": null,
-  "groups": 0
+  "visiblePopups": 1,
+  "options": 4,
+  "optionTexts": [
+   "любое",
+   "открыта",
+   "завершена",
+   "исход неизвестен"
+  ],
+  "rect": {
+   "l": 996,
+   "t": 653,
+   "r": 1180,
+   "b": 799
+  },
+  "withinViewport": true,
+  "groups": 0,
+  "triggerAria": "true"
  },
  "scope_mobile_390": {
   "popup": true,
   "visible": false,
+  "effectHostOpacity": "1",
+  "scopePanelVisible": true,
+  "scopePanelRect": {
+   "l": 8,
+   "t": 582,
+   "r": 382,
+   "b": 836
+  },
   "options": 4,
   "rect": {
    "l": 215,

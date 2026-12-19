@@ -1180,7 +1180,7 @@
                ОДИН generic-рендер по
                sources (3.5.1); карточки-группы приходят с сервера. ═══ -->
           <template v-else-if="currentTabIsConfig">
-            <div v-if="configLoading && !configItems.length" class="card p-8"><div class="spinner"></div></div>
+            <div v-if="configLoading && !configItems.length" class="card p-8"><neural-ascii class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii></div>
             <div v-else-if="!canViewTab(activeTab)" class="card p-6 text-gray-400 col-span-full">
               Нет доступа к параметрам этой вкладки.
             </div>
@@ -1642,7 +1642,7 @@
                           data-experience-chain-refresh
                           @click="loadExperiencePipeline()">⟳</button>
                 </div>
-                <div v-if="expPipelineBusy && !expPipelineView" class="spinner my-2"></div>
+                <neural-ascii v-if="expPipelineBusy && !expPipelineView" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="expPipelineError" class="text-red-300"
                      data-experience-chain-error>{{ expPipelineError }}</div>
                 <div v-else-if="!expPipelineView" class="text-gray-500">
@@ -1989,7 +1989,7 @@
                           :disabled="turnDiagBusy"
                           @click="loadTurnDiagnostics(true)"
                           aria-label="Обновить трассу хода">⟳</button>
-                  <span v-if="turnDiagBusy" class="spinner my-0"></span>
+                  <neural-ascii v-if="turnDiagBusy" class="nc-ascii-spinner my-0" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 </div>
                 <div class="text-xs text-gray-400 mb-2">
                   Один ход = одна трасса: планирование (L1), инструменты,
@@ -2416,7 +2416,7 @@
                           :disabled="socialBusy"
                           @click="loadSocialStatus(true); loadSocialBoards();"
                           aria-label="Обновить состояние социальных источников">⟳</button>
-                  <span v-if="socialBusy" class="spinner my-0"></span>
+                  <neural-ascii v-if="socialBusy" class="nc-ascii-spinner my-0" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 </div>
                 <div class="text-xs text-gray-400 mb-2">
                   Публичные площадки и форумы — отдельная возможность общего
@@ -2500,8 +2500,7 @@
                                 :disabled="socialProbeBusy === 'dvach'"
                                 data-social-probe="dvach"
                                 @click="probeSocialPlatform('dvach')">Проверить</button>
-                        <span v-if="socialProbeBusy === 'dvach'"
-                              class="spinner my-0"></span>
+                        <neural-ascii v-if="socialProbeBusy === 'dvach'" class="nc-ascii-spinner my-0" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       </div>
                       <label v-if="p.id === 'dvach' && socialDvachItem()"
                              class="flex items-center gap-2 text-xs mt-2">
@@ -2556,8 +2555,7 @@
                               :disabled="socialBoardsBusy"
                               @click="loadSocialBoards(true)"
                               aria-label="Обновить каталог досок">⟳</button>
-                      <span v-if="socialBoardsBusy"
-                            class="spinner my-0"></span>
+                      <neural-ascii v-if="socialBoardsBusy" class="nc-ascii-spinner my-0" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                     </div>
                     <div class="text-xs text-gray-400 mb-2"
                          data-social-boards-summary>
@@ -2588,8 +2586,7 @@
                               :disabled="socialBoardsSaving || socialBoardsBusy"
                               data-social-save-boards
                               @click="saveSocialBoards">Сохранить доски</button>
-                      <span v-if="socialBoardsSaving"
-                            class="spinner my-0"></span>
+                      <neural-ascii v-if="socialBoardsSaving" class="nc-ascii-spinner my-0" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <span v-if="socialBoardsError"
                             class="text-xs text-red-300"
                             data-social-boards-error>{{ socialBoardsError }}</span>
@@ -3419,8 +3416,7 @@
                      data-meme-nochat>
                   Выберите чат — мемы включаются и квотируются по чату.
                 </div>
-                <div v-else-if="memeSettingsBusy && !memeSettingsView"
-                     class="spinner my-2"></div>
+                <neural-ascii v-else-if="memeSettingsBusy && !memeSettingsView" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="memeSettingsError" class="text-xs text-red-300"
                      data-meme-error>{{ memeSettingsError }}</div>
                 <div v-else-if="!memeSettingsView" class="text-xs text-gray-500">
@@ -4099,8 +4095,7 @@
 
                 <div v-if="iniPub.error" class="text-xs text-red-300"
                      data-ini-pub-error>{{ iniPub.error }}</div>
-                <div v-else-if="iniPub.busy && !iniPub.rows.length"
-                     class="spinner my-2"></div>
+                <neural-ascii v-else-if="iniPub.busy && !iniPub.rows.length" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="!iniPub.rows.length" class="text-xs text-gray-500"
                      data-ini-pub-empty>
                   За выбранный период попыток нет.
@@ -4146,7 +4141,7 @@
                       </button>
                       <div v-if="iniPubFocus === row.attempt_id" class="ini-detail"
                            data-ini-pub-detail>
-                        <div v-if="iniPubDetailBusy" class="spinner my-1"></div>
+                        <neural-ascii v-if="iniPubDetailBusy" class="nc-ascii-spinner my-1" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                         <div v-else-if="iniPubDetailError" class="text-xs text-red-300">
                           {{ iniPubDetailError }}
                         </div>
@@ -4350,7 +4345,7 @@
                 </div>
                 <div v-if="iniTraceError" class="text-xs text-red-300"
                      data-ini-trace-error>{{ iniTraceError }}</div>
-                <div v-else-if="iniTraceBusy" class="spinner my-2"></div>
+                <neural-ascii v-else-if="iniTraceBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="!iniTrace" class="text-xs text-gray-500"
                      data-ini-trace-empty>
                   Выберите попытку: откройте её в «Публикациях» или введите
@@ -5184,7 +5179,7 @@
                  class="text-gray-300 flex items-center gap-2 flex-wrap"
                  :data-cover-test-stage-state="coverTestState()"
                  data-cover-test-progress>
-              <span class="spinner"></span>
+              <neural-ascii class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <span data-cover-test-stage>{{ coverTestStateLabel() }}</span>
               <span class="text-gray-500" data-cover-test-elapsed>Прошло: {{ coverTestElapsedText() }}</span>
             </div>
@@ -5998,7 +5993,7 @@
                            @change="toggleBudgetsUnlimited($event.target.checked)"
                            :aria-label="budgetsSplit ? 'Без суточных квот' : 'Безлимит по этому чату'">
                     <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                    
+
                   </label>
                 </div>
                 <div class="text-xs text-gray-400" v-if="budgetsSplit">
@@ -7578,7 +7573,7 @@
                     <span class="text-gray-600">· известный исход = помогло/не помогло; неизвестные не считаются провалом</span>
                   </div>
                 </div>
-                <div v-if="lessonsBusy && !lessonsData" class="spinner my-2"></div>
+                <neural-ascii v-if="lessonsBusy && !lessonsData" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="!lessonsData" class="text-xs text-gray-500">Данные недоступны.</div>
                 <div v-else-if="!lessonsData.enabled" class="text-xs text-gray-500">
                   Опыт и уроки выключены — записей нет.
@@ -7697,8 +7692,7 @@
                      data-episode-feed-nochat>
                   Выберите чат — эпизоды показываются для выбранного чата.
                 </div>
-                <div v-else-if="episodeFeedBusy && !episodeFeedView"
-                     class="spinner my-2"></div>
+                <neural-ascii v-else-if="episodeFeedBusy && !episodeFeedView" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="episodeFeedError" class="text-xs text-red-300"
                      data-episode-feed-error>{{ episodeFeedError }}</div>
                 <div v-else-if="!episodeFeedView" class="text-xs text-gray-500">
@@ -7751,8 +7745,7 @@
                     </button>
                     <div v-if="episodeRecoveryOpen" class="mt-1 text-xs"
                          data-episode-recovery-list>
-                      <div v-if="episodeRecoveryBusy && !episodeRecovery"
-                           class="spinner my-2"></div>
+                      <neural-ascii v-if="episodeRecoveryBusy && !episodeRecovery" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <template v-else-if="episodeRecovery">
                         <div v-for="r in episodeRecovery.by_reason" :key="'rr-' + r.reason"
                              class="text-gray-400">
@@ -7774,7 +7767,7 @@
                   </div>
                   <!-- Карточка выбранного эпизода: читаемая история +
                        «Технические детали» по требованию + адресный переход. -->
-                  <div v-if="episodeCardBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="episodeCardBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="episodeCardError" class="text-xs text-red-300 mt-2"
                        data-episode-card-error>{{ episodeCardError }}</div>
                   <div v-else-if="episodeCard" class="ep-card mt-2" data-episode-card>
@@ -7896,7 +7889,7 @@
                             @click="resetMemoryTopicsPeriod()">Вся история</button>
                     <span class="text-gray-500">период: {{ memoryTopicsPeriodLabel() }}</span>
                   </div>
-                  <div v-if="memoryTopicsBusy && !memoryTopics" class="spinner my-2"></div>
+                  <neural-ascii v-if="memoryTopicsBusy && !memoryTopics" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="memoryTopicsError" class="text-xs text-red-300"
                        data-memory-topics-error>
                     <template v-if="memoryTopicsError === 'period_format'">
@@ -8149,7 +8142,7 @@
                   <button class="btn-ghost text-xs" :disabled="storiesTableBusy"
                           @click="resetStoriesFilters()">Сброс</button>
                 </div>
-                <div v-if="storiesTableBusy && !storiesTable" class="spinner my-2"></div>
+                <neural-ascii v-if="storiesTableBusy && !storiesTable" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="storiesTableError" class="text-xs text-red-300">{{ storiesTableError }}</div>
                 <div v-else-if="!storiesTable" class="text-xs text-gray-500">Данные недоступны.</div>
                 <div v-else-if="storiesTable.enabled === false" class="text-xs text-gray-500">
@@ -8486,7 +8479,7 @@
                              aria-label="Мастер PERMsoc"
                              @change.stop="togglePermsoc($event.target.checked)">
                       <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                      
+
                     </label>
                   </div>
                   <div class="grid gap-2 md:grid-cols-2 mt-3">
@@ -8594,7 +8587,7 @@
                             :disabled="ytProxyHealthBusy"
                             @click="runYoutubeProxyTest()">Проверить подключение</button>
                   </div>
-                  <div v-if="ytProxyHealthBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="ytProxyHealthBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <template v-else-if="ytProxyHealth && ytProxyHealth.configured !== undefined">
                     <div class="grid gap-1 text-xs" data-yt-proxy-rows>
                       <div>
@@ -9297,7 +9290,7 @@
                            :aria-label="'Включить ' + groupTitle(grp)"
                            @change.stop="toggleOwner(grp.owner, $event.target.checked)">
                     <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                    
+
                   </label>
                 </summary>
                 <div v-else class="text-sm font-bold">{{ groupTitle(grp) }}</div>
@@ -9391,7 +9384,7 @@
                                  :disabled="!canEditConfig(item.key)"
                                  @change="saveConfigItem(item)">
                           <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                          
+
                         </label>
                       </div>
                       <details class="mt-2 text-xs text-gray-400">
@@ -9752,7 +9745,7 @@
                                  :disabled="!canEditConfig(item.key)"
                                  @change="saveConfigItem(item)">
                           <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                          
+
                         </label>
                       </div>
                       <div v-else-if="item.type === 'json' || item.category === 'prompts' || item.category === 'content'">
@@ -10168,7 +10161,7 @@
                                 <input type="checkbox" class="sr-only peer" :data-cfg-key="item.key" v-model="item.value"
                                        :disabled="!canEditConfig(item.key)" @change="saveConfigItem(item)">
                                 <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                                
+
                               </label>
                             </div>
                           </template>
@@ -10247,7 +10240,7 @@
                                   <input type="checkbox" class="sr-only peer" :data-cfg-key="item.key" v-model="item.value"
                                          :disabled="!canEditConfig(item.key)" @change="saveConfigItem(item)">
                                   <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                                  
+
                                 </label>
                               </div>
                             </template>
@@ -10602,7 +10595,7 @@
                   <button class="btn-ghost text-sm ml-auto" :disabled="budgetsAutoBusy"
                           @click="loadBudgetsAuto()" aria-label="Обновить" title="Обновить">⟳</button>
                 </div>
-                <div v-if="budgetsAutoBusy && !budgetsAuto" class="spinner my-2"></div>
+                <neural-ascii v-if="budgetsAutoBusy && !budgetsAuto" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="budgetsAutoError" class="text-xs text-amber-300">
                   Не удалось загрузить автобюджеты — обновите блок кнопкой ⟳.
                 </div>
@@ -10660,7 +10653,7 @@
                           :disabled="vizPipelineBusy"
                           @click="vizLoadPipelineWaterfall(true)" aria-label="Обновить" title="Обновить">⟳</button>
                 </div>
-                <div v-if="vizPipelineBusy && !vizPipeline" class="spinner my-2"></div>
+                <neural-ascii v-if="vizPipelineBusy && !vizPipeline" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="vizPipelineError" class="text-xs text-amber-300">
                   Недоступно: {{ vizPipelineError }} — обновите кнопкой ⟳.
                 </div>
@@ -10754,7 +10747,7 @@
                   <button class="btn-ghost text-xs ml-auto" :disabled="budgetBusy"
                           @click="loadBudgetInfo()" aria-label="Обновить" title="Обновить">⟳</button>
                 </div>
-                <div v-if="budgetBusy" class="spinner my-2"></div>
+                <neural-ascii v-if="budgetBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="budgetInfo && budgetInfo.global">
                   <template v-if="budgetInfo.global.calls.used || budgetInfo.global.tokens.used">
                     <div class="text-xs text-gray-400 mb-1">вызовы: {{ budgetInfo.global.calls.used }} / {{ budgetInfo.global.calls.limit }}</div>
@@ -10877,7 +10870,7 @@
                 </div>
                 <!-- Честные состояния витрины (D5/TH-8): нет чата / нет историй /
                      нет событий / недоступно — различимы, нулей без расчёта нет. -->
-                <div v-if="!storiesSummary" class="spinner my-2"></div>
+                <neural-ascii v-if="!storiesSummary" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="storiesSummary.state === 'no_chat'" class="text-xs text-gray-500">
                   Выберите чат (сверху) — истории показываются только разрешённого чата.
                 </div>
@@ -11001,8 +10994,7 @@
                       <div v-if="activeChatId == null" class="text-gray-500">
                         Выберите чат — причины считаются для конкретного чата.
                       </div>
-                      <div v-else-if="episodeRecoveryBusy && !episodeRecovery"
-                           class="spinner my-2"></div>
+                      <neural-ascii v-else-if="episodeRecoveryBusy && !episodeRecovery" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <template v-else-if="episodeRecovery">
                         <div v-for="r in episodeRecovery.by_reason" :key="'sr-' + r.reason">
                           {{ r.reason_label || r.reason }} · затронуто: {{ r.count }}
@@ -11039,7 +11031,7 @@
                      class="text-xs text-gray-400 mb-2" data-fc-aggregate>
                   {{ temporalAggregateText() }}
                 </div>
-                <div v-if="temporalRunsBusy" class="spinner my-2"></div>
+                <neural-ascii v-if="temporalRunsBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="!temporalRuns || !temporalRuns.length"
                      class="text-xs text-gray-500">прогонов пока нет</div>
                 <div v-else class="overflow-x-auto">
@@ -11171,7 +11163,7 @@
                             aria-label="Обновить покрытие" title="Обновить">⟳</button>
                   </div>
                 </div>
-                <div v-if="memoryYearCoverageLoading" class="spinner my-2"></div>
+                <neural-ascii v-if="memoryYearCoverageLoading" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['wave'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
                 <div v-else-if="memoryYearCoverageView.state === 'error'"
                      class="text-xs text-red-300" role="alert">
                   {{ memoryYearCoverageView.text }}
@@ -11367,7 +11359,7 @@
                       не инструментировано {{ mca17cProcesses.coverage.not_instrumented }}
                     </span>
                   </div>
-                  <div v-if="mca17cProcessesBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cProcessesBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="mca17cProcesses && mca17cProcesses.error"
                        class="text-xs text-red-300">
                     данные недоступны: {{ mca17cProcesses.error }}
@@ -11495,7 +11487,7 @@
                               :disabled="mca17cActivityBusy"
                               @click="vizLoadProcessActivity(true)" aria-label="Обновить" title="Обновить">⟳</button>
                     </div>
-                    <div v-if="!mca17cActivity && mca17cActivityBusy" class="spinner my-1"></div>
+                    <neural-ascii v-if="!mca17cActivity && mca17cActivityBusy" class="nc-ascii-spinner my-1" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                     <div v-else-if="!mca17cActivity || mca17cActivity.available === false"
                          class="text-xs text-gray-500">
                       Данных нет: {{ (mca17cActivity && mca17cActivity.reason) || 'сервис процессов недоступен' }}.
@@ -11649,7 +11641,7 @@
                     </div>
                   </div>
                   <!-- список runs -->
-                  <div v-if="mca17cRunsBusy && !mca17cRuns" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cRunsBusy && !mca17cRuns" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="!mca17cRuns || !mca17cRuns.length"
                        class="text-xs text-gray-500">
                     запусков нет (период/фильтры пустые — это честный пустой результат)
@@ -11689,7 +11681,7 @@
                       телеметрия: stale/unknown — не свежие данные
                     </span>
                   </div>
-                  <div v-if="mca17cIncidentsBusy && !mca17cIncidents" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cIncidentsBusy && !mca17cIncidents" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="mca17cIncidentsError" class="text-xs text-red-300">
                     данные недоступны: {{ mca17cIncidentsError }}
                   </div>
@@ -11746,7 +11738,7 @@
                       <option value="90">90 дней</option>
                     </select>
                   </div>
-                  <div v-if="mca17cFunnelBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cFunnelBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="!mca17cFunnel" class="text-xs text-gray-500">
                     данные недоступны (ошибка или выключено)
                   </div>
@@ -11840,7 +11832,7 @@
                   <!-- Граф урока (D11): карточки уроков из СУЩЕСТВУЮЩЕГО API;
                        правка/отключение — в существующей «Памяти» -->
                   <div class="text-xs font-bold mb-1">Уроки (граф оснований)</div>
-                  <div v-if="mca17cLessonsBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cLessonsBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="!mca17cLessons" class="text-xs text-gray-500">
                     данные недоступны
                   </div>
@@ -11893,7 +11885,7 @@
                   <!-- Фуннель личности (D12; handoff mca-18): три различных
                        статуса; существующий компакт на «Статусе» не дублируется -->
                   <div class="text-xs font-bold mb-1">Что сейчас формирует характер — фуннель</div>
-                  <div v-if="mca17cSelfBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="mca17cSelfBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="!mca17cSelfModel" class="text-xs text-gray-500">
                     данные недоступны
                   </div>
@@ -11950,7 +11942,7 @@
                             @click="loadTokenAnalytics()" aria-label="Обновить" title="Обновить">⟳</button>
                   </div>
                 </div>
-                <div v-if="tokenAnalyticsBusy" class="spinner my-2"></div>
+                <neural-ascii v-if="tokenAnalyticsBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <template v-else>
                   <!-- ── НОВЫЙ рендер (ADR-1024-7, AMEND ADR-1025-19 D1/§25):
                        узлы строит adapter ExecutionGraph, не шаблон ── -->
@@ -12141,7 +12133,7 @@
                             @click="loadPipelineInspector()" aria-label="Обновить" title="Обновить">⟳</button>
                   </div>
                 </div>
-                <div v-if="pipelineBusy && !pipelineData" class="spinner my-2"></div>
+                <neural-ascii v-if="pipelineBusy && !pipelineData" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <template v-else>
                   <!-- ── РЕЖИМ: карта запуска (latest / drill-down) ── -->
                   <template v-if="pipelineRunView">
@@ -12479,8 +12471,7 @@
                             @click="loadResponsePipeline()" aria-label="Обновить" title="Обновить">⟳</button>
                   </div>
                 </div>
-                <div v-if="responsePipelineBusy && !responsePipeline && !responseSummary"
-                     class="spinner my-2"></div>
+                <neural-ascii v-if="responsePipelineBusy && !responsePipeline && !responseSummary" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <!-- ── РЕЖИМ: карта последнего ответа (planned-vs-actual) ── -->
                 <template v-if="responsePipelineMode === 'latest'">
                   <template v-if="responsePlan">
@@ -12604,7 +12595,7 @@
                   <button class="btn-ghost text-xs ml-auto" :disabled="embeddingsBusy"
                           @click="loadEmbeddingsPanel()" aria-label="Обновить" title="Обновить">⟳</button>
                 </div>
-                <div v-if="embeddingsBusy && !embeddingsPanel" class="spinner my-2"></div>
+                <neural-ascii v-if="embeddingsBusy && !embeddingsPanel" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <!-- MOD-ACL-UX-01 M3: отказ прав, сбой запроса и пустые данные —
                      РАЗНЫЕ сообщения; 403 больше не выглядит как поломка панели. -->
                 <div v-else-if="embeddingsDenied"
@@ -12732,7 +12723,7 @@
                   <button class="btn-ghost text-xs ml-auto" :disabled="memoryWidgetBusy"
                           @click="loadMemoryWidget()" aria-label="Обновить" title="Обновить">⟳</button>
                 </div>
-                <div v-if="memoryWidgetBusy" class="spinner my-2"></div>
+                <neural-ascii v-if="memoryWidgetBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <template v-else>
                   <!-- Верх: пульс процессов -->
                   <div class="flex flex-wrap gap-2 mb-2">
@@ -12856,7 +12847,7 @@
                   <button type="button" class="btn-ghost text-xs ml-auto"
                           @click="navTo('#/')">Лента досье — в «Статусе» →</button>
                 </div>
-              <div v-if="oversightBusy" class="spinner my-4"></div>
+              <neural-ascii v-if="oversightBusy" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <div v-else-if="oversightRows().length === 0"
                    class="text-gray-500 text-sm py-3">Чатов нет.</div>
               <div v-else class="overflow-x-auto">
@@ -13072,7 +13063,7 @@
                      non-global видит список read-only (честная подпись). -->
                 <div v-if="!isGlobalAdmin" class="text-xs text-gray-400 mb-2"
                      data-admins-readonly>Только просмотр</div>
-                <div v-if="adminsLoading" class="spinner"></div>
+                <neural-ascii v-if="adminsLoading" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else>
                   <div v-for="admin in admins" :key="admin.telegram_id"
                        class="flex items-center justify-between py-1.5 border-b border-white/5 text-sm">
@@ -13158,7 +13149,7 @@
                     <span v-if="rolesCounterText() !== ''" class="badge badge-muted"
                           data-roles-count>{{ rolesCounterText() }}</span>
                   </div>
-                  <div v-if="rolesLoading" class="spinner my-3"></div>
+                  <neural-ascii v-if="rolesLoading" class="nc-ascii-spinner my-3" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <template v-else>
                     <div v-if="rolesError" class="roles-state roles-state--err"
                          :data-roles-error="rolesError.status">
@@ -13278,7 +13269,7 @@
                       <input class="field w-full text-xs mt-3" type="search"
                              placeholder="Поиск: раздел / действие / ключ / название…"
                              v-model="roleSearch" data-roles-search>
-                      <div v-if="roleEditor.loading" class="spinner my-4"></div>
+                      <neural-ascii v-if="roleEditor.loading" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <div v-else-if="roleEditor.error" class="roles-state roles-state--err mt-3"
                            :data-roles-tree-error="roleEditor.error.status">
                         <div class="text-sm font-bold">{{ accessErrorTitle(roleEditor.error.status) }}</div>
@@ -13428,8 +13419,7 @@
                                 :disabled="accessAudit.loading"
                                 @click="loadAccessAudit(true)">Обновить</button>
                       </div>
-                      <div v-if="accessAudit.loading && !accessAudit.items.length"
-                           class="spinner my-2"></div>
+                      <neural-ascii v-if="accessAudit.loading && !accessAudit.items.length" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <div v-else-if="accessAudit.error" class="roles-state roles-state--err"
                            data-access-audit-error>
                         <div class="text-sm font-bold">{{ accessErrorTitle(accessAudit.error.status) }}</div>
@@ -13515,7 +13505,7 @@
                                   @click="matrixConflictAcceptServer()">Оставить серверное</button>
                         </div>
                       </div>
-                      <div v-if="matrixLoading" class="spinner my-3"></div>
+                      <neural-ascii v-if="matrixLoading" class="nc-ascii-spinner my-3" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <div v-else-if="matrixErrorStatus" class="roles-state roles-state--err mt-3"
                            :data-roles-matrix-error="matrixErrorStatus">
                         <div class="text-sm font-bold">{{ accessErrorTitle(matrixErrorStatus) }}</div>
@@ -13694,8 +13684,7 @@
                            data-preview-stale>
                         Входные данные изменены — нажмите «Проверить».
                       </div>
-                      <div v-if="preview.loading" class="spinner my-3"
-                           data-preview-loading></div>
+                      <neural-ascii v-if="preview.loading" class="nc-ascii-spinner my-3" data-preview-loading decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <div v-if="preview.error" class="roles-state roles-state--err mt-3"
                            :data-preview-error="preview.error.status">
                         <div class="text-sm font-bold">{{ accessErrorTitle(preview.error.status) }}</div>
@@ -13843,7 +13832,7 @@
                   Активный чат не выбран — выберите его в селекторе шапки.
                 </div>
                 <template v-else>
-                  <div v-if="chatLocalAdminsBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="chatLocalAdminsBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else>
                     <div v-for="admin in chatLocalAdmins" :key="admin.telegram_id"
                          class="flex items-center justify-between py-1.5 border-b border-white/5 text-sm">
@@ -13881,7 +13870,7 @@
                   Доступ к параметрам в этом чате ({{ localPermOverridesCount() }} перекрытий)
                 </summary>
                 <div class="mt-2">
-                  <div v-if="localPermOverridesBusy" class="spinner my-2"></div>
+                  <neural-ascii v-if="localPermOverridesBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="localPermOverridesError"
                        class="roles-state roles-state--err" data-local-overrides-error>
                     <div class="text-sm font-bold">{{ accessErrorTitle(localPermOverridesError.status) }}</div>
@@ -14136,7 +14125,7 @@
                                      :disabled="!canEditConfig(item.key)"
                                      @change="saveConfigItem(item)">
                               <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                              
+
                             </label>
                           </div>
                           <div v-else>
@@ -14180,7 +14169,7 @@
                                        :disabled="!canEditConfig(item.key)"
                                        @change="saveConfigItem(item)">
                                 <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                                
+
                               </label>
                             </div>
                             <div v-else>
@@ -14226,7 +14215,7 @@
                             title="Обновить список чатов" :disabled="chatLoreLoading"
                             @click="loadChats()" aria-label="Обновить" title="Обновить">⟳</button>
                   </div>
-                  <div v-if="chatLoreLoading" class="spinner my-4"></div>
+                  <neural-ascii v-if="chatLoreLoading" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <div v-else-if="chatLoreChats.length === 0"
                        class="text-xs text-gray-500 py-3">
                     Нет чатов с доступом. Профили создаются автоматически, когда
@@ -14272,7 +14261,7 @@
                 <div class="flex-1 min-w-0 w-full space-y-4 min-h-0 max-h-full
                             overflow-y-auto scroll-thin pr-1">
                   <div v-if="chatLoreProfileLoading && !chatLoreProfile"
-                       class="card p-8"><div class="spinner"></div></div>
+                       class="card p-8"><neural-ascii class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii></div>
                   <div v-else-if="chatLoreError" class="card p-6 text-sm text-gray-300">
                     {{ chatLoreError }}
                     <div class="mt-3 flex gap-2">
@@ -14456,8 +14445,7 @@
                                 :disabled="adminsBusy || remapBusy"
                                 @click="addChatAdmin()">Добавить</button>
                       </div>
-                      <div v-if="adminsBusy && chatAdmins.length === 0"
-                           class="spinner my-2"></div>
+                      <neural-ascii v-if="adminsBusy && chatAdmins.length === 0" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                       <div v-else-if="chatAdmins.length === 0"
                            class="text-xs text-gray-500 py-2">
                         Админов нет — доступ только у глобального админа.
@@ -14508,7 +14496,7 @@
                                      :disabled="!canEditConfig(item.key)"
                                      @change="saveConfigItem(item)">
                               <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                              
+
                             </label>
                           </div>
                           <div v-else>
@@ -14549,7 +14537,7 @@
                                        :disabled="!canEditConfig(item.key)"
                                        @change="saveConfigItem(item)">
                                 <span class="ctl-toggle__track"><span class="ctl-toggle__thumb"></span></span>
-                                
+
                               </label>
                             </div>
                             <div v-else>
@@ -14622,7 +14610,7 @@
                 </button>
               </nav>
 
-              <div v-if="speechLoading && !speechSection" class="spinner my-6"></div>
+              <neural-ascii v-if="speechLoading && !speechSection" class="nc-ascii-spinner my-6" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <div v-else-if="speechError" class="card speech-pad">
                 <div class="text-sm">Не удалось получить данные: {{ speechError }}</div>
                 <button type="button" class="btn-ghost text-sm mt-2"
@@ -14835,7 +14823,7 @@
             </div>
             <div v-else-if="speechSectionLoading" class="card speech-pad"
                  data-speech-core-loading>
-              <div class="spinner my-4"></div>
+              <neural-ascii class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
             </div>
 
             <!-- ═══ Блок 2. Идентичность ═══ -->
@@ -14854,7 +14842,7 @@
                 <span v-else-if="personaMeta" class="badge badge-muted">глобальная идентичность</span>
                 <span v-if="personaDisabled" class="badge badge-err">Фича выключена</span>
               </div>
-              <div v-if="personaLoading" class="spinner my-6"></div>
+              <neural-ascii v-if="personaLoading" class="nc-ascii-spinner my-6" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <template v-else>
                 <div class="text-xs text-gray-500 mb-3">
                   Имя и биография дополняют ядро: имя используется и в обращениях,
@@ -15228,7 +15216,7 @@
 
               <!-- ── Раздел (один за раз) ── -->
               <div v-else class="speech-section">
-                <div v-if="speechSectionBusy" class="spinner my-4"></div>
+                <neural-ascii v-if="speechSectionBusy" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
 
                 <!-- ═ Стиль письма ═ -->
                 <template v-if="speechSection === 'style' && speechStyle">
@@ -16622,7 +16610,7 @@
                         <option v-for="f in (speechBlocks ? speechBlocks.families : [])" :key="'f-' + f" :value="f">{{ f }}</option>
                       </select>
                     </div>
-                    <div v-if="speechSectionLoading" class="spinner my-4"></div>
+                    <neural-ascii v-if="speechSectionLoading" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                     <div class="speech-table">
                       <button v-for="b in filteredSpeechBlocks()" :key="'b-' + b.block_id" type="button"
                               class="speech-block-row" :data-block-id="b.block_id"
@@ -16759,7 +16747,7 @@
 
                 <!-- ═ Inspector ═ -->
                 <template v-if="speechSection === 'inspector'">
-                  <div v-if="speechSectionLoading" class="spinner my-4"></div>
+                  <neural-ascii v-if="speechSectionLoading" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <template v-else-if="speechInspector">
                     <!-- EVOL-042 (W12): ДВА явно разделённых режима.
                          «Последний реальный вызов» — только подтверждённый
@@ -17176,7 +17164,7 @@
 
                 <!-- ═ Возможности бота ═ -->
                 <template v-if="speechSection === 'capabilities'">
-                  <div v-if="speechSectionLoading" class="spinner my-4"></div>
+                  <neural-ascii v-if="speechSectionLoading" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                   <template v-else-if="speechCapabilities">
                     <div class="card speech-pad">
                       <div class="speech-row">
@@ -20651,12 +20639,13 @@
                        role="img" tabindex="0"
                        aria-describedby="hb-tip"
                        :aria-label="heartbeatAria"
-                       @click="toggleHeartbeatTip()"
-                       @keydown.enter.prevent="toggleHeartbeatTip()"
-                       @keydown.space.prevent="toggleHeartbeatTip()"
+                       @touchstart.passive="onHeartbeatTouch()"
+                       @click="toggleHeartbeatTip($event)"
+                       @keydown.enter.prevent="toggleHeartbeatTip($event)"
+                       @keydown.space.prevent="toggleHeartbeatTip($event)"
                        @keydown.esc="hideHeartbeatTip()"
-                       @mouseenter="showHeartbeatTip()"
-                       @mouseleave="hideHeartbeatTip()">
+                       @mouseenter="showHeartbeatTip($event)"
+                       @mouseleave="onHeartbeatMouseLeave($event)">
                     <!-- ASCII-01..03: original ascii.rest heartbeat renderer
                          (72x15 grid / 25 fps sweep / block digits / pixel heart)
                          adapted to real received telemetry; shared ASCII
@@ -20739,7 +20728,7 @@
                     <div class="text-xs text-gray-400" v-if="statusSys.process">PID {{ statusSys.process.pid }} · RSS {{ statusSys.process.rss_mb }} МБ · потоков {{ statusSys.process.threads }}</div>
                     <div v-if="statusUptimeBuckets.length" class="status-uptime nc-ascii-block"
                          data-status-uptime role="img" :aria-label="statusUptimeAria">
-                      <neural-ascii decorative recipe="uptime-bar" :fps="0"
+                      <neural-ascii decorative recipe="uptime-bar" :fps="0" fit
                                     :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота' }"
                                     :label="statusUptimeAria"></neural-ascii>
                     </div>
@@ -21012,7 +21001,7 @@
                    :data-cog-state="cogStatus.kind"
                    :data-cog-degraded="cogStatus.degraded ? '1' : null">
                 {{ cogStatus.text }}
-                <button v-if="cogStatus.kind === 'stale'" type="button"
+                <button v-if="cogStatus.kind === 'stale' || cogStatus.kind === 'error'" type="button"
                         class="btn-ghost text-xs"
                         @click="loadCognitionGraph({force:true})">Обновить</button>
                 <button v-if="cogStatus.kind === 'empty'
@@ -23613,7 +23602,7 @@
                 / текущий v{{ infoMeta.canon_current_version }}). Кнопка «Сбросить к канону»
                 вернёт текст из кода, прежний сохранится в бэкапе.
               </div>
-              <div v-if="infoLoading" class="spinner my-6"></div>
+              <neural-ascii v-if="infoLoading" class="nc-ascii-spinner my-6" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <template v-else>
                 <template v-if="!editingInfo">
                   <div class="info-html text-sm leading-relaxed" v-html="helpContent.infoHtml"></div>
@@ -23650,7 +23639,7 @@
                   </button>
                 </div>
               </div>
-              <div v-if="guideLoading" class="spinner my-6"></div>
+              <neural-ascii v-if="guideLoading" class="nc-ascii-spinner my-6" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
               <template v-else>
                 <template v-if="!editingGuide">
                   <div class="guide-markdown text-sm" v-html="helpContent.guideHtml"></div>
@@ -24026,7 +24015,7 @@
                   aria-label="Закрыть">✕</button>
         </header>
         <div class="modal-body">
-          <div v-if="dossierBusy" class="spinner my-4"></div>
+          <neural-ascii v-if="dossierBusy" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
           <template v-else>
             <div class="text-xs text-gray-500 mb-1">Черты от экстрактора Личности (авто)</div>
             <pre v-if="dossierData && dossierData.extracted"
@@ -24161,7 +24150,7 @@
           последние 100 записей, новые сверху
         </div>
         <div class="overflow-y-auto scroll-thin -mr-2 pr-2">
-          <div v-if="chatLoreHistoryLoading" class="spinner my-6"></div>
+          <neural-ascii v-if="chatLoreHistoryLoading" class="nc-ascii-spinner my-6" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
           <div v-else-if="chatLoreHistory.length === 0"
                class="text-sm text-gray-500 py-4">Записей нет.</div>
           <div v-for="(row, i) in chatLoreHistory" :key="i"
@@ -24241,7 +24230,7 @@
           <span class="text-xs text-gray-500 font-mono">{{ temporalDetail.run_id }}</span>
           <button class="btn-ghost text-xs ml-auto" @click="closeTemporalDetail()">Закрыть</button>
         </div>
-        <div v-if="temporalDetailBusy" class="spinner my-4"></div>
+        <neural-ascii v-if="temporalDetailBusy" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
         <template v-else-if="temporalDetail.run">
           <div class="grid gap-2 md:grid-cols-2 text-xs mb-3">
             <div>Дата оригинала:
@@ -24317,7 +24306,7 @@
           <span class="text-xs text-gray-500 font-mono">{{ oversightDetail.chat_id }}</span>
           <button class="btn-ghost text-xs ml-auto" @click="closeChatDetails()">Закрыть</button>
         </div>
-        <div v-if="oversightDetailBusy" class="spinner my-4"></div>
+        <neural-ascii v-if="oversightDetailBusy" class="nc-ascii-spinner my-4" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
         <template v-else>
           <div class="grid gap-2 md:grid-cols-2 text-xs mb-3">
             <div>Opt-In: <span class="badge" :class="oversightDetail.gates_opt_in ? 'badge-warn' : 'badge-muted'">{{ oversightDetail.gates_opt_in ? 'вкл' : 'выкл' }}</span></div>

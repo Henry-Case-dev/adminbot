@@ -1,0 +1,32 @@
+# Round-2 targeted regression test: baseline ff9f9161c fails, candidate passes
+Test: tests/js/admin_ui_r2_round2_regressions_test.js
+Baseline source root: ff9f9161c0695e135055df54c569c31132d05c99 extracted subset (/tmp/opencode/oldtree); candidate root: worktree HEAD; date: 2026-12-19T19:10:17Z
+
+## Baseline ff9f9161c (EXPECTED FAIL)
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: A-B02/B03 cerebellum vertex has ridge component and generator rejects black opaque pixels
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-02-423ea4196431-7b98cfb0/tests/js/admin_ui_r2_round2_regressions_test.js:71:8)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+rc=1
+
+## Candidate worktree (PASS)
+ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+rc=0
