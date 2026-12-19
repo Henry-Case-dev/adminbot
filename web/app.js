@@ -2313,6 +2313,9 @@
   // запрашивает. Рендер — тот же self-host vis-network 9.1.9 (новых
   // библиотек/CDN нет), подписи — собственный экранный слой (`afterDrawing`).
   var COG_MAP_ENDPOINT = '/api/memory/cognitive-map';
+  // Bounded client timeout for the map request (reliability guard, not a
+  // product limit): a hung/aborted request must end in a real error + retry.
+  var COG_MAP_TIMEOUT_MS = 8000;
   // MEM-08-S3 (§9.5): единый backend-вход поиска — уже существующая ручка
   // (`web/api/cognitive_map.py`), второго поискового endpoint нет.
   var COG_SEARCH_ENDPOINT = '/api/memory/search';
@@ -9249,6 +9252,9 @@
         // Поколение загрузки карты: смена чата инвалидирует ответ прошлого
         // чата (спека §11: чужой чат не показывается ни кадра).
         _cogChatGen: 0,
+        _cogChatId: null,
+        _cogGraphAbort: null,
+        _cogGraphReqSeq: 0,
         _cognitionGraphSig: null,      // подпись данных (ISSUE-4: без пере-рендера)
         _cognitionGraphMode: null,     // F11 §16: 'simple' (mobile) | 'full'
         cognitionVisLoaded: false,     // lazy-load vis-network
@@ -55137,6 +55143,9 @@
         // чата (спека §11: чужой граф не показывается даже коротким кадром).
         var gen = this._cogChatGen || 0;
         var chatId = this.activeChatId == null ? null : this.activeChatId;
+        // Track the scope this loader works for, including the initial global
+        // scope, so global → first-chat switch is an observable change.
+        this._cogChatId = chatId;
         // Single-flight + fresh-data reuse per chat/scope: repeated lazy
         // activation, watchers and poll reactions do not re-run the loader.
         if (this._cogGraphBusy && this._cogGraphBusyChat === chatId &&
@@ -55155,12 +55164,25 @@
           this.$nextTick(function () { self.renderCognitionGraph(); });
           return;
         }
+        // Starting a new scope/force load cancels the stale in-flight request
+        // through the existing API AbortController contract.
+        if (this._cogGraphAbort && typeof this._cogGraphAbort.abort === 'function') {
+          try { this._cogGraphAbort.abort(); } catch (eAbort) {}
+        }
+        var ctrl = (typeof AbortController === 'function')
+          ? new AbortController() : null;
+        this._cogGraphAbort = ctrl;
+        var reqSeq = (this._cogGraphReqSeq || 0) + 1;
+        this._cogGraphReqSeq = reqSeq;
         this._cogGraphBusy = true;
         this._cogGraphBusyChat = chatId;
         this._cogGraphBusyGen = gen;
         this.cognitionGraphLoading = true;
         try {
-          var payload = await this.api(COG_MAP_ENDPOINT + this._cidQuery(true));
+          var payload = await this.api(COG_MAP_ENDPOINT + this._cidQuery(true), {
+            timeoutMs: COG_MAP_TIMEOUT_MS,
+            signal: ctrl ? ctrl.signal : null,
+          });
           if (gen !== (this._cogChatGen || 0) ||
               chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
             // Discard stale payload, but never clear a newer request's
@@ -55202,19 +55224,35 @@
           // молча (фокус и камера не трогаются, запросов не добавляется).
           if (typeof this._cogRefreshCard === 'function') this._cogRefreshCard();
         } catch (e) {
+          // A rejected request from a stale scope/gen (scope switch, newer
+          // busy owner) must never write an error into the new scope.
+          if (gen !== (this._cogChatGen || 0) ||
+              chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
+            return;
+          }
+          if (reqSeq !== (this._cogGraphReqSeq || 0)) return;
           // Данные не пришли: прежняя карта остаётся (и честно помечается
           // устаревшей по `generated_at`); пустой «красивый» граф не рисуем.
           // Ошибка запоминается ВИДИМО (§11, CMV-ERR-06): сообщение плюс
           // действие «Повторить», а не только всплывающий тост.
           // All failures (HTTP 500/503, timeout, network) are explicit visible
           // errors with a working retry; no silent eternal loading skeleton.
-          var errMsg = (e && e.message) ? String(e.message) : 'сеть недоступна';
-          if (e && e.status === 503 && errMsg.indexOf('503') < 0) {
+          var rawMsg = (e && e.message) ? String(e.message) : '';
+          var errMsg = '';
+          if (e && e.timeout) {
+            errMsg = 'сервер не ответил вовремя';
+          } else if (e && e.status === 503) {
             errMsg = 'сервис недоступен (HTTP 503)';
-          } else if (e && e.status === 500 && errMsg.indexOf('500') < 0) {
+          } else if (e && e.status === 500) {
             errMsg = 'ошибка сервиса (HTTP 500)';
-          } else if (e && e.timeout && errMsg.indexOf('таймаут') < 0) {
-            errMsg = 'таймаут запроса';
+          } else if (e && e.aborted) {
+            errMsg = 'запрос отменён';
+          } else if (!rawMsg || rawMsg === 'network' ||
+              rawMsg === 'Failed to fetch' || rawMsg === 'timeout') {
+            errMsg = rawMsg === 'timeout'
+              ? 'сервер не ответил вовремя' : 'нет связи с сервером';
+          } else {
+            errMsg = rawMsg;
           }
           this.cogLoadError = { message: errMsg, at: Date.now() };
           this.toast('Когнитивная карта: ' + errMsg, 'err');
@@ -55223,6 +55261,7 @@
             this._cogGraphBusy = false;
             this.cognitionGraphLoading = false;
           }
+          if (this._cogGraphAbort === ctrl) this._cogGraphAbort = null;
         }
         this.$nextTick(function () { self.renderCognitionGraph(); });
       },
@@ -57836,9 +57875,20 @@
         var next = (this.activeChatId == null) ? null : this.activeChatId;
         this._cogChatId = next;
         if (prev === next) return;                 // не смена — ничего не делаем
-        var hadPrev = prev !== undefined && prev !== null;
+        // Cancel the stale in-flight request and drop its busy/loading owner
+        // before a new scope starts its own request.
+        if (this._cogGraphAbort && typeof this._cogGraphAbort.abort === 'function') {
+          try { this._cogGraphAbort.abort(); } catch (eAbort) {}
+        }
+        this._cogGraphAbort = null;
+        this._cogGraphReqSeq = (this._cogGraphReqSeq || 0) + 1;
+        this._cogGraphBusy = false;
+        this._cogGraphBusyChat = null;
+        this._cogGraphBusyGen = null;
+        this.cognitionGraphLoading = false;
         this._cogChatGen = (this._cogChatGen || 0) + 1;
         this.cognitionGraphData = null;
+        this.cogLoadError = null;
         this.cogCounts = null;
         this._cogCountsSig = null;
         this.cogCard = null;
@@ -57862,8 +57912,9 @@
             self.renderCognitionGraph();
           }
         });
-        // Явный перезапрос: иначе карта ждала бы следующего 15-секундного тика.
-        if (hadPrev && this.isGlobalAdmin && this.activeTab === 'status'
+        // Явный перезапрос для новой области (включая global → первый чат):
+        // не ждём следующего 15-секундного тика polling.
+        if (this.isGlobalAdmin && this.activeTab === 'status'
             && typeof this.loadCognitionGraph === 'function') {
           this.loadCognitionGraph();
         }

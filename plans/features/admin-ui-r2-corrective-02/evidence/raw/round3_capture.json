@@ -1,0 +1,1936 @@
+{
+ "captured_at_utc": "2026-12-19T20:10:37Z",
+ "cog": {
+  "http503_500_recovered": {
+   "http503": {
+    "mapState": "error",
+    "errorCount": 1,
+    "errors": [
+     "карта не загрузилась: сервис недоступен (HTTP 503)"
+    ],
+    "retryCount": 1,
+    "retryLabels": [
+     "Повторить"
+    ],
+    "error": "карта не загрузилась: сервис недоступен (HTTP 503)",
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид карта не загрузилась: сервис недоступен (HTTP 503)Повторить Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "http500": {
+    "mapState": "error",
+    "errorCount": 1,
+    "errors": [
+     "карта не загрузилась: ошибка сервиса (HTTP 500)"
+    ],
+    "retryCount": 1,
+    "retryLabels": [
+     "Повторить"
+    ],
+    "error": "карта не загрузилась: ошибка сервиса (HTTP 500)",
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид карта не загрузилась: ошибка сервиса (HTTP 500)Повторить Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "recovered": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки GLOBAL",
+     "Краткость GLOBAL",
+     "Часовой пояс GLOBAL",
+     "Режим ответов GLOBAL",
+     "Участники GLOBAL",
+     "Релиз проверен GLOBAL"
+    ],
+    "scope": {
+     "mode": "global",
+     "chatId": null
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "errors": []
+  },
+  "networkAbort": {
+   "errorState": {
+    "mapState": "error",
+    "errorCount": 1,
+    "errors": [
+     "карта не загрузилась: нет связи с сервером"
+    ],
+    "retryCount": 1,
+    "retryLabels": [
+     "Повторить"
+    ],
+    "error": "карта не загрузилась: нет связи с сервером",
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид карта не загрузилась: нет связи с серверомПовторить Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "recovered": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки GLOBAL",
+     "Краткость GLOBAL",
+     "Часовой пояс GLOBAL",
+     "Режим ответов GLOBAL",
+     "Участники GLOBAL",
+     "Релиз проверен GLOBAL"
+    ],
+    "scope": {
+     "mode": "global",
+     "chatId": null
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   }
+  },
+  "timeout": {
+   "requestSeen": true,
+   "timeoutMsExpected": 8000,
+   "elapsedRequestToErrorMs": 8428,
+   "errorState": {
+    "mapState": "error",
+    "errorCount": 1,
+    "errors": [
+     "карта не загрузилась: сервер не ответил вовремя"
+    ],
+    "retryCount": 1,
+    "retryLabels": [
+     "Повторить"
+    ],
+    "error": "карта не загрузилась: сервер не ответил вовремя",
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти Все типы Все типы Все кластеры Все кластеры Сбросить вид карта не загрузилась: сервер не ответил вовремяПовторить Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "recovered": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки GLOBAL",
+     "Краткость GLOBAL",
+     "Часовой пояс GLOBAL",
+     "Режим ответов GLOBAL",
+     "Участники GLOBAL",
+     "Релиз проверен GLOBAL"
+    ],
+    "scope": {
+     "mode": "global",
+     "chatId": null
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   }
+  },
+  "scopeSwitch": {
+   "global": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": null,
+    "busyGen": 0,
+    "gen": 0,
+    "chatId": null,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки GLOBAL",
+     "Краткость GLOBAL",
+     "Часовой пояс GLOBAL",
+     "Режим ответов GLOBAL",
+     "Участники GLOBAL",
+     "Релиз проверен GLOBAL"
+    ],
+    "scope": {
+     "mode": "global",
+     "chatId": null
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "midWhileChatPending": {
+    "mapState": "loading",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": true,
+    "skeletonText": "╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒░░░ │ ",
+    "busy": true,
+    "loading": true,
+    "busyChat": -1001987654321,
+    "busyGen": 1,
+    "gen": 1,
+    "chatId": -1001987654321,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": false,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти в памяти ╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒░░░ │ │ │ │ ▒▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ │ ▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ ╰──────────────────────────────────────"
+   },
+   "pickToRequestMs": 522,
+   "requests": [
+    {
+     "chat": null,
+     "tRelMs": -2471
+    },
+    {
+     "chat": "-1001987654321",
+     "tRelMs": 522
+    },
+    {
+     "chat": "-1001987654321",
+     "tRelMs": 6432
+    }
+   ],
+   "failed": [],
+   "final": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": -1001987654321,
+    "busyGen": 1,
+    "gen": 1,
+    "chatId": -1001987654321,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки CHAT1",
+     "Краткость CHAT1",
+     "Часовой пояс CHAT1",
+     "Режим ответов CHAT1",
+     "Участники CHAT1",
+     "Релиз проверен CHAT1"
+    ],
+    "scope": {
+     "mode": "chat",
+     "chatId": -1001987654321
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "remountState": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": -1001987654321,
+    "busyGen": 1,
+    "gen": 1,
+    "chatId": -1001987654321,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки CHAT1",
+     "Краткость CHAT1",
+     "Часовой пояс CHAT1",
+     "Режим ответов CHAT1",
+     "Участники CHAT1",
+     "Релиз проверен CHAT1"
+    ],
+    "scope": {
+     "mode": "chat",
+     "chatId": -1001987654321
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "requestsAfterLoaded": 2,
+   "requestsAfterRemount": 2,
+   "freshCacheReused": true,
+   "refreshState": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": -1001987654321,
+    "busyGen": 1,
+    "gen": 1,
+    "chatId": -1001987654321,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки CHAT1",
+     "Краткость CHAT1",
+     "Часовой пояс CHAT1",
+     "Режим ответов CHAT1",
+     "Участники CHAT1",
+     "Релиз проверен CHAT1"
+    ],
+    "scope": {
+     "mode": "chat",
+     "chatId": -1001987654321
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   }
+  },
+  "twoChatRace": {
+   "mid": {
+    "mapState": "loading",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": true,
+    "skeletonText": "╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒▒░░ │ ",
+    "busy": true,
+    "loading": true,
+    "busyChat": -1001987654322,
+    "busyGen": 2,
+    "gen": 2,
+    "chatId": -1001987654322,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": false,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти в памяти ╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒▒░░ │ │ │ │ ▒▒▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ │ ▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ ╰──────────────────────────────────────"
+   },
+   "afterAbort": {
+    "mapState": "loading",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": true,
+    "skeletonText": "╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒▒░░ │ ",
+    "busy": true,
+    "loading": true,
+    "busyChat": -1001987654322,
+    "busyGen": 2,
+    "gen": 2,
+    "chatId": -1001987654322,
+    "data": false,
+    "nodes": 0,
+    "titles": null,
+    "scope": null,
+    "hasCanvas": false,
+    "mapText": "Когнитивная карта ⛶ Полный экран ⟳ Факты Убеждения Парадигмы Изменения Найти в памяти ╭──────────────────────────────────────────────────╮ │ │ │ ▒▒▒▒▒▒▒▒▒▒░░░░·░░░ │ │ │ │ ▒▒▒▒▒▒▒▒▒░░ │ │ │ │ ▒▒▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ │ ▒▒▒▒▒░░░░·░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒ │ │ │ ╰──────────────────────────────────────"
+   },
+   "final": {
+    "mapState": "ready",
+    "errorCount": 0,
+    "errors": [],
+    "retryCount": 0,
+    "retryLabels": [],
+    "error": null,
+    "skeleton": false,
+    "skeletonText": null,
+    "busy": false,
+    "loading": false,
+    "busyChat": -1001987654322,
+    "busyGen": 2,
+    "gen": 2,
+    "chatId": -1001987654322,
+    "data": true,
+    "nodes": 6,
+    "titles": [
+     "Интерфейс админки CHAT2",
+     "Краткость CHAT2",
+     "Часовой пояс CHAT2",
+     "Режим ответов CHAT2",
+     "Участники CHAT2",
+     "Релиз проверен CHAT2"
+    ],
+    "scope": {
+     "mode": "chat",
+     "chatId": -1001987654322
+    },
+    "hasCanvas": true,
+    "mapText": "Когнитивная карта ⛶ Полный экран в базе 6 узлов · 4 связей·из API 6 узлов · 4 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи"
+   },
+   "requests": [
+    {
+     "chat": null
+    },
+    {
+     "chat": "-1001987654321"
+    },
+    {
+     "chat": "-1001987654322"
+    }
+   ],
+   "failed": [
+    {
+     "url": "http://127.0.0.1:8973/api/memory/cognitive-map?chat_id=-1001987654321",
+     "chat": "-1001987654321"
+    }
+   ],
+   "fetchLogMid": [
+    {
+     "url": "/api/memory/cognitive-map",
+     "aborted": false,
+     "done": true,
+     "error": null
+    },
+    {
+     "url": "/api/memory/cognitive-map?chat_id=-1001987654321",
+     "aborted": true,
+     "done": false,
+     "error": "AbortError: signal is aborted without reason"
+    },
+    {
+     "url": "/api/memory/cognitive-map?chat_id=-1001987654322",
+     "aborted": false,
+     "done": false,
+     "error": null
+    }
+   ],
+   "fetchLog": [
+    {
+     "url": "/api/memory/cognitive-map",
+     "aborted": false,
+     "done": true,
+     "error": null
+    },
+    {
+     "url": "/api/memory/cognitive-map?chat_id=-1001987654321",
+     "aborted": true,
+     "done": false,
+     "error": "AbortError: signal is aborted without reason"
+    },
+    {
+     "url": "/api/memory/cognitive-map?chat_id=-1001987654322",
+     "aborted": false,
+     "done": true,
+     "error": null
+    }
+   ]
+  }
+ },
+ "skeleton": {
+  "1440": {
+   "map": {
+    "vw": 1440,
+    "vh": 900,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 1080,
+    "cw": 1080,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 292,
+     "w": 1080,
+     "h": 317,
+     "right": 1372,
+     "left": 292
+    },
+    "parent": {
+     "x": 279,
+     "w": 1106,
+     "right": 1385
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 1440,
+     "vh": 900,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 1080,
+     "cw": 1080,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 292,
+      "w": 1080,
+      "h": 317,
+      "right": 1372,
+      "left": 292
+     },
+     "parent": {
+      "x": 279,
+      "w": 1106,
+      "right": 1385
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "ai": {
+    "vw": 1440,
+    "vh": 900,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 376,
+    "cw": 376,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 279,
+     "w": 376,
+     "h": 317,
+     "right": 655,
+     "left": 279
+    },
+    "parent": {
+     "x": 279,
+     "w": 624,
+     "right": 903
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 1,
+    "overlayDom": 1,
+    "afterCleanup": {
+     "vw": 1440,
+     "vh": 900,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 376,
+     "cw": 376,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 279,
+      "w": 376,
+      "h": 317,
+      "right": 655,
+      "left": 279
+     },
+     "parent": {
+      "x": 279,
+      "w": 624,
+      "right": 903
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "modules": {
+    "vw": 1440,
+    "vh": 900,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 1140,
+    "cw": 1140,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 262,
+     "w": 1140,
+     "h": 317,
+     "right": 1402,
+     "left": 262
+    },
+    "parent": {
+     "x": 262,
+     "w": 1140,
+     "right": 1402
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 1440,
+     "vh": 900,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 1140,
+     "cw": 1140,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 262,
+      "w": 1140,
+      "h": 317,
+      "right": 1402,
+      "left": 262
+     },
+     "parent": {
+      "x": 262,
+      "w": 1140,
+      "right": 1402
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "palette": {
+    "vw": 1440,
+    "vh": 900,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 706,
+    "cw": 706,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 367,
+     "w": 706,
+     "h": 317,
+     "right": 1073,
+     "left": 367
+    },
+    "parent": {
+     "x": 367,
+     "w": 706,
+     "right": 1073
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 1,
+    "overlayDom": 1,
+    "afterCleanup": {
+     "vw": 1440,
+     "vh": 900,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 706,
+     "cw": 706,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 367,
+      "w": 706,
+      "h": 317,
+      "right": 1073,
+      "left": 367
+     },
+     "parent": {
+      "x": 367,
+      "w": 706,
+      "right": 1073
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   }
+  },
+  "768": {
+   "map": {
+    "vw": 768,
+    "vh": 1024,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 640,
+    "cw": 640,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 64,
+     "w": 640,
+     "h": 317,
+     "right": 704,
+     "left": 64
+    },
+    "parent": {
+     "x": 51,
+     "w": 666,
+     "right": 717
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 768,
+     "vh": 1024,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 640,
+     "cw": 640,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 64,
+      "w": 640,
+      "h": 317,
+      "right": 704,
+      "left": 64
+     },
+     "parent": {
+      "x": 51,
+      "w": 666,
+      "right": 717
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "ai": {
+    "vw": 768,
+    "vh": 1024,
+    "lines": 23,
+    "colsMax": 42,
+    "colsMin": 42,
+    "lineWidths": [
+     42
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 303,
+    "cw": 303,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 51,
+     "w": 303,
+     "h": 317,
+     "right": 354,
+     "left": 51
+    },
+    "parent": {
+     "x": 51,
+     "w": 310,
+     "right": 361
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 1,
+    "overlayDom": 1,
+    "afterCleanup": {
+     "vw": 768,
+     "vh": 1024,
+     "lines": 23,
+     "colsMax": 42,
+     "colsMin": 42,
+     "lineWidths": [
+      42
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 303,
+     "cw": 303,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 51,
+      "w": 303,
+      "h": 317,
+      "right": 354,
+      "left": 51
+     },
+     "parent": {
+      "x": 51,
+      "w": 310,
+      "right": 361
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "modules": {
+    "vw": 768,
+    "vh": 1024,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 700,
+    "cw": 700,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 34,
+     "w": 700,
+     "h": 317,
+     "right": 734,
+     "left": 34
+    },
+    "parent": {
+     "x": 34,
+     "w": 700,
+     "right": 734
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 768,
+     "vh": 1024,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 700,
+     "cw": 700,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 34,
+      "w": 700,
+      "h": 317,
+      "right": 734,
+      "left": 34
+     },
+     "parent": {
+      "x": 34,
+      "w": 700,
+      "right": 734
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "palette": {
+    "vw": 768,
+    "vh": 1024,
+    "lines": 23,
+    "colsMax": 52,
+    "colsMin": 52,
+    "lineWidths": [
+     52
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 706,
+    "cw": 706,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 31,
+     "w": 706,
+     "h": 317,
+     "right": 737,
+     "left": 31
+    },
+    "parent": {
+     "x": 31,
+     "w": 706,
+     "right": 737
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 768,
+     "vh": 1024,
+     "lines": 23,
+     "colsMax": 52,
+     "colsMin": 52,
+     "lineWidths": [
+      52
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 706,
+     "cw": 706,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 31,
+      "w": 706,
+      "h": 317,
+      "right": 737,
+      "left": 31
+     },
+     "parent": {
+      "x": 31,
+      "w": 706,
+      "right": 737
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   }
+  },
+  "390": {
+   "map": {
+    "vw": 390,
+    "vh": 844,
+    "lines": 23,
+    "colsMax": 38,
+    "colsMin": 38,
+    "lineWidths": [
+     38
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 282,
+    "cw": 282,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 54,
+     "w": 282,
+     "h": 317,
+     "right": 336,
+     "left": 54
+    },
+    "parent": {
+     "x": 41,
+     "w": 308,
+     "right": 349
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 390,
+     "vh": 844,
+     "lines": 23,
+     "colsMax": 38,
+     "colsMin": 38,
+     "lineWidths": [
+      38
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 282,
+     "cw": 282,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 54,
+      "w": 282,
+      "h": 317,
+      "right": 336,
+      "left": 54
+     },
+     "parent": {
+      "x": 41,
+      "w": 308,
+      "right": 349
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "ai": {
+    "vw": 390,
+    "vh": 844,
+    "lines": 23,
+    "colsMax": 41,
+    "colsMin": 41,
+    "lineWidths": [
+     41
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 296,
+    "cw": 296,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 41,
+     "w": 296,
+     "h": 317,
+     "right": 337,
+     "left": 41
+    },
+    "parent": {
+     "x": 41,
+     "w": 308,
+     "right": 349
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 1,
+    "overlayDom": 1,
+    "afterCleanup": {
+     "vw": 390,
+     "vh": 844,
+     "lines": 23,
+     "colsMax": 41,
+     "colsMin": 41,
+     "lineWidths": [
+      41
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 296,
+     "cw": 296,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 41,
+      "w": 296,
+      "h": 317,
+      "right": 337,
+      "left": 41
+     },
+     "parent": {
+      "x": 41,
+      "w": 308,
+      "right": 349
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "modules": {
+    "vw": 390,
+    "vh": 844,
+    "lines": 23,
+    "colsMax": 46,
+    "colsMin": 46,
+    "lineWidths": [
+     46
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 342,
+    "cw": 342,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 24,
+     "w": 342,
+     "h": 317,
+     "right": 366,
+     "left": 24
+    },
+    "parent": {
+     "x": 24,
+     "w": 342,
+     "right": 366
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 390,
+     "vh": 844,
+     "lines": 23,
+     "colsMax": 46,
+     "colsMin": 46,
+     "lineWidths": [
+      46
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 342,
+     "cw": 342,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 24,
+      "w": 342,
+      "h": 317,
+      "right": 366,
+      "left": 24
+     },
+     "parent": {
+      "x": 24,
+      "w": 342,
+      "right": 366
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "palette": {
+    "vw": 390,
+    "vh": 844,
+    "lines": 23,
+    "colsMax": 51,
+    "colsMin": 51,
+    "lineWidths": [
+     51
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 376,
+    "cw": 376,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 7,
+     "w": 376,
+     "h": 317,
+     "right": 383,
+     "left": 7
+    },
+    "parent": {
+     "x": 7,
+     "w": 376,
+     "right": 383
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 390,
+     "vh": 844,
+     "lines": 23,
+     "colsMax": 51,
+     "colsMin": 51,
+     "lineWidths": [
+      51
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 376,
+     "cw": 376,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 7,
+      "w": 376,
+      "h": 317,
+      "right": 383,
+      "left": 7
+     },
+     "parent": {
+      "x": 7,
+      "w": 376,
+      "right": 383
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   }
+  },
+  "320": {
+   "map": {
+    "vw": 320,
+    "vh": 720,
+    "lines": 23,
+    "colsMax": 28,
+    "colsMin": 28,
+    "lineWidths": [
+     28
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 212,
+    "cw": 212,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 54,
+     "w": 212,
+     "h": 317,
+     "right": 266,
+     "left": 54
+    },
+    "parent": {
+     "x": 41,
+     "w": 238,
+     "right": 279
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 320,
+     "vh": 720,
+     "lines": 23,
+     "colsMax": 28,
+     "colsMin": 28,
+     "lineWidths": [
+      28
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 212,
+     "cw": 212,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 54,
+      "w": 212,
+      "h": 317,
+      "right": 266,
+      "left": 54
+     },
+     "parent": {
+      "x": 41,
+      "w": 238,
+      "right": 279
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "ai": {
+    "vw": 320,
+    "vh": 720,
+    "lines": 23,
+    "colsMax": 32,
+    "colsMin": 32,
+    "lineWidths": [
+     32
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 231,
+    "cw": 231,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 41,
+     "w": 231,
+     "h": 317,
+     "right": 272,
+     "left": 41
+    },
+    "parent": {
+     "x": 41,
+     "w": 238,
+     "right": 279
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 1,
+    "overlayDom": 1,
+    "afterCleanup": {
+     "vw": 320,
+     "vh": 720,
+     "lines": 23,
+     "colsMax": 32,
+     "colsMin": 32,
+     "lineWidths": [
+      32
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 231,
+     "cw": 231,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 41,
+      "w": 231,
+      "h": 317,
+      "right": 272,
+      "left": 41
+     },
+     "parent": {
+      "x": 41,
+      "w": 238,
+      "right": 279
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "modules": {
+    "vw": 320,
+    "vh": 720,
+    "lines": 23,
+    "colsMax": 36,
+    "colsMin": 36,
+    "lineWidths": [
+     36
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 272,
+    "cw": 272,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 24,
+     "w": 272,
+     "h": 317,
+     "right": 296,
+     "left": 24
+    },
+    "parent": {
+     "x": 24,
+     "w": 272,
+     "right": 296
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 320,
+     "vh": 720,
+     "lines": 23,
+     "colsMax": 36,
+     "colsMin": 36,
+     "lineWidths": [
+      36
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 272,
+     "cw": 272,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 24,
+      "w": 272,
+      "h": 317,
+      "right": 296,
+      "left": 24
+     },
+     "parent": {
+      "x": 24,
+      "w": 272,
+      "right": 296
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   },
+   "palette": {
+    "vw": 320,
+    "vh": 720,
+    "lines": 23,
+    "colsMax": 41,
+    "colsMin": 41,
+    "lineWidths": [
+     41
+    ],
+    "fontSize": "12px",
+    "lineHeight": 13.8,
+    "maxHeight": "none",
+    "overflow": "visible",
+    "sw": 306,
+    "cw": 306,
+    "sh": 317,
+    "ch": 317,
+    "rect": {
+     "x": 7,
+     "w": 306,
+     "h": 317,
+     "right": 313,
+     "left": 7
+    },
+    "parent": {
+     "x": 7,
+     "w": 306,
+     "right": 313
+    },
+    "clippedHoriz": false,
+    "clippedVert": false,
+    "parentOverflow": false,
+    "viewportOverflow": false,
+    "docOverflow": false,
+    "boxOverflow": false,
+    "visibleRows": 23,
+    "visibleShimmer": true,
+    "allShimmer": true,
+    "overlayItems": 0,
+    "overlayDom": 0,
+    "afterCleanup": {
+     "vw": 320,
+     "vh": 720,
+     "lines": 23,
+     "colsMax": 41,
+     "colsMin": 41,
+     "lineWidths": [
+      41
+     ],
+     "fontSize": "12px",
+     "lineHeight": 13.8,
+     "maxHeight": "none",
+     "overflow": "visible",
+     "sw": 306,
+     "cw": 306,
+     "sh": 317,
+     "ch": 317,
+     "rect": {
+      "x": 7,
+      "w": 306,
+      "h": 317,
+      "right": 313,
+      "left": 7
+     },
+     "parent": {
+      "x": 7,
+      "w": 306,
+      "right": 313
+     },
+     "clippedHoriz": false,
+     "clippedVert": false,
+     "parentOverflow": false,
+     "viewportOverflow": false,
+     "docOverflow": false,
+     "boxOverflow": false,
+     "visibleRows": 23,
+     "visibleShimmer": true,
+     "allShimmer": true,
+     "overlayItems": 0,
+     "overlayDom": 0
+    }
+   }
+  }
+ },
+ "decryptTargets": {
+  "memory": {
+   "revealTarget": "DIV.card p-4 mem-search-card",
+   "inputSafe": true,
+   "targetRect": [
+    262,
+    155,
+    1140,
+    221
+   ],
+   "inputRect": [
+    275,
+    187,
+    1061,
+    40
+   ],
+   "alphaZeroFrac": 0.186,
+   "srcW": 960,
+   "srcH": 186,
+   "overlays": 1,
+   "picks": [
+    {
+     "input": "DIV.hub-head col-span-full",
+     "target": "DIV.card p-4 mem-search-card",
+     "hasInput": true
+    }
+   ],
+   "reveals": [
+    {
+     "input": "DIV.hub-head col-span-full",
+     "target": "DIV.card p-4 mem-search-card",
+     "inputSafe": true
+    }
+   ]
+  },
+  "memoryTyped": {
+   "value": "свод",
+   "overlays": 0,
+   "items": 0,
+   "results": 1
+  },
+  "processes": {
+   "overlays": 1,
+   "items": [
+    {
+     "target": "DIV.space-y-2",
+     "inputSafe": false,
+     "hasInput": false
+    }
+   ],
+   "picks": [
+    {
+     "input": "DIV.hub-head col-span-full",
+     "target": "DIV.card p-4 mem-search-card",
+     "hasInput": true
+    },
+    {
+     "input": "H2.nc-frame__title",
+     "target": "DIV.card glass-panel p-2 col-span-full oversight-tabs",
+     "hasInput": false
+    },
+    {
+     "input": "DIV.card p-4 col-span-full",
+     "target": "DIV.space-y-2",
+     "hasInput": false
+    }
+   ],
+   "reveals": [
+    {
+     "input": "DIV.hub-head col-span-full",
+     "target": "DIV.card p-4 mem-search-card",
+     "inputSafe": true
+    },
+    {
+     "input": "H2.nc-frame__title",
+     "target": "DIV.card glass-panel p-2 col-span-full oversight-tabs",
+     "inputSafe": false
+    },
+    {
+     "input": "DIV.card p-4 col-span-full",
+     "target": "DIV.space-y-2",
+     "inputSafe": false
+    }
+   ]
+  },
+  "processesTyped": {
+   "value": "свод",
+   "focused": true,
+   "overlays": 0
+  }
+ },
+ "decryptVideoRecaptured": true,
+ "previous_candidate_head": "95ac044cb51c3bd2013baeb67d314a2e11343f51"
+}

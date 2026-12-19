@@ -242,7 +242,16 @@
         var w = 0, fs = 12;
         try {
           var host = (el && el.parentElement) || el;
-          w = (host && host.clientWidth) || (el && el.clientWidth) || 0;
+          w = (host && host.clientWidth) || 0;
+          if (host && host !== el && root.getComputedStyle) {
+            // Available content width, not border-box: padded hosts such as
+            // .nc-map-skeleton must not overflow their own inner area.
+            var hcs = root.getComputedStyle(host);
+            var pl = parseFloat(hcs.paddingLeft) || 0;
+            var pr = parseFloat(hcs.paddingRight) || 0;
+            w = Math.max(0, w - pl - pr);
+          }
+          if (!w) w = (el && el.clientWidth) || 0;
           if (el && root.getComputedStyle) fs = parseFloat(root.getComputedStyle(el).fontSize) || 12;
         } catch (e) { w = 0; }
         if (!w) return 0;

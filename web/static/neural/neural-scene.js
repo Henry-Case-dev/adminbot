@@ -2230,6 +2230,15 @@
     '.palette-root', '.cui-ps-popup', 'input', 'textarea', 'select',
     '[contenteditable="true"]'
   ].join(',');
+  // Search/filter cards containing live inputs: prefer a neutral local block
+  // for Decrypt targets, and keep any focused/typed input hole native.
+  var INPUT_CARD_SELECTOR = [
+    '.mem-search-card', '.model-center__search', '[data-mca17c="root"]'
+  ].join(',');
+  function isInputCardEl(el) {
+    try { return !!(el && el.matches && el.matches(INPUT_CARD_SELECTOR)); }
+    catch (e) { return false; }
+  }
   var SCROLL_BLOCK_SELECTOR = [
     '.nc-home-summary', '.nc-home-hero > .nc-frame', '.hub-head',
     '.module-group', '.w10-section', '.status-grid > .card', '.hub-card',
@@ -2467,6 +2476,9 @@
     if (this.reduced || this._mode() === 'off') return;
     if (!window.NeuralVendor || !window.NeuralVendor.hasCapture ||
         !window.NeuralVendor.hasCapture()) return;
+    // Bounded snapshot cache: at most 14 blocks and ~3.6M px (~14.4 MiB
+    // RGBA) so prewarming cannot grow without limit; blocks beyond the cap
+    // remain native/uncovered rather than being replaced by fake bars.
     if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) return;
     var queue = this._scrollCandidateBlocksForPrewarm();
     if (!queue.length) return;
@@ -3022,22 +3034,54 @@
           }
           if (sib) {
             var firstLocal = null;
-            if (sib.matches && sib.matches('.card, .w10-section, .hub-card, section')) {
-              firstLocal = sib;
-            } else if (sib.querySelector) {
-              firstLocal = sib.querySelector('.w10-section, .card, .hub-card, section, .module-group');
+            var inputLocal = null;
+            var cands = [];
+            if (sib.matches && sib.matches('.card, .w10-section, .hub-card, section, .module-group')) {
+              cands.push(sib);
             }
+            if (sib.querySelectorAll) {
+              var found = sib.querySelectorAll('.w10-section, .card, .hub-card, section, .module-group');
+              for (var ci = 0; ci < found.length; ci++) cands.push(found[ci]);
+            }
+            for (var cj = 0; cj < cands.length; cj++) {
+              var cand = cands[cj];
+              if (!cand) continue;
+              if (cand.closest && cand.closest(REVEAL_EXCLUDE)) continue;
+              if (!this._localArea(cand, vw, vh)) continue;
+              if (isInputCardEl(cand)) {
+                if (!inputLocal) inputLocal = cand;   // kept only as input-safe fallback
+                continue;
+              }
+              firstLocal = cand; break;
+            }
+            if (!firstLocal && sib.querySelectorAll) {
+              // Fallback inside an input/filter card: prefer a neutral local
+              // sub-block (results/header/list) over the input row itself.
+              var innerCands = sib.querySelectorAll('.mem-results-card, .model-center__head, .space-y-2, .w10-section, section');
+              for (var i2 = 0; i2 < innerCands.length; i2++) {
+                if (isInputCardEl(innerCands[i2])) continue;
+                if (this._localArea(innerCands[i2], vw, vh)) { firstLocal = innerCands[i2]; break; }
+              }
+            }
+            if (!firstLocal && inputLocal) firstLocal = inputLocal;
             var fa = this._localArea(firstLocal, vw, vh);
             if (fa) el = firstLocal;
-            else {
+            else if (!isInputCardEl(sib)) {
               var sa = this._localArea(sib, vw, vh);
               if (sa) el = sib;
             }
           }
           if (el === headingEl && el.matches && el.matches('.nc-frame__title')) {
             var frameEl = el.closest('.nc-frame, .nc-page-frame');
-            var frameChild = frameEl && frameEl.querySelector &&
-              frameEl.querySelector('.nc-frame__content > .card, .nc-frame__content > section, .nc-frame__content > .permsoc-nochat, .nc-frame__content > .w10-panel, .nc-frame__content > *');
+            var frameChild = null;
+            if (frameEl && frameEl.querySelectorAll) {
+              var fcs = frameEl.querySelectorAll('.nc-frame__content > .card, .nc-frame__content > section, .nc-frame__content > .permsoc-nochat, .nc-frame__content > .w10-panel, .nc-frame__content > *');
+              for (var fci = 0; fci < fcs.length; fci++) {
+                if (isInputCardEl(fcs[fci])) continue;
+                if (fcs[fci].closest && fcs[fci].closest(REVEAL_EXCLUDE)) continue;
+                if (this._localArea(fcs[fci], vw, vh)) { frameChild = fcs[fci]; break; }
+              }
+            }
             var fca = this._localArea(frameChild, vw, vh);
             if (fca) el = frameChild;
           }
@@ -3061,6 +3105,7 @@
         for (var i = 0; i < blocks.length; i++) {
           var b = blocks[i];
           if (!b || !b.getBoundingClientRect) continue;
+          if (isInputCardEl(b)) continue;
           if (b.closest && b.closest(REVEAL_EXCLUDE)) continue;
           if (b.closest && b.closest('.nc-home-brain-frame')) continue;
           var br = b.getBoundingClientRect();
@@ -3101,6 +3146,17 @@
           if (ia && (!inner[k].closest || !inner[k].closest(REVEAL_EXCLUDE))) return inner[k];
         }
         if (panelArea) return el;
+      }
+      // Never mask a search/filter card as the final target when a neutral
+      // local content block inside it is available.
+      if (isInputCardEl(el) && el.querySelectorAll) {
+        var neutralSel = '.mem-results-card, .model-center__head, [data-mca17c="processes"] .space-y-2, .space-y-2';
+        var neutral = el.querySelectorAll(neutralSel);
+        for (var ni = 0; ni < neutral.length; ni++) {
+          if (isInputCardEl(neutral[ni])) continue;
+          if (neutral[ni].closest && neutral[ni].closest(REVEAL_EXCLUDE)) continue;
+          if (this._localArea(neutral[ni], vw, vh)) return neutral[ni];
+        }
       }
       if (this._localArea(el, vw, vh)) return el;
       var parentLocal = el.closest && el.closest(
@@ -3307,7 +3363,10 @@
     var item = {
       target: target, rect: { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom },
       seq: seq, cleanup: null, _cleaned: false, _cancelled: false,
-      inputSafe: opts.inputSafe === true
+      // Input stays visible/typing stays immediate for dialog shells AND for
+      // any route/tab card that contains native inputs/selects.
+      inputSafe: opts.inputSafe === true || !!(
+        target.querySelector && target.querySelector(REVEAL_INPUT_SELECTOR))
     };
     this.vendor.revealItems.push(item);
     if (!this.vendor.revealPending) this.vendor.revealPending = [];

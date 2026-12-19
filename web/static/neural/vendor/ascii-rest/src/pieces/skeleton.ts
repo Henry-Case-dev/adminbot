@@ -10,6 +10,7 @@ export interface SkeletonOptions {
   lines: number;
   image: boolean;
   avatar: boolean;
+  cols?: number;
 }
 
 export const meta = {
@@ -25,10 +26,16 @@ export const meta = {
 const PERIOD = 1.8; // seconds from one sweep to the next
 const START = 0.3; // where in the sweep play time begins
 const SLANT = 0.8; // columns the band leans per row
-const LEFT = 3, RIGHT = 48; // the content's first and last column inside the card
+const LEFT = 3; // the content's first column inside the card
 
-export default function skeleton({ lines = 3, image = true, avatar = true }: Partial<SkeletonOptions> = {}): Frame {
-  const { cols, rows } = meta;
+export default function skeleton({ lines = 3, image = true, avatar = true, cols }: Partial<SkeletonOptions> = {}): Frame {
+  // Adminbot adaptation: optional responsive width while the original 52x23
+  // geometry (and every row/column formula) stays identical at default cols.
+  const rows = meta.rows;
+  const req = Math.floor(Number(cols));
+  const width = Number.isFinite(req) && req > 0
+    ? Math.max(24, Math.min(meta.cols, req)) : meta.cols;
+  const RIGHT = width - 4; // the content's last column inside the card
   const full = RIGHT - LEFT + 1;
 
   // Each block is a list of [row, first column, last column] runs.
@@ -39,7 +46,7 @@ export default function skeleton({ lines = 3, image = true, avatar = true }: Par
     const ax = LEFT + 6, R = 3;
     for (let r = 0; r < 6; r++) {
       let c0 = -1, c1 = -1;
-      for (let c = LEFT; c < LEFT + 12; c++) {
+      for (let c = LEFT; c < Math.min(LEFT + 12, RIGHT + 1); c++) {
         let hit = 0;
         for (let j = 0; j < 4; j++)
           for (let i = 0; i < 4; i++) {
@@ -54,10 +61,13 @@ export default function skeleton({ lines = 3, image = true, avatar = true }: Par
       runs.push([r, c0, c1]);
     }
     // The name and byline sit level with the avatar's shoulders.
-    runs.push([1, LEFT + 15, LEFT + 32], [4, LEFT + 15, LEFT + 26]);
+    const nameEnd = Math.min(LEFT + 32, RIGHT);
+    const byEnd = Math.min(LEFT + 26, RIGHT);
+    if (nameEnd >= LEFT + 15) runs.push([1, LEFT + 15, nameEnd]);
+    if (byEnd >= LEFT + 15) runs.push([4, LEFT + 15, byEnd]);
     blocks.push({ h: 6, runs });
   } else {
-    blocks.push({ h: 3, runs: [[0, LEFT, LEFT + 17], [2, LEFT, LEFT + 10]] });
+    blocks.push({ h: 3, runs: [[0, LEFT, Math.min(LEFT + 17, RIGHT)], [2, LEFT, Math.min(LEFT + 10, RIGHT)]] });
   }
   if (image) blocks.push({ h: 6, runs: [0, 1, 2, 3, 4, 5].map((r): [number, number, number] => [r, LEFT, RIGHT]) });
 
@@ -68,7 +78,7 @@ export default function skeleton({ lines = 3, image = true, avatar = true }: Par
     const runs: [number, number, number][] = [];
     for (let i = 0; i < n; i++) {
       const f = i === n - 1 ? (n === 1 ? 0.72 : 0.58) : [1, 0.91, 0.96, 0.87][i % 4];
-      runs.push([i * 2, LEFT, LEFT + Math.round(full * f) - 1]);
+      runs.push([i * 2, LEFT, LEFT + Math.max(1, Math.round(full * f)) - 1]);
     }
     blocks.push({ h: n * 2 - 1, runs });
   }
@@ -77,42 +87,42 @@ export default function skeleton({ lines = 3, image = true, avatar = true }: Par
   const inner = blocks.reduce((a, b) => a + b.h, 0) + blocks.length - 1;
   const H = inner + 4;
   const top = Math.floor((rows - H) / 2);
-  const mask = new Uint8Array(cols * rows);
+  const mask = new Uint8Array(width * rows);
   let y = top + 2;
   for (const b of blocks) {
-    for (const [r, c0, c1] of b.runs) for (let c = c0; c <= c1; c++) mask[(y + r) * cols + c] = 1;
+    for (const [r, c0, c1] of b.runs) for (let c = c0; c <= c1; c++) mask[(y + r) * width + c] = 1;
     y += b.h + 1;
   }
 
   // The card's rounded border never changes.
-  const base = new Array<string>(cols * rows).fill(" ");
+  const base = new Array<string>(width * rows).fill(" ");
   const bot = top + H - 1;
-  for (let c = 1; c < cols - 1; c++) base[top * cols + c] = base[bot * cols + c] = "─";
-  for (let r = top + 1; r < bot; r++) base[r * cols] = base[r * cols + cols - 1] = "│";
-  base[top * cols] = "╭";
-  base[top * cols + cols - 1] = "╮";
-  base[bot * cols] = "╰";
-  base[bot * cols + cols - 1] = "╯";
+  for (let c = 1; c < width - 1; c++) base[top * width + c] = base[bot * width + c] = "─";
+  for (let r = top + 1; r < bot; r++) base[r * width] = base[r * width + width - 1] = "│";
+  base[top * width] = "╭";
+  base[top * width + width - 1] = "╮";
+  base[bot * width] = "╰";
+  base[bot * width + width - 1] = "╯";
 
   const mid = top + H / 2;
-  const out: string[] = new Array(cols * rows);
+  const out: string[] = new Array(width * rows);
   return (t, { paper = false } = {}) => {
     // Base, edge of the band, its one-cell core. On a dark page the band
     // brightens the shade; on paper it lifts it toward the page.
     const shade = paper ? ["▒", "░", "·"] : ["░", "▒", "▓"];
     // The band runs from just off the left edge to just off the right, so the wrap is unseen.
-    const x = -12 + ((t / PERIOD + START) % 1) * (cols + 24);
-    for (let k = 0; k < cols * rows; k++) {
+    const x = -12 + ((t / PERIOD + START) % 1) * (width + 24);
+    for (let k = 0; k < width * rows; k++) {
       if (!mask[k]) {
         out[k] = base[k];
         continue;
       }
-      const r = (k / cols) | 0, c = k % cols;
+      const r = (k / width) | 0, c = k % width;
       const d = Math.abs(c + 0.5 - x - (mid - r) * SLANT);
       out[k] = shade[d < 0.5 ? 2 : d < 4.5 ? 1 : 0];
     }
     const text: string[] = [];
-    for (let r = 0; r < rows; r++) text.push(out.slice(r * cols, (r + 1) * cols).join(""));
+    for (let r = 0; r < rows; r++) text.push(out.slice(r * width, (r + 1) * width).join(""));
     return text.join("\n");
   };
 }

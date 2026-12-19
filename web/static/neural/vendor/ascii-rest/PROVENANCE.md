@@ -49,6 +49,10 @@ npx --no-install esbuild web/static/neural/vendor/ascii-rest/src/index.ts \
 - `src/pieces/sparkline.ts`: optional local width/label columns; original
   bars/algorithm preserved; presentation axis localized truthfully by
   `neural-ascii.js` for real 5-minute buckets.
+- `src/pieces/skeleton.ts`: optional `cols` option (24–52, default original
+  52×23) recomputes card width, border and content runs per host width so the
+  skeleton fits 320/390 containers without horizontal clipping; default
+  output is identical to upstream.
 
 ## Runtime placement / non-fake-data rules
 

@@ -321,9 +321,11 @@
   var START = 0.3;
   var SLANT = 0.8;
   var LEFT = 3;
-  var RIGHT = 48;
-  function skeleton({ lines: lines2 = 3, image = true, avatar = true } = {}) {
-    const { cols, rows: rows2 } = meta2;
+  function skeleton({ lines: lines2 = 3, image = true, avatar = true, cols } = {}) {
+    const rows2 = meta2.rows;
+    const req = Math.floor(Number(cols));
+    const width = Number.isFinite(req) && req > 0 ? Math.max(24, Math.min(meta2.cols, req)) : meta2.cols;
+    const RIGHT = width - 4;
     const full = RIGHT - LEFT + 1;
     const blocks = [];
     if (avatar) {
@@ -331,7 +333,7 @@
       const ax = LEFT + 6, R3 = 3;
       for (let r = 0; r < 6; r++) {
         let c0 = -1, c1 = -1;
-        for (let c = LEFT; c < LEFT + 12; c++) {
+        for (let c = LEFT; c < Math.min(LEFT + 12, RIGHT + 1); c++) {
           let hit = 0;
           for (let j = 0; j < 4; j++)
             for (let i = 0; i < 4; i++) {
@@ -345,10 +347,13 @@
         }
         runs.push([r, c0, c1]);
       }
-      runs.push([1, LEFT + 15, LEFT + 32], [4, LEFT + 15, LEFT + 26]);
+      const nameEnd = Math.min(LEFT + 32, RIGHT);
+      const byEnd = Math.min(LEFT + 26, RIGHT);
+      if (nameEnd >= LEFT + 15) runs.push([1, LEFT + 15, nameEnd]);
+      if (byEnd >= LEFT + 15) runs.push([4, LEFT + 15, byEnd]);
       blocks.push({ h: 6, runs });
     } else {
-      blocks.push({ h: 3, runs: [[0, LEFT, LEFT + 17], [2, LEFT, LEFT + 10]] });
+      blocks.push({ h: 3, runs: [[0, LEFT, Math.min(LEFT + 17, RIGHT)], [2, LEFT, Math.min(LEFT + 10, RIGHT)]] });
     }
     if (image) blocks.push({ h: 6, runs: [0, 1, 2, 3, 4, 5].map((r) => [r, LEFT, RIGHT]) });
     const used = blocks.reduce((a, b) => a + b.h + 1, 0);
@@ -357,43 +362,43 @@
       const runs = [];
       for (let i = 0; i < n; i++) {
         const f = i === n - 1 ? n === 1 ? 0.72 : 0.58 : [1, 0.91, 0.96, 0.87][i % 4];
-        runs.push([i * 2, LEFT, LEFT + Math.round(full * f) - 1]);
+        runs.push([i * 2, LEFT, LEFT + Math.max(1, Math.round(full * f)) - 1]);
       }
       blocks.push({ h: n * 2 - 1, runs });
     }
     const inner = blocks.reduce((a, b) => a + b.h, 0) + blocks.length - 1;
     const H = inner + 4;
     const top = Math.floor((rows2 - H) / 2);
-    const mask = new Uint8Array(cols * rows2);
+    const mask = new Uint8Array(width * rows2);
     let y = top + 2;
     for (const b of blocks) {
-      for (const [r, c0, c1] of b.runs) for (let c = c0; c <= c1; c++) mask[(y + r) * cols + c] = 1;
+      for (const [r, c0, c1] of b.runs) for (let c = c0; c <= c1; c++) mask[(y + r) * width + c] = 1;
       y += b.h + 1;
     }
-    const base = new Array(cols * rows2).fill(" ");
+    const base = new Array(width * rows2).fill(" ");
     const bot = top + H - 1;
-    for (let c = 1; c < cols - 1; c++) base[top * cols + c] = base[bot * cols + c] = "\u2500";
-    for (let r = top + 1; r < bot; r++) base[r * cols] = base[r * cols + cols - 1] = "\u2502";
-    base[top * cols] = "\u256D";
-    base[top * cols + cols - 1] = "\u256E";
-    base[bot * cols] = "\u2570";
-    base[bot * cols + cols - 1] = "\u256F";
+    for (let c = 1; c < width - 1; c++) base[top * width + c] = base[bot * width + c] = "\u2500";
+    for (let r = top + 1; r < bot; r++) base[r * width] = base[r * width + width - 1] = "\u2502";
+    base[top * width] = "\u256D";
+    base[top * width + width - 1] = "\u256E";
+    base[bot * width] = "\u2570";
+    base[bot * width + width - 1] = "\u256F";
     const mid = top + H / 2;
-    const out = new Array(cols * rows2);
+    const out = new Array(width * rows2);
     return (t, { paper = false } = {}) => {
       const shade = paper ? ["\u2592", "\u2591", "\xB7"] : ["\u2591", "\u2592", "\u2593"];
-      const x = -12 + (t / PERIOD + START) % 1 * (cols + 24);
-      for (let k = 0; k < cols * rows2; k++) {
+      const x = -12 + (t / PERIOD + START) % 1 * (width + 24);
+      for (let k = 0; k < width * rows2; k++) {
         if (!mask[k]) {
           out[k] = base[k];
           continue;
         }
-        const r = k / cols | 0, c = k % cols;
+        const r = k / width | 0, c = k % width;
         const d = Math.abs(c + 0.5 - x - (mid - r) * SLANT);
         out[k] = shade[d < 0.5 ? 2 : d < 4.5 ? 1 : 0];
       }
       const text = [];
-      for (let r = 0; r < rows2; r++) text.push(out.slice(r * cols, (r + 1) * cols).join(""));
+      for (let r = 0; r < rows2; r++) text.push(out.slice(r * width, (r + 1) * width).join(""));
       return text.join("\n");
     };
   }

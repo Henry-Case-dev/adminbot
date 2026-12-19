@@ -60,6 +60,9 @@ npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts \
     buckets with honest period/aggregation captions.
   - `progress-bar.ts`, `digital-clock.ts`, `sparkline.ts`: prior real-value/
     width/epoch/localization hooks retained.
+  - `skeleton.ts`: optional `cols` (24–52, default original 52×23) scales the
+    card border/content runs to the host width for mobile without clipping;
+    default output matches upstream.
 - Boot ghost (`web/static/boot-ghost.js`) is a narrow extraction of the
   original `not-found.ts` ghost shape/eyes/hem/bob/9 s horizontal trajectory
   with the 404 rows intentionally omitted for the startup loader; attribution

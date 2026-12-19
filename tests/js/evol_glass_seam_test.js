@@ -276,6 +276,7 @@ const ALLOWED = [
   'web/static/neural/vendor/ascii-rest/src/index.ts',
   'web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts',
   'web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts',
   'web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts',
   'web/static/neural/vendor/ascii-rest/original/uptime-bar.ts',
   'web/static/boot-ghost.js',

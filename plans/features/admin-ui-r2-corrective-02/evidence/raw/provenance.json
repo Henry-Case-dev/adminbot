@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-19T19:12:44Z",
+ "generated_at_utc": "2026-12-19T20:13:36Z",
  "base_commit": "aa7d4382b5bab85f592ffa55b184b79b2037c8b6",
  "upstream": {
   "canvas-ui": {
@@ -47,49 +47,55 @@
  ],
  "hashes_sha256": {
   "web/static/neural/vendor/canvas-ui.js": "78b68b53450225b40841c1a85b127423d4990f17c6cdf65b577a02e53ebc955a",
-  "web/static/neural/vendor/ascii-rest.js": "1da61733b4909199aafea2bb3ee0638437a0a793dc29eab989b536db647f8ad9",
+  "web/static/neural/vendor/ascii-rest.js": "5bfae3b73f7e301cbe1dd2b894af58976d917be3e0ca464d1b41ba55e1795afc",
   "web/static/neural/brain/prisma-atlas.png": "eb32fd4f8b5c175d8bdfb8a9b008453b166aeef820f3eb41459bb829e6d7a163",
   "web/static/neural/brain/prisma-static.png": "e16914125b66f8efe55754bcf2462a655b3e6b754ba1a184239b366127c56ff1",
-  "web/static/neural/neural-scene.js": "48090fd8c91ee737cd79f2d88f7f0ca3b49e09482f1a603e51a5a0fea5548170",
+  "web/static/neural/neural-scene.js": "c4e67aeb7f31a6a5851109738147504f9e00a340c7db5292de426acad3f858b4",
   "web/static/neural/neural-ascii.js": "f0cadc86e4eb4d8bdd2c09cb00f1e5509bdcf070a7c095e8525b645deeec8a15",
-  "web/static/neural/neural-console.js": "bb5acf8c14ebd2c5f0ea3d64cadabe6776fb66a6d6b708116c6d6d9dff552fcb",
+  "web/static/neural/neural-console.js": "f247dd7cbae7ad6173880bc3be791a7476fed0cef42d67bd9cfd94c2103a0d6e",
   "web/static/neural/neural-vendor.js": "ae1997c53cb9a18ddc15ed11a4b7a02a8ff1b65ef19acd1a4a36565ba6a21236",
   "web/static/neural/neural.css": "fcfb5be994a83d68a245b0ecf85e53e4f31d7fb5f56492643ba78a3f26545811",
   "web/static/boot-ghost.js": "6548e4127cfd3b3eef96c1ea460f4e59bc6d21f5e16125c9a854255139c69cd2",
   "web/static/boot-watchdog.js": "99fa6274ef096d20d317d8702a426caaf784ba36a46f6f48891a9f9379cc7b74",
-  "web/index.html": "e602232da084980c7a1b7c746b6f43d47ca41caab70d671a4bb5ba87676e6c41",
-  "web/app.js": "a8f312e4424c0dd12cba513cd9863521c30f7039ebc2411ea25829999d31b88a",
+  "web/index.html": "0b1487608e0f138a3a6f2f979248d0a0c5d0897e13c60e5d939c7afa48f50c62",
+  "web/app.js": "6f48e950abcebe42d1b110b342c91a4997769690fbe51a6f5cc8d7e0292c8e44",
   "tools/neural_brain_render.mjs": "ce1406d0d5af55df59ed9d92785012f8ba7442693c43e0fa0d4f130a94fda746",
   "web/static/neural/vendor/canvas-ui/PROVENANCE.md": "35d3cf3e2f9a2dbe938719c1b6d1bef19562e4b03fb2ed3a8815960a2a9ce8fe",
-  "web/static/neural/vendor/ascii-rest/PROVENANCE.md": "f7d76ba095b0628cd46455cb5c43b3e1310845d70ace3693f099c0b60e64b62f",
+  "web/static/neural/vendor/ascii-rest/PROVENANCE.md": "6ed911124e74e1e59fd83349ffed353fe67501c10dd8c9b6d3e67661ff9f6c9c",
   "web/static/neural/vendor/canvas-ui/LICENSE.md": "2a9a221a47f581d7984ca3a568e38fb17d5b6e43164db3f3482b4767c8e8e5b3",
   "web/static/neural/vendor/ascii-rest/LICENSE": "d5af6735a633d3cb73496e62dee74bd490120345660a88be68752e03f00a75a6",
   "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts": "21e6cae8772f9d917dc678593c89d027e9c85f786acb37c71c21019b75bc20a4",
   "web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts": "da9318f65ab98b418d565c067dc70c7a28621c37cac015c5b817a7bb7cfa6e98",
-  "tests/js/admin_ui_r2_round2_regressions_test.js": "bbb409960ce87c15faa742e1b524f9d54b1ce2435451930e4e585b30f00f4e61"
+  "tests/js/admin_ui_r2_round2_regressions_test.js": "17d56bfeadc195e3ced48966c3ad361882505755161eb46ba5e3f84d0fa811bd",
+  "web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts": "8355ad8bd17185f38611f74812c2f1d35adad23a94f9f0d5c7553b64b36a694a",
+  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": "39168147fe6e24cf8133ce432de16990c7b51040d7622a14ccc42de447424a3a",
+  "tests/js/evol_glass_seam_test.js": "4df811836c34b900f2f9d408015336913b28f03ba994f336d863bd7e5df83311"
  },
  "sizes_bytes": {
   "web/static/neural/vendor/canvas-ui.js": 182529,
-  "web/static/neural/vendor/ascii-rest.js": 74262,
+  "web/static/neural/vendor/ascii-rest.js": 74665,
   "web/static/neural/brain/prisma-atlas.png": 2915177,
   "web/static/neural/brain/prisma-static.png": 48915,
-  "web/static/neural/neural-scene.js": 158743,
+  "web/static/neural/neural-scene.js": 161976,
   "web/static/neural/neural-ascii.js": 14921,
-  "web/static/neural/neural-console.js": 49365,
+  "web/static/neural/neural-console.js": 49817,
   "web/static/neural/neural-vendor.js": 9637,
   "web/static/neural/neural.css": 141596,
   "web/static/boot-ghost.js": 5123,
   "web/static/boot-watchdog.js": 3637,
-  "web/index.html": 1861023,
-  "web/app.js": 3341097,
+  "web/index.html": 1862083,
+  "web/app.js": 3343560,
   "tools/neural_brain_render.mjs": 26944,
   "web/static/neural/vendor/canvas-ui/PROVENANCE.md": 4059,
-  "web/static/neural/vendor/ascii-rest/PROVENANCE.md": 4159,
+  "web/static/neural/vendor/ascii-rest/PROVENANCE.md": 4423,
   "web/static/neural/vendor/canvas-ui/LICENSE.md": 1307,
   "web/static/neural/vendor/ascii-rest/LICENSE": 1095,
   "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts": 11725,
   "web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts": 5169,
-  "tests/js/admin_ui_r2_round2_regressions_test.js": 18469
+  "tests/js/admin_ui_r2_round2_regressions_test.js": 34769,
+  "web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts": 5165,
+  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": 5504,
+  "tests/js/evol_glass_seam_test.js": 18562
  },
  "brain": {
   "atlas_dims": [
@@ -112,6 +118,6 @@
   "opaque_black_pixels_per_frame": 0,
   "note": "cerebellum vertex ridge component restored; generator rejects opaque-black pixels"
  },
- "notes": "Local compatibility patches: canvas-ui original shaders/algorithms preserved; src adds raster source/metrics/rowTarget/coverAlpha/setReveal/invalidateSource/resolutionScale and retained ParticleSelect adapter patch (20 hunks). ascii-rest original algorithms preserved; relative TS imports normalized; src adds real-series heartbeat (critical static), honest all-bucket aggregated responsive uptime-bar, gauge spring, progress/clock/sparkline hooks and shared coordinator in neural-ascii.js. Brain generator fixed cerebellum vertex contract and regenerated 64 unique frames with zero opaque-black pixels. Full local-vs-original diffs under provenance/*.patch.",
+ "notes": "Local compatibility patches: canvas-ui original shaders/algorithms preserved; src adds raster source/metrics/rowTarget/coverAlpha/setReveal/invalidateSource/resolutionScale and retained ParticleSelect adapter patch (20 hunks). ascii-rest original algorithms preserved; relative TS imports normalized; src adds real-series heartbeat (critical static), honest all-bucket aggregated responsive uptime-bar, gauge spring, progress/clock/sparkline hooks, responsive 24-52 col skeleton (default 52x23 unchanged) and shared coordinator in neural-ascii.js. Brain generator fixed cerebellum vertex contract and regenerated 64 unique frames with zero opaque-black pixels. Round-3 fixes add cognitive-map timeoutMs/AbortController with Russian error mapping, immediate global->first-chat map reload, single error/retry UI, neutral Decrypt targets for input/filter cards and input holes for targets with native inputs. Full local-vs-original diffs under provenance/*.patch.",
  "spec_commit": "3309b6dddf3af10b82093a433b4f4f6bf523b0f7"
 }

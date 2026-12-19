@@ -524,7 +524,7 @@
                    aria-live="polite" data-palette-loading>
                 <neural-ascii decorative recipe="spinners"
                               :options="{ names: ['dots'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
-                <neural-ascii decorative recipe="skeleton" :fps="24"
+                <neural-ascii decorative recipe="skeleton" :fps="24" fit
                               :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Индекс настроек ещё загружается…</div>
               </div>
@@ -656,7 +656,7 @@
                               @click="navigateTo('#/ai/llm')">Открыть →</button>
                     </div>
                     <div v-if="!statusData" class="nc-ai-loading" role="status" aria-live="polite">
-                      <neural-ascii decorative recipe="skeleton" :fps="24"
+                      <neural-ascii decorative recipe="skeleton" :fps="24" fit
                                     :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                       <span class="text-xs text-gray-500">Получаем модели…</span>
                     </div>
@@ -9899,7 +9899,7 @@
                    aria-live="polite" data-module-loading>
                 <neural-ascii decorative recipe="spinners"
                               :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
-                <neural-ascii decorative recipe="skeleton" :fps="24"
+                <neural-ascii decorative recipe="skeleton" :fps="24" fit
                               :options="{ lines: 3, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Загружаем каталог модулей…</div>
               </div>
@@ -20809,9 +20809,11 @@
                   <!-- §11 спеки (CMV-ERR-06): отказ сети назван словами и имеет
                        действие повтора. Прежний исправный граф при этом остаётся
                        на экране и честно помечен устаревшим. -->
-                  <span v-if="cogLoadErrorLabel" class="text-xs text-amber-300"
+                  <span v-if="cogLoadErrorLabel && cognitionGraphData"
+                        class="text-xs text-amber-300"
                         data-cog-load-error role="status">{{ cogLoadErrorLabel }}</span>
-                  <button v-if="cogLoadErrorLabel" class="btn-ghost text-xs"
+                  <button v-if="cogLoadErrorLabel && cognitionGraphData"
+                          class="btn-ghost text-xs"
                           type="button" data-cog-load-retry
                           @click="loadCognitionGraph({force:true})">Повторить</button>
                   <button class="btn-ghost text-xs" type="button"
@@ -20987,7 +20989,7 @@
               <div v-if="cogStatus.kind === 'loading' || cogStatus.kind === 'not_loaded'"
                    class="nc-map-skeleton" role="status" aria-live="polite"
                    data-cog-skeleton>
-                <neural-ascii decorative recipe="skeleton" :fps="24"
+                <neural-ascii decorative recipe="skeleton" :fps="24" fit
                               :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                 <span class="text-xs text-gray-500">{{ cogStatus.text }}</span>
                 <button v-if="cogStatus.kind === 'not_loaded'" type="button"
@@ -21000,9 +21002,14 @@
                    :class="cogStatus.degraded ? 'text-amber-300' : 'text-gray-500'"
                    :data-cog-state="cogStatus.kind"
                    :data-cog-degraded="cogStatus.degraded ? '1' : null">
-                {{ cogStatus.text }}
-                <button v-if="cogStatus.kind === 'stale' || cogStatus.kind === 'error'" type="button"
-                        class="btn-ghost text-xs"
+                <span v-if="cogStatus.kind === 'error'"
+                      data-cog-load-error role="status">{{ cogStatus.text }}</span>
+                <template v-else>{{ cogStatus.text }}</template>
+                <button v-if="cogStatus.kind === 'error'" type="button"
+                        class="btn-ghost text-xs" data-cog-load-retry
+                        @click="loadCognitionGraph({force:true})">Повторить</button>
+                <button v-else-if="cogStatus.kind === 'stale' && !cogLoadErrorLabel"
+                        type="button" class="btn-ghost text-xs"
                         @click="loadCognitionGraph({force:true})">Обновить</button>
                 <button v-if="cogStatus.kind === 'empty'
                              || cogStatus.kind === 'renderer_failed'"
@@ -23235,9 +23242,11 @@
                           data-cog-completeness>{{ cogCompleteness.text }}</span>
                     <span v-if="cogStaleLabel" class="text-xs text-gray-500"
                           data-cog-stale>{{ cogStaleLabel }}</span>
-                    <span v-if="cogLoadErrorLabel" class="text-xs text-amber-300"
+                    <span v-if="cogLoadErrorLabel && cognitionGraphData"
+                          class="text-xs text-amber-300"
                           data-cog-load-error role="status">{{ cogLoadErrorLabel }}</span>
-                    <button v-if="cogLoadErrorLabel" class="btn-ghost text-xs"
+                    <button v-if="cogLoadErrorLabel && cognitionGraphData"
+                            class="btn-ghost text-xs"
                             type="button" data-cog-load-retry
                             @click="loadCognitionGraph({force:true})">Повторить</button>
                     <!-- MEM-08-S3: тот же блок сообществ и то же состояние, что
@@ -23280,9 +23289,14 @@
                        :class="cogStatus.degraded ? 'text-amber-300' : 'text-gray-500'"
                        :data-cog-state="cogStatus.kind"
                        :data-cog-degraded="cogStatus.degraded ? '1' : null">
-                    {{ cogStatus.text }}
-                    <button v-if="cogStatus.kind === 'stale'" type="button"
-                            class="btn-ghost text-xs"
+                    <span v-if="cogStatus.kind === 'error'"
+                          data-cog-load-error role="status">{{ cogStatus.text }}</span>
+                    <template v-else>{{ cogStatus.text }}</template>
+                    <button v-if="cogStatus.kind === 'error'" type="button"
+                            class="btn-ghost text-xs" data-cog-load-retry
+                            @click="loadCognitionGraph({force:true})">Повторить</button>
+                    <button v-else-if="cogStatus.kind === 'stale' && !cogLoadErrorLabel"
+                            type="button" class="btn-ghost text-xs"
                             @click="loadCognitionGraph({force:true})">Обновить</button>
                     <button v-if="cogStatus.kind === 'empty'
                                  || cogStatus.kind === 'renderer_failed'"

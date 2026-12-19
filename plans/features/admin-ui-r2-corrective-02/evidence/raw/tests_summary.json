@@ -104,6 +104,8 @@
  "js_total": 20,
  "js_passed": 20,
  "python_rc": 0,
- "python_tail": "361 passed, 2 warnings in 34.65s",
- "baseline_fail_log": "raw/regressions_round2_baseline_vs_candidate.txt"
+ "python_tail": "361 passed, 2 warnings in 50.54s",
+ "baseline_fail_log": "raw/regressions_round2_baseline_vs_candidate.txt",
+ "round3_runtime_tests": "tests/js/admin_ui_r2_round2_regressions_test.js (timeout/network/scope-switch/responsive-skeleton/Decrypt-target checks)",
+ "updated_at_utc": "2026-12-19T20:13:36Z"
 }

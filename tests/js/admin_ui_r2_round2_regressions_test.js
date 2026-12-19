@@ -317,6 +317,21 @@ assert.ok(APP.indexOf('state: \'error\'') >= 0 &&
   APP.indexOf('e.status === 503) {\n            this.cogLoadError = null') < 0 &&
   APP.indexOf('this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen') >= 0,
   'U02 cognitive map error state for 503/500/network + owner-token stale race guard');
+assert.ok(/COG_MAP_TIMEOUT_MS\s*=\s*8000/.test(APP) &&
+  APP.indexOf('timeoutMs: COG_MAP_TIMEOUT_MS') >= 0 &&
+  APP.indexOf('signal: ctrl ? ctrl.signal : null') >= 0 &&
+  APP.indexOf("сервер не ответил вовремя") >= 0 &&
+  APP.indexOf("нет связи с сервером") >= 0 &&
+  APP.indexOf("rawMsg === 'network'") >= 0,
+  'U02 map request passes timeoutMs + AbortController signal and maps errors to human Russian');
+assert.ok(INDEX.indexOf('cogLoadErrorLabel && cognitionGraphData') >= 0 &&
+  /cogStatus\.kind === 'error'[\s\S]{0,220}data-cog-load-error/.test(INDEX) &&
+  /cogStatus\.kind === 'error'[\s\S]{0,260}data-cog-load-retry/.test(INDEX),
+  'U02 one visible map error block with single retry (no duplicate header/body copy)');
+assert.ok(INDEX.indexOf('prev !== undefined && prev !== null') < 0 &&
+  /_cogInvalidateForChatSwitch[\s\S]{0,2600}this\.loadCognitionGraph\(\)/.test(APP) &&
+  /_cogGraphAbort\.abort\(\)/.test(APP),
+  'U02 scope switch cancels stale request and immediately loads new scope incl global->first chat');
 assert.ok(APP.indexOf('if (!this.cogLoadError') < 0 &&
   /_armHeartbeatTipOutside/.test(APP) && /onHeartbeatTouch/.test(APP) &&
   INDEX.indexOf('@touchstart.passive="onHeartbeatTouch()"') >= 0 &&
@@ -338,6 +353,323 @@ assert.ok(CSS.indexOf('.nc-top-quality') < 0 && CSS.indexOf('.neural-vhs-off') <
   'Q01/N5 dead CSS selectors removed');
 assert.ok(PROV_CANVAS.indexOf('unchanged upstream Vanilla engine') < 0 &&
   PROV_CANVAS.indexOf('ParticleSelectVanilla') >= 0 &&
-  PROV_ASCII.indexOf('import') >= 0,
+  PROV_ASCII.indexOf('import') >= 0 &&
+  PROV_ASCII.indexOf('skeleton.ts') >= 0,
   'Evidence provenance wording corrected for ParticleSelect patch and ASCII import normalization');
-console.log('ADMIN-UI-R2-ROUND2-REGRESSIONS-OK');
+
+// ── 7. Responsive skeleton + runtime cognitive-map timeout/network/scope ──
+{
+  const skTags = INDEX.match(/<neural-ascii[^>]*recipe="skeleton"[^>]*>/g) || [];
+  assert.strictEqual(skTags.length, 4, 'all four skeleton surfaces present');
+  for (const tag of skTags) assert.ok(/\bfit\b/.test(tag), 'skeleton surface fits host width: ' + tag);
+  assert.ok(CONSOLE_JS.indexOf('w = Math.max(0, w - pl - pr)') >= 0 &&
+    CONSOLE_JS.indexOf('this._fitCols') >= 0 &&
+    /ResizeObserver/.test(CONSOLE_JS),
+    'NeuralAscii fit measures host content width (padding-aware) and recomputes on resize');
+  const ctx = { console };
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(BUNDLE, ctx, { filename: 'ascii-rest.js' });
+  const skel = ctx.AsciiRest.pieces.skeleton.default;
+  for (const cols of [32, 41, 52]) {
+    const frames = [0, 0.35, 0.9].map((t) => skel({ lines: 2, image: false, avatar: false, cols })(t));
+    for (const f of frames) {
+      const lines = f.split('\n');
+      assert.strictEqual(lines.length, 23, 'skeleton keeps 23-row geometry at ' + cols + ' cols');
+      for (const line of lines) assert.strictEqual(line.length, cols,
+        'skeleton line width matches requested cols ' + cols + ' (no horizontal overflow)');
+      assert.ok(/[░▒▓·]/.test(f), 'skeleton shimmer/shade remains visible at ' + cols);
+    }
+    assert.notStrictEqual(frames[0], frames[1], 'skeleton shimmer animates at ' + cols);
+  }
+  const def = skel({ lines: 2, image: false, avatar: false })(0.3).split('\n');
+  assert.strictEqual(def.length, 23);
+  assert.ok(def.every((l) => l.length === 52), 'skeleton default remains original 52 columns');
+  assert.ok(APP.indexOf('INPUT_CARD_SELECTOR') < 0 && SCENE.indexOf('INPUT_CARD_SELECTOR') >= 0 &&
+    SCENE.indexOf('.mem-search-card') >= 0 &&
+    SCENE.indexOf('isInputCardEl(cand)') >= 0 &&
+    SCENE.indexOf('inputSafe: opts.inputSafe === true || !!(') >= 0,
+    'Decrypt targets avoid masking search/filter cards and keep any input hole native');
+  assert.ok(SCENE.indexOf('_scrollCache.size >= 14 || this._scrollCachePixels > 3600000') >= 0,
+    'Particle Scroll snapshot cache cap documented/bounded (14 blocks / 3.6M px)');
+}
+
+(async function runtimeCogTests() {
+  const CM = require(path.join(ROOT, 'web', 'static', 'cognitive-map.js'));
+  const body = { __name: 'body', tagName: 'BODY', focus() {},
+    querySelectorAll() { return []; },
+    classList: { add() {}, remove() {}, contains() { return false; } } };
+  const doc = {
+    activeElement: body, addEventListener() {}, removeEventListener() {},
+    getElementById() { return null; },
+    createElement(tag) {
+      return { tagName: String(tag).toUpperCase(), style: {}, children: [],
+        setAttribute() {}, appendChild() {}, querySelectorAll() { return []; },
+        classList: { add() {}, remove() {}, contains() { return false; } } };
+    },
+    body, execCommand() { return true; }, querySelector() { return null; },
+    querySelectorAll() { return []; },
+  };
+  let captured = null;
+  global.Vue = { createApp(opts) { captured = opts;
+    return { component() {}, provide() {}, use() {}, mount() {}, directive() {}, config: {} }; } };
+  global.window = { location: { hash: '' }, addEventListener() {}, removeEventListener() {},
+    Telegram: null, document: doc, innerWidth: 1280, innerHeight: 900,
+    requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
+    matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} }; },
+    getComputedStyle() { return { fontSize: '12px' }; } };
+  global.document = doc;
+  try {
+    Object.defineProperty(global, 'navigator', {
+      value: { clipboard: { writeText: async function () {} } }, configurable: true });
+  } catch (e) {}
+  global.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+  const silentFetch = async function () { throw new Error('no fetch'); };
+  global.fetch = silentFetch;
+  require(path.join(ROOT, 'web', 'app.js'));
+  assert.ok(captured && captured.methods && captured.methods.loadCognitionGraph,
+    'real web/app.js methods loaded for runtime cognitive-map tests');
+  global.window.CognitiveMap = CM;
+
+  function payload(chatId, marker) {
+    const mode = chatId == null ? 'global' : 'chat';
+    const id = 'f-' + marker;
+    return {
+      version: 'cog-map/1', generated_at: Math.floor(Date.now() / 1000),
+      state: 'partial', scope: { mode: mode, chat_id: chatId },
+      degraded: { active: false, not_loaded: [] },
+      caps: { nodes: 1, edges: 0, per_class: 10, entity_nodes: 0 },
+      truncated: { nodes: false, edges: false, by_class: {} },
+      shown_of: { nodes: 1, edges: 0, totals: { nodes: 1, edges: 0 } },
+      search: { enabled: true }, communities: { available: false, reason: 'not_computed' },
+      nodes: [{ id: id, kind: 'fact', scope: mode, chat_id: chatId,
+        title: marker, text: marker, status: 'active', metrics: {} }],
+      edges: [],
+    };
+  }
+  function makeVm() {
+    const vm = Object.assign({}, captured.methods);
+    Object.keys(captured.computed).forEach(function (key) {
+      Object.defineProperty(vm, key, {
+        get: function () { return captured.computed[key].call(vm); },
+        configurable: true,
+      });
+    });
+    Object.defineProperty(vm, 'isGlobalAdmin', { get: () => true, configurable: true });
+    vm.activeChatId = null;
+    vm.activeTab = 'status';
+    vm.toastLog = [];
+    vm.toast = function (msg) { vm.toastLog.push(String(msg)); };
+    vm.summaryAliasesMap = function () { return {}; };
+    vm.authLocked = false;
+    vm.hasInitData = function () { return true; };
+    vm.initDataCause = function () { return null; };
+    vm.$nextTick = function (fn) { if (fn) fn(); };
+    vm.$refs = {};
+    vm.cogSearch = { query: '', open: false, state: 'empty_input', notice: '', rows: [],
+      activeIndex: -1, busy: false, canRetry: false, retryFirstPage: false,
+      reasonCode: '', hasMore: false, cursor: null };
+    vm._cogSearchCancelPending = function () {};
+    vm._cogSearchReset = function () {};
+    vm.graphClearDetail = function () {};
+    vm.renderCognitionGraph = async function () {};
+    vm.cognitionGraphData = null;
+    vm.cognitionNetwork = null;
+    vm._cogScene = null;
+    vm.cogCard = null;
+    vm.cogCounts = null;
+    vm.cogLoadError = null;
+    vm.cogViewNodes = 0;
+    vm.cogViewEdges = 0;
+    vm._cogView = null;
+    vm.graphSearchStatus = '';
+    vm._graphSearchMatches = [];
+    vm._graphSearchMatchIds = [];
+    vm.cognitionMapFailed = false;
+    vm.cognitionMapVisMissing = false;
+    vm.cogSearchEnabled = false;
+    vm._cogGraphBusy = false;
+    vm._cogGraphBusyChat = null;
+    vm._cogGraphBusyGen = null;
+    vm._cogGraphAbort = null;
+    vm._cogGraphReqSeq = 0;
+    vm._cogChatGen = 0;
+    vm._cogChatId = null;
+    vm._cogGraphLoadedAt = 0;
+    return vm;
+  }
+  const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+
+  // 1) timeout: real api() arms timeoutMs/AbortController, maps Russian text,
+  //    clears busy/loading, shows error state, retry recovers.
+  const realSetTimeout = global.setTimeout;
+  const realApi = captured.methods.api;
+  const realFetch = silentFetch;
+  let optsSeen = null;
+  let timerMsSeen = null;
+  {
+    const vm = makeVm();
+    vm.api = function (path, options) {
+      optsSeen = options;
+      return realApi.call(vm, path, options);
+    };
+    global.setTimeout = function (fn, ms) {
+      if (ms >= 1000) { timerMsSeen = ms; return realSetTimeout(fn, 15); }
+      return realSetTimeout(fn, ms);
+    };
+    global.fetch = function (url, init) {
+      return new Promise(function (resolve, reject) {
+        const sig = init && init.signal;
+        const abort = function () {
+          const err = new Error('The operation was aborted');
+          err.name = 'AbortError';
+          reject(err);
+        };
+        if (sig) {
+          if (sig.aborted) return abort();
+          sig.addEventListener('abort', abort, { once: true });
+        }
+      });
+    };
+    await vm.loadCognitionGraph();
+    global.setTimeout = realSetTimeout;
+    assert.ok(optsSeen && optsSeen.timeoutMs > 0 && optsSeen.signal &&
+      typeof optsSeen.signal.aborted === 'boolean',
+      'loadCognitionGraph passes timeoutMs and AbortController signal to api()');
+    assert.strictEqual(optsSeen.timeoutMs, timerMsSeen);
+    assert.ok(timerMsSeen >= 1000 && timerMsSeen <= 30000,
+      'cognitive-map timeout is a bounded reliability guard: ' + timerMsSeen);
+    assert.strictEqual(vm.cogLoadError && vm.cogLoadError.message, 'сервер не ответил вовремя');
+    assert.strictEqual(vm._cogGraphBusy, false, 'timeout clears busy');
+    assert.strictEqual(vm.cognitionGraphLoading, false, 'timeout clears loading skeleton');
+    assert.strictEqual(vm._cogGraphAbort, null, 'timeout releases abort controller');
+    assert.strictEqual(vm.cogStatus.kind, 'error', 'timeout maps to visible error state');
+    assert.ok(vm.cogStatus.text.indexOf('сервер не ответил вовремя') >= 0 &&
+      vm.cogStatus.text.indexOf('network') < 0, 'timeout error text is human Russian');
+    assert.ok(vm.toastLog.some(function (t) { return t.indexOf('сервер не ответил вовремя') >= 0; }));
+    // retry after recovery
+    global.fetch = async function () { return { ok: true, status: 200, json: async () => payload(null, 'GLOBAL') }; };
+    await vm.loadCognitionGraph({ force: true });
+    assert.ok(vm.cognitionGraphData && vm.cognitionGraphData.nodes.length === 1,
+      'retry after timeout loads data');
+    assert.strictEqual(vm.cogLoadError, null, 'successful retry clears error');
+    assert.strictEqual(vm._cogGraphBusy, false);
+    assert.strictEqual(vm.cognitionGraphLoading, false);
+  }
+
+  // 2) network failure: Russian reason, no raw English 'network', error state.
+  {
+    const vm = makeVm();
+    global.fetch = async function () { throw new TypeError('Failed to fetch'); };
+    await vm.loadCognitionGraph();
+    assert.strictEqual(vm.cogLoadError && vm.cogLoadError.message, 'нет связи с сервером');
+    assert.ok(!/\bnetwork\b/i.test(vm.cogLoadError.message),
+      'network error message does not leak raw English code');
+    assert.strictEqual(vm._cogGraphBusy, false);
+    assert.strictEqual(vm.cognitionGraphLoading, false);
+    assert.strictEqual(vm.cogStatus.kind, 'error');
+    assert.ok(vm.cogStatus.text.indexOf('нет связи с сервером') >= 0 &&
+      vm.cogStatus.text.indexOf('network') < 0);
+  }
+
+  // 3) global -> first chat immediately requests new scope, aborts stale,
+  //    discards late old response, keeps owner token; two-chat race + cache.
+  {
+    const vm = makeVm();
+    const calls = [];
+    vm.api = function (path, options) {
+      const chat = this.activeChatId == null ? null : this.activeChatId;
+      let resolve, reject;
+      const p = new Promise(function (res, rej) { resolve = res; reject = rej; });
+      calls.push({ path: path, chat: chat, options: options || {}, resolve: resolve, reject: reject });
+      return p;
+    };
+    vm.activeChatId = null;
+    const pGlobal = vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0].chat, null);
+    assert.strictEqual(vm._cogGraphBusy, true);
+    assert.strictEqual(vm.cognitionGraphLoading, true);
+    const globalSig = calls[0].options.signal;
+    const chat1 = -1001987654321;
+    vm.activeChatId = chat1;
+    vm._cogInvalidateForChatSwitch();
+    assert.strictEqual(calls.length, 2,
+      'selecting first chat immediately starts map request (no 15s poll wait)');
+    assert.strictEqual(calls[1].chat, chat1);
+    assert.ok(calls[1].path.indexOf('chat_id=' + chat1) >= 0,
+      'new scope request carries chat_id');
+    assert.ok(globalSig && globalSig.aborted === true,
+      'scope switch cancels stale in-flight request via AbortController');
+    assert.strictEqual(vm._cogGraphBusy, true);
+    assert.strictEqual(vm._cogGraphBusyChat, chat1);
+    assert.strictEqual(vm._cogGraphBusyGen, vm._cogChatGen);
+    assert.strictEqual(vm.cognitionGraphLoading, true);
+    assert.strictEqual(vm.cognitionGraphData, null,
+      'old global data cleared before new scope resolves');
+    calls[0].resolve(payload(null, 'GLOBAL_SHOULD_DISCARD'));
+    await tick(); await tick();
+    assert.strictEqual(vm.cognitionGraphData, null,
+      'late global response discarded for new scope');
+    assert.strictEqual(vm._cogGraphBusy, true,
+      'old stale response does not clear new scope busy owner');
+    assert.strictEqual(vm.cognitionGraphLoading, true);
+    calls[1].resolve(payload(chat1, 'CHAT1'));
+    await tick(); await tick();
+    assert.ok(vm.cognitionGraphData &&
+      vm.cognitionGraphData.nodes[0].title === 'CHAT1',
+      'chat scope map applied after response');
+    assert.strictEqual(vm._cogGraphBusy, false);
+    assert.strictEqual(vm.cognitionGraphLoading, false);
+    await pGlobal;
+    // fresh cache reuse: remount/return does not duplicate fetch
+    await vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 2, 'fresh chat map reused without duplicate request');
+    const pForce = vm.loadCognitionGraph({ force: true });
+    assert.strictEqual(calls.length, 3, 'explicit retry/force reloads map');
+    calls[2].resolve(payload(chat1, 'CHAT1_REFRESH'));
+    await pForce; await tick(); await tick();
+  }
+  {
+    const vm = makeVm();
+    const chat1 = -1001987654321, chat2 = -1001987654322;
+    vm.activeChatId = chat1;
+    const calls = [];
+    vm.api = function (path, options) {
+      const chat = this.activeChatId == null ? null : this.activeChatId;
+      let resolve, reject;
+      const p = new Promise(function (res, rej) { resolve = res; reject = rej; });
+      calls.push({ path: path, chat: chat, options: options || {}, resolve: resolve, reject: reject });
+      return p;
+    };
+    vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0].chat, chat1);
+    const sig1 = calls[0].options.signal;
+    vm.activeChatId = chat2;
+    vm._cogInvalidateForChatSwitch();
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(calls[1].chat, chat2);
+    assert.strictEqual(sig1.aborted, true, 'chat1 request aborted on switch to chat2');
+    assert.strictEqual(vm._cogGraphBusyChat, chat2);
+    assert.strictEqual(vm._cogGraphBusyGen, vm._cogChatGen);
+    calls[0].resolve(payload(chat1, 'CHAT1_STALE'));
+    await tick(); await tick();
+    assert.strictEqual(vm.cognitionGraphData, null,
+      'stale chat1 payload discarded while chat2 pending');
+    assert.strictEqual(vm._cogGraphBusy, true);
+    assert.strictEqual(vm._cogGraphBusyChat, chat2);
+    assert.strictEqual(vm.cognitionGraphLoading, true);
+    calls[1].resolve(payload(chat2, 'CHAT2'));
+    await tick(); await tick();
+    assert.ok(vm.cognitionGraphData && vm.cognitionGraphData.nodes[0].title === 'CHAT2');
+    assert.strictEqual(vm._cogGraphBusy, false);
+    assert.strictEqual(vm.cognitionGraphLoading, false);
+    vm.cognitionNetwork = {};
+    assert.strictEqual(vm.cogStatus.kind, 'ready');
+  }
+  console.log('ADMIN-UI-R2-ROUND2-REGRESSIONS-OK');
+})().catch(function (err) {
+  console.error(err);
+  process.exit(1);
+});

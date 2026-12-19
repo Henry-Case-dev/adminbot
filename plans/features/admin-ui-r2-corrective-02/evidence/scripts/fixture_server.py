@@ -354,6 +354,10 @@ def reset_state():
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
+                "cog_http": 0,
+                "cog_delay_ms": 0,
+                "cog_delay_by_chat": {},
+                "config_delay_ms": 0,
                 "key_samples_count": 24,
                 "key_fail_indices": [2, 9, 17],
             },
@@ -1005,8 +1009,61 @@ def speech_core():
                  "compact": {"same": True, "changed": {}}},
     }
 
+def cognitive_map_payload(headers):
+    with LOCK:
+        flt = dict(STATE["fault"])
+    chat_id = chat_id_from_headers(headers)
+    by_chat = flt.get("cog_delay_by_chat") or {}
+    key = "global" if chat_id is None else str(chat_id)
+    delay = float(by_chat.get(key, flt.get("cog_delay_ms") or 0))
+    if delay:
+        time.sleep(delay / 1000.0)
+    code = int(flt.get("cog_http") or 0)
+    if code:
+        return code, {"detail": "fixture cognitive map failure"}
+    mode = "global" if chat_id is None else "chat"
+    marker = "GLOBAL" if chat_id is None else ("CHAT1" if chat_id == -1001987654321
+                                             else ("CHAT2" if chat_id == -1001987654322 else str(chat_id)))
+    def n(nid, kind, title):
+        return {"id": nid + "-" + marker, "kind": kind, "scope": mode,
+                "chat_id": chat_id, "title": title + " " + marker,
+                "text": title, "status": "active",
+                "metrics": {"importance": 0.7}}
+    nodes = [
+        n("p", "paradigm", "Интерфейс админки"),
+        n("b", "belief", "Краткость"),
+        n("f1", "fact", "Часовой пояс"),
+        n("f2", "fact", "Режим ответов"),
+        n("e", "entity", "Участники"),
+        n("o", "observation", "Релиз проверен"),
+    ]
+    ids = [x["id"] for x in nodes]
+    edges = [
+        {"id": "ed1-" + marker, "from": ids[0], "to": ids[1], "relation": "supports",
+         "derived": False, "chat_id": chat_id, "provenance": {"fact_id": 1}},
+        {"id": "ed2-" + marker, "from": ids[0], "to": ids[2], "relation": "includes",
+         "derived": False, "chat_id": chat_id, "provenance": {"fact_id": 2}},
+        {"id": "ed3-" + marker, "from": ids[1], "to": ids[3], "relation": "supports",
+         "derived": True, "chat_id": chat_id, "provenance": {}},
+        {"id": "ed4-" + marker, "from": ids[2], "to": ids[4], "relation": "about",
+         "derived": False, "chat_id": chat_id, "provenance": {}},
+    ]
+    return 200, {
+        "version": "cog-map/1", "generated_at": int(time.time()),
+        "state": "partial", "scope": {"mode": mode, "chat_id": chat_id},
+        "degraded": {"active": False, "not_loaded": []},
+        "caps": {"nodes": 6, "edges": 4, "per_class": 50, "entity_nodes": 1},
+        "truncated": {"nodes": False, "edges": False, "by_class": {}},
+        "shown_of": {"nodes": 6, "edges": 4, "totals": {"nodes": 6, "edges": 4}},
+        "search": {"enabled": True},
+        "communities": {"available": False, "reason": "not_computed"},
+        "nodes": nodes, "edges": edges,
+    }
+
 def api_get(path, query, headers):
     role = role_from_headers(headers)
+    if path == "/api/memory/cognitive-map":
+        return cognitive_map_payload(headers)
     if path == "/api/me":
         return 200, me_payload(headers)
     if path == "/api/model-routing":
@@ -1024,6 +1081,10 @@ def api_get(path, query, headers):
     if path == "/api/access/chats":
         return 200, CHATS
     if path == "/api/config":
+        with LOCK:
+            cd = float(STATE["fault"].get("config_delay_ms") or 0)
+        if cd:
+            time.sleep(cd / 1000.0)
         return 200, current_config_payload(headers, query)
     if path == "/api/status/summary":
         with LOCK:
@@ -1549,7 +1610,8 @@ class Handler(BaseHTTPRequestHandler):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",
-                              "summary_delay_ms", "status_delay_ms"):
+                              "summary_delay_ms", "status_delay_ms",
+                              "cog_http", "cog_delay_ms", "config_delay_ms"):
                         if k in body:
                             STATE["fault"][k] = int(body[k] or 0)
                     if "status_http_once" in body:
@@ -1564,6 +1626,11 @@ class Handler(BaseHTTPRequestHandler):
                         STATE["fault"]["key_samples_count"] = int(body["key_samples_count"] or 24)
                     if "key_fail_indices" in body:
                         STATE["fault"]["key_fail_indices"] = list(body["key_fail_indices"] or [])
+                    if "cog_delay_by_chat" in body:
+                        value = body["cog_delay_by_chat"]
+                        STATE["fault"]["cog_delay_by_chat"] = (
+                            {str(k): float(v or 0) for k, v in value.items()}
+                            if isinstance(value, dict) else {})
                     if "admin_overview_delay_ms" in body:
                         STATE["admin_overview_delay_ms"] = int(body["admin_overview_delay_ms"] or 0)
                     if "fail_next_overview" in body:
