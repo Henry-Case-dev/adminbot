@@ -351,6 +351,8 @@ def reset_state():
                 "status_stale": False,
                 "status_age_s": 0,
                 "status_no_generated_at": False,
+                "server_missing": False,
+                "long_rows": False,
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
@@ -393,7 +395,22 @@ def current_config_payload(headers, query):
         chat_over = STATE["chat_values"].get(str(chat), {}) if chat is not None else {}
         vals.update(chat_over)
         items = []
-        for base in STATE["base_items"]:
+        base_items = STATE["base_items"]
+        if STATE["fault"].get("long_rows"):
+            base_items = list(base_items)
+            for li in range(60):
+                row = copy.deepcopy(base_items[0])
+                row.update({
+                    "key": "limits.long_form_field_%02d" % li,
+                    "category": "limits", "group": "limits_user_aliases",
+                    "title": "Параметр формы имени %02d" % (li + 1),
+                    "description": "Длинная форма из множества настроек раздела памяти для проверки видимого Decrypt-слоя.",
+                    "type": "str", "value": "значение %02d" % (li + 1),
+                    "widget": "", "stage": None, "per_chat": True,
+                    "can_edit": True,
+                })
+                base_items.append(row)
+        for base in base_items:
             row = copy.deepcopy(base)
             row["value"] = vals.get(row["key"], row["value"])
             if chat is not None and row["key"] in chat_over:
@@ -402,8 +419,11 @@ def current_config_payload(headers, query):
                 row["chat_source"] = "global"
             row["global_value"] = STATE["global_values"].get(row["key"])
             items.append(row)
+        group_src = list(GROUPS)
+        if STATE["fault"].get("long_rows"):
+            group_src.append(("limits", "limits_user_aliases", "Имена участников"))
         groups = [{"id": "%s.%s" % (cat, gid), "category": cat, "group": gid,
-                   "title": title, "order": 10} for (cat, gid, title) in GROUPS]
+                   "title": title, "order": 10} for (cat, gid, title) in group_src]
         state_key = str(chat) if chat is not None else "global"
         updated = STATE["updated_at"].get(state_key, STATE["updated_at"]["global"])
         return {"items": items, "groups": groups, "modules": copy.deepcopy(MODULES),
@@ -519,6 +539,8 @@ def status_payload(query, headers):
             "until": iso(now), "generated_at": gen_at,
         },
     }
+    if flt.get("server_missing"):
+        payload["server"] = None
     if stale_flag:
         payload["stale"] = True
     if flt.get("status_no_generated_at"):
@@ -574,6 +596,30 @@ def key_history_payload():
 
 def memory_lessons_payload():
     now = time.time()
+    with LOCK:
+        long_rows = bool(STATE["fault"].get("long_rows"))
+    if long_rows:
+        rows = []
+        for i in range(64):
+            rows.append({
+                "lesson_id": "ls-long-%03d" % i, "version": 1 + (i % 4),
+                "scope": "global" if i % 3 else "chat",
+                "scope_chat_id": -1001987654321 if i % 3 == 0 else None,
+                "type": ["retrieval", "failure_pattern", "format", "safety"][i % 4],
+                "status": ["active", "validated", "suspended"][i % 3],
+                "applicability": "длинная таблица уроков — строка %02d" % (i + 1),
+                "grounds_count": 1 + (i % 5),
+                "versions": {"policy": "append" if i % 2 else "replace"},
+                "applications_count": i % 7,
+                "counters": {"success": i % 4, "failure": i % 2, "unknown": i % 3},
+                "recommendation": "Проверять условие строки %02d перед применением." % (i + 1),
+                "exceptions": "кроме случая %02d" % (i + 1) if i % 4 == 0 else "",
+                "applied": i % 3 != 1, "trace_available": i % 5 == 0,
+                "trace_ids": ["ep-%03d" % i] if i % 5 == 0 else [],
+                "updated_at": iso(now - 600 * (i + 1)),
+                "created_at": iso(now - 1200 * (i + 1)),
+            })
+        return {"enabled": True, "state": "active", "count": len(rows), "lessons": rows}
     return {
         "enabled": True, "state": "active", "count": 2,
         "lessons": [
@@ -1624,7 +1670,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/__test/fault":
             with LOCK:
                 if isinstance(body, dict):
-                    for k in ("status_problem", "status_stale", "status_no_generated_at"):
+                    for k in ("status_problem", "status_stale", "status_no_generated_at",
+                              "server_missing", "long_rows"):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",

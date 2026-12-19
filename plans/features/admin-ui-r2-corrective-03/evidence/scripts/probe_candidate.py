@@ -49,6 +49,42 @@ HOOK = """(() => {
     }
     return ctx;
   };
+  window.__probe.listeners = { window: {}, document: {} };
+  window.__probe.rafPending = 0;
+  (function trackListeners() {
+    function wrap(t, key) {
+      if (!t || typeof t.addEventListener !== 'function') return;
+      var counts = window.__probe.listeners[key];
+      var add = t.addEventListener, rem = t.removeEventListener;
+      t.addEventListener = function(type) {
+        counts[type] = (counts[type] || 0) + 1;
+        return add.apply(this, arguments);
+      };
+      t.removeEventListener = function(type) {
+        if (counts[type] > 0) counts[type]--;
+        return rem.apply(this, arguments);
+      };
+    }
+    try { wrap(window, 'window'); wrap(document, 'document'); } catch (e) {}
+    try {
+      var origRaf = window.requestAnimationFrame.bind(window);
+      var origCaf = window.cancelAnimationFrame.bind(window);
+      var pending = new Map();
+      window.requestAnimationFrame = function(cb) {
+        var id = origRaf(function(ts) {
+          if (pending.delete(id)) window.__probe.rafPending = Math.max(0, window.__probe.rafPending - 1);
+          return cb(ts);
+        });
+        pending.set(id, cb);
+        window.__probe.rafPending++;
+        return id;
+      };
+      window.cancelAnimationFrame = function(id) {
+        if (pending.delete(id)) window.__probe.rafPending = Math.max(0, window.__probe.rafPending - 1);
+        return origCaf(id);
+      };
+    } catch (e) {}
+  })();
   window.__perf = { long: [], frames: [], stop: false };
   try {
     new PerformanceObserver((l) => {
@@ -150,6 +186,154 @@ def bar_inventory(page):
       return { bars, legacyVisible: legacy, legacyDom, gauges,
                overflowX: document.documentElement.scrollWidth > window.innerWidth + 2 };
     }""")
+
+
+def overlay_stats(page, sel=None):
+    return page.evaluate("""(sel) => {
+      const out = document.querySelector('.nc-scroll-overlay');
+      if (!out) return null;
+      const r = out.getBoundingClientRect();
+      const w = Math.max(2, Math.min(480, Math.round(r.width || 2)));
+      const h = Math.max(2, Math.min(360, Math.round(r.height || 2)));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      let stats = null;
+      try {
+        ctx.drawImage(out, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        let any = 0, bright = 0, regionAny = 0, regionBright = 0, regionN = 0;
+        const reg = sel ? document.querySelector(sel) : null;
+        const rr = reg ? reg.getBoundingClientRect() : null;
+        const sx = w / Math.max(1, r.width), sy = h / Math.max(1, r.height);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const a = d[(y * w + x) * 4 + 3];
+            if (a > 10) any++;
+            if (a > 110) bright++;
+            if (rr) {
+              const px = x / sx + r.left, py = y / sy + r.top;
+              if (px >= rr.left - 2 && px <= rr.right + 2 &&
+                  py >= rr.top - 2 && py <= rr.bottom + 2) {
+                regionN++;
+                if (a > 10) regionAny++;
+                if (a > 110) regionBright++;
+              }
+            }
+          }
+        }
+        const n = w * h;
+        stats = {
+          anyPct: +(any / n * 100).toFixed(2),
+          brightPct: +(bright / n * 100).toFixed(2),
+          regionPct: regionN ? +(regionAny / regionN * 100).toFixed(2) : null,
+          regionBrightPct: regionN ? +(regionBright / regionN * 100).toFixed(2) : null,
+          regionPixels: regionN
+        };
+      } catch (e) { stats = { error: String(e) }; }
+      return {
+        vis: out.style.visibility, clip: out.style.clipPath,
+        rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+        stats: stats
+      };
+    }""", sel)
+
+
+def wait_real_snapshots(page, min_real=1, timeout=12000):
+    try:
+        page.wait_for_function("""(minReal) => {
+          const sc = NeuralScene.current;
+          if (!sc || !sc._scrollCache || !sc._scrollSnapshotEls) return false;
+          let real = 0;
+          sc._scrollCache.forEach((v, k) => { if (sc._scrollSnapshotEls.has(k)) real++; });
+          return real >= minReal;
+        }""", arg=min_real, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def wait_real_for(page, sel, timeout=15000):
+    try:
+        page.wait_for_function("""(sel) => {
+          const sc = NeuralScene.current;
+          if (!sc || !sc._scrollCache || !sc._scrollSnapshotEls) return false;
+          const el = document.querySelector(sel);
+          if (!el) return false;
+          return sc._scrollCache.has(el) && sc._scrollSnapshotEls.has(el);
+        }""", arg=sel, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def scroll_state(page):
+    return page.evaluate("""() => {
+      const sc = NeuralScene.current;
+      const out = document.querySelector('.nc-scroll-overlay');
+      const main = document.querySelector('main.scroll-area');
+      const cache = [];
+      if (sc && sc._scrollCache) sc._scrollCache.forEach((v, k) => {
+        cache.push({ cls: String(k.className || '').slice(0, 40), w: v.width, h: v.height,
+                     real: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(k)) });
+      });
+      const blocks = (sc && sc._scrollBlocks || []).map(b => String((b.el && b.el.className) || '').slice(0, 40));
+      return {
+        top: main ? Math.round(main.scrollTop) : null,
+        scrollHeight: main ? main.scrollHeight : null,
+        clientHeight: main ? main.clientHeight : null,
+        vis: out ? out.style.visibility : null,
+        clip: out ? out.style.clipPath : null,
+        cacheSize: sc && sc._scrollCache ? sc._scrollCache.size : null,
+        cachePixels: sc && sc._scrollCachePixels != null ? sc._scrollCachePixels : null,
+        realCount: cache.filter(x => x.real).length,
+        cache: cache.slice(0, 14), blocks: blocks.slice(0, 16),
+        pendingPrewarm: !!(sc && sc._scrollCaptureTimer),
+        snapshotBusy: !!(sc && sc._scrollCapturing),
+        settling: !!(sc && sc._scrollSettling)
+      };
+    }""")
+
+
+def life_stats(page):
+    return page.evaluate("""() => {
+      const sc = NeuralScene.current;
+      const st = sc && sc.getStats ? sc.getStats() : {};
+      return {
+        listeners: JSON.parse(JSON.stringify(window.__probe.listeners)),
+        rafPending: window.__probe.rafPending,
+        glCreated: window.__probe.glCreated, glLost: window.__probe.glLost,
+        glActive: window.__probe.glCreated - window.__probe.glLost,
+        canvases: document.querySelectorAll('canvas').length,
+        overlays: document.querySelectorAll('.nc-vendor-overlay').length,
+        revealItems: sc ? sc.vendor.revealItems.length : null,
+        scrollEngine: !!(sc && sc.vendor.scrollEngine),
+        vhs: !!(sc && sc.vendor.vhs),
+        autoMode: st.autoMode, effective: st.effective, budget: st.budget
+      };
+    }""")
+
+
+def save_decrypt_frames(frames, prefix):
+    if not frames:
+        return []
+    sizes = [len(x[2]) for x in frames]
+    n = len(frames)
+    base = sizes[0] if sizes else 0
+    change = 0
+    for i in range(1, n):
+        if abs(sizes[i] - base) > max(2500, base * 0.05):
+            change = i
+            break
+    tail = list(range(change, n)) or list(range(n))
+    cipher = max(tail, key=lambda i: sizes[i])
+    picks = []
+    for pi in (cipher, min(n - 1, cipher + 2), n - 1):
+        if pi not in picks:
+            picks.append(pi)
+    for idx, pi in enumerate(picks):
+        (EV / 'frames' / f'{prefix}_{idx}.jpg').write_bytes(frames[pi][2])
+    return [{'index': pi, 'bytes': sizes[pi]} for pi in picks]
 
 
 def gather_screencast(page, setup, wait_ms, max_keep=8):
@@ -443,6 +627,7 @@ def main():
             page.wait_for_timeout(300)
             shot(page, 'r0302_status_health_1440.jpg', page.locator('[data-status-health]'))
             shot(page, 'r0302_server_1440.jpg', page.locator('[data-status-seg="server"]'))
+            shot(page, 'r0302_server_full_1440.jpg')
             report['r0302'] = {
                 'status_overview': bar_inventory(page),
                 'server_block': page.evaluate("""() => {
@@ -460,6 +645,53 @@ def main():
                 }"""),
                 'status_budgets': None,
             }
+            # R03-02 over-limit: raw visible values + consistent aria/disk alert.
+            fault(server_cpu_percent=123.4, server_mem_percent=130, server_disk_percent=120)
+            page.locator('.nc-home-summary__actions button').scroll_into_view_if_needed()
+            page.locator('.nc-home-summary__actions button').click()
+            page.wait_for_timeout(1200)
+            page.locator('[data-status-seg="server"]').scroll_into_view_if_needed()
+            page.wait_for_timeout(250)
+            shot(page, 'r0302_state_overlimit_server_1440.jpg', page.locator('[data-status-seg="server"]'))
+            report['r0302']['overlimit'] = page.evaluate("""() => {
+              const seg = document.querySelector('[data-status-seg="server"]');
+              const pre = seg && seg.querySelector('.status-server__bars');
+              const alert = document.querySelector('[data-disk-alert]');
+              const rows = pre ? pre.textContent.split('\\n') : [];
+              return { preText: pre ? pre.textContent : null, rows,
+                       aria: pre ? pre.getAttribute('aria-label') : null,
+                       diskLevel: alert ? alert.getAttribute('data-disk-alert') : null,
+                       diskText: alert ? (alert.innerText || '').replace(/\\s+/g, ' ').trim() : null,
+                       rowValues: rows.map(r => (r.match(/(\\d+(?:\\.\\d+)?%)/g) || [])),
+                       preFits: pre ? pre.scrollWidth <= pre.clientWidth + 1 : null,
+                       statusSys: window.__adminbotVm ? {
+                         cpu: window.__adminbotVm.statusSys.cpu,
+                         mem: window.__adminbotVm.statusSys.mem,
+                         disk: window.__adminbotVm.statusSys.disk } : null };
+            }""")
+            fault(server_cpu_percent=23.4, server_mem_percent=61, server_disk_percent=51)
+            # R03-02 missing telemetry: visible labels + named aria.
+            fault(server_missing=True)
+            page.locator('.nc-home-summary__actions button').scroll_into_view_if_needed()
+            page.locator('.nc-home-summary__actions button').click()
+            page.wait_for_timeout(1200)
+            page.locator('[data-status-seg="server"]').scroll_into_view_if_needed()
+            page.wait_for_timeout(250)
+            shot(page, 'r0302_state_missing_server_1440.jpg', page.locator('[data-status-seg="server"]'))
+            report['r0302']['missing'] = page.evaluate("""() => {
+              const seg = document.querySelector('[data-status-seg="server"]');
+              const pre = seg && seg.querySelector('.status-server__bars');
+              return { preText: pre ? pre.textContent : null,
+                       aria: pre ? pre.getAttribute('aria-label') : null,
+                       diskText: (document.querySelector('.status-disk')?.innerText || '').replace(/\\s+/g, ' ').trim(),
+                       hasCpu: !!(pre && /CPU/.test(pre.getAttribute('aria-label') || '')),
+                       hasRam: !!(pre && /RAM/.test(pre.getAttribute('aria-label') || '')),
+                       hasDisk: !!(pre && /Диск/.test(pre.getAttribute('aria-label') || '')) };
+            }""")
+            fault(server_missing=False)
+            page.locator('.nc-home-summary__actions button').scroll_into_view_if_needed()
+            page.locator('.nc-home-summary__actions button').click()
+            page.wait_for_timeout(1000)
             # lower budgets/uptime detail
             try:
                 page.locator('.status-budgets').scroll_into_view_if_needed()
@@ -486,7 +718,13 @@ def main():
               const texts = [...document.querySelectorAll('.nc-home-summary *')].filter(e => e.children.length === 0 && vis(e) && (e.textContent||'').trim())
                 .map(e => (e.textContent || '').trim());
               const spinners = [...document.querySelectorAll('.nc-home-summary .nc-ascii-recipe, .nc-home-summary .spinner, .ctl-loading .nc-ascii-recipe')].filter(vis).length;
-              return { texts: [...new Set(texts)].slice(0, 20), spinners,
+              const asciiSpinners = [...document.querySelectorAll('.nc-ascii-spinner')].filter(vis).length;
+              const waitSpinner = [...document.querySelectorAll('.nc-wait .nc-ascii-recipe, .nc-wait .nc-ascii-spinner, .nc-wait spinner')].filter(vis).length;
+              return { texts: [...new Set(texts)].slice(0, 20), spinners, asciiSpinners, waitSpinner,
+                       statusCardSpinners: [...document.querySelectorAll('[data-key-strip] .nc-ascii-spinner, [data-random-source] .nc-ascii-spinner, [data-quantum-ritm] .nc-ascii-spinner')].filter(vis).length,
+                       keyRows: document.querySelectorAll('[data-key-strip-rows]').length,
+                       randomAbsent: (document.querySelector('[data-random-source-absent]')?.textContent || '').trim(),
+                       quantumAbsent: (document.querySelector('[data-quantum-ritm-absent]')?.textContent || '').trim(),
                        refreshMarker: vis(document.querySelector('.nc-refresh-marker')),
                        skeleton: document.querySelectorAll('.nc-skeleton, .nc-kpis--placeholder').length,
                        waitText: (document.querySelector('.nc-wait__text') || {}).textContent || '' };
@@ -502,6 +740,9 @@ def main():
               const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
               return { waitText: el ? el.textContent.trim() : '',
                        spinners: [...document.querySelectorAll('.nc-home-summary .nc-ascii-recipe')].filter(vis).length,
+                       asciiSpinners: [...document.querySelectorAll('.nc-ascii-spinner')].filter(vis).length,
+                       waitSpinner: [...document.querySelectorAll('.nc-wait .nc-ascii-recipe, .nc-wait .nc-ascii-spinner')].filter(vis).length,
+                       statusCardSpinners: [...document.querySelectorAll('[data-key-strip] .nc-ascii-spinner, [data-random-source] .nc-ascii-spinner, [data-quantum-ritm] .nc-ascii-spinner')].filter(vis).length,
                        summary: !!(window.__adminbotVm && window.__adminbotVm.statusData),
                        error: !!(window.__adminbotVm && window.__adminbotVm.statusError),
                        detailError: (window.__adminbotVm && window.__adminbotVm.statusDetailError) || '' };
@@ -582,6 +823,24 @@ def main():
             boot(spage)
             spage.evaluate("() => { const m = document.querySelector('main.scroll-area'); if (m) m.scrollTop = 0; }")
             spage.wait_for_timeout(950)
+            spage.evaluate("""() => {
+              const sc = NeuralScene.current;
+              window.__cacheMax = { pixels: sc._scrollCachePixels || 0,
+                size: (sc._scrollCache && sc._scrollCache.size) || 0, hits: 0 };
+              const orig = sc._scrollCacheStore.bind(sc);
+              sc._scrollCacheStore = function(el, snap) {
+                const r = orig(el, snap);
+                window.__cacheMax.pixels = Math.max(window.__cacheMax.pixels, sc._scrollCachePixels || 0);
+                window.__cacheMax.size = Math.max(window.__cacheMax.size, (sc._scrollCache && sc._scrollCache.size) || 0);
+                window.__cacheMax.hits++;
+                return r;
+              };
+            }""")
+            init_real_ok = wait_real_snapshots(spage, 5, 15000)
+            try:
+                wait_real_for(spage, '.status-graph', 8000)
+            except Exception:
+                pass
             scroll_info = spage.evaluate("""() => {
               const sc = NeuralScene.current;
               const main = document.querySelector('main.scroll-area');
@@ -596,29 +855,23 @@ def main():
                        overlayParent: out && out.parentElement ? String(out.parentElement.className).slice(0, 60) : null,
                        style: out ? { pointer: out.style.pointerEvents, position: out.style.position } : null };
             }""")
+            report['r0303'] = {'initial': scroll_info,
+                               'initialState': scroll_state(spage),
+                               'initialRealSnapshots': init_real_ok}
             mrect = spage.evaluate("() => { const r = document.querySelector('main.scroll-area').getBoundingClientRect(); return { x: r.left + 8, y: r.top + r.height * 0.5 }; }")
             spage.mouse.move(mrect['x'], mrect['y'])
-            report['r0303'] = {'initial': scroll_info}
             # screencast around wheel scroll both directions
             def wheel_down_then_up():
                 for i in range(14):
                     spage.mouse.wheel(0, 110)
                     spage.wait_for_timeout(45)
-                v = spage.evaluate("""() => ({top: Math.round(document.querySelector('main.scroll-area').scrollTop),
-                  vis: (() => { const o=document.querySelector('.nc-scroll-overlay'); return o ? o.style.visibility : null; })(),
-                  clip: (() => { const o=document.querySelector('.nc-scroll-overlay'); return o ? o.style.clipPath : null; })(),
-                  cache: NeuralScene.current._scrollCache ? NeuralScene.current._scrollCache.size : null,
-                  blocks: NeuralScene.current._scrollBlocks ? NeuralScene.current._scrollBlocks.length : null})""")
-                report['r0303']['mid'] = v
             scroll_frames = gather_screencast(spage, wheel_down_then_up, 80, max_keep=8)
-            # reverse while still active
+            report['r0303']['midState'] = scroll_state(spage)
+            report['r0303']['midBand'] = overlay_stats(spage)
+            shot(spage, 'r0303_scroll_status_mid_1440.jpg')
             rev_frames = gather_screencast(spage, lambda: [spage.mouse.wheel(0, -130) or spage.wait_for_timeout(45) for _ in range(5)], 80, max_keep=4)
             report['r0303']['reverseTop'] = spage.evaluate("() => Math.round(document.querySelector('main.scroll-area').scrollTop)")
             report['r0303']['reverseOverlay'] = spage.evaluate("() => { const o=document.querySelector('.nc-scroll-overlay'); return o ? {vis:o.style.visibility, clip:o.style.clipPath} : null; }")
-            for i, f in enumerate(scroll_frames):
-                if i in (4, 8, 12, 16, max(0, len(scroll_frames) - 2)) or i == len(scroll_frames) - 1:
-                    pass
-            # save representative frames from down scroll and reverse
             saved = 0
             for idx, ts, data in scroll_frames:
                 if saved < 4 and idx in (4, 6, 8, 10):
@@ -631,17 +884,16 @@ def main():
                 'downSizes': [len(d) for _, _, d in scroll_frames[:12]],
                 'reverseSizes': [len(d) for _, _, d in rev_frames[-5:]]
             }
-            # settle
             spage.wait_for_timeout(1150)
-            settled = spage.evaluate("""() => {
+            report['r0303']['settled'] = spage.evaluate("""() => {
               const sc = NeuralScene.current;
               const out = document.querySelector('.nc-scroll-overlay');
               const main = document.querySelector('main.scroll-area');
               return { top: Math.round(main.scrollTop), visible: out ? out.style.visibility : null,
-                       settling: sc._scrollSettling, cache: sc._scrollCache ? sc._scrollCache.size : null };
+                       settling: sc._scrollSettling, cache: sc._scrollCache ? sc._scrollCache.size : null,
+                       cachePixels: sc._scrollCachePixels };
             }""")
             shot(spage, 'r0303_scroll_settled_1440.jpg')
-            report['r0303']['settled'] = settled
             # perf measurement without screencast (real rAF + PerformanceObserver)
             spage.evaluate("""() => {
               window.__perf = { long: [], frames: [] };
@@ -662,7 +914,7 @@ def main():
               requestAnimationFrame(step);
             }""")
             spage.wait_for_timeout(2400)
-            perf = spage.evaluate("""() => {
+            report['r0303']['perf'] = spage.evaluate("""() => {
               window.__perfStop = true;
               const f = window.__perf.frames || [], d = [];
               for (let i = 1; i < f.length; i++) d.push(f[i] - f[i - 1]);
@@ -677,20 +929,46 @@ def main():
                        autoMode: st.autoMode, effective: st.effective, reasons: (st.reasons || []).slice(-4),
                        budget: st.budget, avgMs: st.avgMs, p95Ms: st.p95Ms,
                        cache: sc._scrollCache ? sc._scrollCache.size : null,
-                       cachePixels: sc._scrollCachePixels };
+                       cachePixels: sc._scrollCachePixels,
+                       cacheMax: window.__cacheMax };
             }""")
-            report['r0303']['perf'] = perf
-            # other content: Modules + Memory active scroll frames
-            for route, label in [('#/modules', 'modules'), ('#/memory', 'memory')]:
+            # Status graph/cognitive-map band with real content snapshots
+            spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); m.scrollTop = 0; }")
+            spage.wait_for_timeout(900)
+            try:
+                wait_real_for(spage, '.status-graph', 15000)
+            except Exception:
+                pass
+            spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); m.scrollTop = 700; }")
+            spage.wait_for_timeout(180)
+            report['r0303']['statusGraphBand'] = {
+                'state': scroll_state(spage),
+                'band': overlay_stats(spage, '.status-graph, [data-cog-map]')
+            }
+            shot(spage, 'r0303_scroll_status_graph_700.jpg')
+            spage.wait_for_timeout(1100)
+            # other content: Memory / Analytics / Modules active scroll frames
+            def scroll_route_frames(route, label, scroll_to=520, sel=None, tab_label=None):
                 spage.evaluate("(h) => { location.hash = h; }", route)
                 spage.wait_for_timeout(1500)
-                if label == 'modules':
-                    dims = spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); return {sh:m.scrollHeight, ch:m.clientHeight}; }")
-                    if dims['sh'] <= dims['ch'] + 10:
-                        spage.set_viewport_size({'width': 1100, 'height': 620})
-                        spage.wait_for_timeout(900)
-                spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); if(m) m.scrollTop=0; }")
-                spage.wait_for_timeout(700)
+                if tab_label:
+                    try:
+                        spage.locator('[data-oversight-tabs] button', has_text=tab_label).first.click()
+                        spage.wait_for_timeout(1100)
+                    except Exception:
+                        pass
+                spage.evaluate("() => { const m = document.querySelector('main.scroll-area'); if(m) m.scrollTop=0; }")
+                spage.wait_for_timeout(600)
+                wait_real_snapshots(spage, 1, 14000)
+                if sel:
+                    try:
+                        wait_real_for(spage, sel, 10000)
+                    except Exception:
+                        pass
+                dims = spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); return {sh:m.scrollHeight, ch:m.clientHeight}; }")
+                if label == 'modules' and dims['sh'] <= dims['ch'] + 10:
+                    spage.set_viewport_size({'width': 1100, 'height': 620})
+                    spage.wait_for_timeout(900)
                 mr = spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect(); return { x:r.left+8, y:r.top+r.height*0.5, sh:m.scrollHeight, ch:m.clientHeight }; }")
                 spage.mouse.move(mr['x'], mr['y'])
                 got = {}
@@ -704,12 +982,51 @@ def main():
                     pick = max(fr, key=lambda x: len(x[2]))
                     (EV / 'frames' / f'r0303_scroll_{label}.jpg').write_bytes(pick[2])
                     report['r0303'][f'{label}frame'] = {'count': len(fr), 'bytes': len(pick[2]), 'state': got, 'scroll': mr}
-                spage.wait_for_timeout(900)
+                spage.evaluate("(top) => { const m = document.querySelector('main.scroll-area'); if (m) m.scrollTop = top; }", scroll_to)
+                spage.wait_for_timeout(180)
+                report['r0303'][label + 'Band'] = {
+                    'state': scroll_state(spage),
+                    'band': overlay_stats(spage, sel)
+                }
+                shot(spage, f'r0303_scroll_{label}_band.jpg')
+                spage.wait_for_timeout(1100)
                 if label == 'modules':
                     spage.set_viewport_size({'width': 1440, 'height': 900})
                     spage.wait_for_timeout(700)
+            scroll_route_frames('#/memory', 'memory', scroll_to=320, sel='.mem-list')
+            scroll_route_frames('#/oversight', 'analytics', scroll_to=420, sel=None,
+                                tab_label='Память и интеллект')
+            scroll_route_frames('#/modules', 'modules', scroll_to=200, sel=None)
+            report['r0303']['cacheMaxFinal'] = spage.evaluate("() => window.__cacheMax")
             report['r0303']['errors'] = serrs[-4:]
             sctx.close()
+
+            # mobile Status scroll band/content participation
+            try:
+                reset()
+                mctx = browser.new_context(viewport={'width': 390, 'height': 844},
+                                           has_touch=True, is_mobile=True, device_scale_factor=1)
+                mctx.add_init_script(HOOK)
+                mp = mctx.new_page()
+                merrs = []
+                mp.on('pageerror', lambda e: merrs.append(str(e)))
+                boot(mp)
+                mp.evaluate("() => { const m = document.querySelector('main.scroll-area'); if (m) m.scrollTop = 0; }")
+                mp.wait_for_timeout(600)
+                wait_real_snapshots(mp, 1, 15000)
+                mp.evaluate("() => { const m = document.querySelector('main.scroll-area'); if (m) m.scrollTop = 260; }")
+                mp.wait_for_timeout(220)
+                report['r0303']['mobile'] = {
+                    'state': scroll_state(mp),
+                    'band': overlay_stats(mp),
+                    'coarse': mp.evaluate("() => matchMedia('(pointer: coarse)').matches")
+                }
+                shot(mp, 'r0303_scroll_status_mobile_390.jpg')
+                mp.wait_for_timeout(900)
+                report['r0303']['mobile']['errors'] = merrs[-4:]
+                mctx.close()
+            except Exception as e:
+                report['r0303']['mobile'] = {'error': str(e)[:200]}
 
             # ══ R03-04: Decrypt composition / dialogs / rapid ══════════════
             reset()
@@ -724,13 +1041,26 @@ def main():
               window.__probe.decrypt = [];
               window.__probe.comps = [];
               window.__probe.snapshotCalls = 0;
+              window.__probe.snapshotEls = [];
               const sn = NeuralVendor.snapshot;
-              NeuralVendor.snapshot = function() { window.__probe.snapshotCalls++; return sn.apply(this, arguments); };
+              NeuralVendor.snapshot = function(el) {
+                window.__probe.snapshotCalls++;
+                if (window.__probe.snapshotEls.length < 40) {
+                  window.__probe.snapshotEls.push(String((el && el.className) || el && el.tagName || '').slice(0, 44));
+                }
+                return sn.apply(this, arguments);
+              };
               const oc = sc._revealComposition.bind(sc);
               sc._revealComposition = function(targets, root, opts, base) {
                 window.__probe.comps.push({ t: Math.round(performance.now()), n: targets.length,
                   root: String(root && root.className).slice(0, 50),
-                  liveNow: sc.vendor.revealItems.length });
+                  liveNow: sc.vendor.revealItems.length,
+                  targets: targets.slice(0, 24).map(function(e) {
+                    var q = e.getBoundingClientRect();
+                    return { cls: String((e && e.className) || (e && e.tagName) || '').slice(0, 40),
+                             top: Math.round(q.top), h: Math.round(q.height),
+                             w: Math.round(q.width) };
+                  }) });
                 return oc(targets, root, opts, base);
               };
               const orig = NeuralVendor.createDecryptReveal;
@@ -809,12 +1139,13 @@ def main():
             route_logs = {}
             for route, name in [('#/modules', 'modules'), ('#/ai', 'ai'), ('#/memory', 'memory'),
                                 ('#/oversight', 'oversight'), ('#/access', 'access'), ('#/permsoc', 'permsoc'),
-                                ('#/how', 'help'), ('#/', 'status')]:
+                                ('#/how', 'help'), ('#/shop', 'shop'), ('#/', 'status')]:
                 dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
                 dpage.evaluate("(h) => { location.hash = h; }", route)
                 dpage.wait_for_timeout(2600)
                 route_logs[name] = dpage.evaluate("""() => ({
-                  comps: window.__probe.comps.map(c => ({ n: c.n, root: c.root, liveNow: c.liveNow })),
+                  comps: window.__probe.comps.map(c => ({ n: c.n, root: c.root, liveNow: c.liveNow,
+                    targets: c.targets || [] })),
                   decryptCreated: window.__probe.decrypt.length,
                   liveOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
                   revealItems: NeuralScene.current.vendor.revealItems.length
@@ -899,9 +1230,339 @@ def main():
             dpage.wait_for_timeout(350)
             pal['closed'] = dpage.evaluate("() => !document.querySelector('.palette-root') && document.querySelectorAll('.nc-decrypt-overlay').length === 0")
             report['r0304']['palette'] = pal
+
+            # Shop route: full composition over header/tabs/notes/balance/cards.
+            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
+            dpage.evaluate("() => { location.hash = '#/shop'; }")
+            dpage.wait_for_timeout(2300)
+            shop_settled = dpage.evaluate("""() => ({
+              cards: document.querySelectorAll('.shop-card').length,
+              skeleton: document.querySelectorAll('.shop-skeleton').length,
+              comps: window.__probe.comps.map(c => ({ n: c.n, targets: c.targets || [] })),
+              overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+              items: NeuralScene.current.vendor.revealItems.length
+            })""")
+            dpage.evaluate("() => { location.hash = '#/memory'; }")
+            dpage.wait_for_timeout(1600)
+            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
+            shop_frames = gather_screencast(dpage, lambda: dpage.evaluate("() => { location.hash = '#/shop'; }"), 1300)
+            shop_picks = save_decrypt_frames(shop_frames, 'r0304_decrypt_shop')
+            shot(dpage, 'r0304_shop_settled_1440.jpg')
+            report['r0304']['shop'] = {
+                'settledFirst': shop_settled,
+                'comps': dpage.evaluate("() => window.__probe.comps.map(c => ({ n: c.n, targets: c.targets || [] }))"),
+                'decryptCreated': dpage.evaluate("() => window.__probe.decrypt.length"),
+                'overlays': dpage.evaluate("() => document.querySelectorAll('.nc-decrypt-overlay').length"),
+                'items': dpage.evaluate("() => NeuralScene.current.vendor.revealItems.length"),
+                'framePicks': shop_picks,
+                'frameSizes': [len(x[2]) for x in shop_frames[:16]]
+            }
+
+            # Connection modal (AI models -> Добавить подключение): head/body/actions
+            # composition, top-layer stacking above modal, native input holes.
+            dpage.evaluate("() => { location.hash = '#/ai/llm'; }")
+            dpage.wait_for_timeout(2300)
+            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
+            conn_btn = dpage.locator('[data-model-connections] button', has_text='Добавить')
+            if not conn_btn.count():
+                conn_btn = dpage.get_by_role('button', name='Добавить подключение')
+            if not conn_btn.count():
+                conn_btn = dpage.locator('button', has_text='Добавить подключение')
+            conn_frames = []
+            if conn_btn.count():
+                conn_frames = gather_screencast(dpage, lambda: conn_btn.first.click(), 900)
+            conn_picks = save_decrypt_frames(conn_frames, 'r0304_decrypt_connection')
+            # close the first demo opening, reopen and sample mid-transition
+            try:
+                if dpage.locator('[data-model-connection-cancel]').count():
+                    dpage.locator('[data-model-connection-cancel]').click()
+                    dpage.wait_for_timeout(250)
+            except Exception:
+                pass
+            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
+            if conn_btn.count():
+                conn_btn.first.click()
+                try:
+                    dpage.wait_for_function("() => document.querySelectorAll('.nc-decrypt-overlay').length > 0 && NeuralScene.current.vendor.revealItems.length > 0", timeout=1500)
+                except Exception:
+                    pass
+                dpage.wait_for_timeout(90)
+            shot(dpage, 'r0304_connection_modal_mid_1440.jpg')
+            conn_modal = dpage.evaluate("""() => {
+              const m = document.querySelector('.model-connection-modal');
+              const out = document.querySelector('.nc-decrypt-overlay');
+              const inp = document.querySelector('[data-model-connection-name]');
+              const item = NeuralScene.current.vendor.revealItems[0];
+              let hole = null, solid = null;
+              try {
+                if (item && item.src && inp && m) {
+                  const c = item.src, ctx = c.getContext('2d');
+                  const mr = m.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+                  const sx = c.width / Math.max(1, mr.width), sy = c.height / Math.max(1, mr.height);
+                  const p1 = ctx.getImageData(Math.max(0, Math.round((ir.left - mr.left + ir.width / 2) * sx)),
+                    Math.max(0, Math.round((ir.top - mr.top + ir.height / 2) * sy)), 1, 1).data;
+                  const p2 = ctx.getImageData(Math.max(0, Math.round(10 * sx)), Math.max(0, Math.round(10 * sy)), 1, 1).data;
+                  hole = p1[3]; solid = p2[3];
+                }
+              } catch (e) {}
+              return {
+                modal: !!m, modalZ: m ? getComputedStyle(m).zIndex : null,
+                overlay: out ? { parent: String(out.parentElement && out.parentElement.className || ''),
+                  z: getComputedStyle(out).zIndex, cls: out.className } : null,
+                comps: window.__probe.comps.map(c => ({ n: c.n, targets: c.targets || [] })),
+                items: NeuralScene.current.vendor.revealItems.map(i => ({
+                  inputSafe: i.inputSafe,
+                  cls: String((i.target && i.target.__compositionTargets) || (i.target && i.target.className) || '').slice(0, 80)
+                })),
+                holeAlpha: hole, solidAlpha: solid,
+                checked: !!document.querySelector('[data-testid="not-present"]')
+              };
+            }""")
+            dpage.wait_for_timeout(900)
+            shot(dpage, 'r0304_connection_modal_settled_1440.jpg')
+            try:
+                if conn_btn.count():
+                    name_inp = dpage.locator('[data-model-connection-name]')
+                    name_inp.click()
+                    dpage.keyboard.type('Проверка')
+                    dpage.wait_for_timeout(120)
+                    conn_modal['typed'] = name_inp.input_value()
+                    dpage.wait_for_timeout(900)
+                    conn_modal['afterSettle'] = dpage.evaluate("""() => ({
+                      overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+                      items: NeuralScene.current.vendor.revealItems.length,
+                      value: document.querySelector('[data-model-connection-name]')?.value || null })""")
+                    dpage.locator('[data-model-connection-cancel]').click()
+                    dpage.wait_for_timeout(350)
+                    conn_modal['closed'] = dpage.evaluate("""() => (!document.querySelector('.nc-decrypt-overlay') && !document.querySelector('.model-connection-modal'))""")
+            except Exception as e:
+                conn_modal['inputError'] = str(e)[:160]
+            report['r0304']['connectionModal'] = {
+                'state': conn_modal, 'framePicks': conn_picks,
+                'frameSizes': [len(x[2]) for x in conn_frames[:16]],
+                'errors': derrs[-4:]
+            }
+
+            # Scroll during active route reveal: Scroll takes ownership, stale
+            # decrypt overlay removed immediately, scroll continues to work.
+            dpage.evaluate("() => { location.hash = '#/memory'; }")
+            dpage.wait_for_timeout(1700)
+            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
+            dpage.evaluate("() => { location.hash = '#/'; }")
+            try:
+                dpage.wait_for_function("() => document.querySelectorAll('.nc-decrypt-overlay').length > 0 && NeuralScene.current.vendor.revealItems.length > 0", timeout=2000)
+            except Exception:
+                pass
+            reveal_before = dpage.evaluate("""() => ({
+              top: Math.round(document.querySelector('main.scroll-area').scrollTop),
+              decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+              decryptRect: (() => { const o = document.querySelector('.nc-decrypt-overlay'); if (!o) return null;
+                const r = o.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })(),
+              items: NeuralScene.current.vendor.revealItems.length,
+              scrollVis: document.querySelector('.nc-scroll-overlay')?.style.visibility || null,
+              owner: NeuralScene.current._transitionOwner
+            })""")
+            shot(dpage, 'r0304_scroll_reveal_before_1440.jpg')
+            dpage.evaluate("() => { const m = document.querySelector('main.scroll-area'); m.scrollTop = 420; }")
+            dpage.wait_for_timeout(90)
+            reveal_during = dpage.evaluate("""() => ({
+              top: Math.round(document.querySelector('main.scroll-area').scrollTop),
+              decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+              items: NeuralScene.current.vendor.revealItems.length,
+              scrollVis: document.querySelector('.nc-scroll-overlay')?.style.visibility || null,
+              scrollClip: document.querySelector('.nc-scroll-overlay')?.style.clipPath || null,
+              owner: NeuralScene.current._transitionOwner
+            })""")
+            shot(dpage, 'r0304_scroll_reveal_during_1440.jpg')
+            dpage.wait_for_timeout(320)
+            reveal_mid = dpage.evaluate("""() => ({
+              top: Math.round(document.querySelector('main.scroll-area').scrollTop),
+              decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+              items: NeuralScene.current.vendor.revealItems.length,
+              scrollVis: document.querySelector('.nc-scroll-overlay')?.style.visibility || null
+            })""")
+            dpage.wait_for_timeout(800)
+            dpage.evaluate("() => { const m = document.querySelector('main.scroll-area'); m.scrollTop = 520; }")
+            dpage.wait_for_timeout(120)
+            reveal_after = dpage.evaluate("""() => ({
+              top: Math.round(document.querySelector('main.scroll-area').scrollTop),
+              decryptOverlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+              scrollVis: document.querySelector('.nc-scroll-overlay')?.style.visibility || null,
+              scrollWorks: Math.round(document.querySelector('main.scroll-area').scrollTop) === 520
+            })""")
+            shot(dpage, 'r0304_scroll_reveal_after_1440.jpg')
+            report['r0304']['scrollDuringReveal'] = {
+                'before': reveal_before, 'during': reveal_during,
+                'mid': reveal_mid, 'after': reveal_after,
+                'errors': derrs[-4:]
+            }
             report['r0304']['snapshotCalls'] = dpage.evaluate("() => window.__probe.snapshotCalls")
+            report['r0304']['snapshotEls'] = dpage.evaluate("() => window.__probe.snapshotEls")
             report['r0304']['errors'] = derrs[-4:]
             dctx.close()
+
+            # Long oversized table/form (visible-portion coverage + frames)
+            try:
+                reset()
+                fault(long_rows=True)
+                lctx2 = browser.new_context(viewport={'width': 1440, 'height': 900})
+                lctx2.add_init_script(HOOK)
+                lpage = lctx2.new_page()
+                lerrs = []
+                lpage.on('pageerror', lambda e: lerrs.append(str(e)))
+                boot(lpage)
+                lpage.evaluate("""() => {
+                  window.__probe.comps = [];
+                  const sc = NeuralScene.current;
+                  const oc = sc._revealComposition.bind(sc);
+                  sc._revealComposition = function(targets, root, opts, base) {
+                    window.__probe.comps.push({ t: Math.round(performance.now()), n: targets.length,
+                      targets: targets.slice(0, 24).map(function(e) {
+                        var q = e.getBoundingClientRect();
+                        return { cls: String((e && e.className) || (e && e.tagName) || '').slice(0, 40),
+                                 top: Math.round(q.top), h: Math.round(q.height), w: Math.round(q.width) };
+                      }) });
+                    return oc(targets, root, opts, base);
+                  };
+                }""")
+                # long form: config item group with 60 fields, visible at top
+                lpage.evaluate("() => { location.hash = '#/ai/names'; }")
+                lpage.wait_for_timeout(1500)
+                lpage.evaluate("() => { location.hash = '#/'; }")
+                lpage.wait_for_timeout(1500)
+                lpage.evaluate("() => { window.__probe.comps = []; }")
+                lf_frames = gather_screencast(lpage, lambda: lpage.evaluate("() => { location.hash = '#/ai/names'; }"), 1300)
+                lf_picks = save_decrypt_frames(lf_frames, 'r0304_decrypt_longform')
+                shot(lpage, 'r0304_longform_settled_1440.jpg')
+                lf = lpage.evaluate("""() => {
+                  const card = [...document.querySelectorAll('main .card')]
+                    .map(e => ({ e, r: e.getBoundingClientRect() }))
+                    .filter(x => x.r.height > 1500)
+                    .sort((a, b) => b.r.height - a.r.height)[0];
+                  const item = NeuralScene.current.vendor.revealItems[0];
+                  return { comps: window.__probe.comps,
+                    tallCard: card ? { cls: String(card.e.className).slice(0, 40),
+                      top: Math.round(card.r.top), h: Math.round(card.r.height),
+                      inputs: card.e.querySelectorAll('input,textarea,select').length } : null,
+                    overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+                    items: NeuralScene.current.vendor.revealItems.length,
+                    overlayRect: item && item.out ? (() => { const r = item.out.getBoundingClientRect();
+                      return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })() : null };
+                }""")
+                # long table: 64 lesson rows, wait loaded, then re-enter to reveal cached table
+                lpage.evaluate("() => { location.hash = '#/memory/rag'; }")
+                try:
+                    lpage.wait_for_function("() => document.querySelectorAll('[data-lessons-table] tbody tr').length >= 60", timeout=6000)
+                except Exception:
+                    pass
+                ltable_pre = lpage.evaluate("""() => {
+                  const t = document.querySelector('[data-lessons-table]');
+                  const card = document.querySelector('[data-lessons]');
+                  const tr = card ? card.getBoundingClientRect() : null;
+                  return { rows: t ? t.querySelectorAll('tbody tr').length : 0,
+                    tableH: t ? Math.round(t.getBoundingClientRect().height) : 0,
+                    cardH: tr ? Math.round(tr.height) : 0, cardTop: tr ? Math.round(tr.top) : 0,
+                    inputs: card ? card.querySelectorAll('input,textarea,select').length : 0 };
+                }""")
+                lpage.evaluate("() => { location.hash = '#/ai'; }")
+                lpage.wait_for_timeout(1500)
+                lpage.evaluate("() => { window.__probe.comps = []; }")
+                lt_frames = gather_screencast(lpage, lambda: lpage.evaluate("() => { location.hash = '#/memory/rag'; }"), 1400)
+                lt_picks = save_decrypt_frames(lt_frames, 'r0304_decrypt_longtable')
+                shot(lpage, 'r0304_longtable_settled_1440.jpg')
+                lt = lpage.evaluate("""() => {
+                  const t = document.querySelector('[data-lessons-table]');
+                  const card = document.querySelector('[data-lessons]');
+                  const tr = card ? card.getBoundingClientRect() : null;
+                  const item = NeuralScene.current.vendor.revealItems[0];
+                  return { comps: window.__probe.comps,
+                    rows: t ? t.querySelectorAll('tbody tr').length : 0,
+                    tableH: t ? Math.round(t.getBoundingClientRect().height) : 0,
+                    cardH: tr ? Math.round(tr.height) : 0, cardTop: tr ? Math.round(tr.top) : 0,
+                    overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+                    items: NeuralScene.current.vendor.revealItems.length,
+                    overlayRect: item && item.out ? (() => { const r = item.out.getBoundingClientRect();
+                      return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })() : null };
+                }""")
+                # second pass: measure live overlay clipped to viewport mid-transition
+                lpage.evaluate("() => { location.hash = '#/'; }")
+                lpage.wait_for_timeout(1200)
+                lpage.evaluate("() => { window.__probe.comps = []; }")
+                lpage.evaluate("() => { location.hash = '#/ai/names'; }")
+                try:
+                    lpage.wait_for_function("() => document.querySelectorAll('.nc-decrypt-overlay').length > 0 && NeuralScene.current.vendor.revealItems.length > 0", timeout=2000)
+                except Exception:
+                    pass
+                lpage.wait_for_timeout(70)
+                shot(lpage, 'r0304_longform_mid_1440.jpg')
+                lf_mid = lpage.evaluate("""() => {
+                  const item = NeuralScene.current.vendor.revealItems[0];
+                  const out = document.querySelector('.nc-decrypt-overlay');
+                  const o = out ? out.getBoundingClientRect() : null;
+                  const tall = [...document.querySelectorAll('main .card')]
+                    .map(e => ({ r: e.getBoundingClientRect() })).filter(x => x.r.height > 1500)
+                    .sort((a, b) => b.r.height - a.r.height)[0];
+                  return { comps: window.__probe.comps,
+                    overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+                    items: NeuralScene.current.vendor.revealItems.length,
+                    overlayRect: o ? [Math.round(o.left), Math.round(o.top), Math.round(o.width), Math.round(o.height)] : null,
+                    tallTop: tall ? Math.round(tall.r.top) : null,
+                    tallH: tall ? Math.round(tall.r.height) : null,
+                    viewportH: window.innerHeight };
+                }""")
+                lpage.wait_for_timeout(900)
+                lf_mid['afterOverlays'] = lpage.evaluate("() => document.querySelectorAll('.nc-decrypt-overlay').length")
+                report['r0304']['longForm'] = {
+                    'comps': lf.get('comps'), 'tallCard': lf.get('tallCard'),
+                    'overlays': lf.get('overlays'), 'items': lf.get('items'),
+                    'overlayRect': lf.get('overlayRect'), 'mid': lf_mid,
+                    'framePicks': lf_picks, 'frameSizes': [len(x[2]) for x in lf_frames[:16]]
+                }
+                # second pass: long table mid-transition clipped overlay
+                lpage.evaluate("() => { location.hash = '#/ai'; }")
+                lpage.wait_for_timeout(1200)
+                lpage.evaluate("() => { window.__probe.comps = []; }")
+                lpage.evaluate("() => { location.hash = '#/memory/rag'; }")
+                try:
+                    lpage.wait_for_function("() => document.querySelectorAll('.nc-decrypt-overlay').length > 0 && NeuralScene.current.vendor.revealItems.length > 0", timeout=2500)
+                except Exception:
+                    pass
+                lpage.wait_for_timeout(70)
+                shot(lpage, 'r0304_longtable_mid_1440.jpg')
+                lt_mid = lpage.evaluate("""() => {
+                  const out = document.querySelector('.nc-decrypt-overlay');
+                  const o = out ? out.getBoundingClientRect() : null;
+                  const card = document.querySelector('[data-lessons]');
+                  const cr = card ? card.getBoundingClientRect() : null;
+                  return { comps: window.__probe.comps,
+                    overlays: document.querySelectorAll('.nc-decrypt-overlay').length,
+                    items: NeuralScene.current.vendor.revealItems.length,
+                    overlayRect: o ? [Math.round(o.left), Math.round(o.top), Math.round(o.width), Math.round(o.height)] : null,
+                    cardTop: cr ? Math.round(cr.top) : null,
+                    cardH: cr ? Math.round(cr.height) : null,
+                    viewportH: window.innerHeight };
+                }""")
+                lpage.wait_for_timeout(950)
+                lt_mid['afterOverlays'] = lpage.evaluate("() => document.querySelectorAll('.nc-decrypt-overlay').length")
+                report['r0304']['longTable'] = {
+                    'pre': ltable_pre,
+                    'comps': lt.get('comps'), 'rows': lt.get('rows'),
+                    'tableH': lt.get('tableH'), 'cardH': lt.get('cardH'), 'cardTop': lt.get('cardTop'),
+                    'overlays': lt.get('overlays'), 'items': lt.get('items'),
+                    'overlayRect': lt.get('overlayRect'), 'mid': lt_mid,
+                    'framePicks': lt_picks, 'frameSizes': [len(x[2]) for x in lt_frames[:16]]
+                }
+                report['r0304']['longErrors'] = lerrs[-4:]
+                lctx2.close()
+                fault(long_rows=False)
+                reset()
+            except Exception as e:
+                report['r0304']['longError'] = str(e)[:300]
+                try:
+                    fault(long_rows=False)
+                    reset()
+                except Exception:
+                    pass
 
             # ══ R03-05: composition, lifecycle, boot, responsive ══════════
             reset()
@@ -932,23 +1593,23 @@ def main():
                        canvases: document.querySelectorAll('canvas').length,
                        overlays: document.querySelectorAll('.nc-vendor-overlay').length };
             }""")
-            # lifecycle over routes + dialogs
-            init_life = epage.evaluate("() => ({ glCreated: window.__probe.glCreated, glLost: window.__probe.glLost, canvases: document.querySelectorAll('canvas').length, overlays: document.querySelectorAll('.nc-vendor-overlay').length })")
-            routes = ['#/modules', '#/ai', '#/memory', '#/oversight', '#/access', '#/permsoc', '#/how', '#/', '#/shop', '#/ai/llm', '#/memory/rag', '#/']
-            for _ in range(2):
+            # lifecycle over routes + dialogs, including listener/rAF accounting
+            init_life = life_stats(epage)
+            routes = ['#/modules', '#/ai', '#/memory', '#/oversight', '#/access', '#/permsoc',
+                      '#/how', '#/', '#/shop', '#/ai/llm', '#/memory/rag', '#/how', '#/', '#/modules']
+            after_round = []
+            for rnd in range(2):
                 for r in routes:
                     epage.evaluate("(h) => { location.hash = h; }", r)
-                    epage.wait_for_timeout(600)
-            epage.wait_for_timeout(900)
-            after_life = epage.evaluate("""() => { const sc = NeuralScene.current; return {
-              glCreated: window.__probe.glCreated, glLost: window.__probe.glLost,
-              glActive: window.__probe.glCreated - window.__probe.glLost,
-              canvases: document.querySelectorAll('canvas').length,
-              overlays: document.querySelectorAll('.nc-vendor-overlay').length,
-              items: sc.vendor.revealItems.length,
-              scrollEngine: !!sc.vendor.scrollEngine, vhs: !!sc.vendor.vhs,
-              watchObserver: !!sc._revealWatchObserver }; }""")
-            report['r0305'] = {'composition': comp, 'lifecycle': {'initial': init_life, 'afterRoutes': after_life}, 'errors': eer[-4:]}
+                    epage.wait_for_timeout(430)
+                epage.wait_for_timeout(800)
+                after_round.append(life_stats(epage))
+            report['r0305'] = {'composition': comp,
+                               'lifecycle': {'initial': init_life,
+                                             'after14': after_round[0],
+                                             'after28': after_round[1],
+                                             'switches': len(routes) * 2},
+                               'errors': eer[-4:]}
             ectx.close()
 
             # boot ghost normal/early and error
@@ -1093,6 +1754,21 @@ def main():
                     shot(xp, 'r0305_status_390.jpg')
                 xctx.close()
             report['r0305']['responsive'] = resp
+            # 320x720 Memory compare capture (matches baseline_memory_320 320x720)
+            try:
+                cmctx = browser.new_context(viewport={'width': 320, 'height': 720},
+                                            has_touch=True, is_mobile=True, device_scale_factor=1)
+                cmctx.add_init_script(HOOK)
+                cmpage = cmctx.new_page()
+                cmpage.goto(BASE, wait_until='domcontentloaded')
+                cmpage.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=22000)
+                cmpage.wait_for_timeout(2200)
+                cmpage.evaluate("() => { location.hash = '#/memory'; }")
+                cmpage.wait_for_timeout(2200)
+                shot(cmpage, 'r0305_memory_320x720.jpg')
+                cmctx.close()
+            except Exception as e:
+                report['r0305']['compareMemoryError'] = str(e)[:160]
 
             # R03-06 local evidence status (live Telegram/production not verified)
             report['r0306'] = {

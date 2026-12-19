@@ -1,0 +1,154 @@
+--- web/static/neural/vendor/canvas-ui/original/DecryptRevealVanilla.ts
++++ web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts
+@@ -235,12 +235,22 @@
+   source: HTMLCanvasElement;
+   content: HTMLElement;
+   output: HTMLCanvasElement;
++  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
++  raster?: boolean;
++  /** Adminbot adapter: revealed area stays transparent so the exact live DOM
++   * (not the raster snapshot) shows through after the cipher frontier passes. */
++  liveReveal?: boolean;
+ }
+ 
+ export interface DecryptRevealInstance {
+   setOptions: (options: DecryptRevealOptions) => void;
+   resize: () => void;
+   destroy: () => void;
++  /** Adminbot adapter hook: drive the original reveal circle explicitly
++   * (local origin + progress) without synthetic pointer events. */
++  setReveal?: (progress: number, x: number, y: number, maxRadius?: number) => void;
++  /** Adminbot adapter: mark the raster source dirty and resume the loop. */
++  invalidateSource?: () => void;
+ }
+ 
+ const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
+@@ -270,6 +280,7 @@
+   threshold: 0.005,
+   background: "#000000",
+   smoothing: 0.2,
++  liveReveal: false,
+ };
+ 
+ const ATLAS_CELL = 64;
+@@ -475,6 +486,7 @@
+ uniform float uTime;
+ uniform float uMaxX;
+ uniform float uCrisp;
++uniform float uLiveReveal;
+ 
+ float hash (vec2 p) {
+   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+@@ -569,8 +581,18 @@
+ 
+   vec3 base = mix(uBg, real, clamp(uPassthrough, 0.0, 1.0));
+   vec3 encrypted = mix(base, glyphColor, mask);
+-  vec3 col = mix(encrypted, real, e);
+-  float alpha = mix(max(rC.a, mask), rC.a, e);
++  vec3 col;
++  float alpha;
++  if (uLiveReveal > 0.5) {
++    // Adminbot adapter: opaque cipher outside the frontier, transparent inside
++    // it so the exact live DOM is revealed beneath the overlay (input holes
++    // stay transparent where the raster source was cut out).
++    col = encrypted;
++    alpha = mix(rC.a, 0.0, e);
++  } else {
++    col = mix(encrypted, real, e);
++    alpha = mix(max(rC.a, mask), rC.a, e);
++  }
+   outColor = vec4(col, alpha);
+ }`;
+ 
+@@ -693,21 +715,26 @@
+ 
+   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
+   const paintable = source as PaintableCanvas;
+-  const htmlInCanvas = Boolean(
++  const nativeHtml = Boolean(
+     !isHtmlInCanvasBlocked() &&
+     source.contains(content) &&
+     sourceCtx &&
+     typeof sourceCtx.drawElementImage === "function" &&
+     typeof paintable.requestPaint === "function",
+   );
++  // Adminbot compatibility adapter: original HTML-in-Canvas path when
++  // available; otherwise adapter supplies pre-rendered section pixels in
++  // `source`; the original shader/algorithm below stays unchanged.
++  const rasterMode = !nativeHtml && Boolean(elements.raster);
++  const htmlInCanvas = nativeHtml || rasterMode;
+ 
+-  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
++  if (nativeHtml) prepareHtmlInCanvas(source, content);
+ 
+   let contentDirty = false;
+   let cellsDirty = true;
+   let wake = () => {};
+ 
+-  if (htmlInCanvas) {
++  if (nativeHtml) {
+     paintable.onpaint = () => {
+       try {
+         sourceCtx!.reset();
+@@ -894,7 +921,7 @@
+       1,
+       Math.max(0.05, content.clientWidth / Math.max(output.clientWidth, 1)),
+     );
+-    if (htmlInCanvas) {
++    if (nativeHtml) {
+       const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
+       const sourceHeight = Math.max(1, Math.round(source.clientHeight * dpr));
+       if (
+@@ -905,6 +932,8 @@
+         source.height = sourceHeight;
+       }
+       paintable.requestPaint!();
++    } else if (rasterMode) {
++      contentDirty = true;
+     }
+     cellsDirty = true;
+   }
+@@ -1063,6 +1092,7 @@
+     gl!.uniform1f(u.uTime, time);
+     gl!.uniform1f(u.uMaxX, contentMaxX);
+     gl!.uniform1f(u.uCrisp, reducedMotion || !htmlInCanvas ? 1 : 0);
++    gl!.uniform1f(u.uLiveReveal, config.liveReveal ? 1 : 0);
+     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+     gl!.viewport(0, 0, output.width, output.height);
+     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+@@ -1214,6 +1244,22 @@
+       syncCanvasSize();
+       start();
+     },
++    invalidateSource() {
++      if (rasterMode) contentDirty = true;
++      cellsDirty = true;
++      start();
++    },
++    setReveal(progress: number, x: number, y: number, maxRadius?: number) {
++      const p = Math.min(1, Math.max(0, Number(progress) || 0));
++      pointer.x = pointer.tx = x;
++      pointer.y = pointer.ty = y;
++      pointer.active = pointer.target = p > 0 ? 1 : 0;
++      if (typeof maxRadius === "number" && maxRadius > 0) {
++        config.radius = Math.max(1, maxRadius * p);
++      }
++      cellsDirty = true;
++      start();
++    },
+     destroy() {
+       destroyed = true;
+       rectCache.destroy();
+@@ -1236,7 +1282,11 @@
+       gl!.deleteShader(mainPass.vs);
+       gl!.deleteShader(mainPass.fs);
+       gl!.deleteBuffer(quad);
+-      if (htmlInCanvas) paintable.onpaint = null;
++      try {
++        const lose = gl!.getExtension("WEBGL_lose_context");
++        if (lose) lose.loseContext();
++      } catch {}
++      if (nativeHtml) paintable.onpaint = null;
+     },
+   };
+ }
