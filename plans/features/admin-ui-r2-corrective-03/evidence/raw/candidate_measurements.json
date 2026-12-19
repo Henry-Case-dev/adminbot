@@ -1,0 +1,1393 @@
+{
+ "probe": "ADMIN-UI-R2-CORRECTIVE-03 candidate",
+ "timestamp": "2026-12-19T22:54:31Z",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "base_commit": "2b57e7ce49e4857afa56bb7cb4cf229c1ca2bfb6",
+ "worktree_status": [
+  " M plans/features/evol/audit/evidence/w10-sec-access-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-access-390x844.png",
+  " M plans/features/evol/audit/evidence/w10-sec-ai-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-ai-390x844.png",
+  " M plans/features/evol/audit/evidence/w10-sec-memory-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-memory-390x844.png",
+  " M plans/features/evol/audit/evidence/w10-sec-modules-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-modules-390x844.png",
+  " M plans/features/evol/audit/evidence/w10-sec-oversight-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-oversight-390x844.png",
+  " M plans/features/evol/audit/evidence/w10-sec-probe.json",
+  " M plans/features/evol/audit/evidence/w10-sec-status-1280x900.png",
+  " M plans/features/evol/audit/evidence/w10-sec-status-390x844.png",
+  " M tests/js/admin_ui_r2_ascii_addendum_test.js",
+  " M tests/js/admin_ui_r2_corrective_test.js",
+  " M tests/js/admin_ui_r2_effect_fidelity_test.js",
+  " M tests/js/admin_ui_r2_full_migration_test.js",
+  " M tests/js/admin_ui_r2_round2_regressions_test.js",
+  " M tests/js/p0_disk_status_thresholds_test.js",
+  " M tests/test_webapp_evol_w11_controls.py",
+  " M web/app.js",
+  " M web/index.html",
+  " M web/static/neural/neural-ascii.js",
+  " M web/static/neural/neural-scene.js",
+  " M web/static/neural/neural-vendor.js",
+  " M web/static/neural/neural.css",
+  " M web/static/neural/vendor/ascii-rest.js",
+  " M web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+  " M web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts",
+  " M web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts",
+  " M web/static/neural/vendor/canvas-ui.js",
+  " M web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts",
+  " M web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+  " M web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts",
+  "?? plans/features/admin-ui-r2-corrective-03/",
+  "?? tests/js/admin_ui_r2_corrective_03_test.js"
+ ],
+ "environment": {
+  "browser": "156.0.8078.129",
+  "gl": {
+   "vendor": "Google Inc. (Google)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+   "dpr": 1
+  }
+ },
+ "r0301": {
+  "frames": [
+   {
+    "t": 2.419300000017881,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 72,
+    "waveInk": 72,
+    "rightInk": 71,
+    "digitBlocks": 47,
+    "textHash": -3642257399553191853
+   },
+   {
+    "t": 2.736000000017881,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 71,
+    "waveInk": 71,
+    "rightInk": 71,
+    "digitBlocks": 47,
+    "textHash": -7721162195037009439
+   },
+   {
+    "t": 3.119300000017881,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 72,
+    "waveInk": 72,
+    "rightInk": 76,
+    "digitBlocks": 51,
+    "textHash": 3031545294948677328
+   },
+   {
+    "t": 3.355800000017881,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 64,
+    "waveInk": 64,
+    "rightInk": 71,
+    "digitBlocks": 47,
+    "textHash": -5404485845720971762
+   },
+   {
+    "t": 3.7724000000178814,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 71,
+    "waveInk": 71,
+    "rightInk": 72,
+    "digitBlocks": 47,
+    "textHash": -5714192880304013621
+   },
+   {
+    "t": 4.155800000017881,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 72,
+    "waveInk": 72,
+    "rightInk": 72,
+    "digitBlocks": 47,
+    "textHash": -5037420530735878590
+   }
+  ],
+  "initial": {
+   "t": 5.245800000017884,
+   "rows": 15,
+   "cols": 72,
+   "leftInk": 72,
+   "waveInk": 72,
+   "rightInk": 72,
+   "digitBlocks": 47,
+   "compact": false,
+   "fits": true,
+   "preW": 527,
+   "wrapW": 527,
+   "segW": 552,
+   "state": "hb-wrap hb-wrap--ascii hb-healthy",
+   "preText": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n              ╷                   ╷              │                      \n    ·    ·    │    ·    ·    ·    │    ·         │    ██████  ██████    \n              │                   │              │        ██      ██    \n              │                   │              │    ██████  ██████    \n    ·    ·    │    ·    ·    ·    │    ·         │    ██          ██    \n  ╮           │     ╭─╮           │     ╭─    ╭─ │    ██████  ██████    \n  ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯     ╯  │                      \n   ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯         │        ▄█▄█▄         \n             ╰┴╯                 ╰┴╯             │         ▀█▀          \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·         │                      \n                                                                        ",
+   "coord": {
+    "name": "heartbeat",
+    "fps": 25,
+    "t": 5.245800000017884,
+    "visible": true
+   }
+  },
+  "poll_phase": {
+   "before": 5.245800000017884,
+   "after": 5.479200000017884,
+   "delta": 0.2333999999999996,
+   "leftInk": 73,
+   "value": 23.4
+  },
+  "scroll_return": {
+   "t": 6.644200000041728,
+   "deltaFromAfterRefresh": 1.165000000023844,
+   "leftInk": 72,
+   "waveInk": 72,
+   "fits": true
+  },
+  "resize": {
+   "before": 6.644200000041728,
+   "at1280": {
+    "t": 7.327500000041731,
+    "compact": true,
+    "cols": 42,
+    "fits": true,
+    "leftInk": 159
+   },
+   "back1440": {
+    "t": 8.227500000041733,
+    "compact": false,
+    "cols": 72,
+    "fits": true,
+    "leftInk": 72
+   }
+  },
+  "scope": {
+   "attempted": true,
+   "options": [
+    "В\nВесь бот\nГлобальные настройки\nGLOBAL",
+    "Т\nТестовая",
+    "М\nМастерская",
+    "Л\nЛичные сообщения\nЛичные сообщения\nЛС"
+   ],
+   "picked": "Т\nТестовая",
+   "beforeT": 8.584200000041731,
+   "afterT": 9.904100000041728,
+   "delta": 1.319899999999997,
+   "leftInk": 63,
+   "activeChatId": -1001987654321
+  },
+  "tooltip": {
+   "open": {
+    "open": true,
+    "text": "норма — нагрузка в норме 61% CPU: 23% · RAM: 61% · Диск: 51% Статус: polling · Обновлено: 10:54:51 PM",
+    "overlapTrace": false,
+    "belowWrap": true,
+    "tipTop": 588,
+    "preBottom": 584,
+    "ariaRole": "tooltip",
+    "z": "55"
+   },
+   "closedOnLeave": true,
+   "openOnEnter": true,
+   "closedOnEscape": true
+  },
+  "stale": {
+   "staleState": "hb-wrap hb-wrap--ascii hb-unknown",
+   "staleHbState": "unknown",
+   "staleWaveInk": 0,
+   "staleDash": true,
+   "staleLeftInk": 0,
+   "recoveredState": "hb-wrap hb-wrap--ascii hb-healthy",
+   "recoveredWaveInk": 71,
+   "recoveredLeftInk": 71,
+   "phaseDelta": 0.40009999999999835
+  },
+  "disabled": {
+   "state": "disabled",
+   "wrapClass": "hb-wrap hb-wrap--ascii hb-disabled",
+   "waveInk": 0,
+   "leftInk": 0,
+   "dash": true
+  },
+  "error": {
+   "observed": {
+    "errorVisible": true,
+    "errorText": "Не удалось получить статус сервера (HTTP 503). Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет.",
+    "retry": true,
+    "retryText": "Повторить",
+    "hbState": "unknown",
+    "statusData": false,
+    "heartBlock": false
+   },
+   "afterRetry": {
+    "errorVisible": false,
+    "hbState": "healthy",
+    "statusData": true,
+    "heartBlock": true
+   }
+  },
+  "mobile": {
+   "390x844": {
+    "rows": 26,
+    "cols": 41,
+    "compact": true,
+    "fits": true,
+    "leftInk": 151,
+    "waveInk": 95,
+    "digitBlocks": 0,
+    "preW": 308,
+    "wrapW": 308,
+    "overflowX": false
+   },
+   "320x700": {
+    "rows": 26,
+    "cols": 31,
+    "compact": true,
+    "fits": true,
+    "leftInk": 127,
+    "waveInk": 71,
+    "digitBlocks": 0,
+    "preW": 238,
+    "wrapW": 238,
+    "overflowX": false
+   }
+  }
+ },
+ "r0302": {
+  "status_overview": {
+   "bars": [
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": null,
+     "text": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28%",
+     "sw": 708,
+     "cw": 708,
+     "w": 708,
+     "h": 15
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress status-server__bars",
+     "role": "img",
+     "state": null,
+     "text": "CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51%",
+     "sw": 237,
+     "cw": 237,
+     "w": 237,
+     "h": 44
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": "idle",
+     "text": "Фон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 18/100",
+     "sw": 1106,
+     "cw": 1106,
+     "w": 1106,
+     "h": 15
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": "idle",
+     "text": "Сон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 8500/40000",
+     "sw": 1106,
+     "cw": 1106,
+     "w": 1106,
+     "h": 15
+    }
+   ],
+   "legacyVisible": 0,
+   "legacyDom": 0,
+   "gauges": [
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": "19.12.2026, 22:54:55"
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": ""
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe hb-ascii",
+     "text": "│                      \n                                    "
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": "Доступность бота: 96.5%         \n18.12 22:54 — 19.12 22:49  "
+    }
+   ],
+   "overflowX": false
+  },
+  "server_block": {
+   "text": " Сервер CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51% Память: 2.4 ГБ из 4.0 ГБ · Диск: 41.0 ГБ из 80.0 ГБ Аптайм: 3д 7ч Load: 0.42 / 0.38 / 0.31 PID 1917 · RSS 318.4 МБ · потоков 41 Доступность бота: 96.5% 18.12 22:54 — 19.12 22:49 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌",
+   "preText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+   "preRows": 3,
+   "preFits": true,
+   "preSW": 237,
+   "preCW": 237,
+   "legacy": 0,
+   "gauge": 0,
+   "uptimeText": "Доступность бота: 96.5% 18.12 22:54 — 19.12 22:49 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌ известно: 288 · неизвестно: 0"
+  },
+  "status_budgets": {
+   "bars": [
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": null,
+     "text": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28%",
+     "sw": 708,
+     "cw": 708,
+     "w": 708,
+     "h": 15
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress status-server__bars",
+     "role": "img",
+     "state": null,
+     "text": "CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51%",
+     "sw": 237,
+     "cw": 237,
+     "w": 237,
+     "h": 44
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": "idle",
+     "text": "Фон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 18/100",
+     "sw": 1106,
+     "cw": 1106,
+     "w": 1106,
+     "h": 15
+    },
+    {
+     "tag": "PRE",
+     "cls": "nc-ascii nc-progress",
+     "role": "progressbar",
+     "state": "idle",
+     "text": "Сон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 8500/40000",
+     "sw": 1106,
+     "cw": 1106,
+     "w": 1106,
+     "h": 15
+    }
+   ],
+   "legacyVisible": 0,
+   "legacyDom": 0,
+   "gauges": [
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": "19.12.2026, 22:54:55"
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": ""
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe hb-ascii",
+     "text": "│                      \n                                    "
+    },
+    {
+     "cls": "nc-ascii nc-ascii-recipe",
+     "text": "Доступность бота: 96.5%         \n18.12 22:54 — 19.12 22:49  "
+    }
+   ],
+   "overflowX": false
+  },
+  "loading": {
+   "initial": {
+    "texts": [
+     "Состояние",
+     "Обновить",
+     "█······",
+     "Получаем состояние…",
+     "Последнее действие",
+     "—"
+    ],
+    "spinners": 1,
+    "refreshMarker": false,
+    "skeleton": 0,
+    "waitText": "Получаем состояние…"
+   },
+   "delayed": {
+    "waitText": "Ответ задерживается — остальные разделы продолжают работать.",
+    "spinners": 1,
+    "summary": false,
+    "error": false,
+    "detailError": ""
+   },
+   "captureContext": "reduced-motion (static loading state; avoids route decrypt overlay over the waiting panel)"
+  },
+  "screens": {
+   "ai": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "memory": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "analytics": {
+    "bars": [
+     {
+      "tag": "PRE",
+      "cls": "nc-ascii nc-progress",
+      "role": "progressbar",
+      "state": "idle",
+      "text": "Фон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 18/100",
+      "sw": 1058,
+      "cw": 1058,
+      "w": 1058,
+      "h": 15
+     },
+     {
+      "tag": "PRE",
+      "cls": "nc-ascii nc-progress",
+      "role": "progressbar",
+      "state": "idle",
+      "text": "Токены █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ 24000/120000",
+      "sw": 1058,
+      "cw": 1058,
+      "w": 1058,
+      "h": 15
+     }
+    ],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "modules": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "shop": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "access": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "permsoc": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "help": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "analytics_memory": {
+    "bars": [
+     {
+      "tag": "PRE",
+      "cls": "nc-ascii nc-progress",
+      "role": "progressbar",
+      "state": "idle",
+      "text": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ 18240/64000",
+      "sw": 1084,
+      "cw": 1084,
+      "w": 1084,
+      "h": 15
+     },
+     {
+      "tag": "PRE",
+      "cls": "nc-ascii nc-progress",
+      "role": "progressbar",
+      "state": "idle",
+      "text": "Фон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 18/100",
+      "sw": 1084,
+      "cw": 1084,
+      "w": 1084,
+      "h": 15
+     },
+     {
+      "tag": "PRE",
+      "cls": "nc-ascii nc-progress",
+      "role": "progressbar",
+      "state": "idle",
+      "text": "Сон █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 8500/40000",
+      "sw": 1084,
+      "cw": 1084,
+      "w": 1084,
+      "h": 15
+     }
+    ],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "analytics_models": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   },
+   "palette_dialog": {
+    "bars": [],
+    "legacyVisible": 0,
+    "legacyDom": 0,
+    "gauges": [],
+    "overflowX": false
+   }
+  }
+ },
+ "r0303": {
+  "initial": {
+   "scrollerPresent": true,
+   "hostMatches": true,
+   "scrollHeight": 5989,
+   "clientHeight": 816,
+   "overlayZ": "31",
+   "vhsZ": "30",
+   "sidebarZ": "45",
+   "headerZ": "45",
+   "overlay": true,
+   "cache": 5,
+   "blocks": 5,
+   "overlayParent": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 s",
+   "style": {
+    "pointer": "none",
+    "position": "fixed"
+   }
+  },
+  "mid": {
+   "top": 1430,
+   "vis": "visible",
+   "clip": "inset(620px 0px 0px)",
+   "cache": 9,
+   "blocks": 10
+  },
+  "reverseTop": 890,
+  "reverseOverlay": {
+   "vis": "visible",
+   "clip": "inset(620px 0px 0px)"
+  },
+  "screencast_frames": {
+   "downCount": 28,
+   "reverseCount": 14,
+   "downSizes": [
+    119034,
+    121119,
+    121113,
+    121116,
+    166584,
+    168303,
+    158579,
+    157694,
+    128525,
+    128311,
+    118786,
+    118635
+   ],
+   "reverseSizes": [
+    114685,
+    103869,
+    113073,
+    91870,
+    94945
+   ]
+  },
+  "settled": {
+   "top": 890,
+   "visible": "hidden",
+   "settling": true,
+   "cache": 9
+  },
+  "perf": {
+   "n": 50,
+   "avg": 47.3,
+   "p50": 50,
+   "p95": 66.7,
+   "max": 66.7,
+   "longTasks": [],
+   "autoMode": "light",
+   "effective": "light",
+   "reasons": [
+    {
+     "at": 1797720945465,
+     "layer": "thread",
+     "level": 2,
+     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
+     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+    },
+    {
+     "at": 1797720945469,
+     "layer": "vhs",
+     "level": 2,
+     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
+     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+    },
+    {
+     "at": 1797720945624,
+     "layer": "scroll",
+     "level": 2,
+     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
+     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+    },
+    {
+     "at": 1797720948708,
+     "layer": "decrypt",
+     "level": 2,
+     "reason": "sustained p75 50.0ms, p95 66.7ms / effect 0.1ms",
+     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 66.7ms / effect 0.1ms"
+    }
+   ],
+   "budget": {
+    "thread": 2,
+    "vhs": 2,
+    "scroll": 2,
+    "decrypt": 2
+   },
+   "avgMs": 46.96,
+   "p95Ms": 66.6,
+   "cache": 9,
+   "cachePixels": 2893664
+  },
+  "modulesframe": {
+   "count": 43,
+   "bytes": 70521,
+   "state": {
+    "top": 328,
+    "vis": "visible"
+   },
+   "scroll": {
+    "x": 8,
+    "y": 349.5859375,
+    "sh": 817,
+    "ch": 489
+   }
+  },
+  "memoryframe": {
+   "count": 29,
+   "bytes": 139874,
+   "state": {
+    "top": 923,
+    "vis": "visible"
+   },
+   "scroll": {
+    "x": 232,
+    "y": 466,
+    "sh": 1739,
+    "ch": 816
+   }
+  },
+  "errors": []
+ },
+ "r0304": {
+  "aiDecrypt": [
+   {
+    "id": 2,
+    "t": 5758,
+    "live": true,
+    "w": 1140,
+    "h": 663,
+    "frames": [
+     {
+      "p": 0,
+      "full": 1,
+      "zero": 0,
+      "meanA": 1
+     },
+     {
+      "p": 0.48,
+      "full": 0.54,
+      "zero": 0.2,
+      "meanA": 0.67
+     },
+     {
+      "p": 0.77,
+      "full": 0.09,
+      "zero": 0.43,
+      "meanA": 0.31
+     },
+     {
+      "p": 1,
+      "full": 0,
+      "zero": 1,
+      "meanA": 0
+     }
+    ]
+   }
+  ],
+  "aiComps": [
+   {
+    "t": 5599,
+    "n": 5,
+    "root": "nc-frame nc-page-frame",
+    "liveNow": 0
+   }
+  ],
+  "aiFrameSizes": [
+   124449,
+   124535,
+   121114,
+   158892,
+   158970,
+   148641,
+   147587,
+   138548,
+   123229,
+   122891,
+   122860,
+   122925,
+   122921,
+   122871,
+   122903,
+   122839
+  ],
+  "framePicks": {
+   "sizes": [
+    124449,
+    124535,
+    121114,
+    158892,
+    158970,
+    148641,
+    147587,
+    138548,
+    123229,
+    122891,
+    122860,
+    122925,
+    122921,
+    122871,
+    122903,
+    122839,
+    122953,
+    122802,
+    122765
+   ],
+   "picks": [
+    3,
+    5,
+    8
+   ]
+  },
+  "routes": {
+   "modules": {
+    "comps": [
+     {
+      "n": 4,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "ai": {
+    "comps": [
+     {
+      "n": 5,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "memory": {
+    "comps": [
+     {
+      "n": 3,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "oversight": {
+    "comps": [
+     {
+      "n": 3,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "access": {
+    "comps": [
+     {
+      "n": 4,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "permsoc": {
+    "comps": [
+     {
+      "n": 1,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "help": {
+    "comps": [
+     {
+      "n": 3,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "status": {
+    "comps": [
+     {
+      "n": 4,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   }
+  },
+  "poll": {
+   "comps": 0,
+   "decrypt": 0
+  },
+  "rapid": {
+   "comps": [
+    5,
+    4,
+    3
+   ],
+   "created": 3,
+   "overlays": 0,
+   "items": 0,
+   "hash": "#/memory",
+   "inputValue": "проверка"
+  },
+  "palette": {
+   "overlay": true,
+   "parent": "palette-panel",
+   "z": "32",
+   "paletteRootZ": "60",
+   "rect": [
+    361,
+    48,
+    718,
+    152
+   ],
+   "panelRect": [
+    360,
+    48,
+    720,
+    152
+   ],
+   "live": true,
+   "holeAlpha": 0,
+   "solidAlpha": 255,
+   "active": "palette-input",
+   "items": 1,
+   "typed": "мод",
+   "focusedWhileTyping": "palette-input",
+   "settled": {
+    "overlays": 0,
+    "items": 0,
+    "value": "мод",
+    "focused": "palette-input"
+   },
+   "closed": true
+  },
+  "snapshotCalls": 0,
+  "errors": []
+ },
+ "r0305": {
+  "composition": {
+   "summaryBg": "rgba(14, 16, 20, 0.94)",
+   "cardBg": "rgba(14, 16, 20, 0.94)",
+   "bgOpacity": "0.68",
+   "vhsOpacity": "0.24",
+   "z": {
+    "vhs": "30",
+    "scroll": "31",
+    "sidebar": "45",
+    "header": "45",
+    "statusbar": "45",
+    "tooltip": null
+   },
+   "autoMode": "full",
+   "effective": "full",
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "reasons": [],
+   "glActive": 3,
+   "canvases": 10,
+   "overlays": 1
+  },
+  "lifecycle": {
+   "initial": {
+    "glCreated": 7,
+    "glLost": 4,
+    "canvases": 10,
+    "overlays": 1
+   },
+   "afterRoutes": {
+    "glCreated": 31,
+    "glLost": 28,
+    "glActive": 3,
+    "canvases": 9,
+    "overlays": 1,
+    "items": 0,
+    "scrollEngine": true,
+    "vhs": true,
+    "watchObserver": true
+   }
+  },
+  "errors": [],
+  "boot": {
+   "early": {
+    "splash": true,
+    "ghostText": "                                                            \n                                  ▄████▄                    \n                                 █  ██  █                   \n                                 █ ▄██ ▄█                   \n                                 ████████                   \n                                 ▀██▀▀██▀                   \n                                                            ",
+    "has404": false,
+    "fallbackHidden": true,
+    "srVisible": false,
+    "bodyReady": false
+   },
+   "normalAfter": {
+    "splashVisible": false,
+    "ghostStopped": true
+   },
+   "error": {
+    "fallbackVisible": true,
+    "text": "Не удалось загрузить основной файл админки. Проверьте соединение или обновите приложение. Повторить",
+    "retry": true,
+    "retryText": "Повторить",
+    "ghostStopped": true,
+    "has404": false
+   }
+  },
+  "reduced": {
+   "reduced": true,
+   "scrollOverlay": 0,
+   "heartbeatRows": 15,
+   "heartbeatInk": 88,
+   "effective": "off",
+   "afterNavigate": {
+    "decryptOverlay": 0,
+    "revealItems": 0,
+    "scrollOverlay": 0,
+    "hash": "#/ai",
+    "effective": "off"
+   }
+  },
+  "responsive": {
+   "1440x900": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 15,
+     "cols": 72,
+     "compact": false,
+     "fits": true,
+     "w": 527
+    },
+    "serverFits": true,
+    "serverW": 237,
+    "kpiCols": "171.031px 171.031px 171.031px 171.031px",
+    "tinyText": 0,
+    "coarse": false,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "1024x768": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 26,
+     "cols": 42,
+     "compact": true,
+     "fits": true,
+     "w": 397
+    },
+    "serverFits": true,
+    "serverW": 237,
+    "kpiCols": "286.781px 286.797px",
+    "tinyText": 0,
+    "coarse": false,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "768x1024": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 15,
+     "cols": 72,
+     "compact": false,
+     "fits": true,
+     "w": 641
+    },
+    "serverFits": true,
+    "serverW": 641,
+    "kpiCols": "329px 329px",
+    "tinyText": 0,
+    "coarse": false,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "600x800": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 26,
+     "cols": 42,
+     "compact": true,
+     "fits": true,
+     "w": 510
+    },
+    "serverFits": true,
+    "serverW": 510,
+    "kpiCols": "251px 251px",
+    "tinyText": 0,
+    "coarse": false,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "390x844": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 26,
+     "cols": 41,
+     "compact": true,
+     "fits": true,
+     "w": 308
+    },
+    "serverFits": true,
+    "serverW": 308,
+    "kpiCols": "154px 154px",
+    "tinyText": 0,
+    "coarse": true,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 2,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "320x700": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 26,
+     "cols": 31,
+     "compact": true,
+     "fits": true,
+     "w": 238
+    },
+    "serverFits": true,
+    "serverW": 238,
+    "kpiCols": "246px",
+    "tinyText": 0,
+    "coarse": true,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 2,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   },
+   "844x390": {
+    "overflowX": false,
+    "mainOverflowX": false,
+    "hb": {
+     "rows": 15,
+     "cols": 72,
+     "compact": false,
+     "fits": true,
+     "w": 717
+    },
+    "serverFits": true,
+    "serverW": 717,
+    "kpiCols": "367px 367px",
+    "tinyText": 0,
+    "coarse": true,
+    "routes": {
+     "ai": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "memory": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "oversight": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "modules": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "shop": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     },
+     "help": {
+      "overflowX": false,
+      "barsOver": 0,
+      "legacy": 0
+     }
+    }
+   }
+  }
+ },
+ "r0306": {
+  "local_rendered_populated_app": true,
+  "viewport_matrix": [
+   "1440x900",
+   "1024x768",
+   "768x1024",
+   "600x800",
+   "390x844",
+   "320x700",
+   "844x390"
+  ],
+  "live_telegram_mini_app": "NOT_VERIFIED: candidate not deployed; production remains baseline 2.58.368; gateway/profile untouched",
+  "production_smoke": "NOT_VERIFIED: no deployment in Builder role",
+  "gateway_reference": "/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective-03/gateway/gateway-diagnosis.md"
+ }
+}
