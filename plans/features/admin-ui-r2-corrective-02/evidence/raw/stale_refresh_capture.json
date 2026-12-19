@@ -1,0 +1,203 @@
+{
+ "captured_at_utc": "2026-12-19T20:43:50Z",
+ "product_commit": "6496f2d395cdb02e11ceac831585c8710b71c6bb",
+ "app_version": "2.58.368",
+ "reason": "refresh pre-round-2 stale home screenshots flagged by independent review",
+ "environment": "headless Chromium / SwiftShader WebGL2, local loopback fixture, 1440x900 DPR1",
+ "vhs_idle": [
+  {
+   "t_ms": 0,
+   "file": "vhs_idle_1440_0.jpg",
+   "state": {
+    "visibleVersion": "2.58.368",
+    "appReady": true,
+    "effective": "full",
+    "reduced": false,
+    "frames": 15,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "brainReady": "atlas",
+    "posterComplete": {
+     "complete": true,
+     "nw": 320
+    },
+    "vhsOut": {
+     "w": 1440,
+     "h": 900,
+     "display": "block",
+     "opacity": "0.3"
+    },
+    "scrollEngine": true,
+    "overlays": {
+     "decrypt": 0,
+     "scroll": 1
+    }
+   }
+  },
+  {
+   "t_ms": 1200,
+   "file": "vhs_idle_1440_1.jpg",
+   "state": {
+    "visibleVersion": "2.58.368",
+    "appReady": true,
+    "effective": "full",
+    "reduced": false,
+    "frames": 33,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "brainReady": "atlas",
+    "posterComplete": {
+     "complete": true,
+     "nw": 320
+    },
+    "vhsOut": {
+     "w": 1440,
+     "h": 900,
+     "display": "block",
+     "opacity": "0.3"
+    },
+    "scrollEngine": true,
+    "overlays": {
+     "decrypt": 0,
+     "scroll": 1
+    }
+   }
+  },
+  {
+   "t_ms": 2400,
+   "file": "vhs_idle_1440_2.jpg",
+   "state": {
+    "visibleVersion": "2.58.368",
+    "appReady": true,
+    "effective": "full",
+    "reduced": false,
+    "frames": 47,
+    "budget": {
+     "thread": 1,
+     "vhs": 1,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "brainReady": "atlas",
+    "posterComplete": {
+     "complete": true,
+     "nw": 320
+    },
+    "vhsOut": {
+     "w": 1066,
+     "h": 666,
+     "display": "block",
+     "opacity": "0.3"
+    },
+    "scrollEngine": true,
+    "overlays": {
+     "decrypt": 0,
+     "scroll": 1
+    }
+   }
+  },
+  {
+   "t_ms": 3600,
+   "file": "vhs_idle_1440_3.jpg",
+   "state": {
+    "visibleVersion": "2.58.368",
+    "appReady": true,
+    "effective": "full",
+    "reduced": false,
+    "frames": 70,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 0
+    },
+    "brainReady": "atlas",
+    "posterComplete": {
+     "complete": true,
+     "nw": 320
+    },
+    "vhsOut": {
+     "w": 749,
+     "h": 468,
+     "display": "block",
+     "opacity": "0.3"
+    },
+    "scrollEngine": true,
+    "overlays": {
+     "decrypt": 0,
+     "scroll": 1
+    }
+   }
+  }
+ ],
+ "vhs_idle_errors": [],
+ "idle_30s": {
+  "waited_ms": 32200,
+  "state": {
+   "visibleVersion": "2.58.368",
+   "appReady": true,
+   "effective": "light",
+   "reduced": false,
+   "frames": 633,
+   "budget": {
+    "thread": 2,
+    "vhs": 2,
+    "scroll": 2,
+    "decrypt": 2
+   },
+   "brainReady": "atlas",
+   "posterComplete": {
+    "complete": true,
+    "nw": 320
+   },
+   "vhsOut": {
+    "w": 749,
+    "h": 468,
+    "display": "block",
+    "opacity": "0.3"
+   },
+   "scrollEngine": true,
+   "overlays": {
+    "decrypt": 0,
+    "scroll": 1
+   }
+  },
+  "errors": []
+ },
+ "reduced_motion": {
+  "waited_ms": 2800,
+  "state": {
+   "visibleVersion": "2.58.368",
+   "appReady": true,
+   "effective": "off",
+   "reduced": true,
+   "frames": 0,
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "brainReady": "atlas",
+   "posterComplete": {
+    "complete": true,
+    "nw": 320
+   },
+   "vhsOut": null,
+   "scrollEngine": false,
+   "overlays": {
+    "decrypt": 0,
+    "scroll": 0
+   }
+  },
+  "errors": []
+ }
+}

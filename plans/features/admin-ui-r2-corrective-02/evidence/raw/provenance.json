@@ -1,5 +1,11 @@
 {
- "generated_at_utc": "2026-12-19T20:15:35Z",
+ "generated_at_utc": "2026-12-19T20:45:26Z",
+ "product_commit": "6496f2d395cdb02e11ceac831585c8710b71c6bb",
+ "product_tree": "43fe1639cd4ac595463d932bb84dda156610b0a4",
+ "branch": "feature/admin-ui-r2-corrective-02",
+ "app_version": "2.58.368 (release metadata; product behavior code unchanged from b848dc4fd / reviewed candidate b6bfd1501)",
+ "previous_candidate_commit": "b6bfd1501b5ac2bed2311d647c80d9621c1bd742",
+ "previous_product_commit": "b848dc4fd3cc7519a7e95f8f04ffa570332eebc5",
  "base_commit": "aa7d4382b5bab85f592ffa55b184b79b2037c8b6",
  "upstream": {
   "canvas-ui": {
