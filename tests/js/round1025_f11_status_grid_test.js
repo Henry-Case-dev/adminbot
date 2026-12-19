@@ -295,11 +295,12 @@ const methods = captured.methods || {};
     '§15: контракт .status-block');
   assert.ok(/\.hb-wrap \{[^}]*min-height: 56px/.test(CSS), '§15: hb-wrap');
   assert.ok(INDEX.indexOf('status-block__pulse') >= 0, '§15: heartbeat на месте');
-  assert.ok(INDEX.indexOf('hb-canvas') >= 0 && INDEX.indexOf('ekg-trace') >= 0,
-    '§15: canvas/SVG-фолбэк сохранены');
+  assert.ok(/recipe="heartbeat"/.test(INDEX) && INDEX.indexOf('heartbeatAsciiOpts') >= 0,
+    '§15: original ASCII heartbeat mounted');
   assert.ok(JS.indexOf('_applyHeartbeatSample') >= 0 &&
-            JS.indexOf('heartbeatCanvasEnabled') >= 0,
-    '§15: телеметрия/флаг не тронуты');
+            JS.indexOf('heartbeatAsciiOpts') >= 0 ||
+            JS.indexOf('_heartbeatTransition') >= 0,
+    '§15: телеметрия и real-series adapter сохранены');
   assert.strictEqual(
     computed.heartbeatCanvasEnabled.call({ uiFlag: function () { return false; } }),
     false, '§15: OFF-откат работает');

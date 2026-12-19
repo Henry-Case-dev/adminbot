@@ -19,22 +19,28 @@
     }
     .boot-splash {
       position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
-      padding: 16px; background: #08090b; color: #e9ebef;
+      padding: 16px; background: #08090b; color: #cfe0f7;
       padding-top: max(16px, env(safe-area-inset-top, 0px));
       padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
     }
-    .boot-splash__card {
-      width: min(360px, 88vw); display: grid; gap: 10px;
-      padding: 18px 20px; border: 1px solid #2d3138; background: #101216;
+    .boot-splash__ghost {
+      margin: 0; color: #cfe0f7;
+      font: 13px/1.15 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+      font-size: clamp(7px, min(1.35vw, 2.05vh), 13px);
+      letter-spacing: 0; white-space: pre; text-align: left;
+      width: 60ch; max-width: calc(100vw - 24px); overflow: hidden;
     }
-    .boot-splash__ascii {
-      margin: 0; color: #a9c6ff; font: 13px/1.25 ui-monospace, "DejaVu Sans Mono",
-      Consolas, monospace; letter-spacing: .12em; white-space: pre;
+    .boot-splash__sr {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .boot-splash__text { font: 14px/1.4 ui-monospace, "DejaVu Sans Mono", monospace; }
-    .boot-splash__fallback { color: #e5b86b; font-size: 13px; line-height: 1.45; }
+    .boot-splash__fallback {
+      max-width: min(420px, 92vw); padding: 12px 14px;
+      background: #101216; border: 1px solid #2d3138;
+      color: #e5b86b; font: 13px/1.45 system-ui, sans-serif;
+    }
     .boot-splash__retry {
-      min-height: 40px; padding: 8px 12px; margin-top: 4px; cursor: pointer;
+      min-height: 44px; padding: 8px 12px; margin-top: 8px; cursor: pointer;
       background: #1c2430; color: #a9c6ff; border: 1px solid #7f9fd4;
       font: 13px/1.2 ui-monospace, "DejaVu Sans Mono", monospace;
     }
@@ -70,12 +76,17 @@
        hidden until Vue mounts and the safe shell marks ready. -->
   <div class="boot-splash" data-boot-loading role="status" aria-live="polite"
        aria-busy="true">
-    <div class="boot-splash__card">
-      <pre class="boot-splash__ascii" aria-hidden="true">[ &#9608;&#9612;&#9612;&#9611;&#9611;&#9611;&#9612;&#9612;&#9608; ]  adminbot</pre>
-      <div class="boot-splash__text">Открываем админку…</div>
-      <div class="boot-splash__fallback" data-boot-fallback hidden></div>
-    </div>
+    <pre class="boot-splash__ghost" data-boot-ghost aria-hidden="true">                            ▄▄▄▄
+                          ▄██████▄
+                          █  ██  █
+                          █ ▄██ ▄█
+                          ████████
+                           ▀▀  ▀▀
+</pre>
+    <span class="boot-splash__sr">Открываем админку…</span>
+    <div class="boot-splash__fallback" data-boot-fallback hidden></div>
   </div>
+  <script src="/static/boot-ghost.js?v=__APP_VERSION__"></script>
   <!-- ═══ W2-GLASS (U08.3, REQ-U08-3/U08.3a) + TIERA-STRONG: SVG-фильтр линзы Tier A ═══
        Реальная edge-рефракция ЗАДНЕГО слоя: применяется через
        `backdrop-filter: … url(#lg-lens)` на стеклянных поверхностях
@@ -404,11 +415,6 @@
             <span class="header-search-label">Поиск</span>
             <kbd class="header-search-kbd" aria-hidden="true">Ctrl K</kbd>
           </button>
-          <!-- Neural Console controls: device-local appearance only. -->
-          <neural-select class="nc-top-quality" :model-value="neuralQuality"
-                         :options="neuralQualityOptions" label="Эффекты"
-                         aria-label="Качество эффектов"
-                         @change="setNeuralQuality"></neural-select>
           <!-- §6.1 v2.1 (решение владельца): app-level «…» удалён полностью.
                На его месте — ЕДИНСТВЕННАЯ кнопка fullscreen (иконка по
                реальному режиму, компактный оптический размер, tap ≥44px).
@@ -518,7 +524,7 @@
                    aria-live="polite" data-palette-loading>
                 <neural-ascii decorative recipe="spinners"
                               :options="{ names: ['dots'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
-                <neural-ascii decorative recipe="skeleton"
+                <neural-ascii decorative recipe="skeleton" :fps="24"
                               :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Индекс настроек ещё загружается…</div>
               </div>
@@ -650,7 +656,7 @@
                               @click="navigateTo('#/ai/llm')">Открыть →</button>
                     </div>
                     <div v-if="!statusData" class="nc-ai-loading" role="status" aria-live="polite">
-                      <neural-ascii decorative recipe="skeleton"
+                      <neural-ascii decorative recipe="skeleton" :fps="24"
                                     :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                       <span class="text-xs text-gray-500">Получаем модели…</span>
                     </div>
@@ -6806,7 +6812,8 @@
               <!-- MODEL-ROUTING-UX-01: на «Моделях и подключениях» единое поле
                    поиска уже стоит в шапке страницы (одно состояние configSearch). -->
               <div v-if="!(workspaceModule && workspaceTab === 'overview')
-                        && activeTab !== 'llm_providers'"
+                        && activeTab !== 'llm_providers'
+                        && !(activeTab === 'permsoc' && !isChatContext())"
                    class="card p-3 col-span-full flex items-center gap-2"
                    data-config-search>
                 <input class="field flex-1" placeholder="Поиск по параметрам…" v-model="configSearch">
@@ -6840,7 +6847,8 @@
                 </div>
                 <div class="text-xs">{{ emptyTabReason }}</div>
               </div>
-              <div v-else-if="currentTabGroups.length === 0 && !configError && !workspaceModule"
+              <div v-else-if="currentTabGroups.length === 0 && !configError && !workspaceModule
+                            && !(activeTab === 'permsoc' && !isChatContext())"
                    class="card p-6 text-gray-400 col-span-full" data-empty-search
                    role="status" aria-live="polite">
                 <span v-if="(configSearch || '').trim()">
@@ -8452,9 +8460,11 @@
                     </div>
                   </details>
                 </div>
-                <div v-if="!isChatContext()" class="permsoc-nochat card p-6 text-gray-400 col-span-full">
-                  PERMsoc работает только для конкретного чата. Выбери чат или ЛС
-                  в шапке.
+                <div v-if="!isChatContext()" class="permsoc-nochat card text-gray-400 col-span-full">
+                  <span>PERMsoc работает только для конкретного чата. Выбери чат или ЛС
+                  в шапке.</span>
+                  <button type="button" class="nc-btn nc-btn--quiet"
+                          data-permsoc-pick-chat @click="toggleScope()">Выбрать чат</button>
                 </div>
                 <!-- §61: мастер-тумблер — ОТДЕЛЬНЫЙ уровень иерархии (не блок).
                      Глобальный рубильник плагина персонажей + read-only сводка
@@ -9896,7 +9906,7 @@
                    aria-live="polite" data-module-loading>
                 <neural-ascii decorative recipe="spinners"
                               :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
-                <neural-ascii decorative recipe="skeleton"
+                <neural-ascii decorative recipe="skeleton" :fps="24"
                               :options="{ lines: 3, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Загружаем каталог модулей…</div>
               </div>
@@ -20405,6 +20415,15 @@
               </div>
               <neural-frame class="nc-home-brain-frame" variant="vertical" title="Мозг">
                 <div class="nc-brain">
+                  <img class="nc-brain__poster"
+                       src="/static/neural/brain/prisma-static.png?v=8"
+                       alt="" aria-hidden="true" decoding="sync"
+                       fetchpriority="high" draggable="false">
+                  <div class="nc-brain__status" role="status">
+                    <span>Изображение мозга недоступно</span>
+                    <button type="button" class="nc-btn nc-btn--quiet"
+                            data-brain-retry>Повторить</button>
+                  </div>
                   <canvas data-neural-brain aria-hidden="true"></canvas>
                 </div>
               </neural-frame>
@@ -20627,30 +20646,24 @@
                          OFF-флага оставляет свой текст и рендерится здесь). -->
                     <span v-if="heartbeat.detail" class="text-xs text-gray-500">{{ heartbeat.detail }}</span>
                   </div>
-                  <div class="hb-wrap"
-                       :class="heartbeatCanvasEnabled ? ('hb-' + heartbeat.state) : ('ekg-' + heartbeat.level)">
-                    <!-- §15/C2 (ADR-1025-12 D4): реальный Canvas 2D + rAF.
-                         UI_HEARTBEAT_CANVAS_ENABLED=OFF → прежний SVG
-                         (байт-в-байт: класс ekg-<level> + --ekg-period), мягкий
-                         откат без редеплоя. -->
-                    <canvas v-if="heartbeatCanvasEnabled" ref="hbCanvas"
-                            class="hb-canvas" role="img" tabindex="0"
-                            aria-describedby="hb-tip"
-                            :aria-label="heartbeatAria"
-                            @click="toggleHeartbeatTip()"
-                            @keydown.enter.prevent="toggleHeartbeatTip()"
-                            @keydown.esc="hideHeartbeatTip()"
-                            @mouseenter="showHeartbeatTip()"
-                            @mouseleave="hideHeartbeatTip()"></canvas>
-                    <svg v-else class="ekg" viewBox="0 0 320 80"
-                         preserveAspectRatio="none" role="img"
-                         :style="{ '--ekg-period': heartbeat.period + 's' }"
-                         :aria-label="'Пульс сервера: ' + heartbeat.label">
-                      <polyline class="ekg-base" vector-effect="non-scaling-stroke"
-                                points="0,40 38,40 52,40 58,32 63,48 68,12 73,62 79,40 92,40 118,40 132,40 138,34 143,46 148,18 153,60 159,40 172,40 320,40"></polyline>
-                      <polyline class="ekg-trace" vector-effect="non-scaling-stroke"
-                                points="0,40 38,40 52,40 58,32 63,48 68,12 73,62 79,40 92,40 118,40 132,40 138,34 143,46 148,18 153,60 159,40 172,40 320,40"></polyline>
-                    </svg>
+                  <div class="hb-wrap hb-wrap--ascii"
+                       :class="'hb-' + heartbeat.state"
+                       role="img" tabindex="0"
+                       aria-describedby="hb-tip"
+                       :aria-label="heartbeatAria"
+                       @click="toggleHeartbeatTip()"
+                       @keydown.enter.prevent="toggleHeartbeatTip()"
+                       @keydown.space.prevent="toggleHeartbeatTip()"
+                       @keydown.esc="hideHeartbeatTip()"
+                       @mouseenter="showHeartbeatTip()"
+                       @mouseleave="hideHeartbeatTip()">
+                    <!-- ASCII-01..03: original ascii.rest heartbeat renderer
+                         (72x15 grid / 25 fps sweep / block digits / pixel heart)
+                         adapted to real received telemetry; shared ASCII
+                         coordinator owns animation cadence/lifecycle. -->
+                    <neural-ascii class="hb-ascii" decorative recipe="heartbeat"
+                                  :options="heartbeatAsciiOpts" :fps="25"
+                                  :label="heartbeatAria"></neural-ascii>
                     <div v-if="hbTipOpen" id="hb-tip" class="hb-tip" role="tooltip">
                       <div><b>{{ heartbeat.label }}</b> — {{ heartbeat.reason }}</div>
                       <div>CPU: {{ heartbeatTip.cpu }} · RAM: {{ heartbeatTip.mem }} · Диск: {{ heartbeatTip.disk }}</div>
@@ -20724,12 +20737,19 @@
                     <div class="text-xs text-gray-400">Аптайм: {{ statusData ? humanizeUptime(statusData.bot.uptime_seconds) : '—' }}</div>
                     <div class="text-xs text-gray-400">Load: {{ statusSys.loadavg ? statusSys.loadavg.map(x => Number(x).toFixed(2)).join(' / ') : '—' }}</div>
                     <div class="text-xs text-gray-400" v-if="statusSys.process">PID {{ statusSys.process.pid }} · RSS {{ statusSys.process.rss_mb }} МБ · потоков {{ statusSys.process.threads }}</div>
+                    <div v-if="statusUptimeBuckets.length" class="status-uptime nc-ascii-block"
+                         data-status-uptime role="img" :aria-label="statusUptimeAria">
+                      <neural-ascii decorative recipe="uptime-bar" :fps="0"
+                                    :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота' }"
+                                    :label="statusUptimeAria"></neural-ascii>
+                    </div>
                     <details v-if="statusSys.cpu != null && isFinite(Number(statusSys.cpu))"
                              class="nc-gauge-details">
                       <summary>Шкала процессора</summary>
-                      <neural-ascii decorative recipe="gauge"
+                      <neural-ascii decorative recipe="gauge" :fps="30"
                                     :options="{ label: 'Процессор', unit: '%', min: 0,
-                                                max: 100, value: Number(statusSys.cpu) }"></neural-ascii>
+                                                max: 100, value: Number(statusSys.cpu),
+                                                fromValue: heartbeatCpuPrevious }"></neural-ascii>
                     </details>
                   </div>
                 </section>
@@ -20804,9 +20824,9 @@
                         data-cog-load-error role="status">{{ cogLoadErrorLabel }}</span>
                   <button v-if="cogLoadErrorLabel" class="btn-ghost text-xs"
                           type="button" data-cog-load-retry
-                          @click="loadCognitionGraph()">Повторить</button>
+                          @click="loadCognitionGraph({force:true})">Повторить</button>
                   <button class="btn-ghost text-xs" type="button"
-                          @click="loadCognitionGraph()"
+                          @click="loadCognitionGraph({force:true})"
                           :disabled="!cognitionGraphData"
                           aria-label="Обновить карту" title="Обновить карту">⟳</button>
                 </div>
@@ -20978,11 +20998,15 @@
               <div v-if="cogStatus.kind === 'loading' || cogStatus.kind === 'not_loaded'"
                    class="nc-map-skeleton" role="status" aria-live="polite"
                    data-cog-skeleton>
-                <neural-ascii decorative recipe="skeleton"
+                <neural-ascii decorative recipe="skeleton" :fps="24"
                               :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                 <span class="text-xs text-gray-500">{{ cogStatus.text }}</span>
+                <button v-if="cogStatus.kind === 'not_loaded'" type="button"
+                        class="btn-ghost text-xs" data-cog-retry
+                        @click="loadCognitionGraph({force:true})">Повторить</button>
               </div>
-              <div v-if="cogStatus.kind !== 'ready'"
+              <div v-if="cogStatus.kind !== 'ready' && cogStatus.kind !== 'loading'
+                        && cogStatus.kind !== 'not_loaded'"
                    class="cog-state text-xs"
                    :class="cogStatus.degraded ? 'text-amber-300' : 'text-gray-500'"
                    :data-cog-state="cogStatus.kind"
@@ -20990,14 +21014,14 @@
                 {{ cogStatus.text }}
                 <button v-if="cogStatus.kind === 'stale'" type="button"
                         class="btn-ghost text-xs"
-                        @click="loadCognitionGraph()">Обновить</button>
+                        @click="loadCognitionGraph({force:true})">Обновить</button>
                 <button v-if="cogStatus.kind === 'empty'
                              || cogStatus.kind === 'renderer_failed'"
                         type="button" class="btn-ghost text-xs"
                         @click="openMemoryFromCogMap()">Открыть в Памяти</button>
                 <button v-if="cogStatus.kind === 'degraded'" type="button"
                         class="btn-ghost text-xs"
-                        @click="loadCognitionGraph()">Повторить</button>
+                        @click="loadCognitionGraph({force:true})">Повторить</button>
               </div>
               <!-- Данные есть, но выбранный фильтр скрыл всё — отдельный факт
                    витрины (не состояние данных), поэтому своя строка. -->
@@ -21343,7 +21367,7 @@
                           @click="loadMemoryYearCoverage(true)"
                           aria-label="Обновить покрытие" title="Перечитать последний ход">⟳</button>
                 </div>
-                <neural-ascii v-if="memoryYearCoverageLoading" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="8"></neural-ascii>
+                <neural-ascii v-if="memoryYearCoverageLoading" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['wave'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
                 <div v-else-if="memoryYearCoverageView.state === 'error'"
                      class="text-xs text-red-300" role="alert">
                   {{ memoryYearCoverageView.text }}
@@ -23226,7 +23250,7 @@
                           data-cog-load-error role="status">{{ cogLoadErrorLabel }}</span>
                     <button v-if="cogLoadErrorLabel" class="btn-ghost text-xs"
                             type="button" data-cog-load-retry
-                            @click="loadCognitionGraph()">Повторить</button>
+                            @click="loadCognitionGraph({force:true})">Повторить</button>
                     <!-- MEM-08-S3: тот же блок сообществ и то же состояние, что
                          во встроенной карте (полный экран не вводит второй
                          источник подписей). -->
@@ -23270,14 +23294,14 @@
                     {{ cogStatus.text }}
                     <button v-if="cogStatus.kind === 'stale'" type="button"
                             class="btn-ghost text-xs"
-                            @click="loadCognitionGraph()">Обновить</button>
+                            @click="loadCognitionGraph({force:true})">Обновить</button>
                     <button v-if="cogStatus.kind === 'empty'
                                  || cogStatus.kind === 'renderer_failed'"
                             type="button" class="btn-ghost text-xs"
                             @click="openMemoryFromCogMap()">Открыть в Памяти</button>
                     <button v-if="cogStatus.kind === 'degraded'" type="button"
                             class="btn-ghost text-xs"
-                            @click="loadCognitionGraph()">Повторить</button>
+                            @click="loadCognitionGraph({force:true})">Повторить</button>
                   </div>
                   <div v-else-if="cogFilterEmpty" class="cog-state text-xs text-gray-500"
                        data-cog-state="filtered">
@@ -23663,7 +23687,6 @@
           <span class="nc-statusbar__hide-sm">Версия <b>{{ neuralBotVersion }}</b></span>
           <span class="nc-statusbar__hide-sm">Проверено <b>{{ statusCheckedAt }}</b></span>
           <span class="nc-statusbar__gap"></span>
-          <span class="nc-statusbar__hide-sm">Эффекты: <b>{{ neuralQualityLabel }}</b> · <b>{{ neuralBackendLabel }}</b></span>
         </footer>
       <!-- ═══ F1 (§4.3/§4.4, UPD §8.3/§8.4): shell-навигация планшета/мобилы ═══ -->
       <!-- ASAP-UI-02 §2.1: ОДИН механизм мобильной/планшетной навигации —
@@ -23726,11 +23749,6 @@
                переносится в ТОТ ЖЕ drawer (не меню, не панель, без дублей):
                один и тот же единственный источник (me) и существующие стили
                аватара. -->
-          <div class="nc-drawer-actions">
-            <neural-select :model-value="neuralQuality" :options="neuralQualityOptions"
-                           label="Эффекты" aria-label="Качество эффектов"
-                           @change="setNeuralQuality"></neural-select>
-          </div>
           <div v-if="me" class="sidebar-profile" data-drawer-profile
                :title="meUserTitle">
             <img v-if="meAvatarUrl" :src="meAvatarUrl" alt=""
@@ -23871,7 +23889,7 @@
               </div>
               <div v-if="statusRecordExtraError && statusRecordExtraNotFound"
                    class="nc-notfound" data-status-record-not-found role="status">
-                <neural-ascii decorative recipe="not-found"
+                <neural-ascii decorative recipe="not-found" :fps="15"
                               :options="{ code: '404', title: 'источник не найден',
                                           message: 'запись отсутствует в первоисточнике' }"></neural-ascii>
                 <div class="text-xs text-amber-300">Запись не найдена в первоисточнике (HTTP 404).</div>

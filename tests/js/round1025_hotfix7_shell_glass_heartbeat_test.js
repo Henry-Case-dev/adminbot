@@ -137,112 +137,48 @@ function canvasStub() {
     'A: hb-wrap min-height 56px');
 }
 
-// ── B. Premium ECG sweep-wipe ───────────────────────────────────────────────
+// ── B. ASCII heartbeat (owner addendum 20.12.2026 supersedes synthetic ECG) ─
 {
-  assert.strictEqual(typeof methods._hbEcg, 'function', 'B: _hbEcg — метод');
-  // R-пик ~ +1.0, Q/S отрицательны, P/T положительны (не синусоида).
-  assert.ok(methods._hbEcg(0.365) > 0.9, 'B: R-пик ≈ +1.0');
-  assert.ok(methods._hbEcg(0.180) > 0.03 && methods._hbEcg(0.180) < 0.2,
-    'B: P-зубец положительный малый');
-  assert.ok(methods._hbEcg(0.340) < 0, 'B: Q-зубец отрицательный');
-  assert.ok(methods._hbEcg(0.390) < 0, 'B: S-зубец отрицательный');
-  assert.ok(methods._hbEcg(0.550) > 0.1, 'B: T-зубец положительный');
-  // Изолиния между зубцами близка к нулю.
-  assert.ok(Math.abs(methods._hbEcg(0.8)) < 0.01, 'B: изолиния ≈ 0');
-  // Нет «плавающей точки»/горизонтального переноса в premium-коде.
-  assert.ok(APP_JS.indexOf('pulseX') < 0, 'B: нет pulseX-паттерна');
-  assert.ok(APP_JS.indexOf('translateX') < 0 || /drawer|sheet/.test(APP_JS),
-    'B: нет CSS-translateX-анимации сердцебиения');
-  assert.ok(/sweep/.test(APP_JS), 'B: sweep-wipe маркер');
-  assert.ok(/_hbDrawPremium/.test(APP_JS), 'B: premium-рендер');
-  assert.ok(/_hbDrawLegacy/.test(APP_JS), 'B: canvas-legacy откат');
-  assert.ok(/createRadialGradient/.test(APP_JS), 'B: вспышка R-пика');
-  assert.ok(/shadowBlur/.test(APP_JS), 'B: ограниченное свечение');
-  assert.ok(/_hbDrawGrid/.test(APP_JS), 'B: бледная сетка монитора');
-  assert.ok(!/getContext\(['"]webgl/i.test(APP_JS), 'B: WebGL запрещён');
-  // Флаги.
-  assert.strictEqual(computed.heartbeatPremium.call({ uiFlag: () => true }), true,
-    'B: UI_HEARTBEAT_PREMIUM default ON');
-  assert.strictEqual(computed.heartbeatPremium.call({ uiFlag: () => false }),
-    false, 'B: OFF → canvas-legacy');
-  // Premium-путь реально вызывается и рисует луч/вспышку.
-  {
-    const { cv, ctx } = canvasStub();
-    const self = Object.assign(Object.create(null), {
-      $refs: { hbCanvas: cv }, hbState: 'critical', heartbeatPremium: true,
-      _hbEcg: methods._hbEcg, _hbRgba: methods._hbRgba,
-      _hbPalette: methods._hbPalette, _hbDrawGrid: methods._hbDrawGrid,
-      _hbDrawPremium: methods._hbDrawPremium,
-      _hbDrawLegacy: methods._hbDrawLegacy, _hbDraw: methods._hbDraw,
-      _hbPaletteState: null, _hbPaletteCache: null,
-      _prefersReducedMotion: () => false,
-    });
-    self._hbDraw(1000);
-    assert.ok(ctx._calls.stroke > 0, 'B: premium рисует трассу');
-    assert.ok(ctx._calls.arc > 0, 'B: premium рисует «голову» луча');
-  }
-  // reduced-motion → статичный кадр (арк луча не рисуется).
-  {
-    const { cv, ctx } = canvasStub();
-    const self = Object.assign(Object.create(null), {
-      $refs: { hbCanvas: cv }, hbState: 'healthy', heartbeatPremium: true,
-      _hbEcg: methods._hbEcg, _hbRgba: methods._hbRgba,
-      _hbPalette: methods._hbPalette, _hbDrawGrid: methods._hbDrawGrid,
-      _hbDrawPremium: methods._hbDrawPremium, _hbDraw: methods._hbDraw,
-      _hbPaletteState: null, _hbPaletteCache: null,
-      _prefersReducedMotion: () => true,
-    });
-    self._hbDraw(0);
-    assert.ok(ctx._calls.stroke >= 1, 'B: reduced-motion рисует трассу');
-    assert.strictEqual(ctx._calls.arc, 0, 'B: reduced-motion без луча');
-    assert.strictEqual(ctx._calls.radial, 0, 'B: reduced-motion без вспышки');
-  }
-  // OFF → canvas-legacy (синусоида), premium helpers не вызываются.
-  {
-    const { cv, ctx } = canvasStub();
-    let premium = 0;
-    const realLegacy = methods._hbDrawLegacy;
-    const self = Object.assign(Object.create(null), {
-      $refs: { hbCanvas: cv }, hbState: 'healthy', heartbeatPremium: false,
-      _hbDrawPremium: function () { premium++; },
-      _hbDrawLegacy: function (ts, c, cvv, d, st) {
-        return realLegacy.call(this, ts, c, cvv, d, st);
-      },
-      _hbDraw: methods._hbDraw,
-    });
-    self._hbDraw(0);
-    assert.strictEqual(premium, 0, 'B-OFF: premium не вызван');
-    assert.ok(ctx._calls.lineTo > 0, 'B-OFF: legacy canvas активен');
-  }
-  // F-3 (review): HEALTHY-трасса использует статус-токен --ok (как бейдж).
-  {
-    const pal = methods._hbPalette.call({
-      _hbPaletteState: null, _hbPaletteCache: null, _hbRgba: methods._hbRgba,
-    }, 'healthy');
-    assert.strictEqual(String(pal.core).toLowerCase(), '#3dd68c',
-      'F3: healthy core = --ok (#3DD68C)');
-    assert.ok(/\.hb-healthy\s*\{\s*color:\s*var\(--ok\)/.test(CSS),
-      'F3: бейдж .hb-healthy на --ok');
-  }
-  // F-4 (review): интенсивность свечения зависит от состояния.
-  {
-    const mk = () => ({ _hbPaletteState: null, _hbPaletteCache: null,
-                        _hbRgba: methods._hbRgba });
-    const h = methods._hbPalette.call(mk(), 'healthy');
-    const w = methods._hbPalette.call(mk(), 'warning');
-    const c = methods._hbPalette.call(mk(), 'critical');
-    const u = methods._hbPalette.call(mk(), 'unknown');
-    assert.ok(h.glowAlpha < w.glowAlpha && w.glowAlpha < c.glowAlpha,
-      'F4: glowAlpha растёт healthy<warning<critical');
-    assert.ok(c.glowAlpha >= 1.4 * h.glowAlpha,
-      'F4: critical-свечение заметно сильнее healthy');
-    assert.strictEqual(u.glowAlpha, 0, 'F4: unknown без свечения');
-  }
-  // Семантика не тронута.
-  assert.ok(/_heartbeatTransition: function/.test(APP_JS),
-    'B: state-machine на месте');
-  assert.ok(/heartbeatSample: function/.test(APP_JS), 'B: телеметрия на месте');
+  // Original ascii.rest heartbeat recipe is the actual renderer.
+  assert.ok(INDEX.indexOf('recipe="heartbeat"') >= 0 &&
+    INDEX.indexOf('heartbeatAsciiOpts') >= 0,
+    'B: original ascii.rest heartbeat mounted in existing status block');
+  const ascii = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-ascii.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT, 'web/static/neural/vendor/ascii-rest.js'), 'utf8');
+  assert.ok(ascii.indexOf('addAnimation') >= 0 && ascii.indexOf('coordinator') >= 0,
+    'B: shared ASCII coordinator owns visible animation cadence');
+  assert.ok(bundle.indexOf('hidden gaps') >= 0 || bundle.indexOf('╷') >= 0 ||
+    bundle.indexOf('HEARTS') >= 0, 'B: original heartbeat glyph/heart algorithm bundled');
+  // No synthetic PQRST/BPM telemetry generator in active product code.
+  assert.ok(!/_hbEcg: function \(u\) \{[\s\S]{0,400}Math\.exp/.test(APP_JS),
+    'B: synthetic PQRST generator removed from active draw path');
+  assert.ok(typeof methods._hbEcg === 'function' && methods._hbEcg(0.365) === 0,
+    'B: legacy ECG helper is inert compatibility stub, returns 0');
+  assert.ok(/heartbeatPremium/.test(APP_JS) &&
+    computed.heartbeatPremium.call({ uiFlag: () => true }) === true,
+    'B: compatibility flag no longer disables ASCII heartbeat');
+  // Real series adapter from actual hbSeries samples (no random/sin/BPM).
+  const opts = computed.heartbeatAsciiOpts.call({
+    hbSeries: [{ ts: 1, v: 23.4 }, { ts: 2, v: 41 }],
+    hbState: 'healthy', viewportWidth: 1440
+  });
+  assert.strictEqual(opts.value, 41, 'B: big number uses latest real sample');
+  assert.strictEqual(opts.unit, '%', 'B: unit is the same real series unit');
+  assert.strictEqual(opts.compact, false, 'B: desktop uses full 72x15 composition');
+  assert.ok(opts.series.length === 2 && Math.abs(opts.series[1] - 0.41) < 1e-9,
+    'B: normalized real series passed to original renderer');
+  const noData = computed.heartbeatAsciiOpts.call({ hbSeries: [], hbState: 'unknown', viewportWidth: 390 });
+  assert.strictEqual(noData.value, null, 'B: no data -> dash, not fake value');
+  assert.strictEqual(noData.compact, true, 'B: narrow viewport uses compact stacked variant');
+  // Real state/series method present; no synthetic BPM literal.
+  assert.ok(/_applyHeartbeatSample: function/.test(APP_JS) &&
+    APP_JS.indexOf('this.hbSeries = arr') >= 0, 'B: real bounded telemetry window');
   assert.ok(!/bpm\s*[:=]/i.test(APP_JS), 'B: без выдуманного BPM');
+  assert.ok(/_heartbeatTransition: function/.test(APP_JS), 'B: state-machine на месте');
+  assert.ok(/heartbeatSample: function/.test(APP_JS), 'B: телеметрия на месте');
+  assert.ok(/class="hb-wrap/.test(INDEX) && INDEX.indexOf('hb-tip') >= 0 &&
+    INDEX.indexOf('heartbeatTip.cpu') >= 0 && INDEX.indexOf('heartbeatTip.disk') >= 0,
+    'B: tooltip CPU/RAM/disk/status/time/reason preserved');
 }
 
 // ── C. Серо-графитовый shell-слой + глубина ────────────────────────────────

@@ -44,15 +44,15 @@ function loadScene() {
   return { sandbox, Scene: sandbox.__TestScene };
 }
 
-function makeScene(Scene, quality) {
+function makeScene(Scene, mode) {
   const s = new Scene({});
-  s.quality = quality;
-  s.qualitySetting = quality;
-  s._autoMode = quality === 'auto' ? 'full' : '';
+  // Internal test/profiling mode only; product has no user preference.
+  s._internalMode = mode === 'auto' ? null : mode;
+  s._autoMode = 'full';
   s._mode = function () {
     if (this.reduced) return 'off';
-    if (this.quality === 'auto') return this._autoMode || 'full';
-    return this.quality;
+    if (this._internalMode) return this._internalMode;
+    return this._autoMode || 'full';
   };
   s.visible = true;
   s.brainVisible = false;
@@ -181,11 +181,11 @@ function pngRows(file) {
     for (let i = 0; i <= 120; i++) phaseTicks.push(i * 1000 / 60);
     drive(s, phaseTicks);
     const phaseBefore = s.sceneTime;
-    s.quality = 'light';
+    s._internalMode = 'light';
     s._resetScheduler();
     s._resize = s._resize || function () {};
     assert.strictEqual(s.sceneTime, phaseBefore, 'T02 phase survives mode change');
-    s.quality = 'full';
+    s._internalMode = 'full';
     assert.strictEqual(s.sceneTime, phaseBefore, 'T02 phase survives resize/restore');
     assert.ok(phaseBefore > 1.9, 'T02 sceneTime is active-seconds phase');
   }
@@ -207,7 +207,7 @@ function pngRows(file) {
     };
     const s = new Scene({});
     s.cssW = 1440; s.cssH = 900;
-    s.quality = 'light';
+    s._internalMode = 'light';
     s._mode = function () { return 'light'; };
     s.reduced = false;
     s.bgCanvas = fakeCanvas(792, 495);
@@ -246,7 +246,7 @@ function pngRows(file) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/static/neural/vendor/ascii-rest.js'), 'utf8'), ctx);
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-ascii.js'), 'utf8'), ctx);
     const NA = ctx.NeuralASCII;
-    assert.ok(NA && NA.pieceNames.length === 12, 'U01 original 12 ascii.rest recipes exposed');
+    assert.ok(NA && NA.pieceNames.length >= 13 && NA.pieceNames.indexOf('uptime-bar') >= 0, 'U01 original 12 ascii.rest recipes + uptime-bar exposed');
     const one = NA.valuesProgress([{ label: 'Контекст', value: 28.5 }]);
     assert.strictEqual(one.split('\n').length, 1, 'U01 one indicator occupies one row');
     assert.ok(one.indexOf('Контекст') >= 0 && one.indexOf('28%') >= 0, 'U01 one indicator keeps label/value');
@@ -287,7 +287,7 @@ function pngRows(file) {
     assert.ok(atlas.bytes < 5 * 1024 * 1024, 'B04 atlas size remains bounded: ' + atlas.bytes);
     assert.deepStrictEqual([still.width, still.height], [320, 280],
       'B03 static fallback uses the same cell geometry');
-    assert.ok(SCENE_SRC.indexOf('var VERSION = 7') >= 0,
+    assert.ok(SCENE_SRC.indexOf('var VERSION = 8') >= 0,
       'B01/B03 runtime atlas URL version is bumped');
     const gen = fs.readFileSync(path.join(ROOT, 'tools/neural_brain_render.mjs'), 'utf8');
     assert.ok(/without the former brainstem tube|brainstem tube is intentionally excluded/.test(gen) &&
@@ -348,11 +348,18 @@ function pngRows(file) {
       appSrc.indexOf("root.setAttribute('data-vue-ready', '1')") >= 0,
       'P01 aria-busy/data-vue-ready are coordinated with _markAppReady');
     assert.ok(css.indexOf('.nc-vhs-btn') < 0, 'V01 dead .nc-vhs-btn CSS removed');
-    assert.ok(!/\.observe\(\s*(?:this\.root|document\.body|document\.documentElement)/.test(SCENE_SRC),
-      'P05 scene no longer observes the whole page root');
+    assert.ok(SCENE_SRC.indexOf('html2canvas(document') < 0 &&
+      SCENE_SRC.indexOf('snapshot(document') < 0 &&
+      SCENE_SRC.indexOf('snapshot(this.root') < 0,
+      'P05 scene never captures the whole document/root');
     assert.ok(SCENE_SRC.indexOf('raster: true') >= 0 &&
-      SCENE_SRC.indexOf('_drawVhsSignal') >= 0,
-      'P05/V04 VHS uses procedural signal source, not DOM snapshots');
+      SCENE_SRC.indexOf('_drawVhsSignal') >= 0 &&
+      SCENE_SRC.indexOf('_collectVhsGeometry') >= 0,
+      'V01 VHS uses original shader over a live safe geometry-linked signal source');
+    assert.ok(SCENE_SRC.indexOf('coverAlpha: true') >= 0 &&
+      /_scrollRowTarget/.test(SCENE_SRC) &&
+      /_prewarmScrollNext/.test(SCENE_SRC),
+      'S01 Particle Scroll uses the real scroll viewport, prewarm cache and frontier rowTarget');
     const snapStart = vendor.indexOf('function snapshot(');
     const snapBody = vendor.slice(snapStart, snapStart + 5000);
     assert.ok(snapBody.indexOf('onclone') >= 0 &&
@@ -376,9 +383,10 @@ function pngRows(file) {
       /function styleRectFor\(targetRect\)/.test(SCENE_SRC) &&
       /host = p;/.test(SCENE_SRC) &&
       /out\.style\.left = cur\.left \+ 'px'/.test(SCENE_SRC) &&
-      /finishTimer = setTimeout\(cleanup, duration \+ 40\)/.test(SCENE_SRC) &&
-      !/Math\.abs\(cr\.left - r\.left\) > 2/.test(SCENE_SRC),
-      'D01 reveal follows the moving local target/host instead of cancelling on dialog enter motion');
+      /var duration = clamp\(320 \+ Math\.sqrt/.test(SCENE_SRC) &&
+      /_drawRevealFallbackSource/.test(SCENE_SRC) &&
+      /_localArea/.test(SCENE_SRC),
+      'D01 reveal follows the moving local target, starts immediately with safe source and has semantic local scope');
     assert.ok(/\.nc-problem\[data-state="warning"\]\s*\{[^}]*border-color:\s*var\(--ui-warning\)/s.test(css) &&
       /class="nc-problem"\s*\n?\s*:data-state="neuralStatusState"/.test(index),
       'P04 stale status warning box is bound to warning state, not danger red');

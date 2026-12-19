@@ -151,6 +151,7 @@ uniform float uRowCount;
 uniform float uStagger;
 uniform float uMaxX;
 uniform float uCover;
+uniform float uAlphaMask;
 uniform float uScroll;
 uniform float uWinStart;
 uniform vec3 uBg;
@@ -165,7 +166,8 @@ void main () {
   float t = clamp((p - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
   float vis = step(0.9995, t) * step(px.x, uMaxX * uRes.x);
   vec4 tex = texture(uContent, vec2(vUv.x, 1.0 - vUv.y));
-  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover);
+  float coverA = mix(1.0, tex.a, uAlphaMask);
+  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
 }`;
   var POINT_VERT = `#version 300 es
 precision highp float;
@@ -575,7 +577,8 @@ void main () {
       gl.uniform1f(base.uniforms.uRowCount, winLen);
       gl.uniform1f(base.uniforms.uStagger, stagger);
       gl.uniform1f(base.uniforms.uMaxX, contentMaxX);
-      gl.uniform1f(base.uniforms.uCover, nativeHtml ? 1 : 0);
+      gl.uniform1f(base.uniforms.uCover, nativeHtml || elements.coverAlpha ? 1 : 0);
+      gl.uniform1f(base.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
       gl.uniform1f(base.uniforms.uScroll, scrollTop);
       gl.uniform1f(base.uniforms.uWinStart, winStart);
       gl.uniform3f(base.uniforms.uBg, bg[0], bg[1], bg[2]);
@@ -647,7 +650,7 @@ void main () {
       lag = Math.min(Math.max(lag, -400), 400);
       if (reducedMotion || Math.abs(lag) < 0.1) lag = 0;
       if (!introDone) {
-        if (reducedMotion || !htmlInCanvas) introDone = true;
+        if (reducedMotion || !htmlInCanvas || typeof elements.rowTarget === "function") introDone = true;
         else if (introReady) {
           introWait += delta;
           if (introWait >= 1) introDone = true;
@@ -4475,6 +4478,11 @@ void main () {
         syncCanvasSize();
         start();
       },
+      invalidateSource() {
+        if (rasterMode) contentDirty = true;
+        cellsDirty = true;
+        start();
+      },
       setReveal(progress, x, y, maxRadius) {
         const p = Math.min(1, Math.max(0, Number(progress) || 0));
         pointer.x = pointer.tx = x;
@@ -4642,7 +4650,8 @@ void main () {
     vignette: 0,
     barrel: 0,
     saturation: 1,
-    exposure: 1
+    exposure: 1,
+    resolutionScale: 1
   };
   var VERT2 = `#version 300 es
 precision highp float;
@@ -4906,7 +4915,8 @@ void main () {
       bezel = [0, 0, 0];
     }
     function syncCanvasSize() {
-      const dpr = getCanvasPixelRatio4(output, gl);
+      const baseDpr = getCanvasPixelRatio4(output, gl);
+      const dpr = baseDpr * Math.max(0.2, Math.min(1, config.resolutionScale ?? 1));
       const width = Math.max(1, Math.round(output.clientWidth * dpr));
       const height = Math.max(1, Math.round(output.clientHeight * dpr));
       if (output.width !== width || output.height !== height) {
@@ -5067,11 +5077,17 @@ void main () {
           ([key, value]) => config[key] !== value
         ))
           return;
+        const resChanged = config.resolutionScale !== next.resolutionScale;
         Object.assign(config, next);
+        if (resChanged) syncCanvasSize();
         start();
       },
       resize() {
         syncCanvasSize();
+        start();
+      },
+      invalidateSource() {
+        if (rasterMode) contentDirty = true;
         start();
       },
       destroy() {

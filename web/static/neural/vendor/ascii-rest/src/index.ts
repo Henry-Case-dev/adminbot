@@ -12,6 +12,7 @@ import * as gauge from "./pieces/gauge";
 import * as radar from "./pieces/radar";
 import * as sparkline from "./pieces/sparkline";
 import * as not_found from "./pieces/not-found";
+import * as uptime_bar from "./pieces/uptime-bar";
 const pieces: Record<string, unknown> = {
   "spinners": spinners,
   "skeleton": skeleton,
@@ -25,5 +26,6 @@ const pieces: Record<string, unknown> = {
   "radar": radar,
   "sparkline": sparkline,
   "not-found": not_found,
+  "uptime-bar": uptime_bar,
 };
 (globalThis as any).AsciiRest = { mount, cellWidth, pieces };

@@ -73,10 +73,13 @@
     'input', 'textarea', 'select', 'option', 'button',
     '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
     '.secret-field', '.secret-field__input', '.shop-price', '[data-price]',
-    '.price', '[data-status-logs]', '.log-panel', '.log-row',
+    '.price', '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',
     '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
-    '.cui-ps-popup', '.cui-ps-canvas', '.nc-vendor-overlay', '.palette-root',
-    '.modal-backdrop', '[role="dialog"]', 'canvas'
+    '.cui-ps-popup', '.cui-ps-canvas', '.cui-ps-stage', '.cui-ps-host',
+    '.nc-vendor-overlay', '.nc-scroll-overlay', '.nc-decrypt-overlay',
+    '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
+    'pre', 'code', '.prompt-body', '.prompt-editor', '.kv-editor',
+    '.shop-checkout', '.payment', '.speech-editor'
   ].join(',');
 
   function isIgnoredNode(n) {

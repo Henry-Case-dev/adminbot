@@ -246,6 +246,8 @@ export interface DecryptRevealInstance {
   /** Adminbot adapter hook: drive the original reveal circle explicitly
    * (local origin + progress) without synthetic pointer events. */
   setReveal?: (progress: number, x: number, y: number, maxRadius?: number) => void;
+  /** Adminbot adapter: mark the raster source dirty and resume the loop. */
+  invalidateSource?: () => void;
 }
 
 const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
@@ -1224,6 +1226,11 @@ export function createDecryptReveal(
     },
     resize() {
       syncCanvasSize();
+      start();
+    },
+    invalidateSource() {
+      if (rasterMode) contentDirty = true;
+      cellsDirty = true;
       start();
     },
     setReveal(progress: number, x: number, y: number, maxRadius?: number) {

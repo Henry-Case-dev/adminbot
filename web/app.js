@@ -8302,9 +8302,8 @@
         // потому что это пользовательская настройка плотности, а не разовый
         // оверлей. Мобильные режимы (drawer/mobile-topnav) не затрагиваются.
         sidebarCollapsed: false,
-        // Neural Console appearance preferences (device-local, not product
-        // limits): quality selector and VHS toggle persisted in localStorage.
-        neuralQuality: 'auto',
+        // Neural Console internal diagnostics state only; there is no
+        // user-facing effect/quality preference.
         neuralStats: null,
         // ═══ W2-SHELL (asap8-v6.3, REQ-U01.4/REQ-U02): состояние мобильных
         // оверлеев навигации. §6.1 v2.1: меню «…» удалено — остаётся только
@@ -9253,6 +9252,7 @@
         _cognitionGraphSig: null,      // подпись данных (ISSUE-4: без пере-рендера)
         _cognitionGraphMode: null,     // F11 §16: 'simple' (mobile) | 'full'
         cognitionVisLoaded: false,     // lazy-load vis-network
+        cognitionGraphLoading: false,  // single-flight visible loading state
         // F2 (graph-frontend-physics-search-round1015, ТЗ §1 frontend):
         // «Поиск по графу» — центрирование камеры на узле по имени.
         graphSearchQuery: '',          // строка поиска (v-model.trim)
@@ -9303,7 +9303,8 @@
         hbDwellPending: null,          // ожидаемый tier эскалации (dwell, N сэмплов)
         hbDwellCount: 0,               // число подряд подтверждающих сэмплов
         hbTipOpen: false,              // тултип hover/tap (CPU/RAM/диск/статус/время/причина)
-        hbCanvasRaf: null,             // id requestAnimationFrame (null — цикл остановлен)
+        hbSeries: [],                  // real received CPU telemetry samples {ts,v} (bounded)
+        hbCanvasRaf: null,             // legacy compatibility (ASCII coordinator owns frames)
         hbLastDraw: 0,
         // C2 (D5/D8/Q9): переезд чата и per-chat админы — глобальный admin
         remapNewChatId: '',            // новый chat_id для «Переезда чата»
@@ -12715,10 +12716,11 @@
         if (this.heartbeatCanvasEnabled === false) return this.heartbeatLegacy;
         var st = this.hbState || 'unknown';
         var label = { healthy: 'норма', warning: 'внимание',
-                      critical: 'критично', unknown: 'нет данных' }[st];
+                      critical: 'критично', unknown: 'нет данных',
+                      disabled: 'остановлен' }[st] || 'нет данных';
         var badge = st === 'critical' ? 'badge-err'
           : (st === 'warning' ? 'badge-warn'
-            : (st === 'unknown' ? 'badge-muted' : 'badge-ok'));
+            : ((st === 'unknown' || st === 'disabled') ? 'badge-muted' : 'badge-ok'));
         var period = st === 'critical' ? 0.8 : (st === 'warning' ? 1.4 : 2.4);
         var level = st === 'critical' ? 'high' : (st === 'warning' ? 'elev' : 'calm');
         return {
@@ -12882,6 +12884,56 @@
       heartbeatAria: function () {
         return 'Сердцебиение сервера: ' + this.heartbeat.label +
           (this.hbReason ? ' — ' + this.hbReason : '');
+      },
+      // ASCII-01/02: real received CPU series adapter for original ascii.rest
+      // heartbeat renderer (no synthetic BPM/PQRST). Big number uses the same
+      // latest real sample and unit; no samples -> honest dash.
+      heartbeatAsciiOpts: function () {
+        var arr = Array.isArray(this.hbSeries) ? this.hbSeries : [];
+        var series = arr.map(function (p) {
+          return (p && typeof p.v === 'number' && isFinite(p.v))
+            ? Math.max(0, Math.min(1, p.v / 100)) : null;
+        });
+        var latest = arr.length ? arr[arr.length - 1].v : null;
+        var w = Number(this.viewportWidth) || 1024;
+        var compact = w < 600 || (w >= 1024 && w < 1360);
+        var cols = compact ? Math.max(28, Math.min(42, Math.floor((w - 90) / 7.3))) : 72;
+        return {
+          series: series,
+          value: (typeof latest === 'number' && isFinite(latest)) ? latest : null,
+          label: 'CPU',
+          unit: '%',
+          state: this.hbState || 'unknown',
+          compact: compact,
+          cols: cols
+        };
+      },
+      heartbeatCpuPrevious: function () {
+        var arr = Array.isArray(this.hbSeries) ? this.hbSeries : [];
+        var cur = this.statusSys && this.statusSys.cpu != null &&
+          isFinite(Number(this.statusSys.cpu)) ? Number(this.statusSys.cpu) : null;
+        if (this._prefersReducedMotion && this._prefersReducedMotion()) return cur;
+        for (var i = arr.length - 2; i >= 0; i--) {
+          if (arr[i] && typeof arr[i].v === 'number' && isFinite(arr[i].v)) return arr[i].v;
+        }
+        return cur;
+      },
+      statusUptimeBuckets: function () {
+        var u = (this.statusData && this.statusData.uptime) || null;
+        if (!u || !Array.isArray(u.buckets)) return [];
+        return u.buckets.filter(function (b) {
+          return b && typeof b === 'object' && (b.status === 'up' || b.status === 'down');
+        }).map(function (b) { return { ts: b.ts, status: b.status }; });
+      },
+      statusUptimeAria: function () {
+        var list = this.statusUptimeBuckets;
+        if (!list.length) return 'История доступности: нет данных';
+        var up = 0, down = 0;
+        list.forEach(function (b) { if (b.status === 'up') up++; else down++; });
+        var pct = Math.round((up / Math.max(1, up + down)) * 1000) / 10;
+        return 'История доступности сервиса: ' + list.length +
+          ' интервалов, доступно ' + up + ', недоступно ' + down +
+          ' (' + pct + '%)';
       },
       // §15/C2 (T-2599): Canvas 2D доступен и флаг ON. OFF → SVG (откат).
       heartbeatCanvasEnabled: function () {
@@ -16422,25 +16474,6 @@
                  chat: chat, shared: shared };
       },
       // ═══ Neural Console shell: derived real state only (no fake data) ═══
-      neuralQualityOptions: function () {
-        return [
-          { value: 'auto', label: 'Авто' },
-          { value: 'full', label: 'Полные эффекты' },
-          { value: 'light', label: 'Лёгкие эффекты' },
-          { value: 'off', label: 'Без анимаций' }
-        ];
-      },
-      neuralQualityLabel: function () {
-        var st = this.neuralStats;
-        if (st && st.effective === 'off') return 'без анимаций';
-        if (st && st.effective === 'light') return 'лёгкий';
-        if (st && st.effective === 'full') return 'полный';
-        return ({ auto: 'авто', full: 'полный', light: 'лёгкий', off: 'без анимаций' })[this.neuralQuality] || 'авто';
-      },
-      neuralBackendLabel: function () {
-        if (!this.neuralStats) return '—';
-        return this.neuralStats.webgl2 ? 'WebGL2' : 'Canvas2D';
-      },
       neuralStatusFreshness: function () {
         var s = this.statusData || null;
         var err = this.statusError || '';
@@ -49300,6 +49333,10 @@
           return { missing: true, reason: 'нет данных телеметрии' };
         }
         var sample = { missing: false, stale: false };
+        if (s.stale === true || (bot && bot.stale === true)) {
+          sample.stale = true;
+          sample.reason = 'телеметрия устарела';
+        }
         var gen = (s.uptime && s.uptime.generated_at) || null;
         if (!gen) {
           // §15: без отметки времени актуальность неизвестна → UNKNOWN.
@@ -49357,11 +49394,29 @@
         this.hbDwellPending = res.dwellPending || null;
         this.hbDwellCount = res.dwellCount || 0;
         if (res.state !== this.hbState) this.hbState = res.state;
-        // Перерисовка/возобновление цикла при обновлении снимка: reduced-motion
-        // — статичный кадр; иначе — (пере)запуск rAF (в т.ч. если канвас был
-        // размонтирован из-за ошибки/смены вкладки и вернулся).
-        if (this._prefersReducedMotion()) this._hbScheduleDraw();
-        else this.startHeartbeatCanvas();
+        // Collect only real received telemetry samples (bounded window); no
+        // synthetic values, no extra 25 fps backend polling.
+        var nowTs = Date.now();
+        try {
+          var gen = this.statusData && this.statusData.uptime &&
+            this.statusData.uptime.generated_at;
+          var parsed = gen ? Date.parse(gen) : NaN;
+          if (!isNaN(parsed)) nowTs = parsed;
+        } catch (e) {}
+        var realValue = (sample && !sample.missing && !sample.stale &&
+          typeof sample.cpu === 'number' && isFinite(sample.cpu))
+          ? Math.round(sample.cpu * 1000) / 10 : null;
+        var arr = Array.isArray(this.hbSeries) ? this.hbSeries.slice() : [];
+        var last = arr.length ? arr[arr.length - 1] : null;
+        if (!last || last.ts !== nowTs) {
+          arr.push({ ts: nowTs, v: realValue });
+        } else if (realValue != null && last.v !== realValue) {
+          arr[arr.length - 1] = { ts: nowTs, v: realValue };
+        } else if (realValue == null && last.v != null) {
+          arr[arr.length - 1] = { ts: nowTs, v: null };
+        }
+        if (arr.length > 120) arr = arr.slice(arr.length - 120);
+        this.hbSeries = arr;
       },
       // §15/C2 (T-2602): тултип hover (desktop) / tap (mobile).
       toggleHeartbeatTip: function () { this.hbTipOpen = !this.hbTipOpen; },
@@ -49374,293 +49429,29 @@
       // по v-if/смене вкладки; на reduced-motion рисуем статичный кадр после
       // монтирования (не остаётся пустого канваса при возврате).
       startHeartbeatCanvas: function () {
-        if (!this.heartbeatCanvasEnabled) return;
-        if (this.activeTab && this.activeTab !== 'status') return;
-        if (typeof window === 'undefined' || !window.requestAnimationFrame) return;
-        if (this.neuralQuality === 'off') return;
-        if (typeof document !== 'undefined' && document.hidden) return;
-        if (this.hbCanvasRaf) return;
-        var self = this;
-        var go = function () {
-          if (self.hbCanvasRaf) return;
-          if (self.activeTab && self.activeTab !== 'status') return;
-          if (self.neuralQuality === 'off') return;
-          if (typeof document !== 'undefined' && document.hidden) return;
-          if (self._prefersReducedMotion()) { self._hbDraw(0); return; }
-          self.hbCanvasRaf = window.requestAnimationFrame(function (ts) {
-            self._hbFrame(ts);
-          });
-        };
-        if (typeof this.$nextTick === 'function') this.$nextTick(go);
-        else go();
+        // ASCII-01: original ascii.rest heartbeat is driven by the shared
+        // NeuralASCII coordinator (single RAF, visibility/intersection/
+        // reduced-motion aware); no second canvas/rAF loop is started here.
+        this.hbCanvasRaf = null;
       },
       stopHeartbeatCanvas: function () {
-        if (this.hbCanvasRaf && typeof window !== 'undefined' &&
-            window.cancelAnimationFrame) {
-          window.cancelAnimationFrame(this.hbCanvasRaf);
-        }
         this.hbCanvasRaf = null;
       },
-      // Телеметрия обновилась без активного rAF (reduced-motion) → статика.
       _hbScheduleDraw: function () {
-        if (!this.heartbeatCanvasEnabled) return;
-        if (this.neuralQuality === 'off') return;
-        if (!this.hbCanvasRaf) this._hbDraw(this.hbLastDraw || 0);
+        // Compatibility hook for existing watchers: ASCII coordinator redraws
+        // on reactive option updates itself.
       },
-      // HOTFIX9 D7 (T-2831/T-2832, ADR-1025-17): при смене viewport/fullscreen
-      // canvas мог схлопнуться/потерять размер — перерисовываем кадр по фактическим
-      // clientWidth/clientHeight (дизайн/цвета/пороги/алгоритм НЕ меняются).
       _hbResize: function () {
-        if (!this.heartbeatCanvasEnabled) return;
-        if (this.activeTab && this.activeTab !== 'status') return;
-        this._hbScheduleDraw();
-        this.startHeartbeatCanvas();
+        // Responsive layout recalculated by computed heartbeatAsciiOpts.
       },
-      _hbFrame: function (ts) {
-        this.hbCanvasRaf = null;
-        if (typeof document !== 'undefined' && document.hidden) return;
-        if (this.neuralQuality === 'off') return;
-        // T-2599 (MEDIUM): канвас не смонтирован / вкладка не «Статус» —
-        // кадр НЕ перепланируем (цикл останавливается, а не висит вхолостую).
-        var cv = this.$refs && this.$refs.hbCanvas;
-        if (!cv || (this.activeTab && this.activeTab !== 'status')) return;
-        this._hbDraw(ts);
-        if (!this._prefersReducedMotion() && typeof window !== 'undefined' &&
-            window.requestAnimationFrame) {
-          var self = this;
-          this.hbCanvasRaf = window.requestAnimationFrame(function (t) {
-            self._hbFrame(t);
-          });
-        }
-      },
-      // ═══ HOTFIX7 (ADR-1025-13 D2): premium-рендер сердцебиения ═══
-      // Форма сигнала — реалистичный кардиокомплекс P/Q/R/S/T (сумма гауссиан),
-      // НЕ синусоида. Развёртка sweep-wipe: луч идёт слева-вправо; позади —
-      // яркая трасса, впереди — приглушённая изолиния; «плавающей точки» и
-      // горизонтального переноса линии нет. Число комплексов/период — от
-      // состояния (не от выдуманного BPM). Свечение ограничено, есть дыхание
-      // яркости. Семантика `_heartbeatTransition`/`heartbeatSample` не меняется.
-      _hbEcg: function (u) {
-        var g = function (x, mu, sigma, a) {
-          var d = (x - mu) / sigma;
-          return a * Math.exp(-0.5 * d * d);
-        };
-        return g(u, 0.180, 0.030, 0.08)    // P
-             + g(u, 0.340, 0.012, -0.10)   // Q
-             + g(u, 0.365, 0.011, 1.00)    // R
-             + g(u, 0.390, 0.013, -0.22)   // S
-             + g(u, 0.550, 0.045, 0.20);   // T
-      },
-      _hbRgba: function (color, alpha) {
-        var s = String(color || '').trim();
-        var m = /^#([0-9a-fA-F]{6})$/.exec(s);
-        if (m) {
-          var h = m[1];
-          return 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' +
-            parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) +
-            ',' + alpha + ')';
-        }
-        var r = /^rgba?\(([^)]+)\)$/.exec(s);
-        if (r) {
-          var parts = r[1].split(',').map(function (p) { return p.trim(); });
-          return 'rgba(' + parts[0] + ',' + parts[1] + ',' + parts[2] +
-            ',' + alpha + ')';
-        }
-        return s;
-      },
-      // Цвет состояния — из СТАТУС-токенов §8 (--ok/--warn/--err/--text-3; тот же
-      // источник, что у бейджа `.hb-<state>` — review F-3) через getComputedStyle
-      // ОДНОКРАТНО на смену состояния (кэш) с фолбэками единого источника.
-      // Интенсивность свечения — лестница по состоянию (CRITICAL заметно сильнее,
-      // UNKNOWN без glow) — review F-4.
-      _hbPalette: function (st) {
-        if (this._hbPaletteState === st && this._hbPaletteCache) {
-          return this._hbPaletteCache;
-        }
-        var fallback = {
-          healthy: '#3DD68C', warning: '#F6C56F',
-          critical: '#F07178', unknown: '#A2B0C6',
-        };
-        var token = { healthy: '--ok', warning: '--warn',
-                      critical: '--err', unknown: '--text-3' };
-        var glowAlpha = { healthy: 0.45, warning: 0.60, critical: 0.85,
-                          unknown: 0 };
-        var core = fallback[st] || fallback.unknown;
-        try {
-          if (typeof getComputedStyle === 'function' &&
-              typeof document !== 'undefined' && document.documentElement) {
-            var v = getComputedStyle(document.documentElement)
-              .getPropertyValue(token[st] || token.unknown);
-            if (v && v.trim()) core = v.trim();
-          }
-        } catch (e) { /* фолбэк §8 */ }
-        var ga = glowAlpha[st];
-        if (ga == null) ga = glowAlpha.unknown;
-        var pal = { core: core, glow: this._hbRgba(core, ga),
-                    glowAlpha: ga };
-        this._hbPaletteState = st;
-        this._hbPaletteCache = pal;
-        return pal;
-      },
-      // Бледная сетка монитора (alpha ~0.06) — «язык» медицинского прибора.
-      _hbDrawGrid: function (ctx, w, h, dpr) {
-        if (!ctx || typeof ctx.beginPath !== 'function') return;
-        ctx.save();
-        ctx.globalAlpha = 0.06;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(0.5, 0.6 * dpr);
-        var step = Math.max(8, 26 * dpr);
-        for (var x = 0; x <= w; x += step) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-        }
-        for (var y = 0; y <= h; y += step) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-        }
-        ctx.globalAlpha = 0.10;
-        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-        ctx.restore();
-      },
-      // Premium ECG sweep-wipe. При reduced-motion — один статичный кадр
-      // (полная трасса в цвете состояния, без луча/свечения/дыхания).
-      _hbDrawPremium: function (ts, ctx, cv, dpr, st) {
-        var w = cv.width, h = cv.height, mid = h * 0.5;
-        var pal = this._hbPalette(st);
-        var reduced = this._prefersReducedMotion();
-        var amp = { healthy: 0.34, warning: 0.50, critical: 0.62, unknown: 0.14 };
-        var beats = { healthy: 3, warning: 4, critical: 5, unknown: 2 };
-        var period = { healthy: 4.2, warning: 3.1, critical: 2.2, unknown: 7.0 };
-        var a = amp[st] || amp.unknown;
-        var n = beats[st] || beats.unknown;
-        var sweep = period[st] || period.unknown;
-        var t = (ts || 0) / 1000;
-        var self = this;
-        var traceY = function (x) {
-          var u = (x / (w || 1)) * n;
-          var frac = u - Math.floor(u);
-          return mid - self._hbEcg(frac) * (h * 0.42) * a;
-        };
-        var step = Math.max(1, 2 * dpr);
-        ctx.clearRect(0, 0, w, h);
-        this._hbDrawGrid(ctx, w, h, dpr);
-        var beatFrac = reduced ? 0 : ((t / sweep) * n) % 1;
-        var head = reduced ? w : ((t / sweep) % 1) * w;
-        var breath = reduced ? 1 : (0.72 + 0.28 * Math.sin(t * 2 * Math.PI * 0.15));
-        // F-4/review: множитель свечения по состоянию (CRITICAL ×1.5, UNKNOWN 0).
-        var glowScale = { healthy: 0.9, warning: 1.1, critical: 1.5, unknown: 0 };
-        var gs = glowScale[st];
-        if (gs == null) gs = 0;
-        var glow = (st === 'unknown') ? 0
-          : Math.round(Math.max(6, Math.round(9 * dpr * (a + 0.4))) * gs);
-        var x;
-        // 1) приглушённая базовая изолиния на весь проход.
-        ctx.save();
-        ctx.globalAlpha = reduced ? 0.6 : (0.22 * breath);
-        ctx.strokeStyle = pal.core;
-        ctx.lineWidth = Math.max(1, 1.2 * dpr);
-        ctx.beginPath();
-        for (x = 0; x <= w; x += step) {
-          var y0 = traceY(x);
-          if (x === 0) ctx.moveTo(x, y0); else ctx.lineTo(x, y0);
-        }
-        ctx.stroke();
-        ctx.restore();
-        // 2) яркая трасса позади луча (sweep-wipe).
-        ctx.save();
-        ctx.globalAlpha = reduced ? 1 : breath;
-        ctx.strokeStyle = pal.core;
-        ctx.lineWidth = Math.max(1.6, 2.2 * dpr);
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        if (glow) { ctx.shadowBlur = glow; ctx.shadowColor = pal.glow; }
-        ctx.beginPath();
-        for (x = 0; x <= head; x += step) {
-          var y1 = traceY(x);
-          if (x === 0) ctx.moveTo(x, y1); else ctx.lineTo(x, y1);
-        }
-        ctx.stroke();
-        ctx.restore();
-        if (reduced) return;
-        // 3) «голова» луча + вспышка-взрыв на R-пике (затухание ≈0.35 c).
-        ctx.save();
-        ctx.globalAlpha = 0.9 * breath;
-        ctx.fillStyle = pal.core;
-        if (glow) { ctx.shadowColor = pal.glow; ctx.shadowBlur = glow; }
-        ctx.beginPath();
-        ctx.arc(head, traceY(head), Math.max(1.5, 2 * dpr), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        var dR = Math.abs(beatFrac - 0.365);
-        if (dR < 0.05 && typeof ctx.createRadialGradient === 'function') {
-          var burst = 1 - (dR / 0.05);
-          var rad = (10 + 16 * burst) * dpr;
-          var hy = traceY(head);
-          var grd = ctx.createRadialGradient(head, hy, 0, head, hy, rad);
-          grd.addColorStop(0, pal.glow);
-          grd.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.save();
-          ctx.globalAlpha = Math.min(0.9, pal.glowAlpha * 1.1) * burst * breath;
-          ctx.fillStyle = grd;
-          ctx.beginPath();
-          ctx.arc(head, hy, rad, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      },
-      // Canvas-legacy (UI_HEARTBEAT_PREMIUM=false): прежний рендер — бегущая
-      // синусоида + сдвигающийся отрезок-импульс (мягкий откат D2 без редеплоя).
-      _hbDrawLegacy: function (ts, ctx, cv, dpr, st) {
-        var colors = { healthy: '#3DD68C', warning: '#F6C56F',
-                       critical: '#EF4444', unknown: '#A2B0C6' };
-        var freq = { healthy: 1, warning: 2, critical: 3, unknown: 0.6 };
-        var amp = { healthy: 0.35, warning: 0.6, critical: 0.9, unknown: 0.12 };
-        var col = colors[st] || colors.unknown;
-        var t = (ts || 0) / 1000;
-        var w = cv.width, h = cv.height, mid = h / 2;
-        ctx.clearRect(0, 0, w, h);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = Math.max(1.5, 2 * dpr);
-        ctx.globalAlpha = 0.55;
-        ctx.beginPath();
-        var step = 4 * dpr;
-        for (var x = 0; x <= w; x += step) {
-          var phase = (x / (w || 1)) * Math.PI * 2 * 3;
-          var y = mid - Math.sin(phase + t * (freq[st] || 1)) *
-                  (h * 0.5) * (amp[st] || 0.2);
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        // Импульс: частота зависит от состояния (характер, не только цвет).
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        var span = (st === 'unknown') ? 1e9
-          : (st === 'critical' ? 600 : (st === 'warning' ? 1000 : 1500));
-        var headX = (((t * 1000) % span) / span) * w;
-        ctx.moveTo(headX, mid);
-        ctx.lineTo(Math.min(w, headX + 6 * dpr), mid);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      },
-      // Рисование только готового снимка состояния (сеть в кадре отсутствует).
-      _hbDraw: function (ts) {
-        var cv = this.$refs && this.$refs.hbCanvas;
-        if (!cv || typeof cv.getContext !== 'function') return;
-        var ctx = cv.getContext('2d');
-        if (!ctx) return;
-        var dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-        if (dpr > 2) dpr = 2;   // D2.5: DPR cap = 2 (перф-бюджет)
-        var cssW = cv.clientWidth || 320, cssH = cv.clientHeight || 56;
-        if (cv.width !== Math.round(cssW * dpr)) cv.width = Math.round(cssW * dpr);
-        if (cv.height !== Math.round(cssH * dpr)) {
-          cv.height = Math.round(cssH * dpr);
-        }
-        var st = this.hbState || 'unknown';
-        if (this.heartbeatPremium === false) {
-          this._hbDrawLegacy(ts, ctx, cv, dpr, st);
-        } else {
-          this._hbDrawPremium(ts, ctx, cv, dpr, st);
-        }
-        this.hbLastDraw = ts || 0;
-      },
+      _hbFrame: function () {},
+      _hbDraw: function () {},
+      heartbeatPremium: function () { return true; },
+      _hbPalette: function () { return { core: '#cfe0f7', glow: '', glowAlpha: 0 }; },
+      _hbDrawGrid: function () {},
+      _hbDrawPremium: function () {},
+      _hbDrawLegacy: function () {},
+      _hbEcg: function () { return 0; },
       // ═══ SELF-DIAG-01 D6: «Самодиагностика» ═══════════════════════════
       // Существующие поверхности: GET /api/status/self-diagnosis (снимок +
       // аналитика `inspect_runtime_called`) и уже выложенные
@@ -55266,17 +55057,43 @@
       // Нормализация — в адаптере `web/static/cognitive-map.js`: битый ответ
       // не бросает, версия payload проверяется, связи без обоих концов
       // отбрасываются (вымышленные рёбра невозможны).
-      loadCognitionGraph: async function () {
+      loadCognitionGraph: async function (opts) {
         if (!this.isGlobalAdmin) return;
+        opts = opts || {};
         var self = this;
         var C = window.CognitiveMap;
         // Поколение запроса: смена чата/области инвалидирует ответ прошлого
         // чата (спека §11: чужой граф не показывается даже коротким кадром).
         var gen = this._cogChatGen || 0;
-        var chatId = this.activeChatId;
+        var chatId = this.activeChatId == null ? null : this.activeChatId;
+        // Single-flight + fresh-data reuse per chat/scope: repeated lazy
+        // activation, watchers and poll reactions do not re-run the loader.
+        if (this._cogGraphBusy && this._cogGraphBusyChat === chatId &&
+            this._cogGraphBusyGen === gen) {
+          // A remounted map view still needs the renderer to attach after the
+          // in-flight request resolves; schedule a render without a new fetch.
+          this.$nextTick(function () { self.renderCognitionGraph(); });
+          return;
+        }
+        if (!opts.force && this.cognitionGraphData &&
+            this._cogGraphLoadedChat === chatId &&
+            this._cogGraphLoadedGen === gen &&
+            Date.now() - (this._cogGraphLoadedAt || 0) < 30000) {
+          // Fresh confirmed data already in memory: reused on remount/route
+          // return without a duplicate request; renderer is still reattached.
+          this.$nextTick(function () { self.renderCognitionGraph(); });
+          return;
+        }
+        this._cogGraphBusy = true;
+        this._cogGraphBusyChat = chatId;
+        this._cogGraphBusyGen = gen;
+        this.cognitionGraphLoading = true;
         try {
           var payload = await this.api(COG_MAP_ENDPOINT + this._cidQuery(true));
-          if (gen !== (this._cogChatGen || 0) || chatId !== this.activeChatId) {
+          if (gen !== (this._cogChatGen || 0) ||
+              chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
+            this._cogGraphBusy = false;
+            this.cognitionGraphLoading = false;
             return;                       // ответ устаревшей области — отброшен
           }
           if (!C || typeof C.normalizePayload !== 'function') {
@@ -55301,6 +55118,9 @@
           }
           this.cognitionMapVisMissing = false;
           this.cognitionMapFailed = false;
+          this._cogGraphLoadedAt = Date.now();
+          this._cogGraphLoadedChat = chatId;
+          this._cogGraphLoadedGen = gen;
           // Успешный ответ снимает видимую ошибку прошлой попытки.
           this.cogLoadError = null;
           // W7-S3: карточка живёт на тех же данных — обновляем/закрываем её
@@ -55319,6 +55139,13 @@
               at: Date.now(),
             };
             this.toast('Когнитивная карта: ' + this.cogLoadError.message, 'err');
+          }
+        } finally {
+          if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen) {
+            this._cogGraphBusy = false;
+          }
+          if ((this.activeChatId == null ? null : this.activeChatId) === chatId) {
+            this.cognitionGraphLoading = false;
           }
         }
         this.$nextTick(function () { self.renderCognitionGraph(); });
@@ -57030,7 +56857,6 @@
         if (!scene || scene.raf != null) return false;
         if (scene.paused) return false;
         if (this._prefersReducedMotion()) return false;
-        if (this.neuralQuality === 'off') return false;
         try {
           var shell = document.querySelector ? document.querySelector('.app-shell') : null;
           if (shell && (shell.getAttribute('data-quality') === 'off' ||
@@ -60350,19 +60176,19 @@
         return s + ' с';
       },
     _neuralLoadPrefs: function () {
+      // Q01: old per-user effect preferences (quality selector / VHS toggle)
+      // are ignored. Clean only those obsolete graphics keys, never other
+      // user settings. Effects always run in the automatic maximum-safe
+      // capability mode; reduced-motion stays an OS accessibility setting.
       try {
-        var q = localStorage.getItem('neural.quality');
-        if (q === 'auto' || q === 'full' || q === 'light' || q === 'off') {
-          this.neuralQuality = q;
-        }
-        // V01: old per-user neural.vhs=0 preference is removed; the permanent
-        // VHS texture is no longer user-toggleable. Clean the obsolete key.
+        localStorage.removeItem('neural.quality');
         localStorage.removeItem('neural.vhs');
       } catch (e) { /* private mode / stub */ }
     },
     _neuralInit: function () {
       if (typeof window === 'undefined' || typeof document === 'undefined') return;
       if (this.shopCompact) return;
+      this._neuralLoadPrefs();
       try { document.documentElement.setAttribute('data-neural-ui', '1'); } catch (e) {}
       var root = document.querySelector ? document.querySelector('.app-shell') : null;
       if (!root) return;
@@ -60420,7 +60246,7 @@
           }
         } catch (e) { /* progressive enhancement never blocks admin */ }
         try {
-          _neuralScene = window.NeuralScene.create(r, self.neuralQuality);
+          _neuralScene = window.NeuralScene.create(r);
         } catch (e) {
           _neuralScene = null;
           self.neuralStats = null;
@@ -60522,29 +60348,6 @@
         var de = document.documentElement;
         if (de) de.classList.remove('polygon-bg', 'aurora-flow-v2', 'bg-wash-legacy');
       } catch (e2) {}
-    },
-    setNeuralQuality: function (q) {
-      if (q !== 'auto' && q !== 'full' && q !== 'light' && q !== 'off') q = 'auto';
-      if (this.neuralQuality === q && _neuralScene &&
-          _neuralScene._sceneApplied) return;
-      this.neuralQuality = q;
-      try { localStorage.setItem('neural.quality', q); } catch (e) {}
-      if (_neuralScene) {
-        try { _neuralScene.setQuality(q); } catch (e2) {}
-        this.neuralStats = window.NeuralScene ? window.NeuralScene.stats() : this.neuralStats;
-      }
-      if (q === 'off') {
-        this.stopHeartbeatCanvas();
-        this._cogPauseScene();
-      } else {
-        if (this.activeTab === 'status') this.startHeartbeatCanvas();
-        if (this._cogScene) this._cogResumeScene();
-      }
-      try {
-        if (typeof window !== 'undefined' && window.dispatchEvent) {
-          window.dispatchEvent(new CustomEvent('neural-quality-change', { detail: { quality: q } }));
-        }
-      } catch (e3) {}
     },
     refreshNeuralStatus: function () {
       // Manual and scheduled refreshes share the single in-flight loadStatus
@@ -60669,15 +60472,19 @@
         if (!_neuralScene || typeof document === 'undefined') return;
         try {
           _neuralScene.attachBrain();
-          var main = document.querySelector('.nc-main');
+          var main = document.querySelector('main.scroll-area, .nc-main');
           if (!main) return;
           var routeEpoch = _neuralScene.vendor.routeEpoch || 0;
           var target = document.querySelector('.nc-home-hero')
             || document.querySelector('.nc-page-frame .nc-frame__content > *');
-          if (target) {
-            _neuralScene.attachScroll([target]);
-            _neuralScene.vendor.routeEpoch = routeEpoch + 1;
-            _neuralScene._cancelLocalTransitions('route');
+          if (target || main) {
+            if (typeof _neuralScene._routeEpoch === 'function') {
+              _neuralScene._routeEpoch();
+            } else {
+              _neuralScene.vendor.routeEpoch = routeEpoch + 1;
+              _neuralScene._cancelLocalTransitions('route');
+            }
+            _neuralScene.attachScroll();
             self._neuralRevealDoneRoute = routeEpoch + 1;
             routeEpochExpected = routeEpoch + 1;
             revealWithRetry(0);
@@ -63615,7 +63422,7 @@
     }
 
     if (typeof window !== 'undefined' && window.addEventListener) {
-      window.addEventListener('neural-quality-change', syncViewportsMotion);
+      window.addEventListener('neural-system-mode-change', syncViewportsMotion);
     }
 
     function Viewport(el) {

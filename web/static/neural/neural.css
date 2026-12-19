@@ -245,7 +245,7 @@ html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs {
   background-image: url("/static/neural/vhs-grain.png?v=1");
   background-size: 96px 96px;
   opacity: 0.35;
-  animation: nc-grain 1.1s steps(5) infinite;
+  animation: none;
 }
 .nc-vhs__track {
   position: absolute;
@@ -261,23 +261,8 @@ html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs {
     rgba(240, 128, 136, 0.05) 66%,
     transparent
   );
-  animation: nc-tracking 13s linear infinite;
+  animation: none;
   opacity: 0.7;
-}
-@keyframes nc-grain {
-  0% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-16px, 7px, 0); }
-  40% { transform: translate3d(9px, -12px, 0); }
-  60% { transform: translate3d(-7px, 14px, 0); }
-  80% { transform: translate3d(13px, -5px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-@keyframes nc-tracking {
-  0% { top: 7%; opacity: 0; }
-  5% { opacity: 0.75; }
-  12% { top: 64%; opacity: 0.4; }
-  18% { top: 82%; opacity: 0; }
-  100% { top: 82%; opacity: 0; }
 }
 
 /* ── header / nav / status ─────────────────────────────────────────────── */
@@ -1532,7 +1517,7 @@ html[data-neural-ui] .nc-vhs::after {
   background-image: url("/static/neural/vhs-grain.png?v=1");
   background-size: 96px 96px;
   opacity: 0.35;
-  animation: nc-grain 1.1s steps(5) infinite;
+  animation: none;
 }
 html[data-neural-ui] .nc-vhs__track {
   position: absolute;
@@ -1548,7 +1533,7 @@ html[data-neural-ui] .nc-vhs__track {
     rgba(240, 128, 136, 0.05) 66%,
     transparent
   );
-  animation: nc-tracking 13s linear infinite;
+  animation: none;
   opacity: 0.7;
 }
 html[data-neural-ui].neural-vhs-off .nc-vhs,
@@ -2593,7 +2578,7 @@ html[data-neural-ui] .nc-vhs {
 }
 html[data-neural-ui] .nc-vhs.has-engine::before,
 html[data-neural-ui] .nc-vhs.has-engine::after,
-html[data-neural-ui] .nc-vhs.has-engine .nc-vhs__track { display: block; }
+html[data-neural-ui] .nc-vhs.has-engine .nc-vhs__track { display: none; }
 html[data-neural-ui] .nc-vhs::before {
   content: ""; position: absolute; inset: 0;
   background: repeating-linear-gradient(
@@ -2610,7 +2595,7 @@ html[data-neural-ui] .nc-vhs::after {
   background-image: url("/static/neural/vhs-grain.png?v=1");
   background-size: 96px 96px;
   opacity: 0.36;
-  animation: nc-grain 1.1s steps(5) infinite;
+  animation: none;
 }
 html[data-neural-ui] .nc-vhs__track {
   position: absolute; left: -4%; right: -4%; height: 30px; top: 12%;
@@ -2622,12 +2607,12 @@ html[data-neural-ui] .nc-vhs__track {
     rgba(240, 128, 136, 0.045) 66%,
     transparent
   );
-  animation: nc-tracking 13s linear infinite;
+  animation: none;
   opacity: 0.62;
 }
 html[data-neural-ui] .nc-vhs-output {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  display: block; pointer-events: none; opacity: 0.045;
+  display: block; pointer-events: none; opacity: 0.30;
   mix-blend-mode: screen;
 }
 html[data-neural-ui].neural-vhs-off .nc-vhs,
@@ -3056,7 +3041,8 @@ html[data-neural-ui] .mem-item .badge { font-size: 11px; }
 html[data-neural-ui] .status-grid { gap: 14px; }
 html[data-neural-ui] .status-block__grid,
 html[data-neural-ui] .status-health__segs {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr) minmax(0, 1fr);
   gap: 12px; align-items: stretch;
 }
 html[data-neural-ui] .status-health__seg { display: flex; flex-direction: column; min-width: 0; }
@@ -3652,4 +3638,261 @@ html[data-neural-ui] .avail-list th { font-size: 12px; line-height: 1.3; }
   html[data-neural-ui] .keys-avail .avail-list td:nth-child(4) { width: 14%; }
   html[data-neural-ui] .keys-avail .avail-list th:nth-child(5),
   html[data-neural-ui] .keys-avail .avail-list td:nth-child(5) { width: 25%; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ADMIN-UI-R2-EFFECT-FIDELITY-CORRECTIVE (20.12.2026)
+   Original effect signal, first-screen brain, Thread visibility, targeted
+   frame/card hierarchy, compact PERMsoc state and module grid usage.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Q01/Q02: no visible quality/effect selector or reserve (removed from DOM). */
+html[data-neural-ui] .nc-top-quality,
+html[data-neural-ui] .nc-drawer-actions { display: none !important; }
+
+/* T01: Thread light recipe remains the viewport-fixed root background, but
+   card fills/gradients no longer bury its fibrous masses and dark openings. */
+html[data-neural-ui] {
+  --nc-bg-opacity: 0.78;
+  --nc-rail: #8f9bae;
+  --nc-frame: var(--nc-rail);
+}
+html[data-neural-ui] .nc-bg { z-index: 0; }
+html[data-neural-ui] .app-shell { background: transparent !important; }
+html[data-neural-ui] .app-shell > main.scroll-area { background: transparent !important; }
+html[data-neural-ui] .nc-bg canvas { opacity: var(--nc-bg-opacity) !important; filter: contrast(1.10); }
+html[data-neural-ui] .nc-bg::after {
+  background:
+    radial-gradient(120% 90% at 78% 0%, rgba(169, 198, 255, 0.03), transparent 55%),
+    linear-gradient(180deg, rgba(8, 9, 11, 0.02), rgba(8, 9, 11, 0.30)) !important;
+}
+html[data-neural-ui] .app-sidebar { background: rgba(9, 10, 12, 0.80); }
+html[data-neural-ui] header.header-sticky,
+html[data-neural-ui] header.header-sticky.header-compact-v2 { background: rgba(8, 9, 11, 0.84); }
+html[data-neural-ui] .nc-statusbar { background: rgba(8, 9, 11, 0.86); }
+html[data-neural-ui] .nc-page-frame .nc-geometry [data-part="inner"] { fill: rgba(11, 13, 16, 0.56); }
+html[data-neural-ui] .nc-home-summary { background: rgba(18, 20, 23, 0.72); }
+html[data-neural-ui] .card,
+html[data-neural-ui] .card-solid,
+html[data-neural-ui] .hub-card,
+html[data-neural-ui] .module-card,
+html[data-neural-ui] .prov-block,
+html[data-neural-ui] .status-grid > .card,
+html[data-neural-ui] .w10-panel > .card,
+html[data-neural-ui] .shop-card,
+html[data-neural-ui] .shop-balance,
+html[data-neural-ui] .help-toc {
+  background-color: rgba(16, 19, 23, 0.80) !important;
+  border: 1px solid #343a44 !important;
+  border-top: 1px solid #454c58 !important;
+  border-bottom: 1px solid #2a2f37 !important;
+  box-shadow: none !important;
+}
+html[data-neural-ui] .card .card,
+html[data-neural-ui] .modal-body .card,
+html[data-neural-ui] .nc-home-summary .card,
+html[data-neural-ui] .w10-section .card,
+html[data-neural-ui] .speech-section .card,
+html[data-neural-ui] details.advanced {
+  border: 1px solid #2b3038 !important;
+  border-top-width: 1px !important;
+  border-bottom-width: 1px !important;
+  background-color: rgba(22, 26, 31, 0.68) !important;
+}
+html[data-neural-ui] .nc-error-window,
+html[data-neural-ui] .card[data-status-error] {
+  border: 1px solid var(--ui-danger) !important;
+  border-left: 3px solid var(--ui-danger) !important;
+  background-color: rgba(42, 24, 27, 0.62) !important;
+  color: #ffd7da !important;
+}
+
+/* V01/V02: original VHS shader over live safe geometry; static delicate
+   fallback only when the engine is genuinely unavailable/reduced. No looping
+   CSS grain/track animations and no single travelling band. */
+html[data-neural-ui] .nc-vhs { z-index: 50; }
+html[data-neural-ui] .nc-vhs__track { display: none !important; }
+html[data-neural-ui] .nc-vhs::before {
+  background: repeating-linear-gradient(to bottom,
+    rgba(255, 255, 255, 0.022) 0, rgba(255, 255, 255, 0.022) 1px,
+    transparent 1px, transparent 4px);
+  opacity: 0.5;
+}
+html[data-neural-ui] .nc-vhs::after {
+  background-image: url("/static/neural/vhs-grain.png?v=1");
+  background-size: 128px 128px;
+  opacity: 0.12;
+  animation: none !important;
+}
+html[data-neural-ui] .nc-vhs.has-engine::before,
+html[data-neural-ui] .nc-vhs.has-engine::after { display: none !important; }
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs::before,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs::before { display: block; opacity: 0.4; }
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs::after,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs::after { display: block; opacity: 0.10; }
+html[data-neural-ui] .app-shell[data-quality="off"] .nc-vhs-output,
+html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs-output { display: none !important; }
+
+/* Keep native header/popups above scroll/decrypt overlays; modals above VHS. */
+html[data-neural-ui] .app-shell > .main-header { z-index: 45; }
+html[data-neural-ui] .app-shell > .nc-statusbar { z-index: 45; }
+html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
+html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
+html[data-neural-ui] .modal-backdrop,
+html[data-neural-ui] .palette-root { z-index: 60; }
+
+/* B01–B04: first-screen poster + refined brain material compositing. */
+html[data-neural-ui] .nc-brain {
+  min-height: 286px;
+  padding: 4px;
+  background: transparent !important;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-neural-ui] .nc-brain img.nc-brain__poster,
+html[data-neural-ui] .nc-brain canvas[data-neural-brain] {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: min(100%, 430px);
+  height: auto;
+  margin: 0 auto;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+html[data-neural-ui] .nc-brain img.nc-brain__poster {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  max-height: calc(100% - 8px);
+  object-fit: contain;
+  image-rendering: auto;
+  pointer-events: none;
+}
+html[data-neural-ui] .nc-brain[data-brain-ready] img.nc-brain__poster {
+  opacity: 0;
+  visibility: hidden;
+}
+html[data-neural-ui] .nc-brain canvas[data-neural-brain] {
+  image-rendering: auto;
+  mix-blend-mode: normal;
+  filter: drop-shadow(0 0 14px rgba(108, 156, 240, 0.16))
+    brightness(1.04) contrast(1.05);
+}
+html[data-neural-ui] .nc-brain__noise {
+  position: absolute;
+  inset: 6px !important;
+  width: calc(100% - 12px) !important;
+  height: calc(100% - 12px) !important;
+  z-index: 0;
+  opacity: 0.92;
+  image-rendering: auto;
+  filter: contrast(1.03) saturate(0.94);
+  -webkit-mask-image: radial-gradient(ellipse 70% 68% at 50% 50%,
+    rgba(0,0,0,0.96) 30%, rgba(0,0,0,0.72) 66%, transparent 98%);
+  mask-image: radial-gradient(ellipse 70% 68% at 50% 50%,
+    rgba(0,0,0,0.96) 30%, rgba(0,0,0,0.72) 66%, transparent 98%);
+}
+html[data-neural-ui] .nc-brain__status {
+  display: none;
+  position: absolute; inset: 0; z-index: 3;
+  align-items: center; justify-content: center; gap: 10px;
+  font: 12px/1.3 var(--nc-sans); color: var(--ui-muted);
+}
+html[data-neural-ui] .nc-brain[data-brain-error="1"] .nc-brain__status { display: flex; }
+html[data-neural-ui] .nc-brain[data-brain-error="1"] .nc-brain__noise { opacity: 0.35; }
+html[data-neural-ui] .nc-brain[data-brain-error="1"] img.nc-brain__poster { opacity: 0; }
+@media (max-width: 900px) {
+  html[data-neural-ui] .nc-home-hero > .nc-home-brain-frame,
+  html[data-neural-ui] .nc-home-hero .nc-brain { order: 0 !important; min-height: 222px; }
+  html[data-neural-ui] .nc-brain img.nc-brain__poster,
+  html[data-neural-ui] .nc-brain canvas[data-neural-brain] { width: min(100%, 340px); }
+}
+
+/* U01: toned structural frame rails, hierarchy and stable header after Q01. */
+html[data-neural-ui] .nc-frame__title,
+html[data-neural-ui] .nc-page-frame > .nc-frame__title {
+  color: #0c1015;
+  font-weight: 650;
+}
+html[data-neural-ui] .nc-frame .nc-geometry [data-part="topBand"],
+html[data-neural-ui] .nc-frame .nc-geometry [data-part="bottomBand"] { fill-opacity: 0.86; }
+html[data-neural-ui] .main-header { min-height: 52px; }
+html[data-neural-ui] header.header-sticky .header-scope-row { flex-wrap: nowrap; }
+
+/* U01: Modules grid uses available width evenly, cards wrap naturally. */
+html[data-neural-ui] .module-catalog { max-width: 1440px; width: 100%; }
+html[data-neural-ui] .module-group { width: 100%; max-width: 100%; }
+html[data-neural-ui] .module-group .module-list {
+  display: grid !important;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)) !important;
+  justify-content: start;
+  gap: 12px;
+}
+html[data-neural-ui] .module-card { min-width: 0; max-width: 420px; width: 100%; }
+html[data-neural-ui] .module-card .module-title { font-size: 14px; line-height: 1.28; }
+html[data-neural-ui] .module-card .module-sub { font-size: 12px; line-height: 1.3; }
+html[data-neural-ui] .module-card-checked { font-size: 12px !important; }
+html[data-neural-ui] .module-card-footer { gap: 6px 8px; }
+
+/* U01/U02: compact PERMsoc wrong-scope state; no misleading role denial. */
+html[data-neural-ui] .permsoc-nochat {
+  padding: 12px 14px !important;
+  margin: 0;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: 13px; line-height: 1.4; color: var(--ui-muted);
+  background-color: rgba(16, 19, 23, 0.72) !important;
+  border: 1px solid #343a44 !important;
+}
+html[data-neural-ui] .permsoc-nochat .nc-btn { font-size: 12px; }
+html[data-neural-ui] .nc-page-frame:has(.permsoc-nochat) > .nc-frame__content { align-content: start; }
+
+/* U01: compact Memory search/filter-first layout before results. */
+html[data-neural-ui] .mem-search-card { gap: 8px; padding: 10px 12px; }
+html[data-neural-ui] .mem-search { gap: 6px; }
+html[data-neural-ui] .mem-types { padding-top: 8px; gap: 5px; }
+
+/* U01: keep 12px floor for compact metadata touched by corrective-02. */
+html[data-neural-ui] .module-card-checked,
+html[data-neural-ui] .permsoc-nochat,
+html[data-neural-ui] .nc-home-summary .nc-progress,
+html[data-neural-ui] .nc-home-summary .nc-ascii-recipe { font-size: 12px; }
+@media (max-width: 420px) {
+  html[data-neural-ui] .nc-home-summary .nc-ascii-recipe { font-size: 12px !important; }
+}
+
+/* ── ASCII-01..03 heartbeat + uptime-bar (20.12.2026 addendum) ────────── */
+html[data-neural-ui] .hb-wrap--ascii {
+  position: relative; width: 100%; max-width: 100%;
+  min-height: 0; display: block; cursor: pointer;
+  outline: none;
+}
+html[data-neural-ui] .hb-wrap--ascii:focus-visible {
+  outline: 2px solid var(--ui-accent); outline-offset: 2px;
+}
+html[data-neural-ui] .hb-ascii {
+  margin: 0; padding: 4px 0; max-width: 100%;
+  overflow: hidden; white-space: pre;
+  font: 12px/1.08 var(--nc-mono);
+  color: #cfe0f7; letter-spacing: 0;
+  background: transparent; border: 0;
+}
+html[data-neural-ui] .hb-wrap--ascii.hb-warning .hb-ascii { color: var(--ui-warning); }
+html[data-neural-ui] .hb-wrap--ascii.hb-critical .hb-ascii { color: var(--ui-danger); }
+html[data-neural-ui] .hb-wrap--ascii.hb-unknown .hb-ascii,
+html[data-neural-ui] .hb-wrap--ascii.hb-disabled .hb-ascii { color: var(--ui-muted); }
+html[data-neural-ui] .hb-wrap--ascii .hb-tip { z-index: 40; }
+html[data-neural-ui] .status-uptime { margin-top: 6px; max-width: 100%; overflow: hidden; }
+html[data-neural-ui] .status-uptime .nc-ascii {
+  margin: 0; font: 12px/1.1 var(--nc-mono); color: var(--ui-muted);
+  white-space: pre; overflow: hidden;
+}
+@media (max-width: 600px) {
+  html[data-neural-ui] .hb-wrap--ascii { min-height: 0; }
+  html[data-neural-ui] .hb-ascii { font-size: 12px; line-height: 1.06; }
+  html[data-neural-ui] .status-uptime .nc-ascii { font-size: 12px; }
 }

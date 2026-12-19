@@ -200,13 +200,15 @@ class TestAreaB:
 # ═══════════════════════════ C — сердцебиение §15 ══════════════════════════
 class TestAreaC:
     def test_canvas_not_svg_not_webgl(self):
-        assert 'class="hb-canvas"' in INDEX
-        assert "getContext('2d')" in APP_JS
+        # Owner ASCII addendum 20.12.2026 supersedes the custom canvas/SVG
+        # ECG layer: original ascii.rest heartbeat renders in the same block.
+        assert 'recipe="heartbeat"' in INDEX
+        assert 'heartbeatAsciiOpts' in INDEX
+        assert 'class="hb-canvas"' not in INDEX
+        assert 'class="ekg"' not in INDEX
         assert not re.search(r"getContext\(['\"]webgl", APP_JS)
-        assert "requestAnimationFrame" in APP_JS
-        # legacy SVG сохранён под v-else (откат).
-        assert 'v-if="heartbeatCanvasEnabled"' in INDEX
-        assert 'class="ekg"' in INDEX
+        ascii_js = Path('web/static/neural/neural-ascii.js').read_text(encoding='utf-8')
+        assert 'function addAnimation' in ascii_js and 'requestAnimationFrame' in ascii_js
 
     def test_state_machine_and_hysteresis(self):
         assert "_heartbeatTransition" in APP_JS
@@ -231,7 +233,8 @@ class TestAreaC:
     def test_overflow_c1(self):
         assert re.search(r"\.status-block \{ max-width: 100%; overflow: hidden; \}",
                          APP_CSS)
-        assert re.search(r"\.hb-canvas \{[^}]*width: 100%", APP_CSS)
+        neural_css = Path('web/static/neural/neural.css').read_text(encoding='utf-8')
+        assert re.search(r"\.hb-ascii \{[^}]*max-width: 100%", neural_css)
         assert "--tg-content-safe-area-inset-bottom" in TG_INIT
 
     def test_off_path_legacy_semantics(self):
@@ -239,8 +242,9 @@ class TestAreaC:
         assert "heartbeatLegacy: function" in APP_JS
         assert "this.heartbeatCanvasEnabled === false" in APP_JS
         assert "return this.heartbeatLegacy;" in APP_JS
-        # legacy-класс уровня на SVG-обёртке при OFF.
-        assert "'ekg-' + heartbeat.level" in INDEX
+        # ASCII addendum supersedes legacy SVG class: heartbeat uses state class.
+        assert 'recipe="heartbeat"' in INDEX
+        assert "'hb-' + heartbeat.state" in INDEX
 
     def test_dwell_counter(self):
         """MEDIUM/T-2601: dwell — N последовательных подтверждающих сэмплов."""

@@ -21,13 +21,176 @@
     } catch (e) { return ''; }
   }
 
+  // ── shared ASCII animation coordinator ──────────────────────────────────
+  // One RAF for all visible ASCII pieces after mount; each piece advances at
+  // its original ascii.rest meta.fps (heartbeat 25, not-found 15, ...).
+  // Pauses hidden/offscreen/reduced-motion; static frame on reduced/empty.
+  var anims = [];
+  var animRaf = 0;
+  var animLast = 0;
+  var animIo = null;
+  var animBound = false;
+  var animReduced = null;
+  var animByEl = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function animAnyActive() {
+    for (var i = 0; i < anims.length; i++) {
+      var a = anims[i];
+      if (a.visible && !document.hidden && !(a.reduced && !a.motion) && a.fps > 0) return true;
+    }
+    return false;
+  }
+  function drawEntry(a, staticMode) {
+    if (!a || !a.el || !a.built) return;
+    try {
+      var meta = a.mod && a.mod.meta ? a.mod.meta : {};
+      var t = staticMode ? (meta.still != null ? meta.still : 0) : a.t;
+      a.el.textContent = a.built(t, { paper: true });
+    } catch (e) {}
+  }
+  function animSync() {
+    var active = animAnyActive();
+    for (var i = 0; i < anims.length; i++) {
+      var a = anims[i];
+      var runningForEntry = a.visible && !document.hidden && !(a.reduced && !a.motion) && a.fps > 0;
+      if (!runningForEntry) drawEntry(a, a.fps <= 0 || (a.reduced && !a.motion));
+    }
+    if (active && !animRaf) {
+      animLast = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      animRaf = requestAnimationFrame(animTick);
+    } else if (!active && animRaf) {
+      cancelAnimationFrame(animRaf);
+      animRaf = 0;
+    }
+  }
+  function animTick(now) {
+    animRaf = 0;
+    if (!anims.length) return;
+    var dt = now - animLast;
+    animLast = now;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    for (var i = 0; i < anims.length; i++) {
+      var a = anims[i];
+      var run = a.visible && !document.hidden && !(a.reduced && !a.motion) && a.fps > 0;
+      if (!run) continue;
+      a.acc += dt;
+      var frameMs = 1000 / a.fps;
+      if (a.acc < frameMs - 2) continue;
+      var steps = Math.floor(a.acc / frameMs);
+      a.acc -= steps * frameMs;
+      // Pause/resume and hidden use the same path: cap catch-up to one frame
+      // after a long gap (no burst of missed frames).
+      var adv = steps > 1 ? frameMs / 1000 : dt / 1000;
+      a.t += Math.min(adv, Math.min(0.12, frameMs / 1000 * 1.5));
+      drawEntry(a, false);
+    }
+    if (animAnyActive()) {
+      animRaf = requestAnimationFrame(animTick);
+    }
+  }
+  function animIoCallback(entries) {
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var a = animByEl ? animByEl.get(e.target) : null;
+      if (a) a.visible = e.isIntersecting;
+    }
+    animSync();
+  }
+  var animMotionHandler = null;
+  function animBindGlobal() {
+    if (animBound || typeof document === 'undefined') return;
+    animBound = true;
+    try {
+      animReduced = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    } catch (e) { animReduced = null; }
+    if (typeof IntersectionObserver === 'function') {
+      animIo = new IntersectionObserver(animIoCallback, { rootMargin: '40px' });
+    }
+    document.addEventListener('visibilitychange', animSync);
+    animMotionHandler = function () {
+      for (var i = 0; i < anims.length; i++) anims[i].reduced = !!(animReduced && animReduced.matches);
+      animSync();
+    };
+    if (animReduced && animReduced.addEventListener) {
+      animReduced.addEventListener('change', animMotionHandler);
+    }
+  }
+  function animUnbindIfEmpty() {
+    if (anims.length || !animBound) return;
+    if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
+    if (animIo) { try { animIo.disconnect(); } catch (e) {} animIo = null; }
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', animSync);
+    if (animReduced && animReduced.removeEventListener && animMotionHandler) {
+      animReduced.removeEventListener('change', animMotionHandler);
+    }
+    animMotionHandler = null;
+    animBound = false;
+  }
+  function addAnimation(el, name, opts, mountOpts) {
+    if (!el || typeof document === 'undefined') return function () {};
+    animBindGlobal();
+    var mod = piece(name);
+    if (!mod || typeof mod.default !== 'function') return function () {};
+    var meta = mod.meta || {};
+    mountOpts = mountOpts || {};
+    var a = {
+      el: el, name: name, mod: mod, opts: Object.assign({}, opts || {}),
+      fps: mountOpts.fps != null ? mountOpts.fps : (meta.fps || 12),
+      t: 0, acc: 0, visible: true, reduced: !!(animReduced && animReduced.matches),
+      motion: !!mountOpts.motion, built: null
+    };
+    function rebuild() {
+      try {
+        a.built = mod.default(Object.assign({}, meta.options || {}, a.opts || {}));
+      } catch (e) { a.built = null; }
+    }
+    rebuild();
+    anims.push(a);
+    if (animByEl) animByEl.set(el, a);
+    if (animIo) { try { animIo.observe(el); } catch (e) {} }
+    drawEntry(a, a.fps <= 0 || (a.reduced && !a.motion));
+    animSync();
+    function stop() {
+      var idx = anims.indexOf(a);
+      if (idx >= 0) anims.splice(idx, 1);
+      if (animByEl) animByEl.delete(el);
+      if (animIo) { try { animIo.unobserve(el); } catch (e) {} }
+      animSync();
+      animUnbindIfEmpty();
+    }
+    stop.update = function (nextOpts) {
+      a.opts = Object.assign({}, nextOpts || {});
+      rebuild();
+      if (!animAnyActive() || (a.reduced && !a.motion)) drawEntry(a, a.reduced && !a.motion);
+      animSync();
+    };
+    stop.pause = function () { a.visible = false; animSync(); };
+    stop.resume = function () { a.visible = true; animSync(); };
+    return stop;
+  }
+
   function mount(el, name, opts, mountOpts) {
-    if (!el || !root.AsciiRest || typeof root.AsciiRest.mount !== 'function') return function () {};
+    if (!el || !root.AsciiRest) return function () {};
     var mod = piece(name);
     if (!mod) return function () {};
-    try {
-      return root.AsciiRest.mount(el, mod, Object.assign({}, opts || {}, mountOpts || {}));
-    } catch (e) { return function () {}; }
+    mountOpts = mountOpts || {};
+    // Canvas mode retains original ascii.rest canvas renderer; text mode uses
+    // the shared coordinator above to avoid one RAF per piece.
+    if (el.tagName === 'CANVAS' && typeof root.AsciiRest.mount === 'function') {
+      try {
+        return root.AsciiRest.mount(el, mod, Object.assign({}, opts || {}, mountOpts || {}));
+      } catch (e) { return function () {}; }
+    }
+    if (mountOpts.fps === 0) {
+      var text = frameText(name, 0, opts || {});
+      el.textContent = text || '';
+      var fn = function () {};
+      fn.update = function (nextOpts) {
+        el.textContent = frameText(name, 0, nextOpts || {}) || '';
+      };
+      return fn;
+    }
+    return addAnimation(el, name, opts || {}, mountOpts);
   }
 
   function trimBlankLines(text) {
@@ -174,7 +337,7 @@
 
   root.NeuralASCII = {
     pieceNames: ['spinners', 'skeleton', 'progress-bar', 'digital-clock', 'kotlin',
-      'wave-text', 'scramble', 'heartbeat', 'gauge', 'radar', 'sparkline', 'not-found'],
+      'wave-text', 'scramble', 'heartbeat', 'gauge', 'radar', 'sparkline', 'not-found', 'uptime-bar'],
     sparklineWidth: SPARK_WINDOW_WIDTH,
     frameText: frameText,
     mount: mount,
@@ -190,6 +353,7 @@
     clockText: function (opts) {
       return trimBlankLines(frameText('digital-clock', 0, opts || {}));
     },
+    coordinator: { activeCount: function () { return anims.length; }, running: function () { return !!animRaf; }, entries: function () { return anims.map(function (a) { return { name: a.name, fps: a.fps, t: a.t, visible: a.visible, reduced: a.reduced, acc: a.acc }; }); } },
     notFoundText: function (opts) {
       return trimBlankLines(frameText('not-found', 0, opts || {}));
     }

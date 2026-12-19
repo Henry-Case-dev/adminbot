@@ -26,8 +26,12 @@
     btn.textContent = 'Повторить';
     btn.addEventListener('click', function () { window.location.reload(); });
     box.appendChild(btn);
-    var text = splash.querySelector('.boot-splash__text');
-    if (text) text.textContent = 'Админка не открылась';
+    try {
+      if (window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent('adminbot-boot-error'));
+      }
+    } catch (e) {}
+    if (splash.classList) splash.classList.add('is-error');
   }
   window.addEventListener('error', function (ev) {
     var t = ev && ev.target;
@@ -51,7 +55,7 @@
     }
   });
   var deadline = 12000;
-  setTimeout(function () {
+  var deadlineTimer = setTimeout(function () {
     try {
       if (document.body && document.body.classList.contains('app-ready')) return;
       // Even a mounted shell that never reached app-ready (stuck auth/context
@@ -62,4 +66,16 @@
       showFailure('Админка долго не открывается. Попробуйте повторить.');
     }
   }, deadline);
+  window.addEventListener('adminbot-app-ready', function () {
+    clearTimeout(deadlineTimer);
+    failed = false;
+    try {
+      var splash = document.querySelector('[data-boot-loading]');
+      if (splash) {
+        if (splash.classList) splash.classList.remove('is-error');
+        var box = splash.querySelector('[data-boot-fallback]');
+        if (box) { box.hidden = true; box.textContent = ''; }
+      }
+    } catch (e) {}
+  });
 })();

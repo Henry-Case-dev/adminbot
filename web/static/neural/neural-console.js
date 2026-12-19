@@ -56,11 +56,11 @@
   };
 
   // ── original Canvas UI ParticleSelect adapter ────────────────────────────
-  function notifySelectOpen(open) {
+  function notifySelectOpen(open, hostEl) {
     try {
       if (root.NeuralScene && root.NeuralScene.current &&
           typeof root.NeuralScene.current.setSelectOpen === 'function') {
-        root.NeuralScene.current.setSelectOpen(!!open);
+        root.NeuralScene.current.setSelectOpen(!!open, hostEl || null);
       }
     } catch (e) {}
   }
@@ -169,7 +169,7 @@
               swatches: false,
               side: 'auto',
               onChange: function (v) { self.chooseValue(v); },
-              onOpenChange: notifySelectOpen
+              onOpenChange: function (open) { notifySelectOpen(open, self.$refs.root); }
             }
           );
         } catch (e) { this.instance = null; }
@@ -221,11 +221,11 @@
     ].join('\n'),
     mounted: function () {
       this._onQuality = function () { this.renderRecipe(); }.bind(this);
-      if (root.addEventListener) root.addEventListener('neural-quality-change', this._onQuality);
+      if (root.addEventListener) root.addEventListener('neural-system-mode-change', this._onQuality);
       this.renderRecipe();
     },
     beforeUnmount: function () {
-      if (root.removeEventListener) root.removeEventListener('neural-quality-change', this._onQuality);
+      if (root.removeEventListener) root.removeEventListener('neural-system-mode-change', this._onQuality);
       this.cleanup();
     },
     watch: {
@@ -240,6 +240,9 @@
           try { this._cleanup(); } catch (e) {}
           this._cleanup = null;
         }
+        this._handle = null;
+        this._handleRecipe = null;
+        this._handleFps = null;
       },
       renderRecipe: function () {
         this.cleanup();
@@ -274,9 +277,18 @@
           return;
         }
         if (this.fps > 0 && !staticMode && window.NeuralASCII.mount) {
-          this._cleanup = window.NeuralASCII.mount(
+          if (this._handle && this._handle.update &&
+              this._handleRecipe === this.recipe && this._handleFps === this.fps) {
+            this._handle.update(opts);
+            return;
+          }
+          this.cleanup();
+          this._handle = window.NeuralASCII.mount(
             el, this.recipe, opts, { fps: this.fps }
           );
+          this._handleRecipe = this.recipe;
+          this._handleFps = this.fps;
+          this._cleanup = this._handle;
           return;
         }
         var text = window.NeuralASCII.frameText(

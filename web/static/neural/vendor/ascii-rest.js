@@ -18,10 +18,10 @@
   // web/static/neural/vendor/ascii-rest/src/mount.ts
   function mount(el, piece, options = {}) {
     const make = typeof piece === "function" ? piece : piece.default;
-    const meta13 = typeof piece === "function" ? {} : piece.meta;
-    const { fps = meta13.fps ?? 30, motion = false, ...rest } = { ...meta13.options, ...options };
+    const meta14 = typeof piece === "function" ? {} : piece.meta;
+    const { fps = meta14.fps ?? 30, motion = false, ...rest } = { ...meta14.options, ...options };
     const frame = make(rest);
-    const { cols = 80, rows: rows2 = 24, palette, ground, cell = 2 } = meta13;
+    const { cols = 80, rows: rows2 = 24, palette, ground, cell = 2 } = meta14;
     const canvas = el instanceof HTMLCanvasElement ? el : null;
     const color = palette && canvas ? new Uint8Array(cols * rows2) : void 0;
     const rgb = (css) => css[0] === "#" ? [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) : (css.match(/[\d.]+/g) || []).map(Number);
@@ -31,7 +31,7 @@
     };
     const env = () => ({ paper: canvas && ground ? !dark(ground) : dark(getComputedStyle(el).color), color });
     const reduced = !motion && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let t = reduced ? meta13.still ?? 0 : 0;
+    let t = reduced ? meta14.still ?? 0 : 0;
     let draw = () => {
       el.textContent = frame(t, env());
     };
@@ -982,11 +982,21 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function heartbeat({ bpm = meta8.options.bpm } = {}) {
+  function heartbeat({
+    bpm = meta8.options.bpm,
+    series,
+    value,
+    label = "cpu",
+    unit = "%",
+    state = "unknown",
+    compact = false,
+    cols: compactCols
+  } = {}) {
     const { cols, rows: rows2 } = meta8;
     const X0 = 2;
     const PX = X0 + W2 + 3;
     const PW = cols - PX - 1;
+    const realMode = Array.isArray(series);
     const rand = mulberry323(7240);
     const beats = [-400];
     const extend = (g) => {
@@ -1021,6 +1031,99 @@
     const rAt = (n) => start(n) + R_AT - (cut(n) + 1 >> 1);
     const grid = Array.from({ length: rows2 }, () => new Array(cols).fill(" "));
     const put = (r, c, s) => [...s].forEach((ch, i) => grid[r][c + i] = ch);
+    if (realMode) {
+      const vals = (series || []).slice(-W2).map((v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null);
+      const outCols = compact ? Math.max(28, Math.min(46, Math.round(Number(compactCols) || 36))) : cols;
+      const plotX0 = compact ? 1 : X0;
+      const plotW = compact ? outCols - 2 : W2;
+      const plotVals = (series || []).slice(-plotW).map((v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null);
+      let lastFinite = null;
+      for (const v of plotVals) if (v != null) lastFinite = v;
+      const shownValue = typeof value === "number" && Number.isFinite(value) ? value : lastFinite != null ? Math.round(lastFinite * 100) : null;
+      const lbl = String(label || "cpu").slice(0, 9);
+      const un = String(unit || "%").slice(0, 4);
+      const activeState = !(state === "unknown" || state === "disabled" || state === "missing" || state === "offline" || state === "unavailable");
+      const totalRows = compact ? rows2 + 1 + 10 : rows2;
+      return (t) => {
+        const rg = Array.from({ length: totalRows }, () => new Array(outCols).fill(" "));
+        const putR = (r, c, text) => {
+          const t2 = String(text);
+          for (let i = 0; i < t2.length; i++) {
+            const cc = c + i;
+            if (r >= 0 && r < totalRows && cc >= 0 && cc < outCols) rg[r][cc] = t2[i];
+          }
+        };
+        if (!compact) {
+          for (let r = 1; r < rows2 - 1; r++) rg[r][PX - 2] = "\u2502";
+        }
+        const head = Math.floor((t * SPEED % plotW + plotW) % plotW);
+        const offset = plotW - plotVals.length;
+        for (let c = 0; c < plotW; c++) {
+          const ahead = (c - head + plotW) % plotW;
+          if (ahead > 0 && ahead <= GAP) continue;
+          const x = plotX0 + c;
+          if (c % 5 === 2) {
+            for (let r = compact ? 2 : BASE - 6; r < (compact ? rows2 - 2 : rows2 - 1); r += 3) {
+              if (compact || r !== BASE) rg[r][x] = "\xB7";
+            }
+          }
+          const idx = c - offset;
+          if (idx < 0 || idx >= plotVals.length || plotVals[idx] == null) continue;
+          const baseRow = compact ? Math.round(rows2 * 0.66) : BASE;
+          const spanRows = compact ? Math.round(rows2 * 0.48) : BASE - 2;
+          const y = baseRow - Math.round(plotVals[idx] * spanRows);
+          const pidx = idx - 1;
+          if (pidx >= 0 && plotVals[pidx] != null) {
+            const py = baseRow - Math.round(plotVals[pidx] * spanRows);
+            if (py === y) {
+              rg[y][x] = "\u2500";
+            } else {
+              const lo = Math.min(py, y), hi = Math.max(py, y);
+              for (let r = lo; r <= hi; r++) {
+                rg[r][x] = r === lo ? y < py ? "\u256D" : "\u2570" : r === hi ? y < py ? "\u256F" : "\u256E" : "\u2502";
+              }
+            }
+          } else {
+            rg[y][x] = "\u2500";
+          }
+        }
+        const panelX = compact ? 0 : PX;
+        const panelW = compact ? outCols : PW;
+        if (compact) {
+          for (let c = 1; c < outCols - 1; c++) rg[rows2][c] = "\u2500";
+        }
+        const topR = compact ? rows2 + 1 : 2;
+        putR(topR, panelX, lbl);
+        putR(topR, Math.max(panelX + lbl.length + 1, panelX + panelW - un.length), un);
+        if (shownValue == null) {
+          putR(topR + 4, panelX + Math.floor((panelW - 1) / 2), "\u2014");
+        } else {
+          const shown = String(Math.max(0, Math.round(shownValue)));
+          const step = shown.length > 2 ? 7 : 8;
+          let dx = panelX + Math.floor((panelW - shown.length * step + step - 6) / 2);
+          for (const ch of shown) {
+            const f = FONT[+ch];
+            if (f) {
+              for (let r = 0; r < 5; r++)
+                for (let c = 0; c < 3; c++)
+                  if (f[r][c] === "#") {
+                    putR(topR + 2 + r, dx + 2 * c, "\u2588");
+                    putR(topR + 2 + r, dx + 2 * c + 1, "\u2588");
+                  }
+            }
+            dx += step;
+          }
+        }
+        let hf = 0;
+        if (activeState) {
+          const c = t % 1.4;
+          hf = c < 0.16 ? 2 : c < 0.42 ? 1 : 0;
+        }
+        const heartR = compact ? topR + 7 : 10;
+        HEARTS[hf].forEach((s, i) => putR(heartR + i, panelX + Math.floor((panelW - 7) / 2), s));
+        return rg.map((row) => row.join("")).join("\n");
+      };
+    }
     return (t) => {
       const H = 3 * W2 + 31 + Math.floor(t * SPEED);
       extend(H + 2);
@@ -1104,7 +1207,7 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function gauge({ label = "load", unit = "%", min = 0, max = 100, value: fixedValue } = {}) {
+  function gauge({ label = "load", unit = "%", min = 0, max = 100, value: fixedValue, fromValue } = {}) {
     const { cols, rows: rows2 } = meta9;
     const H = rows2 * 2;
     const CX = 27, CY = 27;
@@ -1152,15 +1255,22 @@
     }
     const rand = mulberry324(42);
     const fixedNum = typeof fixedValue === "number" && Number.isFinite(fixedValue) ? fixedValue : null;
-    const targets = [fixedNum !== null ? Math.max(0, Math.min(100, (fixedNum - min) / Math.max(1e-9, max - min) * 100)) : 55];
-    const states = [fixedNum !== null ? [targets[0], 0] : [30, 0]];
+    const norm = (v) => Math.max(0, Math.min(100, (v - min) / Math.max(1e-9, max - min) * 100));
+    const targets = [fixedNum !== null ? norm(fixedNum) : 55];
+    const fromNorm = fixedNum !== null && typeof fromValue === "number" && Number.isFinite(fromValue) ? norm(fromValue) : targets[0];
+    const states = [fixedNum !== null ? [fromNorm, 0] : [30, 0]];
+    let springStart = null;
     const a = ZETA * W0, w = W0 * Math.sqrt(1 - ZETA * ZETA);
     const spring = (x0, v0, T, s) => {
       const A = x0 - T, B = (v0 + a * A) / w, e = Math.exp(-a * s), c = Math.cos(w * s), n = Math.sin(w * s);
       return [T + e * (A * c + B * n), e * (-a * (A * c + B * n) + w * (-A * n + B * c))];
     };
     const value = (t) => {
-      if (fixedNum !== null) return targets[0];
+      if (fixedNum !== null) {
+        if (springStart === null) springStart = t;
+        const dt = Math.max(0, t - springStart);
+        return spring(fromNorm, 0, targets[0], dt)[0];
+      }
       const k = Math.floor(t / HOLD3);
       while (targets.length <= k) {
         const last = targets[targets.length - 1];
@@ -1595,6 +1705,81 @@
     };
   }
 
+  // web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts
+  var uptime_bar_exports = {};
+  __export(uptime_bar_exports, {
+    default: () => uptimeBar,
+    meta: () => meta13
+  });
+  var meta13 = {
+    name: "uptime bar",
+    category: "data",
+    note: "60-column availability bars from real status history",
+    cols: 64,
+    rows: 15,
+    fps: 0,
+    options: { label: "\u0421\u0435\u0440\u0432\u0438\u0441" }
+  };
+  var DAYS2 = 60;
+  var BAR = ["\u2581", "\u2596", "\u258C"];
+  var UNKNOWN = " ";
+  function bucketState(status) {
+    const s = String(status || "").toLowerCase();
+    if (s === "up" || s === "ok" || s === "running") return 2;
+    if (s === "degraded" || s === "warning") return 1;
+    if (s === "down" || s === "fail" || s === "failed" || s === "error") return 0;
+    return null;
+  }
+  function fmtTime(ts) {
+    if (ts == null || ts === "") return "";
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${dd}.${mm} ${hh}:${mi}`;
+  }
+  function uptimeBar({ buckets, label = "\u0421\u0435\u0440\u0432\u0438\u0441" } = {}) {
+    const { cols, rows: rows2 } = meta13;
+    const list = Array.isArray(buckets) ? buckets : [];
+    const slice = list.slice(-DAYS2);
+    const states = slice.map((b) => bucketState(b && b.status));
+    const pad60 = new Array(DAYS2 - states.length).fill(null).concat(states);
+    let up = 0, down = 0, degraded = 0, unknown = 0, bar = "";
+    for (let i = 0; i < pad60.length; i++) {
+      const st = pad60[i];
+      if (st === 2) {
+        up++;
+        bar += BAR[2];
+      } else if (st === 1) {
+        degraded++;
+        bar += BAR[1];
+      } else if (st === 0) {
+        down++;
+        bar += BAR[0];
+      } else {
+        if (i >= DAYS2 - states.length) unknown++;
+        bar += UNKNOWN;
+      }
+    }
+    const known = up + down + degraded;
+    const pct = known ? (up + degraded * 0.5) / known * 100 : null;
+    const pctText = pct == null ? "\u2014" : pct.toFixed(1) + "%";
+    const first = fmtTime(slice.length ? slice[0].ts : void 0);
+    const last = fmtTime(slice.length ? slice[slice.length - 1].ts : void 0);
+    const period = first && last ? `${first} \u2014 ${last}` : slice.length ? `${slice.length} \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432` : "\u043D\u0435\u0442 \u0438\u0441\u0442\u043E\u0440\u0438\u0438";
+    const lines2 = [];
+    const line = (s) => s.length > cols ? s.slice(0, cols) : s.padEnd(cols);
+    lines2.push(line(`${String(label).slice(0, 28)}: \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0441\u0442\u044C ${pctText}` + (unknown ? ` \xB7 \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E ${unknown}` : "")));
+    lines2.push(line(`\u043D\u0435\u0434\u0430\u0432\u043D\u0438\u0435 ${Math.min(DAYS2, slice.length)} \u0438\u0437 ${slice.length} \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432`));
+    lines2.push(line(bar));
+    lines2.push(line(`${period}`));
+    lines2.push(line(`\u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u043E\u0432: ${known} \u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E, ${unknown} \u0431\u0435\u0437 \u0434\u0430\u043D\u043D\u044B\u0445`));
+    while (lines2.length < rows2) lines2.push(" ".repeat(cols));
+    return () => lines2.join("\n");
+  }
+
   // web/static/neural/vendor/ascii-rest/src/index.ts
   var pieces = {
     "spinners": spinners_exports,
@@ -1608,7 +1793,8 @@
     "gauge": gauge_exports,
     "radar": radar_exports,
     "sparkline": sparkline_exports,
-    "not-found": not_found_exports
+    "not-found": not_found_exports,
+    "uptime-bar": uptime_bar_exports
   };
   globalThis.AsciiRest = { mount, cellWidth, pieces };
 })();

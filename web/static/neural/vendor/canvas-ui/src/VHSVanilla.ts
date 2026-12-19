@@ -178,6 +178,8 @@ export interface VHSOptions {
   saturation?: number;
   /** Extra brightness multiplier applied at the end. */
   exposure?: number;
+  /** Adminbot adapter: internal resolution scale (1 = full, lower saves GPU). */
+  resolutionScale?: number;
 }
 
 export interface VHSElements {
@@ -191,6 +193,8 @@ export interface VHSElements {
 export interface VHSInstance {
   setOptions: (options: VHSOptions) => void;
   resize: () => void;
+  /** Adminbot adapter: mark the raster source canvas dirty and wake the loop. */
+  invalidateSource?: () => void;
   destroy: () => void;
 }
 
@@ -210,6 +214,7 @@ const DEFAULTS: Required<VHSOptions> = {
   barrel: 0,
   saturation: 1,
   exposure: 1,
+  resolutionScale: 1,
 };
 
 type PaintableCanvas = HTMLCanvasElement & {
@@ -518,7 +523,8 @@ export function createVHS(
   }
 
   function syncCanvasSize() {
-    const dpr = getCanvasPixelRatio(output, gl!);
+    const baseDpr = getCanvasPixelRatio(output, gl!);
+    const dpr = baseDpr * Math.max(0.2, Math.min(1, config.resolutionScale ?? 1));
     const width = Math.max(1, Math.round(output.clientWidth * dpr));
     const height = Math.max(1, Math.round(output.clientHeight * dpr));
     if (output.width !== width || output.height !== height) {
@@ -698,11 +704,17 @@ export function createVHS(
         )
       )
         return;
+      const resChanged = config.resolutionScale !== next.resolutionScale;
       Object.assign(config, next);
+      if (resChanged) syncCanvasSize();
       start();
     },
     resize() {
       syncCanvasSize();
+      start();
+    },
+    invalidateSource() {
+      if (rasterMode) contentDirty = true;
       start();
     },
     destroy() {

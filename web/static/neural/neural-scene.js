@@ -5,14 +5,20 @@
  *                     (WebGL2 two-pass; Canvas2D compatibility fallback; 120 s cycle)
  *   • Prisma Brain  — pre-rendered 3D rotation atlas (64 unique frames, 8 fps)
  *                     over a local cold light video-noise field inside its window
- *   • VHS           — original Canvas UI GLSL shader fed by a procedural
- *                     signal texture (never a DOM snapshot, never a second copy)
- *   • Particle Scroll — original Canvas UI dust/settle engine on local sections
- *   • Decrypt Reveal  — original Canvas UI glyph/frontier reveal, one-way local
+ *   • VHS           — original Canvas UI GLSL shader fed by a live, safe,
+ *                     geometry-linked neutral signal texture of the shell
+ *   • Particle Scroll — original Canvas UI dust/settle engine on the real
+ *                     scroll viewport with a viewport-fixed frontier
+ *   • Decrypt Reveal  — original Canvas UI glyph/frontier reveal, local
+ *                     semantic regions with regional arbitration
  *   • Particle Select — original Canvas UI trigger → menu → value trajectory
  *
- * It never reads or writes product data, never blocks input, and stops when
- * hidden, offscreen, reduced-motion or quality "off" requires it.
+ * Effect configuration is automatic and internal: the maximum safe set of
+ * capabilities runs by default, with per-layer budgets that adapt only to
+ * measured sustained load. There is no user-facing quality/effect selector.
+ * System reduced-motion, hidden/offscreen lifecycle and GPU loss remain
+ * accessibility/technical safety paths. Native DOM always owns actions,
+ * focus, text, accessibility and business state; effects are decorative.
  */
 (function (root) {
   'use strict';
@@ -32,12 +38,24 @@
   var STATIC_WAITERS = [];
 
   var NEURAL_CHARS = '0123456789#%&@$*+=<>/\\|';
-  var VERSION = 7;
+  var VERSION = 8;
   var BRAIN_COLS = 8;
   var BRAIN_ROWS = 8;
   var BRAIN_FRAMES = BRAIN_COLS * BRAIN_ROWS; // 64 unique frames
   var BRAIN_COLS_CSS = 320;
   var BRAIN_ROWS_CSS = 280;
+  var BRAIN_FPS = 8;
+  var BRAIN_CYCLE_SECONDS = 8;
+  // First-screen poster timing instrumentation (B01).
+  var BRAIN_TIMING = {
+    posterRequestedAt: null, posterLoadedAt: null, posterFailedAt: null,
+    atlasRequestedAt: null, atlasLoadedAt: null, atlasFailedAt: null,
+    firstDrawnAt: null, firstAtlasFrameAt: null
+  };
+  function nowMs() {
+    return (typeof performance !== 'undefined' && performance.now)
+      ? performance.now() : Date.now();
+  }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -155,20 +173,28 @@
     'input', 'textarea', 'select', 'option', 'button', 'a[href]',
     '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
     '.secret-field', '.secret-field__input', '.shop-price', '[data-price]',
-    '.price', '[data-status-logs]', '.log-panel', '.log-row',
+    '.price', '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',
     '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
     '.cui-ps-popup', '.cui-ps-canvas', '.nc-vendor-overlay', '.palette-root',
-    '.modal-backdrop', '[role="dialog"]', '.graph', '.chart', 'canvas'
+    '.modal-backdrop', '[role="dialog"]', '.graph', '.chart', 'canvas',
+    'pre', 'code', '.prompt-body', '.prompt-editor', '.kv-editor',
+    '.shop-checkout', '.payment', '.speech-editor'
   ].join(',');
 
   function Scene(rootEl) {
     this.root = rootEl;
-    this.quality = 'auto';
     this.reduced = false;
     this.vhs = true;
     this.visible = true;
     this.running = false;
     this.raf = 0;
+    this._internalMode = null;   // test/diagnostic override only
+    this._caps = null;
+    this._budget = { thread: 0, vhs: 0, scroll: 0, decrypt: 0 };
+    this._reasons = [];
+    this._budgetChangedAt = 0;
+    this._sceneStartedAt = 0;
+    this._frameWarmupUntil = 0;
     // Scheduler: previous RAF timestamp, accumulated active time and remainder.
     this._tickPrev = null;
     this._accum = 0;
@@ -178,10 +204,41 @@
     this._periodLight = 1000 / 24;
     this.frameTimes = [];
     this.effectTimes = [];
+    this._layerTimes = { thread: [], vhs: [], brain: [], scroll: [], decrypt: [] };
     this.slowSince = 0;
     this.fastSince = 0;
     this._autoMode = 'full';
     this._autoCooldownUntil = 0;
+    this._vhsSourceAt = 0;
+    this._vhsGeomAt = 0;
+    this._vhsGeomDirty = true;
+    this._vhsEls = [];
+    this._vhsTimer = 0;
+    this._brainPhaseStart = null;
+    this._brainHost = null;
+    this._brainPoster = null;
+    this._brainError = false;
+    this._atlasTimer = 0;
+    this._atlasStarted = false;
+    this._domRev = 0;
+    this._revealCache = null;
+    this._pendingRevealRequests = [];
+    this._lastRevealTarget = null;
+    this._lastRevealAt = 0;
+    this._scrollViewport = null;
+    this._scrollClipTop = 0;
+    this._scrollBandRect = null;
+    this._scrollCache = new Map();
+    this._scrollCachePixels = 0;
+    this._scrollBlocks = [];
+    this._scrollSettling = false;
+    this._scrollSettleTimer = 0;
+    this._scrollHideTimer = 0;
+    this._scrollSourceDirty = true;
+    this._scrollPrewarmQueue = [];
+    this._scrollCapturing = false;
+    this.vendor = this.vendor || {};
+    this._revealItems = [];
     this.gl = null;
     this.glLost = false;
     this.progs = {};
@@ -203,11 +260,17 @@
     this.vendor = {
       vhs: null, vhsSource: null, vhsOutput: null, vhsBusy: false,
       vhsTimer: null, vhsObserver: null, vhsOptionsSeen: '',
-      scroll: null, scrollItems: [], revealSeq: 0, revealCleanups: []
+      scroll: null, scrollItems: [], scrollEngine: null,
+      scrollOutput: null, scrollSource: null, scrollHost: null,
+      scrollEpoch: 0, scrollMo: null,
+      revealSeq: 0, revealCleanups: [], revealItems: [], revealPending: []
     };
+    this.vendor.revealItems = this.vendor.revealItems || [];
+    this.vendor.revealPending = this.vendor.revealPending || [];
     this.stats = {
       mode: 'auto', backend: 'none', avgMs: 0, p95Ms: 0, effectMs: 0,
-      frames: 0, brainFps: 0, cadence: 0, startedAt: Date.now()
+      frames: 0, brainFps: 0, cadence: 0, startedAt: Date.now(),
+      layers: {}, reasons: []
     };
     this._onScroll = this._onScroll.bind(this);
     this._onResize = this._onResize.bind(this);
@@ -252,6 +315,7 @@
     this.cssH = 1;
     this.dpr = 1;
     this.threadOk = false;
+    this._sceneStartedAt = nowMs();
     this._reducedQuery = null;
     try {
       this._reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -260,10 +324,12 @@
         this._reducedQuery.addEventListener('change', this._onReduced = function (e) {
           self.reduced = e.matches;
           self._applyMode();
+          self._emitSystemMode();
         });
       }
     } catch (e) { /* no matchMedia */ }
     this._resize();
+    this._detectCaps();
     this._initThread();
     this._initBrain();
     this._initVhs();
@@ -284,43 +350,93 @@
       this.root.addEventListener('pointermove', this._onPointer, { passive: true });
       this.root.addEventListener('pointerleave', this._onPointer, { passive: true });
       this._onRootInput = function (e) {
-        // Input/focus/menu interaction has priority over decorative transitions.
+        // Input/focus has priority only in its own geometric region, not as a
+        // global kill switch for independent decorative areas.
         var t = e && e.target;
         if (!t) return;
         var tag = String(t.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
             t.isContentEditable) {
-          self._cancelLocalTransitions('input');
+          self._cancelLocalTransitions('input', t);
         }
       };
       this.root.addEventListener('focusin', this._onRootInput, true);
       this.root.addEventListener('input', this._onRootInput, true);
     }
     this._onAnyScroll = function () {
-      // Any scrolling surface (main scroller or a dialog body) invalidates
-      // pending/active reveal masks so they never land on moved content;
-      // fixed dialogs whose own rect did not move keep their local reveal.
-      self._cancelRevealTransitions(true);
+      // Active local reveal masks recalculate their target geometry every
+      // frame (styleRectFor) and clean up when the target leaves the viewport;
+      // a scroll elsewhere does not cancel an independent local transition.
     };
     window.addEventListener('scroll', this._onAnyScroll, true);
     this._onDocInput = function (e) {
-      // Input/focus inside teleported dialogs also has priority over masks.
+      // Input/focus inside teleported dialogs also has priority regionally.
       var t = e && e.target;
       if (!t) return;
       var tag = String(t.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
           t.isContentEditable) {
-        self._cancelLocalTransitions('input');
+        self._cancelLocalTransitions('input', t);
       }
     };
     document.addEventListener('focusin', this._onDocInput, true);
     document.addEventListener('input', this._onDocInput, true);
-    this._onDocCopy = function () {
-      self._cancelLocalTransitions('input');
+    this._onDocCopy = function (e) {
+      var t = e && e.target;
+      self._cancelLocalTransitions('input', t || null);
     };
     document.addEventListener('copy', this._onDocCopy, true);
+    this._onEscape = function (e) {
+      if (e && e.key === 'Escape') self._cancelRevealTransitions(false, null);
+    };
+    document.addEventListener('keydown', this._onEscape, true);
     this._observeBrain();
     return this;
+  };
+
+  Scene.prototype._detectCaps = function () {
+    var c2d = false, htmlInCanvas = false, webgl2 = false;
+    try {
+      var probe = document.createElement('canvas');
+      c2d = !!probe.getContext('2d');
+      var ctx = probe.getContext('2d');
+      htmlInCanvas = !!(ctx && typeof ctx.drawElementImage === 'function' &&
+        typeof probe.requestPaint === 'function');
+    } catch (e) {}
+    try {
+      var glProbe = document.createElement('canvas');
+      var g = glProbe.getContext('webgl2');
+      webgl2 = !!g;
+      if (g) {
+        var lose = g.getExtension && g.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+      }
+    } catch (e2) {}
+    this._caps = {
+      webgl2: webgl2,
+      canvas2d: c2d,
+      htmlInCanvas: htmlInCanvas,
+      canvasUi: !!(root.NeuralVendor && root.NeuralVendor.hasCanvasUI &&
+        root.NeuralVendor.hasCanvasUI()),
+      capture: !!(root.NeuralVendor && root.NeuralVendor.hasCapture &&
+        root.NeuralVendor.hasCapture()),
+      dpr: window.devicePixelRatio || 1,
+      viewport: (window.innerWidth || this.cssW || 1) + 'x' + (window.innerHeight || this.cssH || 1),
+      visibility: !document.hidden,
+      reducedMotion: this.reduced,
+      coarse: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    };
+  };
+
+  Scene.prototype._emitSystemMode = function () {
+    try {
+      if (root && root.dispatchEvent) {
+        root.dispatchEvent(new CustomEvent('neural-system-mode-change', {
+          detail: { effective: this._mode(), reduced: this.reduced,
+                    reasons: this._reasons.slice() }
+        }));
+      }
+    } catch (e) {}
   };
 
   Scene.prototype._resize = function () {
@@ -331,7 +447,10 @@
     if (this.bgCanvas) {
       // Decorative hatch at a fraction of CSS resolution: UI text is native
       // DOM, and the background keeps its visible cell size without DPR cost.
-      var bgScale = this._mode() === 'light' ? 0.55 : 0.72;
+      var bgScale = 0.72;
+      if (this._autoMode === 'light') bgScale = 0.55;
+      if (this._budget.thread >= 1) bgScale *= 0.88;
+      if (this._budget.thread >= 2) bgScale *= 0.84;
       var w = Math.round(this.cssW * bgScale);
       var h = Math.round(this.cssH * bgScale);
       if (this.bgCanvas.width !== w || this.bgCanvas.height !== h) {
@@ -343,9 +462,8 @@
       }
     }
     this._resizeVhs();
-    for (var i = 0; i < this.vendor.scrollItems.length; i++) {
-      this._layoutScrollItem(this.vendor.scrollItems[i]);
-    }
+    this._vhsGeomDirty = true;
+    this._layoutScrollViewport();
   };
 
   Scene.prototype._onResize = function () {
@@ -365,7 +483,11 @@
     this.visible = !document.hidden && !this._bfcachePaused;
     if (this.visible) {
       this._resetScheduler();
+      this._frameWarmupUntil = nowMs() + 1200;
       this._wake();
+      if (this.vendor.vhs && this.vendor.vhs.resize) {
+        try { this.vendor.vhs.resize(); } catch (e0) {}
+      }
     } else {
       this._cancel();
       this._cancelLocalTransitions('hidden');
@@ -399,7 +521,7 @@
   };
 
   Scene.prototype._onPointer = function (e) {
-    if (this.quality === 'light' || this.reduced || this._mode() !== 'full') {
+    if (this._autoMode === 'light' || this.reduced || this._mode() !== 'full') {
       this.mouse[2] = 0;
       return;
     }
@@ -484,6 +606,8 @@
     var gl = this.gl;
     if (!gl || !this.threadOk) return;
     var scale = this._mode() === 'light' ? 0.20 : 0.30;
+    if (this._budget.thread >= 1) scale *= 0.88;
+    if (this._budget.thread >= 2) scale *= 0.84;
     var sw = Math.max(32, Math.round(this.cssW * scale * Math.min(1.15, this.dpr)));
     var sh = Math.max(32, Math.round(this.cssH * scale * Math.min(1.15, this.dpr)));
     if (this._sw === sw && this._sh === sh) return;
@@ -721,6 +845,7 @@
     this.brainCtx = c.getContext('2d');
     var host = c.parentNode;
     if (host) {
+      this._brainHost = host;
       var noise = host.querySelector('canvas[data-neural-brain-noise]');
       if (!noise) {
         noise = document.createElement('canvas');
@@ -730,66 +855,176 @@
         host.insertBefore(noise, c);
       }
       this.noiseCanvas = noise;
-      noise.width = 160;
-      noise.height = 140;
+      noise.width = 192;
+      noise.height = 160;
       this.noiseCtx = noise.getContext('2d');
+      this._attachBrainPoster();
     }
     this._loadAtlas();
+    this._observeBrain();
+  };
+
+  Scene.prototype._attachBrainPoster = function () {
+    var host = this._brainHost;
+    if (!host) return;
+    var img = host.querySelector('img.nc-brain__poster');
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'nc-brain__poster';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      img.decoding = 'sync';
+      img.draggable = false;
+      try { img.fetchPriority = 'high'; } catch (e) {}
+      img.src = '/static/neural/brain/prisma-static.png?v=' + VERSION;
+      host.insertBefore(img, this.brainCanvas);
+    }
+    this._brainPoster = img;
+    var status = host.querySelector('.nc-brain__status');
+    if (!status) {
+      status = document.createElement('div');
+      status.className = 'nc-brain__status';
+      status.setAttribute('role', 'status');
+      status.innerHTML = '<span>Изображение мозга недоступно</span>' +
+        '<button type="button" class="nc-btn nc-btn--quiet" data-brain-retry>Повторить</button>';
+      host.appendChild(status);
+    }
+    var existingBtn = status.querySelector('[data-brain-retry]');
+    if (existingBtn && !existingBtn.__ncBrainBound) {
+      existingBtn.__ncBrainBound = true;
+      var selfB = this;
+      existingBtn.addEventListener('click', function () { selfB.retryBrain(); });
+    }
+    this._brainStatus = status;
+  };
+
+  Scene.prototype.retryBrain = function () {
+    STATIC_FAILED = false;
+    ATLAS_FAILED = false;
+    STATIC_READY = false;
+    STATIC_IMG = null;
+    ATLAS = null;
+    ATLAS_READY = false;
+    BRAIN_TIMING.posterFailedAt = null;
+    BRAIN_TIMING.atlasFailedAt = null;
+    this.atlas = null;
+    this.atlasReady = false;
+    this._atlasStarted = false;
+    if (this._brainHost) {
+      this._brainHost.removeAttribute('data-brain-error');
+      this._brainHost.removeAttribute('data-brain-ready');
+    }
+    this._brainPoster = null;
+    if (this._brainHost) {
+      var old = this._brainHost.querySelector('img.nc-brain__poster');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      this._attachBrainPoster();
+    }
+    this._loadAtlas();
+    this._drawBrain(this.sceneTime, true);
   };
 
   Scene.prototype._loadAtlas = function () {
     var self = this;
+    if (!this._brainPoster) this._attachBrainPoster();
+    var poster = this._brainPoster;
+    if (!STATIC_IMG && poster) {
+      STATIC_IMG = poster;
+      BRAIN_TIMING.posterRequestedAt = poster.getAttribute('data-requested') ? 0 : nowMs();
+      poster.setAttribute('data-requested', '1');
+    }
     if (!STATIC_IMG && !STATIC_FAILED) {
       STATIC_IMG = new Image();
-      STATIC_IMG.decoding = 'async';
+      STATIC_IMG.decoding = 'sync';
+      BRAIN_TIMING.posterRequestedAt = nowMs();
       STATIC_IMG.onload = function () {
         STATIC_READY = true;
-        for (var i = 0; i < STATIC_WAITERS.length; i++) {
-          var w = STATIC_WAITERS[i];
-          if (w && w._drawBrain) w._drawBrain(0, true);
-        }
-        STATIC_WAITERS = [];
+        BRAIN_TIMING.posterLoadedAt = nowMs();
+        if (STATE.inst && STATE.inst._drawBrain) STATE.inst._drawBrain(STATE.inst.sceneTime, true);
       };
-      STATIC_IMG.onerror = function () { STATIC_FAILED = true; };
+      STATIC_IMG.onerror = function () {
+        STATIC_FAILED = true;
+        BRAIN_TIMING.posterFailedAt = nowMs();
+        if (STATE.inst && STATE.inst._drawBrain) STATE.inst._drawBrain(STATE.inst.sceneTime, true);
+      };
       STATIC_IMG.src = '/static/neural/brain/prisma-static.png?v=' + VERSION;
+    } else if (STATIC_IMG) {
+      if (!poster) {
+        // fallback image path without DOM poster element
+      }
+      if (STATIC_IMG.complete && STATIC_IMG.naturalWidth > 0) {
+        STATIC_READY = true;
+        if (!BRAIN_TIMING.posterLoadedAt) BRAIN_TIMING.posterLoadedAt = nowMs();
+      } else if (STATIC_IMG.complete && STATIC_IMG.naturalWidth === 0) {
+        STATIC_FAILED = true;
+        if (!BRAIN_TIMING.posterFailedAt) BRAIN_TIMING.posterFailedAt = nowMs();
+      } else if (!STATIC_READY && !STATIC_FAILED) {
+        var onLoad = function () {
+          STATIC_READY = true;
+          BRAIN_TIMING.posterLoadedAt = nowMs();
+          if (STATE.inst && STATE.inst._drawBrain) STATE.inst._drawBrain(STATE.inst.sceneTime, true);
+        };
+        STATIC_IMG.addEventListener('load', onLoad, { once: true });
+        STATIC_IMG.addEventListener('error', function () {
+          STATIC_FAILED = true;
+          BRAIN_TIMING.posterFailedAt = nowMs();
+          if (STATE.inst && STATE.inst._drawBrain) STATE.inst._drawBrain(STATE.inst.sceneTime, true);
+        }, { once: true });
+      }
     }
+    // Poster first, atlas lazily (never competes with the critical first view).
     if (ATLAS_READY && ATLAS) {
       this.atlas = ATLAS;
       this.atlasReady = true;
       this._drawBrain(this.sceneTime, true);
+    } else if (!ATLAS && !ATLAS_FAILED) {
+      if (!this._atlasStarted) {
+        this._atlasStarted = true;
+        var begin = function () { self._startAtlasLoad(); };
+        var delay = (STATIC_READY || STATIC_FAILED) ? 30 : 450;
+        this._atlasTimer = setTimeout(begin, delay);
+      }
+    } else if (ATLAS_FAILED) {
+      this.atlasReady = false;
+    }
+    this._drawBrain(this.sceneTime, true);
+    this._drawBrainNoise(this.sceneTime, true);
+  };
+
+  Scene.prototype._startAtlasLoad = function () {
+    var self = this;
+    if (ATLAS || ATLAS_FAILED) {
+      if (ATLAS_READY && ATLAS) {
+        this.atlas = ATLAS;
+        this.atlasReady = true;
+        this._drawBrain(this.sceneTime, true);
+      }
       return;
     }
-    if (!ATLAS && !ATLAS_FAILED) {
-      ATLAS = new Image();
-      ATLAS.decoding = 'async';
-      ATLAS.onload = function () {
-        ATLAS_READY = true;
-        for (var i = 0; i < ATLAS_WAITERS.length; i++) {
-          var w = ATLAS_WAITERS[i];
-          if (w) {
-            w.atlas = ATLAS;
-            w.atlasReady = true;
-            w._drawBrain(w.sceneTime, true);
-          }
-        }
-        ATLAS_WAITERS = [];
-      };
-      ATLAS.onerror = function () {
-        ATLAS_FAILED = true;
-        for (var i = 0; i < ATLAS_WAITERS.length; i++) {
-          if (ATLAS_WAITERS[i]) {
-            ATLAS_WAITERS[i].atlasReady = false;
-            ATLAS_WAITERS[i]._drawBrain(0, true);
-          }
-        }
-        ATLAS_WAITERS = [];
-      };
-      ATLAS.src = '/static/neural/brain/prisma-atlas.png?v=' + VERSION;
-    }
+    ATLAS = new Image();
+    ATLAS.decoding = 'async';
+    try { ATLAS.fetchPriority = 'low'; } catch (e) {}
+    BRAIN_TIMING.atlasRequestedAt = nowMs();
+    ATLAS.onload = function () {
+      ATLAS_READY = true;
+      BRAIN_TIMING.atlasLoadedAt = nowMs();
+      if (STATE.inst && STATE.inst._onAtlasReady) STATE.inst._onAtlasReady();
+    };
+    ATLAS.onerror = function () {
+      ATLAS_FAILED = true;
+      BRAIN_TIMING.atlasFailedAt = nowMs();
+      if (STATE.inst && STATE.inst._drawBrain) STATE.inst._drawBrain(STATE.inst.sceneTime, true);
+    };
+    ATLAS.src = '/static/neural/brain/prisma-atlas.png?v=' + VERSION;
+  };
+
+  Scene.prototype._onAtlasReady = function () {
     this.atlas = ATLAS;
-    this.atlasReady = ATLAS_READY && !!ATLAS;
-    if (!this.atlasReady) ATLAS_WAITERS.push(this);
-    if (!STATIC_READY && !STATIC_FAILED) STATIC_WAITERS.push(this);
+    this.atlasReady = true;
+    // Start the animation cycle at frame 0 so the static poster hands off
+    // without a jump or restart.
+    if (this._brainPhaseStart == null) this._brainPhaseStart = this.sceneTime;
+    BRAIN_TIMING.firstAtlasFrameAt = nowMs();
     this._drawBrain(this.sceneTime, true);
   };
 
@@ -806,22 +1041,37 @@
       c.width = BRAIN_COLS_CSS;
       c.height = BRAIN_ROWS_CSS;
       this.brainCtx = c.getContext('2d');
+      this._brainHost = c.parentNode;
       if (this._brainIO) this._brainIO.disconnect();
       this._observeBrain();
     }
     var host = c.parentNode;
-    if (host && !host.querySelector('canvas[data-neural-brain-noise]')) {
-      var noise = document.createElement('canvas');
-      noise.setAttribute('data-neural-brain-noise', '');
-      noise.setAttribute('aria-hidden', 'true');
-      noise.className = 'nc-brain__noise';
-      host.insertBefore(noise, c);
-      this.noiseCanvas = noise;
-      noise.width = 160;
-      noise.height = 140;
-      this.noiseCtx = noise.getContext('2d');
+    if (host) {
+      this._brainHost = host;
+      if (!host.querySelector('canvas[data-neural-brain-noise]')) {
+        var noise = document.createElement('canvas');
+        noise.setAttribute('data-neural-brain-noise', '');
+        noise.setAttribute('aria-hidden', 'true');
+        noise.className = 'nc-brain__noise';
+        host.insertBefore(noise, c);
+        this.noiseCanvas = noise;
+        noise.width = 192;
+        noise.height = 160;
+        this.noiseCtx = noise.getContext('2d');
+      } else if (!this.noiseCanvas) {
+        this.noiseCanvas = host.querySelector('canvas[data-neural-brain-noise]');
+        this.noiseCtx = this.noiseCanvas.getContext('2d');
+      }
+      this._attachBrainPoster();
     }
-    if (!this.atlas && !ATLAS_FAILED) this._loadAtlas();
+    if (!this.atlas && !ATLAS_FAILED && !this._atlasStarted) {
+      this._atlasStarted = true;
+      var self = this;
+      this._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 30);
+    } else if (ATLAS_READY && ATLAS) {
+      this.atlas = ATLAS;
+      this.atlasReady = true;
+    }
     this._drawBrain(this.sceneTime, true);
     this._drawBrainNoise(this.sceneTime, true);
     this._wake();
@@ -843,41 +1093,51 @@
     var ctx = this.brainCtx;
     if (!ctx) return;
     var still = this.reduced || this._mode() === 'off';
-    var frame;
-    if (still) {
+    var t = (typeof time === 'number' && isFinite(time)) ? time : this.sceneTime;
+    var frame = 0;
+    var useAtlas = this.atlasReady && this.atlas;
+    var useStatic = !useAtlas && STATIC_READY && STATIC_IMG;
+    if (still || !useAtlas) {
       frame = 0;
     } else {
-      var t = (typeof time === 'number' && isFinite(time)) ? time : this.sceneTime;
-      // 64 unique frames over one full sinusoidal cycle at 8 fps = 8 s.
-      frame = ((Math.floor(t * 8) % BRAIN_FRAMES) + BRAIN_FRAMES) % BRAIN_FRAMES;
+      if (this._brainPhaseStart == null) this._brainPhaseStart = t;
+      var local = Math.max(0, t - this._brainPhaseStart);
+      frame = ((Math.floor(local * BRAIN_FPS) % BRAIN_FRAMES) + BRAIN_FRAMES) % BRAIN_FRAMES;
     }
     this.brainFrame = frame;
+    if (!useAtlas && !useStatic) {
+      // Honest short state if both poster and atlas failed; no fake noise mask.
+      if (this._brainHost) {
+        if (STATIC_FAILED && ATLAS_FAILED) this._brainHost.setAttribute('data-brain-error', '1');
+        else this._brainHost.removeAttribute('data-brain-ready');
+      }
+      return;
+    }
     ctx.clearRect(0, 0, BRAIN_COLS_CSS, BRAIN_ROWS_CSS);
-    ctx.imageSmoothingEnabled = false;
-    if (this.atlasReady && this.atlas) {
+    // Internal pixel strokes stay crisp while the soft alpha edging generated
+    // in the atlas composites smoothly over the cold noise field.
+    ctx.imageSmoothingEnabled = !useAtlas ? true : (window.devicePixelRatio || 1) > 1;
+    if (useAtlas) {
       var col = frame % BRAIN_COLS;
       var row = Math.floor(frame / BRAIN_COLS);
-      var flicker = still ? 1 : 0.94 + rand(Math.floor(this.sceneTime * 8)) * 0.06;
-      ctx.globalAlpha = flicker;
+      ctx.globalAlpha = 1;
       ctx.drawImage(this.atlas, col * BRAIN_COLS_CSS, row * BRAIN_ROWS_CSS,
                     BRAIN_COLS_CSS, BRAIN_ROWS_CSS, 0, 0,
                     BRAIN_COLS_CSS, BRAIN_ROWS_CSS);
-      // rare local signal displacement (never text)
-      if (!still && (this.sceneTime % 7.3) < 0.18) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.14;
-        ctx.drawImage(this.atlas, col * BRAIN_COLS_CSS, row * BRAIN_ROWS_CSS,
-                      BRAIN_COLS_CSS, BRAIN_ROWS_CSS, -1, 0,
-                      BRAIN_COLS_CSS, BRAIN_ROWS_CSS);
-        ctx.drawImage(this.atlas, col * BRAIN_COLS_CSS, row * BRAIN_ROWS_CSS,
-                      BRAIN_COLS_CSS, BRAIN_ROWS_CSS, 1, 0,
-                      BRAIN_COLS_CSS, BRAIN_ROWS_CSS);
-        ctx.globalCompositeOperation = 'source-over';
-      }
       ctx.globalAlpha = 1;
-    } else if (STATIC_READY && STATIC_IMG) {
-      // Static frame of the same object while the atlas is cold/offline.
+      if (!BRAIN_TIMING.firstDrawnAt) BRAIN_TIMING.firstDrawnAt = nowMs();
+      if (!BRAIN_TIMING.firstAtlasFrameAt) BRAIN_TIMING.firstAtlasFrameAt = nowMs();
+      if (this._brainHost) {
+        this._brainHost.setAttribute('data-brain-ready', 'atlas');
+        this._brainHost.removeAttribute('data-brain-error');
+      }
+    } else if (useStatic) {
       ctx.drawImage(STATIC_IMG, 0, 0, BRAIN_COLS_CSS, BRAIN_ROWS_CSS);
+      if (!BRAIN_TIMING.firstDrawnAt) BRAIN_TIMING.firstDrawnAt = nowMs();
+      if (this._brainHost) {
+        this._brainHost.setAttribute('data-brain-ready', 'poster');
+        this._brainHost.removeAttribute('data-brain-error');
+      }
     }
   };
 
@@ -894,56 +1154,52 @@
     var img = this._noiseImg;
     var data = img.data;
     var still = this.reduced || this._mode() === 'off';
-    var t = still ? 0 : ((typeof time === 'number' && isFinite(time)) ? time : this.sceneTime);
-    var ph = t * 0.28;
-    var glitchPhase = still ? 0 : Math.floor(t * 6);
+    var rawT = (typeof time === 'number' && isFinite(time)) ? time : this.sceneTime;
+    var t = still ? 0 : Math.floor(rawT * 8) / 8;
+    var ph = t * 0.22;
     for (var y = 0; y < H; y++) {
       var v = y / H;
-      // Horizontal irregularity: thin shifting rows and weak line streaks.
-      var rowSeed = fastRand(Math.floor(y / 2), glitchPhase * 13 | 0);
-      var glitchRow = !still && rowSeed > 0.94;
-      var lineRow = !still && (y % 3 === 0) && fastRand(y * 3, glitchPhase * 7 | 0) > 0.72;
-      var shift = glitchRow ? (fastRand(y * 3 + 1, glitchPhase) - 0.5) * 0.22 : 0;
-      var rowGain = glitchRow ? 0.34 : (lineRow ? 0.12 : 0);
+      var rowSeed = fastRand(y, Math.floor(t * 3));
+      var rowShift = (!still && rowSeed > 0.93)
+        ? (fastRand(y * 5 + 2, Math.floor(t * 4)) - 0.5) * 0.18 : 0;
+      var lineGain = (!still && (y % 2 === 0) && fastRand(y, 17) > 0.55)
+        ? 0.06 : 0;
       for (var x = 0; x < W; x++) {
-        var u = x / W + shift;
-        var n1 = valueNoise(u * 4.4 + Math.sin(ph) * 0.8, v * 4.0 + Math.cos(ph) * 0.5);
-        var n2 = valueNoise(u * 12.0 + 3.1, v * 11.0 - ph * 0.35);
-        var n3 = valueNoise(u * 26.0 + 8.2, v * 24.0 + ph * 0.2);
-        // Non-uniform density with real dark gaps (never a solid white fill).
-        var dens = clamp((n1 * 0.46 + n2 * 0.32 + n3 * 0.22 - 0.36) * 3.5, 0, 1);
-        dens = clamp(dens + rowGain, 0, 1);
-        var pulse = 0.84 + 0.16 * Math.sin(t * 1.05 + v * 9.0);
-        dens *= pulse;
-        // Fine per-pixel cold video grain, bounded inside the brain window.
-        var grain = fastRand(x * 7 + 13, y * 11 + (glitchPhase * 5 | 0)) - 0.5;
-        var lum = 78 + 138 * dens + grain * 34;
+        var u = x / W + rowShift;
+        // Fine grain / strand scales closer to the brain material, without a
+        // giant separate cloud plate.
+        var n1 = valueNoise(u * 8.5 + Math.sin(ph) * 0.55, v * 7.5 + Math.cos(ph) * 0.35);
+        var n2 = valueNoise(u * 21.0 + 3.1, v * 18.0 - ph * 0.4);
+        var n3 = valueNoise(u * 46.0 + 8.2, v * 40.0 + ph * 0.25);
+        var streak = fastRand(Math.floor(x / 5) + 11, y * 3 + Math.floor(t * 2) * 7);
+        var dens = clamp((n1 * 0.34 + n2 * 0.34 + n3 * 0.22 + streak * 0.10 - 0.34) * 3.4, 0, 1);
+        dens = clamp(dens * (0.86 + 0.14 * Math.sin(t * 0.9 + v * 7.0)) + lineGain, 0, 1);
+        var grain = fastRand(x * 7 + 13, y * 11 + Math.floor(t * 8) * 5) - 0.5;
+        var lum = 72 + 146 * dens + grain * 30;
         var o = (y * W + x) * 4;
-        data[o] = Math.round(lum * 0.70 + 18);
-        data[o + 1] = Math.round(lum * 0.82 + 18);
+        data[o] = Math.round(lum * 0.68 + 16);
+        data[o + 1] = Math.round(lum * 0.81 + 17);
         data[o + 2] = Math.round(Math.min(255, lum * 0.98 + 28));
-        data[o + 3] = Math.round(56 + 186 * dens + grain * 18);
+        data[o + 3] = Math.round(48 + 190 * dens + grain * 16);
       }
     }
     ctx.putImageData(img, 0, 0);
   };
 
-  // ── quality / loop ───────────────────────────────────────────────────────
+  // ── automatic internal mode / loop ──────────────────────────────────────
   Scene.prototype._mode = function () {
     if (this.reduced) return 'off';
-    if (this.quality === 'auto') {
-      return this._autoMode || 'full';
-    }
-    return this.quality;
+    if (this._internalMode) return this._internalMode;
+    return this._autoMode || 'full';
   };
 
-  Scene.prototype.setQuality = function (q) {
-    if (q !== 'auto' && q !== 'full' && q !== 'light' && q !== 'off') q = 'auto';
-    if (q === this.quality && this._sceneApplied) return;
-    this.quality = q;
-    if (q !== 'auto') this._autoMode = q === 'off' ? 'full' : q;
-    this.stats.mode = q;
-    if (this.root && this.root.setAttribute) this.root.setAttribute('data-quality', q);
+  // Internal test/profiling hook only. There is no public preference, storage
+  // key, UI control or selector for effect modes.
+  Scene.prototype._setInternalMode = function (q) {
+    if (q !== 'full' && q !== 'light' && q !== 'off') q = null;
+    if (q === this._internalMode) return;
+    this._internalMode = q;
+    // Diagnostic override never overwrites the automatic recovery target.
     this._applyMode();
   };
 
@@ -955,40 +1211,101 @@
     this._applyVhs();
   };
 
-  Scene.prototype._cancelRevealTransitions = function (keepFixed) {
-    if (!this.vendor.revealCleanups.length && this._transitionOwner !== 'decrypt') {
-      return;
-    }
-    if (keepFixed && this._revealTarget && this._revealRect &&
-        this._revealTarget.isConnected && this._revealTarget.getBoundingClientRect) {
-      var cur = this._revealTarget.getBoundingClientRect();
-      if (Math.abs(cur.left - this._revealRect.left) <= 2 &&
-          Math.abs(cur.top - this._revealRect.top) <= 2 &&
-          Math.abs(cur.right - this._revealRect.right) <= 2 &&
-          Math.abs(cur.bottom - this._revealRect.bottom) <= 2) {
-        return;
+  function rectsIntersect(a, b) {
+    if (!a || !b) return false;
+    return !(a.right < b.left || a.left > b.right ||
+             a.bottom < b.top || a.top > b.bottom);
+  }
+  function rectOf(el, pad) {
+    if (!el || !el.getBoundingClientRect) return null;
+    try {
+      var r = el.getBoundingClientRect();
+      var p = pad || 0;
+      return { left: r.left - p, top: r.top - p, right: r.right + p, bottom: r.bottom + p };
+    } catch (e) { return null; }
+  }
+
+  Scene.prototype._clearRevealItem = function (item) {
+    if (!item || item._cleaned) return;
+    try { if (item.cleanup) item.cleanup(); } catch (e) {}
+    if (!item._cleaned) {
+      item._cleaned = true;
+      try { if (item.engine) item.engine.destroy(); } catch (e2) {}
+      if (item.out && item.out.parentNode) item.out.parentNode.removeChild(item.out);
+      if (item.out) {
+        var oi = this.overlays.indexOf(item.out);
+        if (oi >= 0) this.overlays.splice(oi, 1);
       }
+      if (item.src) { item.src.width = 0; item.src.height = 0; }
     }
-    this.vendor.revealSeq++;
-    var cleanups = this.vendor.revealCleanups.splice(0);
-    for (var i = 0; i < cleanups.length; i++) {
-      try { cleanups[i](); } catch (e) {}
+    var idx = this.vendor.revealItems.indexOf(item);
+    if (idx >= 0) this.vendor.revealItems.splice(idx, 1);
+    if (this._revealTarget === item.target) {
+      this._revealTarget = null;
+      this._revealRect = null;
     }
-    if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
-    this._revealRect = null;
-    this._revealTarget = null;
+    if (!this.vendor.revealItems.length && this._transitionOwner === 'decrypt') {
+      this._transitionOwner = null;
+    }
+  };
+
+  Scene.prototype._cancelRevealTransitions = function (keepFixed, regionRect) {
+    var items = this.vendor.revealItems.slice();
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item || item._cleaned) continue;
+      if (regionRect && !rectsIntersect(item.rect || rectOf(item.target), regionRect)) continue;
+      if (keepFixed && item.target && item.rect &&
+          item.target.isConnected && item.target.getBoundingClientRect) {
+        var cur = item.target.getBoundingClientRect();
+        if (Math.abs(cur.left - item.rect.left) <= 2 &&
+            Math.abs(cur.top - item.rect.top) <= 2 &&
+            Math.abs(cur.right - item.rect.right) <= 2 &&
+            Math.abs(cur.bottom - item.rect.bottom) <= 2) {
+          continue;
+        }
+      }
+      this._clearRevealItem(item);
+    }
+    var pending = this.vendor.revealPending || [];
+    for (var j = pending.length - 1; j >= 0; j--) {
+      var p = pending[j];
+      if (!p) continue;
+      if (regionRect && p.rect && !rectsIntersect(p.rect, regionRect)) continue;
+      if (keepFixed && p.rect && p.target && p.target.getBoundingClientRect) {
+        var cr = p.target.getBoundingClientRect();
+        if (Math.abs(cr.left - p.rect.left) <= 2 && Math.abs(cr.top - p.rect.top) <= 2 &&
+            Math.abs(cr.right - p.rect.right) <= 2 && Math.abs(cr.bottom - p.rect.bottom) <= 2) {
+          continue;
+        }
+      }
+      p.cancelled = true;
+      pending.splice(j, 1);
+    }
+    if (!this.vendor.revealItems.length) {
+      if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
+    }
   };
 
   Scene.prototype._clearTransitions = function () {
     this.vendor.revealSeq++;
+    var items = this.vendor.revealItems.slice();
+    for (var i = 0; i < items.length; i++) this._clearRevealItem(items[i]);
+    this.vendor.revealItems = [];
     var cleanups = this.vendor.revealCleanups.splice(0);
-    for (var i = 0; i < cleanups.length; i++) {
-      try { cleanups[i](); } catch (e) {}
+    for (var j = 0; j < cleanups.length; j++) {
+      try { cleanups[j](); } catch (e) {}
+    }
+    if (this.vendor.revealPending) {
+      for (var p = 0; p < this.vendor.revealPending.length; p++) {
+        if (this.vendor.revealPending[p]) this.vendor.revealPending[p].cancelled = true;
+      }
+      this.vendor.revealPending = [];
     }
     var all = this.decrypts.concat(this.selectBursts);
-    for (var j = 0; j < all.length; j++) {
-      if (all[j].cv && all[j].cv.parentNode) all[j].cv.parentNode.removeChild(all[j].cv);
-      if (all[j].cleanup) { try { all[j].cleanup(); } catch (e) {} }
+    for (var k = 0; k < all.length; k++) {
+      if (all[k].cv && all[k].cv.parentNode) all[k].cv.parentNode.removeChild(all[k].cv);
+      if (all[k].cleanup) { try { all[k].cleanup(); } catch (e) {} }
     }
     this.decrypts = [];
     this.selectBursts = [];
@@ -997,19 +1314,45 @@
     this._revealTarget = null;
   };
 
-  Scene.prototype._cancelLocalTransitions = function (reason) {
-    // Explicit target arbitration: input/menu/select/route/resize/hidden
-    // cancel incompatible masks and stale captures immediately.
-    if (reason === 'input' || reason === 'select' || reason === 'menu' ||
-        reason === 'route' || reason === 'resize' || reason === 'hidden' ||
-        reason === 'pagehide' || reason === 'scroll') {
+  Scene.prototype._cancelLocalTransitions = function (reason, targetEl) {
+    if (reason === 'input' || reason === 'copy' || reason === 'select' || reason === 'menu') {
+      var region = null;
+      if (reason === 'select') {
+        var sel = null;
+        try {
+          sel = (targetEl && targetEl.closest &&
+            targetEl.closest('.cui-ps, .nc-select, .nc-native-select-root')) ||
+            document.querySelector('.cui-ps-stage, .cui-ps-host, .cui-ps-popup');
+        } catch (e0) {}
+        region = rectOf(sel, 12) || rectOf(targetEl, 12);
+      } else {
+        region = rectOf(targetEl, 6);
+      }
+      if (region) {
+        this._cancelRevealTransitions(false, region);
+        if (this._scrollBandRect && rectsIntersect(this._scrollBandRect, region)) {
+          this._settleScrollImmediate(reason);
+        }
+      } else {
+        this._clearTransitions();
+      }
+      return;
+    }
+    if (reason === 'route' || reason === 'resize' || reason === 'hidden' ||
+        reason === 'pagehide') {
       this._clearTransitions();
-      if (reason !== 'scroll') this._cancelScrollItems();
+      if (reason === 'route' || reason === 'resize') {
+        this._invalidateScrollCache();
+      }
+      if (reason === 'hidden' || reason === 'pagehide') {
+        this._settleScrollImmediate(reason);
+      }
     }
   };
-  Scene.prototype.setSelectOpen = function (open) {
+
+  Scene.prototype.setSelectOpen = function (open, targetEl) {
     if (open) {
-      this._cancelLocalTransitions('select');
+      this._cancelLocalTransitions('select', targetEl || null);
       this._transitionOwner = 'select';
     } else if (this._transitionOwner === 'select') {
       this._transitionOwner = null;
@@ -1025,22 +1368,23 @@
     var mode = this._mode();
     var wasStatic = this._staticMode === true;
     this._sceneApplied = true;
-    this.stats.mode = this.quality;
+    this.stats.mode = 'auto';
     this.stats.effective = mode;
     this._staticMode = (mode === 'off');
     if (this.root && this.root.setAttribute) {
       this.root.setAttribute('data-reduced', this.reduced ? '1' : '0');
-      this.root.setAttribute('data-quality', this.quality);
+      this.root.setAttribute('data-quality', mode);
       this.root.setAttribute('data-vhs', 'on');
     }
+    this._emitSystemMode();
     if (mode === 'off') {
       // True static mode: no scene loop, no VHS WebGL engine, no
       // Particle Scroll overlay and no transition masks; static VHS texture
       // stays visible through CSS (no continuous animation).
       this._clearTransitions();
-      this._cancelScrollItems();
-      this.detachScroll();
+      this._settleScrollImmediate('static');
       this._disposeVhs();
+      this.detachScroll();
       this._cancel();
       this.brainFrame = 0;
       this._renderStatic();
@@ -1048,14 +1392,15 @@
     }
     this._applyVhs();
     if (wasStatic) {
-      // Restoring from static mode must bring local effects back without a
-      // route change.
-      var target = this._findScrollTarget();
-      if (target) this.attachScroll([target]);
+      this.attachScroll();
+      if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
+        try { this.vendor.scrollEngine.poke(); } catch (eSp) {}
+      }
     }
     this._resizeTargets();
     this._renderStatic();
     this._resetScheduler();
+    this._frameWarmupUntil = nowMs() + 1200;
     this._wake();
   };
 
@@ -1063,8 +1408,9 @@
     try {
       var doc = (this.root && this.root.ownerDocument) || document;
       if (!doc || !doc.querySelector) return null;
-      return doc.querySelector('.nc-home-hero')
-        || doc.querySelector('.nc-page-frame .nc-frame__content > *');
+      return doc.querySelector('.nc-main') ||
+        doc.querySelector('.nc-home-hero') ||
+        doc.querySelector('.nc-page-frame .nc-frame__content > *');
     } catch (e) { return null; }
   };
 
@@ -1124,10 +1470,17 @@
     this._tickMs = ms;
     if (!first) {
       this.sceneTime += dt / 1000;
-      this.frameTimes.push(dt);
-      if (this.frameTimes.length > 90) this.frameTimes.shift();
+      // Only presentation intervals participate in adaptation; intervals
+      // after hidden/tab throttling or extreme pauses cannot prove hardware
+      // weakness. Sustained moderate slowness is still measured (median/p75).
+      if (dt > 0 && dt < 600 && ms > this._frameWarmupUntil) {
+        this.frameTimes.push(dt);
+        if (this.frameTimes.length > 120) this.frameTimes.shift();
+      }
     }
     var period = mode === 'light' ? this._periodLight : this._periodFull;
+    if (this._budget.thread >= 1) period = Math.max(period, 1000 / 36);
+    if (this._budget.thread >= 2) period = Math.max(period, 1000 / 26);
     var doRender = first;
     if (!first) {
       this._accum += dt;
@@ -1142,8 +1495,7 @@
     }
 
     if (doRender) {
-      var t0 = (typeof performance !== 'undefined' && performance.now)
-        ? performance.now() : ms;
+      var t0 = nowMs();
       if (this.glLost) {
         // static CSS fallback until webglcontextrestored
       } else if (this.threadOk) {
@@ -1151,46 +1503,97 @@
       } else if (!this._2dStatic) {
         this._render2d(this.sceneTime, false);
       }
-      var cost = ((typeof performance !== 'undefined' && performance.now)
-        ? performance.now() : ms) - t0;
-      this.effectTimes.push(cost);
-      if (this.effectTimes.length > 60) this.effectTimes.shift();
+      var cost = nowMs() - t0;
+      if (cost < 60) {
+        this.effectTimes.push(cost);
+        if (this.effectTimes.length > 60) this.effectTimes.shift();
+      }
       this.stats.frames++;
     }
 
     if (this.brainVisible && this.brainCtx) {
-      if (!this._brainLast || ms - this._brainLast >= 125) {
+      if (!this._brainLast || ms - this._brainLast >= 1000 / BRAIN_FPS) {
         this._brainLast = ms;
         this._drawBrain(this.sceneTime);
         this._drawBrainNoise(this.sceneTime);
       }
     }
+    // VHS source texture is refreshed on its own bounded cadence; the
+    // original Canvas UI shader animates continuously on its own RAF.
+    this._updateVhsSourceIfNeeded(ms);
 
     this._updateStats(dt, doRender ? 1 : 0);
-    if (this.quality === 'auto') this._autoTune(ms, dt);
+    if (!this._internalMode) this._autoTune(ms, dt);
     if (this.visible && this._mode() !== 'off') {
       this.running = true;
       this.raf = requestAnimationFrame(this._tick);
     }
   };
 
+  Scene.prototype._applyBudgetLevel = function (layer, next, reason) {
+    next = Math.max(0, Math.min(2, next));
+    if (this._budget[layer] === next) return;
+    this._budget[layer] = next;
+    var text = layer + ': ' + (next === 0 ? 'restored max available profile' :
+      (next === 1 ? 'reduced resolution/cadence (level 1)' : 'reduced resolution/cadence (level 2)')) +
+      (reason ? ' — ' + reason : '');
+    this._reasons.push({ at: Date.now(), layer: layer, level: next, reason: reason || '', text: text });
+    if (this._reasons.length > 30) this._reasons.shift();
+    this._budgetChangedAt = nowMs();
+    if (layer === 'thread') {
+      this._resizeTargets();
+      this._renderStatic();
+    } else if (layer === 'vhs') {
+      this._resizeVhs();
+      this._vhsGeomDirty = true;
+      this._updateVhsSourceIfNeeded(0, true);
+    } else if (layer === 'scroll') {
+      this._invalidateScrollCache();
+      if (this.vendor.scrollEngine && this.vendor.scrollEngine.setOptions) {
+        // Preserve the original mechanics; only grain spacing changes.
+        try {
+          this.vendor.scrollEngine.setOptions({
+            density: next >= 2 ? 3.2 : (next === 1 ? 2.7 : 2.35)
+          });
+        } catch (e) {}
+      }
+    } else if (layer === 'decrypt') {
+      // Applied to new reveal instances via _decryptCell().
+    }
+  };
+
   Scene.prototype._autoTune = function (ms, dt) {
-    if (this.quality !== 'auto') return;
-    if (this.frameTimes.length < 45) return;
+    if (this.reduced || !this.visible) return;
+    if (ms < this._frameWarmupUntil + 1600) return;
     if (this._autoCooldownUntil && ms < this._autoCooldownUntil) return;
+    if (this.frameTimes.length < 24) return;
     var sorted = this.frameTimes.slice().sort(function (a, b) { return a - b; });
+    var p75 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.75))];
     var p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
-    var effAvg = 0;
-    for (var i = 0; i < this.effectTimes.length; i++) effAvg += this.effectTimes[i];
-    effAvg /= Math.max(1, this.effectTimes.length);
-    // Full RAF series (p95/avg) AND effect compute cost are considered;
-    // hysteresis + cooldown avoid toggling back and forth.
-    var slow = p95 > 34 || effAvg > 14;
-    var fast = p95 <= 21 && effAvg <= 7;
+    var eff = this.effectTimes.slice().sort(function (a, b) { return a - b; });
+    var effP75 = eff.length ? eff[Math.min(eff.length - 1, Math.floor(eff.length * 0.75))] : 0;
+    var slow = p75 > 26 || p95 > 42 || effP75 > 11;
+    var fast = p75 <= 20 && p95 <= 30 && effP75 <= 7;
     if (slow) {
       this.fastSince = 0;
       if (!this.slowSince) this.slowSince = ms;
-      if (ms - this.slowSince > 1500 && this._autoMode !== 'light') {
+      var slowFor = ms - this.slowSince;
+      var reason = 'sustained p75 ' + p75.toFixed(1) + 'ms, p95 ' + p95.toFixed(1) + 'ms / effect ' + effP75.toFixed(1) + 'ms';
+      if (slowFor > 1400 && this._budget.thread < 2) {
+        var nextLvl = this._budget.thread + 1;
+        this._applyBudgetLevel('thread', nextLvl, reason);
+        if (this._budget.vhs < nextLvl) this._applyBudgetLevel('vhs', nextLvl, reason);
+        if (this._budget.scroll < nextLvl && nextLvl >= 2) this._applyBudgetLevel('scroll', nextLvl, reason);
+        this.slowSince = ms;
+        this.frameTimes = [];
+        this.effectTimes = [];
+      } else if (slowFor > 3200 && this._autoMode !== 'light') {
+        // Still sustained after lighter internal budgets: keep every effect
+        // active in compatible raster mode, only lower cadence/detail.
+        this._applyBudgetLevel('thread', 2, reason);
+        this._applyBudgetLevel('vhs', 2, reason);
+        this._applyBudgetLevel('scroll', 2, reason);
+        this._applyBudgetLevel('decrypt', 2, reason);
         this._autoMode = 'light';
         this.slowSince = 0;
         this.fastSince = 0;
@@ -1200,19 +1603,30 @@
         this._resizeTargets();
         this._applyVhs();
         this._renderStatic();
+        this._emitSystemMode();
       }
     } else if (fast) {
       this.slowSince = 0;
       if (!this.fastSince) this.fastSince = ms;
-      if (ms - this.fastSince > 8000 && this._autoMode === 'light') {
-        this._autoMode = 'full';
-        this.slowSince = 0;
+      var fastFor = ms - this.fastSince;
+      if (fastFor > 4000 && (this._budget.thread > 0 || this._budget.vhs > 0 ||
+          this._budget.scroll > 0 || this._budget.decrypt > 0 || this._autoMode === 'light')) {
+        if (this._budget.thread > 0) this._applyBudgetLevel('thread', 0, 'performance recovered');
+        if (this._budget.vhs > 0) this._applyBudgetLevel('vhs', 0, 'performance recovered');
+        if (this._budget.scroll > 0) this._applyBudgetLevel('scroll', 0, 'performance recovered');
+        if (this._budget.decrypt > 0) this._applyBudgetLevel('decrypt', 0, 'performance recovered');
+        if (this._autoMode === 'light' && fastFor > 8000) {
+          this._autoMode = 'full';
+          this._emitSystemMode();
+        }
         this.fastSince = 0;
+        this.slowSince = 0;
         this.frameTimes = [];
         this.effectTimes = [];
-        this._autoCooldownUntil = ms + 8000;
+        this._autoCooldownUntil = ms + 6000;
         this._resizeTargets();
         this._applyVhs();
+        this._renderStatic();
       }
     } else {
       this.slowSince = 0;
@@ -1221,6 +1635,22 @@
   };
 
   Scene.prototype._updateStats = function (dt, rendered) {
+    this.stats.layers = {
+      thread: { enabled: this.threadOk && !this.glLost, level: this._budget.thread,
+                backend: this.threadOk ? 'webgl2' : (this._2dStatic ? 'canvas2d-static' : 'canvas2d') },
+      vhs: { engine: !!this.vendor.vhs, level: this._budget.vhs,
+             reason: this._budget.vhs ? 'sustained load budget' : 'capability available' },
+      scroll: { engine: !!this.vendor.scrollEngine, level: this._budget.scroll,
+                cachedBlocks: this._scrollCache.size },
+      decrypt: { engine: !!(window.NeuralVendor && window.NeuralVendor.hasCanvasUI &&
+                  window.NeuralVendor.hasCanvasUI()), level: this._budget.decrypt },
+      brain: { atlas: !!this.atlasReady, poster: !!STATIC_READY,
+               frame: this.brainFrame, fps: BRAIN_FPS, cycleSeconds: BRAIN_CYCLE_SECONDS },
+      select: { engine: !!(window.NeuralVendor && window.NeuralVendor.hasCanvasUI &&
+                  window.NeuralVendor.hasCanvasUI()) }
+    };
+    this.stats.reasons = this._reasons.slice(-8);
+    this.stats.caps = this._caps;
     if (!this.frameTimes.length) return;
     // Cheap rolling update instead of copying/sorting every frame.
     if (this._statsFrameCounter == null) this._statsFrameCounter = 0;
@@ -1246,6 +1676,9 @@
       this._cancel();
       if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
       if (this._resizeTimer) clearTimeout(this._resizeTimer);
+      if (this._atlasTimer) { clearTimeout(this._atlasTimer); this._atlasTimer = 0; }
+      if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+      if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('orientationchange', this._onResize);
       window.removeEventListener('pagehide', this._onPageHide);
@@ -1264,6 +1697,18 @@
         document.removeEventListener('copy', this._onDocCopy, true);
         this._onDocCopy = null;
       }
+      if (this._onEscape) {
+        document.removeEventListener('keydown', this._onEscape, true);
+        this._onEscape = null;
+      }
+      if (this._onAnyScrollVhs) {
+        window.removeEventListener('scroll', this._onAnyScrollVhs, true);
+        this._onAnyScrollVhs = null;
+      }
+      if (this.vendor.vhs) {
+        try { this.vendor.vhs.destroy(); } catch (eV) {}
+        this.vendor.vhs = null;
+      }
       if (this._reducedQuery && this._reducedQuery.removeEventListener && this._onReduced) {
         this._reducedQuery.removeEventListener('change', this._onReduced);
       }
@@ -1271,9 +1716,11 @@
       if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
       if (this.vendor.scrollObserver) { this.vendor.scrollObserver.disconnect(); this.vendor.scrollObserver = null; }
       this._clearTransitions();
-      this._cancelScrollItems();
+      this._settleScrollImmediate('dispose');
       this._disposeVhs();
       this.detachScroll();
+      if (this._scrollCache && this._scrollCache.clear) this._scrollCache.clear();
+      this._scrollCachePixels = 0;
       if (this.bgCanvas) {
         this.bgCanvas.removeEventListener('webglcontextlost', this._onContextLost);
         this.bgCanvas.removeEventListener('webglcontextrestored', this._onContextRestored);
@@ -1302,8 +1749,6 @@
         this.root.removeAttribute('data-reduced');
       }
       this.atlas = null;
-      // Release DOM canvases so leaving the surface leaves no hidden
-      // GPU/canvas objects behind. They are recreated in init().
       var canvases = [this.bgCanvas, this.brainCanvas, this.noiseCanvas];
       for (var ci = 0; ci < canvases.length; ci++) {
         var cv = canvases[ci];
@@ -1316,6 +1761,9 @@
       this.brainCtx = null;
       this.noiseCanvas = null;
       this.noiseCtx = null;
+      this._brainHost = null;
+      this._brainPoster = null;
+      this._brainStatus = null;
       this._ctx2d = null;
       this._buf = null;
       this._img = null;
@@ -1323,15 +1771,13 @@
       this.overlays.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); });
       this.overlays = [];
     } finally {
-      // Vue may hand us a reactive proxy around the raw Scene instance, so
-      // release the singleton unconditionally on dispose.
       if (!STATE.inst || STATE.inst === this || STATE.inst.root === this.root) {
         STATE.inst = null;
       }
     }
   };
 
-  // ── VHS (original Canvas UI GLSL engine, procedural signal source) ───────
+  // ── VHS (original Canvas UI GLSL engine + live safe shell signal) ───────
   Scene.prototype._ensureVhsOutput = function () {
     var box = this.root ? this.root.querySelector('.nc-vhs') : null;
     if (!box) return null;
@@ -1348,8 +1794,6 @@
   };
 
   Scene.prototype._initVhs = function () {
-    // No DOM MutationObserver / DOM snapshot: VHS texture is procedural and
-    // independent from page content, so it never disappears on DOM updates.
     var self = this;
     var box = this.root ? this.root.querySelector('.nc-vhs') : null;
     if (!box) return;
@@ -1358,8 +1802,31 @@
       this._vhsReadyHook = true;
       root.addEventListener('neural-modules-ready', function () {
         if (STATE.inst !== self) return;
+        self._detectCaps();
+        self.stats.caps = self._caps;
         self._applyVhs();
+        self._flushPendingReveals();
+        if (!self.vendor.scrollEngine) self.attachScroll();
       });
+    }
+    this._vhsReadyHookBound = true;
+    if (!this._vhsRouteHook && this.root && this.root.addEventListener) {
+      this._vhsRouteHook = true;
+      // Geometry cache is refreshed on scroll/resize/mutations at low cadence.
+      this._onAnyScrollVhs = function () { self._vhsGeomDirty = true; };
+      window.addEventListener('scroll', this._onAnyScrollVhs, true);
+    }
+    if (!this.vendor.vhsObserver && typeof MutationObserver === 'function') {
+      this.vendor.vhsObserver = new MutationObserver(function () {
+        self._vhsGeomDirty = true;
+        self._domRev = (self._domRev || 0) + 1;
+      });
+      try {
+        this.vendor.vhsObserver.observe(this.root, {
+          childList: true, subtree: true, attributes: true,
+          attributeFilter: ['class', 'style', 'hidden', 'data-variant']
+        });
+      } catch (e) {}
     }
   };
 
@@ -1380,60 +1847,272 @@
     if (this.vendor.vhsSource) { this.vendor.vhsSource.width = 0; this.vendor.vhsSource.height = 0; }
   };
 
+  Scene.prototype._vhsResolutionScale = function () {
+    var w = Math.max(2, Math.round(this.cssW));
+    var h = Math.max(2, Math.round(this.cssH));
+    var baseDpr = Math.min(2, window.devicePixelRatio || 1);
+    var resScale = this._budget.vhs >= 2 ? 0.52 : (this._budget.vhs >= 1 ? 0.74 : 1);
+    var maxDim = 1500;
+    if (Math.max(w, h) * baseDpr * resScale > maxDim) {
+      resScale = maxDim / (Math.max(w, h) * baseDpr);
+    }
+    return Math.max(0.2, resScale);
+  };
+
   Scene.prototype._resizeVhs = function () {
     var out = this.vendor.vhsOutput;
     if (!out) return;
-    var w = Math.max(2, Math.round(this.cssW));
-    var h = Math.max(2, Math.round(this.cssH));
-    var dpr = Math.min(1.35, window.devicePixelRatio || 1);
-    var pw = Math.max(2, Math.round(w * dpr));
-    var ph = Math.max(2, Math.round(h * dpr));
-    if (out.width !== pw || out.height !== ph) {
-      out.width = pw; out.height = ph;
-      if (this.vendor.vhs) {
-        try { this.vendor.vhs.resize(); } catch (e) {}
-      }
+    var resScale = this._vhsResolutionScale();
+    if (this.vendor.vhs) {
+      try {
+        this.vendor.vhs.setOptions({ resolutionScale: resScale });
+        this.vendor.vhs.resize();
+      } catch (e) {}
     }
   };
 
-  // Procedural sparse cold signal texture: moving flecks / scanline noise
-  // through the original VHS shader, never a raster copy of the DOM text.
-  Scene.prototype._drawVhsSignal = function (canvas, w, h) {
-    var gw = Math.max(96, Math.min(320, Math.round(w / 3)));
-    var gh = Math.max(64, Math.min(200, Math.round(h / 3)));
-    if (canvas.width !== gw || canvas.height !== gh) {
-      canvas.width = gw; canvas.height = gh;
+  // Collects only safe neutral visual geometry (panels, contours, dividers,
+  // headings as bars, brain window). Never reads text content, forms, prices,
+  // logs, dialogs or private data. The cached layout is refreshed at a low
+  // cadence instead of re-reading the DOM every RAF.
+  Scene.prototype._collectVhsGeometry = function (force) {
+    var now = nowMs();
+    if (!force && !this._vhsGeomDirty && now - this._vhsGeomAt < 180) return;
+    this._vhsGeomAt = now;
+    this._vhsGeomDirty = false;
+    var items = [];
+    var vw = Math.max(1, this.cssW), vh = Math.max(1, this.cssH);
+    var skipSel = '.modal-backdrop, .palette-root, .cui-ps-popup, .cui-ps-stage, ' +
+      '.cui-ps-canvas, .shop-modal, .model-task-drawer, .speech-fullscreen, ' +
+      '.app-drawer, .status-logs, .log-panel, .log-row, [data-status-logs], ' +
+      '.nc-vhs, .nc-scroll-overlay, .nc-decrypt-overlay';
+    function addEl(el, kind) {
+      if (!el || items.length >= 110) return;
+      try { if (el.closest && el.closest(skipSel)) return; } catch (e) {}
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return;
+      var bg = '', border = '', bw = 0;
+      try {
+        var cs = window.getComputedStyle(el);
+        bg = cs.backgroundColor || '';
+        border = cs.borderTopColor || cs.borderLeftColor || '';
+        bw = parseFloat(cs.borderTopWidth || '0') || 0;
+      } catch (e2) {}
+      items.push({
+        kind: kind || 'box',
+        left: r.left, top: r.top, width: Math.min(r.width, vw * 1.5),
+        height: Math.min(r.height, vh * 1.5),
+        bg: bg, border: border, bw: bw
+      });
+    }
+    var root = this.root || document;
+    addEl(root.querySelector('.main-header, header.header-sticky'), 'bar');
+    addEl(root.querySelector('.app-sidebar'), 'sidebar');
+    addEl(root.querySelector('.nc-statusbar'), 'bar');
+    addEl(root.querySelector('.nc-page-frame'), 'panel');
+    addEl(root.querySelector('.nc-brain'), 'brain');
+    var cols = null;
+    try {
+      cols = root.querySelectorAll(
+        '.nc-home-summary, .nc-home-hero > .nc-frame, .hub-head, .hub-card, ' +
+        '.module-group, .module-group-title, .module-card, .w10-section, ' +
+        '.w10-section__title, .status-grid > .card, .nc-frame__content > .card, ' +
+        '.nc-frame__content > section, .nc-frame__content > .nc-home-hero, ' +
+        '.card, .nc-frame__title, .card-title, .workspace-h1, .nc-h2, ' +
+        '.nc-home-summary__head, .status-block, .nc-frame'
+      );
+    } catch (e3) { cols = null; }
+    if (cols) {
+      for (var i = 0; i < cols.length && items.length < 100; i++) {
+        var el = cols[i];
+        var tag = String(el.tagName || '').toUpperCase();
+        var cls = String(el.className || '');
+        var kind = 'box';
+        if (el.matches && el.matches('.nc-frame__title, .card-title, .workspace-h1, .nc-h2, .hub-head, .w10-section__title, .module-group-title, .nc-home-summary__head, h1, h2, h3')) {
+          kind = 'heading';
+        } else if (el.matches && el.matches('.nc-home-summary, .card, .hub-card, .module-card, .nc-frame, .w10-section, .status-block, .hub-head')) {
+          kind = 'panel';
+        }
+        addEl(el, kind);
+      }
+    }
+    this._vhsEls = items;
+  };
+
+  Scene.prototype._drawVhsSignal = function (canvas, w, h, time) {
+    // Geometry-linked safe signal: dark neutral panel masses, contours and
+    // heading bars at actual viewport positions, thread hatching and the cold
+    // brain window. The original VHS shader then applies wave/jitter/crease/
+    // switching/grain/chroma/scanlines continuously.
+    var cssW = Math.max(1, this.cssW), cssH = Math.max(1, this.cssH);
+    var budgetScale = this._budget.vhs >= 2 ? 0.62 : (this._budget.vhs >= 1 ? 0.8 : 1);
+    var targetW = Math.max(180, Math.min(760, Math.round(cssW * 0.5 * budgetScale)));
+    var targetH = Math.max(120, Math.round(targetW * cssH / cssW));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW; canvas.height = targetH;
     }
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, gw, gh);
-    var img = ctx.createImageData(gw, gh);
-    var d = img.data;
-    for (var y = 0; y < gh; y++) {
-      var band = rand(y * 3.7 + 1.3);
-      var lineOn = band > 0.86;
-      for (var x = 0; x < gw; x++) {
-        var n = rand(x * 1.7 + y * 13.1);
-        var a = 0;
-        if (lineOn && n > 0.45) a = 28 + Math.floor(rand(x + y * 5.3) * 50);
-        else if (n > 0.994) a = 80 + Math.floor(rand(x * 3 + y) * 70);
-        if (!a) continue;
-        var cold = rand(x * 5.1 + y * 2.9);
-        var o = (y * gw + x) * 4;
-        d[o] = 170 + Math.floor(cold * 60);
-        d[o + 1] = 190 + Math.floor(cold * 50);
-        d[o + 2] = 235;
-        d[o + 3] = a;
+    var sx = targetW / cssW, sy = targetH / cssH;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, targetW, targetH);
+    var still = this.reduced || this._mode() === 'off';
+    var t = still ? 0 : time;
+    // 1) Slow moving diagonal thread-like hatch structure across the field.
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    var hatchGap = 11 * Math.max(0.7, sx * 1.7);
+    var phase = t * 0.35;
+    for (var d = -targetH; d < targetW + targetH; d += hatchGap) {
+      var grad = (Math.sin((d + phase * 18) * 0.045) + 1) * 0.5;
+      ctx.strokeStyle = 'rgba(150, 176, 214, ' + (0.06 + 0.13 * grad) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(d, 0);
+      ctx.lineTo(d + targetH * 0.72, targetH);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 2) Render layout-linked masses/contours/headings.
+    var els = this._vhsEls || [];
+    for (var i = 0; i < els.length; i++) {
+      var it = els[i];
+      var x = it.left * sx, y = it.top * sy;
+      var ww = Math.max(1, it.width * sx), hh = Math.max(1, it.height * sy);
+      if (it.kind === 'heading') {
+        ctx.fillStyle = 'rgba(186, 206, 234, 0.42)';
+        var barW = Math.min(ww, Math.max(8, ww * (0.55 + 0.3 * fastRand(i, 5))));
+        ctx.fillRect(x, y + hh * 0.35, barW, Math.max(1, hh * 0.3));
+        continue;
+      }
+      if (it.kind === 'brain') {
+        this._paintVhsBrainPatch(ctx, x, y, ww, hh, t);
+        continue;
+      }
+      if (it.kind === 'sidebar' || it.kind === 'bar' || it.kind === 'panel') {
+        ctx.fillStyle = it.kind === 'panel' ? 'rgba(22, 27, 37, 0.72)' :
+          'rgba(14, 17, 24, 0.82)';
+        ctx.fillRect(x, y, ww, hh);
+      } else if (it.bg && it.bg !== 'rgba(0, 0, 0, 0)' && it.bg !== 'transparent') {
+        try {
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = it.bg;
+          ctx.fillRect(x, y, ww, hh);
+          ctx.globalAlpha = 1;
+        } catch (e) {}
+      }
+      if (it.bw > 0 || it.kind === 'panel' || it.kind === 'bar') {
+        ctx.strokeStyle = it.border && it.border !== 'rgba(0, 0, 0, 0)'
+          ? it.border : 'rgba(142, 164, 198, 0.42)';
+        ctx.globalAlpha = it.kind === 'panel' ? 0.62 : 0.75;
+        ctx.lineWidth = Math.max(1, it.bw * Math.max(sx, sy));
+        ctx.strokeRect(x + 0.5, y + 0.5,
+          Math.max(1, ww - 1), Math.max(1, hh - 1));
+        ctx.globalAlpha = 1;
       }
     }
-    ctx.putImageData(img, 0, 0);
+    // 3) Spatial horizontal dashes/bits of varied length (not one looping band).
+    ctx.save();
+    var seedBase = Math.floor(t * 6);
+    var rows = Math.max(24, Math.round(targetH / 4));
+    for (var r = 0; r < rows; r++) {
+      var rowY = (r + 0.5) * targetH / rows;
+      var rv = fastRand(r * 7 + 3, seedBase);
+      if (rv < 0.52) continue;
+      var len = 3 + Math.floor(fastRand(r + 11, seedBase * 3) * 16);
+      var rx = fastRand(r * 13 + 5, seedBase) * targetW;
+      var bright = 0.10 + 0.28 * fastRand(r * 3 + 1, seedBase * 5);
+      ctx.fillStyle = 'rgba(176, 202, 236, ' + bright.toFixed(3) + ')';
+      ctx.fillRect(rx, rowY, len, 1);
+      if (fastRand(r, seedBase + 4) > 0.82) {
+        ctx.fillStyle = 'rgba(214, 226, 246, ' + (bright * 0.8).toFixed(3) + ')';
+        ctx.fillRect((rx + targetW * 0.37) % targetW, rowY, Math.max(2, len * 0.6), 1);
+      }
+    }
+    ctx.restore();
+    // 4) Subtle time-varying horizontal interference (multi-frequency).
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var k = 0; k < 5; k++) {
+      var gy = (fastRand(k * 9 + 2, seedBase) * targetH) | 0;
+      var gw = targetW * (0.25 + 0.6 * fastRand(k + 4, seedBase));
+      var gx = (fastRand(k * 5 + 7, seedBase) * Math.max(1, targetW - gw)) | 0;
+      ctx.fillStyle = 'rgba(120, 152, 200, ' + (0.035 + 0.05 * fastRand(k, seedBase)).toFixed(3) + ')';
+      ctx.fillRect(gx, gy, gw, 1);
+    }
+    ctx.restore();
+  };
+
+  Scene.prototype._paintVhsBrainPatch = function (ctx, x, y, w, h, t) {
+    if (w < 4 || h < 4) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(28, 44, 72, 0.62)';
+    ctx.fillRect(x, y, w, h);
+    var step = 2;
+    var cols = Math.max(1, Math.floor(w / step));
+    var rows = Math.max(1, Math.floor(h / step));
+    var stepT = Math.floor(t * 8);
+    for (var ry = 0; ry < rows; ry++) {
+      var py = y + ry * step;
+      for (var cx = 0; cx < cols; cx++) {
+        var n = fastRand(cx * 3 + 7, ry * 5 + stepT * 3 + 11);
+        var n2 = fastRand(cx + 21, ry * 2 + Math.floor(stepT / 2));
+        if (n < 0.45 + n2 * 0.3) continue;
+        var lum = 120 + Math.floor(n2 * 120);
+        var alpha = 0.16 + n * 0.45;
+        ctx.fillStyle = 'rgba(' + Math.floor(lum * 0.76) + ',' +
+          Math.floor(lum * 0.88) + ',' + Math.min(255, Math.floor(lum * 1.02)) + ',' +
+          alpha.toFixed(3) + ')';
+        var run = n2 > 0.75 ? 2 : 1;
+        ctx.fillRect(x + cx * step, py, step * run, 1);
+      }
+    }
+    ctx.restore();
+  };
+
+  Scene.prototype._updateVhsSourceIfNeeded = function (ms, force) {
+    if (!this.vendor.vhs || this.reduced || this._mode() === 'off' || !this.visible) return;
+    if (!this.vendor.vhs.invalidateSource) return;
+    var period = this._budget.vhs >= 2 ? 300 : (this._budget.vhs >= 1 ? 200 : 120);
+    if (!force && this._vhsSourceAt && Math.abs(ms - this._vhsSourceAt) < period) return;
+    this._vhsSourceAt = ms || nowMs();
+    var src = this.vendor.vhsSource;
+    var out = this.vendor.vhsOutput;
+    if (!src || !out) return;
+    this._collectVhsGeometry(!!force);
+    this._drawVhsSignal(src, out.width || 640, out.height || 360, this.sceneTime);
+    try { this.vendor.vhs.invalidateSource(); } catch (e) {}
+  };
+
+  Scene.prototype._bindVhsContextHandlers = function (out) {
+    var self = this;
+    if (!out || this._vhsCtxBound === out) return;
+    this._vhsCtxBound = out;
+    out.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      self._vhsContextLost = true;
+    }, false);
+    out.addEventListener('webglcontextrestored', function () {
+      self._vhsContextLost = false;
+      // Recreate only the lost WebGL context; page/state/native DOM untouched.
+      try { if (self.vendor.vhs) self.vendor.vhs.destroy(); } catch (e) {}
+      self.vendor.vhs = null;
+      self._vhsGeomDirty = true;
+      self._refreshVhs();
+    }, false);
   };
 
   Scene.prototype.invalidateVhs = function () {
-    // Base CSS texture is permanent; never hide it or the engine output while
-    // refreshing. The engine texture is procedural, so no recapture is needed.
+    // Keep the engine and its time/phase; only refresh the safe signal source.
+    this._vhsGeomDirty = true;
+    this._vhsEls = [];
     var out = this.vendor.vhsOutput;
     if (out && out.style) out.style.visibility = 'visible';
+    if (this.vendor.vhs) this._updateVhsSourceIfNeeded(0, true);
   };
 
   Scene.prototype._refreshVhs = function () {
@@ -1449,18 +2128,21 @@
     if (!src) {
       src = document.createElement('canvas');
       this.vendor.vhsSource = src;
+      this._vhsGeomDirty = true;
     }
     if (!this.vendor.vhs) {
       var box = this.root.querySelector('.nc-vhs');
-      this._drawVhsSignal(src, out.width || 320, out.height || 180);
+      this._collectVhsGeometry(true);
+      this._drawVhsSignal(src, out.width || 640, out.height || 360, this.sceneTime);
       try {
         this.vendor.vhs = NeuralVendor.createVHS({
           source: src, content: this.root, output: out, raster: true
         }, {
-          speed: 0.45, wave: 0.28, jitter: 0.1, crease: 0.05,
-          switching: 0.025, switchingHeight: 0.015, bloom: 0.16,
-          aberration: 0.9, acBeat: 0.28, grain: 0.05, scanlines: 0.06,
-          vignette: 0, barrel: 0, saturation: 1, exposure: 1
+          speed: 0.5, wave: 0.9, jitter: 0.22, crease: 0.12,
+          switching: 0.05, switchingHeight: 0.02, bloom: 0.34,
+          aberration: 1.6, acBeat: 0.7, grain: 0.09, scanlines: 0.08,
+          vignette: 0, barrel: 0, saturation: 1, exposure: 1,
+          resolutionScale: this._vhsResolutionScale()
         });
       } catch (e) { this.vendor.vhs = null; }
       if (!this.vendor.vhs) {
@@ -1470,32 +2152,27 @@
       if (box) box.classList.add('has-engine');
       try { this.vendor.vhs.resize(); } catch (e2) {}
       out.style.visibility = 'visible';
+      this._vhsSourceAt = nowMs();
+      this._bindVhsContextHandlers(out);
     } else {
-      // Resize only: regenerate procedural source when dimensions changed.
-      var lastW = src.width, lastH = src.height;
-      var wantW = Math.max(96, Math.min(320, Math.round((out.width || 320) / 3)));
-      var wantH = Math.max(64, Math.min(200, Math.round((out.height || 180) / 3)));
-      if (lastW !== wantW || lastH !== wantH) {
-        this._drawVhsSignal(src, out.width || 320, out.height || 180);
-        try {
-          this.vendor.vhs.resize();
-          this.vendor.vhs.setOptions({ grain: 0.05, scanlines: 0.06 });
-        } catch (e3) {}
-      }
+      // Refresh geometry/source only; never recreate the WebGL context or
+      // reset the tape time phase on route/resize/modal changes.
+      this._vhsGeomDirty = true;
     }
+    this._updateVhsSourceIfNeeded(0, true);
   };
 
-  // ── Particle Scroll (original Canvas UI engine, local section transitions) ─
+  // ── Particle Scroll (original Canvas UI engine, real scroll viewport) ────
   var SCROLL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
     '.logs-panel', '.log-panel', '.status-graph', '[data-cog-map]',
     '.cognition-graph', '.graph', '.chart', '.mem-list', '.log-row',
     '.palette-root', '.modal-backdrop', '.model-task-drawer', '.shop-modal',
-    '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', 'input',
-    'textarea', 'select', '[contenteditable="true"]'
+    '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', '.cui-ps-stage',
+    '.cui-ps-canvas', '.app-drawer', '.speech-fullscreen', 'input',
+    'textarea', 'select', '[contenteditable="true"]', 'canvas',
+    '[role="dialog"]', '.modal-card'
   ].join(',');
-  // Reveal targets may live inside dialogs/editors (including modal wrappers),
-  // so only live logs/graphs/toolbars/fields are excluded here.
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
     '.logs-panel', '.log-panel', '.status-graph', '[data-cog-map]',
@@ -1503,348 +2180,667 @@
     '.palette-root', '.cui-ps-popup', 'input', 'textarea', 'select',
     '[contenteditable="true"]'
   ].join(',');
+  var SCROLL_BLOCK_SELECTOR = [
+    '.nc-home-summary', '.nc-home-hero > .nc-frame', '.hub-head',
+    '.module-group', '.w10-section', '.status-grid > .card', '.hub-card',
+    '.nc-frame__content > .card', '.nc-frame__content > section',
+    '.nc-frame__content > .nc-home-hero', '.card', '.module-card',
+    '.status-block', '.nc-frame'
+  ].join(',');
+  var SCROLL_HEADING_SELECTOR = [
+    'h1', 'h2', 'h3', 'h4', '.card-title', '.w10-section__title',
+    '.module-group-title', '.nc-frame__title', '.nc-h2', '.hub-head',
+    '.nc-home-summary__head .nc-h2', '.workspace-h1', '.modal-title'
+  ].join(',');
 
-  function _rectVisible(r, vh) {
+  function _rectVisibleIn(r, vh) {
     return r.bottom > 0 && r.top < vh && r.width > 8 && r.height > 8;
   }
 
-  Scene.prototype._scrollCandidates = function (scroller) {
-    var doc = (this.root && this.root.ownerDocument) || document;
-    if (!doc || !doc.querySelectorAll) return [];
-    if (scroller && scroller.querySelector && !scroller.querySelector('.nc-page-frame') &&
-        scroller !== doc) {
-      // When a section element is passed, use the frame content as the container.
-      var frame = scroller.closest ? scroller.closest('.nc-page-frame') : null;
-      if (frame) scroller = frame;
+  Scene.prototype._scrollScroller = function () {
+    if (!this.root || !this.root.querySelector) return null;
+    return this.root.querySelector('main.scroll-area, .nc-main') ||
+      this.root.querySelector('.scroll-area');
+  };
+
+  Scene.prototype._scrollBandHeight = function () {
+    var h = this.vendor.scrollHost ? this.vendor.scrollHost.clientHeight : this.cssH;
+    return Math.max(110, Math.min(195, Math.round(h * 0.21)));
+  };
+
+  Scene.prototype._scrollPoint = function () {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 0.78 : 0.76;
+  };
+
+  Scene.prototype._layoutScrollViewport = function () {
+    var scroller = this.vendor.scrollHost;
+    var out = this.vendor.scrollOutput;
+    if (!scroller || !out) return;
+    var r = scroller.getBoundingClientRect();
+    var left = Math.max(0, Math.round(r.left));
+    var top = Math.max(0, Math.round(r.top));
+    var width = Math.max(2, Math.round(Math.min(window.innerWidth - left, r.width)));
+    var height = Math.max(2, Math.round(Math.min(window.innerHeight - top, r.height)));
+    out.style.left = left + 'px';
+    out.style.top = top + 'px';
+    out.style.width = width + 'px';
+    out.style.height = height + 'px';
+    this._scrollViewport = { left: left, top: top, width: width, height: height };
+    var line = height * this._scrollPoint();
+    var clipTop = Math.max(0, Math.round(line - 64));
+    this._scrollClipTop = clipTop;
+    out.style.clipPath = 'inset(' + clipTop + 'px 0 0 0)';
+    this._scrollBandRect = {
+      left: left, top: top + clipTop, right: left + width, bottom: top + height
+    };
+    if (this.vendor.scrollEngine && this.vendor.scrollEngine.resize) {
+      try { this.vendor.scrollEngine.resize(); } catch (e) {}
     }
-    var content = doc.querySelector('.nc-page-frame .nc-frame__content') ||
-                  doc.querySelector('.nc-page-frame') || doc;
-    var nodes = content.querySelectorAll(
-      '.nc-home-summary, .hub-head, .module-group, .w10-section, ' +
-      '.status-grid > .card, .hub-card, .nc-frame__content > .card, ' +
-      '.nc-frame__content > section, .w10-panel > .card'
-    );
-    var out = [];
-    var vh = window.innerHeight || this.cssH;
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
+  };
+
+  Scene.prototype._styleForScroll = function (el) {
+    if (!this._scrollStyleCache) this._scrollStyleCache = new WeakMap();
+    var cached = this._scrollStyleCache.get(el);
+    if (cached) return cached;
+    var info = { bg: '', border: '', bw: 0, color: '' };
+    try {
+      var cs = window.getComputedStyle(el);
+      info.bg = cs.backgroundColor || '';
+      info.border = cs.borderTopColor || cs.borderLeftColor || '';
+      info.bw = parseFloat(cs.borderTopWidth || '0') || 0;
+      info.color = cs.color || '';
+    } catch (e) {}
+    this._scrollStyleCache.set(el, info);
+    return info;
+  };
+
+  Scene.prototype._buildScrollBlocks = function () {
+    var scroller = this.vendor.scrollHost;
+    this._scrollBlocks = [];
+    this._scrollHeadings = [];
+    if (!scroller || !scroller.querySelectorAll) return;
+    var sr = scroller.getBoundingClientRect();
+    var ch = Math.max(1, sr.height || scroller.clientHeight);
+    var margin = ch * 1.25;
+    var seen = [];
+    function overlapsChosen(el, rect) {
+      for (var i = 0; i < seen.length; i++) {
+        var s = seen[i];
+        if (s.el.contains(el) || el.contains(s.el)) return true;
+        var inter = !(rect.right < s.rect.left || rect.left > s.rect.right ||
+                      rect.bottom < s.rect.top || rect.top > s.rect.bottom);
+        if (inter && (rect.width * rect.height > s.rect.width * s.rect.height * 0.6)) return true;
+      }
+      return false;
+    }
+    var cols = [];
+    try { cols = scroller.querySelectorAll(SCROLL_BLOCK_SELECTOR); } catch (e) { cols = []; }
+    for (var i = 0; i < cols.length; i++) {
+      var el = cols[i];
       if (!el || !el.getBoundingClientRect) continue;
-      if (el.closest && el.closest(SCROLL_EXCLUDE)) continue;
+      try { if (el.closest && el.closest(SCROLL_EXCLUDE)) continue; } catch (e0) {}
       var r = el.getBoundingClientRect();
-      if (!_rectVisible(r, vh)) continue;
-      // Skip blocks that are mostly live logs/graphs/forms.
-      if (r.height > (window.innerHeight || this.cssH) * 1.6) continue;
+      if (r.width < 40 || r.height < 24) continue;
+      if (r.bottom < sr.top - margin || r.top > sr.bottom + margin) continue;
+      var stripOnly = r.height > ch * 1.55;
+      if (!stripOnly && overlapsChosen(el, r)) continue;
+      var ae = document.activeElement;
+      if (ae && ae !== document.body && el.contains(ae) && !stripOnly) continue;
+      if (stripOnly) {
+        // Long Status/Memory/Analytics sections participate via visible strips
+        // and their safe children instead of being excluded wholesale.
+        var elInfo = this._styleForScroll(el);
+        var hasSurfaceBg = elInfo.bg && elInfo.bg !== 'rgba(0, 0, 0, 0)' && elInfo.bg !== 'transparent';
+        if (!hasSurfaceBg) continue;
+        this._scrollBlocks.push({ el: el, stripOnly: true });
+        continue;
+      }
+      seen.push({ el: el, rect: r });
+      var blockHeadings = [];
       try {
-        var ae = document.activeElement;
-        if (ae && ae !== document.body && el.contains(ae)) continue;
-      } catch (e0) {}
-      try {
-        if (el.querySelector('canvas, .chart, .graph, .cui-ps-popup, [data-status-logs], #status-logs')) continue;
-      } catch (e1) {}
-      out.push({ el: el, rect: r });
+        var bh = el.querySelectorAll('h1,h2,h3,h4,.card-title,.w10-section__title,.module-group-title,.nc-frame__title,.nc-h2,.hub-head,h5,strong');
+        for (var bhi = 0; bhi < bh.length && bhi < 10; bhi++) blockHeadings.push(bh[bhi]);
+      } catch (eBh) {}
+      this._scrollBlocks.push({ el: el, headings: blockHeadings });
+    }
+    // Cache sensitive/interactive nodes once per layout; per-frame updates
+    // only read their current rects (no selector scans in scroll frames).
+    var SENS = [
+      'input', 'textarea', 'select', 'button', 'a[href]', '[role="button"]',
+      '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
+      '.secret-field', '.shop-price', '[data-price]', '.price',
+      '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',
+      '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
+      '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
+      '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
+      '.app-drawer', '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
+      '.graph', '.chart', 'pre', 'code', '.prompt-body', '.prompt-editor',
+      '.kv-editor', '.shop-checkout', '.payment', '.speech-editor'
+    ].join(',');
+    this._scrollSensitiveNodes = [];
+    try {
+      var snodes = scroller.querySelectorAll(SENS);
+      for (var si2 = 0; si2 < snodes.length && si2 < 160; si2++) {
+        this._scrollSensitiveNodes.push(snodes[si2]);
+      }
+    } catch (eSn) {}
+    // Headings are painted as geometry bars in the fallback raster.
+    var hs = [];
+    try { hs = scroller.querySelectorAll(SCROLL_HEADING_SELECTOR); } catch (e1) { hs = []; }
+    for (var j = 0; j < hs.length; j++) {
+      var h = hs[j];
+      try { if (h.closest && h.closest(SCROLL_EXCLUDE)) continue; } catch (e2) {}
+      var hr = h.getBoundingClientRect();
+      if (hr.width < 12 || hr.height < 8) continue;
+      if (hr.bottom < sr.top - 40 || hr.top > sr.bottom + 40) continue;
+      this._scrollHeadings.push({ el: h });
+    }
+  };
+
+  Scene.prototype._scrollCandidateBlocksForPrewarm = function () {
+    var scroller = this.vendor.scrollHost;
+    if (!scroller) return [];
+    var sr = scroller.getBoundingClientRect();
+    var ch = Math.max(1, sr.height || scroller.clientHeight);
+    var out = [];
+    var list = this._scrollBlocks || [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i].el;
+      if (!el || !el.isConnected || list[i].stripOnly) continue;
+      if (this._scrollCache.has(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.bottom < sr.top - ch * 0.9 || r.top > sr.bottom + ch * 1.4) continue;
+      out.push(el);
     }
     return out;
   };
 
-  Scene.prototype._cancelScrollItems = function () {
-    var items = this.vendor.scrollItems || [];
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      if (!item) continue;
-      item.alive = false;
-      if (item.timer) { clearTimeout(item.timer); item.timer = null; }
-      if (item.settleTimer) { clearTimeout(item.settleTimer); item.settleTimer = null; }
-      if (item.mo) { try { item.mo.disconnect(); } catch (e) {} item.mo = null; }
-      if (item.engine) { try { item.engine.destroy(); } catch (e2) {} item.engine = null; }
-      if (item.output) {
-        if (item.output.parentNode) item.output.parentNode.removeChild(item.output);
-        var oi = this.overlays.indexOf(item.output);
-        if (oi >= 0) this.overlays.splice(oi, 1);
+  Scene.prototype._scheduleScrollPrewarm = function (delay) {
+    var self = this;
+    if (this._scrollCaptureTimer) clearTimeout(this._scrollCaptureTimer);
+    this._scrollCaptureTimer = setTimeout(function () {
+      self._scrollCaptureTimer = 0;
+      self._prewarmScrollNext();
+    }, delay == null ? 60 : delay);
+  };
+
+  Scene.prototype._prewarmScrollNext = function () {
+    var self = this;
+    if (this._scrollCapturing || !this.vendor.scrollHost) return;
+    if (this.reduced || this._mode() === 'off') return;
+    if (!window.NeuralVendor || !window.NeuralVendor.hasCapture ||
+        !window.NeuralVendor.hasCapture()) return;
+    if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) return;
+    var queue = this._scrollCandidateBlocksForPrewarm();
+    if (!queue.length) return;
+    var el = queue[0];
+    var epoch = this.vendor.scrollEpoch;
+    this._scrollCapturing = true;
+    NeuralVendor.snapshot(el, { scale: 1, backgroundColor: null }).then(function (snap) {
+      self._scrollCapturing = false;
+      if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
+      if (snap && snap.width > 0 && snap.height > 0) {
+        self._scrollCache.set(el, snap);
+        self._scrollCachePixels += snap.width * snap.height;
+        self._scrollSourceDirty = true;
+        self._updateScrollSource(false);
       }
-      if (item.source) { item.source.width = 0; item.source.height = 0; }
+      self._scheduleScrollPrewarm(40);
+    }).catch(function () {
+      self._scrollCapturing = false;
+      self._scheduleScrollPrewarm(250);
+    });
+  };
+
+  Scene.prototype._invalidateScrollCache = function () {
+    this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
+    this._scrollCache = new Map();
+    this._scrollCachePixels = 0;
+    this._scrollStyleCache = new WeakMap();
+    this._scrollBlocks = [];
+    this._scrollHeadings = [];
+    this._scrollSourceDirty = true;
+    if (this._scrollCaptureTimer) { clearTimeout(this._scrollCaptureTimer); this._scrollCaptureTimer = 0; }
+    if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
+  };
+
+  Scene.prototype._updateScrollSource = function (force) {
+    var out = this.vendor.scrollOutput;
+    var src = this.vendor.scrollSource;
+    var scroller = this.vendor.scrollHost;
+    if (!out || !src || !scroller || !this.vendor.scrollEngine) return;
+    if (this.reduced || this._mode() === 'off') return;
+    var now = nowMs();
+    if (!force && !this._scrollSourceDirty && now - (this._scrollSourceAt || 0) < 16) return;
+    this._scrollSourceAt = now;
+    this._scrollSourceDirty = false;
+    var vp = this._scrollViewport;
+    if (!vp) { this._layoutScrollViewport(); vp = this._scrollViewport; }
+    if (!vp) return;
+    var dpr = out.width && vp.width ? out.width / vp.width : (window.devicePixelRatio || 1);
+    var budgetScale = this._budget.scroll >= 2 ? 0.55 : (this._budget.scroll >= 1 ? 0.75 : 1);
+    var sw = Math.max(120, Math.min(960, Math.round(vp.width * Math.min(dpr, 1.25) * budgetScale)));
+    var sh = Math.max(80, Math.round(sw * vp.height / Math.max(1, vp.width)));
+    if (src.width !== sw || src.height !== sh) {
+      src.width = sw; src.height = sh;
     }
-    this.vendor.scrollItems = [];
-    this.vendor.scroll = null;
-    this._transitionOwner = this._transitionOwner === 'scroll' ? null : this._transitionOwner;
+    // Collect all layout values before writing to the canvas (no read-after-write).
+    var sr = scroller.getBoundingClientRect();
+    var sx = sw / Math.max(1, vp.width);
+    var sy = sh / Math.max(1, vp.height);
+    var ops = [];
+    var blocks = this._scrollBlocks || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i].el;
+      if (!el || !el.isConnected) continue;
+      var r = el.getBoundingClientRect();
+      if (r.bottom < sr.top - 4 || r.top > sr.bottom + 4) continue;
+      var x = (r.left - sr.left) * sx;
+      var y = (r.top - sr.top) * sy;
+      var w = r.width * sx;
+      var h = r.height * sy;
+      var snap = blocks[i].stripOnly ? null : this._scrollCache.get(el);
+      var st = this._styleForScroll(el);
+      var headOps = [];
+      if (!snap && !blocks[i].stripOnly) {
+        var hs = blocks[i].headings || [];
+        for (var hi = 0; hi < hs.length; hi++) {
+          var hr = hs[hi].getBoundingClientRect();
+          if (hr.width < 8 || hr.height < 6) continue;
+          headOps.push({
+            x: (hr.left - sr.left) * sx, y: (hr.top - sr.top) * sy,
+            w: hr.width * sx, h: Math.max(1, hr.height * sy * 0.42)
+          });
+        }
+      }
+      ops.push({ el: el, x: x, y: y, w: w, h: h, snap: snap, st: st,
+                 headOps: headOps, stripOnly: blocks[i].stripOnly === true });
+    }
+    var headings = [];
+    var hl = this._scrollHeadings || [];
+    for (var j = 0; j < hl.length; j++) {
+      var hel = hl[j].el;
+      if (!hel || !hel.isConnected) continue;
+      var rr = hel.getBoundingClientRect();
+      if (rr.width < 10 || rr.bottom < sr.top - 10 || rr.top > sr.bottom + 10) continue;
+      headings.push({
+        x: (rr.left - sr.left) * sx, y: (rr.top - sr.top) * sy,
+        w: rr.width * sx, h: Math.max(1, rr.height * sy * 0.46)
+      });
+    }
+    var sens = [];
+    var snodes = this._scrollSensitiveNodes || [];
+    for (var si = 0; si < snodes.length; si++) {
+      var sn = snodes[si];
+      if (!sn || !sn.isConnected) continue;
+      var srect = sn.getBoundingClientRect();
+      if (srect.width < 1 || srect.height < 1) continue;
+      if (srect.bottom < sr.top || srect.top > sr.bottom) continue;
+      sens.push({
+        x: (srect.left - sr.left) * sx - 1,
+        y: (srect.top - sr.top) * sy - 1,
+        w: srect.width * sx + 2, h: srect.height * sy + 2
+      });
+    }
+    var reveals = (this.vendor.revealItems || []).map(function (it) {
+      var r = it.target && it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
+      if (!r) return null;
+      return {
+        x: (r.left - sr.left) * sx - 1, y: (r.top - sr.top) * sy - 1,
+        w: r.width * sx + 2, h: r.height * sy + 2
+      };
+    }).filter(Boolean);
+    var ctx = src.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, sw, sh);
+    // Paint cached real snapshots or safe geometry fallback of actual surfaces.
+    for (var k = 0; k < ops.length; k++) {
+      var op = ops[k];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(Math.max(0, op.x), Math.max(0, op.y),
+        Math.min(sw, op.w), Math.min(sh, op.h));
+      ctx.clip();
+      var st = op.st || this._styleForScroll(op.el);
+      var hasBg = st.bg && st.bg !== 'rgba(0, 0, 0, 0)' && st.bg !== 'transparent';
+      if (!op.stripOnly || hasBg) {
+        ctx.fillStyle = hasBg ? st.bg : 'rgba(20, 25, 35, 0.72)';
+        ctx.fillRect(op.x, op.y, op.w, op.h);
+      }
+      if (st.border && st.border !== 'rgba(0, 0, 0, 0)') {
+        ctx.strokeStyle = st.border;
+        ctx.lineWidth = Math.max(1, (st.bw || 1) * sx);
+        ctx.strokeRect(op.x + 0.5, op.y + 0.5,
+          Math.max(1, op.w - 1), Math.max(1, op.h - 1));
+      } else if (!op.stripOnly) {
+        ctx.strokeStyle = 'rgba(148, 168, 198, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(op.x + 0.5, op.y + 0.5,
+          Math.max(1, op.w - 1), Math.max(1, op.h - 1));
+      }
+      if (op.snap) {
+        try {
+          ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
+            op.x, op.y, op.w, op.h);
+        } catch (eDraw) {}
+      } else {
+        // Neutral structural bars at actual heading positions.
+        ctx.fillStyle = 'rgba(202, 216, 238, 0.52)';
+        for (var hb = 0; hb < op.headOps.length; hb++) {
+          var ho = op.headOps[hb];
+          ctx.fillRect(ho.x, ho.y, Math.min(ho.w, op.w - (ho.x - op.x)), ho.h);
+        }
+      }
+      ctx.restore();
+    }
+    // Headings outside selected panels (neutral bars, no text duplication).
+    ctx.fillStyle = 'rgba(198, 212, 236, 0.5)';
+    for (var hh = 0; hh < headings.length; hh++) {
+      var hd = headings[hh];
+      ctx.fillRect(hd.x, hd.y, Math.min(hd.w, sw - hd.x), hd.h);
+    }
+    // Punch sensitive/interactive holes and active reveal regions: native DOM
+    // remains visible, focused and interactive there.
+    ctx.globalCompositeOperation = 'destination-out';
+    for (var p = 0; p < sens.length; p++) {
+      ctx.fillRect(sens[p].x, sens[p].y, sens[p].w, sens[p].h);
+    }
+    for (var p2 = 0; p2 < reveals.length; p2++) {
+      ctx.fillRect(reveals[p2].x, reveals[p2].y, reveals[p2].w, reveals[p2].h);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    if (this.vendor.scrollEngine.invalidateSource) {
+      try { this.vendor.scrollEngine.invalidateSource(); } catch (eInv) {}
+    }
+  };
+
+  Scene.prototype._scrollRowTarget = function (docRowY) {
+    if (this._scrollSettling) return 1;
+    var scroller = this.vendor.scrollHost;
+    if (!scroller) return 1;
+    var vh = Math.max(1, scroller.clientHeight || this.cssH);
+    var line = vh * this._scrollPoint();
+    var band = this._scrollBandHeight();
+    var vy = docRowY - (scroller.scrollTop || 0);
+    return clamp((line + band - vy) / band, 0, 1);
   };
 
   Scene.prototype.attachScroll = function (elements) {
     var self = this;
+    var scroller = this._scrollScroller();
+    if (!scroller) {
+      this.detachScroll();
+      return;
+    }
+    if (this.vendor.scrollHost === scroller && this.vendor.scrollEngine) {
+      // Same scroller: refresh safe cache for new route/data, keep engine phase.
+      this._invalidateScrollCache();
+      this._layoutScrollViewport();
+      this._buildScrollBlocks();
+      this._scrollSourceDirty = true;
+      this._updateScrollSource(true);
+      this._scheduleScrollPrewarm(80);
+      return;
+    }
     this.detachScroll();
     this.scrollEls = [];
     if (this.reduced || this._mode() === 'off') return;
-    var first = elements && elements[0];
-    var main = this.root ? this.root.querySelector('.nc-main') : null;
-    var scroller = (first && first.closest ? (first.closest('.nc-main') || first.closest('.scroll-area')) : null)
-      || main;
-    if (!scroller) return;
+    if (!window.NeuralVendor || !window.NeuralVendor.hasCanvasUI ||
+        !window.NeuralVendor.hasCanvasUI()) return;
     this.scrollHost = scroller;
-    this.scrollEls = (elements || []).slice();
+    this.vendor.scrollHost = scroller;
+    this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     this._lastScrollTop = scroller.scrollTop || 0;
-    var onScroll = function () {
-      self._onScroll();
-    };
+    var out = document.createElement('canvas');
+    out.className = 'nc-vendor-overlay nc-scroll-overlay';
+    out.setAttribute('aria-hidden', 'true');
+    out.style.cssText = 'position:fixed;z-index:31;pointer-events:none;display:block;visibility:hidden;';
+    this.root.appendChild(out);
+    this.overlays.push(out);
+    this.vendor.scrollOutput = out;
+    var src = document.createElement('canvas');
+    this.vendor.scrollSource = src;
+    this._scrollCache = new Map();
+    this._scrollCachePixels = 0;
+    this._scrollStyleCache = new WeakMap();
+    this._scrollSettling = true;
+    this._layoutScrollViewport();
+    this._buildScrollBlocks();
+    this._updateScrollSource(true);
+    var band = this._scrollBandHeight();
+    try {
+      this.vendor.scrollEngine = NeuralVendor.createParticleScroll({
+        source: src, content: scroller, output: out, raster: true,
+        coverAlpha: true,
+        metrics: function () {
+          return {
+            scrollTop: scroller.scrollTop || 0,
+            scrollHeight: Math.max(1, scroller.scrollHeight || 1),
+            clientHeight: Math.max(1, scroller.clientHeight || self.cssH)
+          };
+        },
+        rowTarget: function (y) { return self._scrollRowTarget(y); }
+      }, {
+        point: this._scrollPoint(), band: band, density: 2.35,
+        size: 1.18, spread: 125, gravity: 0.28, drift: 0.5, swirl: 36,
+        stagger: 0.72, fade: 0.82, settle: 0.34, smoothing: 0.32
+      });
+    } catch (e) { this.vendor.scrollEngine = null; }
+    if (!this.vendor.scrollEngine) {
+      if (out.parentNode) out.parentNode.removeChild(out);
+      var oi = this.overlays.indexOf(out);
+      if (oi >= 0) this.overlays.splice(oi, 1);
+      this.vendor.scrollOutput = null;
+      this.vendor.scrollSource = null;
+      this.vendor.scrollHost = null;
+      this.scrollHost = null;
+      return;
+    }
+    var selfCtx = this;
+    out.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      selfCtx._scrollContextLost = true;
+      selfCtx._hideScrollOverlay();
+    }, false);
+    out.addEventListener('webglcontextrestored', function () {
+      selfCtx._scrollContextLost = false;
+      // Rebuild the original engine without reloading the application.
+      try { if (selfCtx.vendor.scrollEngine) selfCtx.vendor.scrollEngine.destroy(); } catch (e) {}
+      selfCtx.vendor.scrollEngine = null;
+      selfCtx.vendor.scroll = null;
+      if (out.parentNode) out.parentNode.removeChild(out);
+      var oi2 = selfCtx.overlays.indexOf(out);
+      if (oi2 >= 0) selfCtx.overlays.splice(oi2, 1);
+      selfCtx.vendor.scrollOutput = null;
+      selfCtx.vendor.scrollSource = null;
+      selfCtx.vendor.scrollHost = null;
+      selfCtx.scrollHost = null;
+      selfCtx.attachScroll();
+    }, false);
+    this.vendor.scroll = { block: scroller, engine: this.vendor.scrollEngine, alive: true };
+    var onScroll = function () { self._onScroll(); };
     scroller.addEventListener('scroll', onScroll, { passive: true });
     this.scrollListeners.push([scroller, 'scroll', onScroll]);
-    // Cancel local scroll transition when the scroller loses relevance.
-    this._scrollResize = function () { self._cancelScrollItems(); };
+    this._scrollResize = function () {
+      self._layoutScrollViewport();
+      self._buildScrollBlocks();
+      self._scrollSourceDirty = true;
+      self._updateScrollSource(true);
+    };
     window.addEventListener('resize', this._scrollResize, { passive: true });
+    if (typeof MutationObserver === 'function') {
+      this.vendor.scrollMo = new MutationObserver(function () {
+        if (self._scrollMutationTimer) clearTimeout(self._scrollMutationTimer);
+        self._scrollMutationTimer = setTimeout(function () {
+          self._scrollMutationTimer = 0;
+          if (!self.vendor.scrollHost) return;
+          self._scrollStyleCache = new WeakMap();
+          self._buildScrollBlocks();
+          self._scrollSourceDirty = true;
+          self._updateScrollSource(true);
+          self._scheduleScrollPrewarm(160);
+        }, 160);
+      });
+      try {
+        this.vendor.scrollMo.observe(scroller, {
+          childList: true, subtree: true, characterData: true,
+          attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled']
+        });
+      } catch (eMo) {}
+    }
+    this._updateScrollSource(true);
+    this._scheduleScrollPrewarm(120);
   };
 
   Scene.prototype.detachScroll = function () {
+    if (this._scrollCaptureTimer) { clearTimeout(this._scrollCaptureTimer); this._scrollCaptureTimer = 0; }
+    if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
+    if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = 0; }
+    if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    if (this.vendor.scrollMo) {
+      try { this.vendor.scrollMo.disconnect(); } catch (e) {}
+      this.vendor.scrollMo = null;
+    }
     if (this.vendor.scrollObserver) {
       try { this.vendor.scrollObserver.disconnect(); } catch (e) {}
       this.vendor.scrollObserver = null;
     }
-    this._cancelScrollItems();
-    for (var i = 0; i < this.scrollListeners.length; i++) {
-      var l = this.scrollListeners[i];
-      try { l[0].removeEventListener(l[1], l[2]); } catch (e) {}
-    }
-    this.scrollListeners = [];
     if (this._scrollResize) {
       window.removeEventListener('resize', this._scrollResize);
       this._scrollResize = null;
     }
+    this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
+    if (this.vendor.scrollEngine) {
+      try { this.vendor.scrollEngine.destroy(); } catch (e2) {}
+      this.vendor.scrollEngine = null;
+    }
+    this.vendor.scroll = null;
+    if (this.vendor.scrollOutput) {
+      if (this.vendor.scrollOutput.parentNode) this.vendor.scrollOutput.parentNode.removeChild(this.vendor.scrollOutput);
+      var oi = this.overlays.indexOf(this.vendor.scrollOutput);
+      if (oi >= 0) this.overlays.splice(oi, 1);
+      this.vendor.scrollOutput = null;
+    }
+    if (this.vendor.scrollSource) {
+      this.vendor.scrollSource.width = 0;
+      this.vendor.scrollSource.height = 0;
+      this.vendor.scrollSource = null;
+    }
+    if (this._scrollCache && this._scrollCache.clear) this._scrollCache.clear();
+    this._scrollCachePixels = 0;
+    this._scrollBlocks = [];
+    this._scrollHeadings = [];
+    this.vendor.scrollHost = null;
     this.scrollHost = null;
     this.scrollEls = [];
+    for (var i = 0; i < this.scrollListeners.length; i++) {
+      var l = this.scrollListeners[i];
+      try { l[0].removeEventListener(l[1], l[2]); } catch (e3) {}
+    }
+    this.scrollListeners = [];
+    if (this._transitionOwner === 'scroll') this._transitionOwner = null;
   };
 
-  Scene.prototype._layoutScrollItem = function (item) {
-    if (!item || !item.alive || !item.block) return false;
-    var r = item.block.getBoundingClientRect();
-    var vh = window.innerHeight || this.cssH;
-    var top = Math.max(0, r.top);
-    var bottom = Math.min(vh, r.bottom);
-    if (bottom - top < 4 || r.width < 8) return false;
-    var out = item.output;
-    out.style.left = Math.round(r.left) + 'px';
-    out.style.top = Math.round(top) + 'px';
-    out.style.width = Math.max(1, Math.round(r.width)) + 'px';
-    out.style.height = Math.max(1, Math.round(bottom - top)) + 'px';
-    item.visibleTop = top;
-    item.blockTop = r.top;
-    item.visibleHeight = bottom - top;
-    // Keep source canvas cropped to the visible block slice.
-    if (item.snap && item.source) {
-      var dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      var sw = Math.max(2, Math.round((r.width) * dpr));
-      var sh = Math.max(2, Math.round((bottom - top) * dpr));
-      if (item.source.width !== sw || item.source.height !== sh) {
-        item.source.width = sw; item.source.height = sh;
-      }
-      var sctx = item.source.getContext('2d');
-      if (sctx) {
-        sctx.clearRect(0, 0, sw, sh);
-        var scaleX = item.snap.width / Math.max(1, r.width);
-        var scaleY = item.snap.height / Math.max(1, item.blockHeight || r.height);
-        var sy = Math.max(0, top - r.top);
-        sctx.drawImage(item.snap,
-          Math.max(0, (0) * scaleX),
-          sy * scaleY,
-          Math.min(item.snap.width, Math.max(1, r.width * scaleX)),
-          Math.min(item.snap.height - sy * scaleY, Math.max(1, (bottom - top) * scaleY)),
-          0, 0, sw, sh);
-      }
-    }
-    if (item.engine) {
-      if (item.engine.invalidateSource) item.engine.invalidateSource();
-      if (item.engine.poke) item.engine.poke();
-    }
-    return true;
+  Scene.prototype._showScrollOverlay = function () {
+    var out = this.vendor.scrollOutput;
+    if (!out) return;
+    if (this._scrollClipTop == null) this._layoutScrollViewport();
+    out.style.visibility = 'visible';
+    out.style.clipPath = 'inset(' + (this._scrollClipTop || 0) + 'px 0 0 0)';
   };
 
-  Scene.prototype._startScrollItem = function (candidate, phase) {
+  Scene.prototype._hideScrollOverlay = function () {
+    var out = this.vendor.scrollOutput;
+    if (!out) return;
+    out.style.visibility = 'hidden';
+  };
+
+  Scene.prototype._settleScrollNow = function () {
     var self = this;
-    if (!window.NeuralVendor || !window.NeuralVendor.hasCapture ||
-        !window.NeuralVendor.hasCapture()) return;
-    if (this._transitionOwner === 'decrypt' || this._transitionOwner === 'select') return;
-    // Only one local scroll transition at a time; drop any previous item.
-    if (this.vendor.scrollItems && this.vendor.scrollItems.length) {
-      this._cancelScrollItems();
+    this._scrollSettling = true;
+    if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
+      try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
-    var block = candidate.el;
-    var epoch = this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
-    var out = document.createElement('canvas');
-    out.className = 'nc-vendor-overlay nc-scroll-overlay';
-    out.setAttribute('aria-hidden', 'true');
-    out.style.cssText = 'position:fixed;z-index:36;pointer-events:none;display:block;visibility:hidden;';
-    this.root.appendChild(out);
-    this.overlays.push(out);
-    var src = document.createElement('canvas');
-    var item = {
-      block: block, output: out, source: src, engine: null, snap: null,
-      alive: true, epoch: epoch, busy: true, timer: null, settleTimer: null,
-      mo: null, phase: phase, blockHeight: block.getBoundingClientRect().height,
-      visibleTop: 0, blockTop: 0, visibleHeight: 1, settling: false,
-      rowTargetFn: null
-    };
-    this.vendor.scrollItems.push(item);
-    this.vendor.scroll = item;
-    this._transitionOwner = 'scroll';
-    var rectAtStart = block.getBoundingClientRect();
-    var routeEpoch = this.vendor.routeEpoch || 0;
-    NeuralVendor.snapshot(block, { scale: 1, forScroll: true }).then(function (snap) {
-      item.busy = false;
-      if (!item.alive || epoch !== self.vendor.scrollEpoch ||
-          !block.isConnected || routeEpoch !== (self.vendor.routeEpoch || 0) ||
-          self.reduced || self._mode() === 'off') {
-        return;
-      }
-      // If the block moved far while capturing, discard the stale capture.
-      var nowRect = block.getBoundingClientRect();
-      if (!_rectVisible(nowRect, window.innerHeight || self.cssH)) return;
-      item.snap = snap;
-      item.blockHeight = Math.max(1, nowRect.height);
-      item.rowTargetFn = function (docRowY) {
-        var r = block.getBoundingClientRect();
-        var vh = window.innerHeight || self.cssH;
-        var viewportY = r.top + docRowY;
-        var band = Math.max(150, item.visibleHeight * 0.7);
-        if (item.settling) return 1;
-        if (item.phase >= 0) {
-          var edge = vh - 26;
-          return clamp(((edge - viewportY) + band * 0.25) / band, 0, 1);
-        }
-        var edgeTop = 26;
-        return clamp(((viewportY - edgeTop) + band * 0.25) / band, 0, 1);
-      };
-      try {
-        item.engine = NeuralVendor.createParticleScroll({
-          source: src, content: block, output: out, raster: true,
-          metrics: function () {
-            var r = block.getBoundingClientRect();
-            var vh = window.innerHeight || self.cssH;
-            var visTop = Math.max(0, r.top);
-            return {
-              scrollTop: Math.max(0, visTop - r.top),
-              scrollHeight: Math.max(1, r.height),
-              clientHeight: Math.max(1, Math.min(vh, r.bottom) - visTop)
-            };
-          },
-          rowTarget: function (y) { return item.rowTargetFn ? item.rowTargetFn(y) : 1; }
-        }, {
-          point: 0.72, band: Math.max(140, Math.round(item.visibleHeight * 0.7)),
-          density: 2.4, size: 1.05, spread: 95,
-          gravity: 0.22, drift: 0.45, swirl: 30, stagger: 0.68,
-          fade: 0.55, settle: 0.42, smoothing: 0.55
-        });
-      } catch (e) { item.engine = null; }
-      if (!item.engine) { self._cancelScrollItems(); return; }
-      if (!self._layoutScrollItem(item)) { self._cancelScrollItems(); return; }
-      out.style.visibility = 'visible';
-      // Observe block for content mutations only during active transition.
-      if (typeof MutationObserver === 'function') {
-        item.mo = new MutationObserver(function () {
-          self._cancelScrollItems();
-        });
-        try { item.mo.observe(block, { childList: true, subtree: true, characterData: true }); } catch (e) {}
-      }
-      self._armScrollSettle(item);
-    }).catch(function () {
-      item.busy = false;
-      if (item.alive) self._cancelScrollItems();
-    });
+    // Clean hand-off: once the settle (~340ms) completes, the native DOM is
+    // alone again with no snapshot overlay or residue.
+    this._scrollHideTimer = setTimeout(function () {
+      self._scrollHideTimer = 0;
+      self._hideScrollOverlay();
+    }, 300);
   };
 
-  Scene.prototype._armScrollSettle = function (item) {
-    var self = this;
-    if (!item || !item.alive) return;
-    if (item.timer) clearTimeout(item.timer);
-    item.timer = setTimeout(function () {
-      item.timer = null;
-      if (!item.alive) return;
-      item.settling = true;
-      if (item.engine && item.engine.poke) item.engine.poke();
-      if (item.settleTimer) clearTimeout(item.settleTimer);
-      item.settleTimer = setTimeout(function () {
-        item.settleTimer = null;
-        self._cancelScrollItems();
-      }, 300);
-    }, 140);
+  Scene.prototype._settleScrollImmediate = function (reason) {
+    if (!this.vendor.scrollHost) return;
+    this._scrollSettling = true;
+    if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    this._hideScrollOverlay();
+    if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
+      try { this.vendor.scrollEngine.poke(); } catch (e) {}
+    }
   };
 
   Scene.prototype._onScroll = function () {
-    // Scroll gestures cancel incompatible Decrypt masks (priority rules),
-    // including a snapshot still in flight before its overlay is created.
-    this._cancelRevealTransitions(true);
+    // Reveal masks follow their local target geometry each frame (or clean up
+    // when it collapses/leaves view), so scroll does not globally kill them.
+    this._vhsGeomDirty = true;
     if (this.reduced || this._mode() === 'off') return;
-    if (this._transitionOwner === 'select') return;
-    var scroller = this.scrollHost ||
-      (this.root ? this.root.querySelector('.nc-main') : null);
-    if (!scroller) return;
+    var scroller = this.vendor.scrollHost || this.scrollHost;
+    if (!scroller || !this.vendor.scrollEngine) return;
+    if (this._scrollContextLost) return;
+    this._scrollSettling = false;
+    this._showScrollOverlay();
+    if (this.vendor.scrollEngine.poke) {
+      try { this.vendor.scrollEngine.poke(); } catch (e) {}
+    }
     if (this._scrollRaf) return;
     var self = this;
     this._scrollRaf = requestAnimationFrame(function () {
       self._scrollRaf = 0;
-      self._processScroll(scroller);
+      if (!self.vendor.scrollHost || !self.vendor.scrollEngine) return;
+      self._scrollSourceDirty = true;
+      self._updateScrollSource(true);
+      if (self.vendor.scrollEngine.invalidateSource) {
+        try { self.vendor.scrollEngine.invalidateSource(); } catch (e) {}
+      }
+      var tNow = nowMs();
+      if (!self._scrollCapturing && tNow - (self._scrollPrewarmAt || 0) > 260) {
+        self._scrollPrewarmAt = tNow;
+        self._prewarmScrollNext();
+      }
+      if (self._scrollSettleTimer) clearTimeout(self._scrollSettleTimer);
+      if (self._scrollHideTimer) { clearTimeout(self._scrollHideTimer); self._scrollHideTimer = 0; }
+      self._scrollSettleTimer = setTimeout(function () {
+        self._scrollSettleTimer = 0;
+        self._settleScrollNow();
+      }, 160);
     });
     if (this.vhs) this._wake();
-  };
-
-  Scene.prototype._processScroll = function (scroller) {
-    var top = scroller.scrollTop || 0;
-    var delta = top - (this._lastScrollTop || 0);
-    this._lastScrollTop = top;
-    if (Math.abs(delta) < 0.5) return;
-    var vh = window.innerHeight || this.cssH;
-    var direction = delta > 0 ? 1 : -1;
-    var jump = Math.abs(delta) > vh * 1.35;
-    var active = this.vendor.scroll;
-    if (active && active.alive) {
-      if (jump || active.phase !== direction) {
-        // Direction change / multi-screen jump: discard intermediate targets.
-        this._cancelScrollItems();
-        active = null;
-      }
-    }
-    var candidates = this._scrollCandidates(scroller);
-    if (!candidates.length) {
-      if (active) { active.settling = true; this._armScrollSettle(active); }
-      return;
-    }
-    // Incoming edge band for current direction.
-    var bandTop = direction > 0 ? vh * 0.58 : 0;
-    var bandBottom = direction > 0 ? vh : vh * 0.42;
-    var best = null, bestScore = -1;
-    for (var i = 0; i < candidates.length; i++) {
-      var c = candidates[i];
-      var r = c.rect;
-      // Do not overlap an active decrypt target block.
-      if (this._transitionOwner === 'decrypt' && this._revealRect) {
-        var inter = !(r.right < this._revealRect.left || r.left > this._revealRect.right ||
-                      r.bottom < this._revealRect.top || r.top > this._revealRect.bottom);
-        if (inter) continue;
-      }
-      var overlap = Math.max(0, Math.min(r.bottom, bandBottom) - Math.max(r.top, bandTop));
-      if (overlap <= 0) continue;
-      // Prefer blocks entering across the incoming edge.
-      var entering = direction > 0 ? r.bottom > bandTop && r.top < vh
-                                   : r.top < bandBottom && r.bottom > 0;
-      if (!entering) continue;
-      var score = overlap + (r.height < vh * 0.9 ? 10 : 0);
-      if (score > bestScore) { bestScore = score; best = c; }
-    }
-    if (!best) {
-      if (active) { active.settling = true; this._armScrollSettle(active); }
-      return;
-    }
-    if (active && active.alive && active.block === best.el && active.snap) {
-      active.settling = false;
-      if (this._layoutScrollItem(active)) {
-        this._armScrollSettle(active);
-        return;
-      }
-    }
-    if (active && active.block === best.el && active.busy) return;
-    if (best.el.getBoundingClientRect().height > vh * 1.6) return;
-    this._startScrollItem(best, direction);
   };
 
   // ── Decrypt Reveal (original Canvas UI engine, explicit local progress) ──
   Scene.prototype._routeEpoch = function () {
     this.vendor.routeEpoch = (this.vendor.routeEpoch || 0) + 1;
     this._cancelLocalTransitions('route');
+    this._vhsGeomDirty = true;
+    if (this.vendor.vhs) this._updateVhsSourceIfNeeded(0, true);
+  };
+
+  Scene.prototype._localArea = function (el, vw, vh) {
+    if (!el || !el.getBoundingClientRect) return null;
+    try {
+      var r = el.getBoundingClientRect();
+      if (r.width < 60 || r.height < 26) return null;
+      if (r.width > vw * 0.92 || r.height > vh * 0.62) return null;
+      var area = r.width * r.height;
+      if (area > Math.min(vw * vh * 0.4, 720000)) return null;
+      if (r.bottom <= 0 || r.top >= vh) return null;
+      return { rect: r, area: area };
+    } catch (e) { return null; }
   };
 
   Scene.prototype._pickRevealElement = function (el) {
@@ -1852,7 +2848,7 @@
     try {
       var vw = window.innerWidth || this.cssW || 1440;
       var vh = window.innerHeight || this.cssH || 900;
-      // Descend from full-viewport wrappers to their local panel first.
+      var doc = (el.ownerDocument) || document;
       if (el.matches && el.matches('.modal-backdrop')) {
         var inside = el.querySelector(
           '.modal-card, [role="dialog"], .shop-modal__panel, ' +
@@ -1869,343 +2865,538 @@
           el.querySelector('[role="dialog"]');
         if (shopPanel) el = shopPanel;
       }
+      // Heading/small route hints expand to their meaningful local card or
+      // section (heading + neutral structure), never the full viewport.
+      var HEADING_SEL = '.hub-head, .w10-section__title, .nc-frame__title, ' +
+        '.module-group-title, .nc-home-summary__head, .workspace-h1, ' +
+        '.modal-title, .card-title, h1, h2, h3';
+      if (el.matches && el.matches(HEADING_SEL)) {
+        var headingEl = el;
+        var wasHubHead = el.matches('.hub-head');
+        var climb = el.closest(
+          '.card, .nc-home-summary, .w10-section, .module-group, .modal-card, ' +
+          '[role="dialog"], .model-task-drawer__panel, .shop-modal__panel, ' +
+          '.speech-section, section, .status-block, .w10-panel');
+        if (climb) {
+          var ca = this._localArea(climb, vw, vh);
+          if (ca) el = climb;
+        }
+        if (el === headingEl) {
+          // Hub/page heading: pick the real incoming local card/section that
+          // directly follows the heading (heading + structure + first card).
+          var sib = wasHubHead || (el.matches && el.matches('.hub-head'))
+            ? el.nextElementSibling : null;
+          if (!sib && el.parentElement) {
+            var pn = el.parentElement;
+            sib = el.nextElementSibling || (pn && pn.querySelector &&
+              pn.querySelector('.w10-panel, .hub-grid, .nc-frame__content, .card, section'));
+          }
+          if (sib) {
+            var firstLocal = null;
+            if (sib.matches && sib.matches('.card, .w10-section, .hub-card, section')) {
+              firstLocal = sib;
+            } else if (sib.querySelector) {
+              firstLocal = sib.querySelector('.w10-section, .card, .hub-card, section, .module-group');
+            }
+            var fa = this._localArea(firstLocal, vw, vh);
+            if (fa) el = firstLocal;
+            else {
+              var sa = this._localArea(sib, vw, vh);
+              if (sa) el = sib;
+            }
+          }
+          if (el === headingEl && el.matches && el.matches('.nc-frame__title')) {
+            var frameEl = el.closest('.nc-frame, .nc-page-frame');
+            var frameChild = frameEl && frameEl.querySelector &&
+              frameEl.querySelector('.nc-frame__content > .card, .nc-frame__content > section, .nc-frame__content > .permsoc-nochat, .nc-frame__content > .w10-panel, .nc-frame__content > *');
+            var fca = this._localArea(frameChild, vw, vh);
+            if (fca) el = frameChild;
+          }
+        }
+      }
       var isFullShell = el === this.root ||
         (el.matches && el.matches(
           '.app-shell, .nc-main, .nc-page-frame, ' +
           '.nc-page-frame > .nc-frame__content, .nc-frame__content, ' +
           '.nc-home-hero, .module-catalog, .status-grid, .w10-panel'));
-      var isContainer = isFullShell ||
-        (el.matches && el.matches(
-          '[role="dialog"], .modal-card, .speech-fullscreen, ' +
-          '.model-task-drawer__panel, .shop-modal__panel, .shop-editor-panel, ' +
-          '.palette-panel, #scope-panel, [data-model-task-editor], ' +
-          '[data-shop-admin-editor], [data-status-record-dialog], ' +
-          '.speech-section'));
-      if (isContainer) {
-        var scope = el.querySelectorAll ? el : (el.ownerDocument || document);
-        if (scope === document) scope = document;
-        // Pick the leading local heading/title of the real screen/dialog/group,
-        // excluding toolbars, fields, menus, logs and graphs.
-        var list = scope.querySelectorAll(
-          '.modal-title, .hub-head, .module-group-title, .w10-section__title, ' +
-          '.nc-frame__title, .workspace-h1, .nc-home-summary__head .nc-h2, ' +
-          '.model-task-drawer__title, .shop-modal__title, ' +
-          '.speech-fullscreen .speech-row, .speech-section .speech-row, ' +
-          '[role="dialog"] .text-sm.font-bold, .status-health__head .text-sm.font-bold'
+      if (isFullShell) {
+        var areaRoot = el.querySelector('.nc-frame__content') || el;
+        var scope = areaRoot.querySelectorAll ? areaRoot : (el.querySelectorAll ? el : doc);
+        // Prefer a meaningful incoming local card/section within the screen.
+        var blocks = scope.querySelectorAll(
+          '.nc-home-summary, .nc-home-hero > .nc-frame:not(.nc-home-brain-frame), ' +
+          '.hub-head, .module-group, .w10-section, .status-grid > .card, ' +
+          '.hub-card, .card, .nc-frame__content > .grid > .card, section'
         );
-        var best = null;
-        for (var i = 0; i < list.length; i++) {
-          var cand = list[i];
-          if (!cand || !cand.getBoundingClientRect) continue;
-          if (cand.closest && cand.closest(REVEAL_EXCLUDE)) continue;
-          if (cand.matches && cand.matches(REVEAL_EXCLUDE)) continue;
-          if (el !== this.root && el.contains && !el.contains(cand)) continue;
-          var rr = cand.getBoundingClientRect();
-          if (rr.width < 24 || rr.height < 14) continue;
-          if (rr.bottom < 0 || rr.top > vh) continue;
-          if (rr.width * rr.height > 240000) continue;
-          best = cand;
+        var pick = null;
+        for (var i = 0; i < blocks.length; i++) {
+          var b = blocks[i];
+          if (!b || !b.getBoundingClientRect) continue;
+          if (b.closest && b.closest(REVEAL_EXCLUDE)) continue;
+          if (b.closest && b.closest('.nc-home-brain-frame')) continue;
+          var br = b.getBoundingClientRect();
+          if (br.bottom <= 0 || br.top >= vh) continue;
+          var ba = this._localArea(b, vw, vh);
+          if (!ba) continue;
+          pick = b;
           break;
         }
-        if (best) return best;
-        // Local dialog/section panels without a standard heading can target
-        // the panel itself, but never the full viewport/shell/scroller.
-        if (!isFullShell && el.getBoundingClientRect) {
-          var r = el.getBoundingClientRect();
-          var local = r.width >= 24 && r.height >= 14 &&
-            (r.width < vw * 0.96 || r.height < vh * 0.96) &&
-            (r.width * r.height) < (vw * vh * 0.85);
-          if (local) return el;
+        if (pick) return pick;
+        // Else a heading + its nearest local panel.
+        var heads = scope.querySelectorAll(HEADING_SEL);
+        for (var j = 0; j < heads.length; j++) {
+          var hd = heads[j];
+          if (hd.closest && hd.closest(REVEAL_EXCLUDE)) continue;
+          if (hd.closest && hd.closest('.nc-home-brain-frame')) continue;
+          var hr = hd.getBoundingClientRect();
+          if (hr.bottom <= 0 || hr.top >= vh) continue;
+          var panel = hd.closest('.card, .nc-home-summary, .w10-section, .module-group, section, .hub-head');
+          if (panel && this._localArea(panel, vw, vh)) return panel;
+          var hb = hd.closest('.nc-frame__content > *, .nc-page-frame') || hd;
+          if (hb && this._localArea(hb, vw, vh)) return hb;
+          return hd;
         }
         return null;
       }
-      return el;
+      if (el.matches && el.matches(
+        '[role="dialog"], .modal-card, .speech-fullscreen, ' +
+        '.model-task-drawer__panel, .shop-modal__panel, .shop-editor-panel, ' +
+        '.palette-panel, #scope-panel, [data-model-task-editor], ' +
+        '[data-shop-admin-editor], [data-status-record-dialog]')) {
+        var panelArea = this._localArea(el, vw, vh);
+        if (panelArea && !el.matches('.speech-fullscreen, .palette-panel')) return el;
+        // Large dialogs: reveal a safe local card/section or heading region.
+        var inner = el.querySelectorAll('.card, .speech-section, .modal-head, .shop-section, section');
+        for (var k = 0; k < inner.length; k++) {
+          var ia = this._localArea(inner[k], vw, vh);
+          if (ia && (!inner[k].closest || !inner[k].closest(REVEAL_EXCLUDE))) return inner[k];
+        }
+        if (panelArea) return el;
+      }
+      if (this._localArea(el, vw, vh)) return el;
+      var parentLocal = el.closest && el.closest(
+        '.card, .nc-home-summary, .w10-section, .module-group, section, ' +
+        '.hub-head, .status-block, [role="dialog"], .modal-card');
+      if (parentLocal && this._localArea(parentLocal, vw, vh)) return parentLocal;
+      var er = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (er && er.width >= 24 && er.height >= 14 &&
+          (er.width < vw * 0.92 && er.height < vh * 0.62)) return el;
+      return null;
     } catch (e) { return null; }
+  };
+
+  Scene.prototype._drawRevealFallbackSource = function (src, target, rect, dpr) {
+    var sw = Math.max(80, Math.min(960, Math.round(rect.width * Math.min(dpr, 1.35) * 0.85)));
+    var sh = Math.max(48, Math.round(sw * rect.height / Math.max(1, rect.width)));
+    src.width = sw; src.height = sh;
+    var ctx = src.getContext('2d');
+    if (!ctx) return;
+    var sx = sw / Math.max(1, rect.width), sy = sh / Math.max(1, rect.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, sw, sh);
+    var info = this._styleForScroll(target);
+    var bg = info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent'
+      ? info.bg : 'rgba(18, 22, 32, 0.92)';
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, sw, sh);
+    if (info.border && info.border !== 'rgba(0, 0, 0, 0)') {
+      ctx.strokeStyle = info.border;
+      ctx.lineWidth = Math.max(1, (info.bw || 1) * sx);
+      ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+    } else {
+      ctx.strokeStyle = 'rgba(150, 170, 200, 0.5)';
+      ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+    }
+    // Neutral real structure: heading bars, divider, card silhouette; no
+    // private text bytes are used as pseudo-cipher.
+    var heads = [];
+    try {
+      var hs = target.querySelectorAll('h1,h2,h3,h4,.card-title,.modal-title,' +
+        '.nc-frame__title,.w10-section__title,.module-group-title,.hub-head,' +
+        '.nc-home-summary__head .nc-h2,.nc-h2,.workspace-h1');
+      for (var i = 0; i < hs.length && i < 6; i++) {
+        var hr = hs[i].getBoundingClientRect();
+        if (hr.width < 8 || hr.height < 6) continue;
+        heads.push({
+          x: (hr.left - rect.left) * sx, y: (hr.top - rect.top) * sy,
+          w: Math.min(sw, hr.width * sx), h: Math.max(2, hr.height * sy * 0.42)
+        });
+      }
+    } catch (eH) {}
+    ctx.fillStyle = 'rgba(210, 224, 246, 0.62)';
+    for (var j = 0; j < heads.length; j++) {
+      var h = heads[j];
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+    }
+    // Additional neutral content bars derived from child cards/paragraphs
+    // geometry (structure only, not text).
+    var lines = [];
+    try {
+      var ps = target.querySelectorAll('.card, .w10-row, .hub-card, .status-block, p, li, .kv-row');
+      for (var p = 0; p < ps.length && p < 10; p++) {
+        var pr = ps[p].getBoundingClientRect();
+        if (pr.width < 20 || pr.height < 8) continue;
+        if (pr.top < rect.top - 4 || pr.top > rect.bottom) continue;
+        lines.push({
+          x: (pr.left - rect.left) * sx, y: (pr.top - rect.top) * sy,
+          w: Math.min(sw, pr.width * sx), h: Math.min(sh, pr.height * sy)
+        });
+      }
+    } catch (eP) {}
+    for (var l = 0; l < lines.length; l++) {
+      var ln = lines[l];
+      ctx.fillStyle = 'rgba(112, 138, 178, 0.35)';
+      ctx.fillRect(ln.x, ln.y, ln.w, Math.min(ln.h, 3));
+      var rows = Math.min(4, Math.floor(ln.h / 6));
+      for (var rr = 1; rr <= rows; rr++) {
+        ctx.fillStyle = 'rgba(146, 164, 196, 0.28)';
+        ctx.fillRect(ln.x + 2, ln.y + rr * 5, Math.max(4, ln.w * (0.55 + 0.35 * fastRand(l + rr, 3))), 1);
+      }
+    }
+    // Punch sensitive/interactive holes so native DOM shows through at once.
+    ctx.globalCompositeOperation = 'destination-out';
+    try {
+      var sens = target.querySelectorAll(SENSITIVE_SELECTOR);
+      for (var s = 0; s < sens.length && s < 80; s++) {
+        var sr = sens[s].getBoundingClientRect();
+        if (sr.width < 1 || sr.height < 1) continue;
+        ctx.fillRect((sr.left - rect.left) * sx - 1, (sr.top - rect.top) * sy - 1,
+          sr.width * sx + 2, sr.height * sy + 2);
+      }
+    } catch (eS) {}
+    ctx.globalCompositeOperation = 'source-over';
+  };
+
+  Scene.prototype._flushPendingReveals = function () {
+    var q = this._pendingRevealRequests || [];
+    this._pendingRevealRequests = [];
+    var now = Date.now();
+    for (var i = 0; i < q.length; i++) {
+      var req = q[i];
+      if (!req || now - req.at > 1600) continue;
+      try { this.reveal(req.el, req.opts); } catch (e) {}
+    }
   };
 
   Scene.prototype.reveal = function (el, opts) {
     var self = this;
     if (!el || this.reduced || this._mode() === 'off') return;
-    if (!window.NeuralVendor || !window.NeuralVendor.hasCapture ||
-        !window.NeuralVendor.hasCapture()) return;
-    if (this._transitionOwner === 'select') return;
+    if (!window.NeuralVendor || !window.NeuralVendor.hasCanvasUI ||
+        !window.NeuralVendor.hasCanvasUI()) {
+      if (!this._pendingRevealRequests) this._pendingRevealRequests = [];
+      this._pendingRevealRequests.push({ el: el, opts: opts || {}, at: Date.now() });
+      if (this._pendingRevealRequests.length > 4) this._pendingRevealRequests.shift();
+      return;
+    }
     opts = opts || {};
+    var nowMs0 = Date.now();
     var target = this._pickRevealElement(el);
     if (!target || !target.getBoundingClientRect) return;
-    // Never run simultaneously with an active scroll overlay on the same area.
-    if (this.vendor.scrollItems && this.vendor.scrollItems.length) {
-      this._cancelScrollItems();
-    }
-    var seq = ++this.vendor.revealSeq;
-    var routeEpoch = this.vendor.routeEpoch || 0;
-    var startedAt = (typeof performance !== 'undefined' && performance.now)
-      ? performance.now() : Date.now();
+    // Explicit trigger dedupe: repeated route/poll hooks in one action must
+    // not replay the transition over already working content.
+    if (this._lastRevealTarget === target && nowMs0 - (this._lastRevealAt || 0) < 900) return;
+    this._lastRevealTarget = target;
+    this._lastRevealAt = nowMs0;
     var r0 = target.getBoundingClientRect();
     var vh0 = window.innerHeight || this.cssH;
     if (r0.width < 24 || r0.height < 14 || r0.bottom <= 0 || r0.top >= vh0) return;
+    // Competing masks never overlap the same region; cancel only overlapping
+    // active reveals, keep independent local areas.
+    var newRect = { left: r0.left - 2, top: r0.top - 2, right: r0.right + 2, bottom: r0.bottom + 2 };
+    var items = this.vendor.revealItems.slice();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].target === target || rectsIntersect(items[i].rect || rectOf(items[i].target), newRect)) {
+        this._clearRevealItem(items[i]);
+      }
+    }
+    if (this.vendor.revealItems.length >= 3) {
+      this._clearRevealItem(this.vendor.revealItems[0]);
+    }
+    var seq = ++this.vendor.revealSeq;
+    var routeEpoch = this.vendor.routeEpoch || 0;
+    var startedAt = nowMs();
     var origin = opts.origin || null;
+    var item = {
+      target: target, rect: { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom },
+      seq: seq, cleanup: null, _cleaned: false, _cancelled: false
+    };
+    this.vendor.revealItems.push(item);
+    if (!this.vendor.revealPending) this.vendor.revealPending = [];
+    var pending = { target: target, rect: item.rect, seq: seq, cancelled: false };
+    this.vendor.revealPending.push(pending);
     this._transitionOwner = 'decrypt';
     this._revealTarget = target;
-    this._revealRect = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
-    NeuralVendor.snapshot(target, { scale: 1 }).then(function (snap) {
-      var now = (typeof performance !== 'undefined' && performance.now)
-        ? performance.now() : Date.now();
-      if (seq !== self.vendor.revealSeq) return;
-      if (routeEpoch !== (self.vendor.routeEpoch || 0) ||
-          self._mode() === 'off' || self.reduced || !target.isConnected ||
-          (now - startedAt) > 650) {
-        if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
-          self._transitionOwner = null;
-          self._revealRect = null;
-          self._revealTarget = null;
-        }
-        return;
+    this._revealRect = item.rect;
+    function removePending() {
+      var ix = self.vendor.revealPending ? self.vendor.revealPending.indexOf(pending) : -1;
+      if (ix >= 0) self.vendor.revealPending.splice(ix, 1);
+    }
+    function cleanup() {
+      if (item._cleaned) return;
+      item._cleaned = true;
+      removePending();
+      if (item._raf) cancelAnimationFrame(item._raf);
+      item._raf = 0;
+      if (item._guardTimer) { clearTimeout(item._guardTimer); item._guardTimer = null; }
+      if (item._finishTimer) { clearTimeout(item._finishTimer); item._finishTimer = null; }
+      try { if (item.engine) item.engine.destroy(); } catch (e) {}
+      item.engine = null;
+      if (item.out && item.out.parentNode) item.out.parentNode.removeChild(item.out);
+      if (item.out) {
+        var oi = self.overlays.indexOf(item.out);
+        if (oi >= 0) self.overlays.splice(oi, 1);
       }
-      if (document.activeElement && document.activeElement !== document.body) {
-        var ae = document.activeElement;
-        var tag = String(ae.tagName || '').toLowerCase();
-        if ((tag === 'input' || tag === 'textarea' || tag === 'select' ||
-             ae.isContentEditable) && target.contains(ae)) {
-          if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
-            self._transitionOwner = null;
-            self._revealRect = null;
-            self._revealTarget = null;
-          }
-          return;
-        }
+      var ri = self.vendor.revealItems.indexOf(item);
+      if (ri >= 0) self.vendor.revealItems.splice(ri, 1);
+      var ci = self.vendor.revealCleanups.indexOf(cleanup);
+      if (ci >= 0) self.vendor.revealCleanups.splice(ci, 1);
+      if (item.src) { item.src.width = 0; item.src.height = 0; }
+      if (self._revealTarget === target) {
+        self._revealTarget = null;
+        self._revealRect = null;
       }
-      var r = target.getBoundingClientRect();
-      var vhNow = window.innerHeight || self.cssH;
-      if (r.width < 24 || r.height < 14 || r.bottom <= 0 || r.top >= vhNow) {
-        if (seq === self.vendor.revealSeq && self._transitionOwner === 'decrypt') {
-          self._transitionOwner = null;
-          self._revealRect = null;
-          self._revealTarget = null;
-        }
-        return;
+      if (!self.vendor.revealItems.length && self._transitionOwner === 'decrypt') {
+        self._transitionOwner = null;
       }
-      self._revealRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-      // Local origin in the target's own box, recomputed whenever the target
-      // rect moves (e.g. a dialog enter animation) so the one-way reveal stays
-      // aligned with the real moving local title.
-      function localOrigin(rect) {
-        if (opts.from === 'top') return { x: rect.width * 0.5, y: 0 };
-        if (opts.from === 'left') return { x: 0, y: rect.height * 0.5 };
-        if (opts.from === 'center' || opts.keyboard) {
-          return { x: rect.width * 0.5, y: rect.height * 0.5 };
+    }
+    item.cleanup = cleanup;
+    this.vendor.revealCleanups.push(cleanup);
+
+    // Overlay placement: follow a transformed local dialog host if present
+    // so the mask stays glued to its entering animation.
+    var host = null;
+    (function () {
+      var p = target.parentElement;
+      var vw = window.innerWidth || self.cssW || 1440;
+      var vh = window.innerHeight || self.cssH || 900;
+      while (p && p !== document.body && p !== document.documentElement && p !== self.root) {
+        var cs = null;
+        try { cs = window.getComputedStyle(p); } catch (e) {}
+        if (cs && cs.position && cs.position !== 'static' &&
+            cs.transform && cs.transform !== 'none' &&
+            p.offsetWidth > 24 && p.offsetHeight > 14 &&
+            p.offsetWidth < vw * 0.96 && p.offsetHeight < vh * 0.96) {
+          host = p;
+          break;
         }
-        if (origin && typeof origin.clientX === 'number') {
-          return {
-            x: clamp(origin.clientX - rect.left, 0, rect.width),
-            y: clamp(origin.clientY - rect.top, 0, rect.height)
-          };
-        }
-        if (origin && typeof origin.left === 'number') {
-          return {
-            x: clamp(origin.left + origin.width / 2 - rect.left, 0, rect.width),
-            y: clamp(origin.top + origin.height / 2 - rect.top, 0, rect.height)
-          };
-        }
-        return { x: rect.width * 0.12, y: rect.height * 0.5 };
+        p = p.parentElement;
       }
-      var startOrigin = localOrigin(r);
-      var originX = startOrigin.x;
-      var originY = startOrigin.y;
-      // If the local target is inside an actively transformed/animated local
-      // container (dialog enter animation, drawer slide), mount the overlay in
-      // that container using its local coordinates so it inherits the same
-      // transform and stays glued to the moving target between frames.
-      var host = null;
-      (function () {
-        var p = target.parentElement;
-        var vw = window.innerWidth || self.cssW || 1440;
-        var vh = window.innerHeight || self.cssH || 900;
-        while (p && p !== document.body && p !== document.documentElement && p !== self.root) {
-          var cs = null;
-          try { cs = window.getComputedStyle(p); } catch (e) {}
-          if (cs && cs.position && cs.position !== 'static' &&
-              cs.transform && cs.transform !== 'none' &&
-              p.offsetWidth > 24 && p.offsetHeight > 14 &&
-              p.offsetWidth < vw * 0.96 && p.offsetHeight < vh * 0.96) {
-            host = p;
-            break;
-          }
-          p = p.parentElement;
-        }
-      })();
-      function styleRectFor(targetRect) {
-        if (!host) {
-          return {
-            left: Math.round(targetRect.left),
-            top: Math.round(targetRect.top),
-            width: Math.max(1, Math.round(targetRect.width)),
-            height: Math.max(1, Math.round(targetRect.height))
-          };
-        }
-        var hr = host.getBoundingClientRect();
-        var sx = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1;
-        var sy = host.offsetHeight > 0 && hr.height > 0 ? hr.height / host.offsetHeight : 1;
-        if (!isFinite(sx) || sx <= 0) sx = 1;
-        if (!isFinite(sy) || sy <= 0) sy = 1;
-        var left = (targetRect.left - hr.left) / sx - host.clientLeft;
-        var top = (targetRect.top - hr.top) / sy - host.clientTop;
+    })();
+    function styleRectFor(targetRect) {
+      if (!host) {
         return {
-          left: Math.round(left * 10) / 10,
-          top: Math.round(top * 10) / 10,
-          width: Math.max(1, Math.round((targetRect.width / sx) * 10) / 10),
-          height: Math.max(1, Math.round((targetRect.height / sy) * 10) / 10)
+          left: Math.round(targetRect.left), top: Math.round(targetRect.top),
+          width: Math.max(1, Math.round(targetRect.width)),
+          height: Math.max(1, Math.round(targetRect.height))
         };
       }
-      var out = document.createElement('canvas');
-      out.className = 'nc-vendor-overlay nc-decrypt-overlay';
-      out.setAttribute('aria-hidden', 'true');
-      var initStyle = styleRectFor(r);
-      out.style.cssText = 'position:' + (host ? 'absolute' : 'fixed') +
-        ';left:' + initStyle.left + 'px;top:' + initStyle.top +
-        'px;width:' + initStyle.width + 'px;height:' + initStyle.height +
-        'px;z-index:35;pointer-events:none;display:block;';
-      (host || self.root).appendChild(out);
-      self.overlays.push(out);
-      var src = document.createElement('canvas');
-      function radiusFor(rect, ox, oy) {
-        return Math.max(
-          Math.hypot(ox, oy),
-          Math.hypot(rect.width - ox, oy),
-          Math.hypot(ox, rect.height - oy),
-          Math.hypot(rect.width - ox, rect.height - oy)
-        ) + 10;
+      var hr = host.getBoundingClientRect();
+      var sx = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1;
+      var sy = host.offsetHeight > 0 && hr.height > 0 ? hr.height / host.offsetHeight : 1;
+      if (!isFinite(sx) || sx <= 0) sx = 1;
+      if (!isFinite(sy) || sy <= 0) sy = 1;
+      var left = (targetRect.left - hr.left) / sx - host.clientLeft;
+      var top = (targetRect.top - hr.top) / sy - host.clientTop;
+      return {
+        left: Math.round(left * 10) / 10, top: Math.round(top * 10) / 10,
+        width: Math.max(1, Math.round((targetRect.width / sx) * 10) / 10),
+        height: Math.max(1, Math.round((targetRect.height / sy) * 10) / 10)
+      };
+    }
+    var out = document.createElement('canvas');
+    out.className = 'nc-vendor-overlay nc-decrypt-overlay';
+    out.setAttribute('aria-hidden', 'true');
+    var initStyle = styleRectFor(r0);
+    out.style.cssText = 'position:' + (host ? 'absolute' : 'fixed') +
+      ';left:' + initStyle.left + 'px;top:' + initStyle.top +
+      'px;width:' + initStyle.width + 'px;height:' + initStyle.height +
+      'px;z-index:32;pointer-events:none;display:block;';
+    (host || self.root).appendChild(out);
+    self.overlays.push(out);
+    item.out = out;
+    var src = document.createElement('canvas');
+    item.src = src;
+    // Start immediately at visual appearance with a safe structural fallback
+    // raster (no waiting for HTML capture), then refine with a real safe
+    // snapshot if it arrives early enough.
+    var dpr0 = Math.min(1.35, window.devicePixelRatio || 1);
+    this._drawRevealFallbackSource(src, target, r0, dpr0);
+    function localOrigin(rect) {
+      if (opts.keyboard || opts.from === 'center' || opts.from === 'keyboard') {
+        return { x: rect.width * 0.5, y: rect.height * 0.5 };
       }
-      var maxRadius = radiusFor(r, originX, originY);
-      var engine = NeuralVendor.createDecryptReveal({
+      if (opts.from === 'top') return { x: rect.width * 0.5, y: rect.height * 0.32 };
+      if (opts.from === 'left') return { x: 0, y: rect.height * 0.5 };
+      if (origin && typeof origin.clientX === 'number') {
+        return {
+          x: clamp(origin.clientX - rect.left, 0, rect.width),
+          y: clamp(origin.clientY - rect.top, 0, rect.height)
+        };
+      }
+      if (origin && typeof origin.left === 'number') {
+        return {
+          x: clamp(origin.left + origin.width / 2 - rect.left, 0, rect.width),
+          y: clamp(origin.top + origin.height / 2 - rect.top, 0, rect.height)
+        };
+      }
+      return { x: rect.width * 0.34, y: rect.height * 0.45 };
+    }
+    function radiusFor(rect, ox, oy) {
+      return Math.max(
+        Math.hypot(ox, oy),
+        Math.hypot(rect.width - ox, oy),
+        Math.hypot(ox, rect.height - oy),
+        Math.hypot(rect.width - ox, rect.height - oy)
+      ) + 12;
+    }
+    var startOrigin = localOrigin(r0);
+    var originX = startOrigin.x;
+    var originY = startOrigin.y;
+    var maxRadius = radiusFor(r0, originX, originY);
+    var cell = this._budget.decrypt >= 2 ? 16 : (this._budget.decrypt >= 1 ? 12 : 10);
+    var engine = null;
+    try {
+      engine = NeuralVendor.createDecryptReveal({
         source: src, content: target, output: out, raster: true
       }, {
-        radius: maxRadius,
-        softness: 0.42, cell: 10, aspect: 0.75, colored: 0.85,
-        color: '#a9c6ff', brightness: 1.12, legibility: 1, contrast: 1.12,
-        exposure: 1.02, scramble: 0.06, scrambleSpeed: 10, edgeWidth: 0.2,
-        edgeFlicker: 0.6, edgeGlow: 1.6, edgeTint: 0.65, aberration: 5,
-        passthrough: 0.04, threshold: 0.005, background: '#08090b',
-        smoothing: 0
+        radius: maxRadius, softness: 0.42, cell: cell, aspect: 0.75,
+        colored: 0.85, color: '#a9c6ff', brightness: 1.12, legibility: 1,
+        contrast: 1.12, exposure: 1.02, scramble: 0.08, scrambleSpeed: 9,
+        edgeWidth: 0.2, edgeFlicker: 0.65, edgeGlow: 1.6, edgeTint: 0.65,
+        aberration: 4.5, passthrough: 0.04, threshold: 0.005,
+        background: '#08090b', smoothing: 0
       });
-      if (!engine) {
-        if (out.parentNode) out.parentNode.removeChild(out);
-        var oi = self.overlays.indexOf(out); if (oi >= 0) self.overlays.splice(oi, 1);
-        if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
-        return;
-      }
-      if (!out.width || out.width < 2) engine.resize();
-      src.width = Math.max(2, out.width);
-      src.height = Math.max(2, out.height);
-      var sctx = src.getContext('2d');
-      sctx.clearRect(0, 0, src.width, src.height);
-      // Clear sensitive areas in the snapshot: live DOM stays visible through
-      // holes (price, errors, inputs, logs, buttons never covered).
+    } catch (e) { engine = null; }
+    if (!engine) { cleanup(); return; }
+    item.engine = engine;
+    if (!out.width || out.width < 2) engine.resize();
+    if (engine.invalidateSource) { try { engine.invalidateSource(); } catch (eI) {} }
+    // Optional exact snapshot refinement (cached within same DOM revision).
+    var cached = this._revealCache && this._revealCache.get(target);
+    if (cached && cached.rev === (this._domRev || 0) && Date.now() - cached.at < 3000) {
       try {
-        var er = r;
-        var scaleX = src.width / Math.max(1, er.width);
-        var scaleY = src.height / Math.max(1, er.height);
-        var sens = target.querySelectorAll(SENSITIVE_SELECTOR);
-        sctx.drawImage(snap, 0, 0, src.width, src.height);
-        for (var si = 0; si < sens.length; si++) {
-          var sr = sens[si].getBoundingClientRect();
-          if (sr.width < 1 || sr.height < 1) continue;
-          sctx.clearRect(
-            Math.floor((sr.left - er.left) * scaleX) - 1,
-            Math.floor((sr.top - er.top) * scaleY) - 1,
-            Math.ceil(sr.width * scaleX) + 2,
-            Math.ceil(sr.height * scaleY) + 2
-          );
+        this._drawRevealFallbackSource(src, target, r0, dpr0);
+        var swC = src.width, shC = src.height;
+        src.getContext('2d').drawImage(cached.canvas, 0, 0, swC, shC);
+        if (engine.invalidateSource) engine.invalidateSource();
+      } catch (eC) {}
+    } else if (window.NeuralVendor && window.NeuralVendor.hasCapture &&
+        window.NeuralVendor.hasCapture()) {
+      var revAt = this._domRev || 0;
+      NeuralVendor.snapshot(target, { scale: 1, backgroundColor: null }).then(function (snap) {
+        if (item._cleaned || self.vendor.revealItems.indexOf(item) < 0) return;
+        if (routeEpoch !== (self.vendor.routeEpoch || 0)) return;
+        var elapsed = nowMs() - startedAt;
+        if (elapsed > 260 || !snap) return; // too late: keep the working fallback
+        if (!self._revealCache) self._revealCache = new WeakMap();
+        if (revAt === (self._domRev || 0)) {
+          self._revealCache.set(target, { canvas: snap, rev: revAt, at: Date.now() });
         }
-      } catch (e) { try { sctx.drawImage(snap, 0, 0, src.width, src.height); } catch (e2) {} }
-      engine.resize();
-      var start = (typeof performance !== 'undefined' && performance.now)
-        ? performance.now() : Date.now();
-      var duration = 280; // 180–400 ms one-way, sustained local reveal
-      var lastRect = initStyle;
-      var cleaned = false;
-      var guardTimer = null;
-      var finishTimer = null;
-      var rafId = 0;
-      var moveListener = null;
-      function cleanup() {
-        if (cleaned) return;
-        cleaned = true;
-        if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
-        if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = 0;
-        if (moveListener) {
-          try { window.removeEventListener('scroll', moveListener, true); } catch (e) {}
-          try { window.removeEventListener('resize', moveListener, true); } catch (e) {}
-          moveListener = null;
-        }
-        try { engine.destroy(); } catch (e) {}
-        if (out.parentNode) out.parentNode.removeChild(out);
-        var oi2 = self.overlays.indexOf(out);
-        if (oi2 >= 0) self.overlays.splice(oi2, 1);
-        var ri = self.vendor.revealCleanups.indexOf(cleanup);
-        if (ri >= 0) self.vendor.revealCleanups.splice(ri, 1);
-        if (src) { src.width = 0; src.height = 0; }
-        if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
-        self._revealRect = null;
-        self._revealTarget = null;
-      }
-      guardTimer = setTimeout(cleanup, duration + 350);
-      finishTimer = setTimeout(cleanup, duration + 40);
-      self.vendor.revealCleanups.push(cleanup);
-      moveListener = function () { cleanup(); };
-      window.addEventListener('scroll', moveListener, true);
-      window.addEventListener('resize', moveListener, true);
-      function isSensitiveFocus() {
+        try {
+          var er = target.getBoundingClientRect();
+          self._drawRevealFallbackSource(src, target, er, dpr0);
+          var sctx = src.getContext('2d');
+          var sw = src.width, sh = src.height;
+          sctx.drawImage(snap, 0, 0, sw, sh);
+          // Punch sensitive holes again against current DOM.
+          var scaleX = sw / Math.max(1, er.width), scaleY = sh / Math.max(1, er.height);
+          var sens = target.querySelectorAll(SENSITIVE_SELECTOR);
+          sctx.globalCompositeOperation = 'destination-out';
+          for (var si = 0; si < sens.length && si < 80; si++) {
+            var sr = sens[si].getBoundingClientRect();
+            if (sr.width < 1 || sr.height < 1) continue;
+            sctx.fillRect((sr.left - er.left) * scaleX - 1, (sr.top - er.top) * scaleY - 1,
+              sr.width * scaleX + 2, sr.height * scaleY + 2);
+          }
+          sctx.globalCompositeOperation = 'source-over';
+          if (engine.invalidateSource) engine.invalidateSource();
+        } catch (eSwap) {}
+      }).catch(function () {});
+    }
+    var duration = clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
+    var lastRect = initStyle;
+    var lastNow = nowMs();
+    var finish = function () {};
+    function isSensitiveFocus() {
+      var ae = document.activeElement;
+      if (!ae || ae === document.body) return false;
+      var tag = String(ae.tagName || '').toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || !!ae.isContentEditable;
+    }
+    var moveListener = null;
+    cleanup.preservedMove = moveListener;
+    function sweep() {
+      item._raf = 0;
+      if (item._cleaned) return;
+      if (pending.cancelled || seq !== self.vendor.revealSeq || !out.isConnected) { finish(); return; }
+      var crNow = target.getBoundingClientRect();
+      var vhNow = window.innerHeight || self.cssH;
+      if (!target.isConnected || !crNow.width || !crNow.height ||
+          crNow.bottom <= 0 || crNow.top >= vhNow) { finish(); return; }
+      if (isSensitiveFocus()) {
         var ae = document.activeElement;
-        if (!ae || ae === document.body) return false;
-        var tag = String(ae.tagName || '').toLowerCase();
-        return tag === 'input' || tag === 'textarea' || tag === 'select' || !!ae.isContentEditable;
+        if (ae && target.contains && target.contains(ae)) { finish(); return; }
       }
-      function sweep(now) {
-        var curNow = (typeof performance !== 'undefined' && performance.now)
-          ? performance.now() : Date.now();
-        if (seq !== self.vendor.revealSeq || !out.isConnected) { cleanup(); return; }
-        if (isSensitiveFocus() || !target.isConnected) { cleanup(); return; }
-        var cr = target.getBoundingClientRect();
-        var vhNow2 = window.innerHeight || self.cssH;
-        if (!cr.width || !cr.height || cr.bottom <= 0 || cr.top >= vhNow2) {
-          // Element collapsed/closed/offscreen: never leave a stale mask.
-          cleanup();
-          return;
-        }
-        // Follow the current local target rect every frame. Dialog enter
-        // animations move/scale the title for ~220ms; the overlay tracks the
-        // real element instead of being cancelled or left at a stale rect.
-        self._revealRect = { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom };
-        var cur = styleRectFor(cr);
-        if (cur.left !== lastRect.left || cur.top !== lastRect.top ||
-            cur.width !== lastRect.width || cur.height !== lastRect.height) {
-          out.style.left = cur.left + 'px';
-          out.style.top = cur.top + 'px';
-          out.style.width = cur.width + 'px';
-          out.style.height = cur.height + 'px';
-          lastRect = cur;
-          var lo = localOrigin(cr);
-          originX = lo.x;
-          originY = lo.y;
-          maxRadius = radiusFor(cr, originX, originY);
-        }
-        var p = clamp((curNow - start) / duration, 0, 1);
-        var eased = p * p * (3 - 2 * p);
-        if (engine.setReveal) engine.setReveal(eased, originX, originY, maxRadius);
-        if (p < 1) {
-          rafId = requestAnimationFrame(sweep);
-        } else {
-          cleanup();
-        }
+      item.rect = { left: crNow.left, top: crNow.top, right: crNow.right, bottom: crNow.bottom };
+      var cur = styleRectFor(crNow);
+      if (cur.left !== lastRect.left || cur.top !== lastRect.top ||
+          cur.width !== lastRect.width || cur.height !== lastRect.height) {
+        out.style.left = cur.left + 'px';
+        out.style.top = cur.top + 'px';
+        out.style.width = cur.width + 'px';
+        out.style.height = cur.height + 'px';
+        lastRect = cur;
+        var lo = localOrigin(crNow);
+        originX = lo.x;
+        originY = lo.y;
+        maxRadius = radiusFor(crNow, originX, originY);
       }
-      rafId = requestAnimationFrame(sweep);
-    }).catch(function () {
-      if (self._transitionOwner === 'decrypt') self._transitionOwner = null;
-    });
+      var curNow = nowMs();
+      var p = clamp((curNow - startedAt) / duration, 0, 1);
+      if (engine.setReveal) engine.setReveal(p, originX, originY, maxRadius);
+      if (p < 1) {
+        item._raf = requestAnimationFrame(sweep);
+      } else {
+        finish();
+      }
+    }
+    item._guardTimer = setTimeout(function () { finish(); }, duration + 320);
+    item._raf = requestAnimationFrame(sweep);
+    removePending();
+    var moveListener2 = function () {
+      if (!target.isConnected) { cleanup(); return; }
+      var r = target.getBoundingClientRect();
+      if (item.rect && (Math.abs(r.left - item.rect.left) > 2 ||
+          Math.abs(r.top - item.rect.top) > 2)) cleanup();
+    };
+    item._moveListener = moveListener2;
+    window.addEventListener('scroll', moveListener2, true);
+    var resizeListener = function () { finish(); };
+    item._resizeListener = resizeListener;
+    window.addEventListener('resize', resizeListener);
+    var priorCleanup = cleanup;
+    // cleanup wrapper removes listeners added after initial definition
+    var wrappedCleanup = function () {
+      if (item._moveListener) {
+        window.removeEventListener('scroll', item._moveListener, true);
+        item._moveListener = null;
+      }
+      if (item._resizeListener) {
+        window.removeEventListener('resize', item._resizeListener);
+        item._resizeListener = null;
+      }
+      priorCleanup();
+      var wi = self.vendor.revealCleanups.indexOf(wrappedCleanup);
+      if (wi >= 0) self.vendor.revealCleanups.splice(wi, 1);
+    };
+    finish = wrappedCleanup;
+    var idxC = self.vendor.revealCleanups.indexOf(cleanup);
+    if (idxC >= 0) self.vendor.revealCleanups[idxC] = wrappedCleanup;
+    item.cleanup = wrappedCleanup;
   };
 
+  // selectBurst is retained as a no-op compatibility hook: the original
+  // Canvas UI ParticleSelect renders its own particle trajectory.
   // selectBurst is retained as a no-op compatibility hook: the original
   // Canvas UI ParticleSelect renders its own particle trajectory.
   Scene.prototype.selectBurst = function () {};
@@ -2215,7 +3406,6 @@
   Scene.prototype.getStats = function () {
     return {
       backend: this.stats.backend,
-      quality: this.quality,
       effective: this._mode(),
       avgMs: this.stats.avgMs,
       p95Ms: this.stats.p95Ms,
@@ -2229,22 +3419,30 @@
       vhs: true,
       webgl2: !!this.threadOk,
       canvas2dStatic: !!this._2dStatic,
-      autoMode: this._autoMode
+      autoMode: this._autoMode,
+      budget: { thread: this._budget.thread, vhs: this._budget.vhs,
+                scroll: this._budget.scroll, decrypt: this._budget.decrypt },
+      layers: this.stats.layers,
+      reasons: this._reasons.slice(-8),
+      caps: this._caps,
+      brainTiming: {
+        posterRequestedAt: BRAIN_TIMING.posterRequestedAt,
+        posterLoadedAt: BRAIN_TIMING.posterLoadedAt,
+        posterFailedAt: BRAIN_TIMING.posterFailedAt,
+        atlasRequestedAt: BRAIN_TIMING.atlasRequestedAt,
+        atlasLoadedAt: BRAIN_TIMING.atlasLoadedAt,
+        atlasFailedAt: BRAIN_TIMING.atlasFailedAt,
+        firstDrawnAt: BRAIN_TIMING.firstDrawnAt,
+        firstAtlasFrameAt: BRAIN_TIMING.firstAtlasFrameAt
+      }
     };
   };
 
-  function create(rootEl, initialQuality) {
+  function create(rootEl) {
     if (STATE.inst) {
       STATE.inst.dispose();
     }
     STATE.inst = new Scene(rootEl);
-    if (initialQuality === 'auto' || initialQuality === 'full' ||
-        initialQuality === 'light' || initialQuality === 'off') {
-      STATE.inst.quality = initialQuality;
-      if (initialQuality !== 'auto' && initialQuality !== 'off') {
-        STATE.inst._autoMode = initialQuality;
-      }
-    }
     return STATE.inst.init();
   }
 

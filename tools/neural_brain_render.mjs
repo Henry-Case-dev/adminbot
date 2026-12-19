@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_ATLAS = path.join(ROOT, 'web/static/neural/brain/prisma-atlas.png');
 const OUT_STATIC = path.join(ROOT, 'web/static/neural/brain/prisma-static.png');
 const OUT_EVIDENCE = path.join(
-  ROOT, 'plans/features/admin-ui-r2-corrective-01/evidence/brain');
+  ROOT, 'plans/features/admin-ui-r2-corrective-02/evidence/brain');
 
 const COLS = 8, ROWS = 8, COUNT = COLS * ROWS; // 64 unique frames, one full cycle
 const FW = 320, FH = 280, SS = 2;              // supersample factor
@@ -64,54 +64,56 @@ function fbm(x, y, z) {
 const LAT = 56, LON = 72;
 function surfacePoint(theta, phi) {
   // theta: longitude 0..2pi, phi: 0 top .. pi bottom.
-  // Owner amendment §6.4: strict side silhouette. Camera looks along Z, so
-  // X is the anterior(+)/posterior(-) long axis and Z is brain width.
+  // x: front(+)/back(-), y: up, z: left/right width.
   const sp = Math.sin(phi), cp = Math.cos(phi);
-  let x = 1.16 * sp * Math.cos(theta);
+  let x = 1.14 * sp * Math.cos(theta);
   let y = 0.70 * cp;
-  let z = 0.68 * sp * Math.sin(theta);
-  // frontal lobe fuller and higher at +X; occipital taper at -X
-  if (x > 0.15) {
-    const f = Math.min(1, (x - 0.15) / 0.9);
-    y += 0.055 * f * Math.max(0, cp + 0.15);
-    z *= 1 + 0.05 * f;
+  let z = 0.72 * sp * Math.sin(theta);
+  // Two hemisphere fullness across the width and a rounded underside (no
+  // flat clipped base, no stem).
+  const side = Math.abs(Math.sin(theta));
+  z *= 0.92 + 0.16 * Math.pow(side, 0.85) * sp;
+  if (x > 0.02) {
+    const f = Math.min(1, x / 1.0);
+    y += 0.075 * f * Math.pow(sp, 0.75) * (0.55 + 0.45 * cp);
+    z *= 1 + 0.035 * f;
   } else {
-    const o = Math.min(1, (0.15 - x) / 1.0);
-    y -= 0.055 * o;
-    z *= 1 - 0.10 * o;
+    const o = Math.min(1, (0.02 - x) / 1.05);
+    y -= 0.045 * o * sp;
+    z *= 1 - 0.075 * o;
   }
-  // temporal lobe shelf low-mid, sloping underside
-  if (y < -0.30) y = -0.30 + (y + 0.30) * 0.55;
-  if (y > 0.60) y = 0.60 + (y - 0.60) * 0.48;
-  const shelf = Math.pow(Math.max(0, -y - 0.02), 0.78) *
-                Math.max(0, 1 - Math.abs((x - 0.10) / 0.62));
-  const sx = x < 0 ? -1 : 1;
-  x += sx * 0.11 * shelf;
-  // widen temporal region slightly in Z
-  z *= 1 + 0.07 * Math.max(0, -y) * Math.max(0, 1 - Math.abs(x - 0.1));
-  // gyri: two interfering fold systems with sharp sulci between them
-  const a = 8.2 * theta + 2.7 * Math.sin(3.0 * phi + 0.6) +
-            1.4 * Math.sin(5.0 * theta);
-  const b = 6.8 * phi + 2.1 * Math.sin(2.4 * theta + 1.1) +
-            1.2 * Math.sin(4.0 * phi);
+  // Soft rounded lower contour with temporal bulge (anatomical, no tube).
+  const temporal = Math.exp(-Math.pow((y + 0.34) / 0.30, 2)) *
+    Math.exp(-Math.pow((x - 0.10) / 0.58, 2));
+  z *= 1 + 0.11 * temporal * side;
+  if (y < -0.18) {
+    const t = Math.min(1, (-y - 0.18) / 0.52);
+    y = -0.18 - 0.52 * Math.pow(t, 0.90);
+  }
+  // Two interfering gyri systems with sharp sulci between crests.
+  const warp = 0.28 * Math.sin(2.6 * phi + 1.4 * theta);
+  const a = 7.6 * theta + 2.5 * Math.sin(3.0 * phi + 0.6) + 1.6 * Math.sin(5.0 * theta) + warp;
+  const b = 6.6 * phi + 2.3 * Math.sin(2.4 * theta + 1.1) + 1.3 * Math.sin(4.0 * phi);
   const fold = Math.sin(a) * Math.sin(b);
-  const ridge = 1 - Math.abs(fold);            // 1 on crest, 0 in sulcus
-  const groove = Math.pow(1 - ridge, 2.4);     // narrow deep creases
-  const g2 = Math.sin(14.0 * theta - 3.0 * phi + 2.0) *
-             Math.sin(11.0 * phi + 2.2 * theta + 0.3);
-  const g3 = Math.sin(19.0 * theta + 7.0 * phi + 1.0) *
-             Math.sin(13.0 * phi - 4.0 * theta);
-  const fine = fbm(x * 7.0 + 11, y * 7.0 + 5, z * 7.0 + 7) - 0.5;
-  let disp = 0.040 * g2 + 0.018 * g3 + 0.034 * fine
-             - 0.105 * groove + 0.020 * ridge;
-  // midline longitudinal fissure (only on the upper part)
-  const fissure = Math.exp(-Math.pow((y - 0.26) / 0.055, 2)) *
-                  Math.max(0, 1 - Math.abs(x) * 0.55) * (z > -0.05 ? 1 : 0.25);
-  disp -= 0.13 * fissure;
-  // Preserve the elongated side-view proportions; displacement scales the
-  // base surface instead of re-normalising it to a sphere.
+  const ridge = 1 - Math.abs(fold);
+  const groove = Math.pow(1 - ridge, 2.2);
+  const g2 = Math.sin(13.0 * theta - 3.2 * phi + 2.0) *
+             Math.sin(10.5 * phi + 2.4 * theta + 0.3);
+  const g3 = Math.sin(19.0 * theta + 7.5 * phi + 1.0) *
+             Math.sin(12.5 * phi - 4.3 * theta);
+  const g4 = Math.sin(9.0 * theta + 13.0 * phi + 0.7) *
+             Math.sin(16.0 * phi - 5.0 * theta);
+  const fine = fbm(x * 7.5 + 11, y * 7.0 + 5, z * 7.0 + 7) - 0.5;
+  let disp = 0.048 * g2 + 0.022 * g3 + 0.016 * g4 + 0.038 * fine
+             - 0.125 * groove + 0.030 * ridge;
+  // Longitudinal fissure between hemispheres along the upper midline (z~0).
+  const upper = Math.max(0, cp);
+  const fissure = Math.exp(-Math.pow(z / 0.085, 2)) *
+                  Math.min(1, sp * 5.0) * Math.pow(upper, 0.75) *
+                  Math.max(0, 1 - Math.abs(x) * 0.20);
+  disp -= 0.11 * fissure;
   const r = 1 + disp;
-  return [x * r, y * r, z * r, r, fissure + groove * 0.7];
+  return [x * r, y * r, z * r, r, fissure + groove * 0.72, ridge];
 }
 
 function buildMesh() {
@@ -199,17 +201,83 @@ const LIGHT = normalize([-0.42, 0.86, 0.55]);   // upper left front
 const FILL = normalize([0.55, 0.18, -0.62]);    // cool back-right
 const RIM = normalize([0.1, 0.25, -1.0]);
 
+function boxBlur(src, w, h, rx, ry) {
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const rxI = Math.max(0, rx | 0), ryI = Math.max(0, ry | 0);
+  // horizontal sliding window
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let x = -rxI; x <= rxI; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / (2 * rxI + 1);
+      sum -= src[row + Math.min(w - 1, Math.max(0, x - rxI))];
+      sum += src[row + Math.min(w - 1, Math.max(0, x + rxI + 1))];
+    }
+  }
+  // vertical sliding window
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -ryI; y <= ryI; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / (2 * ryI + 1);
+      sum -= tmp[Math.min(h - 1, Math.max(0, y - ryI)) * w + x];
+      sum += tmp[Math.min(h - 1, Math.max(0, y + ryI + 1)) * w + x];
+    }
+  }
+  return out;
+}
+function hash2(x, y) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function smoothStep(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+function fbm2(x, y) {
+  let v = 0, amp = 0.55, fx = x, fy = y;
+  for (let i = 0; i < 3; i++) {
+    const xi = Math.floor(fx), yi = Math.floor(fy);
+    const tx = fx - xi, ty = fy - yi;
+    const ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
+    const a = hash2(xi, yi), b = hash2(xi + 1, yi);
+    const c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+    v += amp * (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy);
+    fx = fx * 2.07 + 7.3; fy = fy * 2.07 + 3.1; amp *= 0.5;
+  }
+  return v;
+}
+function palette(l) {
+  let r, g, bl;
+  if (l < 0.16) {
+    const t = Math.max(0, l / 0.16);
+    r = 3 + 5 * t; g = 7 + 15 * t; bl = 19 + 38 * t;
+  } else if (l < 0.38) {
+    const t = (l - 0.16) / 0.22;
+    r = 8 + 26 * t; g = 22 + 64 * t; bl = 57 + 96 * t;
+  } else if (l < 0.66) {
+    const t = (l - 0.38) / 0.28;
+    r = 34 + 108 * t; g = 86 + 122 * t; bl = 153 + 76 * t;
+  } else {
+    const t = Math.min(1, (l - 0.66) / 0.40);
+    r = 142 + 108 * t; g = 208 + 42 * t; bl = 229 + 26 * t;
+  }
+  return [r, g, bl];
+}
+
 function renderFrame(mesh, yaw, pitch) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const P = mesh.verts.map((v) => {
-    // yaw around Y, then pitch around X
     let x = v[0] * cy + v[2] * sy;
     let z = -v[0] * sy + v[2] * cy;
     let y = v[1];
     const y2 = y * cp - z * sp;
     const z2 = y * sp + z * cp;
-    return [x, y2, z2, v[3], v[4]];
+    return [x, y2, z2, v[3], v[4], v[5]];
   });
   const N = mesh.normals.map((n) => {
     let x = n[0] * cy + n[2] * sy;
@@ -219,7 +287,7 @@ function renderFrame(mesh, yaw, pitch) {
     const z2 = y * sp + z * cp;
     return [x, y2, z2];
   });
-  const S = FIT_SCALE;              // fitted once for all angles (no clipping)
+  const S = FIT_SCALE;
   const cx = RW / 2, cyy = RH * 0.5;
   const proj = P.map((p) => {
     const persp = 3.4 / (3.4 + p[2]);
@@ -228,6 +296,7 @@ function renderFrame(mesh, yaw, pitch) {
   const zbuf = new Float32Array(RW * RH).fill(1e9);
   const lum = new Float32Array(RW * RH);
   const cav = new Float32Array(RW * RH);
+  const ridgeA = new Float32Array(RW * RH);
   const hit = new Uint8Array(RW * RH);
 
   for (const [a, b, c] of mesh.tris) {
@@ -260,107 +329,145 @@ function renderFrame(mesh, yaw, pitch) {
         const key = Math.max(0, nX * LIGHT[0] + nY * LIGHT[1] + nZ * LIGHT[2]);
         const fill = Math.max(0, nX * FILL[0] + nY * FILL[1] + nZ * FILL[2]);
         const rim = Math.pow(1 - Math.min(1, Math.abs(nZ)), 2.2);
-        // half-vector specular for icy wet highlights
         const hx = LIGHT[0], hy = LIGHT[1], hz = LIGHT[2] - 1.0;
         const hl = Math.hypot(hx, hy, hz) || 1;
-        const spec = Math.pow(Math.max(0, (nX * hx + nY * hy + nZ * hz) / hl), 18);
-        const spec2 = Math.pow(Math.max(0, -(nX * 0.8 - nY * 0.4 - nZ * 0.5)), 30);
+        const spec = Math.pow(Math.max(0, (nX * hx + nY * hy + nZ * hz) / hl), 20);
+        const spec2 = Math.pow(Math.max(0, -(nX * 0.8 - nY * 0.4 - nZ * 0.5)), 28);
         const cavity = P[a][4] + (P[b][4] - P[a][4]) * u +
                        (P[c][4] - P[a][4]) * v;
-        let l = 0.05 + 0.98 * key + 0.14 * fill + 0.52 * rim +
-                0.34 * spec + 0.16 * spec2;
-        l *= 1 - 0.74 * Math.min(1, cavity * 1.9);
-        l = Math.pow(Math.max(0, l), 0.92);
+        const ridgeV = P[a][5] + (P[b][5] - P[a][5]) * u +
+                       (P[c][5] - P[a][5]) * v;
+        let l = 0.035 + 1.02 * key + 0.15 * fill + 0.50 * rim +
+                0.40 * spec + 0.18 * spec2;
+        // Deep grooves stay dark; ridges catch icy light.
+        l *= 1 - 0.82 * Math.min(1, cavity * 1.85);
+        l += 0.06 * ridgeV;
+        l = Math.pow(Math.max(0, l), 0.86);
         lum[off] = l;
-        cav[off] = cavity;
+        cav[off] = Math.min(1, cavity);
+        ridgeA[off] = ridgeV;
         hit[off] = 1;
       }
     }
   }
 
-  // downsample to FW x FH, build RGBA
+  // Downsample to FW x FH, preserving coverage and lum.
   const rgba = new Uint8ClampedArray(FW * FH * 4);
   const smallL = new Float32Array(FW * FH);
   const smallA = new Float32Array(FW * FH);
+  const smallCav = new Float32Array(FW * FH);
   for (let y = 0; y < FH; y++) {
     for (let x = 0; x < FW; x++) {
-      let sum = 0, n = 0;
+      let sum = 0, n = 0, cv = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const o = (y * SS + sy) * RW + (x * SS + sx);
-          if (hit[o]) { sum += lum[o]; n++; }
+          if (hit[o]) { sum += lum[o]; cv += cav[o]; n++; }
         }
       }
       const i = y * FW + x;
       smallL[i] = n ? sum / n : 0;
+      smallCav[i] = n ? cv / n : 0;
       smallA[i] = n / (SS * SS);
     }
   }
-  // restrained bloom from brightest pixels (box blur, 2 passes)
+
+  // Multi-scale masks drive a soft, inhomogeneous signal edge instead of a
+  // binary alpha cutoff. Horizontal blur is wider than vertical blur to echo
+  // the horizontal ASCII/pixel grain of the material.
+  const maskH = boxBlur(smallA, FW, FH, 8, 3);
+  const maskIso = boxBlur(smallA, FW, FH, 4, 4);
+  const maskCore = boxBlur(smallA, FW, FH, 1, 1);
+  const lumBlur = boxBlur(smallL, FW, FH, 5, 4);
+  const maskBlur = boxBlur(smallA, FW, FH, 5, 4);
+  // Restrained bloom from genuinely bright ridges only.
   const bright = new Float32Array(FW * FH);
   for (let i = 0; i < bright.length; i++) {
-    if (smallA[i] > 0.2) bright[i] = Math.max(0, smallL[i] - 0.72);
+    if (smallA[i] > 0.25) bright[i] = Math.max(0, smallL[i] - 0.68);
   }
-  let blur = bright;
-  for (let pass = 0; pass < 2; pass++) {
-    const out = new Float32Array(FW * FH);
-    const rad = 7;
-    for (let y = 0; y < FH; y++) {
-      for (let x = 0; x < FW; x++) {
-        let s = 0, c = 0;
-        for (let dy = -rad; dy <= rad; dy += 2) {
-          const yy = Math.min(FH - 1, Math.max(0, y + dy));
-          for (let dx = -rad; dx <= rad; dx += 2) {
-            const xx = Math.min(FW - 1, Math.max(0, x + dx));
-            s += blur[yy * FW + xx]; c++;
-          }
-        }
-        out[y * FW + x] = s / c;
-      }
-    }
-    blur = out;
-  }
+  let bloom = boxBlur(bright, FW, FH, 6, 6);
+  bloom = boxBlur(bloom, FW, FH, 4, 4);
 
   for (let y = 0; y < FH; y++) {
     for (let x = 0; x < FW; x++) {
       const i = y * FW + x;
-      const a = smallA[i];
-      if (a < 0.04) {
+      const a0 = smallA[i];
+      const mH = Math.min(1, maskH[i]);
+      const mI = Math.min(1, maskIso[i]);
+      const mC = Math.min(1, maskCore[i]);
+      const mBlur = Math.min(1, maskBlur[i]);
+      if (mH < 0.025 && a0 < 0.01) {
         rgba[i * 4 + 3] = 0;
         continue;
       }
-      let l = Math.pow(Math.max(0, smallL[i]), 0.64) * 1.16 + blur[i] * 1.05;
-      // ordered dither (8x8) + fine deterministic grain, denser white/ice
-      const b = BAYER[y & 7][x & 7] / 64 - 0.5;
-      const grain = hash3(x * 13 + 7, y * 17 + 3, 5) - 0.5;
-      const sparkle = hash3(x * 3 + 1, y * 3 + 2, 9) - 0.5;
-      l += b * 0.30 + grain * 0.10 + sparkle * 0.20;
-      if (sparkle > 0.30) l += 0.16;
-      l = Math.max(0, Math.min(1.22, l));
-      // palette: near-black blue -> deep blue -> ice -> restrained white
-      let r, g, bl;
-      if (l < 0.18) {
-        const t = l / 0.18;
-        r = 2 + 5 * t; g = 5 + 14 * t; bl = 15 + 34 * t;
-      } else if (l < 0.40) {
-        const t = (l - 0.18) / 0.22;
-        r = 7 + 26 * t; g = 19 + 62 * t; bl = 49 + 90 * t;
-      } else if (l < 0.68) {
-        const t = (l - 0.40) / 0.28;
-        r = 33 + 104 * t; g = 81 + 120 * t; bl = 139 + 80 * t;
-      } else {
-        const t = Math.min(1, (l - 0.68) / 0.42);
-        r = 137 + 112 * t; g = 201 + 48 * t; bl = 219 + 34 * t;
+      const noise = fbm2(x * 0.11 + 3.1, y * 0.19 + 1.7) +
+        0.45 * fbm2(x * 0.37 + 11.2, y * 0.44 + 5.4);
+      const fineBit = hash2(x * 13 + 7, y * 17 + 3);
+      const gy = Math.floor(y / 2);
+      const segLen = 2 + Math.floor(hash2(gy * 3 + 1, 19) * 5);
+      const seg = Math.floor(x / segLen);
+      const dash = hash2(seg * 7 + 3, gy * 13 + 5);
+      const longBand = hash2(Math.floor(x / 16) + 4, Math.floor(y / 5) + 9);
+      const horizon = hash2(gy, 31);
+
+      // Core solid body where coverage is high, ragged transition outside.
+      const core = smoothStep(0.54, 0.88, mI) * (a0 > 0.05 ? 1 : 0.75);
+      const haloField = mH * 0.62 + mI * 0.30 + maskCore[i] * 0.08;
+      const halo = Math.max(0, Math.min(1, (haloField - 0.045) / 0.62));
+      const breakup = smoothStep(0.22, 0.78,
+        halo + (noise - 0.62) * 0.62 + (fineBit - 0.5) * 0.22 +
+        (dash - 0.5) * 0.14);
+      let alpha = Math.max(core, (1 - core) * halo * breakup * 0.92);
+      if (mC > 0.92) alpha = 1;
+      if (a0 > 0.02) alpha = Math.max(alpha, Math.min(1, a0 * 0.78 + 0.10));
+      // Sparse horizontal signal fragments slightly farther out, no heavy halo.
+      if (mH > 0.04 && mH < 0.58) {
+        const frag = Math.max(0, dash - 0.72) * 3.4 + Math.max(0, horizon - 0.86) * 2.0;
+        if (frag > 0) alpha = Math.max(alpha, Math.min(0.62, frag * halo * (0.5 + mBlur)));
       }
-      // scanlines and subtle horizontal signal jitter
-      if (y % 2 === 0) { r *= 0.86; g *= 0.90; bl *= 0.95; }
-      const bEdge = BAYER[y & 7][x & 7] / 64 - 0.5;
-      const edge = Math.pow(1 - a, 1.6);
-      rgba[i * 4] = r;
-      rgba[i * 4 + 1] = g;
-      rgba[i * 4 + 2] = Math.min(255, bl + edge * 32);
-      const ragged = a > 0.55 ? 1 : (a + bEdge * 0.55 > 0.34 ? 1 : 0);
-      rgba[i * 4 + 3] = ragged ? 255 : Math.round(180 * Math.max(0, a - 0.18));
+      if (alpha < 0.035) {
+        rgba[i * 4 + 3] = 0;
+        continue;
+      }
+      alpha = Math.min(1, alpha);
+
+      // Illumination field: interior real shading, edge derived from nearby
+      // actual brightness and noise (never black fringe or uniform white).
+      const nearLum = lumBlur[i] / Math.max(0.08, maskBlur[i]);
+      const interior = mC > 0.35;
+      let baseL = interior ? smallL[i] : Math.min(1.1, nearLum * 0.96 + (noise - 0.72) * 0.18);
+      const cavity = interior ? smallCav[i] : 0;
+      let l = Math.pow(Math.max(0, baseL), 0.60) * 1.06 + bloom[i] * 0.72;
+
+      // Multi-scale horizontal ASCII/pixel grain; dark grooves stay readable.
+      const grooveGuard = 0.42 + 0.58 * (1 - Math.min(1, cavity * 1.7));
+      const texFine = (fineBit - 0.5) * 0.22;
+      const texDash = (dash > 0.64 ? 1 : (dash < 0.24 ? -1 : 0)) * 0.10;
+      const texBand = (longBand - 0.5) * 0.16;
+      l += (texFine + texDash + texBand) * grooveGuard;
+      if (dash > 0.76 && l > 0.48) l += 0.16 * grooveGuard;
+      if (dash < 0.14 && l > 0.22) l -= 0.14 * grooveGuard;
+      // Ordered dither as light pixel structure, not uniform static.
+      const bayer = BAYER[y & 7][x & 7] / 64 - 0.5;
+      l += bayer * 0.13;
+      // Subtle scanline every other row.
+      if (y % 2 === 0) l *= 0.94;
+      l = Math.max(0, Math.min(1.18, l));
+
+      let [r, g, bl] = palette(l);
+      // Edge region: cold blue/ice signal tint, slightly lighter than grooves,
+      // varying by local brightness/noise instead of a uniform outline.
+      if (!interior) {
+        const edgeMix = Math.min(1, halo * 0.75 + 0.15);
+        const ice = 0.35 + 0.55 * Math.min(1, nearLum + (noise - 0.65) * 0.5);
+        r = r * (1 - edgeMix) + (70 + 120 * ice) * edgeMix;
+        g = g * (1 - edgeMix) + (112 + 104 * ice) * edgeMix;
+        bl = bl * (1 - edgeMix) + (172 + 70 * ice) * edgeMix;
+      }
+      rgba[i * 4] = Math.min(255, Math.round(r));
+      rgba[i * 4 + 1] = Math.min(255, Math.round(g));
+      rgba[i * 4 + 2] = Math.min(255, Math.round(bl));
+      rgba[i * 4 + 3] = Math.round(alpha * 255);
     }
   }
   return rgba;
@@ -422,9 +529,11 @@ const mesh = buildMesh();
 // distinct rendered pose with no symmetric duplicate at the centre.
 function poseForFrame(i) {
   const phase = 2 * Math.PI * i / COUNT;
-  const yaw = (18 * Math.PI / 180) * Math.sin(phase);
-  const pitch = (-2 * Math.PI / 180) +
-    (1.2 * Math.PI / 180) * Math.cos(phase);
+  // Diagonal three-quarter view around an angled depth, slow low-frequency
+  // nod; one full smooth 8 s cycle with 64 unique frames, no reversal.
+  const yaw = (-31 * Math.PI / 180) + (15 * Math.PI / 180) * Math.sin(phase);
+  const pitch = (11.5 * Math.PI / 180) +
+    (3.0 * Math.PI / 180) * Math.cos(phase);
   return { phase, yaw, pitch };
 }
 
@@ -448,8 +557,8 @@ function fitProjection() {
       if (Math.abs(py) > maxAbsY) maxAbsY = Math.abs(py);
     }
   }
-  const targetW = FW * 0.76 * SS;
-  const targetH = FH * 0.82 * SS;
+  const targetW = FW * 0.70 * SS;
+  const targetH = FH * 0.78 * SS;
   return Math.min(targetW / (2 * maxAbsX), targetH / (2 * maxAbsY));
 }
 const FIT_SCALE = fitProjection();
@@ -479,7 +588,7 @@ for (let i = 0; i < COUNT; i++) {
       }
     }
   }
-  if (i === 0 || i === 16 || i === 32 || i === 48) {
+  if (i % 8 === 0) {
     previews.push([i, encodePNG(FW, FH, Buffer.from(frame.buffer))]);
   }
   process.stdout.write(`\rframe ${i + 1}/${COUNT}`);

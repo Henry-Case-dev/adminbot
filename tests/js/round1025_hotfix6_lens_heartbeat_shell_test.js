@@ -60,6 +60,8 @@ const FS_POLICY = fs.readFileSync(
   path.join(ROOT, 'web', 'static', 'fullscreen-policy.js'), 'utf8');
 const CSS = fs.readFileSync(
   path.join(ROOT, 'web', 'static', 'app.css'), 'utf8');
+const NEURAL_CSS = fs.readFileSync(
+  path.join(ROOT, 'web', 'static', 'neural', 'neural.css'), 'utf8');
 const TG_INIT = fs.readFileSync(
   path.join(ROOT, 'web', 'static', 'telegram-init.js'), 'utf8');
 
@@ -228,27 +230,29 @@ function firstPartyWeb() {
   assert.ok(APP_JS.indexOf("getContext('2d')") >= 0, 'C: Canvas 2D');
   assert.ok(!/getContext\(['"]webgl/i.test(APP_JS), 'C: WebGL запрещён');
   assert.ok(/requestAnimationFrame/.test(APP_JS), 'C: цикл rAF');
-  // Разметка: canvas под флагом, legacy SVG под v-else (откат байт-в-байт).
-  assert.ok(/class="hb-canvas"/.test(INDEX), 'C: <canvas class="hb-canvas">');
-  assert.ok(/v-if="heartbeatCanvasEnabled"/.test(INDEX), 'C: флаг UI_HEARTBEAT_CANVAS_ENABLED');
-  assert.ok(/class="ekg"/.test(INDEX), 'C: legacy SVG сохранён (v-else)');
+  // Addendum 20.12.2026: original ascii.rest heartbeat renders inside the
+  // existing block; synthetic canvas/SVG ECG layer is replaced.
+  assert.ok(/class="hb-wrap/.test(INDEX) &&
+    /recipe="heartbeat"/.test(INDEX) && /heartbeatAsciiOpts/.test(INDEX),
+    'C: original ascii.rest heartbeat in existing status block');
+  assert.ok(!/class="hb-canvas"/.test(INDEX) && !/class="ekg-trace"/.test(INDEX),
+    'C: superseded synthetic canvas/SVG ECG layer removed');
   assert.ok(/class="hb-tip"/.test(INDEX), 'C: тултип hover/tap');
   assert.ok(INDEX.indexOf('heartbeatTip.cpu') >= 0 &&
     INDEX.indexOf('heartbeatTip.disk') >= 0, 'C: тултип: CPU/RAM/диск');
   // C1: overflow-инвариант контейнера.
   assert.ok(/\.status-block \{ max-width: 100%; overflow: hidden; \}/.test(CSS),
     'C1: .status-block ограничен');
-  assert.ok(/\.hb-canvas \{[^}]*width: 100%/.test(CSS), 'C1: canvas width:100%');
+  assert.ok(/\.hb-ascii \{[^}]*max-width: 100%/.test(NEURAL_CSS), 'C1: heartbeat ASCII bounded');
   assert.ok(/mask-composite:\s*exclude/.test(CSS) ||
     /-webkit-mask-composite:\s*xor/.test(CSS),
     'A: edge-маска (W2-GLASS: masked ring rim, mask-composite)');
   // reduced-motion → статичный кадр.
-  assert.ok(/prefers-reduced-motion: reduce[\s\S]{0,260}\.hb-canvas/.test(CSS),
-    'C: reduced-motion правило для canvas');
-  assert.ok(/_prefersReducedMotion\(\)\) \{ (this|self)\._hbDraw\(0\); return; \}/
-    .test(APP_JS.replace(/\s+/g, ' ')) ||
-    /_prefersReducedMotion\(\)\) \{ (this|self)\._hbDraw\(0\)/.test(APP_JS),
-    'C: reduced-motion → один статичный кадр');
+  assert.ok(/prefers-reduced-motion: reduce/.test(CSS),
+    'C: reduced-motion CSS rules preserved');
+  const asciiSrc = fs.readFileSync(path.join(ROOT, 'web/static/neural/neural-ascii.js'), 'utf8');
+  assert.ok(/reduced.*static|staticMode/.test(asciiSrc) && /drawEntry/.test(asciiSrc),
+    'C: reduced-motion → coordinator static representative frame');
 
   // heartbeatCanvasEnabled учитывает ui_flags + canvas-окружение.
   const enabled = captured.computed.heartbeatCanvasEnabled.call({
@@ -342,8 +346,9 @@ function firstPartyWeb() {
     const off = captured.computed.heartbeat.call({
       heartbeatCanvasEnabled: false, heartbeatLegacy: lo });
     assert.deepStrictEqual(off, lo, 'C2-OFF: heartbeat === heartbeatLegacy');
-    assert.ok(/'ekg-' \+ heartbeat\.level/.test(INDEX),
-      'C2-OFF: legacy ekg-класс уровня применяется при OFF');
+    assert.ok(/recipe="heartbeat"/.test(INDEX) &&
+      /'hb-' \+ heartbeat\.state/.test(INDEX),
+      'C2/ASCII: heartbeat uses original ASCII renderer with state class (owner addendum supersedes ekg fallback)');
   }
 
   // ── a11y (LOW/T-2602): тултип имеет id, canvas — aria-describedby.

@@ -206,19 +206,26 @@ assert.ok(SCENE.indexOf("'neural.vhs'") < 0 &&
   SCENE.indexOf('vhsObserver') >= 0,
   'V01/V02 no legacy vhs preference; no DOM snapshot observer path used');
 
-// ── 3. Root state/computed/methods for quality + VHS + status summary ────
-assert.strictEqual(data.neuralQuality, 'auto');
+// ── 3. Root state/computed/methods for effects + VHS + status summary ────
+assert.strictEqual('neuralQuality' in data, false,
+  'Q01 user-facing effect quality preference removed');
 assert.strictEqual('neuralVhs' in data, false,
   'V01 independent user VHS state is removed');
-assert.deepStrictEqual(computed.neuralQualityOptions.call({}).map(o => o.value),
-  ['auto', 'full', 'light', 'off']);
-assert.strictEqual(typeof methods.setNeuralQuality, 'function');
+assert.strictEqual('neuralQualityOptions' in computed, false,
+  'Q01 effect selector options removed');
+assert.strictEqual('setNeuralQuality' in methods, false,
+  'Q01 effect setter removed');
 assert.strictEqual('toggleNeuralVhs' in methods, false);
 assert.strictEqual(typeof methods._neuralInit, 'function');
 assert.strictEqual(typeof methods._neuralOnRoute, 'function');
 assert.strictEqual(typeof methods.refreshNeuralStatus, 'function');
-assert.ok(methods._neuralLoadPrefs.toString().indexOf("removeItem('neural.vhs')") >= 0,
-  'V01 legacy neural.vhs=0 is ignored and cleaned on load');
+assert.ok(methods._neuralLoadPrefs.toString().indexOf("removeItem('neural.vhs')") >= 0 &&
+  methods._neuralLoadPrefs.toString().indexOf("removeItem('neural.quality')") >= 0,
+  'Q01/V01 legacy neural.quality / neural.vhs keys are ignored and narrowly cleaned on load');
+assert.ok(INDEX.indexOf('nc-top-quality') < 0 &&
+  INDEX.indexOf('Качество эффектов') < 0 &&
+  INDEX.indexOf('Эффекты:') < 0,
+  'Q01 no visible effect selector or effects readout in HTML');
 assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/ai/llm', headerTitle: 'x' }), 'ИИ');
 assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', headerTitle: 'x' }), 'Память');
 
@@ -548,7 +555,7 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
       SCENE.indexOf('this._disposeVhs();') >= 0,
       'off mode clears transitions, detaches ParticleScroll and disposes VHS');
     assert.ok(SCENE.indexOf('if (wasStatic) {') >= 0 &&
-      SCENE.indexOf('this.attachScroll([target]);') >= 0,
+      /if \(wasStatic\) \{[\s\S]{0,160}this\.attachScroll\(\)/.test(SCENE),
       'leaving static mode restores local scroll effect');
     assert.ok(VENDOR_SRC.indexOf('data-quality="off"]') >= 0 &&
       VENDOR_SRC.indexOf('effectsDisabled()') >= 0 &&

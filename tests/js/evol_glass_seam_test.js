@@ -265,6 +265,20 @@ const ALLOWED = [
   'web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts',
   'web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts',
   'web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts',
+  // ADMIN-UI-R2-EFFECT-FIDELITY-CORRECTIVE-02 (20.12.2026): original Canvas UI
+  // effect fidelity, safe raster adapters and provenance; legacy glass/optics
+  // files remain byte-identical.
+  'web/static/neural/vendor/canvas-ui/PROVENANCE.md',
+  'web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts',
+  // ASCII addendum (20.12.2026): original heartbeat/uptime-bar/gauge adapters,
+  // shared ASCII coordinator and boot ghost; legacy glass sources unchanged.
+  'web/static/neural/vendor/ascii-rest/PROVENANCE.md',
+  'web/static/neural/vendor/ascii-rest/src/index.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts',
+  'web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts',
+  'web/static/neural/vendor/ascii-rest/original/uptime-bar.ts',
+  'web/static/boot-ghost.js',
 ];
 changed.forEach(function (rel) {
   assert.ok(ALLOWED.indexOf(rel) >= 0,
