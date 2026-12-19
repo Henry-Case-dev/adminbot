@@ -221,7 +221,29 @@ function progFor(disk) {
   assert.strictEqual(unknown.percent, null);
 
   const overflow = progFor({ used: 900, total: 100, percent: null });
-  assert.strictEqual(overflow.percent, 100, 'переполнение не уезжает за 100 %');
+  assert.strictEqual(overflow.percent, 900,
+    'R03-02: raw over-limit percent preserved (bar ratio stays clamped 1)');
+  assert.strictEqual(overflow.ratio, 1, 'bar fill stays clamped to 100 %');
+  assert.strictEqual(overflow.over, true, 'explicit over-limit state');
+
+  const overAlert = alertFor({ used: 120, total: 100, percent: 120 });
+  assert.strictEqual(overAlert.level, 'crit');
+  assert.strictEqual(overAlert.percent, 120, 'disk alert keeps real over-limit percent');
+  assert.ok(overAlert.text.indexOf('120%') >= 0, 'visible over-limit digits preserved');
+  assert.ok(overAlert.ariaText.indexOf('120') >= 0, 'aria keeps over-limit digits');
+
+  // R03-02: missing telemetry keeps metric names in accessible text.
+  const missingCtx = { statusSys: {} };
+  Object.defineProperty(missingCtx, 'ctlCpuProg', {
+    get: () => computed.ctlCpuProg.call(missingCtx),
+  });
+  Object.defineProperty(missingCtx, 'ctlMemProg', {
+    get: () => computed.ctlMemProg.call(missingCtx),
+  });
+  assert.ok(missingCtx.ctlCpuProg.ariaText.indexOf('CPU') === 0 && /нет данных/.test(missingCtx.ctlCpuProg.ariaText),
+    'CPU missing-state aria retains metric name');
+  assert.ok(missingCtx.ctlMemProg.ariaText.indexOf('RAM') === 0 && /нет данных/.test(missingCtx.ctlMemProg.ariaText),
+    'RAM missing-state aria retains metric name');
 
   // CPU/RAM-модели — та же `_ctlProgressModel`, не отдельный рецепт.
   const ctx = { statusSys: { cpu: 3, mem: { used: 512, total: 2048, percent: 25 } } };

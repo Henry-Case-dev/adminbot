@@ -70,7 +70,10 @@
   }
 
   var SENSITIVE_SELECTOR = [
-    'input', 'textarea', 'select', 'option', 'button',
+    // Form fields/secrets/private panels stay native holes; ordinary buttons
+    // (memory list cards, shop cards, tabs) are visible UI content and must
+    // participate in safe content rasters with their real text/shape.
+    'input', 'textarea', 'select', 'option',
     '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
     '.secret-field', '.secret-field__input', '.shop-price', '[data-price]',
     '.price', '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',

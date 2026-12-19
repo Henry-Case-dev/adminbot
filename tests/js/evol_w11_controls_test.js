@@ -341,11 +341,13 @@ function resetViewport() {
   });
   assert.strictEqual(p.state, 'unknown', 'total=0 не даёт «завершено»');
 
-  // Переполнение пары не уезжает за 100 %.
+  // R03-02: raw over-limit percent is preserved; fill ratio stays clamped.
   p = computed.ctlDiskProg.call({
     statusSys: { disk: { used: 900, total: 100, percent: null } },
   });
-  assert.strictEqual(p.percent, 100, 'percent не больше 100');
+  assert.strictEqual(p.percent, 900, 'raw over-limit percent preserved');
+  assert.strictEqual(p.ratio, 1, 'bar fill clamped to full');
+  assert.ok(p.ariaText.indexOf('больше лимита') >= 0, 'aria names over-limit');
 }
 
 // ── 7. Тумблер: контейнер контракта ↔ селектор состояния ─────────────────

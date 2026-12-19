@@ -244,6 +244,8 @@
     this._scrollBandRect = null;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
+    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollBlocks = [];
     this._scrollSettling = false;
     this._scrollSettleTimer = 0;
@@ -2221,10 +2223,14 @@
   };
 
   // ── Particle Scroll (original Canvas UI engine, real scroll viewport) ────
+  // Safe visible content participates in the scroll/decrypt effects: memory
+  // lists, long Status/Analytics blocks, graph cards and neutral table/form
+  // framing are included; only private logs/prompts, form inputs/secret
+  // fields/dialogs and live inner canvases (charts/graphs/particles) are
+  // excluded or punched as native holes.
   var SCROLL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
-    '.logs-panel', '.log-panel', '.status-graph', '[data-cog-map]',
-    '.cognition-graph', '.graph', '.chart', '.mem-list', '.log-row',
+    '.logs-panel', '.log-panel', '.log-row',
     '.palette-root', '.modal-backdrop', '.model-task-drawer', '.shop-modal',
     '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', '.cui-ps-stage',
     '.cui-ps-canvas', '.app-drawer', '.speech-fullscreen', 'input',
@@ -2233,10 +2239,24 @@
   ].join(',');
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
-    '.logs-panel', '.log-panel', '.status-graph', '[data-cog-map]',
-    '.cognition-graph', '.graph', '.chart', '.mem-list', '.log-row',
+    '.logs-panel', '.log-panel', '.log-row',
     '.palette-root', '.cui-ps-popup', 'input', 'textarea', 'select',
     '[contenteditable="true"]'
+  ].join(',');
+  // Sensitive/interactive holes for the scroll raster fallback and source
+  // punch-out: inputs/secrets/private logs/prompts/errors and live canvases
+  // stay native; ordinary buttons/cards/text participate in the frontier.
+  var SCROLL_HOLE_SELECTOR = [
+    'input', 'textarea', 'select', '[contenteditable="true"]',
+    '[data-secret]', '[data-sensitive]', '.secret-field', '.secret-field__input',
+    '.shop-price', '[data-price]', '.price', '[data-status-logs]',
+    '.status-logs', '.log-panel', '.log-row', '[role="alert"]',
+    '.nc-problem', '[data-status-error]', '.field-error',
+    '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
+    '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
+    '.app-drawer', '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
+    '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
+    '.payment', '.speech-editor'
   ].join(',');
   // Search/filter cards containing live inputs: prefer a neutral local block
   // for Decrypt targets, and keep any focused/typed input hole native.
@@ -2252,7 +2272,8 @@
     '.module-group', '.w10-section', '.status-grid > .card', '.hub-card',
     '.nc-frame__content > .card', '.nc-frame__content > section',
     '.nc-frame__content > .nc-home-hero', '.card', '.module-card',
-    '.status-block', '.nc-frame'
+    '.status-block', '.nc-frame', '.mem-list', '.status-graph',
+    '[data-cog-map]', '.cognition-graph', '.shop-grid'
   ].join(',');
   var SCROLL_HEADING_SELECTOR = [
     'h1', 'h2', 'h3', 'h4', '.card-title', '.w10-section__title',
@@ -2420,18 +2441,7 @@
     }
     // Cache sensitive/interactive nodes once per layout; per-frame updates
     // only read their current rects (no selector scans in scroll frames).
-    var SENS = [
-      'input', 'textarea', 'select', 'button', 'a[href]', '[role="button"]',
-      '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
-      '.secret-field', '.shop-price', '[data-price]', '.price',
-      '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',
-      '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
-      '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
-      '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
-      '.app-drawer', '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
-      '.graph', '.chart', '.prompt-body', '.prompt-editor',
-      '.kv-editor', '.shop-checkout', '.payment', '.speech-editor'
-    ].join(',');
+    var SENS = SCROLL_HOLE_SELECTOR;
     this._scrollSensitiveNodes = [];
     try {
       var snodes = scroller.querySelectorAll(SENS);
@@ -2452,26 +2462,25 @@
     }
     this._scrollBuiltTop = scroller.scrollTop || 0;
     this._scrollBuiltAt = nowMs();
-    // Capture currently visible safe surfaces immediately (synchronous
-    // geometry raster, cheap) so the frontier never shows an empty/black
-    // fallback panel on the first scroll after route/mutation/resize.
-    if (this._scrollCache && !this._scrollCapturing) {
+    // Immediate lightweight CONTENT-TEXT fallback for visible blocks (real
+    // live text/shape geometry, no synthetic skeleton bars) so the frontier
+    // never shows a blank panel. The bound async safe snapshot
+    // (NeuralVendor.snapshot/html2canvas) replaces it with a real raster in
+    // prewarm outside the scroll handler. Every insert goes through the cap.
+    if (this._scrollCache) {
       var vtop = sr.top, vbot = sr.bottom;
       for (var bi2 = 0; bi2 < this._scrollBlocks.length; bi2++) {
         var blk = this._scrollBlocks[bi2];
         if (!blk || blk.stripOnly || !blk.el) continue;
         if (this._scrollCache.has(blk.el)) continue;
-        if (this._scrollCache.size >= 14) break;
+        if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(blk.el)) continue;
         var br = null;
         try { br = blk.el.getBoundingClientRect(); } catch (eB) { br = null; }
         if (!br || br.bottom <= vtop || br.top >= vbot) continue;
         var snap0 = null;
         try { snap0 = this._captureScrollBlock(blk.el); } catch (eC) { snap0 = null; }
         if (snap0 && snap0.width > 0 && snap0.height > 0) {
-          this._scrollCache.set(blk.el, snap0);
-          this._scrollCachePixels = (this._scrollCachePixels || 0) +
-            snap0.width * snap0.height;
-          this._scrollSourceDirty = true;
+          this._scrollCacheStore(blk.el, snap0);
         }
       }
     }
@@ -2509,7 +2518,8 @@
     for (var i = 0; i < list.length; i++) {
       var el = list[i].el;
       if (!el || !el.isConnected || list[i].stripOnly) continue;
-      if (this._scrollCache.has(el)) continue;
+      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(el)) continue;
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(el)) continue;
       var r = el.getBoundingClientRect();
       if (r.bottom < sr.top - ch * 0.9 || r.top > sr.bottom + ch * 1.4) continue;
       out.push({ el: el, dist: Math.abs((r.top + r.bottom) * 0.5 - center) });
@@ -2527,153 +2537,231 @@
     }, delay == null ? 60 : delay);
   };
 
-  Scene.prototype._evictScrollCache = function () {
+  Scene.prototype._scrollCacheRemove = function (el) {
+    if (!this._scrollCache || !this._scrollCache.has(el)) return false;
+    var snapInfo = this._scrollCache.get(el);
+    this._scrollCache.delete(el);
+    if (snapInfo && snapInfo.width && snapInfo.height) {
+      this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
+        snapInfo.width * snapInfo.height);
+    }
+    this._scrollSourceDirty = true;
+    return true;
+  };
+
+  Scene.prototype._evictScrollCache = function (extraPixels) {
     var scroller = this.vendor.scrollHost;
-    if (!scroller || !this._scrollCache || !this._scrollCache.size) return;
-    var sr = scroller.getBoundingClientRect();
-    var ch = Math.max(1, sr.height || scroller.clientHeight || this.cssH);
+    if (!this._scrollCache || !this._scrollCache.size) return;
+    var extra = Math.max(0, Number(extraPixels) || 0);
+    var sr = scroller ? scroller.getBoundingClientRect() : null;
+    var ch = Math.max(1, (scroller && scroller.clientHeight) || this.cssH || 1);
     var margin = ch * 1.8;
-    var self = this;
     var far = [];
     this._scrollCache.forEach(function (snap, el) {
       var r = null;
       try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
-      if (!r || r.bottom < sr.top - margin || r.top > sr.bottom + margin) far.push(el);
+      if (!sr || !r || r.bottom < sr.top - margin || r.top > sr.bottom + margin) far.push(el);
     });
-    for (var i = 0; i < far.length; i++) {
-      var snapInfo = this._scrollCache.get(far[i]);
-      this._scrollCache.delete(far[i]);
-      if (snapInfo && snapInfo.width && snapInfo.height) {
-        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
-          snapInfo.width * snapInfo.height);
-      }
-      this._scrollSourceDirty = true;
-    }
-    // Still over cap (scene with many dense visible blocks): drop oldest
-    // entries to keep the cache bounded; uncached blocks fall back safely.
-    while (this._scrollCache.size > 14 || this._scrollCachePixels > 3600000) {
+    for (var i = 0; i < far.length; i++) this._scrollCacheRemove(far[i]);
+    // Still over cap (scene with many dense visible blocks, or an incoming
+    // snapshot would cross 3.6M px): drop oldest entries first. This runs on
+    // EVERY insert/capture path so the cap can never be overshot.
+    while (this._scrollCache.size > 14 ||
+           (this._scrollCachePixels || 0) > 3600000 ||
+           (extra > 0 && (this._scrollCachePixels || 0) + extra > 3600000)) {
       var first = this._scrollCache.keys().next();
       if (first.done) break;
-      var info = this._scrollCache.get(first.value);
-      this._scrollCache.delete(first.value);
-      if (info && info.width && info.height) {
-        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
-          info.width * info.height);
-      }
-      this._scrollSourceDirty = true;
+      this._scrollCacheRemove(first.value);
     }
   };
 
-  // Synchronous safe raster from the block's real live geometry (no
-  // html2canvas: its grid/flex rendering is unreliable in this shell and
-  // produced clipped/ghosted text). Nothing private is read: only element
-  // boxes, surfaces and text-line rectangles/colors derived from computed
-  // styles; interactive/private nodes are punched later as native holes.
+  // Single cache insertion path: enforces <=14 blocks AND <=3.6M pixels for
+  // immediate capture, prewarm and snapshot refinement alike.
+  Scene.prototype._scrollCacheStore = function (el, snap) {
+    if (!el || !snap || !snap.width || !snap.height) return false;
+    var pix = snap.width * snap.height;
+    if (!isFinite(pix) || pix <= 0 || pix > 3600000) return false;
+    var existing = this._scrollCache.get(el) || null;
+    if (existing) this._scrollCacheRemove(el);
+    this._evictScrollCache(pix);
+    if (this._scrollCache.size >= 14 ||
+        (this._scrollCachePixels || 0) + pix > 3600000) {
+      if (existing) {
+        this._scrollCache.set(el, existing);
+        this._scrollCachePixels = (this._scrollCachePixels || 0) +
+          existing.width * existing.height;
+        this._scrollSourceDirty = true;
+      }
+      return false;
+    }
+    this._scrollCache.set(el, snap);
+    this._scrollCachePixels = (this._scrollCachePixels || 0) + pix;
+    this._scrollSourceDirty = true;
+    return true;
+  };
+
+  // Synchronous lightweight content fallback: actual live surfaces + real
+  // text glyphs drawn from safe DOM text/color/font geometry (never synthetic
+  // skeleton bars). Used only until the async html2canvas snapshot (below)
+  // replaces it; sensitive/private/canvas nodes are excluded (and punched as
+  // native holes in the source).
   Scene.prototype._captureScrollBlock = function (el) {
     if (!el || !el.getBoundingClientRect) return null;
     var er = null;
     try { er = el.getBoundingClientRect(); } catch (e) { return null; }
     if (!er || er.width < 4 || er.height < 4) return null;
-    var scale = Math.min(1, 1200 / Math.max(1, er.width));
-    if (er.height * scale > 2400) scale = 2400 / Math.max(1, er.height);
+    var scale = Math.min(1, 1100 / Math.max(1, er.width));
+    if (er.height * scale > 2200) scale = 2200 / Math.max(1, er.height);
     var cw = Math.max(4, Math.round(er.width * scale));
     var ch = Math.max(4, Math.round(er.height * scale));
     var snap = document.createElement('canvas');
     snap.width = cw; snap.height = ch;
     var ctx = snap.getContext('2d');
     if (!ctx) return null;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     // Base surface matching the matte card tone.
     ctx.fillStyle = '#0e1014';
-    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillRect(0, 0, er.width, er.height);
     var info = this._styleForScroll(el);
     if (info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent') {
       ctx.fillStyle = info.bg;
-      ctx.fillRect(0, 0, cw, ch);
+      ctx.fillRect(0, 0, er.width, er.height);
     }
     if (info.bw > 0 && info.border && info.border !== 'rgba(0, 0, 0, 0)') {
       ctx.strokeStyle = info.border;
-      ctx.lineWidth = Math.max(1, info.bw * scale);
-      ctx.strokeRect(0.5, 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+      ctx.lineWidth = Math.max(1 / scale, info.bw);
+      ctx.strokeRect(0.5 / scale, 0.5 / scale,
+        Math.max(1, er.width - 1 / scale), Math.max(1, er.height - 1 / scale));
     } else {
       ctx.strokeStyle = 'rgba(148, 168, 198, 0.28)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0.5, 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+      ctx.lineWidth = Math.max(1 / scale, 1);
+      ctx.strokeRect(0.5 / scale, 0.5 / scale,
+        Math.max(1, er.width - 1 / scale), Math.max(1, er.height - 1 / scale));
+    }
+    function hiddenForScroll(node) {
+      try {
+        if (node.closest && (node.closest(SCROLL_EXCLUDE) || node.closest(SCROLL_HOLE_SELECTOR))) return true;
+      } catch (e) {}
+      return false;
     }
     var all = [];
     try { all = el.querySelectorAll('*'); } catch (eAll) { all = []; }
-    var limit = Math.min(all.length, 900);
+    var limit = Math.min(all.length, 650);
+    var textBudget = 520;
     for (var i = 0; i < limit; i++) {
       var node = all[i];
       if (!node || !node.getBoundingClientRect) continue;
-      try {
-        if (node.closest && node.closest(SCROLL_EXCLUDE)) continue;
-      } catch (eEx) {}
+      if (hiddenForScroll(node)) continue;
       var r;
       try { r = node.getBoundingClientRect(); } catch (eR) { continue; }
       if (r.width < 1 || r.height < 1) continue;
       if (r.bottom <= er.top || r.top >= er.bottom || r.right <= er.left || r.left >= er.right) continue;
-      var x = (r.left - er.left) * scale;
-      var y = (r.top - er.top) * scale;
-      var w = r.width * scale;
-      var h = r.height * scale;
+      var x = r.left - er.left;
+      var y = r.top - er.top;
+      var w = r.width;
+      var h = r.height;
       var cs = null;
       try { cs = window.getComputedStyle(node); } catch (eCs) {}
       if (!cs) continue;
       var bg = cs.backgroundColor || '';
-      var bw = parseFloat(cs.borderTopWidth || '0') || 0;
-      // Draw visible child surfaces (badges, nested cards, inputs, table cells).
       if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
         try {
           ctx.fillStyle = bg;
           ctx.fillRect(x, y, w, h);
         } catch (eBg) {}
       }
+      var bw = parseFloat(cs.borderTopWidth || '0') || 0;
       if (bw > 0) {
         var bc = cs.borderTopColor || '';
         if (bc && bc !== 'rgba(0, 0, 0, 0)' && bc !== 'rgb(229, 231, 235)') {
           try {
             ctx.strokeStyle = bc;
-            ctx.lineWidth = Math.max(1, Math.min(1.5, bw * scale));
-            ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(1, h - 1));
+            ctx.lineWidth = Math.max(1 / scale, Math.min(1.5, bw));
+            ctx.strokeRect(x + 0.5 / scale, y + 0.5 / scale,
+              Math.max(1, w - 1 / scale), Math.max(1, h - 1 / scale));
           } catch (eB) {}
         }
       }
-      // Own-text leaf: draw row bars at real line geometry/colour.
-      var ownText = false;
+      if (textBudget <= 0) continue;
+      // Own direct text (real glyph shapes, wrapped to the element box),
+      // not synthetic bars. Whitespace-only nodes are skipped.
+      var ownText = '';
       if (node.childNodes) {
         for (var cn = 0; cn < node.childNodes.length; cn++) {
-          if (node.childNodes[cn].nodeType === 3 &&
-              /\S/.test(node.childNodes[cn].nodeValue || '')) { ownText = true; break; }
+          var tn = node.childNodes[cn];
+          if (tn && tn.nodeType === 3 && /\S/.test(tn.nodeValue || '')) {
+            ownText += (ownText ? ' ' : '') + String(tn.nodeValue || '');
+          }
         }
       }
+      ownText = ownText.replace(/\s+/g, ' ').trim();
       if (!ownText) continue;
-      var col = cs.color || 'rgb(214, 222, 236)';
       var fs = parseFloat(cs.fontSize || '12') || 12;
+      var weight = cs.fontWeight || '400';
+      var style = cs.fontStyle || 'normal';
+      var family = cs.fontFamily || 'system-ui, sans-serif';
       var lh = parseFloat(cs.lineHeight || '0');
       if (!isFinite(lh) || lh <= 2) lh = fs * 1.25;
-      var rows = Math.max(1, Math.min(5, Math.round(r.height / Math.max(6, lh))));
-      var rowStep = h / rows;
-      var barH = Math.max(1.4, Math.min(4.5, rowStep * 0.48));
-      var isHead = false;
+      var col = cs.color || 'rgb(214, 222, 236)';
       try {
-        isHead = !!(node.matches && node.matches(
-          'h1,h2,h3,h4,.card-title,.modal-title,.nc-frame__title,' +
-          '.w10-section__title,.module-group-title,.hub-head,.nc-h2,' +
-          '.workspace-h1,.status-hero__title,.nc-llm-row__role,.font-bold'));
-      } catch (eH) {}
-      ctx.globalAlpha = isHead ? 1 : 0.94;
-      ctx.fillStyle = col;
-      for (var rr = 0; rr < rows; rr++) {
-        var frac = rows === 1 ? 0.74 : (rr === rows - 1 ? 0.42 : 0.88);
-        var bx = x;
-        var bwid = Math.max(2, Math.min(w, w * frac));
-        ctx.fillRect(bx, y + rr * rowStep + rowStep * 0.24, bwid,
-          isHead ? Math.max(barH, 2.4) : barH);
-      }
-      ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.font = style + ' ' + weight + ' ' + fs + 'px ' + family;
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = col;
+        var words = ownText.split(' ');
+        var line = '';
+        var lines = [];
+        for (var wi = 0; wi < words.length; wi++) {
+          var test = line ? (line + ' ' + words[wi]) : words[wi];
+          if (line && ctx.measureText(test).width > Math.max(8, w)) {
+            lines.push(line);
+            line = words[wi];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        var maxLines = Math.max(1, Math.min(24, Math.ceil(h / Math.max(6, lh))));
+        for (var li = 0; li < lines.length && li < maxLines; li++) {
+          ctx.fillText(lines[li], x, y + li * lh);
+          textBudget--;
+          if (textBudget <= 0) break;
+        }
+        ctx.restore();
+      } catch (eTxt) {}
     }
     return snap;
+  };
+
+  // Bounded async safe snapshot (html2canvas via NeuralVendor) of one local
+  // block with sensitive/private/input/canvas holes punched. Never called
+  // from the scroll handler/rAF: only prewarm while the scroller is settled.
+  Scene.prototype._captureScrollBlockSnapshot = function (el) {
+    if (!el || !el.getBoundingClientRect) return Promise.resolve(null);
+    if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
+        typeof window.NeuralVendor.hasCapture !== 'function' ||
+        !window.NeuralVendor.hasCapture()) return Promise.resolve(null);
+    var er = null;
+    try { er = el.getBoundingClientRect(); } catch (e) { er = null; }
+    if (!er || er.width < 4 || er.height < 4) return Promise.resolve(null);
+    var maxPx = 1200000;
+    var scale = Math.min(1.5, window.devicePixelRatio || 1);
+    if (er.width * er.height * scale * scale > maxPx) {
+      scale = Math.sqrt(maxPx / Math.max(1, er.width * er.height));
+    }
+    if (!isFinite(scale) || scale <= 0) scale = 0.5;
+    var self = this;
+    var epoch = this.vendor.scrollEpoch;
+    try {
+      return window.NeuralVendor.snapshot(el, { scale: scale }).then(function(canvas) {
+        if (!canvas || !canvas.width || !canvas.height) return null;
+        if (epoch !== self.vendor.scrollEpoch || !el.isConnected) return null;
+        return canvas;
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
   };
 
   Scene.prototype._prewarmScrollNext = function () {
@@ -2681,35 +2769,45 @@
     if (this._scrollCapturing || !this.vendor.scrollHost) return;
     if (this.reduced || this._mode() === 'off') return;
     if (!this.vendor.scrollEngine) return;
-    // Bounded snapshot cache: at most 14 blocks and ~3.6M px (~14.4 MiB
-    // RGBA); entries far from the current viewport are evicted first so the
-    // visible window keeps its real safe snapshots while scrolling long pages.
+    // Never clone/capture DOM inside an active scroll; settle schedules it.
+    if (this._scrollSettling === false) return;
+    if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
+        typeof window.NeuralVendor.hasCapture !== 'function' ||
+        !window.NeuralVendor.hasCapture()) return;
     if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) {
       this._evictScrollCache();
     }
-    if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) return;
     var queue = this._scrollCandidateBlocksForPrewarm();
     if (!queue.length) return;
     var el = queue[0];
     var epoch = this.vendor.scrollEpoch;
     this._scrollCapturing = true;
-    var snap = null;
-    try { snap = this._captureScrollBlock(el); } catch (eCap) { snap = null; }
-    this._scrollCapturing = false;
-    if (epoch !== this.vendor.scrollEpoch || !el.isConnected || !this.vendor.scrollHost) return;
-    if (snap && snap.width > 0 && snap.height > 0) {
-      this._scrollCache.set(el, snap);
-      this._scrollCachePixels += snap.width * snap.height;
-      this._scrollSourceDirty = true;
-      this._updateScrollSource(false);
-    }
-    this._scheduleScrollPrewarm(30);
+    var done = function (snap) {
+      self._scrollCapturing = false;
+      if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
+      if (snap && snap.width > 0 && snap.height > 0) {
+        if (self._scrollCacheStore(el, snap)) {
+          if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(el);
+        } else if (self._scrollSnapshotFailed) {
+          self._scrollSnapshotFailed.add(el);
+        }
+      } else if (self._scrollSnapshotFailed) {
+        self._scrollSnapshotFailed.add(el);
+      }
+      self._updateScrollSource(false);
+      self._scheduleScrollPrewarm(40);
+    };
+    try {
+      this._captureScrollBlockSnapshot(el).then(done, function () { done(null); });
+    } catch (eCap) { done(null); }
   };
 
   Scene.prototype._invalidateScrollCache = function () {
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
+    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollStyleCache = new WeakMap();
     this._scrollBlocks = [];
     this._scrollHeadings = [];
@@ -2858,22 +2956,14 @@
           ctx.strokeRect(op.x + 0.5, op.y + 0.5,
             Math.max(1, op.w - 1), Math.max(1, op.h - 1));
         }
-        // Neutral structural bars at actual heading positions.
-        ctx.fillStyle = 'rgb(108, 118, 134)';
-        for (var hb = 0; hb < op.headOps.length; hb++) {
-          var ho = op.headOps[hb];
-          ctx.fillRect(ho.x, ho.y, Math.min(ho.w, op.w - (ho.x - op.x)), ho.h);
-        }
+        // No synthetic heading bars: uncached blocks paint only their real
+        // surface/border until the async safe snapshot arrives (or stay a
+        // transparent/native hole when no safe surface exists).
       }
       ctx.restore();
     }
-    // Headings outside selected panels: opaque neutral bars (semi-transparent
-    // paint over native DOM would produce a double-text ghost).
-    ctx.fillStyle = 'rgb(108, 118, 134)';
-    for (var hh = 0; hh < headings.length; hh++) {
-      var hd = headings[hh];
-      ctx.fillRect(hd.x, hd.y, Math.min(hd.w, sw - hd.x), hd.h);
-    }
+    // Headings outside selected panels are not painted as abstract bars; the
+    // content snapshot above carries real text/card geometry.
     // Punch sensitive/interactive holes and active reveal regions: native DOM
     // remains visible, focused and interactive there.
     ctx.globalCompositeOperation = 'destination-out';
@@ -2943,6 +3033,8 @@
     this.vendor.scrollSource = src;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
+    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollStyleCache = new WeakMap();
     this._scrollSettling = true;
     this._scrollSourceTop = scroller.scrollTop || 0;
@@ -3098,6 +3190,9 @@
     }
     if (this._scrollCache && this._scrollCache.clear) this._scrollCache.clear();
     this._scrollCachePixels = 0;
+    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollCapturing = false;
     this._scrollBlocks = [];
     this._scrollHeadings = [];
     this._scrollBuiltTop = null;
@@ -3143,6 +3238,7 @@
     // Clean hand-off: rows settle to the assembled state with the original
     // physics (~340ms), then the native DOM is revealed alone. A new scroll
     // before then cancels this timer synchronously in _onScroll.
+    this._scheduleScrollPrewarm(40);
     this._scrollHideTimer = setTimeout(function () {
       self._scrollHideTimer = 0;
       if (!self.vendor.scrollHost || !self._scrollSettling) return;
@@ -3164,13 +3260,31 @@
   };
 
   Scene.prototype._onScroll = function () {
-    // Reveal masks follow their local target geometry each frame (or clean up
-    // when it collapses/leaves view), so scroll does not globally kill them.
     this._vhsGeomDirty = true;
     if (this.reduced || this._mode() === 'off') return;
     var scroller = this.vendor.scrollHost || this.scrollHost;
     if (!scroller || !this.vendor.scrollEngine) return;
     if (this._scrollContextLost) return;
+    // Ownership: an active Decrypt composition cannot keep a stale fixed mask
+    // over content the user is already scrolling. Scroll takes over at once:
+    // all decrypt overlays/engines are cleaned synchronously (no simultaneous
+    // Decrypt+Scroll DOM), the pending route watcher stops, then the frontier
+    // overlay appears alone and scroll keeps working.
+    if (this.vendor.revealItems && this.vendor.revealItems.length) {
+      this._stopRevealWatch();
+      var staleReveals = this.vendor.revealItems.slice();
+      for (var srvi = 0; srvi < staleReveals.length; srvi++) {
+        this._clearRevealItem(staleReveals[srvi]);
+      }
+      if (this.vendor.revealPending) {
+        for (var rpi = 0; rpi < this.vendor.revealPending.length; rpi++) {
+          if (this.vendor.revealPending[rpi]) this.vendor.revealPending[rpi].cancelled = true;
+        }
+        this.vendor.revealPending = [];
+      }
+      if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
+      this._scrollSourceDirty = true;
+    }
     // Cancel pending settle/hide timers synchronously on any real scroll so a
     // previously scheduled hand-off cannot hide/reset the frontier mid-wheel.
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
@@ -3187,11 +3301,6 @@
       if (!self.vendor.scrollHost || !self.vendor.scrollEngine) return;
       self._ensureScrollBlocksForViewport();
       self._scrollSourceDirty = true;
-      var tNow = nowMs();
-      if (!self._scrollCapturing && tNow - (self._scrollPrewarmAt || 0) > 220) {
-        self._scrollPrewarmAt = tNow;
-        self._prewarmScrollNext();
-      }
       if (self._scrollSettleTimer) clearTimeout(self._scrollSettleTimer);
       if (self._scrollHideTimer) { clearTimeout(self._scrollHideTimer); self._scrollHideTimer = 0; }
       // Keep the frontier alive through slow wheel pauses (previously 160ms
@@ -3275,6 +3384,11 @@
         var shopPanel = el.querySelector('.shop-modal__panel, .shop-editor-panel') ||
           el.querySelector('[role="dialog"]');
         if (shopPanel) el = shopPanel;
+      }
+      if (el.matches && el.matches('.model-connection-modal')) {
+        var connPanel = el.querySelector('.model-connection-modal__panel') ||
+          el.querySelector('[role="dialog"]');
+        if (connPanel) el = connPanel;
       }
       // Heading/small route hints expand to their meaningful local card or
       // section (heading + neutral structure), never the full viewport.
@@ -3404,7 +3518,8 @@
       }
       if (el.matches && el.matches(
         '[role="dialog"], .modal-card, .speech-fullscreen, ' +
-        '.model-task-drawer__panel, .shop-modal__panel, .shop-editor-panel, ' +
+        '.model-task-drawer__panel, .model-connection-modal__panel, ' +
+        '.shop-modal__panel, .shop-editor-panel, ' +
         '.palette-panel, #scope-panel, [data-model-task-editor], ' +
         '[data-shop-admin-editor], [data-status-record-dialog]')) {
         var panelArea = this._localArea(el, vw, vh);
@@ -3651,7 +3766,14 @@
     '.modal-head', '.modal-body', '.modal-foot',
     '.palette-head', '.palette-meta', '.palette-list',
     '.model-task-drawer__head', '.model-task-drawer__body', '.model-task-drawer__actions',
+    '.model-connection-modal__head', '.model-connection-modal__body',
+    '.model-connection-modal__panel',
     '.shop-modal__head', '.shop-modal__body', '.shop-modal__foot',
+    // Shop storefront route: every visible new block (head, tabs, notes,
+    // balance, intro, product cards, list/rows) participates atomically.
+    '.shop-head', '.shop-tabs', '.shop-note', '[data-shop-intro]',
+    '.shop-balance', '.shop-card', '.shop-list', '.shop-section-head',
+    '.shop-empty', '.shop-skeleton', '.shop-shell > .shop-grid > .shop-card',
     '.speech-row'
   ].join(',');
 
@@ -3675,8 +3797,8 @@
     if (!root || !root.querySelectorAll) return out;
     var vw = window.innerWidth || this.cssW || 1440;
     var vh = window.innerHeight || this.cssH || 900;
-    var maxH = Math.max(vh * 2.1, 1400);
     var maxArea = 2800000;
+    var maxTargets = 24;
     var list = [];
     // Dialog shells teleported into `.palette-root`/own modal layers are the
     // transition target themselves: their local blocks must participate even
@@ -3686,16 +3808,30 @@
       dialogScope = !!(root.matches && root.matches(
         '.palette-panel, .palette-root, .modal-card, .modal-backdrop, ' +
         '.shop-modal__panel, .model-task-drawer__panel, .model-task-drawer, ' +
+        '.model-connection-modal, .model-connection-modal__panel, ' +
         '[role="dialog"], [data-model-task-editor]')) ||
         !!(root.closest && root.closest(
-          '.palette-root, .modal-backdrop, .model-task-drawer, .modal-card'));
+          '.palette-root, .modal-backdrop, .model-task-drawer, .modal-card, ' +
+          '.model-connection-modal'));
     } catch (eDS) {}
-    try { list = root.querySelectorAll(REVEAL_SECTION_SELECTOR); } catch (e) { list = []; }
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      if (!el || !el.getBoundingClientRect) continue;
-      if (excludeSet && excludeSet.has(el)) continue;
-      if (root !== el && el.contains && el.contains(root)) continue;
+    function overlapsChosen(el, r) {
+      for (var j = 0; j < out.length; j++) {
+        var chosen = out[j];
+        if (chosen === el || (chosen.contains && chosen.contains(el))) return true;
+        try {
+          if (el.contains && el.contains(chosen)) return true;
+          var cr = chosen.getBoundingClientRect();
+          var ix = Math.max(0, Math.min(r.right, cr.right) - Math.max(r.left, cr.left));
+          var iy = Math.max(0, Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top));
+          if (ix * iy > Math.min(r.width * r.height, cr.width * cr.height) * 0.45) return true;
+        } catch (e2) {}
+      }
+      return false;
+    }
+    function addCandidate(el, r) {
+      if (!el || !el.getBoundingClientRect) return false;
+      if (excludeSet && excludeSet.has(el)) return false;
+      if (root !== el && el.contains && el.contains(root)) return false;
       var isToolbar = false;
       try { isToolbar = !!(el.matches && el.matches('.module-toolbar')); } catch (eT) {}
       try {
@@ -3703,32 +3839,74 @@
         if (!isToolbar && exHit) {
           var paletteDialog = dialogScope &&
             (exHit.matches && exHit.matches('.palette-root'));
-          if (!paletteDialog) continue;
+          if (!paletteDialog) return false;
         }
-        if (el.closest && el.closest('.nc-home-brain-frame') && !(el.matches && el.matches('.nc-home-brain-frame'))) continue;
-      } catch (e0) { continue; }
+        if (el.closest && el.closest('.nc-home-brain-frame') && !(el.matches && el.matches('.nc-home-brain-frame'))) return false;
+      } catch (e0) { return false; }
+      if (r.width < 60 || r.height < 16) return false;
+      if (r.bottom <= -24 || r.top >= vh + 24) return false;
+      if (r.width > vw * 0.99) return false;
+      // Tall tables/forms are accepted as visible-portion targets: the
+      // composition union rect is clipped to the viewport and only the
+      // visible slice is painted (no whole-block skip, no offscreen capture).
+      var visLeft = Math.max(0, r.left);
+      var visTop = Math.max(0, r.top);
+      var visRight = Math.min(vw, r.right);
+      var visBottom = Math.min(vh, r.bottom);
+      if (visRight <= visLeft || visBottom <= visTop) return false;
+      var visArea = (visRight - visLeft) * (visBottom - visTop);
+      if (visArea > maxArea) return false;
+      if (overlapsChosen(el, r)) return false;
+      out.push(el);
+      return true;
+    }
+    try { list = root.querySelectorAll(REVEAL_SECTION_SELECTOR); } catch (e) { list = []; }
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || !el.getBoundingClientRect) continue;
       var r;
       try { r = el.getBoundingClientRect(); } catch (e1) { continue; }
-      if (r.width < 60 || r.height < 16) continue;
-      if (r.bottom <= -24 || r.top >= vh + 24) continue;
-      if (r.width > vw * 0.99) continue;
-      if (r.height > maxH) continue;
-      if (r.width * r.height > maxArea) continue;
-      var skip = false;
-      for (var j = 0; j < out.length; j++) {
-        var chosen = out[j];
-        if (chosen === el || (chosen.contains && chosen.contains(el))) { skip = true; break; }
-        // Reject large overlaps (avoid duplicate masks on nested blocks).
-        try {
-          var cr = chosen.getBoundingClientRect();
-          var ix = Math.max(0, Math.min(r.right, cr.right) - Math.max(r.left, cr.left));
-          var iy = Math.max(0, Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top));
-          if (ix * iy > Math.min(r.width * r.height, cr.width * cr.height) * 0.45) { skip = true; break; }
-        } catch (e2) {}
+      if (addCandidate(el, r) && out.length >= maxTargets) break;
+    }
+    // Generic visible-block fallback: catches route content that does not
+    // match the semantic selector list (e.g. new tab/card markup) by walking
+    // direct visible children of the content host. Blocks already covered by
+    // a chosen target (or wrapping chosen targets) are skipped so the
+    // composition never duplicates masks.
+    if (!dialogScope && out.length < maxTargets) {
+      var hosts = [root];
+      try {
+        var fc = root.querySelector ? root.querySelector('.nc-frame__content') : null;
+        if (fc && fc !== root) hosts.push(fc);
+        var extraHosts = root.querySelectorAll ? root.querySelectorAll('.nc-frame__content > div, .shop-shell, .w10-panel, .hub-grid') : [];
+        for (var eh = 0; eh < extraHosts.length && hosts.length < 12; eh++) {
+          if (extraHosts[eh] && extraHosts[eh].querySelectorAll) hosts.push(extraHosts[eh]);
+        }
+      } catch (eHosts) {}
+      var seenHost = [];
+      for (var hi = 0; hi < hosts.length && out.length < maxTargets; hi++) {
+        var host = hosts[hi];
+        if (!host || !host.children || seenHost.indexOf(host) >= 0) continue;
+        seenHost.push(host);
+        for (var ci = 0; ci < host.children.length && out.length < maxTargets; ci++) {
+          var child = host.children[ci];
+          if (!child || !child.getBoundingClientRect) continue;
+          var tag = String(child.tagName || '').toUpperCase();
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEMPLATE' || tag === 'LINK') continue;
+          var cr;
+          try { cr = child.getBoundingClientRect(); } catch (eC) { continue; }
+          if (cr.width < 60 || cr.height < 16) continue;
+          try { if (child.closest && child.closest(REVEAL_EXCLUDE)) continue; } catch (eEx) {}
+          var hasVisual = false;
+          try {
+            var cs = window.getComputedStyle(child);
+            hasVisual = !!(cs && ((cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+              (parseFloat(cs.borderTopWidth || '0') > 0) || (child.textContent || '').trim().length > 0));
+          } catch (eVis) {}
+          if (!hasVisual) continue;
+          addCandidate(child, cr);
+        }
       }
-      if (skip) continue;
-      out.push(el);
-      if (out.length >= 12) break;
     }
     return out;
   };
@@ -3755,11 +3933,35 @@
       width: Math.max(1, Math.ceil(right - left)),
       height: Math.max(1, Math.ceil(bottom - top))
     };
+    var computeUnion = function () {
+      var l2 = Infinity, t2 = Infinity, r2 = -Infinity, b2 = -Infinity;
+      for (var ti = 0; ti < targets.length; ti++) {
+        try {
+          var tr = targets[ti].getBoundingClientRect();
+          var tl = Math.max(0, tr.left), tt = Math.max(0, tr.top);
+          var trg = Math.min(vw, tr.right), tb = Math.min(vh, tr.bottom);
+          if (trg <= tl || tb <= tt) continue;
+          if (tl < l2) l2 = tl; if (tt < t2) t2 = tt;
+          if (trg > r2) r2 = trg; if (tb > b2) b2 = tb;
+        } catch (eCU) {}
+      }
+      if (!isFinite(l2) || !isFinite(t2) || r2 <= l2 || b2 <= t2) return null;
+      var ur = {
+        left: Math.floor(l2), top: Math.floor(t2),
+        right: Math.ceil(r2), bottom: Math.ceil(b2),
+        width: Math.max(1, Math.ceil(r2 - l2)),
+        height: Math.max(1, Math.ceil(b2 - t2))
+      };
+      return ur;
+    };
     var proxy = {
       __compositionTargets: targets,
       __compositionRoot: root,
       parentElement: root || targets[0].parentElement,
-      getBoundingClientRect: function () { return unionRect; },
+      getBoundingClientRect: function () {
+        var cur = computeUnion();
+        return cur || unionRect;
+      },
       querySelector: function (sel) {
         for (var q = 0; q < targets.length; q++) {
           try {
@@ -3847,12 +4049,18 @@
         for (var i = 0; i < seenList.length; i++) {
           var s = seenList[i];
           if (!s) continue;
-          if (s.el === t) return true;
-          try {
-            if (s.el.contains && s.el.contains(t)) return true;
-            if (t.contains && t.contains(s.el)) return true;
-          } catch (eC) {}
-          if (tr && s.rect) {
+          // A removed/replaced block (e.g. shop skeleton replaced by the
+          // real product grid) no longer "covers" the new content; only
+          // connected blocks and the live mask below suppress replays.
+          var oldAlive = s.el && s.el.isConnected;
+          if (oldAlive) {
+            if (s.el === t) return true;
+            try {
+              if (s.el.contains && s.el.contains(t)) return true;
+              if (t.contains && t.contains(s.el)) return true;
+            } catch (eC) {}
+          }
+          if (oldAlive && tr && s.rect) {
             var ix = Math.max(0, Math.min(tr.right, s.rect.right) - Math.max(tr.left, s.rect.left));
             var iy = Math.max(0, Math.min(tr.bottom, s.rect.bottom) - Math.max(tr.top, s.rect.top));
             var smaller = Math.min(Math.max(1, tr.width * tr.height),
@@ -3869,9 +4077,8 @@
           var ov = !(tr.right <= lr.left || tr.left >= lr.right ||
                      tr.bottom <= lr.top || tr.top >= lr.bottom);
           if (!ov) continue;
-          var inside = tr.left >= lr.left - 2 && tr.right <= lr.right + 2 &&
-                       tr.top >= lr.top - 2 && tr.bottom <= lr.bottom + 2;
-          if (inside) return true;
+          // Beneath an active mask: wait for it to finish, then reveal the
+          // genuinely new block (never mark it permanently covered).
           return 'wait';
         }
         return false;
@@ -3906,12 +4113,12 @@
             inputSafe: opts.inputSafe === true
           });
         }
-        if (wait && !list.length) {
+        if (wait) {
           if (self._revealWatchRetry) clearTimeout(self._revealWatchRetry);
           self._revealWatchRetry = setTimeout(function () {
             self._revealWatchRetry = 0;
             runNew();
-          }, 120);
+          }, 140);
         }
       };
       if (typeof MutationObserver === 'function') {
@@ -4057,6 +4264,7 @@
       while (p && p !== document.body && p !== document.documentElement && p !== self.root) {
         if (!dialogHost && p.matches && p.matches(
             '.palette-root, .model-task-drawer, .modal-backdrop, .shop-modal, ' +
+            '.model-connection-modal, .model-connection-modal__panel, ' +
             '.app-drawer, .speech-fullscreen, .status-record-modal')) {
           dialogHost = p;
         }

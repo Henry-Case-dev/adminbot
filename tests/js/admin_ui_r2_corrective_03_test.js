@@ -216,8 +216,11 @@ function loadAscii() {
   assert.ok(SCENE.indexOf('_ensureScrollBlocksForViewport') >= 0 &&
     SCENE.indexOf('_evictScrollCache') >= 0 &&
     SCENE.indexOf('_captureScrollBlock') >= 0 &&
-    SCENE.indexOf('NeuralVendor.snapshot(el') < 0,
-    'R03-03 lazy viewport rescan, cache eviction and synchronous safe geometry raster');
+    SCENE.indexOf('NeuralVendor.snapshot(el') >= 0 &&
+    SCENE.indexOf('_captureScrollBlockSnapshot') >= 0 &&
+    SCENE.indexOf('_scrollCacheStore') >= 0 &&
+    SCENE.indexOf('SCROLL_HOLE_SELECTOR') >= 0,
+    'R03-03 lazy viewport rescan, capped cache store, safe content snapshot + text-shape fallback');
   assert.ok(/_scrollBuiltTop = scroller\.scrollTop/.test(SCENE) &&
     /if \(contentChanged\) self\._invalidateScrollCache\(\)/.test(SCENE) &&
     /_scrollResize = function \(\) \{[\s\S]{0,300}_invalidateScrollCache\(\)/.test(SCENE),
@@ -324,6 +327,68 @@ function loadAscii() {
   assert.ok(SCENE.indexOf('_scrollSourceDirty = true;') >= 0 &&
     SCENE.indexOf('_ensureScrollBlocksForViewport') >= 0,
     'R03-05 bounded scroll lifecycle preserved');
+}
+
+// ── Round-1 corrective evidence contracts ─────────────────────────────────
+{
+  // R03-02 raw over-limit values + accessible names + single loading indicator.
+  assert.ok(APP.indexOf('var namePrefix = out.label ?') >= 0 &&
+    APP.indexOf("namePrefix +") >= 0 &&
+    APP.indexOf('out.anomaly === \'done>total\'') >= 0 &&
+    APP.indexOf('out.over = true') >= 0,
+    'R03-02 progress model keeps metric name in missing aria and raw over-limit percent/state');
+  const sp = APP.slice(APP.indexOf('statusServerProgress: function'),
+    APP.indexOf('statusServerAria: function'));
+  assert.ok(sp.indexOf('_ctlPartPercent') >= 0 && sp.indexOf('>100') >= 0,
+    'R03-02 server ASCII rows show raw over-limit values with explicit >100 label');
+  assert.ok(INDEX.indexOf('neural-ascii v-if="!statusData" class="nc-ascii-spinner"') < 0 &&
+    INDEX.indexOf('neural-ascii v-if="!randomSource.ready"') < 0 &&
+    INDEX.indexOf('neural-ascii v-if="!quantumRitm.ready"') < 0 &&
+    INDEX.indexOf('data-random-source-absent') >= 0 &&
+    INDEX.indexOf('data-quantum-ritm-absent') >= 0,
+    'R03-02 derived status cards do not duplicate the single /api/status loading spinner');
+
+  // R03-03 content raster + safe exclusions + cap on every insert path.
+  assert.ok(SCENE.indexOf('NeuralVendor.snapshot(el') >= 0 &&
+    SCENE.indexOf('_captureScrollBlockSnapshot') >= 0 &&
+    SCENE.indexOf('_scrollCacheStore') >= 0 &&
+    SCENE.indexOf('pix > 3600000') >= 0 &&
+    SCENE.indexOf('_scrollCacheStore(blk.el, snap0)') >= 0,
+    'R03-03 safe content snapshots stored through the capped cache path');
+  assert.ok(SCENE.indexOf("var SCROLL_EXCLUDE = [") >= 0 &&
+    !/\.mem-list/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
+    !/\.status-graph/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
+    !/\.cognition-graph/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
+    /'canvas'/.test(SCENE.slice(SCENE.indexOf('var SCROLL_HOLE_SELECTOR'), SCENE.indexOf('var SCROLL_HOLE_SELECTOR') + 1200)),
+    'R03-03 memory/list/graph cards participate while only live canvas/sensitive holes excluded');
+  assert.ok(SCENE.indexOf('ctx.fillRect(bx, y + rr * rowStep') < 0 &&
+    SCENE.indexOf('var barH = Math.max(1.4') < 0,
+    'R03-03 synthetic skeleton bars removed from scroll capture');
+  assert.ok(/if \(this\._scrollSettling === false\) return;/.test(SCENE),
+    'R03-03 html2canvas prewarm never runs inside active scroll');
+
+  // R03-04 Shop/connection modal/long blocks/scroll ownership.
+  const secStart = SCENE.indexOf('var REVEAL_SECTION_SELECTOR = [');
+  const secBlock = SCENE.slice(secStart, secStart + 2600);
+  for (const cls of ['.shop-head', '.shop-tabs', '.shop-note', '.shop-card',
+    '.model-connection-modal__head', '.model-connection-modal__body',
+    '.model-connection-modal__panel']) {
+    assert.ok(secBlock.indexOf(cls) >= 0, 'R03-04 section selector covers ' + cls);
+  }
+  assert.ok(SCENE.indexOf('r.height > maxH') < 0 && SCENE.indexOf('maxH = Math.max') < 0 &&
+    SCENE.indexOf('var visArea =') >= 0 && SCENE.indexOf('maxTargets = 24') >= 0,
+    'R03-04 tall tables/forms covered via visible-area clipping instead of height skip');
+  assert.ok(SCENE.indexOf('var computeUnion = function') >= 0 &&
+    SCENE.indexOf('getBoundingClientRect: function () {\n        var cur = computeUnion();') >= 0,
+    'R03-04 composition proxy re-computes live union geometry');
+  assert.ok(SCENE.indexOf('.model-connection-modal__panel') >= 0 &&
+    /dialogHost[\s\S]{0,900}model-connection-modal/.test(SCENE) &&
+    /_onScroll[\s\S]{0,1800}staleReveals/.test(SCENE),
+    'R03-04 connection modal dialogHost/top layer and scroll-takes-over cleanup');
+  assert.ok(APP.indexOf('pendingSkeleton') >= 0 &&
+    APP.indexOf('connInner') >= 0 &&
+    APP.indexOf('_neuralScene._scheduleScrollPrewarm(50)') >= 0,
+    'R03-04/03 Shop readiness wait, connection unwrap and snapshot prewarm trigger');
 }
 
 console.log('ADMIN-UI-R2-CORRECTIVE-03-OK');

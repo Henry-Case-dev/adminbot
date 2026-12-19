@@ -22350,8 +22350,10 @@
                 <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('key') }}</span> Доступность ключей</div>
                 <button class="btn-ghost text-xs ml-auto" @click="loadStatus()" aria-label="Обновить" title="Обновить">⟳</button>
               </div>
-              <neural-ascii v-if="!statusData" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="8"></neural-ascii>
-              <div v-else class="space-y-2" data-key-strip-rows>
+              <!-- R03-02: the single Status loading indicator lives in the
+                   summary; cards derived from the same /api/status response
+                   stay empty while it loads instead of duplicating spinners. -->
+              <div v-if="statusData" class="space-y-2" data-key-strip-rows>
                 <div v-for="row in statusKeyStripRows()" :key="'ksr' + row.label"
                      class="flex items-center gap-2 flex-wrap text-sm">
                   <span class="text-xs text-gray-400 w-28 shrink-0">{{ row.label }}</span>
@@ -22404,11 +22406,14 @@
                    class="text-xs underline text-violet-300 ml-auto"
                    data-random-details-link>Детали в «Случайности» →</a>
               </div>
-              <neural-ascii v-if="!randomSource.ready" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="8"></neural-ascii>
-              <div v-else-if="!randomSource.enabled" class="text-xs text-gray-500">
+              <div v-if="statusData && !randomSource.ready" class="text-xs text-gray-500"
+                   data-random-source-absent>
+                Данные случайности отсутствуют в ответе состояния.
+              </div>
+              <div v-else-if="randomSource.ready && !randomSource.enabled" class="text-xs text-gray-500">
                 Источник случайности выключен — новых записей, запросов и событий нет.
               </div>
-              <template v-else>
+              <template v-else-if="randomSource.ready">
                 <!-- Wave 2: техно-детали спрятаны в <details>, но доступны
                      (честность > скрытие); ленты решений/применений живут тут же. -->
                 <details class="mt-1 text-xs" data-random-details>
@@ -22565,11 +22570,14 @@
                 <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('bolt') }}</span> Квантовая недетерминистика</div>
                 <span class="text-xs text-gray-500">расписание смысловых проверок и вероятность публикации</span>
               </div>
-              <neural-ascii v-if="!quantumRitm.ready" class="nc-ascii-spinner" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="8"></neural-ascii>
-              <div v-else-if="!quantumRitm.enabled" class="text-xs text-gray-500">
+              <div v-if="statusData && !quantumRitm.ready" class="text-xs text-gray-500"
+                   data-quantum-ritm-absent>
+                Данные недетерминистики отсутствуют в ответе состояния.
+              </div>
+              <div v-else-if="quantumRitm.ready && !quantumRitm.enabled" class="text-xs text-gray-500">
                 Данных нет — расписание ещё не создавалось.
               </div>
-              <div v-else class="space-y-3 text-xs" data-quantum-mechanisms>
+              <div v-else-if="quantumRitm.ready && quantumRitm.enabled" class="space-y-3 text-xs" data-quantum-mechanisms>
                 <div v-for="m in quantumRitm.mechanisms" :key="m.id"
                      :data-quantum-mechanism="m.id" class="rounded-lg bg-white/5 px-2 py-2">
                   <div class="flex items-center gap-2 flex-wrap">

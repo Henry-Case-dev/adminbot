@@ -3719,20 +3719,24 @@
     var t = (total === null || total === undefined || total === '') ? null : Number(total);
     if (d !== null && isFinite(d)) out.done = d;
     if (t !== null && isFinite(t)) out.total = t;
+    var namePrefix = out.label ? (out.label + ': ') : '';
     if (opts.error) {
       out.state = 'error';
-      out.ariaText = opts.ariaText || 'ошибка получения данных';
+      out.ariaText = opts.ariaText || (namePrefix + 'ошибка получения данных');
       return out;
     }
     if (opts.indeterminate) {
       out.state = opts.state || 'running';
       out.indeterminate = true;
-      out.ariaText = opts.ariaText || 'выполняется';
+      out.ariaText = opts.ariaText || (namePrefix + 'выполняется');
       return out;
     }
     if (out.done === null || out.total === null) {
       out.state = opts.stale ? 'stale' : 'unknown';
-      out.ariaText = out.state === 'stale' ? 'данные устарели' : 'нет данных';
+      // Keep the metric name in accessible text for missing/stale states:
+      // callers render "CPU/RAM/Диск" visibly and must announce the same.
+      out.ariaText = namePrefix +
+        (out.state === 'stale' ? 'данные устарели' : 'нет данных');
       return out;
     }
     // Аномалии НЕ прячутся анимацией: отрицательное значение и done>total
@@ -3740,7 +3744,7 @@
     if (out.total < 0 || out.done < 0) {
       out.anomaly = 'negative';
       out.state = 'error';
-      out.ariaText = 'отрицательное значение';
+      out.ariaText = namePrefix + 'отрицательное значение';
       return out;
     }
     if (out.done > out.total) {
@@ -3759,9 +3763,14 @@
       out.ratio = Math.max(0, Math.min(1, out.done / out.total));
     }
     if (out.anomaly === null || out.anomaly === 'done>total') {
-      out.percent = Math.round(out.ratio * 100);
+      // percent is the REAL ratio (may exceed 100 for over-limit values);
+      // ratio/ariaNow stay clamped for bar fill and ARIA progressbar range.
+      out.percent = out.anomaly === 'done>total'
+        ? Math.round(out.done / out.total * 100)
+        : Math.round(out.ratio * 100);
       out.ariaNow = out.anomaly === 'done>total' ? 100 : out.percent;
     }
+    if (out.anomaly === 'done>total') out.over = true;
     out.state = (out.ratio >= 1) ? 'done' : (out.ratio > 0 ? (opts.state || 'working') : (opts.state || 'waiting'));
     if (opts.stale) out.state = 'stale';
     var doneTxt = out.done + (out.unit ? ' ' + out.unit : '');
@@ -3793,7 +3802,9 @@
       return null;
     }
     if (total <= 0 || used < 0) return null;
-    return Math.round(Math.min(used, total) / total * 100);
+    // Real percentage: over-limit values (>100) are kept, not clamped here;
+    // the bar renderer clamps fill separately while labels announce the truth.
+    return Math.round(used / total * 100);
   }
 
   // Unified ASCII count bar helper (original ascii.rest progress-bar; used by
@@ -16805,14 +16816,27 @@
         var s = this.statusSys || {};
         var rows = [];
         var cpuKnown = s.cpu != null && isFinite(Number(s.cpu));
-        var memPct = this.ctlMemProg ? this.ctlMemProg.percent : null;
-        var diskPct = this.ctlDiskProg ? this.ctlDiskProg.percent : null;
-        var cpuText = cpuKnown ? ((Math.round(Number(s.cpu) * 10) / 10) + '%') : '—';
-        rows.push({ label: 'CPU', value: cpuKnown ? Number(s.cpu) : null, text: cpuText });
-        rows.push({ label: 'RAM', value: memPct != null && isFinite(Number(memPct)) ? Number(memPct) : null,
-                    text: memPct != null && isFinite(Number(memPct)) ? (Math.round(Number(memPct)) + '%') : '—' });
-        rows.push({ label: 'Диск', value: diskPct != null && isFinite(Number(diskPct)) ? Number(diskPct) : null,
-                    text: diskPct != null && isFinite(Number(diskPct)) ? (Math.round(Number(diskPct)) + '%') : '—' });
+        var memRaw = this.statusSys && this.statusSys.mem ? _ctlPartPercent(this.statusSys.mem) : null;
+        var diskRaw = this.statusSys && this.statusSys.disk ? _ctlPartPercent(this.statusSys.disk) : null;
+        var memPct = memRaw != null && isFinite(Number(memRaw))
+          ? Number(memRaw) : (this.ctlMemProg ? this.ctlMemProg.percent : null);
+        var diskPct = diskRaw != null && isFinite(Number(diskRaw))
+          ? Number(diskRaw) : (this.ctlDiskProg ? this.ctlDiskProg.percent : null);
+        function pctText(v, digits) {
+          if (v == null || !isFinite(Number(v))) return '—';
+          var n = Number(v);
+          var txt = (digits ? (Math.round(n * 10) / 10) : Math.round(n)) + '%';
+          return n > 100 ? (txt + ' >100') : txt;
+        }
+        rows.push({ label: 'CPU',
+                    value: cpuKnown ? Number(s.cpu) : null,
+                    text: cpuKnown ? pctText(s.cpu, true) : '—' });
+        rows.push({ label: 'RAM',
+                    value: memPct != null && isFinite(Number(memPct)) ? Number(memPct) : null,
+                    text: pctText(memPct, false) });
+        rows.push({ label: 'Диск',
+                    value: diskPct != null && isFinite(Number(diskPct)) ? Number(diskPct) : null,
+                    text: pctText(diskPct, false) });
         return window.NeuralASCII.valuesProgress(rows, { width: 32, labelWidth: 6 });
       },
       statusServerAria: function () {
@@ -60456,6 +60480,9 @@
               if (_neuralScene) {
                 _neuralScene._refreshVhs();
                 _neuralScene.attachBrain();
+                if (typeof _neuralScene._scheduleScrollPrewarm === 'function') {
+                  _neuralScene._scheduleScrollPrewarm(50);
+                }
               }
             } catch (e3) {}
           });
@@ -60550,6 +60577,7 @@
       var SEL = '[role="dialog"], .modal-card, [data-shop-admin-editor], ' +
         '[data-model-task-editor], [data-status-record-dialog], ' +
         '.speech-fullscreen, .model-task-drawer__panel, .shop-modal__panel, ' +
+        '.model-connection-modal__panel, .model-connection-modal, ' +
         '.palette-panel, #scope-panel';
       var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
       var schedule = function (el) {
@@ -60587,6 +60615,13 @@
           document.querySelector('.workspace-h1');
       }
       if (!target) return;
+      // Connection modal wrapper is presentational; reveal its inner panel
+      // blocks (head/body/actions) instead of a single outer wrapper.
+      if (target.matches && target.matches('.model-connection-modal')) {
+        var connInner = target.querySelector('.model-connection-modal__panel') ||
+          target.querySelector('[role="dialog"]');
+        if (connInner) target = connInner;
+      }
       var nowMs = Date.now();
       // Deduplicate only the same element reached by two hooks of one action
       // (e.g. tab + dialog observer); distinct rapid actions still resolve.
@@ -60601,7 +60636,8 @@
         var dialogShell = !!(target.matches && target.matches(
           '.palette-panel, .palette-root, .model-task-drawer, ' +
           '.model-task-drawer__panel, [data-model-task-editor], [role="dialog"], ' +
-          '.modal-card, .shop-modal__panel, .shop-editor-panel'));
+          '.modal-card, .shop-modal__panel, .shop-editor-panel, ' +
+          '.model-connection-modal, .model-connection-modal__panel'));
         var inputInside = !!(ae && target.contains && target.contains(ae));
         if (typing && !(dialogShell && inputInside)) return;
         var recent = _neuralLastAction && (Date.now() - _neuralLastAction.at) < 600;
@@ -60661,7 +60697,18 @@
         var content = root.querySelector('.nc-frame__content') || root;
         var hasBlock = content && content.querySelector &&
           content.querySelector('.card, section, table, form, .hub-head, .module-group, .nc-home-summary, .nc-quick-links');
-        if (!hasBlock && attempt < 8) {
+        // Primary data for the section is still loading (visible skeleton):
+        // wait briefly so the real blocks participate in one composition
+        // instead of revealing a skeleton and then the incoming content.
+        var pendingSkeleton = false;
+        if (content && content.querySelector) {
+          var sks = content.querySelectorAll('.shop-skeleton, [data-shop-loading], .nc-skeleton');
+          for (var ski = 0; ski < sks.length; ski++) {
+            var skr = sks[ski].getBoundingClientRect();
+            if (skr.width > 2 && skr.height > 2) { pendingSkeleton = true; break; }
+          }
+        }
+        if ((!hasBlock || pendingSkeleton) && attempt < 12) {
           _neuralRouteHook = setTimeout(function () { revealWithRetry(attempt + 1); }, 100);
           return;
         }
