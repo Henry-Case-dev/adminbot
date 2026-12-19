@@ -383,7 +383,7 @@ function pngRows(file) {
       /function styleRectFor\(targetRect\)/.test(SCENE_SRC) &&
       /host = p;/.test(SCENE_SRC) &&
       /out\.style\.left = cur\.left \+ 'px'/.test(SCENE_SRC) &&
-      /var duration = clamp\(320 \+ Math\.sqrt/.test(SCENE_SRC) &&
+      /clamp\(320 \+ Math\.sqrt\(r0\.width \* r0\.height\) \* 0\.36, 360, 520\)/.test(SCENE_SRC) &&
       /_drawRevealFallbackSource/.test(SCENE_SRC) &&
       /_localArea/.test(SCENE_SRC),
       'D01 reveal follows the moving local target, starts immediately with safe source and has semantic local scope');

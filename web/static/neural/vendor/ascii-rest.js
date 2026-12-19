@@ -460,20 +460,29 @@
     if (Array.isArray(values) && values.length) {
       const outCols = Math.max(20, Math.min(cols, Math.round(Number(width) || cols)));
       const lw = Math.max(0, Math.min(13, labelWidth == null ? 13 : Math.round(labelWidth)));
-      const barW = Math.max(8, outCols - lw - (lw > 0 ? 2 : 1) - 4);
+      const styleFn = STYLES[3];
+      const valTexts = values.map((item) => {
+        const isNull = item.value === null || item.value === void 0 || item.value === "";
+        const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
+        if (item.text != null) return String(item.text);
+        return isNull ? "\u2014" : String(Math.round(p * 100)) + "%";
+      });
+      const valW = Math.max(4, ...valTexts.map((t) => t.length));
+      const labelW = lw > 0 ? lw + 1 : 0;
+      const barW = Math.max(8, outCols - labelW - 1 - valW);
       const texts = [];
-      const n = Math.min(values.length, STYLES.length);
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < values.length; i++) {
         const item = values[i];
-        const p = Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
+        const isNull = item.value === null || item.value === void 0 || item.value === "";
+        const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
         const rawLabel = String(item.label || "");
         const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") + " " : "";
-        const pct = String(Math.round(p * 100)).padStart(3, " ") + "%";
-        const line = (label + STYLES[i](p, barW) + " " + pct).slice(0, outCols);
+        const pct = valTexts[i].padStart(valW, " ");
+        const line = (label + styleFn(p, barW) + " " + pct).slice(0, outCols);
         texts.push(line);
       }
       const out = new Array(rows2).fill(" ".repeat(outCols));
-      const top = Math.max(0, Math.floor((rows2 - n) / 2));
+      const top = Math.max(0, Math.floor((rows2 - values.length) / 2));
       for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(outCols, " ");
       const still = out.join("\n");
       return () => still;
@@ -1037,14 +1046,10 @@
     const grid = Array.from({ length: rows2 }, () => new Array(cols).fill(" "));
     const put = (r, c, s) => [...s].forEach((ch, i) => grid[r][c + i] = ch);
     if (realMode) {
-      const vals = (series || []).slice(-W2).map((v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null);
       const outCols = compact ? Math.max(28, Math.min(46, Math.round(Number(compactCols) || 36))) : cols;
       const plotX0 = compact ? 1 : X0;
       const plotW = compact ? outCols - 2 : W2;
-      const plotVals = (series || []).slice(-plotW).map((v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null);
-      let lastFinite = null;
-      for (const v of plotVals) if (v != null) lastFinite = v;
-      const shownValue = typeof value === "number" && Number.isFinite(value) ? value : lastFinite != null ? Math.round(lastFinite * 100) : null;
+      const shownValue = typeof value === "number" && Number.isFinite(value) ? value : null;
       const lbl = String(label || "cpu").slice(0, 9);
       const un = String(unit || "%").slice(0, 4);
       const activeState = !(state === "unknown" || state === "disabled" || state === "missing" || state === "offline" || state === "unavailable" || state === "critical");
@@ -1061,35 +1066,40 @@
         if (!compact) {
           for (let r = 1; r < rows2 - 1; r++) rg[r][PX - 2] = "\u2502";
         }
+        const H = 3 * W2 + 31 + Math.floor(t * SPEED);
+        if (activeState) extend(H + 2);
         const head = Math.floor((t * SPEED % plotW + plotW) % plotW);
-        const offset = plotW - plotVals.length;
         for (let c = 0; c < plotW; c++) {
           const ahead = (c - head + plotW) % plotW;
-          if (ahead > 0 && ahead <= GAP) continue;
+          if (activeState && ahead > 0 && ahead <= GAP) continue;
           const x = plotX0 + c;
           if (c % 5 === 2) {
             for (let r = compact ? 2 : BASE - 6; r < (compact ? rows2 - 2 : rows2 - 1); r += 3) {
               if (compact || r !== BASE) rg[r][x] = "\xB7";
             }
           }
-          const idx = c - offset;
-          if (idx < 0 || idx >= plotVals.length || plotVals[idx] == null) continue;
-          const baseRow = compact ? Math.round(rows2 * 0.66) : BASE;
-          const spanRows = compact ? Math.round(rows2 * 0.48) : BASE - 2;
-          const y = baseRow - Math.round(plotVals[idx] * spanRows);
-          const pidx = idx - 1;
-          if (pidx >= 0 && plotVals[pidx] != null) {
-            const py = baseRow - Math.round(plotVals[pidx] * spanRows);
-            if (py === y) {
-              rg[y][x] = "\u2500";
-            } else {
-              const lo = Math.min(py, y), hi = Math.max(py, y);
-              for (let r = lo; r <= hi; r++) {
-                rg[r][x] = r === lo ? y < py ? "\u256D" : "\u2570" : r === hi ? y < py ? "\u256F" : "\u256E" : "\u2502";
-              }
+          if (!activeState) continue;
+          const g = H - (head - c + plotW) % plotW;
+          const k = phase(beatOf(g), g);
+          if (k === R_AT) {
+            if (BASE - R_TOP >= 0) rg[BASE - R_TOP][x] = "\u2577";
+            for (let r = BASE - R_TOP + 1; r <= BASE; r++) {
+              if (r >= 0 && r < rows2) rg[r][x] = "\u2502";
             }
-          } else {
-            rg[y][x] = "\u2500";
+            if (BASE + 1 < rows2) rg[BASE + 1][x] = "\u2534";
+            continue;
+          }
+          if (QRS[k]) {
+            rg[BASE][x] = QRS[k][0];
+            if (BASE + 1 < rows2) rg[BASE + 1][x] = QRS[k][1];
+            continue;
+          }
+          const a = BASE - level(g), b = BASE - level(g + 1);
+          const top = Math.min(a, b), bot = Math.max(a, b);
+          for (let r = top; r <= bot; r++) {
+            if (r < 0 || r >= rows2) continue;
+            const key = `${+(r > top)}${+(r < bot)}${+(r === a)}${+(r === b)}`;
+            rg[r][x] = JOIN[key] || "\u2500";
           }
         }
         const panelX = compact ? 0 : PX;
@@ -1744,7 +1754,7 @@
     const mi = String(d.getMinutes()).padStart(2, "0");
     return `${dd}.${mm} ${hh}:${mi}`;
   }
-  function uptimeBar({ buckets, label = "\u0421\u0435\u0440\u0432\u0438\u0441", cols: colsOpt } = {}) {
+  function uptimeBar({ buckets, label = "\u0421\u0435\u0440\u0432\u0438\u0441", cols: colsOpt, technical = true } = {}) {
     const { rows: rows2 } = meta13;
     const cols = Math.max(24, Math.min(meta13.cols, Math.round(Number(colsOpt) || meta13.cols)));
     const list = Array.isArray(buckets) ? buckets : [];
@@ -1821,9 +1831,9 @@
       line(head),
       line(periodLine),
       line(bar + " ".repeat(Math.max(0, cols - bar.length))),
-      line(countsLine),
-      line(totalLine)
+      line(countsLine)
     ];
+    if (technical) lines2.push(line(totalLine));
     while (lines2.length < rows2) lines2.push(" ".repeat(cols));
     return () => lines2.slice(0, rows2).join("\n");
   }

@@ -233,6 +233,12 @@
     this._pendingRevealRequests = [];
     this._lastRevealTarget = null;
     this._lastRevealAt = 0;
+    this._lastRevealSectionRoot = null;
+    this._lastRevealSectionAt = 0;
+    this._revealGroupSeq = 0;
+    this._revealWatchObserver = null;
+    this._revealWatchTimer = 0;
+    this._revealWatchStop = 0;
     this._scrollViewport = null;
     this._scrollClipTop = 0;
     this._scrollBandRect = null;
@@ -1310,6 +1316,7 @@
   };
 
   Scene.prototype._clearTransitions = function () {
+    this._stopRevealWatch();
     this.vendor.revealSeq++;
     var items = this.vendor.revealItems.slice();
     for (var i = 0; i < items.length; i++) this._clearRevealItem(items[i]);
@@ -1754,6 +1761,7 @@
       if (this._brainIO) this._brainIO.disconnect();
       if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
       if (this.vendor.scrollObserver) { this.vendor.scrollObserver.disconnect(); this.vendor.scrollObserver = null; }
+      this._stopRevealWatch();
       this._clearTransitions();
       this._settleScrollImmediate('dispose');
       this._disposeVhs();
@@ -2264,7 +2272,7 @@
 
   Scene.prototype._scrollBandHeight = function () {
     var h = this.vendor.scrollHost ? this.vendor.scrollHost.clientHeight : this.cssH;
-    return Math.max(110, Math.min(195, Math.round(h * 0.21)));
+    return Math.max(120, Math.min(210, Math.round(h * 0.23)));
   };
 
   Scene.prototype._scrollPoint = function () {
@@ -2286,7 +2294,10 @@
     out.style.height = height + 'px';
     this._scrollViewport = { left: left, top: top, width: width, height: height };
     var line = height * this._scrollPoint();
-    var clipTop = Math.max(0, Math.round(line - 64));
+    // The stable area above the frontier stays native DOM only; the effect
+    // overlay begins exactly at the frontier line (no 64px snapshot band
+    // over already-readable content, no ghost/double text seam).
+    var clipTop = Math.max(0, Math.round(line));
     this._scrollClipTop = clipTop;
     out.style.clipPath = 'inset(' + clipTop + 'px 0 0 0)';
     this._scrollBandRect = {
@@ -2418,7 +2429,7 @@
       '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
       '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
       '.app-drawer', '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
-      '.graph', '.chart', 'pre', 'code', '.prompt-body', '.prompt-editor',
+      '.graph', '.chart', '.prompt-body', '.prompt-editor',
       '.kv-editor', '.shop-checkout', '.payment', '.speech-editor'
     ].join(',');
     this._scrollSensitiveNodes = [];
@@ -2439,6 +2450,52 @@
       if (hr.bottom < sr.top - 40 || hr.top > sr.bottom + 40) continue;
       this._scrollHeadings.push({ el: h });
     }
+    this._scrollBuiltTop = scroller.scrollTop || 0;
+    this._scrollBuiltAt = nowMs();
+    // Capture currently visible safe surfaces immediately (synchronous
+    // geometry raster, cheap) so the frontier never shows an empty/black
+    // fallback panel on the first scroll after route/mutation/resize.
+    if (this._scrollCache && !this._scrollCapturing) {
+      var vtop = sr.top, vbot = sr.bottom;
+      for (var bi2 = 0; bi2 < this._scrollBlocks.length; bi2++) {
+        var blk = this._scrollBlocks[bi2];
+        if (!blk || blk.stripOnly || !blk.el) continue;
+        if (this._scrollCache.has(blk.el)) continue;
+        if (this._scrollCache.size >= 14) break;
+        var br = null;
+        try { br = blk.el.getBoundingClientRect(); } catch (eB) { br = null; }
+        if (!br || br.bottom <= vtop || br.top >= vbot) continue;
+        var snap0 = null;
+        try { snap0 = this._captureScrollBlock(blk.el); } catch (eC) { snap0 = null; }
+        if (snap0 && snap0.width > 0 && snap0.height > 0) {
+          this._scrollCache.set(blk.el, snap0);
+          this._scrollCachePixels = (this._scrollCachePixels || 0) +
+            snap0.width * snap0.height;
+          this._scrollSourceDirty = true;
+        }
+      }
+    }
+  };
+
+  // The block list is built around the current viewport with a margin; on a
+  // long Status/Memory/Analytics page the visible window moves beyond that
+  // margin while scrolling, so rescan lazily (throttled, never inside the
+  // scroll handler) to keep a continuous frontier instead of empty fragments.
+  Scene.prototype._ensureScrollBlocksForViewport = function () {
+    var scroller = this.vendor.scrollHost;
+    if (!scroller) return false;
+    var ch = Math.max(1, scroller.clientHeight || this.cssH);
+    var top = scroller.scrollTop || 0;
+    var built = this._scrollBuiltTop;
+    var now = nowMs();
+    var shifted = built == null || Math.abs(top - built) > ch * 0.34;
+    if (!shifted) return false;
+    if (now - (this._scrollBuiltAt || 0) < 140) return false;
+    this._scrollStyleCache = new WeakMap();
+    this._buildScrollBlocks();
+    this._scrollSourceDirty = true;
+    this._scheduleScrollPrewarm(30);
+    return true;
   };
 
   Scene.prototype._scrollCandidateBlocksForPrewarm = function () {
@@ -2470,35 +2527,183 @@
     }, delay == null ? 60 : delay);
   };
 
+  Scene.prototype._evictScrollCache = function () {
+    var scroller = this.vendor.scrollHost;
+    if (!scroller || !this._scrollCache || !this._scrollCache.size) return;
+    var sr = scroller.getBoundingClientRect();
+    var ch = Math.max(1, sr.height || scroller.clientHeight || this.cssH);
+    var margin = ch * 1.8;
+    var self = this;
+    var far = [];
+    this._scrollCache.forEach(function (snap, el) {
+      var r = null;
+      try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
+      if (!r || r.bottom < sr.top - margin || r.top > sr.bottom + margin) far.push(el);
+    });
+    for (var i = 0; i < far.length; i++) {
+      var snapInfo = this._scrollCache.get(far[i]);
+      this._scrollCache.delete(far[i]);
+      if (snapInfo && snapInfo.width && snapInfo.height) {
+        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
+          snapInfo.width * snapInfo.height);
+      }
+      this._scrollSourceDirty = true;
+    }
+    // Still over cap (scene with many dense visible blocks): drop oldest
+    // entries to keep the cache bounded; uncached blocks fall back safely.
+    while (this._scrollCache.size > 14 || this._scrollCachePixels > 3600000) {
+      var first = this._scrollCache.keys().next();
+      if (first.done) break;
+      var info = this._scrollCache.get(first.value);
+      this._scrollCache.delete(first.value);
+      if (info && info.width && info.height) {
+        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
+          info.width * info.height);
+      }
+      this._scrollSourceDirty = true;
+    }
+  };
+
+  // Synchronous safe raster from the block's real live geometry (no
+  // html2canvas: its grid/flex rendering is unreliable in this shell and
+  // produced clipped/ghosted text). Nothing private is read: only element
+  // boxes, surfaces and text-line rectangles/colors derived from computed
+  // styles; interactive/private nodes are punched later as native holes.
+  Scene.prototype._captureScrollBlock = function (el) {
+    if (!el || !el.getBoundingClientRect) return null;
+    var er = null;
+    try { er = el.getBoundingClientRect(); } catch (e) { return null; }
+    if (!er || er.width < 4 || er.height < 4) return null;
+    var scale = Math.min(1, 1200 / Math.max(1, er.width));
+    if (er.height * scale > 2400) scale = 2400 / Math.max(1, er.height);
+    var cw = Math.max(4, Math.round(er.width * scale));
+    var ch = Math.max(4, Math.round(er.height * scale));
+    var snap = document.createElement('canvas');
+    snap.width = cw; snap.height = ch;
+    var ctx = snap.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Base surface matching the matte card tone.
+    ctx.fillStyle = '#0e1014';
+    ctx.fillRect(0, 0, cw, ch);
+    var info = this._styleForScroll(el);
+    if (info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent') {
+      ctx.fillStyle = info.bg;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+    if (info.bw > 0 && info.border && info.border !== 'rgba(0, 0, 0, 0)') {
+      ctx.strokeStyle = info.border;
+      ctx.lineWidth = Math.max(1, info.bw * scale);
+      ctx.strokeRect(0.5, 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+    } else {
+      ctx.strokeStyle = 'rgba(148, 168, 198, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+    }
+    var all = [];
+    try { all = el.querySelectorAll('*'); } catch (eAll) { all = []; }
+    var limit = Math.min(all.length, 900);
+    for (var i = 0; i < limit; i++) {
+      var node = all[i];
+      if (!node || !node.getBoundingClientRect) continue;
+      try {
+        if (node.closest && node.closest(SCROLL_EXCLUDE)) continue;
+      } catch (eEx) {}
+      var r;
+      try { r = node.getBoundingClientRect(); } catch (eR) { continue; }
+      if (r.width < 1 || r.height < 1) continue;
+      if (r.bottom <= er.top || r.top >= er.bottom || r.right <= er.left || r.left >= er.right) continue;
+      var x = (r.left - er.left) * scale;
+      var y = (r.top - er.top) * scale;
+      var w = r.width * scale;
+      var h = r.height * scale;
+      var cs = null;
+      try { cs = window.getComputedStyle(node); } catch (eCs) {}
+      if (!cs) continue;
+      var bg = cs.backgroundColor || '';
+      var bw = parseFloat(cs.borderTopWidth || '0') || 0;
+      // Draw visible child surfaces (badges, nested cards, inputs, table cells).
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+        try {
+          ctx.fillStyle = bg;
+          ctx.fillRect(x, y, w, h);
+        } catch (eBg) {}
+      }
+      if (bw > 0) {
+        var bc = cs.borderTopColor || '';
+        if (bc && bc !== 'rgba(0, 0, 0, 0)' && bc !== 'rgb(229, 231, 235)') {
+          try {
+            ctx.strokeStyle = bc;
+            ctx.lineWidth = Math.max(1, Math.min(1.5, bw * scale));
+            ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(1, h - 1));
+          } catch (eB) {}
+        }
+      }
+      // Own-text leaf: draw row bars at real line geometry/colour.
+      var ownText = false;
+      if (node.childNodes) {
+        for (var cn = 0; cn < node.childNodes.length; cn++) {
+          if (node.childNodes[cn].nodeType === 3 &&
+              /\S/.test(node.childNodes[cn].nodeValue || '')) { ownText = true; break; }
+        }
+      }
+      if (!ownText) continue;
+      var col = cs.color || 'rgb(214, 222, 236)';
+      var fs = parseFloat(cs.fontSize || '12') || 12;
+      var lh = parseFloat(cs.lineHeight || '0');
+      if (!isFinite(lh) || lh <= 2) lh = fs * 1.25;
+      var rows = Math.max(1, Math.min(5, Math.round(r.height / Math.max(6, lh))));
+      var rowStep = h / rows;
+      var barH = Math.max(1.4, Math.min(4.5, rowStep * 0.48));
+      var isHead = false;
+      try {
+        isHead = !!(node.matches && node.matches(
+          'h1,h2,h3,h4,.card-title,.modal-title,.nc-frame__title,' +
+          '.w10-section__title,.module-group-title,.hub-head,.nc-h2,' +
+          '.workspace-h1,.status-hero__title,.nc-llm-row__role,.font-bold'));
+      } catch (eH) {}
+      ctx.globalAlpha = isHead ? 1 : 0.94;
+      ctx.fillStyle = col;
+      for (var rr = 0; rr < rows; rr++) {
+        var frac = rows === 1 ? 0.74 : (rr === rows - 1 ? 0.42 : 0.88);
+        var bx = x;
+        var bwid = Math.max(2, Math.min(w, w * frac));
+        ctx.fillRect(bx, y + rr * rowStep + rowStep * 0.24, bwid,
+          isHead ? Math.max(barH, 2.4) : barH);
+      }
+      ctx.globalAlpha = 1;
+    }
+    return snap;
+  };
+
   Scene.prototype._prewarmScrollNext = function () {
     var self = this;
     if (this._scrollCapturing || !this.vendor.scrollHost) return;
     if (this.reduced || this._mode() === 'off') return;
-    if (!window.NeuralVendor || !window.NeuralVendor.hasCapture ||
-        !window.NeuralVendor.hasCapture()) return;
+    if (!this.vendor.scrollEngine) return;
     // Bounded snapshot cache: at most 14 blocks and ~3.6M px (~14.4 MiB
-    // RGBA) so prewarming cannot grow without limit; blocks beyond the cap
-    // remain native/uncovered rather than being replaced by fake bars.
+    // RGBA); entries far from the current viewport are evicted first so the
+    // visible window keeps its real safe snapshots while scrolling long pages.
+    if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) {
+      this._evictScrollCache();
+    }
     if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) return;
     var queue = this._scrollCandidateBlocksForPrewarm();
     if (!queue.length) return;
     var el = queue[0];
     var epoch = this.vendor.scrollEpoch;
     this._scrollCapturing = true;
-    NeuralVendor.snapshot(el, { scale: 1, backgroundColor: null }).then(function (snap) {
-      self._scrollCapturing = false;
-      if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
-      if (snap && snap.width > 0 && snap.height > 0) {
-        self._scrollCache.set(el, snap);
-        self._scrollCachePixels += snap.width * snap.height;
-        self._scrollSourceDirty = true;
-        self._updateScrollSource(false);
-      }
-      self._scheduleScrollPrewarm(40);
-    }).catch(function () {
-      self._scrollCapturing = false;
-      self._scheduleScrollPrewarm(250);
-    });
+    var snap = null;
+    try { snap = this._captureScrollBlock(el); } catch (eCap) { snap = null; }
+    this._scrollCapturing = false;
+    if (epoch !== this.vendor.scrollEpoch || !el.isConnected || !this.vendor.scrollHost) return;
+    if (snap && snap.width > 0 && snap.height > 0) {
+      this._scrollCache.set(el, snap);
+      this._scrollCachePixels += snap.width * snap.height;
+      this._scrollSourceDirty = true;
+      this._updateScrollSource(false);
+    }
+    this._scheduleScrollPrewarm(30);
   };
 
   Scene.prototype._invalidateScrollCache = function () {
@@ -2520,6 +2725,11 @@
     if (!out || !src || !scroller || !this.vendor.scrollEngine) return;
     if (this.reduced || this._mode() === 'off') return;
     var now = nowMs();
+    var topNow = scroller.scrollTop || 0;
+    if (topNow !== this._scrollSourceTop) {
+      this._scrollSourceTop = topNow;
+      this._scrollSourceDirty = true;
+    }
     if (!force && !this._scrollSourceDirty && now - (this._scrollSourceAt || 0) < 16) return;
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
@@ -2609,41 +2819,47 @@
     for (var k = 0; k < ops.length; k++) {
       var op = ops[k];
       // Long container parents contribute no fake neutral panel; split child
-      // strips paint real snapshots. An uncached child strip stays transparent
-      // (native DOM remains) rather than replacing real content with bars.
+      // strips paint real snapshots or an opaque safe surface fallback while
+      // prewarming so the frontier stays continuous (no transparent gaps).
       if (op.stripOnly && op.surfaceOnly) continue;
-      if (op.stripParent && !op.snap) continue;
       if (op.snap === null && op.stripOnly) continue;
       ctx.save();
       ctx.beginPath();
       ctx.rect(Math.max(0, op.x), Math.max(0, op.y),
         Math.min(sw, op.w), Math.min(sh, op.h));
       ctx.clip();
-      var st = op.st || this._styleForScroll(op.el);
-      var hasBg = st.bg && st.bg !== 'rgba(0, 0, 0, 0)' && st.bg !== 'transparent';
-      if (!op.stripOnly || hasBg) {
-        ctx.fillStyle = hasBg ? st.bg : 'rgba(20, 25, 35, 0.72)';
-        ctx.fillRect(op.x, op.y, op.w, op.h);
-      }
-      if (!op.stripOnly && st.border && st.border !== 'rgba(0, 0, 0, 0)') {
-        ctx.strokeStyle = st.border;
-        ctx.lineWidth = Math.max(1, (st.bw || 1) * sx);
-        ctx.strokeRect(op.x + 0.5, op.y + 0.5,
-          Math.max(1, op.w - 1), Math.max(1, op.h - 1));
-      } else if (!op.stripOnly) {
-        ctx.strokeStyle = 'rgba(148, 168, 198, 0.35)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(op.x + 0.5, op.y + 0.5,
-          Math.max(1, op.w - 1), Math.max(1, op.h - 1));
-      }
       if (op.snap) {
+        // Opaque snapshot background keeps card surfaces solid; sensitive
+        // interactive holes cleared by snapshot() stay transparent so native
+        // controls remain visible (no dark rectangle over them).
         try {
           ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
             op.x, op.y, op.w, op.h);
         } catch (eDraw) {}
       } else {
+        var st = op.st || this._styleForScroll(op.el);
+        var hasBg = st.bg && st.bg !== 'rgba(0, 0, 0, 0)' && st.bg !== 'transparent';
+        // Opaque backing surface for structural fallback (alpha is the
+        // shader's coverage mask; translucent fills would ghost native text).
+        ctx.fillStyle = '#0e1014';
+        ctx.fillRect(op.x, op.y, op.w, op.h);
+        if (hasBg) {
+          ctx.fillStyle = st.bg;
+          ctx.fillRect(op.x, op.y, op.w, op.h);
+        }
+        if (!op.stripOnly && st.border && st.border !== 'rgba(0, 0, 0, 0)') {
+          ctx.strokeStyle = st.border;
+          ctx.lineWidth = Math.max(1, (st.bw || 1) * sx);
+          ctx.strokeRect(op.x + 0.5, op.y + 0.5,
+            Math.max(1, op.w - 1), Math.max(1, op.h - 1));
+        } else if (!op.stripOnly) {
+          ctx.strokeStyle = 'rgba(148, 168, 198, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(op.x + 0.5, op.y + 0.5,
+            Math.max(1, op.w - 1), Math.max(1, op.h - 1));
+        }
         // Neutral structural bars at actual heading positions.
-        ctx.fillStyle = 'rgba(202, 216, 238, 0.52)';
+        ctx.fillStyle = 'rgb(108, 118, 134)';
         for (var hb = 0; hb < op.headOps.length; hb++) {
           var ho = op.headOps[hb];
           ctx.fillRect(ho.x, ho.y, Math.min(ho.w, op.w - (ho.x - op.x)), ho.h);
@@ -2651,8 +2867,9 @@
       }
       ctx.restore();
     }
-    // Headings outside selected panels (neutral bars, no text duplication).
-    ctx.fillStyle = 'rgba(198, 212, 236, 0.5)';
+    // Headings outside selected panels: opaque neutral bars (semi-transparent
+    // paint over native DOM would produce a double-text ghost).
+    ctx.fillStyle = 'rgb(108, 118, 134)';
     for (var hh = 0; hh < headings.length; hh++) {
       var hd = headings[hh];
       ctx.fillRect(hd.x, hd.y, Math.min(hd.w, sw - hd.x), hd.h);
@@ -2695,6 +2912,10 @@
     if (this.vendor.scrollHost === scroller && this.vendor.scrollEngine) {
       // Same scroller: refresh safe cache for new route/data, keep engine phase.
       this._invalidateScrollCache();
+      this._scrollSettling = true;
+      this._hideScrollOverlay();
+      this._scrollSourceTop = null;
+      this._scrollBuiltTop = null;
       this._layoutScrollViewport();
       this._buildScrollBlocks();
       this._scrollSourceDirty = true;
@@ -2724,6 +2945,8 @@
     this._scrollCachePixels = 0;
     this._scrollStyleCache = new WeakMap();
     this._scrollSettling = true;
+    this._scrollSourceTop = scroller.scrollTop || 0;
+    this._scrollBuiltTop = null;
     this._layoutScrollViewport();
     this._buildScrollBlocks();
     this._updateScrollSource(true);
@@ -2739,11 +2962,18 @@
             clientHeight: Math.max(1, scroller.clientHeight || self.cssH)
           };
         },
-        rowTarget: function (y) { return self._scrollRowTarget(y); }
+        rowTarget: function (y) { return self._scrollRowTarget(y); },
+        beforeFrame: function () {
+          if (self.vendor.scrollHost) self._updateScrollSource(false);
+        }
       }, {
-        point: this._scrollPoint(), band: band, density: 2.35,
-        size: 1.18, spread: 125, gravity: 0.28, drift: 0.5, swirl: 36,
-        stagger: 0.72, fade: 0.82, settle: 0.34, smoothing: 0.32
+        // Content-shaped dust: tighter scatter keeps particles clustered to
+        // their own text/card rows while they condense at the frontier;
+        // brighter grains read over the dark theme but remain below overlays.
+        point: this._scrollPoint(), band: band, density: 2.0,
+        size: 1.5, spread: 26, gravity: 0.1, drift: 0.3, swirl: 8,
+        stagger: 0.22, fade: 0.92, settle: 0.46, smoothing: 0.36,
+        lagLimit: 48
       });
     } catch (e) { this.vendor.scrollEngine = null; }
     if (!this.vendor.scrollEngine) {
@@ -2782,24 +3012,43 @@
     scroller.addEventListener('scroll', onScroll, { passive: true });
     this.scrollListeners.push([scroller, 'scroll', onScroll]);
     this._scrollResize = function () {
+      self._scrollSourceTop = null;
+      self._scrollBuiltTop = null;
+      self._invalidateScrollCache();
       self._layoutScrollViewport();
       self._buildScrollBlocks();
       self._scrollSourceDirty = true;
       self._updateScrollSource(true);
+      self._scheduleScrollPrewarm(60);
     };
     window.addEventListener('resize', this._scrollResize, { passive: true });
     if (typeof MutationObserver === 'function') {
-      this.vendor.scrollMo = new MutationObserver(function () {
+      this.vendor.scrollMo = new MutationObserver(function (muts) {
         if (self._scrollMutationTimer) clearTimeout(self._scrollMutationTimer);
+        var contentChanged = false;
+        try {
+          for (var mi = 0; mi < (muts ? muts.length : 0); mi++) {
+            var mm = muts[mi];
+            if (!mm) continue;
+            if (mm.type === 'childList' || mm.type === 'characterData') {
+              contentChanged = true; break;
+            }
+          }
+        } catch (eMut) { contentChanged = true; }
         self._scrollMutationTimer = setTimeout(function () {
           self._scrollMutationTimer = 0;
           if (!self.vendor.scrollHost) return;
           self._scrollStyleCache = new WeakMap();
+          self._scrollBuiltTop = null;
+          self._scrollSourceTop = null;
+          // DOM content changed (route data, status poll, filter, expand):
+          // stale snapshots/geometry must not be replayed over new content.
+          if (contentChanged) self._invalidateScrollCache();
           self._buildScrollBlocks();
           self._scrollSourceDirty = true;
           self._updateScrollSource(true);
-          self._scheduleScrollPrewarm(160);
-        }, 160);
+          self._scheduleScrollPrewarm(contentChanged ? 80 : 160);
+        }, 140);
       });
       try {
         this.vendor.scrollMo.observe(scroller, {
@@ -2851,6 +3100,8 @@
     this._scrollCachePixels = 0;
     this._scrollBlocks = [];
     this._scrollHeadings = [];
+    this._scrollBuiltTop = null;
+    this._scrollSourceTop = null;
     this.vendor.scrollHost = null;
     this.scrollHost = null;
     this.scrollEls = [];
@@ -2878,18 +3129,27 @@
 
   Scene.prototype._settleScrollNow = function () {
     var self = this;
+    var scroller = this.vendor.scrollHost;
+    if (!scroller) return;
+    var settleTop = scroller.scrollTop || 0;
     this._scrollSettling = true;
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    this._scrollSourceDirty = true;
+    this._updateScrollSource(true);
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
-    // Clean hand-off: once the settle (~340ms) completes, the native DOM is
-    // alone again with no snapshot overlay or residue.
+    // Clean hand-off: rows settle to the assembled state with the original
+    // physics (~340ms), then the native DOM is revealed alone. A new scroll
+    // before then cancels this timer synchronously in _onScroll.
     this._scrollHideTimer = setTimeout(function () {
       self._scrollHideTimer = 0;
+      if (!self.vendor.scrollHost || !self._scrollSettling) return;
+      if ((self.vendor.scrollHost.scrollTop || 0) !== settleTop) return;
+      self._updateScrollSource(true);
       self._hideScrollOverlay();
-    }, 300);
+    }, 420);
   };
 
   Scene.prototype._settleScrollImmediate = function (reason) {
@@ -2911,6 +3171,10 @@
     var scroller = this.vendor.scrollHost || this.scrollHost;
     if (!scroller || !this.vendor.scrollEngine) return;
     if (this._scrollContextLost) return;
+    // Cancel pending settle/hide timers synchronously on any real scroll so a
+    // previously scheduled hand-off cannot hide/reset the frontier mid-wheel.
+    if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
     this._scrollSettling = false;
     this._showScrollOverlay();
     if (this.vendor.scrollEngine.poke) {
@@ -2921,22 +3185,22 @@
     this._scrollRaf = requestAnimationFrame(function () {
       self._scrollRaf = 0;
       if (!self.vendor.scrollHost || !self.vendor.scrollEngine) return;
+      self._ensureScrollBlocksForViewport();
       self._scrollSourceDirty = true;
-      self._updateScrollSource(true);
-      if (self.vendor.scrollEngine.invalidateSource) {
-        try { self.vendor.scrollEngine.invalidateSource(); } catch (e) {}
-      }
       var tNow = nowMs();
-      if (!self._scrollCapturing && tNow - (self._scrollPrewarmAt || 0) > 260) {
+      if (!self._scrollCapturing && tNow - (self._scrollPrewarmAt || 0) > 220) {
         self._scrollPrewarmAt = tNow;
         self._prewarmScrollNext();
       }
       if (self._scrollSettleTimer) clearTimeout(self._scrollSettleTimer);
       if (self._scrollHideTimer) { clearTimeout(self._scrollHideTimer); self._scrollHideTimer = 0; }
+      // Keep the frontier alive through slow wheel pauses (previously 160ms
+      // hid the whole effect between notches); settle only after a genuinely
+      // quiet idle interval.
       self._scrollSettleTimer = setTimeout(function () {
         self._scrollSettleTimer = 0;
         self._settleScrollNow();
-      }, 160);
+      }, 520);
     });
     if (this.vhs) this._wake();
   };
@@ -2944,6 +3208,12 @@
   // ── Decrypt Reveal (original Canvas UI engine, explicit local progress) ──
   Scene.prototype._routeEpoch = function () {
     this.vendor.routeEpoch = (this.vendor.routeEpoch || 0) + 1;
+    this._stopRevealWatch();
+    this._lastRevealSectionRoot = null;
+    this._settleScrollImmediate('route');
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    this._scrollSourceTop = null;
+    this._scrollBuiltTop = null;
     this._cancelLocalTransitions('route');
     this._vhsGeomDirty = true;
     if (this.vendor.vhs) this._updateVhsSourceIfNeeded(0, true);
@@ -3183,38 +3453,75 @@
     // never leak legible native text through translucent card backgrounds.
     ctx.fillStyle = '#08090b';
     ctx.fillRect(0, 0, sw, sh);
-    var info = this._styleForScroll(target);
-    var bg = info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent'
-      ? info.bg : 'rgba(18, 22, 32, 0.92)';
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, sw, sh);
-    // Subtle neutral surface tone so even quiet card areas become a structured
-    // glyph field in the original cell/shape shader.
-    ctx.fillStyle = 'rgba(34, 46, 68, 0.26)';
-    ctx.fillRect(0, 0, sw, sh);
-    if (info.bw > 0 && info.border && info.border !== 'rgba(0, 0, 0, 0)') {
-      ctx.strokeStyle = info.border;
-      ctx.lineWidth = Math.max(1, (info.bw || 1) * sx);
-      ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+    var targets = (target && target.__compositionTargets) ? target.__compositionTargets : [target];
+    var isComp = targets.length > 1 || !!(target && target.__compositionTargets);
+    if (!isComp) {
+      var info0 = this._styleForScroll(target);
+      var bg0 = info0.bg && info0.bg !== 'rgba(0, 0, 0, 0)' && info0.bg !== 'transparent'
+        ? info0.bg : 'rgba(18, 22, 32, 0.92)';
+      ctx.fillStyle = bg0;
+      ctx.fillRect(0, 0, sw, sh);
+      // Subtle neutral surface tone so even quiet card areas become a structured
+      // glyph field in the original cell/shape shader.
+      ctx.fillStyle = 'rgba(34, 46, 68, 0.26)';
+      ctx.fillRect(0, 0, sw, sh);
+      if (info0.bw > 0 && info0.border && info0.border !== 'rgba(0, 0, 0, 0)') {
+        ctx.strokeStyle = info0.border;
+        ctx.lineWidth = Math.max(1, (info0.bw || 1) * sx);
+        ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+      } else {
+        ctx.strokeStyle = 'rgba(150, 170, 200, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+      }
     } else {
-      ctx.strokeStyle = 'rgba(150, 170, 200, 0.5)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
+      ctx.fillStyle = 'rgba(18, 24, 36, 0.18)';
+      ctx.fillRect(0, 0, sw, sh);
+      for (var ti = 0; ti < targets.length; ti++) {
+        var tel = targets[ti];
+        if (!tel || !tel.getBoundingClientRect) continue;
+        var tr = tel.getBoundingClientRect();
+        if (tr.bottom <= rect.top || tr.top >= rect.bottom ||
+            tr.right <= rect.left || tr.left >= rect.right) continue;
+        var tx = Math.max(0, (tr.left - rect.left) * sx);
+        var ty = Math.max(0, (tr.top - rect.top) * sy);
+        var tw = Math.min(sw - tx, tr.width * sx);
+        var th = Math.min(sh - ty, tr.height * sy);
+        if (tw < 4 || th < 4) continue;
+        var tinfo = this._styleForScroll(tel);
+        var tbg = tinfo.bg && tinfo.bg !== 'rgba(0, 0, 0, 0)' && tinfo.bg !== 'transparent'
+          ? tinfo.bg : 'rgba(18, 22, 32, 0.92)';
+        ctx.fillStyle = tbg;
+        ctx.fillRect(tx, ty, tw, th);
+        ctx.fillStyle = 'rgba(34, 46, 68, 0.26)';
+        ctx.fillRect(tx, ty, tw, th);
+        if (tinfo.bw > 0 && tinfo.border && tinfo.border !== 'rgba(0, 0, 0, 0)') {
+          ctx.strokeStyle = tinfo.border;
+          ctx.lineWidth = Math.max(1, (tinfo.bw || 1) * sx);
+          ctx.strokeRect(tx + 0.5, ty + 0.5, Math.max(1, tw - 1), Math.max(1, th - 1));
+        } else {
+          ctx.strokeStyle = 'rgba(150, 170, 200, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx + 0.5, ty + 0.5, Math.max(1, tw - 1), Math.max(1, th - 1));
+        }
+      }
     }
     // Real container silhouettes/rows at actual geometry.
     var boxes = [];
-    try {
-      var ps = target.querySelectorAll('.card, .w10-row, .hub-card, .status-block, .mem-item, .kv-row, .palette-meta, .palette-group-title, .palette-row, .model-task-drawer__head, .model-task-drawer__modes, .model-task-drawer__field, .model-task-drawer__actions');
-      for (var p = 0; p < ps.length && p < 60; p++) {
-        var pr = ps[p].getBoundingClientRect();
-        if (pr.width < 12 || pr.height < 6) continue;
-        if (pr.bottom <= rect.top || pr.top >= rect.bottom) continue;
-        boxes.push({
-          x: (pr.left - rect.left) * sx, y: (pr.top - rect.top) * sy,
-          w: Math.min(sw, pr.width * sx), h: Math.min(sh, pr.height * sy)
-        });
-      }
-    } catch (eP) {}
+    for (var bt = 0; bt < targets.length; bt++) {
+      try {
+        var ps = targets[bt].querySelectorAll('.card, .w10-row, .hub-card, .status-block, .mem-item, .kv-row, .palette-meta, .palette-group-title, .palette-row, .model-task-drawer__head, .model-task-drawer__modes, .model-task-drawer__field, .model-task-drawer__actions');
+        for (var p = 0; p < ps.length && boxes.length < 120; p++) {
+          var pr = ps[p].getBoundingClientRect();
+          if (pr.width < 12 || pr.height < 6) continue;
+          if (pr.bottom <= rect.top || pr.top >= rect.bottom) continue;
+          boxes.push({
+            x: (pr.left - rect.left) * sx, y: (pr.top - rect.top) * sy,
+            w: Math.min(sw, pr.width * sx), h: Math.min(sh, pr.height * sy)
+          });
+        }
+      } catch (eP) {}
+    }
     for (var b = 0; b < boxes.length; b++) {
       var bx = boxes[b];
       ctx.fillStyle = 'rgba(30, 40, 58, 0.34)';
@@ -3228,83 +3535,89 @@
     // yields a full structured glyph field across the real content layout
     // (never reading or encoding private text bytes).
     var leafCount = 0;
-    try {
-      var all = target.querySelectorAll('*');
-      for (var li = 0; li < all.length && leafCount < 180; li++) {
-        var el = all[li];
-        if (!el || !el.getBoundingClientRect) continue;
-        var hasOwnText = false;
-        if (el.childNodes) {
-          for (var cn = 0; cn < el.childNodes.length; cn++) {
-            if (el.childNodes[cn].nodeType === 3) { hasOwnText = true; break; }
+    for (var lt = 0; lt < targets.length; lt++) {
+      try {
+        var all = targets[lt].querySelectorAll('*');
+        for (var li = 0; li < all.length && leafCount < 420; li++) {
+          var el = all[li];
+          if (!el || !el.getBoundingClientRect) continue;
+          var hasOwnText = false;
+          if (el.childNodes) {
+            for (var cn = 0; cn < el.childNodes.length; cn++) {
+              if (el.childNodes[cn].nodeType === 3) { hasOwnText = true; break; }
+            }
           }
-        }
-        if (!hasOwnText && el.children && el.children.length) continue;
-        if (!hasOwnText) continue;
-        var er = el.getBoundingClientRect();
-        if (er.width < 4 || er.height < 4) continue;
-        if (er.bottom <= rect.top || er.top >= rect.bottom) continue;
-        var ex = (er.left - rect.left) * sx, ey = (er.top - rect.top) * sy;
-        var ew = Math.min(sw - Math.max(0, ex), er.width * sx);
-        if (ew < 4) continue;
-        var cs = null;
-        try { cs = window.getComputedStyle(el); } catch (eC) {}
-        var lineH = 12;
-        try {
-          var lh = parseFloat(cs && cs.lineHeight);
-          if (isFinite(lh) && lh > 4) lineH = lh;
-          else {
-            var fs = parseFloat(cs && cs.fontSize);
-            if (isFinite(fs) && fs > 4) lineH = fs * 1.25;
+          if (!hasOwnText && el.children && el.children.length) continue;
+          if (!hasOwnText) continue;
+          var er = el.getBoundingClientRect();
+          if (er.width < 4 || er.height < 4) continue;
+          if (er.bottom <= rect.top || er.top >= rect.bottom) continue;
+          var ex = (er.left - rect.left) * sx, ey = (er.top - rect.top) * sy;
+          var ew = Math.min(sw - Math.max(0, ex), er.width * sx);
+          if (ew < 4) continue;
+          var cs = null;
+          try { cs = window.getComputedStyle(el); } catch (eC) {}
+          var lineH = 12;
+          try {
+            var lh = parseFloat(cs && cs.lineHeight);
+            if (isFinite(lh) && lh > 4) lineH = lh;
+            else {
+              var fs = parseFloat(cs && cs.fontSize);
+              if (isFinite(fs) && fs > 4) lineH = fs * 1.25;
+            }
+          } catch (eL) {}
+          var rows = Math.max(1, Math.min(5, Math.round(er.height / Math.max(6, lineH))));
+          var rowStep = (er.height * sy) / rows;
+          for (var rr = 0; rr < rows; rr++) {
+            var frac = 0.48 + 0.44 * fastRand(li * 7 + rr * 3 + 1, 11);
+            if (li % 5 === 0 && rr === rows - 1) frac = 0.32 + 0.3 * fastRand(li, 5);
+            var barH = Math.max(1.6, Math.min(4, rowStep * 0.45));
+            ctx.fillStyle = rr === 0 ? 'rgba(214, 228, 250, 0.62)' : 'rgba(172, 194, 226, 0.50)';
+            ctx.fillRect(ex, ey + rr * rowStep + rowStep * 0.25, Math.max(2, ew * frac), barH);
           }
-        } catch (eL) {}
-        var rows = Math.max(1, Math.min(5, Math.round(er.height / Math.max(6, lineH))));
-        var rowStep = (er.height * sy) / rows;
-        for (var rr = 0; rr < rows; rr++) {
-          var frac = 0.48 + 0.44 * fastRand(li * 7 + rr * 3 + 1, 11);
-          if (li % 5 === 0 && rr === rows - 1) frac = 0.32 + 0.3 * fastRand(li, 5);
-          var barH = Math.max(1.6, Math.min(4, rowStep * 0.45));
-          ctx.fillStyle = rr === 0 ? 'rgba(214, 228, 250, 0.62)' : 'rgba(172, 194, 226, 0.50)';
-          ctx.fillRect(ex, ey + rr * rowStep + rowStep * 0.25, Math.max(2, ew * frac), barH);
+          leafCount++;
         }
-        leafCount++;
-      }
-    } catch (eAll) {}
+      } catch (eAll) {}
+    }
     // Headings as broader bright bands.
     var heads = [];
-    try {
-      var hs = target.querySelectorAll('h1,h2,h3,h4,.card-title,.modal-title,' +
-        '.nc-frame__title,.w10-section__title,.module-group-title,.hub-head,' +
-        '.nc-home-summary__head .nc-h2,.nc-h2,.workspace-h1,.model-task-drawer__title');
-      for (var i = 0; i < hs.length && i < 8; i++) {
-        var hr = hs[i].getBoundingClientRect();
-        if (hr.width < 8 || hr.height < 6) continue;
-        if (hr.bottom <= rect.top || hr.top >= rect.bottom) continue;
-        heads.push({
-          x: (hr.left - rect.left) * sx, y: (hr.top - rect.top) * sy,
-          w: Math.min(sw, hr.width * sx), h: Math.max(3, Math.min(10, hr.height * sy * 0.46))
-        });
-      }
-    } catch (eH) {}
+    for (var ht = 0; ht < targets.length; ht++) {
+      try {
+        var hs = targets[ht].querySelectorAll('h1,h2,h3,h4,.card-title,.modal-title,' +
+          '.nc-frame__title,.w10-section__title,.module-group-title,.hub-head,' +
+          '.nc-home-summary__head .nc-h2,.nc-h2,.workspace-h1,.model-task-drawer__title');
+        for (var i = 0; i < hs.length && heads.length < 24; i++) {
+          var hr = hs[i].getBoundingClientRect();
+          if (hr.width < 8 || hr.height < 6) continue;
+          if (hr.bottom <= rect.top || hr.top >= rect.bottom) continue;
+          heads.push({
+            x: (hr.left - rect.left) * sx, y: (hr.top - rect.top) * sy,
+            w: Math.min(sw, hr.width * sx), h: Math.max(3, Math.min(10, hr.height * sy * 0.46))
+          });
+        }
+      } catch (eH) {}
+    }
     ctx.fillStyle = 'rgba(232, 240, 255, 0.78)';
     for (var j = 0; j < heads.length; j++) {
       var h = heads[j];
       ctx.fillRect(h.x, h.y, h.w, h.h);
     }
-    // Input-safe dialog shells leave native input/caret holes; regular local
+    // Input-safe dialog/forms leave native input/caret holes; regular local
     // reveals stay fully opaque so no native text/filters show through.
     if (inputSafe) {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = '#000';
       ctx.globalAlpha = 1;
       try {
-        var sens = target.querySelectorAll(REVEAL_INPUT_SELECTOR);
-        for (var s = 0; s < sens.length && s < 40; s++) {
-          var sr = sens[s].getBoundingClientRect();
-          if (sr.width < 1 || sr.height < 1) continue;
-          if (sr.bottom <= rect.top || sr.top >= rect.bottom) continue;
-          ctx.fillRect((sr.left - rect.left) * sx - 2, (sr.top - rect.top) * sy - 2,
-            sr.width * sx + 4, sr.height * sy + 4);
+        for (var st = 0; st < targets.length; st++) {
+          var sens = targets[st].querySelectorAll(REVEAL_INPUT_SELECTOR);
+          for (var s = 0; s < sens.length && s < 80; s++) {
+            var sr = sens[s].getBoundingClientRect();
+            if (sr.width < 1 || sr.height < 1) continue;
+            if (sr.bottom <= rect.top || sr.top >= rect.bottom) continue;
+            ctx.fillRect((sr.left - rect.left) * sx - 2, (sr.top - rect.top) * sy - 2,
+              sr.width * sx + 4, sr.height * sy + 4);
+          }
         }
       } catch (eS) {}
       ctx.globalCompositeOperation = 'source-over';
@@ -3322,46 +3635,365 @@
     }
   };
 
-  Scene.prototype.reveal = function (el, opts) {
+  // Section composition targets: top-level visible content blocks inside the
+  // current route/tab (headings, cards, grids, tables, forms). Stable shell
+  // (sidebar, topbar, background, footer) is outside this root and is never
+  // re-decrypted. Nested descendants of an already chosen block are skipped.
+  var REVEAL_SECTION_SELECTOR = [
+    '.nc-home-summary', '.nc-home-brain-frame', '.hub-head',
+    '.w10-section', '.module-group', '.status-block',
+    '.status-grid > .card', '.nc-quick-links > .hub-card',
+    '.hub-card', '.nc-frame__content > .card',
+    '.nc-frame__content > .grid > .card', '.nc-frame__content > section',
+    '.nc-frame__content > form', '.nc-frame__content > table',
+    '.card', 'section', 'table', 'form', '.workspace-head',
+    '.permsoc-nochat', '.module-toolbar',
+    '.modal-head', '.modal-body', '.modal-foot',
+    '.palette-head', '.palette-meta', '.palette-list',
+    '.model-task-drawer__head', '.model-task-drawer__body', '.model-task-drawer__actions',
+    '.shop-modal__head', '.shop-modal__body', '.shop-modal__foot',
+    '.speech-row'
+  ].join(',');
+
+  Scene.prototype._stopRevealWatch = function () {
+    if (this._revealWatchObserver) {
+      try { this._revealWatchObserver.disconnect(); } catch (e) {}
+      this._revealWatchObserver = null;
+    }
+    if (this._revealWatchTimer) {
+      clearTimeout(this._revealWatchTimer);
+      this._revealWatchTimer = 0;
+    }
+    if (this._revealWatchRetry) {
+      clearTimeout(this._revealWatchRetry);
+      this._revealWatchRetry = 0;
+    }
+  };
+
+  Scene.prototype._collectRevealSectionTargets = function (root, excludeSet) {
+    var out = [];
+    if (!root || !root.querySelectorAll) return out;
+    var vw = window.innerWidth || this.cssW || 1440;
+    var vh = window.innerHeight || this.cssH || 900;
+    var maxH = Math.max(vh * 2.1, 1400);
+    var maxArea = 2800000;
+    var list = [];
+    // Dialog shells teleported into `.palette-root`/own modal layers are the
+    // transition target themselves: their local blocks must participate even
+    // though the same roots are excluded from route-content selection.
+    var dialogScope = false;
+    try {
+      dialogScope = !!(root.matches && root.matches(
+        '.palette-panel, .palette-root, .modal-card, .modal-backdrop, ' +
+        '.shop-modal__panel, .model-task-drawer__panel, .model-task-drawer, ' +
+        '[role="dialog"], [data-model-task-editor]')) ||
+        !!(root.closest && root.closest(
+          '.palette-root, .modal-backdrop, .model-task-drawer, .modal-card'));
+    } catch (eDS) {}
+    try { list = root.querySelectorAll(REVEAL_SECTION_SELECTOR); } catch (e) { list = []; }
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || !el.getBoundingClientRect) continue;
+      if (excludeSet && excludeSet.has(el)) continue;
+      if (root !== el && el.contains && el.contains(root)) continue;
+      var isToolbar = false;
+      try { isToolbar = !!(el.matches && el.matches('.module-toolbar')); } catch (eT) {}
+      try {
+        var exHit = el.closest ? el.closest(REVEAL_EXCLUDE) : null;
+        if (!isToolbar && exHit) {
+          var paletteDialog = dialogScope &&
+            (exHit.matches && exHit.matches('.palette-root'));
+          if (!paletteDialog) continue;
+        }
+        if (el.closest && el.closest('.nc-home-brain-frame') && !(el.matches && el.matches('.nc-home-brain-frame'))) continue;
+      } catch (e0) { continue; }
+      var r;
+      try { r = el.getBoundingClientRect(); } catch (e1) { continue; }
+      if (r.width < 60 || r.height < 16) continue;
+      if (r.bottom <= -24 || r.top >= vh + 24) continue;
+      if (r.width > vw * 0.99) continue;
+      if (r.height > maxH) continue;
+      if (r.width * r.height > maxArea) continue;
+      var skip = false;
+      for (var j = 0; j < out.length; j++) {
+        var chosen = out[j];
+        if (chosen === el || (chosen.contains && chosen.contains(el))) { skip = true; break; }
+        // Reject large overlaps (avoid duplicate masks on nested blocks).
+        try {
+          var cr = chosen.getBoundingClientRect();
+          var ix = Math.max(0, Math.min(r.right, cr.right) - Math.max(r.left, cr.left));
+          var iy = Math.max(0, Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top));
+          if (ix * iy > Math.min(r.width * r.height, cr.width * cr.height) * 0.45) { skip = true; break; }
+        } catch (e2) {}
+      }
+      if (skip) continue;
+      out.push(el);
+      if (out.length >= 12) break;
+    }
+    return out;
+  };
+
+  Scene.prototype._revealComposition = function (targets, root, opts, baseOpts) {
+    if (!targets || !targets.length) return null;
+    var vw = window.innerWidth || this.cssW || 1440;
+    var vh = window.innerHeight || this.cssH || 900;
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        var r = targets[i].getBoundingClientRect();
+        var l = Math.max(0, r.left), t = Math.max(0, r.top);
+        var rt = Math.min(vw, r.right), b = Math.min(vh, r.bottom);
+        if (rt <= l || b <= t) continue;
+        if (l < left) left = l; if (t < top) top = t;
+        if (rt > right) right = rt; if (b > bottom) bottom = b;
+      } catch (e) {}
+    }
+    if (!isFinite(left) || !isFinite(top) || right <= left || bottom <= top) return null;
+    var unionRect = {
+      left: Math.floor(left), top: Math.floor(top),
+      right: Math.ceil(right), bottom: Math.ceil(bottom),
+      width: Math.max(1, Math.ceil(right - left)),
+      height: Math.max(1, Math.ceil(bottom - top))
+    };
+    var proxy = {
+      __compositionTargets: targets,
+      __compositionRoot: root,
+      parentElement: root || targets[0].parentElement,
+      getBoundingClientRect: function () { return unionRect; },
+      querySelector: function (sel) {
+        for (var q = 0; q < targets.length; q++) {
+          try {
+            var hit = targets[q].querySelector(sel);
+            if (hit) return hit;
+          } catch (e) {}
+        }
+        return null;
+      },
+      contains: function (el) {
+        for (var q2 = 0; q2 < targets.length; q2++) {
+          if (targets[q2] === el || (targets[q2].contains && targets[q2].contains(el))) return true;
+        }
+        return false;
+      },
+      matches: function () { return false; }
+    };
+    try {
+      Object.defineProperty(proxy, 'isConnected', {
+        get: function () {
+          for (var q3 = 0; q3 < targets.length; q3++) {
+            if (targets[q3].isConnected) return true;
+          }
+          return false;
+        }
+      });
+    } catch (eP) { proxy.isConnected = true; }
+    var merged = Object.assign({}, baseOpts || {}, opts || {}, {
+      _resolvedTarget: true,
+      _noDedupe: true,
+      _engineContent: root || null,
+      section: false,
+      from: (opts && opts.from) || 'top'
+    });
+    this._revealOne(proxy, merged);
+    return proxy;
+  };
+
+  Scene.prototype._revealSection = function (root, opts) {
+    if (!root || !root.querySelectorAll) return;
+    opts = opts || {};
+    var now0 = Date.now();
+    this._lastRevealSectionRoot = root;
+    this._lastRevealSectionAt = now0;
+    if (opts.clear === true) {
+      this._clearTransitions();
+    }
     var self = this;
+    var targets = this._collectRevealSectionTargets(root, null);
+    if (!targets.length && opts.watch !== true) {
+      // Generic fallback: the existing semantic local target picker.
+      this._revealOne(root, Object.assign({}, opts, { section: false }));
+      return;
+    }
+    var group = null;
+    if (targets.length) {
+      group = this._revealComposition(targets, root, opts, {
+        origin: opts.origin || null,
+        keyboard: !!opts.keyboard,
+        inputSafe: opts.inputSafe === true
+      });
+    }
+    // Initial-load watcher: newly mounted blocks from lazy route data enter
+    // the transition once. Blocks inside/over an already covered region (or
+    // Vue re-replacements of the same region) are skipped: they are already
+    // covered by the active mask or were part of the same section transition,
+    // so polling/async re-renders never replay a whole-page decrypt.
+    if (opts.watch === true) {
+      this._stopRevealWatch();
+      var seenNodes = typeof WeakSet === 'function' ? new WeakSet() : null;
+      var seenList = [];
+      var remember = function (el) {
+        if (!el) return;
+        if (seenNodes) seenNodes.add(el);
+        var r = null;
+        try { r = el.getBoundingClientRect(); } catch (e0) {}
+        seenList.push({ el: el, rect: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null });
+      };
+      targets.forEach(remember);
+      var started = Date.now();
+      var routeEpoch = this.vendor.routeEpoch || 0;
+      var rootRef = root;
+      var covered = function (t, tr) {
+        if (seenNodes && seenNodes.has(t)) return true;
+        for (var i = 0; i < seenList.length; i++) {
+          var s = seenList[i];
+          if (!s) continue;
+          if (s.el === t) return true;
+          try {
+            if (s.el.contains && s.el.contains(t)) return true;
+            if (t.contains && t.contains(s.el)) return true;
+          } catch (eC) {}
+          if (tr && s.rect) {
+            var ix = Math.max(0, Math.min(tr.right, s.rect.right) - Math.max(tr.left, s.rect.left));
+            var iy = Math.max(0, Math.min(tr.bottom, s.rect.bottom) - Math.max(tr.top, s.rect.top));
+            var smaller = Math.min(Math.max(1, tr.width * tr.height),
+              Math.max(1, (s.rect.right - s.rect.left) * (s.rect.bottom - s.rect.top)));
+            if (ix * iy > smaller * 0.35) return true;
+          }
+        }
+        // Already beneath an active mask: the frontier will reveal exact DOM
+        // together with its composition; do not start a competing overlay.
+        var live = self.vendor.revealItems || [];
+        for (var j = 0; j < live.length; j++) {
+          var lr = live[j] && live[j].rect;
+          if (!lr || !tr) continue;
+          var ov = !(tr.right <= lr.left || tr.left >= lr.right ||
+                     tr.bottom <= lr.top || tr.top >= lr.bottom);
+          if (!ov) continue;
+          var inside = tr.left >= lr.left - 2 && tr.right <= lr.right + 2 &&
+                       tr.top >= lr.top - 2 && tr.bottom <= lr.bottom + 2;
+          if (inside) return true;
+          return 'wait';
+        }
+        return false;
+      };
+      var runNew = function () {
+        if (self.reduced || self._mode() === 'off') return;
+        if (rootRef !== self._lastRevealSectionRoot) return;
+        if ((self.vendor.routeEpoch || 0) !== routeEpoch) return;
+        if (self._revealWatchStop && Date.now() > self._revealWatchStop) return;
+        var fresh = self._collectRevealSectionTargets(rootRef, seenNodes);
+        var list = [];
+        var wait = false;
+        for (var k = 0; k < fresh.length; k++) {
+          var t = fresh[k];
+          var tr = null;
+          try { tr = t.getBoundingClientRect(); } catch (eT) {}
+          var cov = covered(t, tr);
+          if (cov === true) {
+            // Remember overlapping replacements so later mutation scans do not
+            // reconsider the same region; they are not newly revealed.
+            remember(t);
+            continue;
+          }
+          if (cov === 'wait') { wait = true; continue; }
+          remember(t);
+          list.push(t);
+        }
+        if (list.length) {
+          self._revealComposition(list, rootRef, opts, {
+            origin: opts.origin || null,
+            keyboard: !!opts.keyboard,
+            inputSafe: opts.inputSafe === true
+          });
+        }
+        if (wait && !list.length) {
+          if (self._revealWatchRetry) clearTimeout(self._revealWatchRetry);
+          self._revealWatchRetry = setTimeout(function () {
+            self._revealWatchRetry = 0;
+            runNew();
+          }, 120);
+        }
+      };
+      if (typeof MutationObserver === 'function') {
+        try {
+          this._revealWatchObserver = new MutationObserver(function () {
+            if (self._revealWatchStop && Date.now() > self._revealWatchStop) return;
+            if ((self.vendor.routeEpoch || 0) !== routeEpoch) { self._stopRevealWatch(); return; }
+            if (self._revealWatchTimer) clearTimeout(self._revealWatchTimer);
+            self._revealWatchTimer = setTimeout(function () {
+              self._revealWatchTimer = 0;
+              runNew();
+            }, 70);
+          });
+          this._revealWatchObserver.observe(root, { childList: true, subtree: true });
+        } catch (eW) {}
+        // Covers initial route data up to ~2.5s; periodic polling (15-45s) is
+        // far outside and existing route epoch stops it on navigation.
+        this._revealWatchStop = started + 2500;
+        this._revealWatchTimer = setTimeout(function () {
+          self._revealWatchTimer = 0;
+          runNew();
+          self._stopRevealWatch();
+        }, 2500);
+      }
+    }
+    return group;
+  };
+
+  Scene.prototype.reveal = function (el, opts) {
     if (!el || this.reduced || this._mode() === 'off') return;
+    opts = opts || {};
     if (!window.NeuralVendor || !window.NeuralVendor.hasCanvasUI ||
         !window.NeuralVendor.hasCanvasUI()) {
       if (!this._pendingRevealRequests) this._pendingRevealRequests = [];
-      this._pendingRevealRequests.push({ el: el, opts: opts || {}, at: Date.now() });
-      if (this._pendingRevealRequests.length > 4) this._pendingRevealRequests.shift();
+      this._pendingRevealRequests.push({ el: el, opts: opts, at: Date.now() });
+      if (this._pendingRevealRequests.length > 6) this._pendingRevealRequests.shift();
       return;
     }
+    if (opts.section === true) { this._revealSection(el, opts); return; }
+    this._revealOne(el, opts);
+  };
+
+  Scene.prototype._revealOne = function (el, opts) {
+    var self = this;
+    if (!el || this.reduced || this._mode() === 'off') return;
+    if (!window.NeuralVendor || !window.NeuralVendor.hasCanvasUI ||
+        !window.NeuralVendor.hasCanvasUI()) return;
     opts = opts || {};
     var nowMs0 = Date.now();
-    var target = this._pickRevealElement(el);
+    var target = opts._resolvedTarget ? el : this._pickRevealElement(el);
     if (!target || !target.getBoundingClientRect) return;
     // Explicit trigger dedupe: repeated route/poll hooks in one action must
-    // not replay the transition over already working content.
-    if (this._lastRevealTarget === target && nowMs0 - (this._lastRevealAt || 0) < 900) return;
-    this._lastRevealTarget = target;
-    this._lastRevealAt = nowMs0;
+    // not replay the transition over already working content. Composition
+    // groups use their own root dedupe and always render every target.
+    if (!opts._noDedupe) {
+      if (this._lastRevealTarget === target && nowMs0 - (this._lastRevealAt || 0) < 900) return;
+      this._lastRevealTarget = target;
+      this._lastRevealAt = nowMs0;
+    }
     var r0 = target.getBoundingClientRect();
     var vh0 = window.innerHeight || this.cssH;
     if (r0.width < 24 || r0.height < 14 || r0.bottom <= 0 || r0.top >= vh0) return;
     // Competing masks never overlap the same region; cancel only overlapping
     // active reveals, keep independent local areas.
+    var group = opts._group || null;
     var newRect = { left: r0.left - 2, top: r0.top - 2, right: r0.right + 2, bottom: r0.bottom + 2 };
     var items = this.vendor.revealItems.slice();
     for (var i = 0; i < items.length; i++) {
+      if (group && items[i].group === group) continue;
       if (items[i].target === target || rectsIntersect(items[i].rect || rectOf(items[i].target), newRect)) {
         this._clearRevealItem(items[i]);
       }
     }
-    if (this.vendor.revealItems.length >= 3) {
+    if (!group && this.vendor.revealItems.length >= 3) {
       this._clearRevealItem(this.vendor.revealItems[0]);
     }
     var seq = ++this.vendor.revealSeq;
     var routeEpoch = this.vendor.routeEpoch || 0;
-    var startedAt = nowMs();
+    var startedAt = (group && group.startedAt != null) ? group.startedAt : nowMs();
     var origin = opts.origin || null;
     var item = {
-      target: target, rect: { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom },
+      target: target, group: group, rect: { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom },
       seq: seq, cleanup: null, _cleaned: false, _cancelled: false,
       // Input stays visible/typing stays immediate for dialog shells AND for
       // any route/tab card that contains native inputs/selects.
@@ -3369,6 +4001,7 @@
         target.querySelector && target.querySelector(REVEAL_INPUT_SELECTOR))
     };
     this.vendor.revealItems.push(item);
+    this._scrollSourceDirty = true;
     if (!this.vendor.revealPending) this.vendor.revealPending = [];
     var pending = { target: target, rect: item.rect, seq: seq, cancelled: false };
     this.vendor.revealPending.push(pending);
@@ -3406,6 +4039,7 @@
       if (!self.vendor.revealItems.length && self._transitionOwner === 'decrypt') {
         self._transitionOwner = null;
       }
+      self._scrollSourceDirty = true;
     }
     item.cleanup = cleanup;
     this.vendor.revealCleanups.push(cleanup);
@@ -3521,80 +4155,23 @@
     var engine = null;
     try {
       engine = NeuralVendor.createDecryptReveal({
-        source: src, content: target, output: out, raster: true
+        source: src, content: opts._engineContent || target, output: out, raster: true
       }, {
         radius: maxRadius, softness: 0.42, cell: cell, aspect: 0.75,
         colored: 0.9, color: '#a9c6ff', brightness: 1.28, legibility: 1,
         contrast: 1.15, exposure: 1.08, scramble: 0.10, scrambleSpeed: 10,
         edgeWidth: 0.24, edgeFlicker: 0.90, edgeGlow: 2.2, edgeTint: 0.90,
         aberration: 7.5, passthrough: 0.02, threshold: 0.005,
-        background: '#08090b', smoothing: 0
+        background: '#08090b', smoothing: 0, liveReveal: true
       });
     } catch (e) { engine = null; }
     if (!engine) { cleanup(); return; }
     item.engine = engine;
     if (!out.width || out.width < 2) engine.resize();
     if (engine.invalidateSource) { try { engine.invalidateSource(); } catch (eI) {} }
-    // Optional exact snapshot refinement (cached within same DOM revision).
-    var cached = this._revealCache && this._revealCache.get(target);
-    if (cached && cached.rev === (this._domRev || 0) && Date.now() - cached.at < 3000) {
-      try {
-        this._drawRevealFallbackSource(src, target, r0, dpr0, item.inputSafe);
-        var swC = src.width, shC = src.height;
-        src.getContext('2d').drawImage(cached.canvas, 0, 0, swC, shC);
-        if (engine.invalidateSource) engine.invalidateSource();
-      } catch (eC) {}
-    } else if (window.NeuralVendor && window.NeuralVendor.hasCapture &&
-        window.NeuralVendor.hasCapture()) {
-      var revAt = this._domRev || 0;
-      NeuralVendor.snapshot(target, { scale: 1, backgroundColor: null }).then(function (snap) {
-        if (item._cleaned || self.vendor.revealItems.indexOf(item) < 0) return;
-        if (routeEpoch !== (self.vendor.routeEpoch || 0)) return;
-        if (!snap) return;
-        if (!self._revealCache) self._revealCache = new WeakMap();
-        if (revAt === (self._domRev || 0) && target.isConnected) {
-          self._revealCache.set(target, { canvas: snap, rev: revAt, at: Date.now() });
-        }
-        var totalDur = clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
-        // Measure refinement age from actual animation start (first painted
-        // sweep frame), not from engine creation; software first-paint delay
-        // must not discard a useful snapshot before anything was shown.
-        var elapsed = sweepStarted ? (nowMs() - startedAt) : 0;
-        // Keep a late but useful snapshot refinement on-screen; only drop it
-        // once the reveal is essentially complete.
-        if (elapsed > totalDur - 45) return;
-        try {
-          var er = target.getBoundingClientRect();
-          if (Math.abs(er.width - r0.width) > 3 || Math.abs(er.height - r0.height) > 3) {
-            // Geometry shifted: resize source/overlay path via fallback only.
-            return;
-          }
-          self._drawRevealFallbackSource(src, target, er, dpr0, item.inputSafe);
-          var sctx = src.getContext('2d');
-          var sw = src.width, sh = src.height;
-          sctx.drawImage(snap, 0, 0, sw, sh);
-          // Snapshot pixels are drawn over the opaque fallback; any cleared
-          // sensitive areas remain opaque fallback (no private bytes in source).
-          // Only input-safe dialog shells leave explicit native input holes.
-          if (item.inputSafe) {
-            var scaleX = sw / Math.max(1, er.width), scaleY = sh / Math.max(1, er.height);
-            var sens = target.querySelectorAll(REVEAL_INPUT_SELECTOR);
-            sctx.globalCompositeOperation = 'destination-out';
-            sctx.fillStyle = '#000';
-            sctx.globalAlpha = 1;
-            for (var si = 0; si < sens.length && si < 40; si++) {
-              var sr = sens[si].getBoundingClientRect();
-              if (sr.width < 1 || sr.height < 1) continue;
-              sctx.fillRect((sr.left - er.left) * scaleX - 2, (sr.top - er.top) * scaleY - 2,
-                sr.width * scaleX + 4, sr.height * scaleY + 4);
-            }
-            sctx.globalCompositeOperation = 'source-over';
-          }
-          if (engine.invalidateSource) engine.invalidateSource();
-        } catch (eSwap) {}
-      }).catch(function () {});
-    }
-    var duration = clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
+    var duration = (group && group.duration)
+      ? group.duration
+      : clamp(320 + Math.sqrt(r0.width * r0.height) * 0.36, 360, 520);
     var lastRect = initStyle;
     var lastNow = nowMs();
     var sweepStarted = false;
@@ -3610,13 +4187,19 @@
     function sweep() {
       item._raf = 0;
       if (item._cleaned) return;
-      if (pending.cancelled || seq !== self.vendor.revealSeq || !out.isConnected) { finish(); return; }
+      if (pending.cancelled || self.vendor.revealItems.indexOf(item) < 0 || !out.isConnected) { finish(); return; }
       if (!sweepStarted) {
         // Start the visible progress clock on the first painted sweep frame so
         // a slow software first frame cannot consume the whole transition
-        // before the cipher/frontier ever appears.
+        // before the cipher/frontier ever appears. Composition targets share
+        // one phase clock (group.startedAt) and one duration.
         sweepStarted = true;
-        startedAt = nowMs();
+        if (group) {
+          if (group.startedAt == null) group.startedAt = nowMs();
+          startedAt = group.startedAt;
+        } else {
+          startedAt = nowMs();
+        }
         if (item._guardTimer) clearTimeout(item._guardTimer);
         item._guardTimer = setTimeout(function () { finish(); }, duration + 420);
         if (engine.setReveal) engine.setReveal(0, originX, originY, maxRadius);

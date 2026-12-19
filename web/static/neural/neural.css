@@ -2043,18 +2043,10 @@ html[data-neural-ui] .badge-info { color: var(--ui-success); border-color: rgba(
 html[data-neural-ui] .badge-warn { color: var(--ui-warning); border-color: rgba(229,184,107,.45); }
 html[data-neural-ui] .badge-err { color: var(--ui-danger); border-color: rgba(240,128,136,.5); }
 html[data-neural-ui] .badge-muted { color: var(--ui-muted); }
+/* Legacy blue CSS bars are removed from the migrated UI (R03-02); all
+   quantitative bars now use the original ascii.rest progress-bar. */
 html[data-neural-ui] .progress,
-html[data-neural-ui] .ctl-progress__track {
-  background: #1b1e22;
-  border: 1px solid #2d3138;
-  border-radius: 0;
-  overflow: hidden;
-}
-html[data-neural-ui] .ctl-progress__fill {
-  background-color: #a9c6ff !important;
-  background-image: none !important;
-  border-radius: 0;
-}
+html[data-neural-ui] .ctl-progress__track { display: none !important; }
 html[data-neural-ui] .spinner {
   border-radius: 0;
   border: 2px solid #3a3f47;
@@ -3025,7 +3017,10 @@ html[data-neural-ui] .status-grid { gap: 14px; }
 html[data-neural-ui] .status-block__grid,
 html[data-neural-ui] .status-health__segs {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr) minmax(0, 1fr);
+  /* Keep the Server ASCII resource block wide enough for its real 32-column
+     readout (CPU/RAM/disk + values); the Heartbeat column absorbs the rest
+     and switches to its stacked compact layout on narrower viewports. */
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.85fr) minmax(262px, 0.85fr);
   gap: 12px; align-items: stretch;
 }
 html[data-neural-ui] .status-health__seg { display: flex; flex-direction: column; min-width: 0; }
@@ -3922,4 +3917,102 @@ html[data-neural-ui] .boot-splash__retry { min-height: 44px !important; min-widt
   html[data-neural-ui] .oversight-sort .cui-ps-trigger { min-height: 44px !important; }
   html[data-neural-ui] .nc-gauge-details > summary,
   html[data-neural-ui] .nc-clock-details > summary { min-height: 44px !important; }
+}
+
+
+/* ── R03-02: unified ASCII progress bars (original progress-bar recipe) ── */
+html[data-neural-ui] .nc-ascii.nc-progress,
+html[data-neural-ui] pre.nc-progress {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font: 12px/1.22 var(--nc-mono);
+  color: var(--ui-text);
+  white-space: pre;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: transparent;
+  border: 0;
+}
+html[data-neural-ui] .nc-ascii.nc-progress[data-state="unknown"],
+html[data-neural-ui] .nc-ascii.nc-progress[data-state="stale"],
+html[data-neural-ui] .nc-ascii.nc-progress[data-state="error"] {
+  color: var(--ui-muted);
+}
+html[data-neural-ui] .status-server__bars { color: var(--ui-text); }
+html[data-neural-ui] .status-server__detail { overflow-wrap: anywhere; }
+html[data-neural-ui] .budget-row .nc-progress { margin-bottom: 2px; }
+html[data-neural-ui] .status-uptime .nc-ascii { line-height: 1.2; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ADMIN-UI-R2-CORRECTIVE-03 (R03-03/R03-05): layered composition
+   background → card surfaces → content/local effects → interactive overlays.
+   Approved Thread Light / VHS / Prisma / frame language is preserved; the
+   background stays visible in gaps, margins and empty areas but no longer
+   bleeds through panel fills under text/traces/particles. Modest z-ranks
+   only (no global z-index hack): VHS 30 < local effects 31/32 < shell 45
+   < menus 55+ < modals 60/80+.
+   ═══════════════════════════════════════════════════════════════════════ */
+html[data-neural-ui] {
+  --nc-bg-opacity: 0.68;
+}
+html[data-neural-ui] .nc-bg canvas {
+  opacity: var(--nc-bg-opacity) !important;
+  filter: contrast(1.06);
+}
+html[data-neural-ui] .nc-vhs { z-index: 30; }
+html[data-neural-ui] .app-shell > .app-sidebar { z-index: 45; }
+html[data-neural-ui] .app-shell > .main-header,
+html[data-neural-ui] .app-shell > header.main-header.header-sticky,
+html[data-neural-ui] .app-shell > header.main-header.header-sticky.header-compact-v2 { z-index: 45; }
+html[data-neural-ui] .app-shell > .nc-statusbar { z-index: 45; }
+html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
+html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
+html[data-neural-ui] .nc-decrypt-overlay.nc-decrypt-overlay--top { z-index: 20000 !important; }
+html[data-neural-ui] .hb-wrap--ascii .hb-tip { z-index: 55; }
+
+html[data-neural-ui] .nc-home-summary {
+  background: rgba(14, 16, 20, 0.94) !important;
+}
+html[data-neural-ui] .card,
+html[data-neural-ui] .card-solid,
+html[data-neural-ui] .hub-card,
+html[data-neural-ui] .module-card,
+html[data-neural-ui] .prov-block,
+html[data-neural-ui] .status-grid > .card,
+html[data-neural-ui] .w10-panel > .card,
+html[data-neural-ui] .w10-section,
+html[data-neural-ui] .shop-card,
+html[data-neural-ui] .shop-balance,
+html[data-neural-ui] .help-toc,
+html[data-neural-ui] .permsoc-nochat {
+  background-color: rgba(14, 16, 20, 0.94) !important;
+}
+html[data-neural-ui] .card .card,
+html[data-neural-ui] .modal-body .card,
+html[data-neural-ui] .nc-home-summary .card,
+html[data-neural-ui] .w10-section .card,
+html[data-neural-ui] .speech-section .card,
+html[data-neural-ui] details.advanced {
+  background-color: rgba(19, 22, 27, 0.90) !important;
+}
+/* Error surfaces keep their approved red tint. */
+html[data-neural-ui] .nc-error-window,
+html[data-neural-ui] .card[data-status-error] {
+  background-color: rgba(42, 24, 27, 0.78) !important;
+}
+/* Status text stays clean over the analog layer; VHS keeps its character
+   over neutral surfaces and the page background without becoming noise. */
+html[data-neural-ui] .nc-vhs-output { opacity: 0.24; }
+/* Reduced motion: static composition, no effect-dependent readability. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-neural-ui] .nc-vhs-output { display: none !important; }
+}
+
+@media (max-width: 380px) {
+  /* 320px: long KPI labels ("Предупреждения") must not break mid-word. */
+  html[data-neural-ui] .nc-kpis { grid-template-columns: minmax(0, 1fr); }
+  html[data-neural-ui] .nc-kpi__label { letter-spacing: 0.02em; }
 }

@@ -125,7 +125,8 @@
     stagger: 0.7,
     fade: 0.85,
     settle: 1.2,
-    smoothing: 0.6
+    smoothing: 0.6,
+    lagLimit: 400
   };
   var HASH = `
 float hash (vec2 p) {
@@ -547,6 +548,12 @@ void main () {
       );
     }
     function render(dt) {
+      if (typeof elements.beforeFrame === "function") {
+        try {
+          elements.beforeFrame();
+        } catch {
+        }
+      }
       uploadContent();
       const w = Math.max(output.clientWidth, 1);
       const h = Math.max(output.clientHeight, 1);
@@ -647,7 +654,8 @@ void main () {
       lag += scrollTop - lastScrollTop;
       lastScrollTop = scrollTop;
       lag *= Math.exp(-delta / 0.22);
-      lag = Math.min(Math.max(lag, -400), 400);
+      const lagLimit = Math.max(0, config.lagLimit);
+      lag = Math.min(Math.max(lag, -lagLimit), lagLimit);
       if (reducedMotion || Math.abs(lag) < 0.1) lag = 0;
       if (!introDone) {
         if (reducedMotion || !htmlInCanvas || typeof elements.rowTarget === "function") introDone = true;
@@ -748,6 +756,11 @@ void main () {
         gl.deleteBuffer(quad);
         gl.deleteVertexArray(quadVao);
         gl.deleteVertexArray(pointVao);
+        try {
+          const lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+        } catch {
+        }
         if (nativeHtml) paintable.onpaint = null;
       }
     };
@@ -3641,7 +3654,8 @@ void main() {
     passthrough: 0.15,
     threshold: 5e-3,
     background: "#000000",
-    smoothing: 0.2
+    smoothing: 0.2,
+    liveReveal: false
   };
   var ATLAS_CELL = 64;
   var ATLAS_PAD = 8;
@@ -3833,6 +3847,7 @@ uniform vec3 uBg;
 uniform float uTime;
 uniform float uMaxX;
 uniform float uCrisp;
+uniform float uLiveReveal;
 
 float hash (vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -3927,8 +3942,18 @@ void main () {
 
   vec3 base = mix(uBg, real, clamp(uPassthrough, 0.0, 1.0));
   vec3 encrypted = mix(base, glyphColor, mask);
-  vec3 col = mix(encrypted, real, e);
-  float alpha = mix(max(rC.a, mask), rC.a, e);
+  vec3 col;
+  float alpha;
+  if (uLiveReveal > 0.5) {
+    // Adminbot adapter: opaque cipher outside the frontier, transparent inside
+    // it so the exact live DOM is revealed beneath the overlay (input holes
+    // stay transparent where the raster source was cut out).
+    col = encrypted;
+    alpha = mix(rC.a, 0.0, e);
+  } else {
+    col = mix(encrypted, real, e);
+    alpha = mix(max(rC.a, mask), rC.a, e);
+  }
   outColor = vec4(col, alpha);
 }`;
   var colorProbe = null;
@@ -4355,6 +4380,7 @@ void main () {
       gl.uniform1f(u.uTime, time);
       gl.uniform1f(u.uMaxX, contentMaxX);
       gl.uniform1f(u.uCrisp, reducedMotion || !htmlInCanvas ? 1 : 0);
+      gl.uniform1f(u.uLiveReveal, config.liveReveal ? 1 : 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, output.width, output.height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -4516,6 +4542,11 @@ void main () {
         gl.deleteShader(mainPass.vs);
         gl.deleteShader(mainPass.fs);
         gl.deleteBuffer(quad);
+        try {
+          const lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+        } catch {
+        }
         if (nativeHtml) paintable.onpaint = null;
       }
     };
@@ -5102,6 +5133,11 @@ void main () {
         gl.deleteShader(vertexShader);
         gl.deleteShader(fragmentShader);
         gl.deleteBuffer(quad);
+        try {
+          const lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+        } catch {
+        }
         if (nativeHtml) paintable.onpaint = null;
       }
     };

@@ -896,8 +896,8 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
 
     assert.ok(INDEX.indexOf('@click="refreshNeuralStatus()"') >= 0 &&
       INDEX.indexOf(':disabled="!statusData" @click="refreshNeuralStatus()"') < 0 &&
-      INDEX.indexOf(':aria-busy="statusLoading ? \'true\' : \'false\'"') >= 0,
-      'Обновить is not blocked by missing statusData');
+      INDEX.indexOf(':aria-busy="statusLoading || statusRefreshing ? \'true\' : \'false\'"') >= 0,
+      'Обновить is not blocked by missing statusData (busy reflects loading/refresh)');
     assert.ok(INDEX.indexOf(':data-state="neuralStatusState"') >= 0 &&
       INDEX.indexOf('data-problem="neuralStatusProblem ? \'1\' : \'0\'"') >= 0 &&
       INDEX.indexOf(':aria-label="neuralStatusAria"') >= 0,

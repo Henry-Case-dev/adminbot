@@ -729,6 +729,10 @@ export function createVHS(
       gl!.deleteShader(vertexShader);
       gl!.deleteShader(fragmentShader);
       gl!.deleteBuffer(quad);
+      try {
+        const lose = gl!.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch {}
       if (nativeHtml) paintable.onpaint = null;
     },
   };

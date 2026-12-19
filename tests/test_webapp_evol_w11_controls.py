@@ -310,17 +310,24 @@ class TestHonestProgress:
 
 class TestMarkupWiring:
     def test_system_and_budget_bars_are_honest(self):
-        assert INDEX.count('ctl-progress__track') >= 11, \
-            "все системные/бюджетные полосы используют контракт состояния"
-        assert INDEX.count('role="progressbar"') >= 11
+        assert INDEX.count('nc-ascii nc-progress') >= 8, \
+            "системные/бюджетные шкалы переведены на единый ASCII progress-bar"
+        assert INDEX.count('role="progressbar"') >= 6
         assert 'aria-valuenow' in INDEX
+        assert 'ctl-progress__track' not in INDEX, \
+            "legacy CSS-полосы удалены из разметки (R03-02)"
         assert 'class="progress"' not in INDEX, \
             "ни одна полоса не осталась с inline-шириной без состояния и aria"
         for computed in ("ctlCpuProg", "ctlMemProg", "ctlDiskProg",
                          "ctlContextProg", "ctlCallsProg", "ctlTokensProg",
                          "ctlDreamProg"):
             assert computed in APP_JS, "нет модели прогресса %s" % computed
-            assert computed in INDEX, "модель %s не применена в разметке" % computed
+        for bar in ("statusServerProgress", "ctlContextBar", "ctlCallsBar",
+                    "ctlTokensBar", "ctlDreamBar", "embedSwapBar",
+                    "dossierRebuildBar"):
+            assert bar in APP_JS, "нет ASCII-шкалы %s" % bar
+        assert 'statusServerProgress' in INDEX and 'ctlCallsBar' in INDEX and \
+            'ctlDreamBar' in INDEX, "ASCII-шкалы применены в разметке"
         assert 'data-progress-anomaly' in INDEX
 
     def test_prompt_editor_gets_wrap_option_and_inner_scroll(self):
@@ -476,9 +483,11 @@ class TestResourcePairPercent:
                 APP_JS.index(computed + ": function"):][:400], \
                 "%s не использует достоверный процент пары" % computed
         # Подпись строки и полоса берут ОДНО значение (не два источника).
-        assert "ctlMemProg.percent" in INDEX
+        block = APP_JS[APP_JS.index("statusServerProgress: function"):
+                       APP_JS.index("statusServerAria: function")]
+        assert "ctlMemProg.percent" in block and "ctlDiskProg.percent" in block
+        assert "statusServerProgress" in INDEX
         assert "statusSys.mem.percent != null" not in INDEX
-        assert "ctlDiskProg.percent" in INDEX
         assert "statusSys.disk.percent != null" not in INDEX
 
 

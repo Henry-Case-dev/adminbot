@@ -3796,6 +3796,25 @@
     return Math.round(Math.min(used, total) / total * 100);
   }
 
+  // Unified ASCII count bar helper (original ascii.rest progress-bar; used by
+  // Vue computed fields for budgets/calls/tokens/dream without duplicating
+  // state models). Unknown/stale/error render an empty bar with "—".
+  function _neuralCountBar(vm, label, prog, opts) {
+    if (!window.NeuralASCII) return '';
+    var p = prog || {};
+    var nullish = p.state === 'unknown' || p.state === 'stale' ||
+      p.state === 'error' || p.percent == null || p.anomaly === 'negative';
+    var text = '—';
+    if (!nullish) {
+      if (p.done != null && p.total != null) text = p.done + '/' + p.total;
+      else if (p.percent != null) text = p.percent + '%';
+    }
+    var o = opts || (vm && vm._neuralBarOpts) || null;
+    return window.NeuralASCII.valuesProgress([{
+      label: label, value: nullish ? null : p.percent, text: text
+    }], o || undefined);
+  }
+
   // ═══ P0-PROD-DISK-01 («Статус»): пороги видимой классификации заполнения
   // диска. Источник — СУЩЕСТВУЮЩАЯ телеметрия /api/status.server.disk
   // (`percent` либо пара used/total): нового мониторинга нет, пороги не
@@ -12902,7 +12921,10 @@
         });
         var latest = arr.length ? arr[arr.length - 1].v : null;
         var w = Number(this.viewportWidth) || 1024;
-        var compact = w < 600 || (w >= 1024 && w < 1360);
+        // Full 72-col recipe needs ~520px inside the health column; stack the
+        // plot/readout when the real column would crop it (narrow phones and
+        // the 3-column desktop health range below ~1415px).
+        var compact = w < 640 || (w >= 1024 && w < 1432);
         var cols = compact ? Math.max(28, Math.min(42, Math.floor((w - 90) / 7.3))) : 72;
         return {
           series: series,
@@ -15597,6 +15619,30 @@
             unit: 'токенов', label: 'Сон', state: 'idle', period: 'за сутки',
           });
       },
+      // ── Unified ASCII progress rows (original ascii.rest progress-bar,
+      // one compact segmented style). Same semantics as ctl*Prog: unknown /
+      // stale / error render an empty bar with "—" (never a fake 0 %), real
+      // done/total values are printed verbatim, over-limit keeps the real
+      // pair and clamps only the bar fill. Legacy CSS bars are removed. ──
+      _neuralBarOpts: function () {
+        var w = Number(this.viewportWidth) || 1024;
+        if (w >= 520) return { width: 46, labelWidth: 10 };
+        var cols = Math.max(26, Math.min(40, Math.floor((w - 96) / 7.3)));
+        return { width: cols, labelWidth: 6 };
+      },
+      ctlContextBar: function () {
+        if (this.memoryContext && this.memoryContext.unlimited) return '';
+        return _neuralCountBar(this, 'Контекст', this.ctlContextProg);
+      },
+      ctlCallsBar: function () {
+        return _neuralCountBar(this, 'Фон', this.ctlCallsProg);
+      },
+      ctlTokensBar: function () {
+        return _neuralCountBar(this, 'Токены', this.ctlTokensProg);
+      },
+      ctlDreamBar: function () {
+        return _neuralCountBar(this, 'Сон', this.ctlDreamProg);
+      },
       // F11 (§13/D2): последняя активность бота из uptime.last_heartbeat;
       // нет данных/мусорная заглушка → честное «нет данных» (U03.2: не
       // рендерим фальшивый timestamp вида 22.01.1970).
@@ -16751,31 +16797,41 @@
           label: po.narrow ? 'Конт.' : 'Контекст', value: p
         }], po.opts);
       },
-      neuralResourcesProgress: function () {
+      // Canonical Status server resource bars: the ONE CPU/RAM/disk
+      // indicator block (the legacy CSS bars + duplicate CPU gauge were
+      // removed; overview duplicate resources block was removed as well).
+      statusServerProgress: function () {
         if (!window.NeuralASCII) return '';
-        var vals = [];
-        var po = this._neuralProgressOpts;
-        var labels = po.narrow
-          ? { cpu: 'ЦП', mem: 'ОЗУ', disk: 'Диск' }
-          : { cpu: 'Процессор', mem: 'Память', disk: 'Диск' };
-        if (this.statusSys) {
-          var cpu = this.statusSys.cpu;
-          var mem = this.statusSys.mem && this.statusSys.mem.percent;
-          var disk = this.statusSys.disk && this.statusSys.disk.percent;
-          if (cpu != null && isFinite(Number(cpu))) vals.push({ label: labels.cpu, value: Number(cpu) });
-          if (mem != null && isFinite(Number(mem))) vals.push({ label: labels.mem, value: Number(mem) });
-          if (disk != null && isFinite(Number(disk))) vals.push({ label: labels.disk, value: Number(disk) });
-        }
-        return vals.length ? window.NeuralASCII.valuesProgress(vals, po.opts) : '';
-      },
-      neuralResourcesAria: function () {
         var s = this.statusSys || {};
-        function label(name, pair) {
-          if (!pair || pair.percent == null) return name + ': нет данных';
-          return name + ' ' + Math.round(Number(pair.percent)) + '%';
+        var rows = [];
+        var cpuKnown = s.cpu != null && isFinite(Number(s.cpu));
+        var memPct = this.ctlMemProg ? this.ctlMemProg.percent : null;
+        var diskPct = this.ctlDiskProg ? this.ctlDiskProg.percent : null;
+        var cpuText = cpuKnown ? ((Math.round(Number(s.cpu) * 10) / 10) + '%') : '—';
+        rows.push({ label: 'CPU', value: cpuKnown ? Number(s.cpu) : null, text: cpuText });
+        rows.push({ label: 'RAM', value: memPct != null && isFinite(Number(memPct)) ? Number(memPct) : null,
+                    text: memPct != null && isFinite(Number(memPct)) ? (Math.round(Number(memPct)) + '%') : '—' });
+        rows.push({ label: 'Диск', value: diskPct != null && isFinite(Number(diskPct)) ? Number(diskPct) : null,
+                    text: diskPct != null && isFinite(Number(diskPct)) ? (Math.round(Number(diskPct)) + '%') : '—' });
+        return window.NeuralASCII.valuesProgress(rows, { width: 32, labelWidth: 6 });
+      },
+      statusServerAria: function () {
+        var parts = [];
+        if (this.ctlCpuProg) parts.push(this.ctlCpuProg.ariaText);
+        if (this.ctlMemProg) parts.push(this.ctlMemProg.ariaText);
+        if (this.ctlDiskProg) parts.push(this.ctlDiskAlert ? this.ctlDiskAlert.ariaText : this.ctlDiskProg.ariaText);
+        return parts.filter(Boolean).join(', ');
+      },
+      statusServerDetail: function () {
+        var s = this.statusSys || {};
+        var parts = [];
+        if (s.mem && s.mem.used != null && s.mem.total != null) {
+          parts.push('Память: ' + this.fmtBytes(s.mem.used) + ' из ' + this.fmtBytes(s.mem.total));
         }
-        return label('Процессор', s.cpu == null ? null : { percent: s.cpu }) + ', ' +
-          label('Память', s.mem) + ', ' + label('Диск', s.disk);
+        if (s.disk && s.disk.used != null && s.disk.total != null) {
+          parts.push('Диск: ' + this.fmtBytes(s.disk.used) + ' из ' + this.fmtBytes(s.disk.total));
+        }
+        return parts.join(' · ');
       },
       _neuralSparkOpts: function () {
         var w = Number(this.viewportWidth) || 1024;
@@ -28037,27 +28093,12 @@
         var selfOt = this;
         if (typeof this.$nextTick === 'function') {
           this.$nextTick(function () {
-            if (typeof document === 'undefined' ||
-                typeof document.querySelector !== 'function') return;
-            var frame = document.querySelector(
-              '.nc-page-frame .nc-frame__content') ||
-              document.querySelector('.nc-frame__content');
-            if (!frame) return;
-            var tabsEl = frame.querySelector('[data-oversight-tabs]');
-            var kids = frame.children || [];
-            var target = null;
-            for (var i = 0; i < kids.length; i++) {
-              var k = kids[i];
-              if (!k || k === tabsEl || !k.getBoundingClientRect) continue;
-              if (k.hidden || (k.matches &&
-                  k.matches('.module-toolbar, .status-logs, [data-status-logs]'))) continue;
-              var r = k.getBoundingClientRect();
-              if (r.width < 120 || r.height < 24) continue;
-              target = k;
-              break;
-            }
-            if (target && typeof selfOt._neuralRevealTarget === 'function') {
-              selfOt._neuralRevealTarget(target, { from: 'top' });
+            if (typeof selfOt.oversightTab !== 'undefined' &&
+                selfOt.oversightTab !== tab) return;
+            if (typeof selfOt._neuralRevealSection === 'function') {
+              selfOt._neuralRevealSection(null, {
+                from: 'top', clear: true, watch: true
+              });
             }
           });
         }
@@ -34928,6 +34969,31 @@
         if (total <= 0) return 0;
         return Math.max(0, Math.min(100, Math.round(done * 100 / total)));
       },
+      embedSwapBar: function () {
+        if (!window.NeuralASCII) return '';
+        var s = this.embedModelSwap || {};
+        var total = parseInt(s.total, 10) || 0;
+        var done = parseInt(s.processed, 10) || 0;
+        var known = total > 0;
+        var pct = known ? this.embedSwapPercent() : null;
+        return window.NeuralASCII.valuesProgress([{
+          label: 'Индекс', value: pct,
+          text: known ? (done + '/' + total) : '—'
+        }], this._neuralBarOpts);
+      },
+      dossierRebuildBar: function () {
+        if (!window.NeuralASCII) return '';
+        var job = this.dossierRebuildJob;
+        if (!job) return '';
+        var total = Number(job.total) || 0;
+        var done = Number(job.processed) || 0;
+        var pct = (job.percent != null && isFinite(Number(job.percent)))
+          ? Number(job.percent) : (total > 0 ? Math.round(done * 100 / total) : null);
+        return window.NeuralASCII.valuesProgress([{
+          label: 'Досье', value: pct,
+          text: total > 0 ? (done + '/' + total) : (pct != null ? pct + '%' : '—')
+        }], this._neuralBarOpts);
+      },
       setEmbedSwapManualDims: function (value) {
         if (!this.embedModelSwapWarn) return;
         var n = parseInt(value, 10);
@@ -35484,21 +35550,6 @@
         this.copiedIndex = null;
         var prevTab = this.activeTab;
         this.activeTab = id;
-        if (prevTab !== id && typeof document !== 'undefined' &&
-            typeof document.querySelector === 'function' &&
-            routeToTab(this.route) !== id) {
-          var selfTab = this;
-          this.$nextTick(function () {
-            if (selfTab.activeTab !== id) return;
-            if (typeof document.querySelector !== 'function') return;
-            var localTitle = document.querySelector('.hub-head') ||
-              document.querySelector('.w10-section__title') ||
-              document.querySelector('.nc-frame__title');
-            if (localTitle && typeof selfTab._neuralRevealTarget === 'function') {
-              selfTab._neuralRevealTarget(localTitle, { from: 'top' });
-            }
-          });
-        }
         // Ревью-фикс раунда (кросс-чатовая запись отношений): уход с
         // «Лора чатов» сбрасывает лор-профиль и список участников —
         // вкладка relations работает ТОЛЬКО от активного чата.
@@ -60560,6 +60611,9 @@
           origin = { clientX: _neuralLastAction.clientX, clientY: _neuralLastAction.clientY };
         }
         _neuralScene.reveal(target, Object.assign({
+          section: dialogShell,
+          clear: !!dialogShell,
+          watch: !!dialogShell,
           from: opts && opts.from ? opts.from : 'top',
           origin: origin,
           keyboard: _neuralInputMode === 'keyboard',
@@ -60567,76 +60621,84 @@
         }, opts || {}));
       } catch (e) { /* decorative transition never blocks UI */ }
     },
+    _neuralContentRoot: function () {
+      if (typeof document === 'undefined' || typeof document.querySelector !== 'function') {
+        return null;
+      }
+      var main = document.querySelector('main.scroll-area, .nc-main');
+      if (!main) return null;
+      return main.querySelector('.nc-page-frame') || main;
+    },
+    _neuralRevealSection: function (root, opts) {
+      if (!_neuralScene) return;
+      var el = root || this._neuralContentRoot();
+      if (!el) return;
+      try {
+        _neuralScene.reveal(el, Object.assign({
+          section: true,
+          from: 'top',
+          keyboard: _neuralInputMode === 'keyboard',
+          clear: false,
+          watch: false
+        }, opts || {}));
+      } catch (e) { /* decorative transition never blocks UI */ }
+    },
     _neuralOnRoute: function () {
       if (!_neuralScene) return;
       var self = this;
-      var pickTarget = function () {
-        if (typeof document === 'undefined' ||
-            typeof document.querySelector !== 'function') return null;
-        var route = String(self.route || '');
-        if (self.workspace || route.indexOf('#/modules/') === 0) {
-          var wsTarget = document.querySelector('[data-workspace-stage]') ||
-            document.querySelector('[data-workspace-overview]') ||
-            document.querySelector('[data-workspace-head]') ||
-            document.querySelector('.workspace-head');
-          if (wsTarget) return wsTarget;
-        }
-        var hub = document.querySelector('.hub-head');
-        if (hub) return hub;
-        var sec = document.querySelector('.w10-section__title');
-        if (sec) return sec;
-        var head = document.querySelector('.nc-home-summary__head');
-        if (head) return head;
-        if (self.activeTab === 'modules') {
-          // D02: never target the toolbar (search/filters); wait for the
-          // first real group heading instead.
-          return document.querySelector('.module-group-title');
-        }
-        return document.querySelector('.module-group-title') ||
-          document.querySelector('.nc-frame__title');
-      };
       var routeEpochExpected = 0;
       var revealWithRetry = function (attempt) {
         if (!_neuralScene) return;
         if (routeEpochExpected && (_neuralScene.vendor.routeEpoch || 0) !== routeEpochExpected) return;
-        var target = pickTarget();
-        if (!target) {
-          if (attempt < 5 && self.activeTab === 'modules') {
-            _neuralRouteHook = setTimeout(function () {
-              revealWithRetry(attempt + 1);
-            }, 160);
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+        var root = self._neuralContentRoot();
+        if (!root) {
+          if (attempt < 6) {
+            _neuralRouteHook = setTimeout(function () { revealWithRetry(attempt + 1); }, 120);
           }
           return;
         }
-        self._neuralRevealTarget(target, { from: 'top' });
+        var content = root.querySelector('.nc-frame__content') || root;
+        var hasBlock = content && content.querySelector &&
+          content.querySelector('.card, section, table, form, .hub-head, .module-group, .nc-home-summary, .nc-quick-links');
+        if (!hasBlock && attempt < 8) {
+          _neuralRouteHook = setTimeout(function () { revealWithRetry(attempt + 1); }, 100);
+          return;
+        }
+        self._neuralRevealSection(root, { from: 'top', watch: true });
       };
       var run = function () {
         if (!_neuralScene || typeof document === 'undefined') return;
         try {
+          var rKey = String(self.route || '') + '|' + String(self.activeTab || '') +
+            '|' + String(self.workspaceTab || '') + '|' + String(self.activeChatId == null ? '' : self.activeChatId);
+          var rNow = Date.now();
+          if (self._neuralLastRouteKey === rKey &&
+              rNow - (self._neuralLastRouteAt || 0) < 450) return;
+          self._neuralLastRouteKey = rKey;
+          self._neuralLastRouteAt = rNow;
           _neuralScene.attachBrain();
           var main = document.querySelector('main.scroll-area, .nc-main');
           if (!main) return;
           var routeEpoch = _neuralScene.vendor.routeEpoch || 0;
-          var target = document.querySelector('.nc-home-hero')
-            || document.querySelector('.nc-page-frame .nc-frame__content > *');
-          if (target || main) {
-            if (typeof _neuralScene._routeEpoch === 'function') {
-              _neuralScene._routeEpoch();
-            } else {
-              _neuralScene.vendor.routeEpoch = routeEpoch + 1;
-              _neuralScene._cancelLocalTransitions('route');
-            }
-            _neuralScene.attachScroll();
-            self._neuralRevealDoneRoute = routeEpoch + 1;
-            routeEpochExpected = routeEpoch + 1;
-            revealWithRetry(0);
+          if (typeof _neuralScene._routeEpoch === 'function') {
+            _neuralScene._routeEpoch();
           } else {
-            _neuralScene.detachScroll();
+            _neuralScene.vendor.routeEpoch = routeEpoch + 1;
+            _neuralScene._cancelLocalTransitions('route');
+          }
+          _neuralScene.attachScroll();
+          self._neuralRevealDoneRoute = routeEpoch + 1;
+          routeEpochExpected = routeEpoch + 1;
+          if (typeof self.$nextTick === 'function') {
+            self.$nextTick(function () { revealWithRetry(0); });
+          } else {
+            revealWithRetry(0);
           }
         } catch (e) { /* decorative scene never blocks product UI */ }
       };
-      if (_neuralRouteHook) clearTimeout(_neuralRouteHook);
-      _neuralRouteHook = setTimeout(run, 60);
+      if (_neuralRouteHook) { clearTimeout(_neuralRouteHook); _neuralRouteHook = 0; }
+      run();
     },
     },
 

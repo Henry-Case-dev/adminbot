@@ -7,8 +7,11 @@ import type { Frame, Meta } from "../types";
 export interface ProgressBarOptions {
   [key: string]: unknown;
   labels: string[];
-  /** Adminbot adaptation: real values 0..100 rendered with the original five bar styles. */
-  values?: { label: string; value: number }[];
+  /** Adminbot adaptation: real values 0..100 rendered with one unified
+      compact segmented original bar style (style 3 lamps) instead of mixing
+      all five demonstration styles at once. `text` overrides the right-side
+      value (for exact precision/units); the bar still reflects `value`. */
+  values?: { label: string; value: number | null; text?: string }[];
   /** Adminbot adaptation: narrower working width for small screens. */
   width?: number;
   /** Adminbot adaptation: label column width (default 13). */
@@ -80,20 +83,31 @@ export default function progressBar({ labels = meta.options.labels, values, widt
   if (Array.isArray(values) && values.length) {
     const outCols = Math.max(20, Math.min(cols, Math.round(Number(width) || cols)));
     const lw = Math.max(0, Math.min(13, labelWidth == null ? 13 : Math.round(labelWidth)));
-    const barW = Math.max(8, outCols - lw - (lw > 0 ? 2 : 1) - 4);
+    // One compact segmented style for every quantitative bar (original style
+    // 3: discrete lamps). Demo-style variety is not shown on product metrics.
+    const styleFn = STYLES[3];
+    const valTexts = values.map((item) => {
+      const isNull = item.value === null || item.value === undefined || item.value === ("" as unknown);
+      const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
+      if (item.text != null) return String(item.text);
+      return isNull ? "—" : String(Math.round(p * 100)) + "%";
+    });
+    const valW = Math.max(4, ...valTexts.map((t) => t.length));
+    const labelW = lw > 0 ? lw + 1 : 0;
+    const barW = Math.max(8, outCols - labelW - 1 - valW);
     const texts: string[] = [];
-    const n = Math.min(values.length, STYLES.length);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < values.length; i++) {
       const item = values[i];
-      const p = Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
+      const isNull = item.value === null || item.value === undefined || item.value === ("" as unknown);
+      const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
       const rawLabel = String(item.label || "");
       const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") + " " : "";
-      const pct = String(Math.round(p * 100)).padStart(3, " ") + "%";
-      const line = (label + STYLES[i](p, barW) + " " + pct).slice(0, outCols);
+      const pct = valTexts[i].padStart(valW, " ");
+      const line = (label + styleFn(p, barW) + " " + pct).slice(0, outCols);
       texts.push(line);
     }
     const out = new Array(rows).fill(" ".repeat(outCols));
-    const top = Math.max(0, Math.floor((rows - n) / 2));
+    const top = Math.max(0, Math.floor((rows - values.length) / 2));
     for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(outCols, " ");
     const still = out.join("\n");
     return () => still;

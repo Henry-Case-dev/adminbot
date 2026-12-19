@@ -14,6 +14,9 @@ export interface UptimeBarOptions {
   label?: string;
   /** Adminbot adaptation: total character width (responsive container fit). */
   cols?: number;
+  /** Adminbot adaptation: include the technical "intervals → columns" line
+      in the main view (false shows it only in details/aria). */
+  technical?: boolean;
 }
 
 export const meta = {
@@ -49,7 +52,7 @@ function fmtTime(ts: string | number | undefined): string {
   return `${dd}.${mm} ${hh}:${mi}`;
 }
 
-export default function uptimeBar({ buckets, label = "Сервис", cols: colsOpt }: Partial<UptimeBarOptions> = {}): Frame {
+export default function uptimeBar({ buckets, label = "Сервис", cols: colsOpt, technical = true }: Partial<UptimeBarOptions> = {}): Frame {
   const { rows } = meta;
   const cols = Math.max(24, Math.min(meta.cols, Math.round(Number(colsOpt) || meta.cols)));
   const list = Array.isArray(buckets) ? buckets : [];
@@ -126,8 +129,8 @@ export default function uptimeBar({ buckets, label = "Сервис", cols: colsO
     line(periodLine),
     line(bar + " ".repeat(Math.max(0, cols - bar.length))),
     line(countsLine),
-    line(totalLine),
   ];
+  if (technical) lines.push(line(totalLine));
   while (lines.length < rows) lines.push(" ".repeat(cols));
   return () => lines.slice(0, rows).join("\n");
 }

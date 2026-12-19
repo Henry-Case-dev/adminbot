@@ -522,8 +522,6 @@
               </template>
               <div v-if="paletteLoading" class="ctl-loading nc-palette-loading" role="status"
                    aria-live="polite" data-palette-loading>
-                <neural-ascii decorative recipe="spinners"
-                              :options="{ names: ['dots'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <neural-ascii decorative recipe="skeleton" :fps="24" fit
                               :options="{ lines: 2, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Индекс настроек ещё загружается…</div>
@@ -6601,21 +6599,16 @@
                       <div class="text-sm font-bold text-violet-300">
                         {{ embedSwapStateLabel(embedModelSwap.state) }}
                       </div>
-                      <div class="text-xs text-gray-400" data-embed-swap-counts>
-                        Обработано {{ embedModelSwap.processed }} из {{ embedModelSwap.total }}
-                      </div>
                     </div>
                     <div class="text-xs text-gray-400 mb-2">
                       Прежний индекс продолжает обслуживать память
                       (<b>{{ embedModelSwap.old_model }}</b>) до готовности
                       нового (<b>{{ embedModelSwap.new_model }}</b>).
                     </div>
-                    <div class="progress embed-swap-bar mb-2" role="progressbar"
+                    <pre class="nc-ascii nc-progress mb-2" role="progressbar"
                          :aria-valuenow="embedSwapPercent()" aria-valuemin="0"
-                         aria-valuemax="100" data-embed-swap-bar>
-                      <div class="embed-swap-bar__fill"
-                           :style="{ width: embedSwapPercent() + '%' }"></div>
-                    </div>
+                         aria-valuemax="100" data-embed-swap-bar data-embed-swap-counts
+                         :aria-label="'Обработано ' + embedModelSwap.processed + ' из ' + embedModelSwap.total">{{ embedSwapBar }}</pre>
                     <div v-if="embedModelSwap.errors && embedModelSwap.errors.length"
                          class="text-xs text-red-300 mb-1" data-embed-swap-errors>
                       <div v-for="er in embedModelSwap.errors" :key="'swap-err-' + er.index">
@@ -7414,21 +7407,16 @@
                       <div class="text-sm font-bold text-violet-300">
                         {{ embedSwapStateLabel(embedModelSwap.state) }}
                       </div>
-                      <div class="text-xs text-gray-400" data-embed-swap-counts>
-                        Обработано {{ embedModelSwap.processed }} из {{ embedModelSwap.total }}
-                      </div>
                     </div>
                     <div class="text-xs text-gray-400 mb-2">
                       Прежний индекс продолжает обслуживать память
                       (<b>{{ embedModelSwap.old_model }}</b>) до готовности
                       нового (<b>{{ embedModelSwap.new_model }}</b>).
                     </div>
-                    <div class="progress embed-swap-bar mb-2" role="progressbar"
+                    <pre class="nc-ascii nc-progress mb-2" role="progressbar"
                          :aria-valuenow="embedSwapPercent()" aria-valuemin="0"
-                         aria-valuemax="100" data-embed-swap-bar>
-                      <div class="embed-swap-bar__fill"
-                           :style="{ width: embedSwapPercent() + '%' }"></div>
-                    </div>
+                         aria-valuemax="100" data-embed-swap-bar data-embed-swap-counts
+                         :aria-label="'Обработано ' + embedModelSwap.processed + ' из ' + embedModelSwap.total">{{ embedSwapBar }}</pre>
                     <div v-if="embedModelSwap.errors && embedModelSwap.errors.length"
                          class="text-xs text-red-300 mb-1" data-embed-swap-errors>
                       <div v-for="er in embedModelSwap.errors" :key="'swap-err-' + er.index">
@@ -9897,8 +9885,6 @@
                  :aria-busy="catalogLoading ? 'true' : 'false'">
               <div v-if="catalogLoading" class="ctl-loading nc-module-loading" role="status"
                    aria-live="polite" data-module-loading>
-                <neural-ascii decorative recipe="spinners"
-                              :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <neural-ascii decorative recipe="skeleton" :fps="24" fit
                               :options="{ lines: 3, image: false, avatar: false }"></neural-ascii>
                 <div class="ctl-loading__text">Загружаем каталог модулей…</div>
@@ -10750,18 +10736,16 @@
                 <neural-ascii v-if="budgetBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="budgetInfo && budgetInfo.global">
                   <template v-if="budgetInfo.global.calls.used || budgetInfo.global.tokens.used">
-                    <div class="text-xs text-gray-400 mb-1">вызовы: {{ budgetInfo.global.calls.used }} / {{ budgetInfo.global.calls.limit }}</div>
-                    <div class="progress ctl-progress__track mb-2" role="progressbar"
+                    <pre class="nc-ascii nc-progress" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlCallsProg.state"
                          :aria-valuenow="ctlCallsProg.ariaNow"
-                         :aria-label="ctlCallsProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlCallsProg.ratio * 100) + '%' }"></div></div>
-                    <div class="text-xs text-gray-400 mb-1">токены: {{ budgetInfo.global.tokens.used }} / {{ budgetInfo.global.tokens.limit }}</div>
-                    <div class="progress ctl-progress__track" role="progressbar"
+                         :aria-label="ctlCallsProg.ariaText">{{ ctlCallsBar }}</pre>
+                    <pre class="nc-ascii nc-progress" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlTokensProg.state"
                          :aria-valuenow="ctlTokensProg.ariaNow"
-                         :aria-label="ctlTokensProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlTokensProg.ratio * 100) + '%' }"></div></div>
+                         :aria-label="ctlTokensProg.ariaText">{{ ctlTokensBar }}</pre>
                   </template>
                   <div v-else class="text-xs text-gray-500">Сегодня расхода ещё не было.</div>
                 </div>
@@ -12754,39 +12738,29 @@
                     <a href="#/oversight" class="text-xs underline text-violet-300">Полная аналитика →</a>
                   </div>
                   <div class="mb-2">
-                    <div class="flex justify-between text-xs text-gray-400">
-                      <span>Бюджет контекста</span>
-                      <span v-if="memoryContext.unlimited">{{ memoryContext.used == null ? '—' : memoryContext.used }} токенов · Безлимит (∞)<template v-if="memoryContext.truncated"> · урезание</template></span>
-                      <span v-else>{{ memoryContext.used == null ? '—' : memoryContext.used }} / {{ memoryContext.limit || '—' }} токенов<template v-if="memoryContext.truncated"> · урезание</template></span>
-                    </div>
-                    <div class="progress ctl-progress__track" role="progressbar"
+                    <pre v-if="ctlContextBar" class="nc-ascii nc-progress" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlContextProg.state"
                          :aria-valuenow="ctlContextProg.ariaNow"
-                         :aria-label="ctlContextProg.ariaText"><div class="ctl-progress__fill" :class="{ 'bar-red': memoryContext.red }"
-                         :style="{ width: (ctlContextProg.ratio * 100) + '%' }"></div></div>
+                         :aria-label="ctlContextProg.ariaText">{{ ctlContextBar }}</pre>
+                    <div v-else class="text-xs text-gray-400">
+                      {{ memoryContext.unlimited ? ('Контекст: ' + (memoryContext.used == null ? '—' : memoryContext.used) + ' токенов · Безлимит (∞)') : 'Контекст: нет данных' }}
+                      <template v-if="memoryContext.truncated"> · урезание</template>
+                    </div>
                   </div>
                   <div class="mb-2" v-if="budgetInfo && budgetInfo.global">
-                    <div class="flex justify-between text-xs text-gray-400">
-                      <span>Дневной фон (вызовы)</span>
-                      <span>{{ budgetInfo.global.calls.used }} / {{ budgetInfo.global.calls.limit }}</span>
-                    </div>
-                    <div class="progress ctl-progress__track" role="progressbar"
+                    <pre class="nc-ascii nc-progress" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlCallsProg.state"
                          :aria-valuenow="ctlCallsProg.ariaNow"
-                         :aria-label="ctlCallsProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlCallsProg.ratio * 100) + '%' }"></div></div>
+                         :aria-label="ctlCallsProg.ariaText">{{ ctlCallsBar }}</pre>
                   </div>
                   <div class="mb-2" v-if="cognition && cognition.dream && cognition.dream.budget">
-                    <div class="flex justify-between text-xs text-gray-400">
-                      <span>Сон (токены за сутки)</span>
-                      <span>{{ fmtTokens(cognition.dream.budget.tokens_today) }} / {{ fmtTokens(cognition.dream.budget.tokens_limit) }}</span>
-                    </div>
-                    <div class="progress ctl-progress__track" role="progressbar"
+                    <pre class="nc-ascii nc-progress" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlDreamProg.state"
                          :aria-valuenow="ctlDreamProg.ariaNow"
-                         :aria-label="ctlDreamProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlDreamProg.ratio * 100) + '%' }"></div></div>
+                         :aria-label="ctlDreamProg.ariaText">{{ ctlDreamBar }}</pre>
                   </div>
                   <!-- Низ: метрики БД + граф + Timeline (F5/T-1585: узлы,
                        рёбра, типы, мемы консолидированы из «Модулей» без
@@ -20300,22 +20274,19 @@
                 <div class="nc-home-summary__head">
                   <h2 class="nc-h2">Состояние</h2>
                   <div class="nc-home-summary__actions">
-                    <span v-if="statusRefreshing" class="nc-refresh-marker" role="status">обновляем…</span>
                     <button type="button" class="nc-btn nc-btn--quiet"
-                            :aria-busy="statusLoading ? 'true' : 'false'"
+                            :aria-busy="statusLoading || statusRefreshing ? 'true' : 'false'"
+                            :disabled="statusLoading || statusRefreshing"
                             @click="refreshNeuralStatus()">
-                      <span>{{ statusLoading ? 'Обновляем…' : 'Обновить' }}</span>
+                      <span>Обновить</span>
                     </button>
                   </div>
                 </div>
-                <div class="nc-status-line" :data-state="neuralStatusState"
+                <div v-if="statusData || statusError" class="nc-status-line" :data-state="neuralStatusState"
                      :aria-label="neuralStatusAria" role="status">
                   <span class="nc-pip" aria-hidden="true"></span>
                   <span>{{ neuralStatusLabel }}</span>
                   <small v-if="neuralStatusDetail">{{ neuralStatusDetail }}</small>
-                </div>
-                <div v-if="statusDelayed && !statusData" class="nc-wait-note" role="status">
-                  Ответ задерживается — остальные разделы продолжают работать.
                 </div>
                 <div v-if="neuralProblemText && !statusError" class="nc-problem"
                      :data-state="neuralStatusState" role="status">
@@ -20323,16 +20294,10 @@
                   <button v-if="!statusLoading" type="button" class="nc-btn nc-btn--quiet"
                           data-status-retry @click="refreshNeuralStatus()">Повторить</button>
                 </div>
-                <div v-if="!statusData && !statusError" class="nc-wait" aria-live="polite">
+                <div v-if="!statusData && !statusError" class="nc-wait" role="status" aria-live="polite">
                   <neural-ascii decorative recipe="spinners"
                                 :options="{ names: ['scan'], labels: false, speed: 1 }" :fps="12"></neural-ascii>
-                  <div class="nc-wait__text">{{ statusDelayed ? 'Ответ задерживается…' : 'Получаем состояние…' }}</div>
-                </div>
-                <div v-if="!statusData" class="nc-kpis nc-kpis--placeholder" aria-hidden="true">
-                  <div class="nc-kpi nc-kpi--placeholder"><div class="nc-kpi__label">Версия</div><div class="nc-kpi__value">—</div><div class="nc-kpi__meta">ожидаем ответ</div></div>
-                  <div class="nc-kpi nc-kpi--placeholder"><div class="nc-kpi__label">Аптайм</div><div class="nc-kpi__value">—</div><div class="nc-kpi__meta">ожидаем ответ</div></div>
-                  <div class="nc-kpi nc-kpi--placeholder"><div class="nc-kpi__label">Ошибки</div><div class="nc-kpi__value">—</div><div class="nc-kpi__meta">нет данных</div></div>
-                  <div class="nc-kpi nc-kpi--placeholder"><div class="nc-kpi__label">Предупреждения</div><div class="nc-kpi__value">—</div><div class="nc-kpi__meta">нет данных</div></div>
+                  <div class="nc-wait__text">{{ statusDelayed ? 'Ответ задерживается — остальные разделы продолжают работать.' : 'Получаем состояние…' }}</div>
                 </div>
                 <div v-if="statusData" class="nc-kpis">
                   <div class="nc-kpi">
@@ -20370,18 +20335,14 @@
                   <span class="nc-row__label">Контекст</span>
                   <span class="nc-row__value">{{ neuralContextText }}</span>
                 </div>
-                <div v-if="neuralResourcesProgress" class="nc-metric-group">
-                  <pre class="nc-ascii nc-progress" role="img"
-                       :aria-label="neuralResourcesAria">{{ neuralResourcesProgress }}</pre>
-                </div>
                 <div v-if="neuralKeySpark" class="nc-spark-wrap">
                   <div class="nc-mono-small">{{ neuralKeySparkLabel }}</div>
                   <pre class="nc-ascii" aria-hidden="true">{{ neuralKeySpark }}</pre>
                 </div>
-                <div class="nc-models">
+                <div v-if="statusData || statusError" class="nc-models">
                   <h3 class="nc-h3">Модели</h3>
                   <div v-if="!neuralLlmRows.length" class="nc-empty">
-                    <template v-if="!statusData">{{ statusError ? 'Состояние моделей недоступно' : (statusDelayed ? 'Ответ задерживается…' : 'Получаем состояние…') }}</template>
+                    <template v-if="!statusData">{{ statusError ? 'Состояние моделей недоступно' : 'Нет данных о моделях.' }}</template>
                     <template v-else>Провайдеры не настроены.</template>
                   </div>
                   <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row"
@@ -20671,51 +20632,22 @@
                   <div v-if="isChatContext()" class="text-[10px] text-gray-500 mb-1">
                     Метрики относятся ко всему серверу, а не к выбранному чату.
                   </div>
-                  <div v-if="!statusData" class="nc-ai-loading" role="status">
-                    <span class="text-xs text-gray-500">{{ statusError ? 'Метрики сервера недоступны' : (statusDelayed ? 'Ответ задерживается…' : 'Получаем метрики сервера…') }}</span>
+                  <div v-if="statusError && !statusData" class="text-xs text-gray-500">
+                    Метрики сервера недоступны
                   </div>
                   <div v-else class="text-sm space-y-2">
-                    <!-- F11 (§14/D2): честные `null` — «нет данных», бар не
-                         заливается (устранён `(cpu_percent || 0)` → 0 при null). -->
-                    <div>
-                      <div class="flex justify-between text-xs text-gray-400"><span>CPU</span><span>{{ statusSys.cpu == null ? 'нет данных' : statusSys.cpu + '%' }}</span></div>
-                      <div class="progress ctl-progress__track" role="progressbar"
-                           aria-valuemin="0" aria-valuemax="100"
-                           :data-state="ctlCpuProg.state"
-                           :aria-valuenow="ctlCpuProg.ariaNow"
-                           :aria-label="ctlCpuProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlCpuProg.ratio * 100) + '%' }"></div></div>
-                    </div>
-                    <div>
-                      <div class="flex justify-between text-xs text-gray-400">
-                        <span>RAM</span>
-                        <span v-if="statusSys.mem && ctlMemProg.percent != null">{{ fmtBytes(statusSys.mem.used) }} / {{ fmtBytes(statusSys.mem.total) }} ({{ ctlMemProg.percent }}%)</span>
-                        <span v-else>нет данных</span>
-                      </div>
-                      <div class="progress ctl-progress__track" role="progressbar"
-                           aria-valuemin="0" aria-valuemax="100"
-                           :data-state="ctlMemProg.state"
-                           :aria-valuenow="ctlMemProg.ariaNow"
-                           :aria-label="ctlMemProg.ariaText"><div class="ctl-progress__fill" :style="{ width: (ctlMemProg.ratio * 100) + '%' }"></div></div>
+                    <!-- One indicator per metric: original ascii.rest progress-bar
+                         (unified segmented style). No legacy CSS bars and no
+                         duplicate CPU gauge; unknown/stale/error render empty bars
+                         with "—" instead of a fake 0 %. -->
+                    <pre class="nc-ascii nc-progress status-server__bars" role="img"
+                         :aria-label="statusServerAria">{{ statusServerProgress }}</pre>
+                    <div v-if="statusServerDetail" class="text-xs text-gray-500 status-server__detail">
+                      {{ statusServerDetail }}
                     </div>
                     <div class="status-disk" :data-disk-level="ctlDiskAlert.level">
-                      <div class="flex justify-between text-xs text-gray-400">
-                        <span>Диск</span>
-                        <span v-if="statusSys.disk && ctlDiskProg.percent != null">{{ fmtBytes(statusSys.disk.used) }} / {{ fmtBytes(statusSys.disk.total) }} ({{ ctlDiskProg.percent }}%)</span>
-                        <span v-else>нет данных</span>
-                      </div>
-                      <!-- P0-PROD-DISK-01: цвет бара — визуальная классификация
-                           существующей телеметрии (85 %/90 % — константы в
-                           app.js `ctlDiskAlert`); пороги не повышаются. -->
-                      <div class="progress ctl-progress__track" role="progressbar"
-                           aria-valuemin="0" aria-valuemax="100"
-                           :data-state="ctlDiskProg.state"
-                           :aria-valuenow="ctlDiskProg.ariaNow"
-                           :aria-label="ctlDiskAlert.ariaText"><div class="ctl-progress__fill"
-                           :class="{ 'bar-red': ctlDiskAlert.level === 'crit' }"
-                           :style="{ width: (ctlDiskProg.ratio * 100) + '%' }"></div></div>
-                      <!-- Цвет — НЕ единственный сигнал: предупреждение несёт
-                           текст и живёт в aria-live (role=status). Нет данных →
-                           строки нет (уровень unknown, не ложное «здорово»). -->
+                      <!-- P0-PROD-DISK-01: thresholds and text classification kept;
+                           the warning is text + aria-live, not color alone. -->
                       <div v-if="ctlDiskAlert.text" class="status-disk__alert"
                            :class="'status-disk__alert--' + ctlDiskAlert.level"
                            :data-disk-alert="ctlDiskAlert.level"
@@ -20723,23 +20655,15 @@
                         <span class="status-disk__icon" aria-hidden="true">⚠</span><span>{{ ctlDiskAlert.text }}</span>
                       </div>
                     </div>
-                    <div class="text-xs text-gray-400">Аптайм: {{ statusData ? humanizeUptime(statusData.bot.uptime_seconds) : '—' }}</div>
+                    <div class="text-xs text-gray-400">Аптайм: {{ statusData && statusData.bot ? humanizeUptime(statusData.bot.uptime_seconds) : '—' }}</div>
                     <div class="text-xs text-gray-400">Load: {{ statusSys.loadavg ? statusSys.loadavg.map(x => Number(x).toFixed(2)).join(' / ') : '—' }}</div>
                     <div class="text-xs text-gray-400" v-if="statusSys.process">PID {{ statusSys.process.pid }} · RSS {{ statusSys.process.rss_mb }} МБ · потоков {{ statusSys.process.threads }}</div>
                     <div v-if="statusUptimeBuckets.length" class="status-uptime nc-ascii-block"
                          data-status-uptime role="img" :aria-label="statusUptimeAria">
-                      <neural-ascii decorative recipe="uptime-bar" :fps="0" fit
-                                    :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота' }"
+                      <neural-ascii decorative recipe="uptime-bar" :fps="0" fit trim
+                                    :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота', technical: false }"
                                     :label="statusUptimeAria"></neural-ascii>
                     </div>
-                    <details v-if="statusSys.cpu != null && isFinite(Number(statusSys.cpu))"
-                             class="nc-gauge-details">
-                      <summary>Шкала процессора</summary>
-                      <neural-ascii decorative recipe="gauge" :fps="30"
-                                    :options="{ label: 'Процессор', unit: '%', min: 0,
-                                                max: 100, value: Number(statusSys.cpu),
-                                                fromValue: heartbeatCpuPrevious }"></neural-ascii>
-                    </details>
                   </div>
                 </section>
               </div>
@@ -22221,53 +22145,27 @@
             <div v-if="isGlobalAdmin" class="card p-4 status-budgets sg-12">
               <div class="flex items-center gap-2 flex-wrap mb-2">
                 <div class="text-sm font-bold">Бюджеты интеллекта</div>
-                <span class="text-xs text-gray-500">контекст · фон · сон</span>
+                <span class="text-xs text-gray-500">фон · сон</span>
                 <button class="btn-ghost text-xs ml-auto" :disabled="budgetBusy"
                         @click="loadBudgetInfo()" aria-label="Обновить" title="Обновить">⟳</button>
               </div>
-              <div class="budget-row">
-                <div class="flex justify-between text-xs text-gray-400">
-                  <span>Бюджет контекста</span>
-                  <span v-if="memoryContext.unlimited">{{ memoryContext.used == null ? 'Нет данных' : memoryContext.used }} токенов · Безлимит (∞)<template v-if="memoryContext.truncated"> · урезание</template></span>
-                  <span v-else-if="memoryContext.used == null || memoryContext.limit == null">Нет данных</span>
-                  <span v-else>{{ memoryContext.used }} / {{ memoryContext.limit }} токенов<template v-if="memoryContext.truncated"> · урезание</template></span>
-                </div>
-                <div class="progress ctl-progress__track" role="progressbar"
-                     aria-valuemin="0" aria-valuemax="100"
-                     :data-state="ctlContextProg.state"
-                     :aria-valuenow="ctlContextProg.ariaNow"
-                     :aria-label="ctlContextProg.ariaText"
-                     v-if="!memoryContext.unlimited && memoryContext.used != null && memoryContext.limit"><div class="ctl-progress__fill" :class="{ 'bar-red': memoryContext.red }" :style="{ width: (ctlContextProg.ratio * 100) + '%' }"></div></div>
-                <div class="ctl-progress__anomaly" v-if="ctlContextProg.anomaly"
-                     data-progress-anomaly>{{ ctlContextProg.ariaText }}</div>
-              </div>
               <div class="budget-row" v-if="budgetInfo && budgetInfo.global">
-                <div class="flex justify-between text-xs text-gray-400">
-                  <span>Дневной фон (вызовы)</span>
-                  <span v-if="budgetInfo.global.calls && budgetInfo.global.calls.limit != null">{{ budgetInfo.global.calls.used }} / {{ budgetInfo.global.calls.limit }}</span>
-                  <span v-else>Без лимита</span>
-                </div>
-                <div class="progress ctl-progress__track" role="progressbar"
+                <pre v-if="budgetInfo.global.calls && budgetInfo.global.calls.limit" class="nc-ascii nc-progress" role="progressbar"
                      aria-valuemin="0" aria-valuemax="100"
                      :data-state="ctlCallsProg.state"
                      :aria-valuenow="ctlCallsProg.ariaNow"
-                     :aria-label="ctlCallsProg.ariaText"
-                     v-if="budgetInfo.global.calls && budgetInfo.global.calls.limit"><div class="ctl-progress__fill" :style="{ width: (ctlCallsProg.ratio * 100) + '%' }"></div></div>
+                     :aria-label="ctlCallsProg.ariaText">{{ ctlCallsBar }}</pre>
+                <div v-else class="text-xs text-gray-400">Фон: без лимита</div>
                 <div class="ctl-progress__anomaly" v-if="ctlCallsProg.anomaly"
                      data-progress-anomaly>{{ ctlCallsProg.ariaText }}</div>
               </div>
               <div class="budget-row" v-if="cognition && cognition.dream && cognition.dream.budget">
-                <div class="flex justify-between text-xs text-gray-400">
-                  <span>Сон (токены за сутки)</span>
-                  <span v-if="cognition.dream.budget.tokens_limit == null">Нет данных</span>
-                  <span v-else>{{ fmtTokens(cognition.dream.budget.tokens_today) }} / {{ fmtTokens(cognition.dream.budget.tokens_limit) }}</span>
-                </div>
-                <div class="progress ctl-progress__track" role="progressbar"
+                <pre v-if="cognition.dream.budget.tokens_limit" class="nc-ascii nc-progress" role="progressbar"
                      aria-valuemin="0" aria-valuemax="100"
                      :data-state="ctlDreamProg.state"
                      :aria-valuenow="ctlDreamProg.ariaNow"
-                     :aria-label="ctlDreamProg.ariaText"
-                     v-if="cognition.dream.budget.tokens_limit"><div class="ctl-progress__fill" :style="{ width: (ctlDreamProg.ratio * 100) + '%' }"></div></div>
+                     :aria-label="ctlDreamProg.ariaText">{{ ctlDreamBar }}</pre>
+                <div v-else class="text-xs text-gray-400">Сон: Нет данных</div>
                 <div class="ctl-progress__anomaly" v-if="ctlDreamProg.anomaly"
                      data-progress-anomaly>{{ ctlDreamProg.ariaText }}</div>
               </div>
@@ -24083,13 +23981,11 @@
               <template v-if="dossierRebuildJob">
                 <div class="flex items-center justify-between mb-1">
                   <span>{{ dossierRebuildStageText(dossierRebuildJob) }}</span>
-                  <span v-if="dossierRebuildIsActive(dossierRebuildJob)">
-                    {{ dossierRebuildJob.processed }}/{{ dossierRebuildJob.total }} чанков · {{ dossierRebuildJob.percent }}%
-                  </span>
                 </div>
-                <div class="progress mb-2" v-if="dossierRebuildIsActive(dossierRebuildJob)">
-                  <div :style="{ width: (dossierRebuildJob.percent || 0) + '%' }"></div>
-                </div>
+                <pre v-if="dossierRebuildIsActive(dossierRebuildJob)" class="nc-ascii nc-progress mb-2"
+                     role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                     :aria-valuenow="dossierRebuildJob.percent"
+                     :aria-label="dossierRebuildStageText(dossierRebuildJob) + ': ' + dossierRebuildJob.processed + ' из ' + dossierRebuildJob.total + ' чанков'">{{ dossierRebuildBar }}</pre>
                 <div class="text-gray-500 mb-1" v-if="dossierRebuildJob.status === 'interrupted'">
                   Пересборка прервана перезапуском бота — доступен откат.
                 </div>

@@ -224,12 +224,17 @@
     // shrinking the font.
     opts = opts || {};
     var list = (values || []).filter(function (v) {
-      return v && v.value != null && isFinite(Number(v.value));
+      if (!v || typeof v !== 'object') return false;
+      if (v.value === null || v.value === undefined || v.value === '') return true;
+      return isFinite(Number(v.value));
     });
     if (!list.length) return '';
     var patch = {
       values: list.map(function (v) {
-        return { label: v.label, value: Number(v.value) };
+        var isNull = (v.value === null || v.value === undefined || v.value === '');
+        var row = { label: v.label, value: isNull ? null : Number(v.value) };
+        if (v.text != null) row.text = String(v.text);
+        return row;
       })
     };
     if (opts.width) patch.width = opts.width;

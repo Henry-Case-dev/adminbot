@@ -201,8 +201,12 @@ assert.ok(SCENE.indexOf("data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 0")
   const dialogCalls = runFallback(true);
   const erase = dialogCalls.find((c) => c[0] === 'destination-out');
   assert.ok(erase && erase[1] === '#000', 'A-D02 input-safe dialog punches opaque input hole');
-  assert.ok(SCENE.indexOf('totalDur - 45') >= 0 && SCENE.indexOf('elapsed > 260') < 0,
-    'A-D01 snapshot refinement not discarded at 260ms');
+  assert.ok(SCENE.indexOf('_collectRevealSectionTargets') >= 0 &&
+    SCENE.indexOf('_revealComposition') >= 0 &&
+    SCENE.indexOf('__compositionTargets') >= 0 &&
+    SCENE.indexOf('NeuralVendor.snapshot(target') < 0 &&
+    SCENE.indexOf('elapsed > 260') < 0,
+    'A-D01 coordinated local composition (single source/section render; no delayed snapshot overlay)');
   assert.ok(SCENE.indexOf('.model-task-drawer__head') >= 0 &&
     SCENE.indexOf('.palette-panel') >= 0 &&
     APP.indexOf('inputSafe: dialogShell') >= 0 &&

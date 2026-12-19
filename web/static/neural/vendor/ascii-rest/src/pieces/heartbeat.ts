@@ -127,23 +127,19 @@ export default function heartbeat({
   const put = (r: number, c: number, s: string) => [...s].forEach((ch, i) => (grid[r][c + i] = ch));
 
   if (realMode) {
-    // Real telemetry trace on the original dotted grid/sweep layout. No
-    // PQRST/BPM synthesis: only received samples (null = honest gap).
-    const vals = (series || []).slice(-W).map((v) =>
-      (typeof v === "number" && Number.isFinite(v))
-        ? Math.max(0, Math.min(1, v)) : null);
+    // Adminbot adaptation: the original ECG sweep, dotted grid, block digits
+    // and pixel heart remain; only the readout is bound to real telemetry and
+    // the decorative rhythm is suppressed for stale/unknown/disabled states.
+    // The trace spans the whole plot (history of the previous pass + moving
+    // sweep front) instead of plotting a handful of polled samples at the
+    // right edge. The rhythm is decorative, never a measured BPM or CPU series.
     const outCols = compact
       ? Math.max(28, Math.min(46, Math.round(Number(compactCols) || 36)))
       : cols;
     const plotX0 = compact ? 1 : X0;
     const plotW = compact ? outCols - 2 : W;
-    const plotVals = (series || []).slice(-plotW).map((v) =>
-      (typeof v === "number" && Number.isFinite(v))
-        ? Math.max(0, Math.min(1, v)) : null);
-    let lastFinite: number | null = null;
-    for (const v of plotVals) if (v != null) lastFinite = v;
     const shownValue = (typeof value === "number" && Number.isFinite(value))
-      ? value : (lastFinite != null ? Math.round(lastFinite * 100) : null);
+      ? value : null;
     const lbl = String(label || "cpu").slice(0, 9);
     const un = String(unit || "%").slice(0, 4);
     const activeState = !(state === "unknown" || state === "disabled" ||
@@ -154,44 +150,52 @@ export default function heartbeat({
       const rg: string[][] = Array.from({ length: totalRows }, () =>
         new Array<string>(outCols).fill(" "));
       const putR = (r: number, c: number, text: string) => {
-        const t = String(text);
-        for (let i = 0; i < t.length; i++) {
+        const t2 = String(text);
+        for (let i = 0; i < t2.length; i++) {
           const cc = c + i;
-          if (r >= 0 && r < totalRows && cc >= 0 && cc < outCols) rg[r][cc] = t[i];
+          if (r >= 0 && r < totalRows && cc >= 0 && cc < outCols) rg[r][cc] = t2[i];
         }
       };
       if (!compact) {
         for (let r = 1; r < rows - 1; r++) rg[r][PX - 2] = "│";
       }
+      const H = 3 * W + 31 + Math.floor(t * SPEED);
+      if (activeState) extend(H + 2);
       const head = Math.floor((((t * SPEED) % plotW) + plotW) % plotW);
-      const offset = plotW - plotVals.length;
       for (let c = 0; c < plotW; c++) {
         const ahead = (c - head + plotW) % plotW;
-        if (ahead > 0 && ahead <= GAP) continue;
+        if (activeState && ahead > 0 && ahead <= GAP) continue;
         const x = plotX0 + c;
         if (c % 5 === 2) {
           for (let r = (compact ? 2 : BASE - 6); r < (compact ? rows - 2 : rows - 1); r += 3) {
             if (compact || r !== BASE) rg[r][x] = "·";
           }
         }
-        const idx = c - offset;
-        if (idx < 0 || idx >= plotVals.length || plotVals[idx] == null) continue;
-        const baseRow = compact ? Math.round(rows * 0.66) : BASE;
-        const spanRows = compact ? Math.round(rows * 0.48) : (BASE - 2);
-        const y = baseRow - Math.round((plotVals[idx] as number) * spanRows);
-        const pidx = idx - 1;
-        if (pidx >= 0 && plotVals[pidx] != null) {
-          const py = baseRow - Math.round((plotVals[pidx] as number) * spanRows);
-          if (py === y) {
-            rg[y][x] = "─";
-          } else {
-            const lo = Math.min(py, y), hi = Math.max(py, y);
-            for (let r = lo; r <= hi; r++) {
-              rg[r][x] = r === lo ? (y < py ? "╭" : "╰") : (r === hi ? (y < py ? "╯" : "╮") : "│");
-            }
+        if (!activeState) continue;
+        // Same history-of-previous-pass sweep math as the original recipe:
+        // each column shows the waveform sample g captured when the front
+        // last passed it; the gap is the narrow scanning break ahead.
+        const g = H - ((head - c + plotW) % plotW);
+        const k = phase(beatOf(g), g);
+        if (k === R_AT) {
+          if (BASE - R_TOP >= 0) rg[BASE - R_TOP][x] = "╷";
+          for (let r = BASE - R_TOP + 1; r <= BASE; r++) {
+            if (r >= 0 && r < rows) rg[r][x] = "│";
           }
-        } else {
-          rg[y][x] = "─";
+          if (BASE + 1 < rows) rg[BASE + 1][x] = "┴";
+          continue;
+        }
+        if (QRS[k]) {
+          rg[BASE][x] = QRS[k][0];
+          if (BASE + 1 < rows) rg[BASE + 1][x] = QRS[k][1];
+          continue;
+        }
+        const a = BASE - level(g), b = BASE - level(g + 1);
+        const top = Math.min(a, b), bot = Math.max(a, b);
+        for (let r = top; r <= bot; r++) {
+          if (r < 0 || r >= rows) continue;
+          const key = `${+(r > top)}${+(r < bot)}${+(r === a)}${+(r === b)}`;
+          rg[r][x] = JOIN[key] || "─";
         }
       }
       const panelX = compact ? 0 : PX;

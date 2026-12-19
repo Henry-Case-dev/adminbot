@@ -78,8 +78,11 @@
     '.cui-ps-popup', '.cui-ps-canvas', '.cui-ps-stage', '.cui-ps-host',
     '.nc-vendor-overlay', '.nc-scroll-overlay', '.nc-decrypt-overlay',
     '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
-    'pre', 'code', '.prompt-body', '.prompt-editor', '.kv-editor',
-    '.shop-checkout', '.payment', '.speech-editor'
+    // ASCII widgets (pre/code) are public telemetry; private logs/prompts are
+    // excluded by their own containers instead of clearing every pre/code.
+    '.status-logs pre', '.log-panel pre', '.nc-ascii', '.nc-ascii-recipe',
+    '.prompt-body', '.prompt-editor',
+    '.kv-editor', '.shop-checkout', '.payment', '.speech-editor'
   ].join(',');
 
   function isIgnoredNode(n) {
@@ -97,7 +100,10 @@
       return true;
     }
     var tag = String(n.tagName || '').toUpperCase();
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') return true;
+    // Never ignore STYLE/LINK: html2canvas clones the document and needs the
+    // stylesheets to render real backgrounds/text (ignoring them produced an
+    // almost transparent, text-only raster). Only scripts are inert.
+    if (tag === 'SCRIPT') return true;
     if (tag === 'CANVAS') {
       if (cls.indexOf('cui-ps') >= 0 || cls.indexOf('nc-') >= 0) return true;
     }
@@ -156,6 +162,15 @@
               );
             }
           }
+          try {
+            var unclip = clonedDoc.querySelectorAll(
+              'html, body, #app, .app-shell, .app-shell > main.scroll-area, .nc-page-frame, .nc-frame__content');
+            for (var ui = 0; ui < unclip.length; ui++) {
+              unclip[ui].style.setProperty('overflow', 'visible', 'important');
+              unclip[ui].style.setProperty('height', 'auto', 'important');
+              unclip[ui].style.setProperty('max-height', 'none', 'important');
+            }
+          } catch (eUnclip) {}
           var links = clonedDoc.querySelectorAll('link[rel="stylesheet"]');
           for (var li = 0; li < links.length; li++) {
             var ln = links[li];
@@ -172,6 +187,17 @@
     // If extra changed scale, keep explicit box crop in sync.
     opts.width = Math.max(1, Math.ceil(elRect.width));
     opts.height = Math.max(1, Math.ceil(elRect.height));
+    // html2canvas clips its clone to a window sized viewport by default:
+    // targets inside the fixed-height scroller below the fold need a clone
+    // window tall/wide enough for their real document bounds.
+    try {
+      var scrollX = root.scrollX || root.pageXOffset || 0;
+      var scrollY = root.scrollY || root.pageYOffset || 0;
+      opts.windowWidth = Math.max(root.innerWidth || 0,
+        Math.ceil(elRect.right + scrollX + 16));
+      opts.windowHeight = Math.max(root.innerHeight || 0,
+        Math.ceil(elRect.bottom + scrollY + 16));
+    } catch (eWin) {}
     return root.html2canvas(el, opts).then(function (canvas) {
       // Guarantee sensitive holes even if a nested implementation ignored it:
       // live DOM stays visible behind transparent areas.

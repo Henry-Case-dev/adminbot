@@ -190,23 +190,22 @@ function progFor(disk) {
     'уровень классификации — в data-атрибуте блока диска');
   assert.ok(INDEX.indexOf(':data-disk-alert="ctlDiskAlert.level"') >= 0,
     'уровень предупреждения — в data-атрибуте строки');
-  assert.ok(INDEX.indexOf("'bar-red': ctlDiskAlert.level === 'crit'") >= 0,
-    'crit красит заливку существующим bar-red');
+  assert.ok(INDEX.indexOf('statusServerProgress') >= 0 &&
+    INDEX.indexOf('statusServerAria') >= 0 &&
+    INDEX.indexOf('ctl-progress__track') < 0,
+    'R03-02: server metrics use one ASCII progress block (no legacy CSS bars)');
   assert.ok(INDEX.indexOf('<span>{{ ctlDiskAlert.text }}</span>') >= 0,
     'предупреждение несёт текст (не только цвет)');
   assert.ok(/role="status" aria-live="polite" aria-atomic="true"/.test(INDEX),
     'предупреждение объявляется скринридером (aria-live)');
-  assert.ok(INDEX.indexOf(':aria-label="ctlDiskAlert.ariaText"') >= 0,
-    'прогрессбар озвучивает классификацию вместе с цифрой');
-  assert.ok(INDEX.indexOf(':data-state="ctlDiskProg.state"') >= 0,
-    'честное состояние полосы (unknown/error) не потеряно');
+  assert.ok(/statusServerAria: function[\s\S]{0,500}ctlDiskAlert\.ariaText/.test(JS),
+    'ASCII-блок озвучивает классификацию диска вместе с цифрой');
+  assert.ok(/statusServerProgress: function[\s\S]{0,900}ctlDiskProg/.test(JS),
+    'ASCII-шкала использует честную модель ctlDiskProg (null → —)');
 
-  // CSS: уровни различимы правилами, а не только текстом.
-  assert.ok(/\.status-disk\[data-disk-level="warn"\] \.ctl-progress__fill/.test(CSS),
-    'warn — янтарная полоса');
-  assert.ok(/\.status-disk\[data-disk-level="crit"\] \.ctl-progress__fill/.test(CSS),
-    'crit — красная полоса');
-  assert.ok(CSS.indexOf('.status-disk__alert--crit') >= 0, 'crit-текст стилизован');
+  // CSS: уровни различимы правилами текста/предупреждений.
+  assert.ok(CSS.indexOf('.status-disk__alert--warn') >= 0, 'warn — янтарный текст');
+  assert.ok(CSS.indexOf('.status-disk__alert--crit') >= 0, 'crit — красный текст');
 })();
 
 // ── 7. Существующие полосы/бюджеты не переписаны ───────────────────────────

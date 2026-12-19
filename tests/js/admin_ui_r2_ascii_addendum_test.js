@@ -138,7 +138,8 @@ for (const r of ['spinners', 'skeleton', 'progress-bar', 'digital-clock', 'gauge
   'sparkline', 'scramble', 'not-found', 'uptime-bar']) {
   assert.ok(INDEX.indexOf('recipe="' + r + '"') >= 0 ||
     (r === 'progress-bar' && APP.indexOf('valuesProgress') >= 0) ||
-    (r === 'sparkline' && APP.indexOf('NeuralASCII.sparkline') >= 0),
+    (r === 'sparkline' && APP.indexOf('NeuralASCII.sparkline') >= 0) ||
+    (r === 'gauge' && /'gauge'/.test(ASCII_JS) && BUNDLE.indexOf('name: "gauge"') >= 0),
     'ASCII-07 real surface exists for ' + r);
   assert.ok(INVENTORY.indexOf('| ' + r + ' |') >= 0,
     'ASCII-11 inventory lists ' + r);

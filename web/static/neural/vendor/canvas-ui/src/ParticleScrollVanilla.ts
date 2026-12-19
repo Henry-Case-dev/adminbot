@@ -172,6 +172,9 @@ export interface ParticleScrollOptions {
   settle?: number;
   /** Seconds the damped scroll takes to catch up with the real scroll. Higher feels more fluid. */
   smoothing?: number;
+  /** Adminbot adapter: maximum vertical lag offset (CSS px) for scattered
+   * content particles so the frontier stays anchored to its own rows. */
+  lagLimit?: number;
 }
 
 export interface ParticleScrollElements {
@@ -187,6 +190,9 @@ export interface ParticleScrollElements {
   metrics?: () => { scrollTop: number; scrollHeight: number; clientHeight: number };
   /** Adminbot adapter: explicit local row progress (0 scattered .. 1 clean). */
   rowTarget?: (docRowY: number) => number;
+  /** Adminbot adapter: synchronize the raster source with the current
+      scroll/layout before the frame uploads it (no async capture here). */
+  beforeFrame?: () => void;
 }
 
 export interface ParticleScrollInstance {
@@ -212,6 +218,7 @@ const DEFAULTS: Required<ParticleScrollOptions> = {
   fade: 0.85,
   settle: 1.2,
   smoothing: 0.6,
+  lagLimit: 400,
 };
 
 type PaintableCanvas = HTMLCanvasElement & {
@@ -691,6 +698,9 @@ export function createParticleScroll(
   }
 
   function render(dt: number) {
+    if (typeof elements.beforeFrame === "function") {
+      try { elements.beforeFrame(); } catch {}
+    }
     uploadContent();
     const w = Math.max(output.clientWidth, 1);
     const h = Math.max(output.clientHeight, 1);
@@ -799,7 +809,8 @@ export function createParticleScroll(
     lag += scrollTop - lastScrollTop;
     lastScrollTop = scrollTop;
     lag *= Math.exp(-delta / 0.22);
-    lag = Math.min(Math.max(lag, -400), 400);
+    const lagLimit = Math.max(0, config.lagLimit);
+    lag = Math.min(Math.max(lag, -lagLimit), lagLimit);
     if (reducedMotion || Math.abs(lag) < 0.1) lag = 0;
     if (!introDone) {
       if (reducedMotion || !htmlInCanvas || typeof elements.rowTarget === "function") introDone = true;
@@ -920,6 +931,10 @@ export function createParticleScroll(
       gl!.deleteBuffer(quad);
       gl!.deleteVertexArray(quadVao);
       gl!.deleteVertexArray(pointVao);
+      try {
+        const lose = gl!.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch {}
       if (nativeHtml) paintable.onpaint = null;
     },
   };

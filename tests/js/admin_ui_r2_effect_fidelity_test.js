@@ -284,8 +284,8 @@ assert.ok(SCROLL_SRC.indexOf('coverAlpha?: boolean') >= 0 &&
   'S01 raster cover preserves transparent holes for native controls');
 assert.ok(SCENE.indexOf('main.scroll-area, .nc-main') >= 0 &&
   /_scrollPoint = function[\s\S]{0,220}0\.78 : 0\.76/.test(SCENE) &&
-  /_scrollBandHeight = function[\s\S]{0,260}110[\s\S]{0,120}195/.test(SCENE),
-  'S01/S02 real scroll host, frontier 0.76/0.78 and 110-195px band');
+  /_scrollBandHeight = function[\s\S]{0,260}120[\s\S]{0,120}210/.test(SCENE),
+  'S01/S02 real scroll host, frontier 0.76/0.78 and 120-210px band');
 assert.ok(/surfaceOnly: true/.test(SCENE) &&
   /walkStrips/.test(SCENE) &&
   /addedStrips/.test(SCENE) &&
@@ -329,15 +329,17 @@ assert.ok(!/window\.addEventListener\('scroll'[\s\S]{0,120}preventDefault/.test(
 assert.ok(SCENE.indexOf('_drawRevealFallbackSource') >= 0 &&
   SCENE.indexOf('_pickRevealElement') >= 0 &&
   /_localArea/.test(SCENE) &&
-  /var duration = clamp\(320 \+ Math\.sqrt\(r0\.width \* r0\.height\) \* 0\.36, 360, 520\)/.test(SCENE),
-  'D01 local semantic area, immediate structural source and 360-520ms duration');
+  /clamp\(320 \+ Math\.sqrt\(r0\.width \* r0\.height\) \* 0\.36, 360, 520\)/.test(SCENE) &&
+  SCENE.indexOf('_collectRevealSectionTargets') >= 0 &&
+  SCENE.indexOf('_revealComposition') >= 0,
+  'D01 local semantic area/composition, immediate structural source and 360-520ms duration');
 assert.ok(SCENE.indexOf("ctx.fillStyle = '#08090b'") >= 0 &&
   SCENE.indexOf('REVEAL_INPUT_SELECTOR') >= 0 &&
   SCENE.indexOf('.model-task-drawer__head') >= 0 &&
   SCENE.indexOf('.palette-panel') >= 0 &&
-  /if \(elapsed > totalDur - 45\) return/.test(SCENE) &&
+  SCENE.indexOf('NeuralVendor.snapshot(target') < 0 &&
   SCENE.indexOf('elapsed > 260') < 0,
-  'D01/D02 opaque cipher source, structured content bars, dialog shells and non-premature snapshot refinement');
+  'D01/D02 opaque cipher source, structured content bars, dialog shells and no delayed snapshot overlay');
 assert.ok(SCENE.indexOf('item.inputSafe') >= 0 &&
   APP.indexOf('inputSafe: dialogShell') >= 0 &&
   SCENE.indexOf('REVEAL_INPUT_SELECTOR') >= 0,

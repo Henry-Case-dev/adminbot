@@ -237,6 +237,9 @@ export interface DecryptRevealElements {
   output: HTMLCanvasElement;
   /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
   raster?: boolean;
+  /** Adminbot adapter: revealed area stays transparent so the exact live DOM
+   * (not the raster snapshot) shows through after the cipher frontier passes. */
+  liveReveal?: boolean;
 }
 
 export interface DecryptRevealInstance {
@@ -277,6 +280,7 @@ const DEFAULTS: Required<DecryptRevealOptions> = {
   threshold: 0.005,
   background: "#000000",
   smoothing: 0.2,
+  liveReveal: false,
 };
 
 const ATLAS_CELL = 64;
@@ -482,6 +486,7 @@ uniform vec3 uBg;
 uniform float uTime;
 uniform float uMaxX;
 uniform float uCrisp;
+uniform float uLiveReveal;
 
 float hash (vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -576,8 +581,18 @@ void main () {
 
   vec3 base = mix(uBg, real, clamp(uPassthrough, 0.0, 1.0));
   vec3 encrypted = mix(base, glyphColor, mask);
-  vec3 col = mix(encrypted, real, e);
-  float alpha = mix(max(rC.a, mask), rC.a, e);
+  vec3 col;
+  float alpha;
+  if (uLiveReveal > 0.5) {
+    // Adminbot adapter: opaque cipher outside the frontier, transparent inside
+    // it so the exact live DOM is revealed beneath the overlay (input holes
+    // stay transparent where the raster source was cut out).
+    col = encrypted;
+    alpha = mix(rC.a, 0.0, e);
+  } else {
+    col = mix(encrypted, real, e);
+    alpha = mix(max(rC.a, mask), rC.a, e);
+  }
   outColor = vec4(col, alpha);
 }`;
 
@@ -1077,6 +1092,7 @@ export function createDecryptReveal(
     gl!.uniform1f(u.uTime, time);
     gl!.uniform1f(u.uMaxX, contentMaxX);
     gl!.uniform1f(u.uCrisp, reducedMotion || !htmlInCanvas ? 1 : 0);
+    gl!.uniform1f(u.uLiveReveal, config.liveReveal ? 1 : 0);
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
     gl!.viewport(0, 0, output.width, output.height);
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
@@ -1266,6 +1282,10 @@ export function createDecryptReveal(
       gl!.deleteShader(mainPass.vs);
       gl!.deleteShader(mainPass.fs);
       gl!.deleteBuffer(quad);
+      try {
+        const lose = gl!.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch {}
       if (nativeHtml) paintable.onpaint = null;
     },
   };
