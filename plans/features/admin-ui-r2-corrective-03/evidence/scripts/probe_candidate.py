@@ -372,16 +372,18 @@ def main():
     API = f'http://127.0.0.1:{PORT}'
     for d in ('shots', 'frames', 'raw'):
         (EV / d).mkdir(parents=True, exist_ok=True)
-    for p in list((EV / 'shots').glob('*.jpg')) + list((EV / 'frames').glob('*.jpg')):
-        p.unlink()
-
+    # Capture provenance/cleanliness BEFORE removing prior screenshots so the
+    # report truthfully records the clean run HEAD.
     report = {
         'probe': 'ADMIN-UI-R2-CORRECTIVE-03 candidate',
         'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'viewport': {'width': 1440, 'height': 900},
         'base_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=str(ROOT), text=True).strip(),
+        'product_commit': subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', 'web', 'tests'], cwd=str(ROOT), text=True).strip(),
         'worktree_status': subprocess.check_output(['git', 'status', '--short'], cwd=str(ROOT), text=True).splitlines(),
     }
+    for p in list((EV / 'shots').glob('*.jpg')) + list((EV / 'frames').glob('*.jpg')):
+        p.unlink()
     srv = subprocess.Popen([sys.executable, str(EV / 'scripts/fixture_server.py'), '--port', str(PORT)],
                            stdout=open('/tmp/opencode/fixture_candidate.log', 'w'), stderr=subprocess.STDOUT)
     time.sleep(1.2)
@@ -939,13 +941,13 @@ def main():
                 wait_real_for(spage, '.status-graph', 15000)
             except Exception:
                 pass
-            spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); m.scrollTop = 700; }")
+            spage.evaluate("() => { const m=document.querySelector('main.scroll-area'); m.scrollTop = 480; }")
             spage.wait_for_timeout(180)
             report['r0303']['statusGraphBand'] = {
                 'state': scroll_state(spage),
                 'band': overlay_stats(spage, '.status-graph, [data-cog-map]')
             }
-            shot(spage, 'r0303_scroll_status_graph_700.jpg')
+            shot(spage, 'r0303_scroll_status_graph_480.jpg')
             spage.wait_for_timeout(1100)
             # other content: Memory / Analytics / Modules active scroll frames
             def scroll_route_frames(route, label, scroll_to=520, sel=None, tab_label=None):
