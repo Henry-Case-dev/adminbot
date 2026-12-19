@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-19T20:13:36Z",
+ "generated_at_utc": "2026-12-19T20:15:35Z",
  "base_commit": "aa7d4382b5bab85f592ffa55b184b79b2037c8b6",
  "upstream": {
   "canvas-ui": {
@@ -68,7 +68,7 @@
   "web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts": "da9318f65ab98b418d565c067dc70c7a28621c37cac015c5b817a7bb7cfa6e98",
   "tests/js/admin_ui_r2_round2_regressions_test.js": "17d56bfeadc195e3ced48966c3ad361882505755161eb46ba5e3f84d0fa811bd",
   "web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts": "8355ad8bd17185f38611f74812c2f1d35adad23a94f9f0d5c7553b64b36a694a",
-  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": "39168147fe6e24cf8133ce432de16990c7b51040d7622a14ccc42de447424a3a",
+  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": "8ca689fe7c7c4d109d1bf1f98a264643c86f4502839ec452b68a392f0f394a4d",
   "tests/js/evol_glass_seam_test.js": "4df811836c34b900f2f9d408015336913b28f03ba994f336d863bd7e5df83311"
  },
  "sizes_bytes": {
@@ -94,7 +94,7 @@
   "web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts": 5169,
   "tests/js/admin_ui_r2_round2_regressions_test.js": 34769,
   "web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts": 5165,
-  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": 5504,
+  "plans/features/admin-ui-r2-corrective-02/evidence/provenance/ascii-rest-skeleton.ts.patch": 5498,
   "tests/js/evol_glass_seam_test.js": 18562
  },
  "brain": {
