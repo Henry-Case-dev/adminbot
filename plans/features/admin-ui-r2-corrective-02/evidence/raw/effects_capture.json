@@ -1,0 +1,1131 @@
+{
+ "home_stats": {
+  "stats": {
+   "backend": "webgl2",
+   "effective": "full",
+   "avgMs": 98.89,
+   "p95Ms": 216.6,
+   "effectMs": 0.07,
+   "cadence": 45,
+   "frames": 21,
+   "brainFrame": 13,
+   "dpr": 1,
+   "reduced": false,
+   "static": false,
+   "vhs": true,
+   "webgl2": true,
+   "canvas2dStatic": false,
+   "autoMode": "full",
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "layers": {
+    "thread": {
+     "enabled": true,
+     "level": 0,
+     "backend": "webgl2"
+    },
+    "vhs": {
+     "engine": true,
+     "level": 0,
+     "reason": "capability available"
+    },
+    "scroll": {
+     "engine": true,
+     "level": 0,
+     "cachedBlocks": 4
+    },
+    "decrypt": {
+     "engine": true,
+     "level": 0
+    },
+    "brain": {
+     "atlas": true,
+     "poster": true,
+     "frame": 13,
+     "fps": 8,
+     "cycleSeconds": 8
+    },
+    "select": {
+     "engine": true
+    }
+   },
+   "reasons": [],
+   "caps": {
+    "webgl2": true,
+    "canvas2d": true,
+    "htmlInCanvas": false,
+    "canvasUi": true,
+    "capture": true,
+    "dpr": 1,
+    "viewport": "1440x900",
+    "visibility": true,
+    "reducedMotion": false,
+    "coarse": false
+   },
+   "brainTiming": {
+    "posterRequestedAt": 970.5,
+    "posterLoadedAt": 970.5,
+    "posterFailedAt": null,
+    "atlasRequestedAt": 1006.3000000119209,
+    "atlasLoadedAt": 2167.300000011921,
+    "atlasFailedAt": null,
+    "firstDrawnAt": 971.4000000059605,
+    "firstAtlasFrameAt": 2167.300000011921
+   }
+  },
+  "shellClass": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+  "dataQuality": "full",
+  "dataReduced": "0",
+  "vhsClass": "nc-vhs has-engine",
+  "vhsOut": {
+   "w": 1440,
+   "h": 900,
+   "display": "block",
+   "opacity": "0.3"
+  },
+  "vhsSrc": {
+   "w": 720,
+   "h": 450
+  },
+  "brainReady": "atlas",
+  "brainError": null,
+  "posterComplete": {
+   "complete": true,
+   "nw": 320,
+   "nh": 280
+  },
+  "scrollEngine": true,
+  "main": {
+   "scrollTop": 0,
+   "scrollHeight": 5818,
+   "clientHeight": 816
+  },
+  "overlays": {
+   "decrypt": 0,
+   "scroll": 1
+  },
+  "qualitySelectors": 0,
+  "hasEffectsText": false,
+  "legacyKeys": {
+   "quality": null,
+   "vhs": null
+  }
+ },
+ "vhs_idle_frames": [
+  {
+   "t_ms": 0,
+   "file": "vhs_idle_1440_0.jpg"
+  },
+  {
+   "t_ms": 1200,
+   "file": "vhs_idle_1440_1.jpg"
+  },
+  {
+   "t_ms": 2400,
+   "file": "vhs_idle_1440_2.jpg"
+  },
+  {
+   "t_ms": 3600,
+   "file": "vhs_idle_1440_3.jpg"
+  }
+ ],
+ "vhs_idle_stats": {
+  "stats": {
+   "backend": "webgl2",
+   "effective": "light",
+   "avgMs": 31.78,
+   "p95Ms": 50,
+   "effectMs": 0.08,
+   "cadence": 24,
+   "frames": 225,
+   "brainFrame": 27,
+   "dpr": 1,
+   "reduced": false,
+   "static": false,
+   "vhs": true,
+   "webgl2": true,
+   "canvas2dStatic": false,
+   "autoMode": "light",
+   "budget": {
+    "thread": 2,
+    "vhs": 2,
+    "scroll": 2,
+    "decrypt": 2
+   },
+   "layers": {
+    "thread": {
+     "enabled": true,
+     "level": 2,
+     "backend": "webgl2"
+    },
+    "vhs": {
+     "engine": true,
+     "level": 2,
+     "reason": "sustained load budget"
+    },
+    "scroll": {
+     "engine": true,
+     "level": 2,
+     "cachedBlocks": 4
+    },
+    "decrypt": {
+     "engine": true,
+     "level": 2
+    },
+    "brain": {
+     "atlas": true,
+     "poster": true,
+     "frame": 27,
+     "fps": 8,
+     "cycleSeconds": 8
+    },
+    "select": {
+     "engine": true
+    }
+   },
+   "reasons": [
+    {
+     "at": 1797701413779,
+     "layer": "thread",
+     "level": 1,
+     "reason": "sustained p75 116.7ms, p95 216.6ms / effect 0.1ms",
+     "text": "thread: reduced resolution/cadence (level 1) — sustained p75 116.7ms, p95 216.6ms / effect 0.1ms"
+    },
+    {
+     "at": 1797701413782,
+     "layer": "vhs",
+     "level": 1,
+     "reason": "sustained p75 116.7ms, p95 216.6ms / effect 0.1ms",
+     "text": "vhs: reduced resolution/cadence (level 1) — sustained p75 116.7ms, p95 216.6ms / effect 0.1ms"
+    },
+    {
+     "at": 1797701415212,
+     "layer": "thread",
+     "level": 2,
+     "reason": "sustained p75 50.0ms, p95 83.5ms / effect 0.1ms",
+     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 83.5ms / effect 0.1ms"
+    },
+    {
+     "at": 1797701415215,
+     "layer": "vhs",
+     "level": 2,
+     "reason": "sustained p75 50.0ms, p95 83.5ms / effect 0.1ms",
+     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 83.5ms / effect 0.1ms"
+    },
+    {
+     "at": 1797701415329,
+     "layer": "scroll",
+     "level": 2,
+     "reason": "sustained p75 50.0ms, p95 83.5ms / effect 0.1ms",
+     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 83.5ms / effect 0.1ms"
+    },
+    {
+     "at": 1797701418464,
+     "layer": "decrypt",
+     "level": 2,
+     "reason": "sustained p75 33.4ms, p95 50.0ms / effect 0.1ms",
+     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.0ms / effect 0.1ms"
+    }
+   ],
+   "caps": {
+    "webgl2": true,
+    "canvas2d": true,
+    "htmlInCanvas": false,
+    "canvasUi": true,
+    "capture": true,
+    "dpr": 1,
+    "viewport": "1440x900",
+    "visibility": true,
+    "reducedMotion": false,
+    "coarse": false
+   },
+   "brainTiming": {
+    "posterRequestedAt": 970.5,
+    "posterLoadedAt": 970.5,
+    "posterFailedAt": null,
+    "atlasRequestedAt": 1006.3000000119209,
+    "atlasLoadedAt": 2167.300000011921,
+    "atlasFailedAt": null,
+    "firstDrawnAt": 971.4000000059605,
+    "firstAtlasFrameAt": 2167.300000011921
+   }
+  },
+  "shellClass": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 shell-v3",
+  "dataQuality": "full",
+  "dataReduced": "0",
+  "vhsClass": "nc-vhs has-engine",
+  "vhsOut": {
+   "w": 749,
+   "h": 468,
+   "display": "block",
+   "opacity": "0.3"
+  },
+  "vhsSrc": {
+   "w": 446,
+   "h": 279
+  },
+  "brainReady": "atlas",
+  "brainError": null,
+  "posterComplete": {
+   "complete": true,
+   "nw": 320,
+   "nh": 280
+  },
+  "scrollEngine": true,
+  "main": {
+   "scrollTop": 0,
+   "scrollHeight": 5843,
+   "clientHeight": 816
+  },
+  "overlays": {
+   "decrypt": 0,
+   "scroll": 1
+  },
+  "qualitySelectors": 0,
+  "hasEffectsText": false,
+  "legacyKeys": {
+   "quality": null,
+   "vhs": null
+  }
+ },
+ "scroll_initial": {
+  "scrollTop": 0,
+  "scrollHeight": 5843,
+  "clientHeight": 816
+ },
+ "scroll_phases": [
+  {
+   "phase": 0,
+   "file": "scroll_phase_1440_0.jpg",
+   "top": 130,
+   "vis": "hidden",
+   "clip": "inset(556px 0px 0px)",
+   "src": {
+    "w": 669,
+    "h": 449,
+    "alpha": 272072,
+    "total": 300381
+   },
+   "settling": true,
+   "cached": 4
+  },
+  {
+   "phase": 1,
+   "file": "scroll_phase_1440_1.jpg",
+   "top": 260,
+   "vis": "hidden",
+   "clip": "inset(556px 0px 0px)",
+   "src": {
+    "w": 669,
+    "h": 449,
+    "alpha": 271755,
+    "total": 300381
+   },
+   "settling": true,
+   "cached": 4
+  },
+  {
+   "phase": 2,
+   "file": "scroll_phase_1440_2.jpg",
+   "top": 390,
+   "vis": "hidden",
+   "clip": "inset(556px 0px 0px)",
+   "src": {
+    "w": 669,
+    "h": 449,
+    "alpha": 271910,
+    "total": 300381
+   },
+   "settling": true,
+   "cached": 4
+  },
+  {
+   "phase": 3,
+   "file": "scroll_phase_1440_3.jpg",
+   "top": 520,
+   "vis": "hidden",
+   "clip": "inset(556px 0px 0px)",
+   "src": {
+    "w": 669,
+    "h": 449,
+    "alpha": 262606,
+    "total": 300381
+   },
+   "settling": true,
+   "cached": 4
+  },
+  {
+   "phase": 4,
+   "file": "scroll_phase_1440_4.jpg",
+   "top": 650,
+   "vis": "hidden",
+   "clip": "inset(556px 0px 0px)",
+   "src": {
+    "w": 669,
+    "h": 449,
+    "alpha": 222626,
+    "total": 300381
+   },
+   "settling": true,
+   "cached": 4
+  }
+ ],
+ "scroll_settled": {
+  "top": 650,
+  "vis": "hidden",
+  "settling": true,
+  "decryptOverlays": 0
+ },
+ "scroll_reverse": {
+  "top": 390,
+  "vis": "visible",
+  "settling": false
+ },
+ "decrypt_routes": [
+  {
+   "route": "#/modules",
+   "phases": [
+    {
+     "at": "080",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "module-group",
+      "rect": {
+       "x": 262,
+       "y": 222,
+       "w": 1140,
+       "h": 201
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 222,
+       "r": 1402,
+       "b": 423
+      }
+     ]
+    },
+    {
+     "at": "160",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "module-group",
+      "rect": {
+       "x": 262,
+       "y": 222,
+       "w": 1140,
+       "h": 201
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 222,
+       "r": 1402,
+       "b": 423
+      }
+     ]
+    },
+    {
+     "at": "260",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "module-group",
+      "rect": {
+       "x": 262,
+       "y": 222,
+       "w": 1140,
+       "h": 201
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "420",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "module-group",
+      "rect": {
+       "x": 262,
+       "y": 222,
+       "w": 1140,
+       "h": 201
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "800",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "module-group",
+      "rect": {
+       "x": 262,
+       "y": 222,
+       "w": 1140,
+       "h": 201
+      }
+     },
+     "itemsRects": []
+    }
+   ]
+  },
+  {
+   "route": "#/ai",
+   "phases": [
+    {
+     "at": "080",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4 w10-section",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 658,
+       "h": 330
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 920,
+       "b": 485
+      }
+     ]
+    },
+    {
+     "at": "160",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4 w10-section",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 658,
+       "h": 330
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 920,
+       "b": 485
+      }
+     ]
+    },
+    {
+     "at": "260",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 w10-section",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 658,
+       "h": 330
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "420",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 w10-section",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 658,
+       "h": 330
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "800",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 w10-section",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 658,
+       "h": 330
+      }
+     },
+     "itemsRects": []
+    }
+   ]
+  },
+  {
+   "route": "#/memory",
+   "phases": [
+    {
+     "at": "080",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4 mem-search-card",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 1402,
+       "b": 376
+      }
+     ]
+    },
+    {
+     "at": "160",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4 mem-search-card",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 1402,
+       "b": 376
+      }
+     ]
+    },
+    {
+     "at": "260",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 mem-search-card",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "420",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 mem-search-card",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "800",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4 mem-search-card",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    }
+   ]
+  },
+  {
+   "route": "#/access",
+   "phases": [
+    {
+     "at": "080",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 1402,
+       "b": 376
+      }
+     ]
+    },
+    {
+     "at": "160",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "card p-4",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 155,
+       "r": 1402,
+       "b": 376
+      }
+     ]
+    },
+    {
+     "at": "260",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "420",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "800",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "card p-4",
+      "rect": {
+       "x": 262,
+       "y": 155,
+       "w": 1140,
+       "h": 221
+      }
+     },
+     "itemsRects": []
+    }
+   ]
+  },
+  {
+   "route": "#/permsoc",
+   "phases": [
+    {
+     "at": "080",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "permsoc-nochat card text-gray-400 col-span-full",
+      "rect": {
+       "x": 262,
+       "y": 154,
+       "w": 1140,
+       "h": 70
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 154,
+       "r": 1402,
+       "b": 224
+      }
+     ]
+    },
+    {
+     "at": "160",
+     "items": 1,
+     "overlays": 1,
+     "target": {
+      "cls": "permsoc-nochat card text-gray-400 col-span-full",
+      "rect": {
+       "x": 262,
+       "y": 154,
+       "w": 1140,
+       "h": 70
+      }
+     },
+     "itemsRects": [
+      {
+       "l": 262,
+       "t": 154,
+       "r": 1402,
+       "b": 224
+      }
+     ]
+    },
+    {
+     "at": "260",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "permsoc-nochat card text-gray-400 col-span-full",
+      "rect": {
+       "x": 262,
+       "y": 154,
+       "w": 1140,
+       "h": 70
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "420",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "permsoc-nochat card text-gray-400 col-span-full",
+      "rect": {
+       "x": 262,
+       "y": 154,
+       "w": 1140,
+       "h": 70
+      }
+     },
+     "itemsRects": []
+    },
+    {
+     "at": "800",
+     "items": 0,
+     "overlays": 0,
+     "target": {
+      "cls": "permsoc-nochat card text-gray-400 col-span-full",
+      "rect": {
+       "x": 262,
+       "y": 154,
+       "w": 1140,
+       "h": 70
+      }
+     },
+     "itemsRects": []
+    }
+   ]
+  }
+ ],
+ "decrypt_after_all": {
+  "items": 0,
+  "overlays": 0,
+  "target": {
+   "cls": "permsoc-nochat card text-gray-400 col-span-full",
+   "rect": {
+    "x": 262,
+    "y": 154,
+    "w": 1140,
+    "h": 70
+   }
+  },
+  "itemsRects": []
+ },
+ "modules_metrics": {
+  "groups": [
+   {
+    "id": "content",
+    "n": 4,
+    "rowCounts": [
+     4
+    ],
+    "maxRight": 1402,
+    "left": 262,
+    "right": 1402,
+    "widths": [
+     276,
+     276,
+     276,
+     276
+    ],
+    "minFont": 12,
+    "overflow": false
+   },
+   {
+    "id": "internal",
+    "n": 2,
+    "rowCounts": [
+     2
+    ],
+    "maxRight": 1258,
+    "left": 262,
+    "right": 1402,
+    "widths": [
+     420,
+     420
+    ],
+    "minFont": 15,
+    "overflow": false
+   },
+   {
+    "id": "control",
+    "n": 1,
+    "rowCounts": [
+     1
+    ],
+    "maxRight": 682,
+    "left": 262,
+    "right": 1402,
+    "widths": [
+     420
+    ],
+    "minFont": 15,
+    "overflow": false
+   }
+  ],
+  "cat": {
+   "left": 262,
+   "right": 1402,
+   "width": 1140
+  },
+  "docOverflow": false,
+  "effectiveMode": "light"
+ },
+ "permsoc_global": {
+  "hasNochat": true,
+  "nochatH": 70,
+  "nochatText": "PERMsoc работает только для конкретного чата. Выбери чат или ЛС в шапке.\nВыбрать чат",
+  "hasPickChat": true,
+  "configSearchVisible": false,
+  "roleDeniedText": false,
+  "emptySearchVisible": false,
+  "docOverflow": false
+ },
+ "cog_map": {
+  "hasMap": true,
+  "mapState": "empty",
+  "skeletonCount": 0,
+  "skeletonText": "",
+  "stateText": "Когнитивная карта\n⛶ Полный экран\nиз API 0 узлов · 0 связей\n⟳\nФакты\nУбеждения\nПарадигмы\nИзменения\nНайти\nВсе типы\nВсе типы\nВсе кластеры\nВсе кластеры\nСбросить вид\nСообщества:\nн/д\nв этой области нет фактов и связей Открыть в Памяти",
+  "cogRequestCount": 2
+ },
+ "select_scope_open": {
+  "popup": true,
+  "stage": true,
+  "canvas": true,
+  "popupRect": {
+   "l": 938,
+   "t": 58,
+   "r": 1136,
+   "b": 204
+  },
+  "options": 4,
+  "scopePanelOptions": 4,
+  "triggerAria": "true"
+ },
+ "select_scope_escape": {
+  "popup": true,
+  "scopeOpen": false
+ },
+ "select_scope_chosen": {
+  "options": 4,
+  "chosen": "Т\nТестовая",
+  "scopeName": "Тестовая",
+  "popups": 1
+ },
+ "native_selects": [],
+ "rapid_transitions_50": {
+  "overlays": 0,
+  "items": 0,
+  "pending": 0,
+  "elapsed_ms": 1845
+ },
+ "errors_main": [],
+ "q01_matrix": [
+  {
+   "profile": "clean",
+   "prefs": {},
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  },
+  {
+   "profile": "quality_off",
+   "prefs": {
+    "neural.quality": "off"
+   },
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  },
+  {
+   "profile": "quality_light",
+   "prefs": {
+    "neural.quality": "light"
+   },
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  },
+  {
+   "profile": "quality_full",
+   "prefs": {
+    "neural.quality": "full"
+   },
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  },
+  {
+   "profile": "vhs_off",
+   "prefs": {
+    "neural.vhs": "0"
+   },
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  },
+  {
+   "profile": "combined_old",
+   "prefs": {
+    "neural.quality": "off",
+    "neural.vhs": "0"
+   },
+   "effective": "full",
+   "vhsEngine": true,
+   "vhsClass": "nc-vhs has-engine",
+   "scrollEngine": true,
+   "brainReady": "atlas",
+   "qualitySelectors": 0,
+   "vhsOut": 1440,
+   "legacyQuality": null,
+   "legacyVhs": null
+  }
+ ],
+ "reduced_motion": {
+  "effective": "off",
+  "reduced": true,
+  "vhsOutput": null,
+  "vhsClass": "nc-vhs",
+  "scrollEngine": false,
+  "brainReady": "atlas",
+  "poster": {
+   "complete": true,
+   "nw": 320,
+   "visible": "hidden",
+   "opacity": "0"
+  },
+  "qualitySelectors": 0,
+  "canvasFrames": 0
+ },
+ "mobile_390": {
+  "width": 390,
+  "home": {
+   "qualitySelectors": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "brainOrder": "0",
+   "drawerBtn": true
+  },
+  "modules": {
+   "docOverflow": false,
+   "cards": 7,
+   "minFont": 12
+  },
+  "permsoc": {
+   "docOverflow": false,
+   "nochat": true,
+   "roleDeniedText": false
+  }
+ },
+ "mobile_320": {
+  "width": 320,
+  "home": {
+   "qualitySelectors": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "brainOrder": "0",
+   "drawerBtn": true
+  },
+  "modules": {
+   "docOverflow": false,
+   "cards": 7,
+   "minFont": 12
+  },
+  "permsoc": {
+   "docOverflow": false,
+   "nochat": true,
+   "roleDeniedText": false
+  }
+ }
+}

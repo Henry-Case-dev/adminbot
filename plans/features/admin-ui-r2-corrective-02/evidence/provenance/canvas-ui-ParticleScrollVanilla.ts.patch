@@ -1,0 +1,268 @@
+--- web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts	2026-12-19 16:24:09.176209693 +0000
++++ web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts	2026-12-19 16:32:02.391745323 +0000
+@@ -178,12 +178,25 @@
+   source: HTMLCanvasElement;
+   content: HTMLElement;
+   output: HTMLCanvasElement;
++  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
++  raster?: boolean;
++  /** Adminbot adapter: raster source stores only safe opaque pixels; holes stay
++   * transparent so native interactive DOM remains visible beneath. */
++  coverAlpha?: boolean;
++  /** Adminbot adapter: local section metrics (defaults to element scroll metrics). */
++  metrics?: () => { scrollTop: number; scrollHeight: number; clientHeight: number };
++  /** Adminbot adapter: explicit local row progress (0 scattered .. 1 clean). */
++  rowTarget?: (docRowY: number) => number;
+ }
+ 
+ export interface ParticleScrollInstance {
+   setOptions: (options: ParticleScrollOptions) => void;
+   resize: () => void;
+   destroy: () => void;
++  /** Adminbot adapter: wake the original loop after local source/metrics changed. */
++  poke?: () => void;
++  /** Adminbot adapter: mark the raster source texture dirty before the next frame. */
++  invalidateSource?: () => void;
+ }
+ 
+ const DEFAULTS: Required<ParticleScrollOptions> = {
+@@ -236,6 +249,7 @@
+ uniform float uStagger;
+ uniform float uMaxX;
+ uniform float uCover;
++uniform float uAlphaMask;
+ uniform float uScroll;
+ uniform float uWinStart;
+ uniform vec3 uBg;
+@@ -250,7 +264,8 @@
+   float t = clamp((p - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
+   float vis = step(0.9995, t) * step(px.x, uMaxX * uRes.x);
+   vec4 tex = texture(uContent, vec2(vUv.x, 1.0 - vUv.y));
+-  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover);
++  float coverA = mix(1.0, tex.a, uAlphaMask);
++  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
+ }`;
+ 
+ const POINT_VERT = `#version 300 es
+@@ -380,16 +395,36 @@
+ ): ParticleScrollInstance | null {
+   const config = { ...DEFAULTS, ...resolveOptions(DEFAULTS, options) };
+   const { source, content, output } = elements;
++  const metrics = () => {
++    if (typeof elements.metrics === "function") {
++      const m = elements.metrics();
++      return {
++        scrollTop: Number(m.scrollTop) || 0,
++        scrollHeight: Math.max(1, Number(m.scrollHeight) || 1),
++        clientHeight: Math.max(1, Number(m.clientHeight) || 1),
++      };
++    }
++    return {
++      scrollTop: content.scrollTop,
++      scrollHeight: Math.max(1, content.scrollHeight),
++      clientHeight: Math.max(1, content.clientHeight),
++    };
++  };
+ 
+   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
+   const paintable = source as PaintableCanvas;
+-  const htmlInCanvas = Boolean(
++  const nativeHtml = Boolean(
+     !isHtmlInCanvasBlocked() &&
+     source.contains(content) &&
+     sourceCtx &&
+     typeof sourceCtx.drawElementImage === "function" &&
+     typeof paintable.requestPaint === "function",
+   );
++  // Adminbot compatibility adapter: original HTML-in-Canvas path when
++  // available; otherwise adapter supplies pre-rendered section pixels in
++  // `source`; the original shader/algorithm below stays unchanged.
++  const rasterMode = !nativeHtml && Boolean(elements.raster);
++  const htmlInCanvas = nativeHtml || rasterMode;
+ 
+   if (!htmlInCanvas) return null;
+ 
+@@ -402,12 +437,12 @@
+   });
+   if (!gl || gl.isContextLost()) return null;
+ 
+-  prepareHtmlInCanvas(source, content);
++  if (nativeHtml) prepareHtmlInCanvas(source, content);
+ 
+   let contentDirty = false;
+   let wake = () => {};
+ 
+-  if (htmlInCanvas) {
++  if (nativeHtml) {
+     paintable.onpaint = () => {
+       try {
+         sourceCtx!.reset();
+@@ -534,9 +569,9 @@
+     }
+     contentMaxX = Math.min(
+       1,
+-      Math.max(0.05, content.clientWidth / Math.max(output.clientWidth, 1)),
++      Math.max(0.05, Math.max(content.clientWidth, output.clientWidth) / Math.max(output.clientWidth, 1)),
+     );
+-    if (htmlInCanvas) {
++    if (nativeHtml) {
+       const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
+       const sourceHeight = Math.max(1, Math.round(source.clientHeight * dpr));
+       if (source.width !== sourceWidth || source.height !== sourceHeight) {
+@@ -544,6 +579,8 @@
+         source.height = sourceHeight;
+       }
+       paintable.requestPaint!();
++    } else if (rasterMode) {
++      contentDirty = true;
+     }
+   }
+ 
+@@ -554,7 +591,7 @@
+   let introDone = false;
+   let introWait = 0;
+   let introReady = false;
+-  let scrollSmooth = content.scrollTop;
++  let scrollSmooth = metrics().scrollTop;
+   syncCanvasSize();
+   syncBgColor();
+ 
+@@ -576,10 +613,15 @@
+   }
+ 
+   function rowTargetFor(docRowY: number) {
++    if (typeof elements.rowTarget === "function") {
++      try { return Math.min(Math.max(Number(elements.rowTarget(docRowY)) || 0, 0), 1); }
++      catch { return 1; }
++    }
+     if (reducedMotion || !introDone) return 1;
++    const m = metrics();
+     const h = Math.max(output.clientHeight, 1);
+     const band = Math.max(config.band, 1);
+-    const max = content.scrollHeight - content.clientHeight;
++    const max = m.scrollHeight - m.clientHeight;
+     let line = Math.min(Math.max(config.point, 0), 1) * h;
+     if (max <= 1) {
+       line = h + band;
+@@ -600,7 +642,7 @@
+     winStart: number,
+     winLen: number,
+   ) {
+-    const docRows = Math.max(1, Math.ceil(content.scrollHeight / density));
++    const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
+     if (rowProgress.length !== docRows) {
+       const next = new Float32Array(docRows);
+       for (let i = 0; i < docRows; i++) {
+@@ -657,7 +699,7 @@
+       Math.max(config.density, 1),
+       Math.sqrt((w * h) / 800000),
+     );
+-    const scrollTop = content.scrollTop;
++    const scrollTop = metrics().scrollTop;
+     const gridX = Math.ceil(w / density);
+     const winStart = Math.floor(scrollTop / density);
+     const winLen = Math.ceil(h / density) + 2;
+@@ -681,7 +723,8 @@
+     gl!.uniform1f(base.uniforms.uRowCount, winLen);
+     gl!.uniform1f(base.uniforms.uStagger, stagger);
+     gl!.uniform1f(base.uniforms.uMaxX, contentMaxX);
+-    gl!.uniform1f(base.uniforms.uCover, htmlInCanvas ? 1 : 0);
++    gl!.uniform1f(base.uniforms.uCover, (nativeHtml || elements.coverAlpha) ? 1 : 0);
++    gl!.uniform1f(base.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
+     gl!.uniform1f(base.uniforms.uScroll, scrollTop);
+     gl!.uniform1f(base.uniforms.uWinStart, winStart);
+     gl!.uniform3f(base.uniforms.uBg, bg[0], bg[1], bg[2]);
+@@ -692,8 +735,8 @@
+     gl!.blendFuncSeparate(
+       gl!.SRC_ALPHA,
+       gl!.ONE_MINUS_SRC_ALPHA,
+-      gl!.ZERO,
+       gl!.ONE,
++      gl!.ONE_MINUS_SRC_ALPHA,
+     );
+     gl!.useProgram(points.program);
+     gl!.bindVertexArray(pointVao);
+@@ -729,25 +772,37 @@
+   let running = false;
+   let visible = true;
+   let lag = 0;
+-  let lastScrollTop = content.scrollTop;
++  let lastScrollTop = metrics().scrollTop;
++
++  function effectsDisabled() {
++    try {
++      return Boolean(
++        content &&
++          typeof content.closest === "function" &&
++          content.closest('[data-quality="off"], [data-reduced="1"]'),
++      );
++    } catch {
++      return false;
++    }
++  }
+ 
+   function frame(now: number) {
+     if (destroyed) return;
+-    if (!visible) {
++    if (!visible || effectsDisabled()) {
+       running = false;
+       return;
+     }
+     const delta = Math.min((now - lastTime) / 1000, 1 / 30);
+     lastTime = now;
+     time += delta;
+-    const scrollTop = content.scrollTop;
++    const scrollTop = metrics().scrollTop;
+     lag += scrollTop - lastScrollTop;
+     lastScrollTop = scrollTop;
+     lag *= Math.exp(-delta / 0.22);
+     lag = Math.min(Math.max(lag, -400), 400);
+     if (reducedMotion || Math.abs(lag) < 0.1) lag = 0;
+     if (!introDone) {
+-      if (reducedMotion || !htmlInCanvas) introDone = true;
++      if (reducedMotion || !htmlInCanvas || typeof elements.rowTarget === "function") introDone = true;
+       else if (introReady) {
+         introWait += delta;
+         if (introWait >= 1) introDone = true;
+@@ -776,7 +831,7 @@
+   }
+ 
+   function start() {
+-    if (destroyed || running || !visible) return;
++    if (destroyed || running || !visible || effectsDisabled()) return;
+     running = true;
+     lastTime = performance.now();
+     raf = requestAnimationFrame(frame);
+@@ -786,7 +841,8 @@
+   start();
+ 
+   function onScroll() {
+-    if (htmlInCanvas) paintable.requestPaint!();
++    if (effectsDisabled()) return;
++    if (nativeHtml) paintable.requestPaint!();
+     start();
+   }
+   content.addEventListener("scroll", onScroll, { passive: true });
+@@ -838,6 +894,13 @@
+       syncCanvasSize();
+       start();
+     },
++    poke() {
++      start();
++    },
++    invalidateSource() {
++      contentDirty = true;
++      start();
++    },
+     destroy() {
+       destroyed = true;
+       cancelAnimationFrame(raf);
+@@ -857,7 +920,7 @@
+       gl!.deleteBuffer(quad);
+       gl!.deleteVertexArray(quadVao);
+       gl!.deleteVertexArray(pointVao);
+-      if (htmlInCanvas) paintable.onpaint = null;
++      if (nativeHtml) paintable.onpaint = null;
+     },
+   };
+ }

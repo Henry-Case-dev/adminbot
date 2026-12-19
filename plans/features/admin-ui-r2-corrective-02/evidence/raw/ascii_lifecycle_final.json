@@ -1,0 +1,57 @@
+{
+ "before": {
+  "entries": [
+   {
+    "name": "heartbeat",
+    "fps": 25,
+    "t": 0.08,
+    "visible": false,
+    "reduced": false,
+    "acc": 35.5
+   },
+   {
+    "name": "scramble",
+    "fps": 20,
+    "t": 0.2668000000000002,
+    "visible": true,
+    "reduced": false,
+    "acc": 33.40000000000009
+   },
+   {
+    "name": "gauge",
+    "fps": 30,
+    "t": 0,
+    "visible": false,
+    "reduced": false,
+    "acc": 0
+   }
+  ],
+  "running": true
+ },
+ "after_20_switches": {
+  "entries": [
+   {
+    "name": "heartbeat",
+    "fps": 25,
+    "t": 0,
+    "visible": false,
+    "reduced": false,
+    "acc": 7.999999982118425
+   },
+   {
+    "name": "gauge",
+    "fps": 30,
+    "t": 0.03333333333333333,
+    "visible": false,
+    "reduced": false,
+    "acc": 0.03333333333405619
+   }
+  ],
+  "running": false,
+  "skeletons": 0
+ },
+ "hidden": {
+  "runningHidden": false,
+  "runningAfter": false
+ }
+}

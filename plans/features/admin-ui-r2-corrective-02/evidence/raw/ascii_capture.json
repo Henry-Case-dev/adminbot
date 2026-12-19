@@ -1,0 +1,1357 @@
+{
+ "hb_critical_shot": true,
+ "heartbeat": {
+  "initial": {
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██      ██    \n                                                 │    ██████  ██████    \n    ·         ·    ·    ·    ·    ·    ·    ·    │    ██          ██    \n                                              ── │    ██████  ██████    \n                                                 │                      \n                                                 │       ▄██▄██▄        \n                                                 │        ▀███▀         \n                                                 │          ▀           \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "len": 1094,
+   "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+   "aria": "Сердцебиение сервера: норма — нагрузка в норме 61%",
+   "badge": "\nНорма\nнагрузка в норме 61%",
+   "series": null
+  },
+  "samples": [
+   {
+    "t": 0.7,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 61%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0.9500000000000006,
+      "visible": true,
+      "reduced": false,
+      "acc": 2.699999988079071
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 1.76,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 61%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 1.3967000000000007,
+      "visible": true,
+      "reduced": false,
+      "acc": 29.39999998807889
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 4.03,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 68%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 9.599999982118788
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.7333999999999998,
+      "visible": true,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 5.09,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 65%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 34.1999999940399
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.4666000000000023,
+      "visible": true,
+      "reduced": false,
+      "acc": 17.399999994038808
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0.0341999999940399,
+      "visible": false,
+      "reduced": false,
+      "acc": 0.8666666607065636
+     }
+    ]
+   },
+   {
+    "t": 6.65,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 65%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 16.700000000000728
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 16.700000000000728
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.5335000000000036,
+      "visible": true,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 7.7,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 65%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 16.700000000000728
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 16.700000000000728
+     }
+    ]
+   },
+   {
+    "t": 9.25,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-critical",
+    "badge": "\nСбой\nбот не работает",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.300000005960101
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.300000005960101
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.300000005960101
+     }
+    ]
+   },
+   {
+    "t": 10.43,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-critical",
+    "badge": "\nСбой\nбот не работает",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.300000005960101
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.300000005960101
+     }
+    ]
+   },
+   {
+    "t": 12.3,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 64%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 33.20000000000073
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.8667999999999995,
+      "visible": true,
+      "reduced": false,
+      "acc": 49.899999999999636
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0.03320000000000073,
+      "visible": false,
+      "reduced": false,
+      "acc": 33.20000000000073
+     }
+    ]
+   },
+   {
+    "t": 13.35,
+    "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+    "badge": "\nНорма\nнагрузка в норме 64%",
+    "len": 1094,
+    "distinctFrameHashes": null,
+    "entries": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 33.20000000000073
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0.03320000000000073,
+      "visible": false,
+      "reduced": false,
+      "acc": 33.20000000000073
+     }
+    ]
+   }
+  ],
+  "distinct_frame_texts": 6,
+  "text_has_cpu_unit": true,
+  "state_classes_seen": [
+   "hb-wrap hb-wrap--ascii hb-critical",
+   "hb-wrap hb-wrap--ascii hb-healthy"
+  ],
+  "api_status_requests": 21,
+  "errors": []
+ },
+ "heartbeat_stale": {
+  "stale": {
+   "wrapClass": "hb-wrap hb-wrap--ascii hb-unknown",
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │          —           \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                 │                      \n                                                 │                      \n                                                 │        ▄█▄█▄         \n                                                 │         ▀█▀          \n                                                 │                      \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "hasDash": true,
+   "badge": "\nНеизвестно\nтелеметрия устарела",
+   "aria": "Сердцебиение сервера: нет данных — телеметрия устарела"
+  },
+  "recovered": {
+   "wrapClass": "hb-wrap hb-wrap--ascii hb-healthy",
+   "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │    ██████  ██████    \n                                                 │        ██  ██        \n                                                 │    ██████  ██████    \n    ·    ·    ·    ·    ·    ·    ·    ·    ·  ─ │        ██      ██    \n                                                 │    ██████  ██████    \n                                                 │                      \n                                                 │       ▄██▄██▄        \n                                                 │       ▀█████▀        \n                                                 │         ▀█▀          \n    ·    ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "hasDash": false,
+   "badge": "\nНорма\nнагрузка в норме 64%"
+  }
+ },
+ "heartbeat_reduced": {
+  "same": true,
+  "len": 1094,
+  "entries": []
+ },
+ "heartbeat_lifecycle": {
+  "before": {
+   "entries": 2,
+   "running": false
+  },
+  "after_20_switches": {
+   "entries": 4,
+   "running": true,
+   "active": 1
+  },
+  "hidden": {
+   "runningHidden": false,
+   "runningAfter": true
+  }
+ },
+ "boot_slow_1440": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 1,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 2,
+    "visible": true,
+    "ghost": "                                                            \n                             ▄████▄                         \n                            █  ██  █                        \n                            █ ▄██ ▄█                        \n                            ████████                        \n                            ▀██▀▀██▀                        \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 3,
+    "visible": true,
+    "ghost": "                                                            \n                               ▄████▄                       \n                              █  ██  █                      \n                              █ ▄██ ▄█                      \n                              ████████                      \n                              █▀▀██▀▀█                      \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 4,
+    "visible": true,
+    "ghost": "                                                            \n                                  ▄████▄                    \n                                 █  ██  █                   \n                                 █ ▄██ ▄█                   \n                                 ████████                   \n                                 ▀██▀▀██▀                   \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 5,
+    "visible": true,
+    "ghost": "                                      ▄▄▄▄                  \n                                    ▄██████▄                \n                                    █  ██  █                \n                                    █ ▄██ ▄█                \n                                    ████████                \n                                    ▀  ▀▀  ▀                \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 6,
+    "visible": true,
+    "ghost": "                                       ▄████▄               \n                                      █  ██  █              \n                                      █ ▄██ ▄█              \n                                      ████████              \n                                      ▀██▀▀██▀              \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 7,
+    "visible": true,
+    "ghost": "                                         ▄████▄             \n                                        █  ██  █            \n                                        █ ▄██ ▄█            \n                                        ████████            \n                                        █▀▀██▀▀█            \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 4976,
+    "ready": 5643.700000017881
+   },
+   "ready": true,
+   "splashDisplay": "none",
+   "fallback": {
+    "hidden": true,
+    "text": ""
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": null,
+   "hbExists": true
+  },
+  "hidden": {
+   "runningHidden": false,
+   "runningResumed": true
+  }
+ },
+ "boot_fast_1440": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": false
+   },
+   {
+    "i": 1,
+    "visible": false
+   },
+   {
+    "i": 2,
+    "visible": false
+   },
+   {
+    "i": 3,
+    "visible": false
+   },
+   {
+    "i": 4,
+    "visible": false
+   },
+   {
+    "i": 5,
+    "visible": false
+   },
+   {
+    "i": 6,
+    "visible": false
+   },
+   {
+    "i": 7,
+    "visible": false
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 471.7000000178814,
+    "ready": 491.80000001192093
+   },
+   "ready": true,
+   "splashDisplay": "none",
+   "fallback": {
+    "hidden": true,
+    "text": ""
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": null,
+   "hbExists": true
+  },
+  "hidden": null
+ },
+ "boot_reduced_1440": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 1,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 2,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 3,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 4,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 5,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 6,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 7,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 398
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 4978.5999999940395,
+    "ready": 5647.0999999940395
+   },
+   "ready": true,
+   "splashDisplay": "none",
+   "fallback": {
+    "hidden": true,
+    "text": ""
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": null,
+   "hbExists": true
+  },
+  "hidden": null
+ },
+ "boot_error_1440": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 1,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 2,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 3,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 4,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 5,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 6,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   },
+   {
+    "i": 7,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 470,
+     "h": 105,
+     "l": 485,
+     "t": 177
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": false,
+    "fallbackVisible": true,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": false
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 136.89999997615814
+   },
+   "ready": false,
+   "splashDisplay": "grid",
+   "fallback": {
+    "hidden": false,
+    "text": "Не удалось загрузить основной файл админки. Проверьте соединение или обновите приложение.\nПовторить"
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": {
+    "text": "Повторить",
+    "visible": true
+   },
+   "hbExists": false,
+   "after_retry": {
+    "ready": true,
+    "splashDisplay": "none",
+    "ghostRunning": false,
+    "ghostStopped": true
+   }
+  },
+  "hidden": null
+ },
+ "boot_mobile_390": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 1,
+    "visible": true,
+    "ghost": "                                                            \n                             ▄████▄                         \n                            █  ██  █                        \n                            █ ▄██ ▄█                        \n                            ████████                        \n                            ▀██▀▀██▀                        \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 2,
+    "visible": true,
+    "ghost": "                                                            \n                               ▄████▄                       \n                              █  ██  █                      \n                              █ ▄██ ▄█                      \n                              ████████                      \n                              █▀▀██▀▀█                      \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 3,
+    "visible": true,
+    "ghost": "                                                            \n                                  ▄████▄                    \n                                 █  ██  █                   \n                                 █ ▄██ ▄█                   \n                                 ████████                   \n                                 ▀██▀▀██▀                   \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 4,
+    "visible": true,
+    "ghost": "                                      ▄▄▄▄                  \n                                    ▄██████▄                \n                                    █  ██  █                \n                                    █ ▄██ ▄█                \n                                    ████████                \n                                    ▀  ▀▀  ▀                \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 5,
+    "visible": true,
+    "ghost": "                                       ▄████▄               \n                                      █  ██  █              \n                                      █ ▄██ ▄█              \n                                      ████████              \n                                      ▀██▀▀██▀              \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 6,
+    "visible": true,
+    "ghost": "                                         ▄████▄             \n                                        █  ██  █            \n                                        █ ▄██ ▄█            \n                                        ████████            \n                                        █▀▀██▀▀█            \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 7,
+    "visible": true,
+    "ghost": "                                           ▄▄▄▄             \n                                         ▄██████▄           \n                                         █  ██  █           \n                                         █ ▄██ ▄█           \n                                         ████████           \n                                         ▀  ▀▀  ▀           \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 69,
+     "t": 394
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 4402.5999999940395,
+    "ready": 4920.199999988079
+   },
+   "ready": true,
+   "splashDisplay": "none",
+   "fallback": {
+    "hidden": true,
+    "text": ""
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": null,
+   "hbExists": true
+  },
+  "hidden": null
+ },
+ "boot_mobile_320": {
+  "frames": [
+   {
+    "i": 0,
+    "visible": true,
+    "ghost": "                            ▄▄▄▄                            \n                          ▄██████▄                          \n                          █  ██  █                          \n                          █ ▄██ ▄█                          \n                          ████████                          \n                           ▀▀  ▀▀                           \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": null
+   },
+   {
+    "i": 1,
+    "visible": true,
+    "ghost": "                                                            \n                             ▄████▄                         \n                            █  ██  █                        \n                            █ ▄██ ▄█                        \n                            ████████                        \n                            ▀██▀▀██▀                        \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 2,
+    "visible": true,
+    "ghost": "                                                            \n                               ▄████▄                       \n                              █  ██  █                      \n                              █ ▄██ ▄█                      \n                              ████████                      \n                              █▀▀██▀▀█                      \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 3,
+    "visible": true,
+    "ghost": "                                                            \n                                  ▄████▄                    \n                                 █  ██  █                   \n                                 █ ▄██ ▄█                   \n                                 ████████                   \n                                 ▀██▀▀██▀                   \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 4,
+    "visible": true,
+    "ghost": "                                      ▄▄▄▄                  \n                                    ▄██████▄                \n                                    █  ██  █                \n                                    █ ▄██ ▄█                \n                                    ████████                \n                                    ▀  ▀▀  ▀                \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 5,
+    "visible": true,
+    "ghost": "                                       ▄████▄               \n                                      █  ██  █              \n                                      █ ▄██ ▄█              \n                                      ████████              \n                                      ▀██▀▀██▀              \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 6,
+    "visible": true,
+    "ghost": "                                         ▄████▄             \n                                        █  ██  █            \n                                        █ ▄██ ▄█            \n                                        ████████            \n                                        █▀▀██▀▀█            \n                                                            \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   },
+   {
+    "i": 7,
+    "visible": true,
+    "ghost": "                                           ▄▄▄▄             \n                                         ▄██████▄           \n                                         █  ██  █           \n                                         █ ▄██ ▄█           \n                                         ████████           \n                                         ▀  ▀▀  ▀           \n                                                            ",
+    "ghostRect": {
+     "w": 253,
+     "h": 56,
+     "l": 34,
+     "t": 332
+    },
+    "srRect": {
+     "w": 1,
+     "h": 1
+    },
+    "srClip": "rect(0px, 0px, 0px, 0px)",
+    "fallbackHidden": true,
+    "fallbackVisible": false,
+    "bodyReady": false,
+    "overflow": false,
+    "ghostRunning": true
+   }
+  ],
+  "end": {
+   "marks": {
+    "dcl": 4392.9000000059605,
+    "ready": 4907.700000017881
+   },
+   "ready": true,
+   "splashDisplay": "none",
+   "fallback": {
+    "hidden": true,
+    "text": ""
+   },
+   "ghostRunning": false,
+   "ghostStopped": true,
+   "retry": null,
+   "hbExists": true
+  },
+  "hidden": null
+ }
+}

@@ -1,0 +1,129 @@
+--- web/static/neural/vendor/canvas-ui/original/VHSVanilla.ts	2026-12-19 16:24:09.176209693 +0000
++++ web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts	2026-12-19 16:38:38.448396677 +0000
+@@ -178,17 +178,23 @@
+   saturation?: number;
+   /** Extra brightness multiplier applied at the end. */
+   exposure?: number;
++  /** Adminbot adapter: internal resolution scale (1 = full, lower saves GPU). */
++  resolutionScale?: number;
+ }
+ 
+ export interface VHSElements {
+   source: HTMLCanvasElement;
+   content: HTMLElement;
+   output: HTMLCanvasElement;
++  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
++  raster?: boolean;
+ }
+ 
+ export interface VHSInstance {
+   setOptions: (options: VHSOptions) => void;
+   resize: () => void;
++  /** Adminbot adapter: mark the raster source canvas dirty and wake the loop. */
++  invalidateSource?: () => void;
+   destroy: () => void;
+ }
+ 
+@@ -208,6 +214,7 @@
+   barrel: 0,
+   saturation: 1,
+   exposure: 1,
++  resolutionScale: 1,
+ };
+ 
+ type PaintableCanvas = HTMLCanvasElement & {
+@@ -407,20 +414,25 @@
+ 
+   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
+   const paintable = source as PaintableCanvas;
+-  const htmlInCanvas = Boolean(
++  const nativeHtml = Boolean(
+     !isHtmlInCanvasBlocked() &&
+     source.contains(content) &&
+     sourceCtx &&
+     typeof sourceCtx.drawElementImage === "function" &&
+     typeof paintable.requestPaint === "function",
+   );
++  // Adminbot compatibility adapter: original HTML-in-Canvas path when
++  // available; otherwise adapter supplies pre-rendered section pixels in
++  // `source`; the original shader/algorithm below stays unchanged.
++  const rasterMode = !nativeHtml && Boolean(elements.raster);
++  const htmlInCanvas = nativeHtml || rasterMode;
+ 
+-  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
++  if (nativeHtml) prepareHtmlInCanvas(source, content);
+ 
+   let contentDirty = false;
+   let wake = () => {};
+ 
+-  if (htmlInCanvas) {
++  if (nativeHtml) {
+     paintable.onpaint = () => {
+       try {
+         sourceCtx!.reset();
+@@ -511,7 +523,8 @@
+   }
+ 
+   function syncCanvasSize() {
+-    const dpr = getCanvasPixelRatio(output, gl!);
++    const baseDpr = getCanvasPixelRatio(output, gl!);
++    const dpr = baseDpr * Math.max(0.2, Math.min(1, config.resolutionScale ?? 1));
+     const width = Math.max(1, Math.round(output.clientWidth * dpr));
+     const height = Math.max(1, Math.round(output.clientHeight * dpr));
+     if (output.width !== width || output.height !== height) {
+@@ -522,7 +535,7 @@
+       1,
+       Math.max(0.05, content.clientWidth / Math.max(output.clientWidth, 1)),
+     );
+-    if (htmlInCanvas) {
++    if (nativeHtml) {
+       const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
+       const sourceHeight = Math.max(1, Math.round(source.clientHeight * dpr));
+       if (source.width !== sourceWidth || source.height !== sourceHeight) {
+@@ -530,6 +543,8 @@
+         source.height = sourceHeight;
+       }
+       paintable.requestPaint!();
++    } else if (rasterMode) {
++      contentDirty = true;
+     }
+   }
+ 
+@@ -602,7 +617,7 @@
+     gl!.uniform1f(uniforms.uVignette, Math.max(config.vignette, 0));
+     gl!.uniform1f(
+       uniforms.uBarrel,
+-      htmlInCanvas ? Math.max(config.barrel, 0) : 0,
++      nativeHtml ? Math.max(config.barrel, 0) : 0,
+     );
+     gl!.uniform3f(uniforms.uBezel, bezel[0], bezel[1], bezel[2]);
+     gl!.uniform1f(uniforms.uCreaseNoise, noiseCpu(time, time));
+@@ -689,13 +704,19 @@
+         )
+       )
+         return;
++      const resChanged = config.resolutionScale !== next.resolutionScale;
+       Object.assign(config, next);
++      if (resChanged) syncCanvasSize();
+       start();
+     },
+     resize() {
+       syncCanvasSize();
+       start();
+     },
++    invalidateSource() {
++      if (rasterMode) contentDirty = true;
++      start();
++    },
+     destroy() {
+       destroyed = true;
+       cancelAnimationFrame(raf);
+@@ -708,7 +729,7 @@
+       gl!.deleteShader(vertexShader);
+       gl!.deleteShader(fragmentShader);
+       gl!.deleteBuffer(quad);
+-      if (htmlInCanvas) paintable.onpaint = null;
++      if (nativeHtml) paintable.onpaint = null;
+     },
+   };
+ }

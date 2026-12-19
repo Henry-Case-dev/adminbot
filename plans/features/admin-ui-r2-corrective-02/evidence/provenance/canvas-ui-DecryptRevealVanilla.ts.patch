@@ -1,0 +1,102 @@
+--- web/static/neural/vendor/canvas-ui/original/DecryptRevealVanilla.ts	2026-12-19 16:24:09.175355171 +0000
++++ web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts	2026-12-19 16:32:02.391623320 +0000
+@@ -235,12 +235,19 @@
+   source: HTMLCanvasElement;
+   content: HTMLElement;
+   output: HTMLCanvasElement;
++  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
++  raster?: boolean;
+ }
+ 
+ export interface DecryptRevealInstance {
+   setOptions: (options: DecryptRevealOptions) => void;
+   resize: () => void;
+   destroy: () => void;
++  /** Adminbot adapter hook: drive the original reveal circle explicitly
++   * (local origin + progress) without synthetic pointer events. */
++  setReveal?: (progress: number, x: number, y: number, maxRadius?: number) => void;
++  /** Adminbot adapter: mark the raster source dirty and resume the loop. */
++  invalidateSource?: () => void;
+ }
+ 
+ const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
+@@ -693,21 +700,26 @@
+ 
+   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
+   const paintable = source as PaintableCanvas;
+-  const htmlInCanvas = Boolean(
++  const nativeHtml = Boolean(
+     !isHtmlInCanvasBlocked() &&
+     source.contains(content) &&
+     sourceCtx &&
+     typeof sourceCtx.drawElementImage === "function" &&
+     typeof paintable.requestPaint === "function",
+   );
++  // Adminbot compatibility adapter: original HTML-in-Canvas path when
++  // available; otherwise adapter supplies pre-rendered section pixels in
++  // `source`; the original shader/algorithm below stays unchanged.
++  const rasterMode = !nativeHtml && Boolean(elements.raster);
++  const htmlInCanvas = nativeHtml || rasterMode;
+ 
+-  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
++  if (nativeHtml) prepareHtmlInCanvas(source, content);
+ 
+   let contentDirty = false;
+   let cellsDirty = true;
+   let wake = () => {};
+ 
+-  if (htmlInCanvas) {
++  if (nativeHtml) {
+     paintable.onpaint = () => {
+       try {
+         sourceCtx!.reset();
+@@ -894,7 +906,7 @@
+       1,
+       Math.max(0.05, content.clientWidth / Math.max(output.clientWidth, 1)),
+     );
+-    if (htmlInCanvas) {
++    if (nativeHtml) {
+       const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
+       const sourceHeight = Math.max(1, Math.round(source.clientHeight * dpr));
+       if (
+@@ -905,6 +917,8 @@
+         source.height = sourceHeight;
+       }
+       paintable.requestPaint!();
++    } else if (rasterMode) {
++      contentDirty = true;
+     }
+     cellsDirty = true;
+   }
+@@ -1214,6 +1228,22 @@
+       syncCanvasSize();
+       start();
+     },
++    invalidateSource() {
++      if (rasterMode) contentDirty = true;
++      cellsDirty = true;
++      start();
++    },
++    setReveal(progress: number, x: number, y: number, maxRadius?: number) {
++      const p = Math.min(1, Math.max(0, Number(progress) || 0));
++      pointer.x = pointer.tx = x;
++      pointer.y = pointer.ty = y;
++      pointer.active = pointer.target = p > 0 ? 1 : 0;
++      if (typeof maxRadius === "number" && maxRadius > 0) {
++        config.radius = Math.max(1, maxRadius * p);
++      }
++      cellsDirty = true;
++      start();
++    },
+     destroy() {
+       destroyed = true;
+       rectCache.destroy();
+@@ -1236,7 +1266,7 @@
+       gl!.deleteShader(mainPass.vs);
+       gl!.deleteShader(mainPass.fs);
+       gl!.deleteBuffer(quad);
+-      if (htmlInCanvas) paintable.onpaint = null;
++      if (nativeHtml) paintable.onpaint = null;
+     },
+   };
+ }

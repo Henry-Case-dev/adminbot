@@ -1,0 +1,1003 @@
+{
+ "launch": {
+  "cold": [
+   {
+    "marks": {
+     "splash": 66,
+     "asciiCoord": 448,
+     "appReady": 529,
+     "shell": 529,
+     "summaryShell": 529,
+     "summaryData": 616,
+     "brainVisible": 976,
+     "scene": 976
+    },
+    "dcl": 451,
+    "responseEnd": 21,
+    "brainTiming": {
+     "posterRequestedAt": 950.7999999821186,
+     "posterLoadedAt": 950.7999999821186,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 1018.2999999821186,
+     "atlasLoadedAt": 1996.0999999940395,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 951.5,
+     "firstAtlasFrameAt": 1996.0999999940395
+    },
+    "effective": "full",
+    "frames": 15,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 128.3,
+    "errors": []
+   },
+   {
+    "marks": {
+     "splash": 97,
+     "asciiCoord": 534,
+     "appReady": 615,
+     "shell": 616,
+     "summaryShell": 616,
+     "summaryData": 722,
+     "brainVisible": 833,
+     "scene": 833
+    },
+    "dcl": 537,
+    "responseEnd": 25,
+    "brainTiming": {
+     "posterRequestedAt": 797.1999999880791,
+     "posterLoadedAt": 797.1999999880791,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 844.7999999821186,
+     "atlasLoadedAt": 1294.699999988079,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 798,
+     "firstAtlasFrameAt": 1294.7999999821186
+    },
+    "effective": "full",
+    "frames": 22,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 178.3,
+    "errors": []
+   },
+   {
+    "marks": {
+     "splash": 94,
+     "asciiCoord": 535,
+     "appReady": 615,
+     "shell": 615,
+     "summaryShell": 615,
+     "brainVisible": 744,
+     "scene": 744,
+     "summaryData": 829
+    },
+    "dcl": 538,
+    "responseEnd": 22,
+    "brainTiming": {
+     "posterRequestedAt": 711.8000000119209,
+     "posterLoadedAt": 711.8000000119209,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 827.7000000178814,
+     "atlasLoadedAt": 1151.9000000059605,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 712.5,
+     "firstAtlasFrameAt": 1152
+    },
+    "effective": "full",
+    "frames": 23,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 121.4,
+    "errors": []
+   },
+   {
+    "marks": {
+     "splash": 85,
+     "asciiCoord": 570,
+     "appReady": 638,
+     "shell": 638,
+     "summaryShell": 638,
+     "brainVisible": 782,
+     "scene": 782,
+     "summaryData": 865
+    },
+    "dcl": 573,
+    "responseEnd": 22,
+    "brainTiming": {
+     "posterRequestedAt": 753.5999999940395,
+     "posterLoadedAt": 753.5999999940395,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 863.4000000059605,
+     "atlasLoadedAt": 1245,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 754.5,
+     "firstAtlasFrameAt": 1245
+    },
+    "effective": "full",
+    "frames": 20,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 270.2,
+    "errors": []
+   },
+   {
+    "marks": {
+     "splash": 77,
+     "asciiCoord": 535,
+     "appReady": 626,
+     "shell": 626,
+     "summaryShell": 626,
+     "brainVisible": 773,
+     "scene": 773,
+     "summaryData": 855
+    },
+    "dcl": 537,
+    "responseEnd": 21,
+    "brainTiming": {
+     "posterRequestedAt": 744.6999999880791,
+     "posterLoadedAt": 744.6999999880791,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 864.5999999940395,
+     "atlasLoadedAt": 1404.5,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 745.6999999880791,
+     "firstAtlasFrameAt": 1404.5
+    },
+    "effective": "full",
+    "frames": 21,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 138.8,
+    "errors": []
+   }
+  ],
+  "warm": [
+   {
+    "marks": {
+     "splash": 89,
+     "asciiCoord": 544,
+     "appReady": 620,
+     "shell": 620,
+     "summaryShell": 620,
+     "brainVisible": 771,
+     "scene": 771,
+     "summaryData": 860
+    },
+    "dcl": 546,
+    "responseEnd": 24,
+    "brainTiming": {
+     "posterRequestedAt": 729,
+     "posterLoadedAt": 729,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 873.0999999940395,
+     "atlasLoadedAt": 1131.9000000059605,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 730.0999999940395,
+     "firstAtlasFrameAt": 1132
+    },
+    "effective": "full",
+    "frames": 30,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 251.3
+   },
+   {
+    "marks": {
+     "splash": 86,
+     "asciiCoord": 138,
+     "appReady": 630,
+     "shell": 630,
+     "summaryShell": 630,
+     "brainVisible": 780,
+     "scene": 780,
+     "summaryData": 870
+    },
+    "dcl": 554,
+    "responseEnd": 26,
+    "brainTiming": {
+     "posterRequestedAt": 737,
+     "posterLoadedAt": 737,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 879,
+     "atlasLoadedAt": 1166,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 737.8000000119209,
+     "firstAtlasFrameAt": 1166
+    },
+    "effective": "full",
+    "frames": 30,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 272.4
+   },
+   {
+    "marks": {
+     "splash": 86,
+     "asciiCoord": 552,
+     "appReady": 627,
+     "shell": 627,
+     "summaryShell": 627,
+     "brainVisible": 783,
+     "scene": 783,
+     "summaryData": 875
+    },
+    "dcl": 555,
+    "responseEnd": 22,
+    "brainTiming": {
+     "posterRequestedAt": 739.4000000059605,
+     "posterLoadedAt": 739.4000000059605,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 883.5,
+     "atlasLoadedAt": 1438.7000000178814,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 740.3000000119209,
+     "firstAtlasFrameAt": 1438.800000011921
+    },
+    "effective": "full",
+    "frames": 29,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 181.9
+   },
+   {
+    "marks": {
+     "splash": 78,
+     "asciiCoord": 571,
+     "appReady": 655,
+     "shell": 655,
+     "summaryShell": 655,
+     "brainVisible": 796,
+     "scene": 796,
+     "summaryData": 891
+    },
+    "dcl": 576,
+    "responseEnd": 23,
+    "brainTiming": {
+     "posterRequestedAt": 765.4000000059605,
+     "posterLoadedAt": 765.4000000059605,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 907.3000000119209,
+     "atlasLoadedAt": 1166.300000011921,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 766.5,
+     "firstAtlasFrameAt": 1166.300000011921
+    },
+    "effective": "full",
+    "frames": 28,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 189.6
+   },
+   {
+    "marks": {
+     "splash": 80,
+     "asciiCoord": 538,
+     "appReady": 631,
+     "shell": 631,
+     "summaryShell": 631,
+     "brainVisible": 781,
+     "scene": 781,
+     "summaryData": 884
+    },
+    "dcl": 541,
+    "responseEnd": 24,
+    "brainTiming": {
+     "posterRequestedAt": 751.2000000178814,
+     "posterLoadedAt": 751.3000000119209,
+     "posterFailedAt": null,
+     "atlasRequestedAt": 897.0999999940395,
+     "atlasLoadedAt": 1390.7000000178814,
+     "atlasFailedAt": null,
+     "firstDrawnAt": 752.2000000178814,
+     "firstAtlasFrameAt": 1390.7000000178814
+    },
+    "effective": "full",
+    "frames": 29,
+    "budgets": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    },
+    "reasons": [],
+    "firstActionMsWall": 194.4
+   }
+  ],
+  "cold_summary": {
+   "splash": {
+    "n": 5,
+    "median": 85,
+    "min": 66,
+    "max": 97
+   },
+   "appReady": {
+    "n": 5,
+    "median": 615,
+    "min": 529,
+    "max": 638
+   },
+   "shell": {
+    "n": 5,
+    "median": 616,
+    "min": 529,
+    "max": 638
+   },
+   "summaryShell": {
+    "n": 5,
+    "median": 616,
+    "min": 529,
+    "max": 638
+   },
+   "summaryData": {
+    "n": 5,
+    "median": 829,
+    "min": 616,
+    "max": 865
+   },
+   "brainVisible": {
+    "n": 5,
+    "median": 782,
+    "min": 744,
+    "max": 976
+   },
+   "scene": {
+    "n": 5,
+    "median": 782,
+    "min": 744,
+    "max": 976
+   }
+  },
+  "warm_summary": {
+   "splash": {
+    "n": 5,
+    "median": 86,
+    "min": 78,
+    "max": 89
+   },
+   "appReady": {
+    "n": 5,
+    "median": 630,
+    "min": 620,
+    "max": 655
+   },
+   "shell": {
+    "n": 5,
+    "median": 630,
+    "min": 620,
+    "max": 655
+   },
+   "summaryShell": {
+    "n": 5,
+    "median": 630,
+    "min": 620,
+    "max": 655
+   },
+   "summaryData": {
+    "n": 5,
+    "median": 875,
+    "min": 860,
+    "max": 891
+   },
+   "brainVisible": {
+    "n": 5,
+    "median": 781,
+    "min": 771,
+    "max": 796
+   },
+   "scene": {
+    "n": 5,
+    "median": 781,
+    "min": 771,
+    "max": 796
+   }
+  },
+  "environment": "headless Chromium / SwiftShader WebGL2, local loopback fixture, 1440x900 DPR1"
+ },
+ "idle_30s": {
+  "before": {
+   "t": 3118.4000000059605,
+   "frames": 21,
+   "p95": 0,
+   "budget": {
+    "thread": 0,
+    "vhs": 0,
+    "scroll": 0,
+    "decrypt": 0
+   },
+   "effective": "full",
+   "reasons": 0,
+   "vhsHash": "1440x900"
+  },
+  "frames": [
+   {
+    "t": 8125,
+    "frames": 101,
+    "p95": 66.7,
+    "avg": 38.66,
+    "effect": 0.09,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 0
+    },
+    "effective": "full",
+    "autoMode": "full",
+    "reasons": [
+     {
+      "at": 1797701592138,
+      "layer": "vhs",
+      "level": 1,
+      "reason": "sustained p75 116.6ms, p95 133.3ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 1) — sustained p75 116.6ms, p95 133.3ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 52,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 13130,
+    "frames": 224,
+    "p95": 50.1,
+    "avg": 33.33,
+    "effect": 0.07,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    },
+    "effective": "light",
+    "autoMode": "light",
+    "reasons": [
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701596774,
+      "layer": "decrypt",
+      "level": 2,
+      "reason": "sustained p75 33.4ms, p95 50.1ms / effect 0.1ms",
+      "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.1ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 29,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "scramble",
+      "fps": 20,
+      "t": 0.3498999999999978,
+      "visible": true,
+      "reduced": false,
+      "acc": 16.700000000000728
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     }
+    ]
+   },
+   {
+    "t": 18136,
+    "frames": 343,
+    "p95": 33.4,
+    "avg": 27.36,
+    "effect": 0.08,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    },
+    "effective": "light",
+    "autoMode": "light",
+    "reasons": [
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701596774,
+      "layer": "decrypt",
+      "level": 2,
+      "reason": "sustained p75 33.4ms, p95 50.1ms / effect 0.1ms",
+      "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.1ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 5,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.0999999940395355
+     }
+    ]
+   },
+   {
+    "t": 23144,
+    "frames": 462,
+    "p95": 50,
+    "avg": 28.06,
+    "effect": 0.07,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    },
+    "effective": "light",
+    "autoMode": "light",
+    "reasons": [
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701596774,
+      "layer": "decrypt",
+      "level": 2,
+      "reason": "sustained p75 33.4ms, p95 50.1ms / effect 0.1ms",
+      "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.1ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 45,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 6.0999999940395355
+     }
+    ]
+   },
+   {
+    "t": 28150,
+    "frames": 582,
+    "p95": 33.4,
+    "avg": 27.22,
+    "effect": 0.07,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    },
+    "effective": "light",
+    "autoMode": "light",
+    "reasons": [
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701596774,
+      "layer": "decrypt",
+      "level": 2,
+      "reason": "sustained p75 33.4ms, p95 50.1ms / effect 0.1ms",
+      "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.1ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 21,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 0
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 3.1000000119202014
+     }
+    ]
+   },
+   {
+    "t": 33155,
+    "frames": 701,
+    "p95": 33.4,
+    "avg": 27.22,
+    "effect": 0.06,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    },
+    "effective": "light",
+    "autoMode": "light",
+    "reasons": [
+     {
+      "at": 1797701593543,
+      "layer": "thread",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "thread: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593546,
+      "layer": "vhs",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701593746,
+      "layer": "scroll",
+      "level": 2,
+      "reason": "sustained p75 50.0ms, p95 116.6ms / effect 0.1ms",
+      "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 116.6ms / effect 0.1ms"
+     },
+     {
+      "at": 1797701596774,
+      "layer": "decrypt",
+      "level": 2,
+      "reason": "sustained p75 33.4ms, p95 50.1ms / effect 0.1ms",
+      "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 33.4ms, p95 50.1ms / effect 0.1ms"
+     }
+    ],
+    "brainFrame": 61,
+    "vhsEngine": true,
+    "vhsW": 749,
+    "scrollEngine": true,
+    "ascii": [
+     {
+      "name": "heartbeat",
+      "fps": 25,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 33.30000000000291
+     },
+     {
+      "name": "gauge",
+      "fps": 30,
+      "t": 0,
+      "visible": false,
+      "reduced": false,
+      "acc": 10.900000000001455
+     }
+    ]
+   }
+  ],
+  "inventory_after": {
+   "canvases": [
+    {
+     "cls": "",
+     "w": 1037,
+     "h": 648
+    },
+    {
+     "cls": "nc-vhs-output",
+     "w": 749,
+     "h": 468
+    },
+    {
+     "cls": "cui-ps-canvas",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "nc-brain__noise",
+     "w": 192,
+     "h": 160
+    },
+    {
+     "cls": "",
+     "w": 320,
+     "h": 280
+    },
+    {
+     "cls": "cui-ps-canvas",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "cui-ps-canvas",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "",
+     "w": 0,
+     "h": 0
+    },
+    {
+     "cls": "cog-fx",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "cui-ps-canvas",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "cui-ps-canvas",
+     "w": 300,
+     "h": 150
+    },
+    {
+     "cls": "nc-vendor-overlay nc-scroll-overlay",
+     "w": 1216,
+     "h": 816
+    }
+   ],
+   "overlays": {
+    "decrypt": 0,
+    "scroll": 1
+   },
+   "vhsOutput": true,
+   "sceneCount": 1,
+   "asciiEntries": [
+    {
+     "name": "heartbeat",
+     "fps": 25,
+     "t": 0,
+     "visible": false,
+     "reduced": false,
+     "acc": 33.30000000000291
+    },
+    {
+     "name": "gauge",
+     "fps": 30,
+     "t": 0,
+     "visible": false,
+     "reduced": false,
+     "acc": 10.900000000001455
+    }
+   ]
+  }
+ },
+ "hidden_lifecycle": {
+  "hidden": {
+   "visible": false,
+   "running": false,
+   "raf": false
+  },
+  "restored": {
+   "visible": true,
+   "running": true
+  }
+ },
+ "context_loss": {
+  "lostAttr": "1",
+  "threadOk": false,
+  "domReadable": true,
+  "restoredAttr": null,
+  "threadOkAfter": true,
+  "glBackend": "webgl2",
+  "domStillReadable": true,
+  "hasErrors": false
+ },
+ "vhs_context_loss": {
+  "vhsEngine": true,
+  "hasEngineClass": "nc-vhs has-engine",
+  "newOutputConnected": true,
+  "vhsW": 749
+ },
+ "transitions_50": {
+  "before": {
+   "canvasCount": 12,
+   "overlays": 1,
+   "ascii": 2,
+   "items": 0
+  },
+  "after": {
+   "canvasCount": 4,
+   "overlays": 1,
+   "ascii": 0,
+   "items": 0,
+   "pending": 0,
+   "sceneRootStill": true,
+   "cogsMapLoadRows": 0
+  },
+  "elapsed_ms": 2101
+ }
+}

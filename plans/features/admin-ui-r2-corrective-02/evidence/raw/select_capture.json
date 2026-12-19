@@ -1,0 +1,155 @@
+{
+ "oversight_select_initial": {
+  "nativeVis": "block",
+  "opts": 5,
+  "value": "chat_id",
+  "root": true,
+  "trigger": true,
+  "triggerRect": {
+   "x": 1190.484375,
+   "y": 310.5625,
+   "width": 144,
+   "height": 36,
+   "top": 310.5625,
+   "right": 1334.484375,
+   "bottom": 346.5625,
+   "left": 1190.484375
+  },
+  "triggerLabel": null,
+  "triggerTab": null,
+  "rootRect": {
+   "x": 1190.484375,
+   "y": 310.5625,
+   "width": 144,
+   "height": 36,
+   "top": 310.5625,
+   "right": 1334.484375,
+   "bottom": 346.5625,
+   "left": 1190.484375
+  }
+ },
+ "oversight_open": {
+  "popup": true,
+  "popupVisible": true,
+  "stage": true,
+  "canvas": true,
+  "canvasVisible": true,
+  "options": 5,
+  "optionTexts": [
+   "по ID чата",
+   "активность",
+   "Opt-In",
+   "ключ",
+   "админы"
+  ],
+  "groups": 0,
+  "popupRect": {
+   "l": 1190,
+   "t": 355,
+   "r": 1334,
+   "b": 533
+  },
+  "withinViewport": true,
+  "triggerAria": "true",
+  "trigRect": {
+   "x": 1190.484375,
+   "y": 310.5625,
+   "width": 144,
+   "height": 36,
+   "top": 310.5625,
+   "right": 1334.484375,
+   "bottom": 346.5625,
+   "left": 1190.484375
+  }
+ },
+ "oversight_escape": {
+  "chg": 0,
+  "input": 0,
+  "before": "chat_id",
+  "after": "chat_id",
+  "popupVisible": false,
+  "activeTag": "BUTTON",
+  "activeClass": "cui-ps-trigger",
+  "triggerAria": "false"
+ },
+ "oversight_choose": {
+  "chg": 1,
+  "input": 1,
+  "before": "chat_id",
+  "after": "is_active",
+  "popupVisible": false,
+  "focusClass": "cui-ps-trigger",
+  "focusInRoot": true
+ },
+ "memory_precheck": {
+  "n": 3,
+  "hash": "#/memory/rag",
+  "vis": [
+   {
+    "rect": {
+     "x": 996.375,
+     "y": 609.328125,
+     "width": 112,
+     "height": 36,
+     "top": 609.328125,
+     "right": 1108.375,
+     "bottom": 645.328125,
+     "left": 996.375
+    },
+    "disp": "flex"
+   },
+   {
+    "rect": {
+     "x": 1116.375,
+     "y": 609.328125,
+     "width": 144,
+     "height": 36,
+     "top": 609.328125,
+     "right": 1260.375,
+     "bottom": 645.328125,
+     "left": 1116.375
+    },
+    "disp": "flex"
+   },
+   {
+    "rect": {
+     "x": 855,
+     "y": 741.921875,
+     "width": 513,
+     "height": 36,
+     "top": 741.921875,
+     "right": 1368,
+     "bottom": 777.921875,
+     "left": 855
+    },
+    "disp": "flex"
+   }
+  ]
+ },
+ "memory_open": {
+  "visiblePopups": 0,
+  "options": 0,
+  "rect": null,
+  "withinViewport": null,
+  "groups": 0
+ },
+ "scope_mobile_390": {
+  "popup": true,
+  "visible": false,
+  "options": 4,
+  "rect": {
+   "l": 215,
+   "t": 59,
+   "r": 382,
+   "b": 225
+  },
+  "withinViewport": true,
+  "overflow": false
+ },
+ "scope_mobile_escape": {
+  "popupVisible": false,
+  "scopeOpen": false,
+  "overflow": false
+ },
+ "errors": []
+}

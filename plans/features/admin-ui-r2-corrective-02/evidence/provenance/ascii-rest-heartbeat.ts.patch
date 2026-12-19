@@ -1,0 +1,161 @@
+--- web/static/neural/vendor/ascii-rest/original/heartbeat.ts	2026-12-19 16:24:09.167683043 +0000
++++ web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts	2026-12-19 16:54:39.789398007 +0000
+@@ -6,8 +6,21 @@
+  */
+ export interface HeartbeatOptions {
+   [key: string]: unknown;
+-  /** The resting rate, held to 30 to 199. */
++  /** The resting rate, held to 30 to 199 (original demo mode). */
+   bpm: number;
++  /** Adminbot adaptation: real telemetry series (0..1 fractions, latest last,
++      null marks an honest gap). Replaces only the synthetic PQRST generator. */
++  series?: (number | null)[];
++  /** Adminbot adaptation: current real metric value in `unit` (null -> —). */
++  value?: number | null;
++  /** Adminbot adaptation: real metric label/unit (e.g. cpu / %). */
++  label?: string;
++  unit?: string;
++  /** Adminbot adaptation: health state; unknown/disabled stops cheerful pulse. */
++  state?: string;
++  /** Adminbot adaptation: narrow stacked layout (plot above numeric/heart). */
++  compact?: boolean;
++  cols?: number;
+ }
+ 
+ export const meta = {
+@@ -56,11 +69,21 @@
+   };
+ }
+ 
+-export default function heartbeat({ bpm = meta.options.bpm }: Partial<HeartbeatOptions> = {}): Frame {
++export default function heartbeat({
++  bpm = meta.options.bpm,
++  series,
++  value,
++  label = "cpu",
++  unit = "%",
++  state = "unknown",
++  compact = false,
++  cols: compactCols,
++}: Partial<HeartbeatOptions> = {}): Frame {
+   const { cols, rows } = meta;
+   const X0 = 2; // first trace column
+   const PX = X0 + W + 3; // the readout panel
+   const PW = cols - PX - 1;
++  const realMode = Array.isArray(series);
+ 
+   // Beat start times in columns, made as far as needed, left fractional so
+   // the rate averages true. Breathing sways it a little.
+@@ -103,6 +126,112 @@
+   const grid = Array.from({ length: rows }, () => new Array<string>(cols).fill(" "));
+   const put = (r: number, c: number, s: string) => [...s].forEach((ch, i) => (grid[r][c + i] = ch));
+ 
++  if (realMode) {
++    // Real telemetry trace on the original dotted grid/sweep layout. No
++    // PQRST/BPM synthesis: only received samples (null = honest gap).
++    const vals = (series || []).slice(-W).map((v) =>
++      (typeof v === "number" && Number.isFinite(v))
++        ? Math.max(0, Math.min(1, v)) : null);
++    const outCols = compact
++      ? Math.max(28, Math.min(46, Math.round(Number(compactCols) || 36)))
++      : cols;
++    const plotX0 = compact ? 1 : X0;
++    const plotW = compact ? outCols - 2 : W;
++    const plotVals = (series || []).slice(-plotW).map((v) =>
++      (typeof v === "number" && Number.isFinite(v))
++        ? Math.max(0, Math.min(1, v)) : null);
++    let lastFinite: number | null = null;
++    for (const v of plotVals) if (v != null) lastFinite = v;
++    const shownValue = (typeof value === "number" && Number.isFinite(value))
++      ? value : (lastFinite != null ? Math.round(lastFinite * 100) : null);
++    const lbl = String(label || "cpu").slice(0, 9);
++    const un = String(unit || "%").slice(0, 4);
++    const activeState = !(state === "unknown" || state === "disabled" ||
++      state === "missing" || state === "offline" || state === "unavailable");
++    const totalRows = compact ? rows + 1 + 10 : rows;
++    return (t) => {
++      const rg: string[][] = Array.from({ length: totalRows }, () =>
++        new Array<string>(outCols).fill(" "));
++      const putR = (r: number, c: number, text: string) => {
++        const t = String(text);
++        for (let i = 0; i < t.length; i++) {
++          const cc = c + i;
++          if (r >= 0 && r < totalRows && cc >= 0 && cc < outCols) rg[r][cc] = t[i];
++        }
++      };
++      if (!compact) {
++        for (let r = 1; r < rows - 1; r++) rg[r][PX - 2] = "│";
++      }
++      const head = Math.floor((((t * SPEED) % plotW) + plotW) % plotW);
++      const offset = plotW - plotVals.length;
++      for (let c = 0; c < plotW; c++) {
++        const ahead = (c - head + plotW) % plotW;
++        if (ahead > 0 && ahead <= GAP) continue;
++        const x = plotX0 + c;
++        if (c % 5 === 2) {
++          for (let r = (compact ? 2 : BASE - 6); r < (compact ? rows - 2 : rows - 1); r += 3) {
++            if (compact || r !== BASE) rg[r][x] = "·";
++          }
++        }
++        const idx = c - offset;
++        if (idx < 0 || idx >= plotVals.length || plotVals[idx] == null) continue;
++        const baseRow = compact ? Math.round(rows * 0.66) : BASE;
++        const spanRows = compact ? Math.round(rows * 0.48) : (BASE - 2);
++        const y = baseRow - Math.round((plotVals[idx] as number) * spanRows);
++        const pidx = idx - 1;
++        if (pidx >= 0 && plotVals[pidx] != null) {
++          const py = baseRow - Math.round((plotVals[pidx] as number) * spanRows);
++          if (py === y) {
++            rg[y][x] = "─";
++          } else {
++            const lo = Math.min(py, y), hi = Math.max(py, y);
++            for (let r = lo; r <= hi; r++) {
++              rg[r][x] = r === lo ? (y < py ? "╭" : "╰") : (r === hi ? (y < py ? "╯" : "╮") : "│");
++            }
++          }
++        } else {
++          rg[y][x] = "─";
++        }
++      }
++      const panelX = compact ? 0 : PX;
++      const panelW = compact ? outCols : PW;
++      if (compact) {
++        for (let c = 1; c < outCols - 1; c++) rg[rows][c] = "─";
++      }
++      const topR = compact ? rows + 1 : 2;
++      putR(topR, panelX, lbl);
++      putR(topR, Math.max(panelX + lbl.length + 1, panelX + panelW - un.length), un);
++      if (shownValue == null) {
++        putR(topR + 4, panelX + Math.floor((panelW - 1) / 2), "—");
++      } else {
++        const shown = String(Math.max(0, Math.round(shownValue)));
++        const step = shown.length > 2 ? 7 : 8;
++        let dx = panelX + Math.floor((panelW - shown.length * step + step - 6) / 2);
++        for (const ch of shown) {
++          const f = FONT[+ch];
++          if (f) {
++            for (let r = 0; r < 5; r++)
++              for (let c = 0; c < 3; c++)
++                if (f[r][c] === "#") {
++                  putR(topR + 2 + r, dx + 2 * c, "█");
++                  putR(topR + 2 + r, dx + 2 * c + 1, "█");
++                }
++          }
++          dx += step;
++        }
++      }
++      let hf = 0;
++      if (activeState) {
++        const c = t % 1.4;
++        hf = c < 0.16 ? 2 : (c < 0.42 ? 1 : 0);
++      }
++      const heartR = compact ? topR + 7 : 10;
++      HEARTS[hf].forEach((s, i) =>
++        putR(heartR + i, panelX + Math.floor((panelW - 7) / 2), s));
++      return rg.map((row) => row.join("")).join("\n");
++    };
++  }
++
+   return (t) => {
+     const H = 3 * W + 31 + Math.floor(t * SPEED); // the newest sample
+     extend(H + 2);

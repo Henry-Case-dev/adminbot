@@ -1,0 +1,101 @@
+{
+ "js": [
+  {
+   "test": "admin_ui_r2_corrective_test.js",
+   "rc": 0,
+   "tail": "ADMIN-UI-R2-CORRECTIVE-OK"
+  },
+  {
+   "test": "admin_ui_r2_full_migration_test.js",
+   "rc": 0,
+   "tail": "ADMIN-UI-R2-FULL-MIGRATION-OK"
+  },
+  {
+   "test": "admin_ui_r2_effect_fidelity_test.js",
+   "rc": 0,
+   "tail": "ADMIN-UI-R2-EFFECT-FIDELITY-OK"
+  },
+  {
+   "test": "admin_ui_r2_ascii_addendum_test.js",
+   "rc": 0,
+   "tail": "ADMIN-UI-R2-ASCII-ADDENDUM-OK"
+  },
+  {
+   "test": "round1025_design_tokens_test.js",
+   "rc": 0,
+   "tail": "JS-UNIT-OK"
+  },
+  {
+   "test": "round1025_hotfix6_lens_heartbeat_shell_test.js",
+   "rc": 0,
+   "tail": "HOTFIX6-LENS-HEARTBEAT-SHELL-OK"
+  },
+  {
+   "test": "evol032_health_glass_test.js",
+   "rc": 0,
+   "tail": "EVOL032-OK"
+  },
+  {
+   "test": "asap_ui02_status_ribbons_test.js",
+   "rc": 0,
+   "tail": "ASAP-UI02-RIBBONS-OK"
+  },
+  {
+   "test": "asap8_v63_w3_status_logs_test.js",
+   "rc": 0,
+   "tail": "W3-STATUS-UNIT-OK"
+  },
+  {
+   "test": "round1025_f11_status_grid_test.js",
+   "rc": 0,
+   "tail": "F11-HEARTBEAT-OK"
+  },
+  {
+   "test": "round1025_f11_log_counts_test.js",
+   "rc": 0,
+   "tail": "F11-LOG-COUNTS-OK"
+  },
+  {
+   "test": "m4b3_experience_feed_test.js",
+   "rc": 0,
+   "tail": "MOD-ACL-UX-M4B3-EXPERIENCE-OK"
+  },
+  {
+   "test": "evol_glass_seam_test.js",
+   "rc": 0,
+   "tail": "EVOL-GLASS-SEAM-OK"
+  },
+  {
+   "test": "glass_probe_test.js",
+   "rc": 0,
+   "tail": "JS-UNIT-OK glass-probe"
+  },
+  {
+   "test": "glass_refraction_test.js",
+   "rc": 0,
+   "tail": "JS-UNIT-OK glass-refraction"
+  },
+  {
+   "test": "round1026_polygon_background_test.js",
+   "rc": 0,
+   "tail": "POLYGON-LUMINESCENCE-OK"
+  },
+  {
+   "test": "evol_w7_nav_test.js",
+   "rc": 0,
+   "tail": "JS-UNIT-OK"
+  },
+  {
+   "test": "cfg04_forms_contract_test.js",
+   "rc": 0,
+   "tail": "CFG04-FORMS-OK"
+  },
+  {
+   "test": "asap42_step2c2_layout_test.js",
+   "rc": 0,
+   "tail": "ASAP42-STEP2C2-LAYOUT-OK"
+  }
+ ],
+ "python_rc": 0,
+ "python_tail": "361 passed, 2 warnings in 34.05s"
+}
