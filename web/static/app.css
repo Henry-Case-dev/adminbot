@@ -594,7 +594,9 @@
     }
 
     /* F6 (10.14): рендер Markdown-гайда в «Справке» — читаемая типографика */
-    .guide-markdown { color: var(--text-1); line-height: 1.65; }
+    .guide-markdown { color: var(--text-1); line-height: 1.65;
+      min-width: 0; max-width: 100%;
+      overflow-wrap: anywhere; word-break: break-word; }
     .guide-markdown h1 { font-size: 1.35rem; font-weight: 700; margin: 0 0 .6rem; }
     .guide-markdown h2 { font-size: 1.15rem; font-weight: 700; margin: 1.3rem 0 .5rem; }
     .guide-markdown h3 { font-size: 1rem; font-weight: 600; margin: 1.1rem 0 .4rem; }
@@ -607,10 +609,24 @@
     .guide-markdown li { margin: .2rem 0; }
     .guide-markdown code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: .85em; background: rgba(255, 255, 255, .08);
+      font-size: max(12px, .85em); background: rgba(255, 255, 255, .08);
       padding: .1rem .35rem; border-radius: .35rem;
+      overflow-wrap: anywhere; word-break: break-word;
     }
-    .guide-markdown a { color: var(--teal-500); text-decoration: underline; }
+    .guide-markdown pre {
+      max-width: 100%; overflow-x: auto; white-space: pre-wrap;
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .guide-markdown table {
+      width: 100%; max-width: 100%; table-layout: fixed;
+      border-collapse: collapse;
+    }
+    .guide-markdown th, .guide-markdown td {
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .guide-markdown img { max-width: 100%; height: auto; }
+    .guide-markdown a { color: var(--teal-500); text-decoration: underline;
+      overflow-wrap: anywhere; }
     .guide-markdown b { font-weight: 700; }
     .guide-markdown i { font-style: italic; }
 
@@ -618,7 +634,9 @@
        preflight их обнуляет) + команды-вызовы как выделенная цитата/код.
        DOMPurify (default) пропускает h1/h2/blockquote — отдельный allowlist
        не нужен, но без этих стилей теги визуально неотличимы от текста. */
-    .info-html { color: var(--text-1); line-height: 1.65; }
+    .info-html { color: var(--text-1); line-height: 1.65;
+      min-width: 0; max-width: 100%;
+      overflow-wrap: anywhere; word-break: break-word; }
     .info-html h1 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .7rem; }
     .info-html h2 { font-size: 1.08rem; font-weight: 700; margin: 1.25rem 0 .5rem; }
     .info-html h1:first-child, .info-html h2:first-child { margin-top: 0; }
@@ -629,10 +647,29 @@
       background: rgba(255, 255, 255, .06);
       border-radius: 0 .5rem .5rem 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: .85em; color: var(--text-2);
+      font-size: max(12px, .85em); color: var(--text-2);
+      max-width: 100%; overflow-wrap: anywhere; word-break: break-word;
     }
     .info-html blockquote b { font-weight: 700; }
-    .info-html a { color: var(--teal-500); text-decoration: underline; }
+    .info-html code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: max(12px, .85em);
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .info-html pre {
+      max-width: 100%; overflow-x: auto; white-space: pre-wrap;
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .info-html table {
+      width: 100%; max-width: 100%; table-layout: fixed;
+      border-collapse: collapse;
+    }
+    .info-html th, .info-html td {
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .info-html img { max-width: 100%; height: auto; }
+    .info-html a { color: var(--teal-500); text-decoration: underline;
+      overflow-wrap: anywhere; }
 
     /* §8/T-2535: primary — акцентный градиент; тёмный текст на светлых стопах
        (белый давал ~2:1 и проваливал AA). */
@@ -3615,29 +3652,39 @@
     }
 
     /* ── T-2400 «Справка»: desktop оглавление+контент, mobile стек ── */
-    .help-layout { display: grid; gap: 1rem; grid-template-columns: 1fr;
-      width: 100%; max-width: 100%; }
+    .help-layout { display: grid; gap: 1rem;
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%; max-width: 100%; min-width: 0; }
+    .help-toc { min-width: 0; max-width: 100%; }
     .help-toc-list { display: flex; flex-direction: column; gap: .1rem;
-      max-height: 60vh; overflow-y: auto; }
+      max-height: 60vh; overflow-y: auto; overflow-x: hidden;
+      min-width: 0; max-width: 100%; }
     .help-toc-link {
-      display: block; width: 100%; text-align: left; min-height: 32px;
+      display: block; flex: 0 0 auto;
+      width: 100%; max-width: 100%; min-width: 0;
+      text-align: left; min-height: 32px;
       background: transparent; border: none; cursor: pointer;
       color: var(--text-2); font-size: .78rem; padding: .25rem .3rem;
-      border-radius: .4rem; overflow: hidden; text-overflow: ellipsis;
-      white-space: nowrap;
+      border-radius: .4rem; white-space: normal; line-height: 1.35;
+      overflow-wrap: anywhere; word-break: break-word;
     }
     .help-toc-link:hover { background: rgba(255,255,255,.06); color: var(--text-1); }
     .help-toc-link.lvl-2 { padding-left: .9rem; }
-    .help-toc-link.lvl-3 { padding-left: 1.5rem; font-size: .72rem; }
+    .help-toc-link.lvl-3 { padding-left: 1.5rem; font-size: .75rem; }
     /* Reviewer (L): touch-цель ≥44×44 на mobile. */
     @media (max-width: 767px) {
       .help-toc-link { min-height: 44px; display: flex; align-items: center;
         padding-top: .5rem; padding-bottom: .5rem; }
     }
-    .help-content { min-width: 0; display: flex; flex-direction: column; }
+    .help-content { min-width: 0; max-width: 100%;
+      display: flex; flex-direction: column; }
+    .help-content > .card { min-width: 0; max-width: 100%; }
     @media (min-width: 768px) {
       .help-layout { grid-template-columns: 240px minmax(0, 1fr); }
-      .help-toc { position: sticky; top: .75rem; align-self: start; }
+      .help-toc,
+      html[data-neural-ui] .help-layout > .help-toc {
+        position: sticky; top: .75rem; align-self: start;
+      }
     }
     /* Якорные заголовки: не уезжают под sticky-header при переходе. */
     .info-html h1, .info-html h2, .info-html h3,

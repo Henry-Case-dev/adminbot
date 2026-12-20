@@ -3122,6 +3122,15 @@
     _routeScroll[route] = top;
   }
 
+  // Programmatic route scroll reset/restore is not user scroll ownership:
+  // notify the existing NeuralScene coordinator before changing scrollTop so
+  // its async scroll event never cancels the new route's Decrypt composition.
+  function _noteProgrammaticScrollReset(target) {
+    if (_neuralScene && typeof _neuralScene.noteProgrammaticScrollReset === 'function') {
+      try { _neuralScene.noteProgrammaticScrollReset(target); } catch (e) {}
+    }
+  }
+
   // ═══ EVOL-033 (W13, P1): ОДНА ловушка фокуса для всех оверлеев ═══════════
   // До этой правки жили три копии (палитра, лист записи, drawer), которые
   // расходились в деталях: у палитры ловушки не было вовсе, у drawer не было
@@ -3273,6 +3282,7 @@
     var apply = function () {
       try {
         var sc = document.querySelector('main.scroll-area');
+        _noteProgrammaticScrollReset(top);
         if (sc && sc.scrollHeight > sc.clientHeight + 1) {
           sc.scrollTop = top;
           return;
@@ -9378,6 +9388,10 @@
         neuralBarContextPx: null,
         neuralBarServerPx: null,
         neuralBarChPx: null,
+        // Actual heartbeat container width/cell width so narrow classic
+        // scrollbars (Web K iframe) never make the 12px ASCII pre overflow.
+        neuralHbFitPx: null,
+        neuralHbChPx: null,
         // SELF-DIAG-01 D6 (`SD1-D6-12/16`): блок «Самодиагностика» на
         // существующей странице «Статус» — снимок фактического состояния +
         // аналитика существующего события `inspect_runtime_called`.
@@ -12946,7 +12960,15 @@
         // plot/readout when the real column would crop it (narrow phones and
         // the 3-column desktop health range below ~1415px).
         var compact = w < 640 || (w >= 1024 && w < 1432);
-        var cols = compact ? Math.max(28, Math.min(42, Math.floor((w - 90) / 7.3))) : 72;
+        var cols = 72;
+        if (compact) {
+          var hbPx = Number(this.neuralHbFitPx) || 0;
+          var hbCh = Number(this.neuralHbChPx) || Number(this.neuralBarChPx) || 0;
+          var fitCols = (hbPx > 0 && hbCh > 0)
+            ? Math.floor((hbPx - 1) / hbCh)
+            : Math.floor((w - 90) / 7.3);
+          cols = Math.max(28, Math.min(42, fitCols));
+        }
         return {
           series: series,
           value: (typeof latest === 'number' && isFinite(latest)) ? latest : null,
@@ -15653,7 +15675,7 @@
           // One pixel of slack absorbs sub-pixel glyph rounding so
           // scrollWidth never exceeds clientWidth in narrow cards.
           var fit = Math.floor((px - 1) / ch);
-          if (!isFinite(fit) || fit < 20) fit = 20;
+          if (!isFinite(fit) || fit < 8) fit = 8;
           var measuredCols = Math.min(46, fit);
           return { width: measuredCols,
                    labelWidth: measuredCols >= 40 ? 10 : 6 };
@@ -16823,7 +16845,7 @@
         if (px > 0) {
           var ch = Number(this.neuralBarChPx) || 7.3;
           var fit = Math.floor((px - 1) / ch);
-          if (!isFinite(fit) || fit < 20) fit = 20;
+          if (!isFinite(fit) || fit < 8) fit = 8;
           var narrow = px < 430;
           var maxCols = narrow ? 42 : 48;
           var cols = Math.min(maxCols, fit);
@@ -16880,7 +16902,7 @@
         if (barPx > 0) {
           var barCh = Number(this.neuralBarChPx) || 7.3;
           var fit = Math.floor((barPx - 1) / barCh);
-          if (!isFinite(fit) || fit < 26) fit = 26;
+          if (!isFinite(fit) || fit < 8) fit = 8;
           barOpts.width = Math.min(32, fit);
           if (barOpts.width < 30) barOpts.labelWidth = 4;
         }
@@ -17633,13 +17655,31 @@
         applyMin(this, 'neuralBarFitPx', mins.main);
         applyMin(this, 'neuralBarContextPx', mins.context);
         applyMin(this, 'neuralBarServerPx', mins.server);
-        if (Number(this.neuralBarChPx) > 0) return;
-        var chPx = 0;
-        if (el0 && typeof document.createElement === 'function'
-            && document.body && typeof window !== 'undefined'
-            && typeof window.getComputedStyle === 'function') {
+        // Measure the real heartbeat pre width too: viewportWidth/innerWidth
+        // includes a classic Web K iframe scrollbar (15px), which made the
+        // compact 41/31-column trace exceed its actual container by a few px.
+        var hbEl = null;
+        try {
+          hbEl = (typeof document.querySelector === 'function')
+            ? document.querySelector('.hb-ascii') : null;
+        } catch (eHb) { hbEl = null; }
+        var hbPx = 0;
+        if (hbEl && hbEl.getBoundingClientRect) {
+          var hbRect = null;
+          try { hbRect = hbEl.getBoundingClientRect(); } catch (eHbR) { hbRect = null; }
+          if (hbRect && hbRect.width >= 2 && hbRect.height >= 2) {
+            hbPx = Number(hbEl.clientWidth) || 0;
+            if (!(hbPx > 0)) hbPx = hbRect.width;
+          }
+        }
+        applyMin(this, 'neuralHbFitPx', hbPx);
+        var measureChPx = function (probeEl) {
+          var chPx = 0;
+          if (!probeEl || typeof document.createElement !== 'function'
+              || !document.body || typeof window === 'undefined'
+              || typeof window.getComputedStyle !== 'function') return 0;
           try {
-            var cs = window.getComputedStyle(el0);
+            var cs = window.getComputedStyle(probeEl);
             if (cs && cs.fontSize && cs.fontFamily) {
               var span = document.createElement('span');
               span.textContent = '0000000000';
@@ -17657,8 +17697,17 @@
               if (isFinite(sw) && sw > 0) chPx = sw / 10;
             }
           } catch (eM) { chPx = 0; }
+          return chPx;
+        };
+        if (!(Number(this.neuralBarChPx) > 0) && el0) {
+          var chPx = measureChPx(el0);
+          if (isFinite(chPx) && chPx > 0) this.neuralBarChPx = chPx;
         }
-        if (isFinite(chPx) && chPx > 0) this.neuralBarChPx = chPx;
+        if (!(Number(this.neuralHbChPx) > 0) && hbEl && hbPx > 0) {
+          var hbChPx = measureChPx(hbEl);
+          if (!(hbChPx > 0)) hbChPx = Number(this.neuralBarChPx) || 0;
+          if (isFinite(hbChPx) && hbChPx > 0) this.neuralHbChPx = hbChPx;
+        }
       },
       aiModelGroups: function () {
         var cards = (this.statusData && this.statusData.llm) || [];
@@ -35773,6 +35822,7 @@
         // не document, а `main.scroll-area` (flex-колонка) — сбрасываем оба,
         // чтобы новый основной раздел открывался с начала страницы.
         this.$nextTick(function () {
+          _noteProgrammaticScrollReset(0);
           var sc = document.scrollingElement || document.documentElement;
           if (sc) sc.scrollTop = 0;
           if (typeof document.querySelector === 'function') {

@@ -458,7 +458,7 @@
   function progressBar({ labels = meta3.options.labels, values, width, labelWidth } = {}) {
     const { cols, rows: rows2 } = meta3;
     if (Array.isArray(values) && values.length) {
-      const outCols = Math.max(20, Math.min(cols, Math.round(Number(width) || cols)));
+      const outCols = Math.max(8, Math.min(cols, Math.round(Number(width) || cols)));
       const lw = Math.max(0, Math.min(13, labelWidth == null ? 13 : Math.round(labelWidth)));
       const styleFn = STYLES[3];
       const valTexts = values.map((item) => {
@@ -469,22 +469,40 @@
       });
       const valW = Math.max(4, ...valTexts.map((t) => t.length));
       const labelW = lw > 0 ? lw + 1 : 0;
-      const barW = Math.max(8, outCols - labelW - 1 - valW);
+      const barCols = outCols - labelW - 1 - valW;
       const texts = [];
       for (let i = 0; i < values.length; i++) {
         const item = values[i];
         const isNull = item.value === null || item.value === void 0 || item.value === "";
         const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
         const rawLabel = String(item.label || "");
-        const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") + " " : "";
-        const pct = valTexts[i].padStart(valW, " ");
-        const line = (label + styleFn(p, barW) + " " + pct).slice(0, outCols);
-        texts.push(line);
+        const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") : "";
+        const labelPad = lw > 0 ? label + " " : "";
+        const rawPct = valTexts[i];
+        const pct = rawPct.padStart(valW, " ");
+        if (barCols >= 2) {
+          texts.push(labelPad + styleFn(p, barCols) + " " + pct);
+        } else {
+          const lines2 = [];
+          if (lw > 0 && label.trim().length) {
+            if (label.length + 1 + rawPct.length <= outCols) {
+              lines2.push((label + " ".repeat(outCols - label.length - rawPct.length) + rawPct).padEnd(outCols, " "));
+            } else {
+              lines2.push(label.padEnd(outCols, " ").slice(0, outCols));
+              for (let pos = 0; pos < rawPct.length; pos += outCols) {
+                lines2.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+              }
+            }
+          } else {
+            for (let pos = 0; pos < rawPct.length; pos += outCols) {
+              lines2.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+            }
+          }
+          lines2.push(styleFn(p, outCols).padEnd(outCols, " ").slice(0, outCols));
+          for (const line of lines2) texts.push(line);
+        }
       }
-      const out = new Array(rows2).fill(" ".repeat(outCols));
-      const top = Math.max(0, Math.floor((rows2 - values.length) / 2));
-      for (let i = 0; i < texts.length; i++) out[top + i] = texts[i].padEnd(outCols, " ");
-      const still = out.join("\n");
+      const still = texts.join("\n");
       return () => still;
     }
     const ease = (x) => x * x * (3 - 2 * x);

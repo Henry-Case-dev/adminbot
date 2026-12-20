@@ -255,6 +255,8 @@
     this._scrollCapturing = false;
     this._scrollLastInputAt = 0;
     this._scrollIdleHandle = 0;
+    this._programmaticScrollReset = null;
+    this._programmaticScrollResetTimer = 0;
     this.vendor = this.vendor || {};
     this._revealItems = [];
     this.gl = null;
@@ -3299,12 +3301,75 @@
     }
   };
 
+  Scene.prototype._clearProgrammaticScrollReset = function () {
+    if (this._programmaticScrollResetTimer) {
+      clearTimeout(this._programmaticScrollResetTimer);
+      this._programmaticScrollResetTimer = 0;
+    }
+    this._programmaticScrollReset = null;
+  };
+
+  // Router/coordinator hook: route navigation scroll reset/restore is
+  // programmatic, not user scroll ownership. Remember the expected target
+  // until the asynchronous scroll event has been observed (or a different
+  // scrollTop shows it was a real user scroll).
+  Scene.prototype.noteProgrammaticScrollReset = function (target) {
+    var t = Number(target);
+    if (!isFinite(t)) t = 0;
+    if (this._programmaticScrollResetTimer) {
+      clearTimeout(this._programmaticScrollResetTimer);
+      this._programmaticScrollResetTimer = 0;
+    }
+    this._programmaticScrollReset = { target: t, at: nowMs() };
+    var self = this;
+    this._programmaticScrollResetTimer = setTimeout(function () {
+      self._programmaticScrollResetTimer = 0;
+      self._programmaticScrollReset = null;
+    }, 1200);
+  };
+
+  Scene.prototype._effectiveScrollTop = function () {
+    var sc = this.vendor.scrollHost || this.scrollHost || this._scrollScroller();
+    if (sc && typeof sc.scrollHeight === 'number' &&
+        typeof sc.clientHeight === 'number' &&
+        sc.scrollHeight > sc.clientHeight + 1) {
+      return Number(sc.scrollTop) || 0;
+    }
+    try {
+      var de = document.scrollingElement || document.documentElement;
+      if (de && typeof de.scrollTop === 'number') return Number(de.scrollTop) || 0;
+    } catch (e) {}
+    return sc ? (Number(sc.scrollTop) || 0) : 0;
+  };
+
+  Scene.prototype._programmaticScrollResetMatches = function () {
+    if (!this._programmaticScrollReset) return false;
+    var top = this._effectiveScrollTop();
+    if (Math.abs(top - this._programmaticScrollReset.target) <= 1) return true;
+    // Scroll position moved away from the programmatic target: this is a real
+    // user scroll and must take ownership normally.
+    this._clearProgrammaticScrollReset();
+    return false;
+  };
+
   Scene.prototype._onScroll = function () {
     this._vhsGeomDirty = true;
     if (this.reduced || this._mode() === 'off') return;
     var scroller = this.vendor.scrollHost || this.scrollHost;
     if (!scroller || !this.vendor.scrollEngine) return;
     if (this._scrollContextLost) return;
+    if (this._programmaticScrollResetMatches()) {
+      // A synchronous/asynchronous scroll event caused by route scroll reset
+      // or restore must not take ownership or cancel the new route's Decrypt
+      // composition (the mask follows live geometry). Keep the frontier hidden.
+      if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = 0; }
+      if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+      if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+      this._scrollSettling = true;
+      this._scrollSourceDirty = true;
+      this._hideScrollOverlay();
+      return;
+    }
     // Ownership: an active Decrypt composition cannot keep a stale fixed mask
     // over content the user is already scrolling. Scroll takes over at once:
     // all decrypt overlays/engines are cleaned synchronously (no simultaneous
@@ -4491,6 +4556,7 @@
     removePending();
     var moveListener2 = function () {
       if (!target.isConnected) { finish(); return; }
+      if (self._programmaticScrollResetMatches()) return;
       var r = target.getBoundingClientRect();
       if (item.rect && (Math.abs(r.left - item.rect.left) > 2 ||
           Math.abs(r.top - item.rect.top) > 2)) finish();
