@@ -1398,13 +1398,95 @@ _DEDUPE_MODAL_RE = re.compile(
     r"alleged\w*|could|might|may)(?!\w)")
 def _dedupe_signature(text: str) -> tuple:
     """Структурный отпечаток безопасного слияния дублей: полярность
-    (отрицание), модальность и именованный субъект не должны различаться."""
+    (частица «не» и приставка не-: виновной/невиновной), модальность и
+    именованный субъект не должны различаться."""
     value = str(text or "")
+    low = value.lower().replace("ё", "е")
+    words = re.findall(r"[0-9a-zа-я]+", low)
+    lexical_neg = frozenset(
+        term_key(w[2:]) for w in words
+        if w.startswith("не") and len(w) > 4
+        and term_key(w[2:]))
+    polarity = (bool(_detect_negation(value)), lexical_neg)
     return (
-        bool(_detect_negation(value)),
-        frozenset(term_key(m.group(0)) for m in _DEDUPE_MODAL_RE.finditer(value)),
+        polarity,
+        frozenset(term_key(m.group(0))
+                  for m in _DEDUPE_MODAL_RE.finditer(value)),
         frozenset(term_key(e) for e in _entities(value)),
     )
+
+
+def _dedupe_args(text: str) -> tuple[set[str], set[str], set[str]] | None:
+    """(subject, object, extra) содержательные основы вокруг сказуемого.
+
+    Используется только для смыслового слияния: разные подлежащие
+    (Иванов/Петров), дополнения (инженера/врача, мужчину/женщину) и
+    лексическая полярность не должны схлопываться в один тезис.
+    """
+    from services.factcheck_context import _STOPWORDS
+    stop = {str(w).lower() for w in _STOPWORDS}
+    words = [w for w in re.findall(
+        r"[0-9a-zа-я]+", str(text or "").lower().replace("ё", "е"))
+        if len(w) >= 3 and w not in stop
+        and w not in ("не", "ни", "нет")]
+    if not words:
+        return None
+    preds = [i for i, w in enumerate(words) if _VERB_LIKE_RE.fullmatch(w)]
+    if not preds:
+        return None
+    first, last = preds[0], preds[-1]
+    before = [term_key(w) for w in words[:first] if term_key(w)]
+    after = [term_key(w) for w in words[last + 1:] if term_key(w)]
+    if after:
+        subject, obj = set(before), set(after)
+    else:
+        subject, obj = set(), set(before)
+    extra = set(subject) | set(obj)
+    return subject, obj, extra
+
+
+def _adverb_like_token(token: str) -> bool:
+    return bool(re.search(r"(?:о|е|ью|ски|ому|ему|ем)$",
+                          str(token or "").lower()))
+
+
+def _dedupe_args_compatible(text: str, old_text: str,
+                            kind_text: str, kind_old: str) -> bool:
+    # Заголовок и короткая финальная строка об одном событии: факт
+    # оправдания в заголовке и последнем предложении проверяется один раз.
+    heading_pair = (
+        (kind_text == "heading") != (kind_old == "heading")
+        and min(len(str(text or "")), len(str(old_text or ""))) <= 35)
+    if heading_pair:
+        return True
+    left = _dedupe_args(text)
+    right = _dedupe_args(old_text)
+    if left is None or right is None:
+        return True
+    subj_l, obj_l, _ = left
+    subj_r, obj_r, _ = right
+    # Дополнение должно совпадать; допустимо только адвербиальное уточнение.
+    if obj_l != obj_r:
+        shared = obj_l & obj_r
+        only_l = obj_l - obj_r
+        only_r = obj_r - obj_l
+        if not shared:
+            return False
+        raw_l = [w for w in re.findall(r"[0-9a-zа-я]+",
+                                       str(text or "").lower().replace("ё", "е"))]
+        raw_r = [w for w in re.findall(r"[0-9a-zа-я]+",
+                                       str(old_text or "").lower().replace("ё", "е"))]
+        if only_l and not all(any(k == term_key(w) and _adverb_like_token(w)
+                                  for w in raw_l) for k in only_l):
+            return False
+        if only_r and not all(any(k == term_key(w) and _adverb_like_token(w)
+                                  for w in raw_r) for k in only_r):
+            return False
+    # Подлежащее: одно может быть опущено/уточнено, но не заменено.
+    if subj_l and subj_r and subj_l != subj_r:
+        if not (subj_l <= subj_r or subj_r <= subj_l):
+            return False
+    return True
 
 
 def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
@@ -1474,6 +1556,10 @@ def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
                     and pred_small and pred_large
                     and (len(shared) / max(1, len(large)) >= 0.34
                          or len(small - large) <= 1)):
+                if not _dedupe_args_compatible(
+                        text, old_text, str(frag.get("kind") or ""),
+                        str(existing.get("kind") or "")):
+                    continue
                 existing["source_fragments"] = tuple(dict.fromkeys(
                     tuple(existing.get("source_fragments") or (old_text,))
                     + tuple(frag.get("source_fragments") or (text,))
@@ -1621,24 +1707,38 @@ _RELATIVE_TIMEFRAME_RE = re.compile(
     re.IGNORECASE)
 _DATE_DOTTED_RE = re.compile(r"\b(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4}|\d{2})\b")
 _DATE_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-_MONTHS_RU = {
-    "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "май": 5, "июн": 6,
-    "июл": 7, "август": 8, "сентябр": 9, "октябр": 10, "ноябр": 11,
-    "декабр": 12,
+_RU_MONTH_FORMS = {
+    # точные словоформы — никаких префиксов внутри слов/брендов
+    "январь": 1, "января": 1, "январе": 1, "январю": 1, "январем": 1,
+    "февраль": 2, "февраля": 2, "феврале": 2, "февралю": 2, "февралем": 2,
+    "март": 3, "марта": 3, "марте": 3, "марту": 3, "мартом": 3,
+    "апрель": 4, "апреля": 4, "апреле": 4, "апрелю": 4, "апрелем": 4,
+    "май": 5, "мая": 5, "мае": 5, "маю": 5, "маем": 5,
+    "июнь": 6, "июня": 6, "июне": 6, "июню": 6, "июнем": 6,
+    "июль": 7, "июля": 7, "июле": 7, "июлю": 7, "июлем": 7,
+    "август": 8, "августа": 8, "августе": 8, "августу": 8, "августом": 8,
+    "сентябрь": 9, "сентября": 9, "сентябре": 9, "сентябрю": 9,
+    "сентябрем": 9,
+    "октябрь": 10, "октября": 10, "октябре": 10, "октябрю": 10,
+    "октябрем": 10,
+    "ноябрь": 11, "ноября": 11, "ноябре": 11, "ноябрю": 11, "ноябрем": 11,
+    "декабрь": 12, "декабря": 12, "декабре": 12, "декабрю": 12,
+    "декабрем": 12,
 }
-_MONTH_RU_WORD_RE = re.compile(r"[А-Яа-яЁё]+")
+_RU_MONTH_ALT = "|".join(sorted(_RU_MONTH_FORMS, key=len, reverse=True))
+_RU_DATE_RE = re.compile(
+    r"(?:(?<![0-9a-zа-яё])(?P<prep>в|во|с|со|на|к|ко|от|до|по)\s+)?"
+    r"(?:(?P<day>\d{1,2})\s+)?"
+    r"(?P<month>" + _RU_MONTH_ALT + r")"
+    r"(?:\s+(?P<year>(?:19|20)\d{2})"
+    r"(?:\s*(?:года?|г\.?))?)?"
+    r"(?P<dot>\.(?=\s|$))?",
+    re.IGNORECASE)
 
 
 def _ru_month_of(token: str) -> int | None:
-    """Номер месяца по русской словоформе без совпадений внутри слов."""
-    low = str(token or "").lower()
-    for prefix in ("январ", "феврал", "март", "апрел", "июн", "июл",
-                   "август", "сентябр", "октябр", "ноябр", "декабр"):
-        if low.startswith(prefix):
-            return _MONTHS_RU[prefix]
-    if low in ("май", "мая", "мае", "маю", "маем"):
-        return 5
-    return None
+    """Номер месяца по точной русской словоформе (без префиксов и брендов)."""
+    return _RU_MONTH_FORMS.get(str(token or "").lower().replace("ё", "е"))
 _MONTHS_EN = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
     "july": 7, "august": 8, "september": 9, "october": 10, "november": 11,
@@ -1728,25 +1828,34 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
             year += 2000
         ts = _date_point_ts(int(dotted.group(1)), int(dotted.group(2)), year)
         return dotted.group(0), ts
-    low = text.lower()
+    low = text.lower().replace("ё", "е")
     period = _PERIOD_PHRASE_RE.search(text)
     if period:
         return period.group(0).strip(" ,;"), None
-    for match in _MONTH_RU_WORD_RE.finditer(low):
-        token = match.group(0)
+    for match in _RU_DATE_RE.finditer(low):
+        token = match.group("month")
         month = _ru_month_of(token)
         if not month:
             continue
-        idx = match.start()
-        around = low[max(0, idx - 4): match.end() + 12]
-        day_match = re.search(r"\b(\d{1,2})\b", around)
-        year_match = re.search(r"\b(19\d{2}|20\d{2})\b", around)
-        year = int(year_match.group(1)) if year_match else (
+        day_token = match.group("day")
+        year_token = match.group("year")
+        prep = (match.group("prep") or "").lower()
+        # Голое слово-бренд/имя без даты и предлога — не время («Компания
+        # «Май»»); «1 мая 2024 года» и «в марте 2024 года» — да.
+        if not day_token and not year_token and prep not in (
+                "в", "во", "с", "со", "на", "по"):
+            continue
+        phrase = match.group(0).strip(" ,;")
+        # Убрать случайный хвостовой предлог (страховка от старого окна).
+        phrase = re.sub(
+            r"\s+(?:в|во|с|со|на|к|ко|от|до|по)$", "", phrase,
+            flags=re.IGNORECASE).strip()
+        year = int(year_token) if year_token else (
             int(claim_years[0]) if claim_years else None)
-        day = int(day_match.group(1)) if day_match else 1
-        ts = _date_point_ts(day, month, year) if day_match else None
-        phrase = around.strip()
-        return phrase[:60], ts
+        day = int(day_token) if day_token else 1
+        ts = (_date_point_ts(day, month, year)
+              if day_token and year else None)
+        return phrase[:80], ts
     for name, month in _MONTHS_EN.items():
         idx = low.find(name)
         if idx < 0:
