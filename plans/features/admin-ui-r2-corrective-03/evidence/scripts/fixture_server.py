@@ -353,6 +353,11 @@ def reset_state():
                 "status_no_generated_at": False,
                 "server_missing": False,
                 "long_rows": False,
+                "long_help": False,
+                "budget_calls_used": None,
+                "budget_calls_limit": None,
+                "budget_tokens_used": None,
+                "budget_tokens_limit": None,
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
@@ -1114,11 +1119,19 @@ def api_get(path, query, headers):
         return cognitive_map_payload(headers)
     if path == "/api/workers/budget":
         today = time.strftime("%Y-%m-%d", time.gmtime())
+        flt = STATE["fault"]
+        def _budget_val(key, default):
+            v = flt.get(key)
+            return default if v is None else v
         return 200, {
             "day": today, "timezone": "Europe/Moscow",
             "global": {
-                "calls": {"used": 18, "limit": 100, "unlimited": False},
-                "tokens": {"used": 24000, "limit": 120000, "unlimited": False},
+                "calls": {"used": _budget_val("budget_calls_used", 18),
+                          "limit": _budget_val("budget_calls_limit", 100),
+                          "unlimited": False},
+                "tokens": {"used": _budget_val("budget_tokens_used", 24000),
+                           "limit": _budget_val("budget_tokens_limit", 120000),
+                           "unlimited": False},
             },
             "chats": {},
         }
@@ -1332,8 +1345,57 @@ def api_get(path, query, headers):
     if path == "/api/admins":
         return 200, {"admins": [{"telegram_id": 5885953495, "role_name": "admin"}], "global_admins": [5885953495]}
     if path == "/api/info":
+        if STATE["fault"].get("long_help"):
+            long_heading = ("11. Генерация изображений, мемов, обложек, "
+                            "референсов и фактчека длинных сообщений")
+            block = (
+                "<blockquote><b><i>фактчек правда ли склад сгорел?</i></b></blockquote>"
+                "<blockquote><b><i>фактчек поясни за цифры</i></b></blockquote>"
+                "<p>Длинная строка без пробелов для проверки переноса: "
+                "https://admin-bot.example.invalid/"
+                + "very-long-unbroken-reference-token-" * 4 + "</p>"
+                "<pre>adminbot --diagnose --very-long-command-flag="
+                + "x" * 90 + "</pre>"
+                "<table><thead><tr><th>Команда</th><th>Описание</th><th>Ограничения</th></tr></thead>"
+                "<tbody><tr><td>бот, проверь факт</td>"
+                "<td>Проверяет утверждение по источникам и показывает расхождения</td>"
+                "<td>Нужна ссылка или цитата; длинное_значение_без_пробелов_" + "y" * 50 + "</td></tr>"
+                "<tr><td>бот, что было в чате</td><td>Краткая сводка переписки</td>"
+                "<td>Период и чат выбираются в контексте</td></tr></tbody></table>"
+            )
+            sections = []
+            for i in range(1, 13):
+                sections.append(
+                    "<h1>" + long_heading + " — часть " + str(i) + "</h1>"
+                    "<p>Справка описывает команды, настройки и поведение бота в чатах. "
+                    "Текст намеренно длинный, чтобы страница была высокой и содержала "
+                    "реалистичные абзацы, списки, примеры в blockquote, код и таблицу.</p>"
+                    "<ul><li>Команда 1: проверка фактов и источников</li>"
+                    "<li>Команда 2: работа с памятью, сводками и изображениями</li></ul>"
+                    + block
+                )
+            long_html = "".join(sections)
+            return 200, {"html": long_html, "updated_at": iso()}
         return 200, {"html": "<p>Adminbot — управление чатами.</p>", "updated_at": iso()}
     if path == "/api/info/guide":
+        if STATE["fault"].get("long_help"):
+            guide = (
+                "# Возможности и разделы\n\n"
+                "Длинный заголовок для оглавления: генерация изображений, мемов, "
+                "обложек и работа с референсами\n\n"
+                "Коротко о разделах и командах. `inline_code_without_spaces_"
+                + "z" * 60 + "`\n\n"
+                "- Команда 1: проверка фактов\n"
+                "- Команда 2: память и сводки\n\n"
+                "```\nadminbot --diagnose --very-long-command-flag=" + "q" * 90 + "\n```\n\n"
+            ) + "\n\n".join(
+                "## Раздел " + str(i) + ": длинное описание возможностей и ограничений\n\n"
+                "Абзац с пояснением поведения, настроек и результата для пользователя. "
+                "Ссылка: https://admin-bot.example.invalid/" + "guide-token-" * 6 + "\n\n"
+                "- пункт списка с подробным описанием\n- второй пункт списка\n"
+                for i in range(1, 9)
+            )
+            return 200, {"markdown": guide, "updated_at": iso()}
         return 200, {"markdown": "# Возможности\n\nКоротко о разделах.", "updated_at": iso()}
     if path.startswith("/api/prompts/") and path.endswith("/versions"):
         return 200, {"versions": [], "active_version": None}
@@ -1671,7 +1733,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if isinstance(body, dict):
                     for k in ("status_problem", "status_stale", "status_no_generated_at",
-                              "server_missing", "long_rows"):
+                              "server_missing", "long_rows", "long_help"):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",
@@ -1700,6 +1762,11 @@ class Handler(BaseHTTPRequestHandler):
                             if isinstance(value, dict) else {})
                     if "admin_overview_delay_ms" in body:
                         STATE["admin_overview_delay_ms"] = int(body["admin_overview_delay_ms"] or 0)
+                    for k in ("budget_calls_used", "budget_calls_limit",
+                              "budget_tokens_used", "budget_tokens_limit"):
+                        if k in body:
+                            STATE["fault"][k] = (
+                                None if body[k] is None else int(body[k]))
                     if "fail_next_overview" in body:
                         STATE["fail_overview_remaining"] = 4 if body.get("fail_next_overview") else 0
                     if body.get("fail_next_catalog"):

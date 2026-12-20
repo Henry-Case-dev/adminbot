@@ -1,0 +1,2857 @@
+{
+ "probe": "ADMIN-UI-R2-CORRECTIVE-03 live-fix fixture",
+ "timestamp": "2026-12-20T02:28:07Z",
+ "base_commit": "85ebc914b45050003f749939cee189a1589bf31e",
+ "branch": "fix/admin-ui-r2-corrective-03-live",
+ "checks": [
+  {
+   "ok": true,
+   "msg": "Help main no horizontal overflow at 480x640",
+   "detail": {
+    "main": [
+     480,
+     480
+    ],
+    "view": [
+     480,
+     640
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help main scrollWidth <= clientWidth at 480x640",
+   "detail": [
+    480,
+    480
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help document no overflow at 480x640",
+   "detail": [
+    480,
+    480
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help layout track fits at 480x640",
+   "detail": {
+    "rect": [
+     28,
+     117,
+     424,
+     14372
+    ],
+    "sw": 424,
+    "cw": 424,
+    "grid": "424px"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC fits at 480x640",
+   "detail": {
+    "rect": [
+     28,
+     117,
+     424,
+     498
+    ],
+    "sw": 422,
+    "cw": 422
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help content fits at 480x640",
+   "detail": {
+    "rect": [
+     28,
+     631,
+     424,
+     13858
+    ],
+    "sw": 424,
+    "cw": 424
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help visible text >=12px at 480x640",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help no internal clipped elements at 480x640",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC links wrap without ellipsis/overflow/overlap at 480x640",
+   "detail": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 213.78125,
+      "bottom": 263.46875,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 265.0625,
+      "bottom": 314.75,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 316.34375,
+      "bottom": 366.03125,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help production-like long content rendered at 480x640",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 11061,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long table fits at 480x640",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 11061,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long pre/code fits at 480x640",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 11061,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help blockquote/b/i >=12px at 480x640",
+   "detail": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      49,
+      1088,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      49,
+      1129,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      49,
+      2010,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      49,
+      2051,
+      382,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help main no horizontal overflow at 390x844",
+   "detail": {
+    "main": [
+     390,
+     390
+    ],
+    "view": [
+     390,
+     844
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help main scrollWidth <= clientWidth at 390x844",
+   "detail": [
+    390,
+    390
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help document no overflow at 390x844",
+   "detail": [
+    390,
+    390
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help layout track fits at 390x844",
+   "detail": {
+    "rect": [
+     24,
+     111,
+     342,
+     18142
+    ],
+    "sw": 342,
+    "cw": 342,
+    "grid": "342px"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC fits at 390x844",
+   "detail": {
+    "rect": [
+     24,
+     111,
+     342,
+     620
+    ],
+    "sw": 340,
+    "cw": 340
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help content fits at 390x844",
+   "detail": {
+    "rect": [
+     24,
+     747,
+     342,
+     17506
+    ],
+    "sw": 342,
+    "cw": 342
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help visible text >=12px at 390x844",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help no internal clipped elements at 390x844",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC links wrap without ellipsis/overflow/overlap at 390x844",
+   "detail": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 207.78125,
+      "bottom": 274.3125,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 275.90625,
+      "bottom": 342.4375,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 344.03125,
+      "bottom": 410.5625,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help production-like long content rendered at 390x844",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 13967,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long table fits at 390x844",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 13967,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long pre/code fits at 390x844",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 13967,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help blockquote/b/i >=12px at 390x844",
+   "detail": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      1309,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      1350,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      2473,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      2514,
+      300,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help main no horizontal overflow at 320x700",
+   "detail": {
+    "main": [
+     320,
+     320
+    ],
+    "view": [
+     320,
+     700
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help main scrollWidth <= clientWidth at 320x700",
+   "detail": [
+    320,
+    320
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help document no overflow at 320x700",
+   "detail": [
+    320,
+    320
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help layout track fits at 320x700",
+   "detail": {
+    "rect": [
+     24,
+     111,
+     272,
+     23215
+    ],
+    "sw": 272,
+    "cw": 272,
+    "grid": "272px"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC fits at 320x700",
+   "detail": {
+    "rect": [
+     24,
+     111,
+     272,
+     534
+    ],
+    "sw": 270,
+    "cw": 270
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help content fits at 320x700",
+   "detail": {
+    "rect": [
+     24,
+     661,
+     272,
+     22665
+    ],
+    "sw": 272,
+    "cw": 272
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help visible text >=12px at 320x700",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help no internal clipped elements at 320x700",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Help TOC links wrap without ellipsis/overflow/overlap at 320x700",
+   "detail": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 207.78125,
+      "bottom": 291.15625,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 292.75,
+      "bottom": 376.125,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 377.71875,
+      "bottom": 461.09375,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help production-like long content rendered at 320x700",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 18398,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long table fits at 320x700",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 18398,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help long pre/code fits at 320x700",
+   "detail": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 18398,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help blockquote/b/i >=12px at 320x700",
+   "detail": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      1372,
+      230,
+      54
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      1432,
+      230,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      2905,
+      230,
+      54
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      2966,
+      230,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help desktop no horizontal overflow",
+   "detail": {
+    "main": [
+     1216,
+     1216
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help desktop no bad fonts/clipped content",
+   "detail": {
+    "badFonts": [],
+    "clipped": []
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Help desktop 240px grid + sticky TOC preserved",
+   "detail": {
+    "grid": "240px 884px",
+    "tocPosition": "sticky",
+    "tocTop": "12px",
+    "tocAlign": "start"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight tokens full value at 480x640",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight calls full value at 480x640",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight bars fit container at 480x640",
+   "detail": {
+    "barsOver": 0,
+    "bars": [
+     [
+      "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+      342,
+      342
+     ],
+     [
+      "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+      342,
+      342
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no legacy CSS bar/gauge at 480x640",
+   "detail": {
+    "legacyDom": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no page/main overflow at 480x640",
+   "detail": [
+    480,
+    480
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar present at 480x640"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token aria intact at 480x640",
+   "detail": {
+    "role": "progressbar",
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar >=12px at 480x640",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "Oversight tokens full value at 390x844",
+   "detail": [
+    "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight calls full value at 390x844",
+   "detail": [
+    "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight bars fit container at 390x844",
+   "detail": {
+    "barsOver": 0,
+    "bars": [
+     [
+      "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+      280,
+      280
+     ],
+     [
+      "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+      280,
+      280
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no legacy CSS bar/gauge at 390x844",
+   "detail": {
+    "legacyDom": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no page/main overflow at 390x844",
+   "detail": [
+    390,
+    390
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar present at 390x844"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token aria intact at 390x844",
+   "detail": {
+    "role": "progressbar",
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar >=12px at 390x844",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "Oversight tokens full value at 320x700",
+   "detail": [
+    "Фон    █ █ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight calls full value at 320x700",
+   "detail": [
+    "Фон    █ █ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight bars fit container at 320x700",
+   "detail": {
+    "barsOver": 0,
+    "bars": [
+     [
+      "Фон    █ █ ░ ░ ░ ░ ░  75/200",
+      210,
+      210
+     ],
+     [
+      "Токены ░ ░ ░ ░  45105/500000",
+      210,
+      210
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no legacy CSS bar/gauge at 320x700",
+   "detail": {
+    "legacyDom": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no page/main overflow at 320x700",
+   "detail": [
+    320,
+    320
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar present at 320x700"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token aria intact at 320x700",
+   "detail": {
+    "role": "progressbar",
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar >=12px at 320x700",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "narrow 195px token bar found"
+  },
+  {
+   "ok": true,
+   "msg": "narrow 195px bar shows full 45105/500000 (no digit loss)",
+   "detail": {
+    "text": "Токены ░ ░ ░  45105/500000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+    "role": "progressbar",
+    "fontSize": 12,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "lineLens": [
+     26
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "narrow 195px bar fits container",
+   "detail": {
+    "text": "Токены ░ ░ ░  45105/500000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+    "role": "progressbar",
+    "fontSize": 12,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "lineLens": [
+     26
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "measured 195px/7.225 maps to 26 columns (live Web K)",
+   "detail": {
+    "text": "Токены ░ ░ ░  45105/500000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+    "role": "progressbar",
+    "fontSize": 12,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "lineLens": [
+     26
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "narrow 195px bar >=12px",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "narrow 195px role/aria intact",
+   "detail": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки"
+  },
+  {
+   "ok": true,
+   "msg": "Status was scrolled before Help click",
+   "detail": {
+    "top": 900,
+    "sh": 8970
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Scrolled Status->Help creates Decrypt overlay/items",
+   "detail": 3
+  },
+  {
+   "ok": true,
+   "msg": "Scrolled Status->Help Decrypt survives full duration (not ~5ms cancelled)",
+   "detail": {
+    "span": 506,
+    "samples": 45,
+    "clears": [],
+    "resets": [
+     {
+      "t": 4259,
+      "target": 0
+     }
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Programmatic reset did not invoke Decrypt clear/destroy during transition",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "Scrolled Status->Help composes whole section (>=2 targets)",
+   "detail": [
+    {
+     "n": 3,
+     "rootCls": "nc-frame nc-page-frame",
+     "targets": [
+      {
+       "cls": "help-toc card p-4",
+       "rect": [
+        28,
+        117,
+        424,
+        130
+       ]
+      },
+      {
+       "cls": "card p-5",
+       "rect": [
+        28,
+        263,
+        424,
+        157
+       ]
+      },
+      {
+       "cls": "card p-5 mt-4",
+       "rect": [
+        28,
+        436,
+        424,
+        157
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Composition targets include all visible blocks",
+   "detail": 3
+  },
+  {
+   "ok": true,
+   "msg": "Long Help TOC/cards participate in Decrypt targets",
+   "detail": [
+    {
+     "cls": "help-toc card p-4",
+     "rect": [
+      28,
+      117,
+      424,
+      130
+     ]
+    },
+    {
+     "cls": "card p-5",
+     "rect": [
+      28,
+      263,
+      424,
+      157
+     ]
+    },
+    {
+     "cls": "card p-5 mt-4",
+     "rect": [
+      28,
+      436,
+      424,
+      157
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Help Decrypt overlay clipped to viewport height (no huge fixed mask)",
+   "detail": [
+    "[28,116,424,476]",
+    "[28,116,424,524]"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Scrolled Help transition settles clean (no stale fixed mask)",
+   "detail": {
+    "hash": "#/how",
+    "tab": "info",
+    "scrollTop": 0,
+    "overlays": 0,
+    "items": 0,
+    "pending": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Injected race setup had active Decrypt overlay",
+   "detail": {
+    "overlays": 1,
+    "items": 1,
+    "clears": 0,
+    "top": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Injected post-engine programmatic scroll event does not cancel Decrypt",
+   "detail": {
+    "before": {
+     "overlays": 1,
+     "items": 1,
+     "clears": 0,
+     "top": 0
+    },
+    "after": {
+     "overlays": 1,
+     "items": 1,
+     "clears": 0
+    }
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Injected-reset transition still runs full duration and clears cleanly",
+   "detail": {
+    "clears": [],
+    "overlaySpanMs": 515,
+    "overlaySamples": 88,
+    "final": {
+     "overlays": 0,
+     "items": 0
+    },
+    "clearsAfterInjected": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Injected-reset transition settles to clean DOM",
+   "detail": {
+    "overlays": 0,
+    "items": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status [data-shop-entry] present"
+  },
+  {
+   "ok": true,
+   "msg": "Status scrolled to shop entry before click",
+   "detail": {
+    "top": 900,
+    "sh": 8875
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Scrolled Status->Shop Decrypt survives full duration",
+   "detail": {
+    "span": 507,
+    "clears": [],
+    "targets": 5
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Shop composition covers storefront blocks",
+   "detail": [
+    {
+     "n": 5,
+     "targets": [
+      "shop-head",
+      "shop-balance",
+      "shop-tabs",
+      "shop-note shop-note--muted",
+      "shop-card is-unavailable"
+     ]
+    },
+    {
+     "n": 5,
+     "targets": [
+      "shop-head",
+      "shop-balance",
+      "shop-tabs",
+      "shop-note shop-note--muted",
+      "shop-card is-unavailable"
+     ]
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Shop transition settles clean",
+   "detail": {
+    "hash": "#/shop",
+    "tab": "shop",
+    "overlays": 0,
+    "items": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "User scroll during active reveal synchronously hands ownership to Scroll/clears Decrypt",
+   "detail": {
+    "before": {
+     "overlays": 1,
+     "items": 1
+    },
+    "after": {
+     "overlays": 0,
+     "items": 0,
+     "pending": 0,
+     "scrollVisible": "visible",
+     "owner": null
+    }
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Scroll frontier appears for user scroll",
+   "detail": {
+    "overlays": 0,
+    "items": 0,
+    "pending": 0,
+    "scrollVisible": "visible",
+    "owner": null
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Rapid route sequence settles clean",
+   "detail": {
+    "hash": "#/ai",
+    "overlays": 0,
+    "items": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Palette input stays usable (no decrypt mask)",
+   "detail": {
+    "value": "мод",
+    "rows": 20,
+    "overlays": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Palette Escape closes",
+   "detail": {
+    "open": false,
+    "hash": "#/ai"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "No page errors during navigation probes",
+   "detail": []
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat present at 860x640"
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat pre fits actual container at 860x640",
+   "detail": {
+    "sw": 733,
+    "cw": 733,
+    "cols": 72,
+    "colsOpt": 72,
+    "hbPx": 733,
+    "hbCh": 7.225
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat rendered columns match opts at 860x640",
+   "detail": {
+    "cols": 72,
+    "colsOpt": 72
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat >=12px at 860x640",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat trace/block digits/% present at 860x640",
+   "detail": {
+    "waveInk": 88,
+    "digitBlocks": 54,
+    "peaks": 2
+   }
+  },
+  {
+   "ok": true,
+   "msg": "860 desktop keeps full 72x15 heartbeat",
+   "detail": {
+    "view": [
+     860,
+     640
+    ],
+    "rows": 15,
+    "cols": 72,
+    "sw": 733,
+    "cw": 733,
+    "fits": true,
+    "preRect": [
+     64,
+     1635,
+     733,
+     202
+    ],
+    "wrapRect": [
+     64,
+     1635,
+     733,
+     202
+    ],
+    "fontSize": 12,
+    "compact": false,
+    "colsOpt": 72,
+    "hbPx": 733,
+    "hbCh": 7.225,
+    "waveInk": 88,
+    "digitBlocks": 54,
+    "peaks": 2,
+    "baseline": 23,
+    "hasValue": false,
+    "hasPercent": true,
+    "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                          ╷                    ╷ │                      \n         ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████    \n                          │                    │ │        ██      ██    \n                          │                    │ │    ██████  ██████    \n         ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██    \n            ╭─╮           │     ╭─╮            │ │    ██████  ██████    \n           ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                      \n  ╭    ╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄        \n  ╯    ╯                 ╰┴╯                  ╰┴ │       ▀█████▀        \n                                                 │         ▀█▀          \n         ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        "
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat present at 480x640"
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat pre fits actual container at 480x640",
+   "detail": {
+    "sw": 390,
+    "cw": 390,
+    "cols": 42,
+    "colsOpt": 42,
+    "hbPx": 390,
+    "hbCh": 7.225
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat rendered columns match opts at 480x640",
+   "detail": {
+    "cols": 42,
+    "colsOpt": 42
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat >=12px at 480x640",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat trace/block digits/% present at 480x640",
+   "detail": {
+    "waveInk": 106,
+    "digitBlocks": 54,
+    "peaks": 2
+   }
+  },
+  {
+   "ok": true,
+   "msg": "480x640 keeps compact heartbeat layout",
+   "detail": {
+    "rows": 26,
+    "cols": 42
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat present at 390x844"
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat pre fits actual container at 390x844",
+   "detail": {
+    "sw": 308,
+    "cw": 308,
+    "cols": 42,
+    "colsOpt": 42,
+    "hbPx": 308,
+    "hbCh": 7.225
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat rendered columns match opts at 390x844",
+   "detail": {
+    "cols": 42,
+    "colsOpt": 42
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat >=12px at 390x844",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat trace/block digits/% present at 390x844",
+   "detail": {
+    "waveInk": 106,
+    "digitBlocks": 54,
+    "peaks": 2
+   }
+  },
+  {
+   "ok": true,
+   "msg": "390x844 keeps compact heartbeat layout",
+   "detail": {
+    "rows": 26,
+    "cols": 42
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat present at 320x700"
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat pre fits actual container at 320x700",
+   "detail": {
+    "sw": 238,
+    "cw": 238,
+    "cols": 32,
+    "colsOpt": 32,
+    "hbPx": 238,
+    "hbCh": 7.225
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat rendered columns match opts at 320x700",
+   "detail": {
+    "cols": 32,
+    "colsOpt": 32
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat >=12px at 320x700",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat trace/block digits/% present at 320x700",
+   "detail": {
+    "waveInk": 82,
+    "digitBlocks": 54,
+    "peaks": 2
+   }
+  },
+  {
+   "ok": true,
+   "msg": "320x700 keeps compact heartbeat layout",
+   "detail": {
+    "rows": 26,
+    "cols": 32
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat fits Web K content width 293px",
+   "detail": {
+    "sw": 293,
+    "cw": 293,
+    "cols": 40,
+    "colsOpt": 40,
+    "hbPx": 293
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat at 293px uses measured cols 40.0",
+   "detail": {
+    "cols": 40,
+    "colsOpt": 40,
+    "want": 40.0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat fits Web K content width 223px",
+   "detail": {
+    "sw": 223,
+    "cw": 223,
+    "cols": 30,
+    "colsOpt": 30,
+    "hbPx": 223
+   }
+  },
+  {
+   "ok": true,
+   "msg": "heartbeat at 223px uses measured cols 30.0",
+   "detail": {
+    "cols": 30,
+    "colsOpt": 30,
+    "want": 30.0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "No page errors across probe",
+   "detail": []
+  }
+ ],
+ "failures": [],
+ "environment": {
+  "browser": "156.0.8078.129"
+ },
+ "help": {
+  "480x640": {
+   "view": [
+    480,
+    640
+   ],
+   "viewportClient": [
+    480,
+    640
+   ],
+   "doc": [
+    480,
+    480
+   ],
+   "body": [
+    480,
+    480
+   ],
+   "main": [
+    480,
+    480
+   ],
+   "mainOverflow": false,
+   "docOverflow": false,
+   "layout": {
+    "rect": [
+     28,
+     117,
+     424,
+     14372
+    ],
+    "sw": 424,
+    "cw": 424,
+    "grid": "424px"
+   },
+   "toc": {
+    "rect": [
+     28,
+     117,
+     424,
+     498
+    ],
+    "sw": 422,
+    "cw": 422
+   },
+   "content": {
+    "rect": [
+     28,
+     631,
+     424,
+     13858
+    ],
+    "sw": 424,
+    "cw": 424
+   },
+   "badFonts": [],
+   "badFontsCount": 0,
+   "clipped": [],
+   "clippedCount": 0,
+   "tocLinks": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 213.78125,
+      "bottom": 263.46875,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 265.0625,
+      "bottom": 314.75,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 390,
+      "cw": 390,
+      "sh": 50,
+      "ch": 50,
+      "top": 316.34375,
+      "bottom": 366.03125,
+      "height": 50,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   },
+   "blockQuotes": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      49,
+      1088,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      49,
+      1129,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      49,
+      2010,
+      382,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      49,
+      2051,
+      382,
+      34
+     ]
+    }
+   ],
+   "longContent": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 11061,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  "390x844": {
+   "view": [
+    390,
+    844
+   ],
+   "viewportClient": [
+    390,
+    844
+   ],
+   "doc": [
+    390,
+    390
+   ],
+   "body": [
+    390,
+    390
+   ],
+   "main": [
+    390,
+    390
+   ],
+   "mainOverflow": false,
+   "docOverflow": false,
+   "layout": {
+    "rect": [
+     24,
+     111,
+     342,
+     18142
+    ],
+    "sw": 342,
+    "cw": 342,
+    "grid": "342px"
+   },
+   "toc": {
+    "rect": [
+     24,
+     111,
+     342,
+     620
+    ],
+    "sw": 340,
+    "cw": 340
+   },
+   "content": {
+    "rect": [
+     24,
+     747,
+     342,
+     17506
+    ],
+    "sw": 342,
+    "cw": 342
+   },
+   "badFonts": [],
+   "badFontsCount": 0,
+   "clipped": [],
+   "clippedCount": 0,
+   "tocLinks": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 207.78125,
+      "bottom": 274.3125,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 275.90625,
+      "bottom": 342.4375,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 308,
+      "cw": 308,
+      "sh": 67,
+      "ch": 67,
+      "top": 344.03125,
+      "bottom": 410.5625,
+      "height": 67,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   },
+   "blockQuotes": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      1309,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      1350,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      2473,
+      300,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      2514,
+      300,
+      34
+     ]
+    }
+   ],
+   "longContent": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 13967,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  "320x700": {
+   "view": [
+    320,
+    700
+   ],
+   "viewportClient": [
+    320,
+    700
+   ],
+   "doc": [
+    320,
+    320
+   ],
+   "body": [
+    320,
+    320
+   ],
+   "main": [
+    320,
+    320
+   ],
+   "mainOverflow": false,
+   "docOverflow": false,
+   "layout": {
+    "rect": [
+     24,
+     111,
+     272,
+     23215
+    ],
+    "sw": 272,
+    "cw": 272,
+    "grid": "272px"
+   },
+   "toc": {
+    "rect": [
+     24,
+     111,
+     272,
+     534
+    ],
+    "sw": 270,
+    "cw": 270
+   },
+   "content": {
+    "rect": [
+     24,
+     661,
+     272,
+     22665
+    ],
+    "sw": 272,
+    "cw": 272
+   },
+   "badFonts": [],
+   "badFontsCount": 0,
+   "clipped": [],
+   "clippedCount": 0,
+   "tocLinks": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 207.78125,
+      "bottom": 291.15625,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 292.75,
+      "bottom": 376.125,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 238,
+      "cw": 238,
+      "sh": 83,
+      "ch": 83,
+      "top": 377.71875,
+      "bottom": 461.09375,
+      "height": 83,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   },
+   "blockQuotes": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      1372,
+      230,
+      54
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      1432,
+      230,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      45,
+      2905,
+      230,
+      54
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      45,
+      2966,
+      230,
+      34
+     ]
+    }
+   ],
+   "longContent": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 18398,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  "desktop1440": {
+   "view": [
+    1440,
+    900
+   ],
+   "viewportClient": [
+    1440,
+    900
+   ],
+   "doc": [
+    1440,
+    1440
+   ],
+   "body": [
+    1440,
+    1440
+   ],
+   "main": [
+    1216,
+    1216
+   ],
+   "mainOverflow": false,
+   "docOverflow": false,
+   "layout": {
+    "rect": [
+     262,
+     118,
+     1140,
+     8445
+    ],
+    "sw": 1140,
+    "cw": 1140,
+    "grid": "240px 884px"
+   },
+   "toc": {
+    "rect": [
+     262,
+     118,
+     240,
+     644
+    ],
+    "sw": 238,
+    "cw": 238
+   },
+   "content": {
+    "rect": [
+     518,
+     118,
+     884,
+     8445
+    ],
+    "sw": 884,
+    "cw": 884
+   },
+   "badFonts": [],
+   "badFontsCount": 0,
+   "clipped": [],
+   "clippedCount": 0,
+   "tocLinks": {
+    "count": 21,
+    "maxFs": 12.48,
+    "minFs": 12.48,
+    "ellipsis": 0,
+    "nowrap": 0,
+    "over": [],
+    "verticalOverflow": [],
+    "overlaps": [],
+    "overlapCount": 0,
+    "sample": [
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 206,
+      "cw": 206,
+      "sh": 75,
+      "ch": 75,
+      "top": 205,
+      "bottom": 280.375,
+      "height": 75,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 206,
+      "cw": 206,
+      "sh": 75,
+      "ch": 75,
+      "top": 281.96875,
+      "bottom": 357.34375,
+      "height": 75,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     },
+     {
+      "text": "11. Генерация изображений, мемов, обложек, референсов и факт",
+      "sw": 206,
+      "cw": 206,
+      "sh": 75,
+      "ch": 75,
+      "top": 358.9375,
+      "bottom": 434.3125,
+      "height": 75,
+      "whiteSpace": "normal",
+      "textOverflow": "clip",
+      "fs": 12.48
+     }
+    ]
+   },
+   "blockQuotes": [
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      539,
+      378,
+      842,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      539,
+      418,
+      842,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек правда ли склад сгорел?",
+     "rect": [
+      539,
+      931,
+      842,
+      34
+     ]
+    },
+    {
+     "fs": 12,
+     "text": "фактчек поясни за цифры",
+     "rect": [
+      539,
+      971,
+      842,
+      34
+     ]
+    }
+   ],
+   "longContent": {
+    "infoHtmlChars": 12939,
+    "infoHeight": 6635,
+    "guideChars": 2746,
+    "hasTable": true,
+    "tableFits": true,
+    "hasPre": true,
+    "preFits": true,
+    "preTextLen": 135
+   }
+  },
+  "desktopStyle": {
+   "grid": "240px 884px",
+   "tocPosition": "sticky",
+   "tocTop": "12px",
+   "tocAlign": "start"
+  }
+ },
+ "bars": {
+  "480x640": {
+   "view": [
+    480,
+    640
+   ],
+   "hash": "#/oversight",
+   "tab": "oversight",
+   "bars": [
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "lines": [
+      "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200"
+     ],
+     "lineLens": [
+      46
+     ],
+     "aria": "Дневной фон, 75 вызовов из 200 вызовов, за сутки",
+     "role": "progressbar",
+     "sw": 342,
+     "cw": 342,
+     "fits": true,
+     "rect": [
+      80,
+      664,
+      342,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    },
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+     "lines": [
+      "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+     ],
+     "lineLens": [
+      46
+     ],
+     "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+     "role": "progressbar",
+     "sw": 342,
+     "cw": 342,
+     "fits": true,
+     "rect": [
+      80,
+      678,
+      342,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    }
+   ],
+   "barsOver": 0,
+   "legacyDom": 0,
+   "gauges": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "mainOverflow": false,
+   "mainW": [
+    480,
+    480
+   ],
+   "budget": {
+    "calls": {
+     "used": 75,
+     "limit": 200,
+     "unlimited": false
+    },
+    "tokens": {
+     "used": 45105,
+     "limit": 500000,
+     "unlimited": false
+    }
+   },
+   "fit": {
+    "main": 342,
+    "ch": 7.225
+   }
+  },
+  "390x844": {
+   "view": [
+    390,
+    844
+   ],
+   "hash": "#/oversight",
+   "tab": "oversight",
+   "bars": [
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "lines": [
+      "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200"
+     ],
+     "lineLens": [
+      38
+     ],
+     "aria": "Дневной фон, 75 вызовов из 200 вызовов, за сутки",
+     "role": "progressbar",
+     "sw": 280,
+     "cw": 280,
+     "fits": true,
+     "rect": [
+      56,
+      521,
+      280,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    },
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+     "lines": [
+      "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+     ],
+     "lineLens": [
+      38
+     ],
+     "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+     "role": "progressbar",
+     "sw": 280,
+     "cw": 280,
+     "fits": true,
+     "rect": [
+      56,
+      535,
+      280,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    }
+   ],
+   "barsOver": 0,
+   "legacyDom": 0,
+   "gauges": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "mainOverflow": false,
+   "mainW": [
+    390,
+    390
+   ],
+   "budget": {
+    "calls": {
+     "used": 75,
+     "limit": 200,
+     "unlimited": false
+    },
+    "tokens": {
+     "used": 45105,
+     "limit": 500000,
+     "unlimited": false
+    }
+   },
+   "fit": {
+    "main": 280,
+    "ch": 7.225
+   }
+  },
+  "320x700": {
+   "view": [
+    320,
+    700
+   ],
+   "hash": "#/oversight",
+   "tab": "oversight",
+   "bars": [
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Фон    █ █ ░ ░ ░ ░ ░  75/200",
+     "lines": [
+      "Фон    █ █ ░ ░ ░ ░ ░  75/200"
+     ],
+     "lineLens": [
+      28
+     ],
+     "aria": "Дневной фон, 75 вызовов из 200 вызовов, за сутки",
+     "role": "progressbar",
+     "sw": 210,
+     "cw": 210,
+     "fits": true,
+     "rect": [
+      56,
+      611,
+      210,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    },
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Токены ░ ░ ░ ░  45105/500000",
+     "lines": [
+      "Токены ░ ░ ░ ░  45105/500000"
+     ],
+     "lineLens": [
+      28
+     ],
+     "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+     "role": "progressbar",
+     "sw": 210,
+     "cw": 210,
+     "fits": true,
+     "rect": [
+      56,
+      625,
+      210,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    }
+   ],
+   "barsOver": 0,
+   "legacyDom": 0,
+   "gauges": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "mainOverflow": false,
+   "mainW": [
+    320,
+    320
+   ],
+   "budget": {
+    "calls": {
+     "used": 75,
+     "limit": 200,
+     "unlimited": false
+    },
+    "tokens": {
+     "used": 45105,
+     "limit": 500000,
+     "unlimited": false
+    }
+   },
+   "fit": {
+    "main": 210,
+    "ch": 7.225
+   }
+  },
+  "narrow195": {
+   "beforeInline": {
+    "text": "Токены ░ ░ ░ ░  45105/500000",
+    "cw": 210,
+    "sw": 210,
+    "font": "12px"
+   },
+   "narrow": {
+    "text": "Токены ░ ░ ░  45105/500000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+    "role": "progressbar",
+    "fontSize": 12,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "lineLens": [
+     26
+    ]
+   }
+  }
+ },
+ "navigation": {
+  "helpNaturalScrolled": {
+   "scrollBefore": {
+    "top": 900,
+    "sh": 8970
+   },
+   "clears": [],
+   "resets": [
+    {
+     "t": 4259,
+     "target": 0
+    }
+   ],
+   "scrolls": [
+    {
+     "t": 4346,
+     "top": 0
+    }
+   ],
+   "comps": [
+    {
+     "n": 3,
+     "rootCls": "nc-frame nc-page-frame",
+     "targets": [
+      {
+       "cls": "help-toc card p-4",
+       "rect": [
+        28,
+        117,
+        424,
+        130
+       ]
+      },
+      {
+       "cls": "card p-5",
+       "rect": [
+        28,
+        263,
+        424,
+        157
+       ]
+      },
+      {
+       "cls": "card p-5 mt-4",
+       "rect": [
+        28,
+        436,
+        424,
+        157
+       ]
+      }
+     ]
+    }
+   ],
+   "firstOverlayT": 4349,
+   "lastOverlayT": 4847,
+   "overlaySpanMs": 506,
+   "overlaySamples": 45,
+   "maxOverlays": 1,
+   "maxItems": 1,
+   "maxTargets": 3,
+   "firstOverlayScrollTop": 0,
+   "overlayRects": [
+    "[28,116,424,476]",
+    "[28,116,424,524]"
+   ],
+   "final": {
+    "hash": "#/how",
+    "tab": "info",
+    "scrollTop": 0,
+    "overlays": 0,
+    "items": 0,
+    "pending": 0
+   }
+  },
+  "injectedResetAfterEngine": {
+   "immediate": {
+    "before": {
+     "overlays": 1,
+     "items": 1,
+     "clears": 0,
+     "top": 0
+    },
+    "after": {
+     "overlays": 1,
+     "items": 1,
+     "clears": 0
+    }
+   },
+   "final": {
+    "clears": [],
+    "overlaySpanMs": 515,
+    "overlaySamples": 88,
+    "final": {
+     "overlays": 0,
+     "items": 0
+    },
+    "clearsAfterInjected": 0
+   }
+  },
+  "shopNaturalScrolled": {
+   "clears": [],
+   "resets": [
+    {
+     "t": 10905,
+     "target": 0
+    },
+    {
+     "t": 10905,
+     "target": 0
+    },
+    {
+     "t": 10905,
+     "target": 0
+    }
+   ],
+   "scrolls": [
+    {
+     "t": 10907,
+     "top": 0
+    },
+    {
+     "t": 10907,
+     "top": 0
+    },
+    {
+     "t": 10907,
+     "top": 0
+    }
+   ],
+   "comps": [
+    {
+     "n": 5,
+     "targets": [
+      "shop-head",
+      "shop-balance",
+      "shop-tabs",
+      "shop-note shop-note--muted",
+      "shop-card is-unavailable"
+     ]
+    },
+    {
+     "n": 5,
+     "targets": [
+      "shop-head",
+      "shop-balance",
+      "shop-tabs",
+      "shop-note shop-note--muted",
+      "shop-card is-unavailable"
+     ]
+    },
+    {
+     "n": 5,
+     "targets": [
+      "shop-head",
+      "shop-balance",
+      "shop-tabs",
+      "shop-note shop-note--muted",
+      "shop-card is-unavailable"
+     ]
+    }
+   ],
+   "overlaySpanMs": 507,
+   "overlaySamples": 190,
+   "maxOverlays": 1,
+   "maxItems": 1,
+   "maxTargets": 5,
+   "final": {
+    "hash": "#/shop",
+    "tab": "shop",
+    "overlays": 0,
+    "items": 0
+   },
+   "scrollBefore": {
+    "top": 900,
+    "sh": 8875
+   }
+  },
+  "userScrollDuringReveal": {
+   "before": {
+    "overlays": 1,
+    "items": 1
+   },
+   "after": {
+    "overlays": 0,
+    "items": 0,
+    "pending": 0,
+    "scrollVisible": "visible",
+    "owner": null
+   }
+  },
+  "rapid": {
+   "hash": "#/ai",
+   "overlays": 0,
+   "items": 0
+  },
+  "palette": {
+   "before": {
+    "open": true,
+    "focused": true,
+    "overlays": 0
+   },
+   "mid": {
+    "value": "мод",
+    "rows": 20,
+    "overlays": 0
+   },
+   "after": {
+    "open": false,
+    "hash": "#/ai"
+   }
+  }
+ },
+ "navigationErrors": [],
+ "heartbeat": {
+  "860x640": {
+   "view": [
+    860,
+    640
+   ],
+   "rows": 15,
+   "cols": 72,
+   "sw": 733,
+   "cw": 733,
+   "fits": true,
+   "preRect": [
+    64,
+    1635,
+    733,
+    202
+   ],
+   "wrapRect": [
+    64,
+    1635,
+    733,
+    202
+   ],
+   "fontSize": 12,
+   "compact": false,
+   "colsOpt": 72,
+   "hbPx": 733,
+   "hbCh": 7.225,
+   "waveInk": 88,
+   "digitBlocks": 54,
+   "peaks": 2,
+   "baseline": 23,
+   "hasValue": false,
+   "hasPercent": true
+  },
+  "480x640": {
+   "view": [
+    480,
+    640
+   ],
+   "rows": 26,
+   "cols": 42,
+   "sw": 390,
+   "cw": 390,
+   "fits": true,
+   "preRect": [
+    45,
+    1807,
+    390,
+    339
+   ],
+   "wrapRect": [
+    45,
+    1807,
+    390,
+    339
+   ],
+   "fontSize": 12,
+   "compact": true,
+   "colsOpt": 42,
+   "hbPx": 390,
+   "hbCh": 7.225,
+   "waveInk": 106,
+   "digitBlocks": 54,
+   "peaks": 2,
+   "baseline": 60,
+   "hasValue": false,
+   "hasPercent": true
+  },
+  "390x844": {
+   "view": [
+    390,
+    844
+   ],
+   "rows": 26,
+   "cols": 42,
+   "sw": 308,
+   "cw": 308,
+   "fits": true,
+   "preRect": [
+    41,
+    1831,
+    308,
+    339
+   ],
+   "wrapRect": [
+    41,
+    1831,
+    308,
+    339
+   ],
+   "fontSize": 12,
+   "compact": true,
+   "colsOpt": 42,
+   "hbPx": 308,
+   "hbCh": 7.225,
+   "waveInk": 106,
+   "digitBlocks": 54,
+   "peaks": 2,
+   "baseline": 60,
+   "hasValue": false,
+   "hasPercent": true
+  },
+  "320x700": {
+   "view": [
+    320,
+    700
+   ],
+   "rows": 26,
+   "cols": 32,
+   "sw": 238,
+   "cw": 238,
+   "fits": true,
+   "preRect": [
+    41,
+    2021,
+    238,
+    339
+   ],
+   "wrapRect": [
+    41,
+    2021,
+    238,
+    339
+   ],
+   "fontSize": 12,
+   "compact": true,
+   "colsOpt": 32,
+   "hbPx": 238,
+   "hbCh": 7.225,
+   "waveInk": 82,
+   "digitBlocks": 54,
+   "peaks": 2,
+   "baseline": 44,
+   "hasValue": false,
+   "hasPercent": true
+  }
+ },
+ "heartbeatNarrowWebK": {
+  "293": {
+   "cols": 40,
+   "colsOpt": 40,
+   "sw": 293,
+   "cw": 293,
+   "fits": true,
+   "hbPx": 293,
+   "hbCh": 7.225,
+   "rows": 26,
+   "compact": true
+  },
+  "223": {
+   "cols": 30,
+   "colsOpt": 30,
+   "sw": 223,
+   "cw": 223,
+   "fits": true,
+   "hbPx": 223,
+   "hbCh": 7.225,
+   "rows": 26,
+   "compact": true
+  }
+ },
+ "pageErrors": [],
+ "checksTotal": 125,
+ "checksFailed": 0
+}

@@ -1,5 +1,18 @@
 # ADMIN-UI-R2-CORRECTIVE-03 — evidence (round-1 corrective rerun + round-2 fixes)
 
+## Live Telegram Mini App fixes (branch `fix/admin-ui-r2-corrective-03-live`)
+
+After live Telegram Web K acceptance of production `2.58.369` found 3 confirmed UI defects plus one 3px heartbeat caveat (`evidence/review-source-inputs-admin-ui-r2-corrective-03/live-telegram/validation.md`), follow-up fixes were made on branch `fix/admin-ui-r2-corrective-03-live`:
+product commit `6d2193c1376ee059e1beca53e6fcc9c31b294c47` (base `85ebc914b45050003f749939cee189a1589bf31e`, no version bump, no deploy):
+- Help overflow/clipping + 11.9px text fixed in `web/static/app.css` (minmax(0,1fr)/min-width:0/wrap/table/pre/12px floor; desktop 240px grid + sticky TOC preserved);
+- 320/195px Oversight bar value truncation fixed in vendor `progress-bar.ts` (rebuilt `ascii-rest.js`, provenance updated) + measured bar floors in `web/app.js` (full `45105/500000`, `75/200` at 26/28/36+ cols, long values stacked/wrapped, no min-8 slice);
+- scrolled-navigation Decrypt cancellation race fixed in `web/app.js` + `web/static/neural/neural-scene.js` (programmatic route scroll reset/restore coordinated with existing Scene; user scroll still clears Decrypt synchronously);
+- optional heartbeat compact cols sized from measured `.hb-ascii` container width/cell width.
+
+Evidence: `plans/features/admin-ui-r2-corrective-03/evidence/live-fix/README.md` (`raw/live_fix_probe.json` 125/125 checks, `raw/provenance_verify.txt`, `raw/tests_summary.txt`, sequential `frames/` + `shots/`, rerunnable `scripts/probe_live_fix.py`; fixture `evidence/scripts/fixture_server.py` extended with production-like `long_help` + budget fault values). Live Mini App re-check and release metadata 2.58.370 remain for Orchestrator/Reviewer/DevOps.
+
+
+
 Ветка: `feature/admin-ui-r2-corrective-03`. База: `c908592066de96800288947552d0ad5fdc09914e` + spec commit `2b57e7ce4`.
 Product commit: `79ba04253d7319d88764e32c6b67cfaa89349b9c` (web/ + tests; включает исправления round-1 findings и round-2 mobile bars/edge/prewarm cleanup). Release metadata 2.58.369: `285e9d136da1f7310cb1d8e52ff0fc9b082350cd` (tree `344256635fcc7e3309461cde3907792e415c3576`; только версия/документация/фикстуры, `web/` идентичен `79ba04253`); release evidence — `evidence/release-2.58.369-admin-ui-r2-corrective-03/README.md`. Probe запущен на чистом HEAD `7c3066e17a528d17ed1e38ccb010adee9d50ac13` (`worktree_status: []` в `raw/candidate_measurements.json`; `git diff 79ba04253..7c3066e17 -- web tests` пуст — последующие коммиты только evidence tooling/provenance). Финальный evidence commit — коммит с этим каталогом (см. `git log --oneline -5`).
 

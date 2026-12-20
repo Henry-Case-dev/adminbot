@@ -1,0 +1,29 @@
+== ascii-rest esbuild 0.28.2 rebuild ==
+0.28.2
+ab3e91245495ff50f637a2423835e62c34d43e86eecf83dae60c7bfbfa8f6bc8  web/static/neural/vendor/ascii-rest.js
+ab3e91245495ff50f637a2423835e62c34d43e86eecf83dae60c7bfbfa8f6bc8  /tmp/opencode/c03prov/ascii-rest.js
+ASCII_REST_REBUILD_IDENTICAL True
+== progress-bar patch reverse/forward ==
+reverse_ok=True
+reverse_matches_original True
+forward_ok=True
+forward_matches_src True
+== SHA256SUMS verify ==
+web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/skeleton.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/sparkline.ts: OK
+web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts: OK
+web/static/neural/vendor/ascii-rest/src/index.ts: OK
+web/static/neural/vendor/ascii-rest/src/mount.ts: OK
+web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/index.ts: OK
+web/static/neural/vendor/ascii-rest.js: OK
+web/static/neural/vendor/canvas-ui.js: OK
+== patch hash / provenance table ==
+77206e6e03c49a05e1cff311a9c7f39a112dd4f135f03815202f574c735b0d4e  plans/features/admin-ui-r2-corrective-03/evidence/provenance/ascii-rest-progress-bar.ts.c03.patch
