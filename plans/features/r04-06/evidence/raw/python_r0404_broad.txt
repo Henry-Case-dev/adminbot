@@ -1,0 +1,185 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.................................................F...................... [ 17%]
+..........F............................................................. [ 34%]
+.....FF...................F............................................. [ 52%]
+........................................................................ [ 69%]
+........................................................................ [ 86%]
+......................................................                   [100%]
+WARNING: closed 7 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+__________________ TestCatalogContract.test_settings_defaults __________________
+
+self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x721d7cf8a480>
+
+    def test_settings_defaults(self):
+        s = Settings()
+        assert s.RANDOM_SOURCE == "quantum"
+        # QRNG P3/F3 (arch D6): заводской дефолт явного PRNG-отката для новых
+        # установок — false; сохранённое значение владельца (прод: true) не
+        # перезаписывается (сид ON CONFLICT DO NOTHING, рантайм читает строку).
+        assert s.RANDOM_FALLBACK_TO_PSEUDORANDOM is False
+        assert s.RANDOM_EXPLORATION_PROBABILITY == 0.05
+        assert s.RANDOM_SLEEP_EXPLORATION_PROBABILITY == 0.05
+        assert s.RANDOM_QUANTUM_PROVIDER == "ANU Quantum Numbers"
+        assert s.RANDOM_QUANTUM_ENDPOINT == mrs.ANU_ENDPOINT
+        assert s.RANDOM_QUANTUM_API_KEY == ""
+        assert s.RANDOM_QUANTUM_PLAN == "Trial"
+        assert s.RANDOM_QUANTUM_BATCH_LENGTH == 1024
+        assert s.RANDOM_QUANTUM_DATA_TYPE == "uint16"
+        assert s.RANDOM_QUANTUM_REQUEST_TIMEOUT_SECONDS == 5
+        assert s.RANDOM_QUANTUM_REFILL_LOW_WATERMARK == 256
+        assert s.RANDOM_QUANTUM_BUFFER_MAX_VALUES == 2048
+        # QRNG P5: +5 IBM-полей (key/CRN/instance/region/channel) → 477.
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_mca10a_random_source_block_c_round1037.py:150: AssertionError
+_______________________ test_reason_codes_additive_only ________________________
+
+    def test_reason_codes_additive_only():
+        # +2 санкции — в единственном словаре; прочие переиспользуются.
+        assert "quantum_activated" in mca_events.REASON_CODES
+        assert "quota_exhausted" in mca_events.REASON_CODES
+        for reused in ("provider_unavailable", "provider_unconfigured",
+                       "auth_failed", "random_fallback", "validation_failed",
+                       "timeout", "rate_limit", "delivery_unknown", "disabled",
+                       "no_eligible_alternative", "invalid_url",
+                       "scheme_not_allowed", "redirect_blocked"):
+            assert reused in mca_events.REASON_CODES, reused
+        # Коды, которые реально эмитит контур (литералы + AnuError), все в словаре.
+        literals = set(re.findall(r'reason_code="([a-z_]+)"', _SRC))
+        assert literals, "литеральные reason_code не найдены"
+>       assert literals <= mca_events.REASON_CODES, literals
+E       AssertionError: {'abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', ...}
+E       assert {'abandoned_b..._result', ...} <= frozenset({'a...ubject', ...})
+E
+E         Extra items in the left set:
+E         'recovered'
+E         'task_failed'
+E         'submit_uncertain'
+E         'no_result'
+E         'abandoned_before_submit'...
+E
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_mca10a_random_source_block_e_round1037.py:117: AssertionError
+______ TestRandomBatchProvenanceMigration.test_columns_and_step_registry _______
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x721d7a589250>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-132/test_columns_and_step_registry0')
+
+    @pytest.mark.asyncio
+    async def test_columns_and_step_registry(self, tmp_path):
+        db = await _fresh_db(tmp_path)
+        try:
+            cur = await db.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 65 == 48
+E            +  where 65 = int(65)
+
+tests/test_qrng_p1_isolation.py:142: AssertionError
+_ TestRandomBatchProvenanceMigration.test_idempotent_and_legacy_rows_preserved _
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x721d7a5884a0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-132/test_idempotent_and_legacy_row0')
+
+    @pytest.mark.asyncio
+    async def test_idempotent_and_legacy_rows_preserved(self, tmp_path):
+        """Повтор шага — no-op; ALTER на «до-v48» БД сохраняет строки."""
+        path = str(tmp_path / "legacy.db")
+        db = DatabaseService(path)
+        await db.initialize()
+        svc = mrs.RandomSourceService(db, auto_refill=False)
+        legacy_batch = mrs.AnuBatch(values=[1, 2, 3], data_type="uint16",
+                                    length=3, provider=mrs.PROVIDER_ANU)
+        await svc._store.insert_batch(legacy_batch)
+        await db.close()
+        # Откат к состоянию «до v48»: колонок нет, версия 47, книга без 48.
+        raw = sqlite3.connect(path)
+        raw.execute("ALTER TABLE mca_random_batches "
+                    "DROP COLUMN config_fingerprint")
+        raw.execute("ALTER TABLE mca_random_batches DROP COLUMN external_ref")
+        raw.execute("PRAGMA user_version = 47")
+        raw.execute("DELETE FROM schema_migrations WHERE version = 48")
+        raw.commit()
+        cols = {r[1] for r in raw.execute(
+            "PRAGMA table_info(mca_random_batches)")}
+        assert "config_fingerprint" not in cols and "external_ref" not in cols
+        assert raw.execute("SELECT COUNT(*) FROM mca_random_batches"
+                           ).fetchone()[0] == 1
+        raw.close()
+        # Повторная инициализация применяет ТОЛЬКО v48 (аддитивно).
+        db2 = DatabaseService(path)
+        await db2.initialize()
+        try:
+            cur = await db2.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 65 == 48
+E            +  where 65 = int(65)
+
+tests/test_qrng_p1_isolation.py:188: AssertionError
+_______ TestProviderOperationRbac.test_api_status_has_no_key_fingerprint _______
+
+self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x721d7a5a78f0>
+api_env = <starlette.testclient.TestClient object at 0x721d6bc27770>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x721d6bc089b0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-132/test_api_status_has_no_key_fin0')
+
+    def test_api_status_has_no_key_fingerprint(self, api_env, monkeypatch,
+                                               tmp_path):
+        """F2 (R17): `/api/status` не отдаёт `*_fingerprint` и значение
+        `state.key_fingerprint`; `last_batch` — только `config_matches`."""
+        from services.status_service import StatusService
+
+        async def _no_health(self, module_id, base_url, key, model="",
+                             kind="chat"):
+            return {"ok": False, "status": "not_configured",
+                    "http_status": None, "latency_ms": None,
+                    "checked_at": None}
+
+        async def _no_uptime(self, pg):
+            return []
+
+        monkeypatch.setattr(StatusService, "_check_health", _no_health)
+        monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
+        svc, fingerprint = self._bind_status_service(monkeypatch, tmp_path)
+        try:
+            resp = api_env.get("/api/status", headers=_hdr())
+            assert resp.status_code == 200, resp.text
+            rnd = resp.json()["random"]
+            assert rnd["last_batch"]["config_matches"] is True
+            assert "config_fingerprint" not in rnd["last_batch"]
+            blob = resp.text
+            assert fingerprint not in blob
+>           assert "fingerprint" not in json.dumps(rnd).lower()
+E           assert 'fingerprint' not in '{"enabled":...: "global"}}'
+E
+E             'fingerprint' is contained here:
+E             ?           ^^
+E               y": {"map_fingerprint": "a2bece5ed91a5cf4", "cells": 0, "observations": 0, "weighting": "uniform", "state": "no_data", "anomaly_kind": "none", "anomaly_score": null, "null_quantile": null, "null_alpha": 0.99, "null_sims": 0, "qualifying_cells": 0, "power_direction": null, "top_cells": [], "note": "no_cells"}, "others": []}, "uses": {"enabled": true, "events": [], "cursor": null, "scope": "global"}}
+E             ?           ^^^^^^^^^^^^^
+
+tests/test_qrng_p1_isolation.py:854: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_mca10a_random_source_block_c_round1037.py::TestCatalogContract::test_settings_defaults
+FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_additive_only
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
+FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
+5 failed, 409 passed, 2 warnings in 76.02s (0:01:16)

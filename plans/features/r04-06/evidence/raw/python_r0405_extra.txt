@@ -1,0 +1,220 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..............F........FF...F.F.................F.F........F.            [100%]
+=================================== FAILURES ===================================
+___________ TestFactIdWritePath.test_memorize_writes_fact_id_on_edge ___________
+
+self = <tests.test_graph_scoring_round1018.TestFactIdWritePath object at 0x76b8d5263e00>
+db = <services.database.DatabaseService object at 0x76b8d01bb050>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76b8d01b9f70>
+
+    @pytest.mark.asyncio
+    async def test_memorize_writes_fact_id_on_edge(self, db, monkeypatch):
+        """`_memorize_facts_inner`: порядок insert_graph_fact → upsert_edge
+        (fact_id заполнен), а не наоборот."""
+        from services.summary_memory import MemoryManager
+
+        class _LLM:
+            async def generate(self, messages):
+                return '[{"subject":"Аня","predicate":"любит","object":"кофе"}]'
+
+            async def embed(self, texts):
+                raise AssertionError("embed не должен вызываться")
+
+        memory = MemoryManager(db, _LLM())
+        memory._vec_available = False
+        await memory.memorize_facts(1, "аня любит кофе", "chat_history")
+        row = await (await db.db.execute(
+            "SELECT e.fact_id AS fid, f.id AS gid FROM edges e "
+            "JOIN graph_facts f ON f.id = e.fact_id")).fetchone()
+>       assert row is not None and row["fid"] == row["gid"]
+E       assert (None is not None)
+
+tests/test_graph_scoring_round1018.py:377: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797771625 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=1 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
+ERROR    services.summary_memory:summary_memory.py:4689 graphrag memorize: unexpected failure | chat_id=1 | source=chat_history
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/services/summary_memory.py", line 4665, in memorize_facts
+    result = await self._memorize_facts_inner(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/services/summary_memory.py", line 4788, in _memorize_facts_inner
+    raw = await self._extract_facts(tail)   # Epic 47 (D188): bounded-повтор
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/services/summary_memory.py", line 4736, in _extract_facts
+    return await self.llm.generate([
+                 ^^^^^^^^^^^^^^^^^^^
+TypeError: TestFactIdWritePath.test_memorize_writes_fact_id_on_edge.<locals>._LLM.generate() got an unexpected keyword argument 'role'
+___________________ test_visible_status_is_single_worst_fact ___________________
+
+    def test_visible_status_is_single_worst_fact():
+        """§9.1: одна видимая строка статуса; «пусто» и «отказ» не сосуществуют."""
+        embedded = _map_block(INDEX)
+        full = INDEX[INDEX.index('class="status-graph-full"'):]
+        full = full[:full.index("Мониторинг") if "Мониторинг" in full
+                    else len(full)]
+        for name, block in (("встроенный", embedded), ("полный экран", full)):
+>           assert block.count('v-if="cogStatus.kind !== \'ready\'"') == 1, name
+E           AssertionError: встроенный
+E           assert 0 == 1
+E            +  where 0 = <built-in method count of str object at 0x45b75980>('v-if="cogStatus.kind !== \'ready\'"')
+E            +    where <built-in method count of str object at 0x45b75980> = 'data-cog-map\n                 :data-cog-state="cogStatus.kind">\n              <!-- CMV-D §2.3 спеки: на телефоне пе...div class="intel-title text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph(\'psychology\') }}</span> '.count
+
+tests/test_evol_cog_map_widget.py:305: AssertionError
+______________________ test_completeness_line_is_neutral _______________________
+
+    def test_completeness_line_is_neutral():
+        """«Показано X из Y» — нейтральный текст, а не предупреждение/ошибка."""
+        start = INDEX.index("data-cog-completeness")
+        line_start = INDEX.rindex("<span", 0, start)
+        tag = INDEX[line_start:INDEX.index(">", start) + 1]
+        assert "text-gray-500" in tag, tag
+        assert "amber" not in tag and "red" not in tag, tag
+        assert "data-cog-completeness" in tag
+
+        # Включается по полноте данных (`cogCompleteness.active`), не по `state`.
+        assert 'v-if="cogCompleteness.active' in INDEX
+        assert "state === 'partial'" not in INDEX
+>       assert "state === 'partial'" not in APP_JS
+E       assert "state === 'partial'" not in "/* Epic 85 ...  }\n})();\n"
+E
+E         "state === 'partial'" is contained here:
+E           = 'ok' || state === 'partial') return 'ок';
+E                   if (state === 'error') return 'ошибка';
+E                   if (state === 'not_attempted') return 'не проверялось';
+E                   if (state === 'unsupported') {
+E                     if (reason === 'no_native_search') return 'нет нативного поиска';...
+E
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_evol_cog_map_widget.py:344: AssertionError
+_____________________ test_widget_reads_new_endpoint_only ______________________
+
+    def test_widget_reads_new_endpoint_only():
+        assert "COG_MAP_ENDPOINT = '/api/memory/cognitive-map'" in APP_JS
+>       load = _block(APP_JS, "loadCognitionGraph: async function () {",
+                      "_graphSignature: function")
+
+tests/test_evol_cog_map_widget.py:417:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+src = "/* Epic 85 (84.7, T-620/T-621/T-632/T-639/T-640/T-644) — фронтенд TMA-админки.\n * Vue 3 Options API (global build), ...(status, message) {\n    this.status = status;\n    this.message = message;\n    this.name = 'ApiError';\n  }\n})();\n"
+start = 'loadCognitionGraph: async function () {'
+end = '_graphSignature: function'
+
+    def _block(src: str, start: str, end: str) -> str:
+>       i = src.index(start)
+            ^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_evol_cog_map_widget.py:61: ValueError
+________________________ test_adapter_loaded_before_app ________________________
+
+    def test_adapter_loaded_before_app():
+        assert "/static/cognitive-map.js" in INDEX
+        assert INDEX.index("/static/cognitive-map.js") < INDEX.index("/web/app.js")
+        # Zero-build: обычный внешний файл, без inline-инициализации и CDN.
+>       assert "<script src=\"/static/cognitive-map.js" in INDEX
+E       assert '<script src="/static/cognitive-map.js' in '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...line\'/nonce/hash. -->\n  <script defer src="/static/telegram-init.js?v=__APP_VERSION__"></script>\n</body>\n</html>\n'
+
+tests/test_evol_cog_map_widget.py:443: AssertionError
+________________ test_cmv_one_frame_owner_and_visibility_pause _________________
+
+    def test_cmv_one_frame_owner_and_visibility_pause():
+        """§7.3/§10.2: один RAF-владелец КАРТЫ, пауза на скрытой вкладке."""
+        scene_region = _block(APP_JS, "_cogCreateNetwork: function (",
+                              "_cogApplyHighlight: function")
+        assert scene_region.count("requestAnimationFrame(") == 1, \
+            "у карты должен быть один кадровый владелец (нашёлся не один)"
+        assert "_cogPauseScene: function () {" in APP_JS
+        assert "_cogResumeScene: function () {" in APP_JS
+        body = _block(APP_JS, "_cogRequestFrame: function () {",
+                      "_cogPaintFrame: function (t) {")
+        assert "scene.raf != null) return false" in body, \
+            "single-flight: второй кадр не планируется"
+        assert "scene.paused" in body and "document.hidden" in body
+>       assert "this.reducedMotion" in body, \
+            "prefers-reduced-motion не запускает непрерывные кадры"
+E       AssertionError: prefers-reduced-motion не запускает непрерывные кадры
+E       assert 'this.reducedMotion' in '_cogRequestFrame: function () {\n        var self = this;\n        var scene = this._cogScene;\n        if (!scene ||...{\n          scene.raf = null;\n          self._cogPaintFrame(t);\n        });\n        return true;\n      },\n      '
+
+tests/test_evol_cog_map_widget.py:828: AssertionError
+___________________________ test_cmv_node_suites_run ___________________________
+
+    def test_cmv_node_suites_run():
+        """Живые node-прогоны: преобразование, камера, жизненный цикл."""
+        node = shutil.which("node")
+        if not node:
+            pytest.skip("node недоступен — JS-unit пропущен")
+        for script, marker in (
+            # CMV-B: визуальный тест теперь покрывает формы/палитру/свечение/
+            # импульсы/пульс/физику — маркер пакета B.
+            ("evol_cog_visual_test.js", "EVOL-CMV-B-VISUAL-OK"),
+            ("evol_cog_scene_test.js", "EVOL-CMV-A-SCENE-OK"),
+            # CMV-D: fullscreen/инспектор/лист/счётчики/смена чата/фокус.
+            ("evol_cmv_d_fullscreen_test.js", "EVOL-CMV-D-OK"),
+            ("routing_test.js", "JS-UNIT-OK"),
+        ):
+            res = subprocess.run(
+                [node, os.path.join("tests", "js", script)],
+                capture_output=True, text=True, timeout=120, cwd=ROOT)
+>           assert res.returncode == 0, script + ": " + res.stderr[-2000:]
+E           AssertionError: evol_cog_scene_test.js: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58438
+E                     if (this._prefersReducedMotion()) return false;
+E                              ^
+E
+E             TypeError: this._prefersReducedMotion is not a function
+E                 at Object._cogRequestFrame (/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58438:18)
+E                 at cycles (/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/js/evol_cog_scene_test.js:398:11)
+E
+E             Node.js v22.24.0
+E
+E           assert 1 == 0
+E            +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/evol_cog_scene_test.js'], returncode=1, stdout='', stderr='/sc...worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/js/evol_cog_scene_test.js:398:11)\n\nNode.js v22.24.0\n').returncode
+
+tests/test_evol_cog_map_widget.py:870: AssertionError
+______________ test_cmv_d_states_error_and_chat_switch_are_honest ______________
+
+    def test_cmv_d_states_error_and_chat_switch_are_honest():
+        """§11: пусто/ошибка с повтором/last-known-good/чужой чат."""
+        for block in (D_BLOCK, _fs_block(INDEX)):
+            assert "data-cog-load-error" in block and "data-cog-load-retry" in block, \
+                "отказ загрузки не показан с действием повтора"
+>       load = _block(APP_JS, "loadCognitionGraph: async function () {",
+                      "_graphSignature: function")
+
+tests/test_evol_cog_map_widget.py:1077:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+src = "/* Epic 85 (84.7, T-620/T-621/T-632/T-639/T-640/T-644) — фронтенд TMA-админки.\n * Vue 3 Options API (global build), ...(status, message) {\n    this.status = status;\n    this.message = message;\n    this.name = 'ApiError';\n  }\n})();\n"
+start = 'loadCognitionGraph: async function () {'
+end = '_graphSignature: function'
+
+    def _block(src: str, start: str, end: str) -> str:
+>       i = src.index(start)
+            ^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_evol_cog_map_widget.py:61: ValueError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_graph_scoring_round1018.py::TestMigrationV10::test_fresh_db_has_fact_id_index_and_version
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_graph_scoring_round1018.py::TestFactIdWritePath::test_memorize_writes_fact_id_on_edge
+FAILED tests/test_evol_cog_map_widget.py::test_visible_status_is_single_worst_fact
+FAILED tests/test_evol_cog_map_widget.py::test_completeness_line_is_neutral
+FAILED tests/test_evol_cog_map_widget.py::test_widget_reads_new_endpoint_only
+FAILED tests/test_evol_cog_map_widget.py::test_adapter_loaded_before_app - as...
+FAILED tests/test_evol_cog_map_widget.py::test_cmv_one_frame_owner_and_visibility_pause
+FAILED tests/test_evol_cog_map_widget.py::test_cmv_node_suites_run - Assertio...
+FAILED tests/test_evol_cog_map_widget.py::test_cmv_d_states_error_and_chat_switch_are_honest
+8 failed, 53 passed, 2 warnings in 7.35s

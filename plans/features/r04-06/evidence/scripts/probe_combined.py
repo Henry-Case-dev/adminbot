@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R04-06 combined rendered probe on the integrated 2.58.371 candidate.
+"""R04-06 combined rendered probe on the integrated 2.58.372 live-fix candidate.
 
 Own loopback fixture (synthetic data only; no production/Telegram/secrets)
 serves the REAL web/ files. Verifies R04-01..05 coexist across widths,
@@ -332,7 +332,7 @@ def main():
     report = {
         "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
         "base_commit": __import__("subprocess").run(["git", "rev-parse", "HEAD"], cwd=str(root), capture_output=True, text=True).stdout.strip(),
-        "product_version": "2.58.371",
+        "product_version": "2.58.372",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
         "root": str(root),
@@ -379,6 +379,10 @@ def main():
                     canvasH:r?Math.round(r.height):0, canvasW:r?Math.round(r.width):0,
                     toasts:toasts, nodes:vm._cogView&&vm._cogView.nodes?vm._cogView.nodes.length:null,
                     edges:vm._cogView&&vm._cogView.edges?vm._cogView.edges.length:null,
+                    mapDetail:vm.cogMapDetail||null,
+                    coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                    loadMore:!!document.querySelector('[data-cog-load-more]'),
+                    mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').map(x=>({query:x.query||''})),
                     summaryState:(document.querySelector('.nc-home-summary')||{}).getAttribute
                       ? document.querySelector('.nc-home-summary').getAttribute('data-summary-state'):null};
                 }""")
@@ -476,7 +480,7 @@ def main():
                          {"fits": hb.get("fits"), "rows": hb.get("rows"), "cols": hb.get("cols"), "errs": hb_errs, "spread": hb.get("glyphSpread"), "vmCell": hb.get("vmCell"), "measuredCell": hb.get("measuredCell"), "textRendering": hb.get("computedTextRendering"), "badge": hb.get("badgeCount")})
                 ck.check(f"{w}: heartbeat value/pulse consistent", hb.get("value") == hb.get("statusCpu") and hb.get("state") == "healthy",
                          {"value": hb.get("value"), "cpu": hb.get("statusCpu"), "state": hb.get("state")})
-                ck.check(f"{w}: map ready with canvas", map_m.get("state") == "ready" and map_m.get("canvasH", 0) > 0 and map_m.get("nodes", 0) >= 40 and not map_m.get("toasts"), map_m)
+                ck.check(f"{w}: map core ready with canvas/subset marker/load-more", map_m.get("state") == "ready" and map_m.get("canvasH", 0) > 0 and map_m.get("nodes", 0) >= 10 and map_m.get("mapDetail") == "core" and map_m.get("coreMarkers", 0) >= 1 and map_m.get("loadMore") is True and not map_m.get("toasts") and any("detail=core" in c.get("query","") for c in (map_m.get("mapCalls") or [])), map_m)
                 ck.check(f"{w}: scope effect anchored to panel/rows", scope_ok, scope_m)
                 ck.check(f"{w}: scope closes cleanly", scope_after.get("roots") == 0 and not scope_after.get("panel"), scope_after)
                 ck.check(f"{w}: random ready cards no overflow", rand_m.get("ready") == "ready" and rand_m.get("summaryLines") == 3 and not rand_m.get("providerRowsClipped") and rand_m.get("lfdrEnabled") and set(rand_m.get("cards") or []) >= {"ibm_quantum", "anu", "lfdr"} and not rand_m.get("docOverflow") and not rand_m.get("mainOverflow"), rand_m)
@@ -740,7 +744,7 @@ def main():
             ck.check("qnr: no page errors in random interactions", not errs, errs[:3])
             ctx.close()
 
-            # map success/search/filter/fullscreen + error 503 local + retry + summary error
+            # map success: core prefix -> Show More full adds only (R04-05 live-fix)
             post_json(api + "/__test/reset")
             ctx = browser.new_context(viewport={"width": 1440, "height": 900})
             ctx.add_init_script(INIT_HOOK)
@@ -749,19 +753,63 @@ def main():
             page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
             boot(page, base, "#/status")
             page.wait_for_function("() => { const s=document.querySelector('[data-cog-map]'); return !!(s && s.getAttribute('data-cog-state')==='ready'); }", timeout=15000)
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(400)
+            ok_core = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const canvas=s?.querySelector('.cognition-graph'); const r=canvas?canvas.getBoundingClientRect():null;
+              const g=vm.cognitionGraphData||{};
+              return {state:s?s.getAttribute('data-cog-state'):null,
+                detail:vm.cogMapDetail||null, coreActive:!!vm.cogMapCoreActive, fullAvail:!!vm.cogMapFullAvailable,
+                nodes:(g.nodes||[]).map(n=>n.id), edges:(g.edges||[]).map(e=>e.id),
+                viewNodes:vm._cogView?.nodes?.length, viewEdges:vm._cogView?.edges?.length,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                shown:(g.shownOf&&g.shownOf.totals)||null,
+                canvasW:r?Math.round(r.width):0, canvasH:r?Math.round(r.height):0,
+                summaryState:(document.querySelector('.nc-home-summary')||{}).getAttribute?.('data-summary-state'),
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length,
+                mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').map(x=>({query:x.query||'',status:x.status,aborted:x.aborted}))};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_map_core_1440.jpg"), type="jpeg", quality=80)
+            inter["map_core"] = ok_core
+            ck.check("cogmap: initial detail=core ready with marker/load-more/subset counts/no toast",
+                     ok_core["state"] == "ready" and ok_core["detail"] == "core" and ok_core["coreActive"] and ok_core["fullAvail"] and
+                     len(ok_core["nodes"]) > 0 and len(ok_core["edges"]) > 0 and ok_core["coreMarkers"] >= 1 and ok_core["loadMore"] and
+                     ok_core["canvasH"] > 0 and ok_core["toasts"] == 0 and ok_core["summaryState"] == "success" and
+                     len(ok_core["mapCalls"]) == 1 and "detail=core" in ok_core["mapCalls"][0]["query"], ok_core)
+            # click Show More -> one detail=full request, adds only
+            page.locator("[data-cog-load-more]").first.click()
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{}; const s=document.querySelector('[data-cog-map]');
+              return !!(s && s.getAttribute('data-cog-state')==='ready' && vm.cogMapDetail==='full' && !vm.cognitionGraphLoading); }""", timeout=20000)
+            page.wait_for_timeout(400)
             ok_map = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
               const kpis=[...document.querySelectorAll('.nc-kpi')].length;
               const canvas=s?.querySelector('.cognition-graph'); const r=canvas?canvas.getBoundingClientRect():null;
-              return {state:s?s.getAttribute('data-cog-state'):null, nodes:vm._cogView?.nodes?.length, edges:vm._cogView?.edges?.length,
+              const g=vm.cognitionGraphData||{};
+              return {state:s?s.getAttribute('data-cog-state'):null, detail:vm.cogMapDetail||null,
+                nodes:(g.nodes||[]).map(n=>n.id), edges:(g.edges||[]).map(e=>e.id),
+                viewNodes:vm._cogView?.nodes?.length, viewEdges:vm._cogView?.edges?.length,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                shown:(g.shownOf&&g.shownOf.totals)||null,
                 canvasW:r?Math.round(r.width):0, canvasH:r?Math.round(r.height):0, kpis,
                 summaryState:(document.querySelector('.nc-home-summary')||{}).getAttribute?.('data-summary-state'),
                 toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length,
-                mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').length};
+                mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').map(x=>({query:x.query||'',status:x.status,aborted:x.aborted}))};
             }""")
             page.screenshot(path=str(out / "shots" / "combined_map_success_1440.jpg"), type="jpeg", quality=80)
             inter["map_success"] = ok_map
-            ck.check("cogmap: success ready with nodes/canvas and no toast", ok_map["state"] == "ready" and (ok_map["nodes"] or 0) >= 40 and ok_map["canvasH"] > 0 and ok_map["toasts"] == 0 and ok_map["summaryState"] == "success", ok_map)
+            core_nodes = set(ok_core["nodes"]); core_edges = set(ok_core["edges"])
+            full_nodes = set(ok_map["nodes"]); full_edges = set(ok_map["edges"])
+            ck.check("cogmap: Show More loads detail=full adding only (core strict subset)",
+                     ok_map["state"] == "ready" and ok_map["detail"] == "full" and ok_map["coreMarkers"] == 0 and not ok_map["loadMore"] and
+                     len(full_nodes) > len(core_nodes) and len(full_edges) > len(core_edges) and
+                     core_nodes <= full_nodes and core_edges <= full_edges and
+                     ok_map["canvasH"] > 0 and ok_map["toasts"] == 0 and ok_map["summaryState"] == "success" and
+                     len(ok_map["mapCalls"]) == 2 and "detail=full" in ok_map["mapCalls"][1]["query"],
+                     {"core": {"nodes": len(core_nodes), "edges": len(core_edges), "detail": ok_core["detail"]},
+                      "full": {"nodes": len(full_nodes), "edges": len(full_edges), "detail": ok_map["detail"]},
+                      "missing_nodes": len(core_nodes - full_nodes), "missing_edges": len(core_edges - full_edges),
+                      "mapCalls": ok_map["mapCalls"], "markers": ok_map["coreMarkers"], "loadMore": ok_map["loadMore"]})
             # legacy filter works without renderer_failed
             filter_ok = page.evaluate("""() => {
               const selects=[...document.querySelectorAll('[data-cog-legacy-search] select')];
@@ -892,6 +940,248 @@ def main():
             ctx.close()
             post_json(api + "/__test/fault", {"cog_delay_ms": 0, "cog_http": 0})
 
+            # ── 3b. R04-04 live-fix: cold Random summary-only + immediate LfDR UI ──
+            r0404 = {}
+            t0 = time.time()
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"status_delay_ms": 25000, "status_http": 0,
+                                              "summary_delay_ms": 0, "summary_http": 0})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            page.goto(base + "/web/?fixture_role=global#/modules/random/settings", wait_until="domcontentloaded")
+            page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=30000)
+            page.wait_for_function("() => { const e=document.querySelector('[data-random-summary]'); return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }", timeout=15000)
+            ready_ms = round((time.time() - t0) * 1000, 1)
+            page.wait_for_timeout(300)
+            cold = page.evaluate("""() => { const q=s=>document.querySelector(s); const qa=s=>[...document.querySelectorAll(s)];
+              const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const api=(window.__p6.api||[]);
+              return {kind:(q('[data-random-summary]')||{}).getAttribute?.('data-random-status-kind'),
+                stateLabel:norm(q('[data-random-summary-state]')?.innerText),
+                lines:qa('[data-random-summary-line]').map(e=>norm(e.innerText)),
+                rows:qa('[data-random-provider-summary]').map(e=>norm(e.innerText)),
+                warningVisible:!!q('[data-random-fallback-empty-warning]'),
+                lfdrEnabled:!!(q('[data-random-check-lfdr]') && !q('[data-random-check-lfdr]').disabled),
+                summaryCalls:api.filter(x=>x.path==='/api/status/summary').length,
+                statusCalls:api.filter(x=>x.path==='/api/status').map(x=>({status:x.status,done:x.t1!=null,aborted:x.aborted})),
+                docOverflow:document.documentElement.scrollWidth>innerWidth+1};
+            }""")
+            r0404["cold"] = {"ready_ms": ready_ms, **cold}
+            status_done = [x for x in cold["statusCalls"] if x.get("done") and not x.get("aborted")]
+            ck.check("r0404 cold Random: ready from summary only, no full /api/status wait",
+                     cold["kind"] == "ready" and len(cold["lines"]) == 3 and all(cold["lines"]) and
+                     len(cold["rows"]) == 3 and cold["lfdrEnabled"] and cold["warningVisible"] and
+                     cold["summaryCalls"] >= 1 and not status_done and ready_ms < 12000 and not cold["docOverflow"],
+                     {"ready_ms": ready_ms, **cold})
+            page.screenshot(path=str(out / "shots" / "combined_r0404_cold_summary_1440.jpg"), type="jpeg", quality=80)
+            # open provider details; then verify immediate LfDR result while background summary is delayed
+            page.locator("[data-random-provider-details] > summary").first.click()
+            before_random = page.evaluate("""() => { const r=(window.__adminbotVm||{}).statusData?.random||{};
+              return {selected:r.selected_source, effective:r.effective_source, primary:r.primary_provider,
+                blocker:r.blocker, fallback_order:r.fallback_order,
+                providers:(r.providers||[]).map(p=>({id:p.id, state:p.state, reserve:p.reserve,
+                  last_refill_at:p.last_refill_at, last_refill_length:p.last_refill_length,
+                  last_check:p.last_check?{healthy:p.last_check.healthy, checked_at:p.last_check.checked_at,
+                    latency_ms:p.last_check.latency_ms, deposited:p.last_check.deposited, persisted:p.last_check.persisted}:null}))};
+            }""")
+            post_json(api + "/__test/fault", {"summary_delay_ms": 3500, "status_delay_ms": 25000})
+            t_click = time.time()
+            page.locator("[data-random-check-lfdr]").first.click()
+            page.wait_for_function("() => { const e=document.querySelector('[data-random-check-lfdr-result]'); return !!(e && (e.innerText||'').indexOf('Подключение работает') >= 0); }", timeout=8000)
+            lfdr_ms = round((time.time() - t_click) * 1000, 1)
+            page.wait_for_function("""() => { const r=document.querySelector('[data-random-provider-summary="lfdr"]'); if(!r) return false; const t=r.innerText||''; return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }""", timeout=3000)
+            page.wait_for_timeout(120)
+            immediate = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const vm=window.__adminbotVm||{};
+              return {badge:norm(q('[data-random-provider="lfdr"] [data-random-provider-badge]')?.innerText),
+                state:norm(q('[data-random-provider="lfdr"] [data-random-provider-state]')?.innerText),
+                lastCheck:norm(q('[data-random-lfdr-last-check]')?.innerText),
+                result:norm(q('[data-random-check-lfdr-result]')?.innerText),
+                summaryRow:norm(q('[data-random-provider-summary="lfdr"]')?.innerText),
+                card:norm(q('[data-random-provider="lfdr"]')?.innerText),
+                refreshing:!!(vm.statusRefreshing || vm.statusLoading || vm.statusDetailBusy),
+                statusKind:q('[data-random-summary]')?.getAttribute('data-random-status-kind')};
+            }""")
+            r0404["lfdr_immediate"] = {"ms": lfdr_ms, **immediate}
+            ck.check("r0404 LfDR: immediate coherent success state while background summary still pending",
+                     lfdr_ms < 2000 and immediate["refreshing"] is True and
+                     "доступ проверен" in immediate["badge"] and "не проверено" not in immediate["badge"] and
+                     "доступ проверен" in immediate["summaryRow"] and "доступ проверен" in immediate["state"] and
+                     "доступ проверен" in immediate["lastCheck"] and "Подключение работает" in immediate["result"] and
+                     "не проверено" not in immediate["card"] and "не настроен" not in immediate["card"],
+                     r0404["lfdr_immediate"])
+            page.screenshot(path=str(out / "shots" / "combined_r0404_lfdr_immediate_1440.jpg"), type="jpeg", quality=80)
+            # allow delayed background summary to complete, verify coherence + pool invariance
+            page.wait_for_timeout(3800)
+            after_bg = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const vm=window.__adminbotVm||{}; const r=vm.statusData?.random||{};
+              return {badge:norm(q('[data-random-provider="lfdr"] [data-random-provider-badge]')?.innerText),
+                state:norm(q('[data-random-provider="lfdr"] [data-random-provider-state]')?.innerText),
+                summaryRow:norm(q('[data-random-provider-summary="lfdr"]')?.innerText),
+                kind:q('[data-random-summary]')?.getAttribute('data-random-status-kind'),
+                lines:[...document.querySelectorAll('[data-random-summary-line]')].map(e=>norm(e.innerText)),
+                selected:r.selected_source, effective:r.effective_source, primary:r.primary_provider, blocker:r.blocker,
+                providers:(r.providers||[]).map(p=>({id:p.id, state:p.state, reserve:p.reserve,
+                  last_refill_at:p.last_refill_at, last_refill_length:p.last_refill_length,
+                  last_check:p.last_check?{healthy:p.last_check.healthy, checked_at:p.last_check.checked_at,
+                    latency_ms:p.last_check.latency_ms, deposited:p.last_check.deposited, persisted:p.last_check.persisted}:null}))};
+            }""")
+            r0404["after_background"] = after_bg
+            pool_before = {p["id"]: p for p in before_random["providers"]}
+            pool_after = {p["id"]: p for p in after_bg["providers"]}
+            pool_ok = True
+            for pid in ("ibm_quantum", "anu", "lfdr"):
+                b, a = pool_before.get(pid, {}), pool_after.get(pid, {})
+                if (b.get("reserve"), b.get("last_refill_at"), b.get("last_refill_length")) != (a.get("reserve"), a.get("last_refill_at"), a.get("last_refill_length")):
+                    pool_ok = False
+            lfdr_after = pool_after.get("lfdr", {}).get("last_check") or {}
+            ck.check("r0404 LfDR: background summary stays coherent; pools/refills unchanged, deposited=false",
+                     after_bg["kind"] == "ready" and "доступ проверен" in after_bg["badge"] and
+                     "доступ проверен" in after_bg["summaryRow"] and "не проверено" not in after_bg["badge"] and
+                     pool_ok and lfdr_after.get("healthy") is True and lfdr_after.get("deposited") is False and
+                     lfdr_after.get("persisted") is True and before_random["selected"] == after_bg["selected"] and
+                     before_random["effective"] == after_bg["effective"] and before_random["blocker"] == after_bg["blocker"],
+                     {"after": after_bg, "pool_ok": pool_ok, "before": before_random})
+            # durable reload coherent; no config writes
+            st = json.loads(urllib.request.urlopen(api + "/__test/state", timeout=10).read().decode())
+            posts = [x for x in st.get("requests", []) if x.get("method") == "POST"]
+            lfdr_posts = [x for x in posts if x.get("path") == "/api/random/test"]
+            cfg_posts = [x for x in posts if x.get("path") == "/api/config"]
+            post_json(api + "/__test/fault", {"summary_delay_ms": 0, "status_delay_ms": 0})
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=30000)
+            page.wait_for_function("() => { const e=document.querySelector('[data-random-summary]'); return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }", timeout=15000)
+            page.wait_for_function("""() => { const r=document.querySelector('[data-random-provider-summary="lfdr"]'); if(!r) return false; const t=r.innerText||''; return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }""", timeout=5000)
+            if not page.locator("[data-random-provider-details]").first.evaluate("el => !!el.open"):
+                page.locator("[data-random-provider-details] > summary").first.click()
+            page.wait_for_timeout(250)
+            reloaded = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              return {badge:norm(q('[data-random-provider="lfdr"] [data-random-provider-badge]')?.innerText),
+                summaryRow:norm(q('[data-random-provider-summary="lfdr"]')?.innerText),
+                kind:q('[data-random-summary]')?.getAttribute('data-random-status-kind')};
+            }""")
+            r0404["reload"] = reloaded
+            ck.check("r0404 LfDR: durable reload coherent; one real check request, zero config writes",
+                     "доступ проверен" in reloaded["badge"] and "доступ проверен" in reloaded["summaryRow"] and
+                     reloaded["kind"] == "ready" and len(lfdr_posts) == 1 and
+                     str((lfdr_posts[0].get("body") or {}).get("provider")) == "lfdr" and not cfg_posts,
+                     {"reloaded": reloaded, "lfdr_posts": len(lfdr_posts), "config_posts": len(cfg_posts)})
+            r0404["errors"] = errs[:5]
+            ck.check("r0404 live-fix flow: no page errors", not errs, errs[:3])
+            ctx.close()
+
+            # R04-04 cold summary failure + retry on Random (full status delayed)
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"summary_http": 503, "status_delay_ms": 25000})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            page.goto(base + "/web/?fixture_role=global#/modules/random/settings", wait_until="domcontentloaded")
+            page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=30000)
+            page.wait_for_function("() => { const e=document.querySelector('[data-random-summary]'); return !!(e && e.getAttribute('data-random-status-kind')==='error'); }", timeout=15000)
+            page.wait_for_timeout(250)
+            err_state = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const e=q('[data-random-summary]'); const api=(window.__p6.api||[]);
+              return {kind:e?.getAttribute('data-random-status-kind'), state:norm(q('[data-random-summary-state]')?.innerText),
+                lines:[...document.querySelectorAll('[data-random-summary-line]')].map(x=>norm(x.innerText)),
+                retry:!!q('[data-random-status-retry]'),
+                summaryCalls:api.filter(x=>x.path==='/api/status/summary').length,
+                statusDone:api.filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length,
+                overflow:document.documentElement.scrollWidth>innerWidth+1};
+            }""")
+            post_json(api + "/__test/fault", {"summary_http": 0})
+            page.locator("[data-random-status-retry]").first.click()
+            page.wait_for_function("() => { const e=document.querySelector('[data-random-summary]'); return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }", timeout=15000)
+            page.wait_for_timeout(250)
+            retry_state = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              return {kind:q('[data-random-summary]')?.getAttribute('data-random-status-kind'),
+                lines:[...document.querySelectorAll('[data-random-summary-line]')].map(x=>norm(x.innerText)),
+                rows:[...document.querySelectorAll('[data-random-provider-summary]')].length,
+                statusDone:(window.__p6.api||[]).filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length}; }""")
+            r0404["summary_error"] = {"error": err_state, "retry": retry_state, "errors": errs[:4]}
+            ck.check("r0404 cold summary 503: honest error+retry without full status wait",
+                     err_state["kind"] == "error" and any("503" in l for l in err_state["lines"]) and err_state["retry"] and
+                     err_state["statusDone"] == 0 and not err_state["overflow"] and err_state["summaryCalls"] >= 1,
+                     err_state)
+            ck.check("r0404 cold summary retry: ready 3 lines/rows, still no completed full status",
+                     retry_state["kind"] == "ready" and len(retry_state["lines"]) == 3 and retry_state["rows"] == 3 and retry_state["statusDone"] == 0,
+                     retry_state)
+            ctx.close()
+
+            # ── 3c. R04-05 live-like core/full subset + load-more (800/2400 full) ──
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"cog_live_like": True})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            boot(page, base, "#/status")
+            page.wait_for_function("() => { const s=document.querySelector('[data-cog-map]'); return !!(s && s.getAttribute('data-cog-state')==='ready'); }", timeout=30000)
+            page.wait_for_timeout(600)
+            like_core = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const g=vm.cognitionGraphData||{}; const c=s?.querySelector('.cognition-graph'); const r=c?c.getBoundingClientRect():null;
+              window.__coreIds = new Set((g.nodes||[]).map(n=>n.id));
+              window.__coreEdgeIds = new Set((g.edges||[]).map(e=>e.id));
+              return {state:s?.getAttribute('data-cog-state'), detail:vm.cogMapDetail,
+                nodes:(g.nodes||[]).length, edges:(g.edges||[]).length,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                totals:(g.shownOf&&g.shownOf.totals)||null,
+                canvasH:r?Math.round(r.height):0,
+                mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').map(x=>({query:x.query||'',status:x.status})),
+                overflow:document.documentElement.scrollWidth>innerWidth+1,
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_map_live_like_core_1440.jpg"), type="jpeg", quality=80)
+            page.locator("[data-cog-load-more]").first.click()
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{}; const s=document.querySelector('[data-cog-map]');
+              return !!(s && s.getAttribute('data-cog-state')==='ready' && vm.cogMapDetail==='full' && !vm.cognitionGraphLoading); }""", timeout=30000)
+            page.wait_for_timeout(500)
+            like_full = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const g=vm.cognitionGraphData||{}; const c=s?.querySelector('.cognition-graph'); const r=c?c.getBoundingClientRect():null;
+              const nodes=(g.nodes||[]).map(n=>n.id); const edges=(g.edges||[]).map(e=>e.id);
+              const fullIds=new Set(nodes), fullEdgeIds=new Set(edges);
+              let missN=0, missE=0;
+              window.__coreIds.forEach(id=>{ if(!fullIds.has(id)) missN++; });
+              window.__coreEdgeIds.forEach(id=>{ if(!fullEdgeIds.has(id)) missE++; });
+              return {state:s?.getAttribute('data-cog-state'), detail:vm.cogMapDetail,
+                nodes:nodes.length, edges:edges.length,
+                missingNodes:missN, missingEdges:missE,
+                addedNodes:nodes.length-window.__coreIds.size, addedEdges:edges.length-window.__coreEdgeIds.size,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                totals:(g.shownOf&&g.shownOf.totals)||null,
+                canvasH:r?Math.round(r.height):0,
+                mapCalls:(window.__p6.api||[]).filter(x=>x.path==='/api/memory/cognitive-map').map(x=>({query:x.query||'',status:x.status})),
+                overflow:document.documentElement.scrollWidth>innerWidth+1,
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_map_live_like_full_1440.jpg"), type="jpeg", quality=80)
+            inter["r0405_live_like"] = {"core": like_core, "full": like_full, "errors": errs[:4]}
+            ck.check("r0405 live-like: core=420 subset prefix ready, marker/load-more, totals honest",
+                     like_core["state"] == "ready" and like_core["detail"] == "core" and like_core["nodes"] == 420 and
+                     0 < like_core["edges"] <= 900 and like_core["coreMarkers"] >= 1 and like_core["loadMore"] and
+                     like_core["totals"] == {"nodes": 128323, "edges": 111565} and like_core["canvasH"] > 0 and
+                     len(like_core["mapCalls"]) == 1 and "detail=core" in like_core["mapCalls"][0]["query"] and
+                     like_core["toasts"] == 0 and not like_core["overflow"], like_core)
+            ck.check("r0405 live-like: Show More loads full 800/2400, zero removed, only additions",
+                     like_full["state"] == "ready" and like_full["detail"] == "full" and like_full["nodes"] == 800 and
+                     like_full["edges"] == 2400 and like_full["missingNodes"] == 0 and like_full["missingEdges"] == 0 and
+                     like_full["addedNodes"] > 0 and like_full["addedEdges"] > 0 and like_full["coreMarkers"] == 0 and
+                     not like_full["loadMore"] and like_full["totals"] == {"nodes": 128323, "edges": 111565} and
+                     len(like_full["mapCalls"]) == 2 and "detail=full" in like_full["mapCalls"][1]["query"] and
+                     like_full["toasts"] == 0 and not like_full["overflow"], like_full)
+            ck.check("r0405 live-like: no page errors", not errs, errs[:3])
+            ctx.close()
+            post_json(api + "/__test/fault", {"cog_live_like": False})
+
+            report["sections"]["r0404_livefix"] = r0404
             # ── 4. 20 open/scroll/return cycles + lifecycle counters ──
             post_json(api + "/__test/reset")
             ctx = browser.new_context(viewport={"width": 1440, "height": 900})

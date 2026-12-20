@@ -1244,11 +1244,13 @@ def speech_core():
                  "compact": {"same": True, "changed": {}}},
     }
 
-def cognitive_map_payload(headers):
-    """R04-06 combined fixture: deterministic representative map (no prod data).
+def cognitive_map_payload(headers, query=None):
+    """R04-06 combined fixture: deterministic core/full map (no prod data).
 
-    Large enough to exercise search/type filters and layout at 320..1600 while
-    remaining fast; error/delay faults are honored via STATE["fault"].
+    Supports detail=core/full strict prefix subset + load-more and optional
+    live-like volume (fault cog_live_like=true: 800 full nodes / ~2400 edges,
+    420 core nodes / <=900 internal edges) for production-like probing.
+    Error/delay faults are honored via STATE["fault"].
     """
     with LOCK:
         flt = dict(STATE["fault"])
@@ -1261,16 +1263,20 @@ def cognitive_map_payload(headers):
     code = int(flt.get("cog_http") or 0)
     if code:
         return code, {"detail": "fixture cognitive map failure"}
+    detail = ((query or {}).get("detail") or ["full"])[0]
+    detail = "core" if detail == "core" else "full"
+    live_like = bool(flt.get("cog_live_like"))
     mode = "global" if chat_id is None else "chat"
     marker = "GLOBAL" if chat_id is None else ("CHAT1" if chat_id == -1001987654321
                                              else ("CHAT2" if chat_id == -1001987654322 else str(chat_id)))
     kinds = ["paradigm", "belief", "fact", "entity", "observation"]
     titles = ["Интерфейс админки", "Краткость", "Часовой пояс", "Участники",
               "Релиз проверен", "Память диалога", "Магазин", "Модерация"]
+    n_total = 800 if live_like else 48
     nodes = []
-    for i in range(48):
+    for i in range(n_total):
         kind = kinds[i % len(kinds)]
-        nid = "n%02d-%s" % (i, marker)
+        nid = "n%04d-%s" % (i, marker)
         title = titles[i % len(titles)] + " %02d" % (i + 1)
         nodes.append({
             "id": nid, "kind": kind, "scope": mode, "chat_id": chat_id,
@@ -1279,36 +1285,101 @@ def cognitive_map_payload(headers):
         })
     ids = [x["id"] for x in nodes]
     edges = []
-    for i in range(1, len(ids)):
-        edges.append({
-            "id": "ed%02d-%s" % (i, marker), "from": ids[i - 1], "to": ids[i],
-            "relation": "supports" if i % 2 else "includes",
-            "derived": i % 5 == 0, "chat_id": chat_id,
-            "provenance": {"fact_id": i} if i % 3 else {},
-        })
-    for i in range(0, len(ids) - 8, 8):
-        edges.append({
-            "id": "ex%02d-%s" % (i, marker), "from": ids[i], "to": ids[i + 8],
-            "relation": "about", "derived": False, "chat_id": chat_id,
-            "provenance": {"fact_id": 100 + i},
-        })
-    return 200, {
+    if live_like:
+        for i in range(1, n_total):
+            edges.append({
+                "id": "ed%04d-%s" % (i, marker), "from": ids[i - 1], "to": ids[i],
+                "relation": "supports" if i % 2 else "includes",
+                "derived": i % 5 == 0, "chat_id": chat_id,
+                "provenance": {"fact_id": i} if i % 3 else {},
+            })
+        i = 0
+        while len(edges) < 2400:
+            a = (i * 13) % n_total
+            b = (a + 1 + (i % 29)) % n_total
+            if a == b:
+                b = (b + 1) % n_total
+            edges.append({
+                "id": "ex%04d-%s" % (i, marker), "from": ids[a], "to": ids[b],
+                "relation": "about" if i % 2 else "supports",
+                "derived": i % 7 == 0, "chat_id": chat_id,
+                "provenance": {"fact_id": 1000 + i} if i % 4 else {},
+            })
+            i += 1
+    else:
+        for i in range(1, len(ids)):
+            edges.append({
+                "id": "ed%02d-%s" % (i, marker), "from": ids[i - 1], "to": ids[i],
+                "relation": "supports" if i % 2 else "includes",
+                "derived": i % 5 == 0, "chat_id": chat_id,
+                "provenance": {"fact_id": i} if i % 3 else {},
+            })
+        for i in range(0, len(ids) - 8, 8):
+            edges.append({
+                "id": "ex%02d-%s" % (i, marker), "from": ids[i], "to": ids[i + 8],
+                "relation": "about", "derived": False, "chat_id": chat_id,
+                "provenance": {"fact_id": 100 + i},
+            })
+    totals_nodes = 128323 if live_like else len(nodes) + 120
+    totals_edges = 111565 if live_like else len(edges) + 80
+
+    def _by_kind(ns):
+        out = {}
+        for k in ["fact", "belief", "paradigm", "observation", "evolution_event", "entity"]:
+            shown_n = sum(1 for n in ns if n.get("kind") == k)
+            total = shown_n if not live_like else (shown_n * 3)
+            out[k] = {"shown": shown_n, "total": total,
+                      "truncated": total > shown_n}
+        return out
+
+    full_by_kind = _by_kind(nodes)
+    full_payload = {
         "version": "cog-map/1", "generated_at": int(time.time()),
         "state": "partial", "scope": {"mode": mode, "chat_id": chat_id},
         "degraded": {"active": False, "not_loaded": []},
-        "caps": {"nodes": len(nodes), "edges": len(edges), "per_class": 50, "entity_nodes": 10},
-        "truncated": {"nodes": False, "edges": False, "by_class": {}},
+        "caps": {"nodes": len(nodes), "edges": len(edges), "per_class": 180, "entity_nodes": 180},
+        "truncated": {"nodes": totals_nodes > len(nodes), "edges": totals_edges > len(edges),
+                      "by_class": {"fact": True, "belief": True, "paradigm": True,
+                                   "evolution": True, "entity": True}},
         "shown_of": {"nodes": len(nodes), "edges": len(edges),
-                     "totals": {"nodes": len(nodes) + 120, "edges": len(edges) + 80}},
+                     "by_kind": full_by_kind,
+                     "totals": {"nodes": totals_nodes, "edges": totals_edges}},
         "search": {"enabled": True},
         "communities": {"available": False, "reason": "not_computed"},
         "nodes": nodes, "edges": edges,
     }
+    if detail == "core":
+        keep_n = 420 if live_like else 24
+        max_edges = 900 if live_like else 200
+        kept_nodes = [dict(n) for n in nodes[:keep_n]]
+        keep_ids = {n["id"] for n in kept_nodes}
+        kept_edges = [copy.deepcopy(e) for e in edges
+                      if e.get("from") in keep_ids and e.get("to") in keep_ids][:max_edges]
+        core_by_kind = _by_kind(kept_nodes)
+        core = dict(full_payload)
+        core.update({
+            "state": "partial",
+            "caps": {"nodes": keep_n, "edges": max_edges, "per_class": 60,
+                     "entity_nodes": 120},
+            "by_kind": core_by_kind,
+            "shown_of": {"nodes": len(kept_nodes), "edges": len(kept_edges),
+                         "by_kind": core_by_kind,
+                         "totals": {"nodes": totals_nodes, "edges": totals_edges}},
+            "truncated": {"nodes": True, "edges": True,
+                          "by_class": {"fact": True, "belief": True, "paradigm": True,
+                                       "evolution": True, "entity": True}},
+            "nodes": kept_nodes,
+            "edges": kept_edges,
+            "detail": {"mode": "core",
+                       "full_available": len(kept_nodes) < len(nodes) or len(kept_edges) < len(edges)},
+        })
+        return 200, core
+    return 200, full_payload
 
 def api_get(path, query, headers):
     role = role_from_headers(headers)
     if path == "/api/memory/cognitive-map":
-        return cognitive_map_payload(headers)
+        return cognitive_map_payload(headers, query)
     if path == "/api/workers/budget":
         today = time.strftime("%Y-%m-%d", time.gmtime())
         flt = STATE["fault"]
@@ -1381,7 +1452,7 @@ def api_get(path, query, headers):
             },
             "permsoc": {"master": None, "enabled": None, "total": 0,
                         "modules": {}, "pending": True},
-            "random": None,
+            "random": copy.deepcopy(full.get("random")),
             "quantum": None,
             "experience": None,
             "intents": None,
@@ -1953,7 +2024,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if isinstance(body, dict):
                     for k in ("status_problem", "status_stale", "status_no_generated_at",
-                              "server_missing", "long_rows", "long_help"):
+                              "server_missing", "long_rows", "long_help", "cog_live_like"):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",

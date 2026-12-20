@@ -1,11 +1,11 @@
 {
  "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
- "base_commit": "66e9ee96c1f8cbf8426107863789d7bef0270632",
- "product_version": "2.58.371",
- "timestamp": "2026-12-20T10:18:45.331211+00:00",
+ "base_commit": "5d4dc38013db94abf70879c23281057279ffbcf1",
+ "product_version": "2.58.372",
+ "timestamp": "2026-12-20T12:54:57.190287+00:00",
  "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e",
- "fixture_sha256": "5136a367296e3af5b7a8ba8c7067fd9c6ff1dc84dab4eff9db32a0d2987664a7",
+ "fixture_sha256": "fc74627bf399b61cabd4c74fc609712f6a5599fd5abf8ba364ad0aa1e00521af",
  "widths": [
   320,
   360,
@@ -30,7 +30,7 @@
      "lens": [
       32
      ],
-     "text": "                                \n                                \n       ·    ·    ·    ·    ·    \n          ╷                    ╷\n          │                    │\n       ·  │ ·    ·    ·    ·   │\n          │                    │\n          │                    │\n       ·  │ ·   ╭─╮   ·    ·   │\n     ╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      · ╰┴╯·    ·    ·    ·  ╰┴\n                                \n                                \n                                \n────────────────────────────────\n             CPU %              \n                                \n         ██████  ██████         \n             ██      ██         \n         ██████  ██████         \n         ██          ██         \n         ██████  ██████         \n                                \n            ▄██▄██▄             \n            ▀█████▀             \n              ▀█▀               \n                                ",
+     "text": "                                \n                                \n  ·         ·    ·    ·    ·    \n          ╷                    ╷\n          │                    │\n  ·       │ ·    ·    ·    ·   │\n          │                    │\n          │                    │\n  ·       │ ·   ╭─╮   ·    ·   │\n          │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·      ╰┴╯·    ·    ·    ·  ╰┴\n                                \n                                \n                                \n────────────────────────────────\n             CPU %              \n                                \n         ██████  ██████         \n             ██      ██         \n         ██████  ██████         \n         ██          ██         \n         ██████  ██████         \n                                \n            ▄██▄██▄             \n             ▀███▀              \n               ▀                \n                                ",
      "fits": true,
      "preSW": 238,
      "preCW": 238,
@@ -70,8 +70,16 @@
      "canvasH": 294,
      "canvasW": 238,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -190,8 +198,16 @@
      "canvasH": 340,
      "canvasW": 278,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -310,8 +326,16 @@
      "canvasH": 388,
      "canvasW": 308,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -430,8 +454,16 @@
      "canvasH": 420,
      "canvasW": 330,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -510,7 +542,7 @@
      "lens": [
       75
      ],
-     "text": "                                                                           \n                                                     │                     \n                                                     │        CPU %        \n          ╷                   ╷                    ╷ │                     \n   ·      │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████   \n          │                   │                    │ │        ██      ██   \n          │                   │                    │ │    ██████  ██████   \n   ·      │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██   \n          │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n          │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───    ╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯       ╰┴╯                 ╰┴╯                  ╰┴ │        ▀███▀        \n                                                     │          ▀          \n   ·         ·    ·    ·    ·    ·    ·    ·    ·    │                     \n                                                                           ",
+     "text": "                                                                           \n                                                     │                     \n                                                     │        CPU %        \n          ╷                   ╷                    ╷ │                     \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████   \n          │                   │                    │ │        ██      ██   \n          │                   │                    │ │    ██████  ██████   \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██   \n          │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n          │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭    ───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯       ╰┴╯                 ╰┴╯                  ╰┴ │       ▀█████▀       \n                                                     │         ▀█▀         \n        ·    ·    ·    ·    ·    ·    ·    ·    ·    │                     \n                                                                           ",
      "fits": true,
      "preSW": 550,
      "preCW": 550,
@@ -550,8 +582,16 @@
      "canvasH": 368,
      "canvasW": 550,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -670,8 +710,16 @@
      "canvasH": 420,
      "canvasW": 666,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -790,8 +838,16 @@
      "canvasH": 353,
      "canvasW": 914,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -870,7 +926,7 @@
      "lens": [
       65
      ],
-     "text": "                                                                 \n                                                                 \n  ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·    ·    ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·    ·    ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰──    ╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·    ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
+     "text": "                                                                 \n                                                                 \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·         ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·         ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰─    ─╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
      "fits": true,
      "preSW": 477,
      "preCW": 477,
@@ -910,8 +966,16 @@
      "canvasH": 414,
      "canvasW": 1032,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -990,7 +1054,7 @@
      "lens": [
       71
      ],
-     "text": "                                                                       \n                                                                       \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·         ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·         ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰    ──╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
+     "text": "                                                                       \n                                                                       \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·         ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·         ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰─    ─╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
      "fits": true,
      "preSW": 521,
      "preCW": 521,
@@ -1030,8 +1094,16 @@
      "canvasH": 414,
      "canvasW": 1098,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -1110,7 +1182,7 @@
      "lens": [
       72
      ],
-     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·         ·   │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·         ·   │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮     ╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰─    ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·         ·    ·    ·    ·    ·    · │                     \n                                                                        ",
+     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·    ·    ·   │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·    ·    ·   │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮          ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────    ──╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │                     \n                                                                        ",
      "fits": true,
      "preSW": 527,
      "preCW": 527,
@@ -1150,8 +1222,16 @@
      "canvasH": 414,
      "canvasW": 1106,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -1230,7 +1310,7 @@
      "lens": [
       84
      ],
-     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                                       ╷                    ╷ │                     \n   ·    ·    ·         ·    ·    ·    ·│   ·    ·    ·    · │ │    ██████  ██████   \n                                       │                    │ │        ██      ██   \n                                       │                    │ │    ██████  ██████   \n   ·    ·    ·         ·    ·    ·    ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮                ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮       ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰    ───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                                    ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·   │                     \n                                                                                    ",
+     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·         ·    ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·         ·    ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │                 │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭     ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │        ▀███▀        \n                                                              │          ▀          \n   ·    ·    ·    ·    ·         ·    ·    ·    ·    ·    ·   │                     \n                                                                                    ",
      "fits": true,
      "preSW": 613,
      "preCW": 613,
@@ -1270,8 +1350,16 @@
      "canvasH": 420,
      "canvasW": 1266,
      "toasts": 0,
-     "nodes": 48,
-     "edges": 52,
+     "nodes": 24,
+     "edges": 25,
+     "mapDetail": "core",
+     "coreMarkers": 1,
+     "loadMore": true,
+     "mapCalls": [
+      {
+       "query": "detail=core"
+      }
+     ],
      "summaryState": "success"
     },
     "scope": {
@@ -1557,10 +1645,10 @@
      "masks": 1,
      "maskedInputs": 0,
      "cacheShapes": {
-      "fallback": 1,
+      "fallback": 2,
       "snapshot": 2
      },
-     "cacheCount": 3
+     "cacheCount": 4
     },
     "source": {
      "w": 1252,
@@ -1616,7 +1704,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.116,
+     "nonzeroPct": 6.117,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1635,7 +1723,7 @@
      {
       "top": 450,
       "overlayVisible": "visible",
-      "masks": 2
+      "masks": 3
      }
     ],
     "settled": {
@@ -1667,7 +1755,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.359,
+     "nonzeroPct": 6.373,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1676,12 +1764,12 @@
      {
       "top": 270,
       "overlayVisible": "visible",
-      "masks": 0
+      "masks": 1
      },
      {
       "top": 360,
       "overlayVisible": "visible",
-      "masks": 0
+      "masks": 1
      },
      {
       "top": 450,
@@ -3294,13 +3382,128 @@
     "errors": []
    }
   },
+  "r0404_livefix": {
+   "cold": {
+    "ready_ms": 2533.9,
+    "kind": "ready",
+    "stateLabel": "псевдослучайный (локальный)",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+    ],
+    "rows": [
+     "IBM Quantum недоступен запас: 0",
+     "ANU Quantum Numbers активен по пополнению запас: 1053",
+     "LfDR QRNG не проверено запас: 1023"
+    ],
+    "warningVisible": true,
+    "lfdrEnabled": true,
+    "summaryCalls": 1,
+    "statusCalls": [],
+    "docOverflow": false
+   },
+   "lfdr_immediate": {
+    "ms": 86.5,
+    "badge": "доступ проверен",
+    "state": "ключ не требуется · доступ проверен",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "refreshing": true,
+    "statusKind": "ready"
+   },
+   "after_background": {
+    "badge": "доступ проверен",
+    "state": "ключ не требуется · доступ проверен",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "kind": "ready",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+    ],
+    "selected": "quantum",
+    "effective": "pseudorandom",
+    "primary": "ibm_quantum",
+    "blocker": "invalid_instance",
+    "providers": [
+     {
+      "id": "ibm_quantum",
+      "state": "degraded",
+      "reserve": 0,
+      "last_refill_at": 1796431822,
+      "last_refill_length": 1024,
+      "last_check": null
+     },
+     {
+      "id": "anu",
+      "state": "active",
+      "reserve": 1053,
+      "last_refill_at": 1795501393,
+      "last_refill_length": 1024,
+      "last_check": null
+     },
+     {
+      "id": "lfdr",
+      "state": "active",
+      "reserve": 1023,
+      "last_refill_at": 1795529371,
+      "last_refill_length": 1024,
+      "last_check": {
+       "healthy": true,
+       "checked_at": 1797771471,
+       "latency_ms": 42,
+       "deposited": false,
+       "persisted": true
+      }
+     }
+    ]
+   },
+   "reload": {
+    "badge": "доступ проверен",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "kind": "ready"
+   },
+   "errors": [],
+   "summary_error": {
+    "error": {
+     "kind": "error",
+     "state": "ошибка загрузки",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Событий использования ещё нет.",
+      "Не удалось получить состояние случайности: Не удалось получить статус сервера (HTTP 503)."
+     ],
+     "retry": true,
+     "summaryCalls": 2,
+     "statusDone": 0,
+     "overflow": false
+    },
+    "retry": {
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "statusDone": 0
+    },
+    "errors": [
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ]
+   }
+  },
   "interactions": {
    "lfdr_success": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 10:21:12 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:27 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    },
    "explicit_local": {
     "line1": "Выбран локальный режим.",
@@ -3310,16 +3513,216 @@
     "badge": "выбран локальный режим"
    },
    "errors": [],
+   "map_core": {
+    "state": "ready",
+    "detail": "core",
+    "coreActive": true,
+    "fullAvail": true,
+    "nodes": [
+     "n0000-GLOBAL",
+     "n0001-GLOBAL",
+     "n0002-GLOBAL",
+     "n0003-GLOBAL",
+     "n0004-GLOBAL",
+     "n0005-GLOBAL",
+     "n0006-GLOBAL",
+     "n0007-GLOBAL",
+     "n0008-GLOBAL",
+     "n0009-GLOBAL",
+     "n0010-GLOBAL",
+     "n0011-GLOBAL",
+     "n0012-GLOBAL",
+     "n0013-GLOBAL",
+     "n0014-GLOBAL",
+     "n0015-GLOBAL",
+     "n0016-GLOBAL",
+     "n0017-GLOBAL",
+     "n0018-GLOBAL",
+     "n0019-GLOBAL",
+     "n0020-GLOBAL",
+     "n0021-GLOBAL",
+     "n0022-GLOBAL",
+     "n0023-GLOBAL"
+    ],
+    "edges": [
+     "ed01-GLOBAL",
+     "ed02-GLOBAL",
+     "ed03-GLOBAL",
+     "ed04-GLOBAL",
+     "ed05-GLOBAL",
+     "ed06-GLOBAL",
+     "ed07-GLOBAL",
+     "ed08-GLOBAL",
+     "ed09-GLOBAL",
+     "ed10-GLOBAL",
+     "ed11-GLOBAL",
+     "ed12-GLOBAL",
+     "ed13-GLOBAL",
+     "ed14-GLOBAL",
+     "ed15-GLOBAL",
+     "ed16-GLOBAL",
+     "ed17-GLOBAL",
+     "ed18-GLOBAL",
+     "ed19-GLOBAL",
+     "ed20-GLOBAL",
+     "ed21-GLOBAL",
+     "ed22-GLOBAL",
+     "ed23-GLOBAL",
+     "ex00-GLOBAL",
+     "ex08-GLOBAL"
+    ],
+    "viewNodes": 24,
+    "viewEdges": 25,
+    "coreMarkers": 1,
+    "loadMore": true,
+    "shown": {
+     "nodes": 168,
+     "edges": 132
+    },
+    "canvasW": 1106,
+    "canvasH": 414,
+    "summaryState": "success",
+    "toasts": 0,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "aborted": false
+     }
+    ]
+   },
    "map_success": {
     "state": "ready",
-    "nodes": 48,
-    "edges": 52,
+    "detail": "full",
+    "nodes": [
+     "n0000-GLOBAL",
+     "n0001-GLOBAL",
+     "n0002-GLOBAL",
+     "n0003-GLOBAL",
+     "n0004-GLOBAL",
+     "n0005-GLOBAL",
+     "n0006-GLOBAL",
+     "n0007-GLOBAL",
+     "n0008-GLOBAL",
+     "n0009-GLOBAL",
+     "n0010-GLOBAL",
+     "n0011-GLOBAL",
+     "n0012-GLOBAL",
+     "n0013-GLOBAL",
+     "n0014-GLOBAL",
+     "n0015-GLOBAL",
+     "n0016-GLOBAL",
+     "n0017-GLOBAL",
+     "n0018-GLOBAL",
+     "n0019-GLOBAL",
+     "n0020-GLOBAL",
+     "n0021-GLOBAL",
+     "n0022-GLOBAL",
+     "n0023-GLOBAL",
+     "n0024-GLOBAL",
+     "n0025-GLOBAL",
+     "n0026-GLOBAL",
+     "n0027-GLOBAL",
+     "n0028-GLOBAL",
+     "n0029-GLOBAL",
+     "n0030-GLOBAL",
+     "n0031-GLOBAL",
+     "n0032-GLOBAL",
+     "n0033-GLOBAL",
+     "n0034-GLOBAL",
+     "n0035-GLOBAL",
+     "n0036-GLOBAL",
+     "n0037-GLOBAL",
+     "n0038-GLOBAL",
+     "n0039-GLOBAL",
+     "n0040-GLOBAL",
+     "n0041-GLOBAL",
+     "n0042-GLOBAL",
+     "n0043-GLOBAL",
+     "n0044-GLOBAL",
+     "n0045-GLOBAL",
+     "n0046-GLOBAL",
+     "n0047-GLOBAL"
+    ],
+    "edges": [
+     "ed01-GLOBAL",
+     "ed02-GLOBAL",
+     "ed03-GLOBAL",
+     "ed04-GLOBAL",
+     "ed05-GLOBAL",
+     "ed06-GLOBAL",
+     "ed07-GLOBAL",
+     "ed08-GLOBAL",
+     "ed09-GLOBAL",
+     "ed10-GLOBAL",
+     "ed11-GLOBAL",
+     "ed12-GLOBAL",
+     "ed13-GLOBAL",
+     "ed14-GLOBAL",
+     "ed15-GLOBAL",
+     "ed16-GLOBAL",
+     "ed17-GLOBAL",
+     "ed18-GLOBAL",
+     "ed19-GLOBAL",
+     "ed20-GLOBAL",
+     "ed21-GLOBAL",
+     "ed22-GLOBAL",
+     "ed23-GLOBAL",
+     "ed24-GLOBAL",
+     "ed25-GLOBAL",
+     "ed26-GLOBAL",
+     "ed27-GLOBAL",
+     "ed28-GLOBAL",
+     "ed29-GLOBAL",
+     "ed30-GLOBAL",
+     "ed31-GLOBAL",
+     "ed32-GLOBAL",
+     "ed33-GLOBAL",
+     "ed34-GLOBAL",
+     "ed35-GLOBAL",
+     "ed36-GLOBAL",
+     "ed37-GLOBAL",
+     "ed38-GLOBAL",
+     "ed39-GLOBAL",
+     "ed40-GLOBAL",
+     "ed41-GLOBAL",
+     "ed42-GLOBAL",
+     "ed43-GLOBAL",
+     "ed44-GLOBAL",
+     "ed45-GLOBAL",
+     "ed46-GLOBAL",
+     "ed47-GLOBAL",
+     "ex00-GLOBAL",
+     "ex08-GLOBAL",
+     "ex16-GLOBAL",
+     "ex24-GLOBAL",
+     "ex32-GLOBAL"
+    ],
+    "viewNodes": 48,
+    "viewEdges": 52,
+    "coreMarkers": 0,
+    "loadMore": false,
+    "shown": {
+     "nodes": 168,
+     "edges": 132
+    },
     "canvasW": 1106,
     "canvasH": 414,
     "kpis": 4,
     "summaryState": "success",
     "toasts": 0,
-    "mapCalls": 1
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "aborted": false
+     },
+     {
+      "query": "detail=full",
+      "status": 200,
+      "aborted": false
+     }
+    ]
    },
    "filter": {
     "before": {
@@ -3394,15 +3797,68 @@
     ],
     "fullOpen": false
    },
+   "r0405_live_like": {
+    "core": {
+     "state": "ready",
+     "detail": "core",
+     "nodes": 420,
+     "edges": 900,
+     "coreMarkers": 1,
+     "loadMore": true,
+     "totals": {
+      "nodes": 128323,
+      "edges": 111565
+     },
+     "canvasH": 414,
+     "mapCalls": [
+      {
+       "query": "detail=core",
+       "status": 200
+      }
+     ],
+     "overflow": false,
+     "toasts": 0
+    },
+    "full": {
+     "state": "ready",
+     "detail": "full",
+     "nodes": 800,
+     "edges": 2400,
+     "missingNodes": 0,
+     "missingEdges": 0,
+     "addedNodes": 380,
+     "addedEdges": 1500,
+     "coreMarkers": 0,
+     "loadMore": false,
+     "totals": {
+      "nodes": 128323,
+      "edges": 111565
+     },
+     "canvasH": 414,
+     "mapCalls": [
+      {
+       "query": "detail=core",
+       "status": 200
+      },
+      {
+       "query": "detail=full",
+       "status": 200
+      }
+     ],
+     "overflow": false,
+     "toasts": 0
+    },
+    "errors": []
+   },
    "lifecycle": {
     "before": {
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 54,
+     "canvasesCreatedAll": 51,
      "globalListeners": 73,
-     "rafPending": 5,
-     "timeouts": 3,
+     "rafPending": 4,
+     "timeouts": 2,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -3416,7 +3872,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 8,
-       "canvasesCreatedAll": 61,
+       "canvasesCreatedAll": 59,
        "globalListeners": 58,
        "rafPending": 6,
        "timeouts": 5,
@@ -3433,7 +3889,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 26,
-       "canvasesCreatedAll": 514,
+       "canvasesCreatedAll": 485,
        "globalListeners": 58,
        "rafPending": 5,
        "timeouts": 4,
@@ -3450,7 +3906,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 46,
-       "canvasesCreatedAll": 1028,
+       "canvasesCreatedAll": 969,
        "globalListeners": 58,
        "rafPending": 5,
        "timeouts": 4,
@@ -3466,11 +3922,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1030,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 1,
-     "intervals": 2,
+     "timeouts": 2,
+     "intervals": 1,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -3625,15 +4081,23 @@
    }
   },
   {
-   "name": "320: map ready with canvas",
+   "name": "320: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 294,
     "canvasW": 238,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -3752,15 +4216,23 @@
    }
   },
   {
-   "name": "360: map ready with canvas",
+   "name": "360: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 340,
     "canvasW": 278,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -3879,15 +4351,23 @@
    }
   },
   {
-   "name": "390: map ready with canvas",
+   "name": "390: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 388,
     "canvasW": 308,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4006,15 +4486,23 @@
    }
   },
   {
-   "name": "412: map ready with canvas",
+   "name": "412: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 420,
     "canvasW": 330,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4133,15 +4621,23 @@
    }
   },
   {
-   "name": "640: map ready with canvas",
+   "name": "640: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 368,
     "canvasW": 550,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4260,15 +4756,23 @@
    }
   },
   {
-   "name": "768: map ready with canvas",
+   "name": "768: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 420,
     "canvasW": 666,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4387,15 +4891,23 @@
    }
   },
   {
-   "name": "1024: map ready with canvas",
+   "name": "1024: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 353,
     "canvasW": 914,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4514,15 +5026,23 @@
    }
   },
   {
-   "name": "1366: map ready with canvas",
+   "name": "1366: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 414,
     "canvasW": 1032,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4641,15 +5161,23 @@
    }
   },
   {
-   "name": "1432: map ready with canvas",
+   "name": "1432: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 414,
     "canvasW": 1098,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4768,15 +5296,23 @@
    }
   },
   {
-   "name": "1440: map ready with canvas",
+   "name": "1440: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 414,
     "canvasW": 1106,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -4895,15 +5431,23 @@
    }
   },
   {
-   "name": "1600: map ready with canvas",
+   "name": "1600: map core ready with canvas/subset marker/load-more",
    "pass": true,
    "detail": {
     "state": "ready",
     "canvasH": 420,
     "canvasW": 1266,
     "toasts": 0,
-    "nodes": 48,
-    "edges": 52,
+    "nodes": 24,
+    "edges": 25,
+    "mapDetail": "core",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "mapCalls": [
+     {
+      "query": "detail=core"
+     }
+    ],
     "summaryState": "success"
    }
   },
@@ -5245,7 +5789,7 @@
    "name": "scroll 1440: content-shaped snapshots cached",
    "pass": true,
    "detail": {
-    "fallback": 1,
+    "fallback": 2,
     "snapshot": 2
    }
   },
@@ -5280,10 +5824,10 @@
     "masks": 1,
     "maskedInputs": 0,
     "cacheShapes": {
-     "fallback": 1,
+     "fallback": 2,
      "snapshot": 2
     },
-    "cacheCount": 3
+    "cacheCount": 4
    }
   },
   {
@@ -5316,7 +5860,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.116,
+     "nonzeroPct": 6.117,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -5374,7 +5918,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.359,
+     "nonzeroPct": 6.373,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -5879,9 +6423,9 @@
    "detail": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 10:21:12 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:27 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    }
   },
   {
@@ -5901,18 +6445,117 @@
    "detail": []
   },
   {
-   "name": "cogmap: success ready with nodes/canvas and no toast",
+   "name": "cogmap: initial detail=core ready with marker/load-more/subset counts/no toast",
    "pass": true,
    "detail": {
     "state": "ready",
-    "nodes": 48,
-    "edges": 52,
+    "detail": "core",
+    "coreActive": true,
+    "fullAvail": true,
+    "nodes": [
+     "n0000-GLOBAL",
+     "n0001-GLOBAL",
+     "n0002-GLOBAL",
+     "n0003-GLOBAL",
+     "n0004-GLOBAL",
+     "n0005-GLOBAL",
+     "n0006-GLOBAL",
+     "n0007-GLOBAL",
+     "n0008-GLOBAL",
+     "n0009-GLOBAL",
+     "n0010-GLOBAL",
+     "n0011-GLOBAL",
+     "n0012-GLOBAL",
+     "n0013-GLOBAL",
+     "n0014-GLOBAL",
+     "n0015-GLOBAL",
+     "n0016-GLOBAL",
+     "n0017-GLOBAL",
+     "n0018-GLOBAL",
+     "n0019-GLOBAL",
+     "n0020-GLOBAL",
+     "n0021-GLOBAL",
+     "n0022-GLOBAL",
+     "n0023-GLOBAL"
+    ],
+    "edges": [
+     "ed01-GLOBAL",
+     "ed02-GLOBAL",
+     "ed03-GLOBAL",
+     "ed04-GLOBAL",
+     "ed05-GLOBAL",
+     "ed06-GLOBAL",
+     "ed07-GLOBAL",
+     "ed08-GLOBAL",
+     "ed09-GLOBAL",
+     "ed10-GLOBAL",
+     "ed11-GLOBAL",
+     "ed12-GLOBAL",
+     "ed13-GLOBAL",
+     "ed14-GLOBAL",
+     "ed15-GLOBAL",
+     "ed16-GLOBAL",
+     "ed17-GLOBAL",
+     "ed18-GLOBAL",
+     "ed19-GLOBAL",
+     "ed20-GLOBAL",
+     "ed21-GLOBAL",
+     "ed22-GLOBAL",
+     "ed23-GLOBAL",
+     "ex00-GLOBAL",
+     "ex08-GLOBAL"
+    ],
+    "viewNodes": 24,
+    "viewEdges": 25,
+    "coreMarkers": 1,
+    "loadMore": true,
+    "shown": {
+     "nodes": 168,
+     "edges": 132
+    },
     "canvasW": 1106,
     "canvasH": 414,
-    "kpis": 4,
     "summaryState": "success",
     "toasts": 0,
-    "mapCalls": 1
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "aborted": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "cogmap: Show More loads detail=full adding only (core strict subset)",
+   "pass": true,
+   "detail": {
+    "core": {
+     "nodes": 24,
+     "edges": 25,
+     "detail": "core"
+    },
+    "full": {
+     "nodes": 48,
+     "edges": 52,
+     "detail": "full"
+    },
+    "missing_nodes": 0,
+    "missing_edges": 0,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "aborted": false
+     },
+     {
+      "query": "detail=full",
+      "status": 200,
+      "aborted": false
+     }
+    ],
+    "markers": 0,
+    "loadMore": false
    }
   },
   {
@@ -6016,6 +6659,244 @@
    }
   },
   {
+   "name": "r0404 cold Random: ready from summary only, no full /api/status wait",
+   "pass": true,
+   "detail": {
+    "ready_ms": 2533.9,
+    "kind": "ready",
+    "stateLabel": "псевдослучайный (локальный)",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+    ],
+    "rows": [
+     "IBM Quantum недоступен запас: 0",
+     "ANU Quantum Numbers активен по пополнению запас: 1053",
+     "LfDR QRNG не проверено запас: 1023"
+    ],
+    "warningVisible": true,
+    "lfdrEnabled": true,
+    "summaryCalls": 1,
+    "statusCalls": [],
+    "docOverflow": false
+   }
+  },
+  {
+   "name": "r0404 LfDR: immediate coherent success state while background summary still pending",
+   "pass": true,
+   "detail": {
+    "ms": 86.5,
+    "badge": "доступ проверен",
+    "state": "ключ не требуется · доступ проверен",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "refreshing": true,
+    "statusKind": "ready"
+   }
+  },
+  {
+   "name": "r0404 LfDR: background summary stays coherent; pools/refills unchanged, deposited=false",
+   "pass": true,
+   "detail": {
+    "after": {
+     "badge": "доступ проверен",
+     "state": "ключ не требуется · доступ проверен",
+     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "selected": "quantum",
+     "effective": "pseudorandom",
+     "primary": "ibm_quantum",
+     "blocker": "invalid_instance",
+     "providers": [
+      {
+       "id": "ibm_quantum",
+       "state": "degraded",
+       "reserve": 0,
+       "last_refill_at": 1796431822,
+       "last_refill_length": 1024,
+       "last_check": null
+      },
+      {
+       "id": "anu",
+       "state": "active",
+       "reserve": 1053,
+       "last_refill_at": 1795501393,
+       "last_refill_length": 1024,
+       "last_check": null
+      },
+      {
+       "id": "lfdr",
+       "state": "active",
+       "reserve": 1023,
+       "last_refill_at": 1795529371,
+       "last_refill_length": 1024,
+       "last_check": {
+        "healthy": true,
+        "checked_at": 1797771471,
+        "latency_ms": 42,
+        "deposited": false,
+        "persisted": true
+       }
+      }
+     ]
+    },
+    "pool_ok": true,
+    "before": {
+     "selected": "quantum",
+     "effective": "pseudorandom",
+     "primary": "ibm_quantum",
+     "blocker": "invalid_instance",
+     "fallback_order": [],
+     "providers": [
+      {
+       "id": "ibm_quantum",
+       "state": "degraded",
+       "reserve": 0,
+       "last_refill_at": 1796431822,
+       "last_refill_length": 1024,
+       "last_check": null
+      },
+      {
+       "id": "anu",
+       "state": "active",
+       "reserve": 1053,
+       "last_refill_at": 1795501393,
+       "last_refill_length": 1024,
+       "last_check": null
+      },
+      {
+       "id": "lfdr",
+       "state": "unverified",
+       "reserve": 1023,
+       "last_refill_at": 1795529371,
+       "last_refill_length": 1024,
+       "last_check": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "r0404 LfDR: durable reload coherent; one real check request, zero config writes",
+   "pass": true,
+   "detail": {
+    "reloaded": {
+     "badge": "доступ проверен",
+     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+     "kind": "ready"
+    },
+    "lfdr_posts": 1,
+    "config_posts": 0
+   }
+  },
+  {
+   "name": "r0404 live-fix flow: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "r0404 cold summary 503: honest error+retry without full status wait",
+   "pass": true,
+   "detail": {
+    "kind": "error",
+    "state": "ошибка загрузки",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Событий использования ещё нет.",
+     "Не удалось получить состояние случайности: Не удалось получить статус сервера (HTTP 503)."
+    ],
+    "retry": true,
+    "summaryCalls": 2,
+    "statusDone": 0,
+    "overflow": false
+   }
+  },
+  {
+   "name": "r0404 cold summary retry: ready 3 lines/rows, still no completed full status",
+   "pass": true,
+   "detail": {
+    "kind": "ready",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+    ],
+    "rows": 3,
+    "statusDone": 0
+   }
+  },
+  {
+   "name": "r0405 live-like: core=420 subset prefix ready, marker/load-more, totals honest",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "detail": "core",
+    "nodes": 420,
+    "edges": 900,
+    "coreMarkers": 1,
+    "loadMore": true,
+    "totals": {
+     "nodes": 128323,
+     "edges": 111565
+    },
+    "canvasH": 414,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200
+     }
+    ],
+    "overflow": false,
+    "toasts": 0
+   }
+  },
+  {
+   "name": "r0405 live-like: Show More loads full 800/2400, zero removed, only additions",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "detail": "full",
+    "nodes": 800,
+    "edges": 2400,
+    "missingNodes": 0,
+    "missingEdges": 0,
+    "addedNodes": 380,
+    "addedEdges": 1500,
+    "coreMarkers": 0,
+    "loadMore": false,
+    "totals": {
+     "nodes": 128323,
+     "edges": 111565
+    },
+    "canvasH": 414,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200
+     },
+     {
+      "query": "detail=full",
+      "status": 200
+     }
+    ],
+    "overflow": false,
+    "toasts": 0
+   }
+  },
+  {
+   "name": "r0405 live-like: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
    "name": "lifecycle 20 cycles: no live canvas/context accumulation",
    "pass": true,
    "detail": {
@@ -6023,10 +6904,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 54,
+     "canvasesCreatedAll": 51,
      "globalListeners": 73,
-     "rafPending": 5,
-     "timeouts": 3,
+     "rafPending": 4,
+     "timeouts": 2,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -6037,11 +6918,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1030,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 1,
-     "intervals": 2,
+     "timeouts": 2,
+     "intervals": 1,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -6057,10 +6938,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 54,
+     "canvasesCreatedAll": 51,
      "globalListeners": 73,
-     "rafPending": 5,
-     "timeouts": 3,
+     "rafPending": 4,
+     "timeouts": 2,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -6071,11 +6952,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1030,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 1,
-     "intervals": 2,
+     "timeouts": 2,
+     "intervals": 1,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -6091,10 +6972,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 54,
+     "canvasesCreatedAll": 51,
      "globalListeners": 73,
-     "rafPending": 5,
-     "timeouts": 3,
+     "rafPending": 4,
+     "timeouts": 2,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -6105,11 +6986,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1030,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 1,
-     "intervals": 2,
+     "timeouts": 2,
+     "intervals": 1,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -6137,7 +7018,7 @@
   }
  ],
  "ok": true,
- "checks_total": 164,
- "checks_passed": 164,
+ "checks_total": 175,
+ "checks_passed": 175,
  "checks_failed": []
 }

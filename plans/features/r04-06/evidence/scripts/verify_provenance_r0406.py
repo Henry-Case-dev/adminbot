@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R04-06 combined provenance verification for release 2.58.371.
+"""R04-06 combined provenance verification for release 2.58.372.
 
 Verifies vendor patch forward/reverse equivalence, byte-identical esbuild
 rebuilds (combined canvas-ui + ascii-rest), upstream originals unchanged,
@@ -21,11 +21,13 @@ from datetime import datetime, timezone
 REPO = pathlib.Path(__file__).resolve().parents[5]
 EV = pathlib.Path(__file__).resolve().parents[1]
 BASE = "382df005505f8198b5255a1c8a0d6b2a32d0d422"
+DEPLOYED_371 = "cc53e3ebc222a15c6c5569fbc3a1e846eef33450"
 DEPLOYED_370 = "5916748721ed0b97a3010896b46de8d5be0dce48"
 ROLLBACK_369 = "b47fe8682790d2224d04da2c8050e35205934cde"
 ROLLBACK_368 = "c908592066de96800288947552d0ad5fdc09914e"
-PRODUCT_FIX = "66e9ee96c1f8cbf8426107863789d7bef0270632"
-METADATA_COMMIT = "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129"
+BASELINE_371_METADATA = "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129"
+PRODUCT_FIX = "5d4dc38013db94abf70879c23281057279ffbcf1"
+METADATA_COMMIT = "cce4ccd5688763724b8c75b81be3564cf2ab6810"
 ESBUILD_DEFAULT = "/scratch/cache/npm/_npx/beb367dfa21eb3f5/node_modules/@esbuild/linux-x64/bin/esbuild"
 
 
@@ -117,17 +119,18 @@ def main():
     head = git("rev-parse", "HEAD").stdout.strip()
     tree = git("rev-parse", "HEAD^{tree}").stdout.strip()
     meta_tree = git("rev-parse", METADATA_COMMIT + "^{tree}").stdout.strip()
-    check("branch", git("branch", "--show-current").stdout.strip() == "release/2.58.371-r04",
+    check("branch", git("branch", "--show-current").stdout.strip() == "release/2.58.372-r04",
           git("branch", "--show-current").stdout.strip())
     check("metadata_commit_exists", git("cat-file", "-e", METADATA_COMMIT + "^{commit}").returncode == 0,
           METADATA_COMMIT)
-    check("metadata_tree", meta_tree == "90c762819b02d3dc0150e96861bf34da3f3b8397", meta_tree)
+    check("metadata_tree", meta_tree == "5909891fb2ccc95b0a354b95b8c55f0595d14f55", meta_tree)
     check("metadata_ancestor_of_product_fix",
           git("merge-base", "--is-ancestor", METADATA_COMMIT, PRODUCT_FIX).returncode == 0,
           {"metadata": METADATA_COMMIT, "product_fix": PRODUCT_FIX})
     check("product_fix_ancestor_of_head",
           git("merge-base", "--is-ancestor", PRODUCT_FIX, "HEAD").returncode == 0, PRODUCT_FIX)
-    for name, ref in [("base", BASE), ("deployed_2_58_370", DEPLOYED_370),
+    for name, ref in [("base", BASE), ("deployed_2_58_371", DEPLOYED_371),
+                      ("deployed_2_58_370", DEPLOYED_370),
                       ("rollback_2_58_369", ROLLBACK_369), ("rollback_2_58_368", ROLLBACK_368)]:
         check("ref_"+name, git("cat-file", "-e", ref + "^{commit}").returncode == 0, ref)
 
@@ -137,10 +140,10 @@ def main():
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
     from config.settings import APP_VERSION
-    check("app_version", APP_VERSION == "2.58.371", APP_VERSION)
+    check("app_version", APP_VERSION == "2.58.372", APP_VERSION)
     meta_text = (REPO / "plans/docs/param-registry-round1025.meta.md").read_text()
-    check("param_meta_version", "`2.58.371`" in meta_text)
-    check("param_meta_head", "`66e9ee96c`" in meta_text)
+    check("param_meta_version", "`2.58.372`" in meta_text)
+    check("param_meta_head", "`5d4dc3801`" in meta_text)
 
     # vendor patches/builds
     vendor = {}
@@ -201,34 +204,39 @@ def main():
     runtime_diffs = git("diff", "--name-only", PRODUCT_FIX, "--", "web", "services", "config", "tests").stdout.splitlines()
     check("runtime_matches_product_fix_commit", runtime_diffs == [], runtime_diffs)
     product_fix_tree = git("rev-parse", PRODUCT_FIX + "^{tree}").stdout.strip()
-    check("product_fix_tree", product_fix_tree == "cc38eecce5a0f03fdd6f6b3d4a7a20218aa7ff59", product_fix_tree)
+    check("product_fix_tree", product_fix_tree == "002acb751a172616606fc2a4d72862f351a9eeb8", product_fix_tree)
     delta_meta_fix = git("diff", "--name-only", METADATA_COMMIT, PRODUCT_FIX, "--", "web", "services", "config", "tests").stdout.splitlines()
     expected_delta = {
         "web/static/neural/neural-scene.js",
-        "tests/test_r04_06_shop_scroll_regression.py",
-        "web/static/neural/vendor/canvas-ui/PROVENANCE.md",
+        "tests/js/admin_ui_r2_corrective_04_test.js",
     }
-    check("runtime_delta_vs_metadata_expected", set(delta_meta_fix) <= expected_delta, delta_meta_fix)
+    check("runtime_delta_vs_metadata_expected", set(delta_meta_fix) == expected_delta, delta_meta_fix)
 
     payload = {
-        "release": "2.58.371",
+        "release": "2.58.372",
         "task": "R04-06",
         "spec": "plans/ADMINBOT-UI-R2-CORRECTIVE-SPEC-04.md",
-        "branch": "release/2.58.371-r04",
+        "branch": "release/2.58.372-r04",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "identity": {
             "base_canonical": BASE,
+            "deployed_2_58_371": DEPLOYED_371,
             "deployed_2_58_370": DEPLOYED_370,
             "previous_rollback_2_58_369": ROLLBACK_369,
             "earlier_rollback_2_58_368": ROLLBACK_368,
+            "baseline_release_metadata_2_58_371": BASELINE_371_METADATA,
             "merged_branches": {
                 "feature/r04-01-scroll-shape": {"head": "f175a6e54973ed836b252b1c4fcb2ece942780db", "product": "793a1f9a69f5936a35b6819fbdec52fc32b7919c"},
                 "feature/r04-02-heartbeat": {"head": "3d01a50b8de8c4edfa8b7beca313bde211a5d462", "product": "a0449ec56356f77e743110d767586b80b8489b28"},
                 "feature/r04-03-select-effect": {"head": "4ef0ef29e90f3cf84e4b0b43e5ff87616ea08469", "product": "87c6b635f654c01862852cdbe43bb43a166be2e6"},
-                "feature/r04-04-qrng": {"head": "f2dbdba5fa2f4bf971d8aba1b90ffe4b2f2e167a", "product": "ba61d5e00f5038d53632bd32de317bb0ce65a731"},
-                "feature/r04-05-cognitive-map": {"head": "a93e29ecc123f7a3f92d21eadfc74debe1092e66", "product": "a93e29ecc123f7a3f92d21eadfc74debe1092e66"},
+                "feature/r04-04-qrng": {"head": "e31b02d9b1d6131adb859d7462168b20774f5f4d", "product": "df0e88d39e2e91134f9ea0316730a0d98731663b"},
+                "feature/r04-05-cognitive-map": {"head": "e2127d566f8ab22aa9d096b208a16f768e92df94", "product": "e2127d566f8ab22aa9d096b208a16f768e92df94"},
             },
-            "heartbeat_metric_fix_commit": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
+            "prior_2_58_371_integration_fixes": {
+                "heartbeat_metrics": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
+                "shop_scroll_n1": "66e9ee96c1f8cbf8426107863789d7bef0270632",
+            },
+            "intermediate_integration_fix_commit": "6656ceb55996351598fee5142f3cde5da2e360b8",
             "product_fix_commit": PRODUCT_FIX,
             "product_fix_tree": product_fix_tree,
             "release_metadata_commit": METADATA_COMMIT,
@@ -276,6 +284,7 @@ def main():
         "web/api/cognitive_map.py",
         "config/settings.py",
         "tests/version_contract.py",
+        "tests/test_r04_06_shop_scroll_regression.py",
     ]
     sums_lines = []
     for rel in sums_paths:

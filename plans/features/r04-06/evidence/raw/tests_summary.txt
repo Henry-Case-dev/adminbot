@@ -1,0 +1,11 @@
+R04-06 2.58.372 final candidate: 5d4dc38013db94abf70879c23281057279ffbcf1
+combined_rendered_probe: 175/175 PASS (raw/combined_probe.json, base_commit=5d4dc3801, product_version=2.58.372)
+js_targeted: 28/28 PASS (raw/js_tests.txt)
+python_combined_targeted: 199 passed, 3 failed base-known (raw/python_targeted.txt)
+r04_04_targeted: 23 passed (raw/python_r0404_targeted.txt)
+r04_04_broad_random_qrng: 409 passed, 5 failed base-known (raw/python_r0404_broad.txt)
+r04_05_core5: 97 passed (raw/python_r0405_core.txt)
+r04_05_extra: graph_scoring 19 passed/1 base-known failed, widget 34 passed/7 base-known failed (raw/python_r0405_extra.txt)
+new_r04_06_shop_regression: 3 passed (in python_targeted.txt)
+static: node --check 13/13, compileall, git diff --check, VERSION_CONTRACT_OK 2.58.372, param-registry check OK (raw/syntax_checks.txt)
+provenance: PROVENANCE_R0406_OK 27/27 (raw/provenance.json, raw/provenance_verify.txt, provenance/SHA256SUMS.txt)
