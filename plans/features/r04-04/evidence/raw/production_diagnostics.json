@@ -1,0 +1,106 @@
+{
+  "captured_at_utc": "2026-12-20T05:40:00Z",
+  "mode": "production read-only (DB file?mode=ro + one read-only IBM access check; no writes, no key/CRN/random values/chat content)",
+  "production": {
+    "host_role": "vps159032-gqg",
+    "service": "admin_bot active",
+    "deployed_commit": "5916748721ed0b97a3010896b46de8d5be0dce48",
+    "version": "2.58.370",
+    "db": "SQLite local_database.db (14G), schema migrations tail 65"
+  },
+  "config": {
+    "memory.random_source": {"value": "quantum", "updated_at": "2026-10-05T03:36:40Z"},
+    "memory.random_fallback_to_pseudorandom": {"value": true, "updated_at": "2026-10-05T03:36:40Z"},
+    "random.primary_provider": {"row": "absent (factory default ibm_quantum)"},
+    "random.fallback_enabled": {"row": "absent (factory default true)"},
+    "random.fallback_order": {"value": [], "state": "explicit empty list", "updated_at": "2026-11-23T18:56:42Z"},
+    "chat_profiles_random_overrides": "none (4 chat profiles checked)",
+    "ibm": {
+      "api_key_present": true,
+      "crn_present": true,
+      "crn_shape_valid": true,
+      "crn_mask_characters_present": false,
+      "crn_service_region": "quantum-computing:us-east",
+      "instance_region_channel_rows": "absent (defaults open-instance / us-east / ibm_quantum_platform)",
+      "key_updated_at": "2026-11-29T06:55:11Z",
+      "crn_updated_at": "2026-11-30T14:34:38Z",
+      "config_fingerprint": "matches batches created 2026-11-29..2026-12-05 (prefix 5b02eb); differs from older batch prefix ba430a"
+    },
+    "anu": {"key_present": true, "config_fingerprint_matches_batches": true},
+    "lfdr": {"requires_key": false, "config_fingerprint": "NULL (legacy/keyless)"}
+  },
+  "pools": {
+    "anu": {"usable_remaining": 1053, "batches": "2 batches (29 + 1024), last refill 2026-11-24T06:23:13Z, last draw 2026-11-24T19:23:52Z"},
+    "lfdr": {"usable_remaining": 1023, "batches": "1 batch (1024), 1 value reserved/used 2026-11-24, last draw 2026-11-24T14:09:31Z"},
+    "ibm": {
+      "usable_remaining_current_config": 0,
+      "current_batches": "3 batches created 2026-11-30..2026-12-05, reserved_upto=1024 in each; individual draws consumed 832/894/849 (reserve_chunk accounts for the rest)",
+      "quarantined_old_config": 339,
+      "last_refill": "2026-12-05T00:50:22Z, 1024 values (historical receipt, not current confirmations)",
+      "last_draw": "2026-12-08T23:03:37Z"
+    },
+    "overall_last_batch": {"provider": "ibm_quantum", "length": 1024, "reserved_upto": 1024, "consumed_upto": 849, "created_at": "2026-12-05T00:50:22Z", "external_ref": "backend ibm_fez, shots 576, values 1024"}
+  },
+  "ibm_failure": {
+    "first_failed_job_seen": "2026-12-08T16:26:26Z",
+    "last_failed_job_seen": "2026-12-20T03:26:55Z",
+    "failed_jobs_count_since_first": 32,
+    "stored_code": "invalid_instance",
+    "checked_stored_shape": true,
+    "live_read_only_check_2026_12_20": {
+      "healthy": false,
+      "blocker": "invalid_instance (old classifier)",
+      "stage": "instance",
+      "instance_setting": "open-instance",
+      "region_setting": "us-east",
+      "channel_setting": "ibm_quantum_platform",
+      "sanitized_ibm_error": "The given API token is associated with an account that does not have access to the instance ***. ...",
+      "interpretation": "IBM rejects the saved key+CRN combination as account/instance access denial (access mismatch), not a masked CRN or draft-vs-saved serialization bug. Config fingerprint unchanged since the successful Dec 5 batch; external IBM access/instance state or key-CRN account pairing requires owner-authorized update. Local code must classify access denial separately and must not change keys/CRN/paid mode automatically."
+    }
+  },
+  "state_and_events": {
+    "mca_random_state_scope_anu": {
+      "activated_at": "2026-10-05 (old activation)",
+      "last_fallback_reason": "invalid_instance (cross-provider contamination: written into ANU-scoped state by dream fallback path; ignored/cleaned in current code)",
+      "last_fallback_at": "2026-12-20T03:28:49Z"
+    },
+    "draws": {
+      "pseudorandom_python_random": {"count": 4147, "last": "2026-12-20T05:30:49Z", "recent_fallback_reason": "invalid_instance"},
+      "quantum_ibm_quantum": {"count": 3196, "last": "2026-12-08T23:03:37Z"},
+      "quantum_anu_legacy_and_canonical": {"count": 5424, "last": "2026-11-24T19:23:52Z"},
+      "quantum_lfdr": {"count": 1, "last": "2026-11-24T14:09:31Z"}
+    },
+    "quota_anu_trial_2026_11": {"success": 6, "failed": 0, "unknown": 0, "manual_checks": 0, "last_success": "2026-11-24T06:23:13Z"},
+    "random_fallback_events_last": "2026-12-20T03:28:49Z blocker=invalid_instance",
+    "random_uses_events": {"random_uses": 460, "random_uses_background": 1617, "random_uses_lifecycle": 122, "last_use": "2026-12-20T05:30:49Z"}
+  },
+  "decision_trace_for_one_request": {
+    "settings_layer": {
+      "selected_mode": "quantum (memory.random_source)",
+      "primary": "ibm_quantum (absent row -> factory default)",
+      "fallback_enabled": true (absent row -> factory default)",
+      "fallback_order": "[] explicit saved empty (updated 2026-11-23)",
+      "local_fallback_allowed": true (memory.random_fallback_to_pseudorandom)"
+    },
+    "resolved": {
+      "mode": "pseudorandom",
+      "effective_order": ["ibm_quantum"],
+      "resolved_primary": "ibm_quantum",
+      "effective_provider": null,
+      "blocker": "invalid_instance",
+      "decision": "IBM configured but no usable current-config stock and account/instance access denied; ANU(1053)/LfDR(1023) are NOT in effective_order due explicit empty reserve; local fallback allowed -> local pseudorandom"
+    },
+    "draw_journal": {
+      "source": "pseudorandom",
+      "provider": "python-random",
+      "fallback_reason": "invalid_instance",
+      "pools_touched": "none"
+    },
+    "same_event_display_before_fix": {
+      "ui_status_random": "primary IBM, falls back local; ANU showed 'Проверено' from old state active despite no last access check; LfDR showed 'Проверка отключена' and check button disabled",
+      "ui_uses": "hardcoded 'квантовый (ANU)' for any quantum event",
+      "ui_history": "last global batch (1024 IBM 05.12) displayed without separating historical refill from current issuance",
+      "api_random_test": "lfdr rejected with 422 (route allowed only anu/ibm)"
+    }
+  }
+}

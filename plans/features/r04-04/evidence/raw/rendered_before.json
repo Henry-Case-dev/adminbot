@@ -1,0 +1,1006 @@
+{
+  "label": "before",
+  "root": "/workspace/adminbot",
+  "fixture": "production-like example combo (IBM invalid_instance, explicit empty reserve, local fallback)",
+  "widths": {
+    "320": {
+      "viewport": {
+        "w": 320,
+        "h": 844,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 320,
+        "cw": 320
+      },
+      "main": {
+        "sw": 320,
+        "cw": 320
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 8,
+        "y": 513,
+        "w": 304,
+        "h": 951,
+        "sw": 304,
+        "cw": 302,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 25,
+            "y": 1246,
+            "w": 270,
+            "h": 31,
+            "sw": 270,
+            "cw": 270,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 25,
+            "y": 1277,
+            "w": 270,
+            "h": 55,
+            "sw": 270,
+            "cw": 270,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 25,
+            "y": 1332,
+            "w": 270,
+            "h": 55,
+            "sw": 270,
+            "cw": 270,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:21:35 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "360": {
+      "viewport": {
+        "w": 360,
+        "h": 844,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 360,
+        "cw": 360
+      },
+      "main": {
+        "sw": 360,
+        "cw": 360
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 8,
+        "y": 513,
+        "w": 344,
+        "h": 866,
+        "sw": 344,
+        "cw": 342,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 25,
+            "y": 1185,
+            "w": 310,
+            "h": 31,
+            "sw": 310,
+            "cw": 310,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 25,
+            "y": 1216,
+            "w": 310,
+            "h": 55,
+            "sw": 310,
+            "cw": 310,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 25,
+            "y": 1271,
+            "w": 310,
+            "h": 31,
+            "sw": 310,
+            "cw": 310,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:21:41 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "390": {
+      "viewport": {
+        "w": 390,
+        "h": 844,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 390,
+        "cw": 390
+      },
+      "main": {
+        "sw": 390,
+        "cw": 390
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 8,
+        "y": 513,
+        "w": 374,
+        "h": 809,
+        "sw": 374,
+        "cw": 372,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 25,
+            "y": 1144,
+            "w": 340,
+            "h": 31,
+            "sw": 340,
+            "cw": 340,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 25,
+            "y": 1175,
+            "w": 340,
+            "h": 55,
+            "sw": 340,
+            "cw": 340,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 25,
+            "y": 1230,
+            "w": 340,
+            "h": 31,
+            "sw": 340,
+            "cw": 340,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:21:47 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": [],
+      "keysOpened": {
+        "viewport": {
+          "w": 390,
+          "h": 844,
+          "dpr": 1
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390
+        },
+        "main": {
+          "sw": 390,
+          "cw": 390
+        },
+        "appReady": true,
+        "summaryBox": {
+          "x": 8,
+          "y": -638,
+          "w": 374,
+          "h": 809,
+          "sw": 374,
+          "cw": 372,
+          "clippedX": true
+        },
+        "summaryLines": [],
+        "providerRows": [
+          {
+            "id": "ibm_quantum",
+            "box": {
+              "x": 25,
+              "y": -7,
+              "w": 340,
+              "h": 31,
+              "sw": 340,
+              "cw": 340,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "IBM Quantum недоступен запас: 0"
+          },
+          {
+            "id": "anu",
+            "box": {
+              "x": 25,
+              "y": 24,
+              "w": 340,
+              "h": 55,
+              "sw": 340,
+              "cw": 340,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "ANU Quantum Numbers проверено запас: 1053"
+          },
+          {
+            "id": "lfdr",
+            "box": {
+              "x": 25,
+              "y": 79,
+              "w": 340,
+              "h": 31,
+              "sw": 340,
+              "cw": 340,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "LfDR QRNG не проверено запас: 1023"
+          }
+        ],
+        "providerRowsOverflow": [],
+        "keysOpen": true,
+        "diagnosticsOpen": false,
+        "keysPresent": true,
+        "diagPresent": true,
+        "lfdrButton": {
+          "disabled": true,
+          "text": "Проверить подключение",
+          "visible": true
+        },
+        "warning": "",
+        "preview": "",
+        "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:21:47 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+        "actionButtons": []
+      }
+    },
+    "412": {
+      "viewport": {
+        "w": 412,
+        "h": 844,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 412,
+        "cw": 412
+      },
+      "main": {
+        "sw": 412,
+        "cw": 412
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 8,
+        "y": 513,
+        "w": 396,
+        "h": 755,
+        "sw": 396,
+        "cw": 394,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 25,
+            "y": 1114,
+            "w": 362,
+            "h": 31,
+            "sw": 362,
+            "cw": 362,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 25,
+            "y": 1145,
+            "w": 362,
+            "h": 31,
+            "sw": 362,
+            "cw": 362,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 25,
+            "y": 1176,
+            "w": 362,
+            "h": 31,
+            "sw": 362,
+            "cw": 362,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:21:54 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "768": {
+      "viewport": {
+        "w": 768,
+        "h": 900,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 768,
+        "cw": 768
+      },
+      "main": {
+        "sw": 768,
+        "cw": 768
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 16,
+        "y": 515,
+        "w": 736,
+        "h": 460,
+        "sw": 736,
+        "cw": 734,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 392,
+            "y": 723,
+            "w": 343,
+            "h": 31,
+            "sw": 343,
+            "cw": 343,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 392,
+            "y": 754,
+            "w": 343,
+            "h": 55,
+            "sw": 343,
+            "cw": 343,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 392,
+            "y": 809,
+            "w": 343,
+            "h": 31,
+            "sw": 343,
+            "cw": 343,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:01 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "1024": {
+      "viewport": {
+        "w": 1024,
+        "h": 900,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 1024,
+        "cw": 1024
+      },
+      "main": {
+        "sw": 1024,
+        "cw": 1024
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 16,
+        "y": 438,
+        "w": 992,
+        "h": 429,
+        "sw": 992,
+        "cw": 990,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 520,
+            "y": 598,
+            "w": 471,
+            "h": 31,
+            "sw": 471,
+            "cw": 471,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 520,
+            "y": 629,
+            "w": 471,
+            "h": 31,
+            "sw": 471,
+            "cw": 471,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 520,
+            "y": 660,
+            "w": 471,
+            "h": 31,
+            "sw": 471,
+            "cw": 471,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:06 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "1366": {
+      "viewport": {
+        "w": 1366,
+        "h": 900,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 1366,
+        "cw": 1366
+      },
+      "main": {
+        "sw": 1150,
+        "cw": 1150
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 232,
+        "y": 356,
+        "w": 1000,
+        "h": 401,
+        "sw": 1000,
+        "cw": 998,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 740,
+            "y": 516,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 740,
+            "y": 547,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 740,
+            "y": 578,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:13 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    },
+    "1440": {
+      "viewport": {
+        "w": 1440,
+        "h": 900,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 1440,
+        "cw": 1440
+      },
+      "main": {
+        "sw": 1224,
+        "cw": 1224
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 232,
+        "y": 356,
+        "w": 1000,
+        "h": 401,
+        "sw": 1000,
+        "cw": 998,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 740,
+            "y": 516,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 740,
+            "y": 547,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 740,
+            "y": 578,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:20 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": [],
+      "keysOpened": {
+        "viewport": {
+          "w": 1440,
+          "h": 900,
+          "dpr": 1
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440
+        },
+        "main": {
+          "sw": 1224,
+          "cw": 1224
+        },
+        "appReady": true,
+        "summaryBox": {
+          "x": 232,
+          "y": -337,
+          "w": 1000,
+          "h": 401,
+          "sw": 1000,
+          "cw": 998,
+          "clippedX": true
+        },
+        "summaryLines": [],
+        "providerRows": [
+          {
+            "id": "ibm_quantum",
+            "box": {
+              "x": 740,
+              "y": -177,
+              "w": 475,
+              "h": 31,
+              "sw": 475,
+              "cw": 475,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "IBM Quantum недоступен запас: 0"
+          },
+          {
+            "id": "anu",
+            "box": {
+              "x": 740,
+              "y": -146,
+              "w": 475,
+              "h": 31,
+              "sw": 475,
+              "cw": 475,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "ANU Quantum Numbers проверено запас: 1053"
+          },
+          {
+            "id": "lfdr",
+            "box": {
+              "x": 740,
+              "y": -115,
+              "w": 475,
+              "h": 31,
+              "sw": 475,
+              "cw": 475,
+              "clippedX": false
+            },
+            "name": null,
+            "state": null,
+            "reserve": null,
+            "text": "LfDR QRNG не проверено запас: 1023"
+          }
+        ],
+        "providerRowsOverflow": [],
+        "keysOpen": true,
+        "diagnosticsOpen": false,
+        "keysPresent": true,
+        "diagPresent": true,
+        "lfdrButton": {
+          "disabled": true,
+          "text": "Проверить подключение",
+          "visible": true
+        },
+        "warning": "",
+        "preview": "",
+        "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:20 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+        "actionButtons": []
+      }
+    },
+    "1600": {
+      "viewport": {
+        "w": 1600,
+        "h": 900,
+        "dpr": 1
+      },
+      "doc": {
+        "sw": 1600,
+        "cw": 1600
+      },
+      "main": {
+        "sw": 1384,
+        "cw": 1384
+      },
+      "appReady": true,
+      "summaryBox": {
+        "x": 232,
+        "y": 356,
+        "w": 1000,
+        "h": 401,
+        "sw": 1000,
+        "cw": 998,
+        "clippedX": true
+      },
+      "summaryLines": [],
+      "providerRows": [
+        {
+          "id": "ibm_quantum",
+          "box": {
+            "x": 740,
+            "y": 516,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "IBM Quantum недоступен запас: 0"
+        },
+        {
+          "id": "anu",
+          "box": {
+            "x": 740,
+            "y": 547,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "ANU Quantum Numbers проверено запас: 1053"
+        },
+        {
+          "id": "lfdr",
+          "box": {
+            "x": 740,
+            "y": 578,
+            "w": 475,
+            "h": 31,
+            "sw": 475,
+            "cw": 475,
+            "clippedX": false
+          },
+          "name": null,
+          "state": null,
+          "reserve": null,
+          "text": "LfDR QRNG не проверено запас: 1023"
+        }
+      ],
+      "providerRowsOverflow": [],
+      "keysOpen": false,
+      "diagnosticsOpen": false,
+      "keysPresent": true,
+      "diagPresent": true,
+      "lfdrButton": {
+        "disabled": true,
+        "text": "",
+        "visible": true
+      },
+      "warning": "",
+      "preview": "",
+      "bodyText": " Случайность псевдослучайный откат (не квантовый) квантовые источники для памяти, инициативы и неожиданных решений Основной источник IBM Quantum ANU Quantum Numbers LfDR QRNG Выбрано вручную Автоматическое резервирование включено наследуется по умолчанию (включена) Резервные источники сохранено пустым ANU Quantum Numbers не в резерве ↑ ↓ LfDR QRNG не в резерве ↑ ↓ Сохранён пустой резерв: переключений не будет. Сейчас используется псевдослучайный (локальный) instance/CRN не найден у IBM 17.12.2026, 22:22:31 Провайдеры IBM Quantum недоступен запас: 0 ANU Quantum Numbers проверено запас: 1053 LfDR QRNG не проверено запас: 1023 Последнее успешное получение: 1024 значений · IBM Quantum · 05.12.2026, 00:50:22",
+      "actionButtons": [],
+      "errors": []
+    }
+  }
+}

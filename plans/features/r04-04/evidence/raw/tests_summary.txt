@@ -1,0 +1,24 @@
+== node checks ==
+app.js syntax OK
+== focused JS ==
+tests/js/r04_04_random_ui_test.js: R04-04-UI-OK
+tests/js/qrng_ui_state_test.js: QRNG-UI06-OK
+tests/js/qrng_ui07_provider_block_test.js: QRNG-UI07-OK
+tests/js/qrng_ui08_main_screen_test.js: QRNG-UI08-10-OK
+tests/js/qrng_p4_random_ui_test.js: QRNG-P4-UI-OK
+tests/js/qrng_p5b_ibm_fields_test.js: QRNG-P5B-OK
+tests/js/round1037_random_source_test.js: MCA10A-RANDOM-OK
+tests/js/m4b3_experience_feed_test.js: MOD-ACL-UX-M4B3-EXPERIENCE-OK
+== focused Python ==
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_r04_04_qrng_matrix.py::test_matrix1_ibm_available_consumes_only_ibm
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+237 passed, 2 warnings in 34.69s
