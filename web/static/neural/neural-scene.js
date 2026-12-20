@@ -3330,6 +3330,18 @@
           for (var mi = 0; mi < (muts ? muts.length : 0); mi++) {
             var mm = muts[mi];
             if (!mm) continue;
+            var target0 = mm.target;
+            var node0 = target0 && target0.nodeType === 1 ? target0 :
+              (target0 && target0.parentElement ? target0.parentElement : null);
+            // Decorative ASCII widgets (heartbeat/pulse etc.) are native raster
+            // holes excluded from content snapshots; their 25fps text updates
+            // must never invalidate scroll blocks or reset the rebuild timer.
+            try {
+              if (node0 && node0.closest && node0.closest(
+                  '.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii')) {
+                continue;
+              }
+            } catch (eAsciiMut) {}
             if (mm.type === 'childList' || mm.type === 'characterData' ||
                 mm.type === 'attributes') {
               structural = true;

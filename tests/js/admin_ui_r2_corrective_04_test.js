@@ -182,6 +182,8 @@ function loadScene() {
     SCENE.indexOf('_invalidateScrollBlock(affected') >= 0 &&
     SCENE.indexOf("ttag === 'INPUT'") >= 0,
     'R04-01 mutations invalidate affected snapshots immediately; html2canvas caret style is ignored');
+  assert.ok(/node0\.closest[\s\S]{0,180}nc-ascii[\s\S]{0,120}continue;/.test(SCENE),
+    'R04-01 animated native ASCII text updates never invalidate scroll cache/rebuild timer');
   assert.ok(SCENE.indexOf('_clearScrollMasks()') >= 0 &&
     SCENE.indexOf('_scrollOverlayVisible = false') >= 0 &&
     /_showScrollOverlay = function \(\) \{[\s\S]{0,300}_scrollOverlayVisible = true/.test(SCENE) &&
