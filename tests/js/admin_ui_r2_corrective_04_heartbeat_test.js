@@ -615,6 +615,12 @@ const computed = captured.computed;
     APP.indexOf('document.fonts') >= 0 &&
     APP.indexOf('ResizeObserver') >= 0,
     'layout uses loaded font glyph metrics and observes container/font changes');
+  const hbMeasure = APP.slice(APP.indexOf('_measureHeartbeatCell: function'),
+    APP.indexOf('aiModelGroups: function'));
+  assert.ok(hbMeasure.indexOf("'text-rendering:'") >= 0 &&
+    hbMeasure.indexOf("cs.textRendering") >= 0 &&
+    hbMeasure.indexOf("'font-variant-emoji:'") >= 0,
+    'glyph metric probe copies text-rendering/emoji style to match rendered advance');
   assert.ok(APP.indexOf('var compact = w < 640 || (w >= 1024 && w < 1432)') >= 0 &&
     APP.indexOf('var cols = 72;') >= 0 &&
     APP.indexOf('Math.floor((hbPx - 1) / hbCh)') >= 0,

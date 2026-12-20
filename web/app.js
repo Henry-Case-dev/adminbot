@@ -17816,7 +17816,12 @@
                 + 'font-weight:' + (cs.fontWeight || 'normal') + ';'
                 + 'font-size:' + cs.fontSize + ';'
                 + 'font-family:' + cs.fontFamily + ';'
-                + 'letter-spacing:' + (cs.letterSpacing || 'normal') + ';';
+                + 'letter-spacing:' + (cs.letterSpacing || 'normal') + ';'
+                + 'font-feature-settings:' + (cs.fontFeatureSettings || 'normal') + ';'
+                + 'font-variant-ligatures:' + (cs.fontVariantLigatures || 'normal') + ';'
+                + 'font-kerning:' + (cs.fontKerning || 'normal') + ';'
+                + 'font-variant-emoji:' + (cs.fontVariantEmoji || 'normal') + ';'
+                + 'text-rendering:' + (cs.textRendering || 'auto') + ';';
               document.body.appendChild(span);
               var sw = span.getBoundingClientRect
                 ? span.getBoundingClientRect().width : 0;
@@ -17871,7 +17876,9 @@
             + 'letter-spacing:' + (cs.letterSpacing || 'normal') + ';'
             + 'font-feature-settings:' + (cs.fontFeatureSettings || 'normal') + ';'
             + 'font-variant-ligatures:' + (cs.fontVariantLigatures || 'normal') + ';'
-            + 'font-kerning:' + (cs.fontKerning || 'normal') + ';';
+            + 'font-kerning:' + (cs.fontKerning || 'normal') + ';'
+            + 'font-variant-emoji:' + (cs.fontVariantEmoji || 'normal') + ';'
+            + 'text-rendering:' + (cs.textRendering || 'auto') + ';';
           document.body.appendChild(span);
           var glyphs = ['│', '─', '█', '▄', '▀', '╭', '╮', '╰', '╯', '╷',
             '┴', '·', ' ', '—', '0', '%'];
