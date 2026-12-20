@@ -16865,7 +16865,7 @@
         if (p == null || !window.NeuralASCII) return '';
         var po = this._neuralProgressOpts;
         return window.NeuralASCII.valuesProgress([{
-          label: po.narrow ? 'Конт.' : 'Контекст', value: p
+          label: 'Контекст', value: p
         }], po.opts);
       },
       // Canonical Status server resource bars: the ONE CPU/RAM/disk

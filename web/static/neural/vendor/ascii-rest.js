@@ -468,37 +468,61 @@
         return isNull ? "\u2014" : String(Math.round(p * 100)) + "%";
       });
       const valW = Math.max(4, ...valTexts.map((t) => t.length));
-      const labelW = lw > 0 ? lw + 1 : 0;
-      const barCols = outCols - labelW - 1 - valW;
+      const wrapToWidth = (text, width2) => {
+        const w = Math.max(1, Math.floor(width2));
+        const src = String(text == null ? "" : text);
+        const wrapped = [];
+        for (const para of src.split("\n")) {
+          let rest = para.replace(/^\s+/, "");
+          if (!rest) {
+            wrapped.push("");
+            continue;
+          }
+          while (rest.length > w) {
+            let cut = rest.lastIndexOf(" ", w);
+            if (cut <= 0) cut = w;
+            const part = rest.slice(0, cut).replace(/\s+$/, "");
+            wrapped.push(part);
+            rest = rest.slice(cut).replace(/^\s+/, "");
+            if (!rest) break;
+          }
+          if (rest) wrapped.push(rest);
+        }
+        return wrapped.length ? wrapped : [""];
+      };
       const texts = [];
       for (let i = 0; i < values.length; i++) {
         const item = values[i];
         const isNull = item.value === null || item.value === void 0 || item.value === "";
         const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
         const rawLabel = String(item.label || "");
-        const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") : "";
-        const labelPad = lw > 0 ? label + " " : "";
         const rawPct = valTexts[i];
         const pct = rawPct.padStart(valW, " ");
+        const labelTextW = lw > 0 ? Math.max(lw, rawLabel.length) : rawLabel.length;
+        const labelPad = labelTextW > 0 ? rawLabel.padEnd(labelTextW, " ") + " " : "";
+        const barCols = outCols - labelPad.length - 1 - valW;
         if (barCols >= 2) {
           texts.push(labelPad + styleFn(p, barCols) + " " + pct);
         } else {
           const lines2 = [];
-          if (lw > 0 && label.trim().length) {
-            if (label.length + 1 + rawPct.length <= outCols) {
-              lines2.push((label + " ".repeat(outCols - label.length - rawPct.length) + rawPct).padEnd(outCols, " "));
+          if (labelTextW > 0 && rawLabel.trim().length) {
+            const labelCol = rawLabel.padEnd(labelTextW, " ");
+            if (labelCol.length + 1 + rawPct.length <= outCols) {
+              lines2.push(labelCol + " ".repeat(outCols - labelCol.length - rawPct.length) + rawPct);
             } else {
-              lines2.push(label.padEnd(outCols, " ").slice(0, outCols));
-              for (let pos = 0; pos < rawPct.length; pos += outCols) {
-                lines2.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+              for (const ll of wrapToWidth(rawLabel, outCols)) {
+                lines2.push(ll.padEnd(outCols, " "));
+              }
+              for (const vl of wrapToWidth(rawPct, outCols)) {
+                lines2.push(vl.padEnd(outCols, " "));
               }
             }
           } else {
-            for (let pos = 0; pos < rawPct.length; pos += outCols) {
-              lines2.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+            for (const vl of wrapToWidth(rawPct, outCols)) {
+              lines2.push(vl.padEnd(outCols, " "));
             }
           }
-          lines2.push(styleFn(p, outCols).padEnd(outCols, " ").slice(0, outCols));
+          lines2.push(styleFn(p, outCols).padEnd(outCols, " "));
           for (const line of lines2) texts.push(line);
         }
       }

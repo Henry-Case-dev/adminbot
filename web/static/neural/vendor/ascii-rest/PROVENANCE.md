@@ -48,8 +48,9 @@ npx --no-install esbuild web/static/neural/vendor/ascii-rest/src/index.ts \
   context/CPU/RAM/disk/budget percentages using ONE original compact segmented
   style (style index 3: `█ ░` lamps), with optional `text` for exact/raw
   over-limit values and `width`/`labelWidth` for narrow viewports; the full
-  value/unit is allocated first (bar cells shrink, then label/value stack) so
-  digits are never sliced at narrow widths; demo style variety is never mixed
+  label, value and unit are allocated first (bar cells shrink, labels wider than
+  labelWidth widen the column or wrap, then label/value stack) so no label or
+  digit is sliced at any width; demo style variety is never mixed
   on product metrics.
 - `src/pieces/digital-clock.ts`: optional real `time` epoch + Russian date
   locale used by status `generated_at`; no synthetic ticking for product.
@@ -98,11 +99,11 @@ and no longer match current src; the corrective-03 patches are full diffs
 | `ascii-rest-digital-clock.ts.c03.patch` | `3e2f48393d0db0e70c731a7a2457440b5717416ea68789e1d0118ade74ca2c12` |
 | `ascii-rest-gauge.ts.c03.patch` | `6feeb8c201533cee5d64352b7fb248ee14a92ee05997854d5662d6ac2edfdc86` |
 | `ascii-rest-heartbeat.ts.c03.patch` | `16feaaaf68b1421c1d1df3639ec80a28dc24d94f7a6df65217b6d045f5c76795` |
-| `ascii-rest-progress-bar.ts.c03.patch` | `77206e6e03c49a05e1cff311a9c7f39a112dd4f135f03815202f574c735b0d4e` |
+| `ascii-rest-progress-bar.ts.c03.patch` | `93eec6897d17c3501fb90fe33b0f3b1dc8dbf47d3e1c5c4e1142ecf394667ad8` |
 | `ascii-rest-skeleton.ts.c03.patch` | `8ca689fe7c7c4d109d1bf1f98a264643c86f4502839ec452b68a392f0f394a4d` |
 | `ascii-rest-sparkline.ts.c03.patch` | `ba175903d08fb00d3ad1e5da23490e1dab2f9917d5c8b0e3abcd3c4247144f1c` |
 | `ascii-rest-uptime-bar.ts.c03.patch` | `ed46a4ea614ac42d656750384a278725a9774b36eab21fd716d6d0e7681a65a1` |
-| `ascii-rest.js` (build output) | `ab3e91245495ff50f637a2423835e62c34d43e86eecf83dae60c7bfbfa8f6bc8` |
+| `ascii-rest.js` (build output) | `4b14defea885ceeb856a55e7dab037279ddbfbe931905da0be74a21e10c43b25` |
 
 Verification: `diff -u original/<f>.ts src/pieces/<f>.ts` equals each patch
 body; `patch -p0 -R -i <patch>` on a copy of `src/` reproduces `original/`;

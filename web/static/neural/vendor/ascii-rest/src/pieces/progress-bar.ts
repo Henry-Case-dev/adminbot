@@ -92,43 +92,68 @@ export default function progressBar({ labels = meta.options.labels, values, widt
       if (item.text != null) return String(item.text);
       return isNull ? "—" : String(Math.round(p * 100)) + "%";
     });
-    // Allocate the full label column and full value/unit text first. A narrow
-    // container shrinks the bar cells (down to 2 cells); if even that does not
-    // fit, the row stacks label/value and bar on separate lines. Values are
-    // never sliced or truncated at any width.
+    // Allocate the full label, value and unit text first. A narrow container
+    // shrinks the bar cells (down to 2 cells); if even that does not fit, the
+    // row stacks label/value and bar on separate lines. Labels and values are
+    // never sliced or truncated at any width: labels wider than the requested
+    // labelWidth column widen the column or wrap at word/line boundaries.
     const valW = Math.max(4, ...valTexts.map((t) => t.length));
-    const labelW = lw > 0 ? lw + 1 : 0;
-    const barCols = outCols - labelW - 1 - valW;
+    const wrapToWidth = (text: string, width: number): string[] => {
+      const w = Math.max(1, Math.floor(width));
+      const src = String(text == null ? "" : text);
+      const wrapped: string[] = [];
+      for (const para of src.split("\n")) {
+        let rest = para.replace(/^\s+/, "");
+        if (!rest) { wrapped.push(""); continue; }
+        while (rest.length > w) {
+          let cut = rest.lastIndexOf(" ", w);
+          if (cut <= 0) cut = w;
+          const part = rest.slice(0, cut).replace(/\s+$/, "");
+          wrapped.push(part);
+          rest = rest.slice(cut).replace(/^\s+/, "");
+          if (!rest) break;
+        }
+        if (rest) wrapped.push(rest);
+      }
+      return wrapped.length ? wrapped : [""];
+    };
     const texts: string[] = [];
     for (let i = 0; i < values.length; i++) {
       const item = values[i];
       const isNull = item.value === null || item.value === undefined || item.value === ("" as unknown);
       const p = isNull ? 0 : Math.max(0, Math.min(1, (Number(item.value) || 0) / 100));
       const rawLabel = String(item.label || "");
-      const label = lw > 0 ? rawLabel.slice(0, lw).padEnd(lw, " ") : "";
-      const labelPad = lw > 0 ? label + " " : "";
       const rawPct = valTexts[i];
       const pct = rawPct.padStart(valW, " ");
+      const labelTextW = lw > 0
+        ? Math.max(lw, rawLabel.length)
+        : rawLabel.length;
+      const labelPad = labelTextW > 0
+        ? rawLabel.padEnd(labelTextW, " ") + " "
+        : "";
+      const barCols = outCols - labelPad.length - 1 - valW;
       if (barCols >= 2) {
-        texts.push((labelPad + styleFn(p, barCols) + " " + pct));
+        texts.push(labelPad + styleFn(p, barCols) + " " + pct);
       } else {
         const lines: string[] = [];
-        if (lw > 0 && label.trim().length) {
-          if (label.length + 1 + rawPct.length <= outCols) {
-            lines.push((label + " ".repeat(outCols - label.length - rawPct.length) + rawPct)
-              .padEnd(outCols, " "));
+        if (labelTextW > 0 && rawLabel.trim().length) {
+          const labelCol = rawLabel.padEnd(labelTextW, " ");
+          if (labelCol.length + 1 + rawPct.length <= outCols) {
+            lines.push(labelCol + " ".repeat(outCols - labelCol.length - rawPct.length) + rawPct);
           } else {
-            lines.push(label.padEnd(outCols, " ").slice(0, outCols));
-            for (let pos = 0; pos < rawPct.length; pos += outCols) {
-              lines.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+            for (const ll of wrapToWidth(rawLabel, outCols)) {
+              lines.push(ll.padEnd(outCols, " "));
+            }
+            for (const vl of wrapToWidth(rawPct, outCols)) {
+              lines.push(vl.padEnd(outCols, " "));
             }
           }
         } else {
-          for (let pos = 0; pos < rawPct.length; pos += outCols) {
-            lines.push(rawPct.slice(pos, pos + outCols).padEnd(outCols, " "));
+          for (const vl of wrapToWidth(rawPct, outCols)) {
+            lines.push(vl.padEnd(outCols, " "));
           }
         }
-        lines.push(styleFn(p, outCols).padEnd(outCols, " ").slice(0, outCols));
+        lines.push(styleFn(p, outCols).padEnd(outCols, " "));
         for (const line of lines) texts.push(line);
       }
     }

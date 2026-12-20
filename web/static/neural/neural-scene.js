@@ -1731,6 +1731,7 @@
       if (this._atlasTimer) { clearTimeout(this._atlasTimer); this._atlasTimer = 0; }
       if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
       if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+      this._clearProgrammaticScrollReset();
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('orientationchange', this._onResize);
       window.removeEventListener('pagehide', this._onPageHide);
@@ -3342,10 +3343,32 @@
     return sc ? (Number(sc.scrollTop) || 0) : 0;
   };
 
+  Scene.prototype._shortenProgrammaticScrollReset = function () {
+    // A matching reset/restore scroll event can be followed by another
+    // same-frame scroll event (e.g. document + main reset, or a queued reset
+    // event after an injected one). Keep suppression for one short handoff
+    // window instead of the full 1.2s fallback timer; any movement away from
+    // the exact target still clears immediately as user ownership.
+    var marker = this._programmaticScrollReset;
+    if (!marker) return;
+    if (this._programmaticScrollResetTimer) {
+      clearTimeout(this._programmaticScrollResetTimer);
+      this._programmaticScrollResetTimer = 0;
+    }
+    var self = this;
+    this._programmaticScrollResetTimer = setTimeout(function () {
+      self._programmaticScrollResetTimer = 0;
+      if (self._programmaticScrollReset === marker) self._programmaticScrollReset = null;
+    }, 120);
+  };
+
   Scene.prototype._programmaticScrollResetMatches = function () {
     if (!this._programmaticScrollReset) return false;
     var top = this._effectiveScrollTop();
-    if (Math.abs(top - this._programmaticScrollReset.target) <= 1) return true;
+    // Programmatic scrollTop writes land on the exact target (reset 0 or a
+    // saved integer offset); a 1px user scroll must already count as user
+    // ownership rather than being absorbed by a loose tolerance.
+    if (Math.abs(top - this._programmaticScrollReset.target) <= 0.5) return true;
     // Scroll position moved away from the programmatic target: this is a real
     // user scroll and must take ownership normally.
     this._clearProgrammaticScrollReset();
@@ -3362,6 +3385,10 @@
       // A synchronous/asynchronous scroll event caused by route scroll reset
       // or restore must not take ownership or cancel the new route's Decrypt
       // composition (the mask follows live geometry). Keep the frontier hidden.
+      // The matching reset event was consumed; shorten the fallback timer to
+      // one short handoff window (instead of 1.2s). A later user scroll still
+      // clears immediately by exact-target mismatch.
+      this._shortenProgrammaticScrollReset();
       if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = 0; }
       if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
       if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
@@ -4554,9 +4581,12 @@
     item._guardTimer = setTimeout(function () { finish(); }, duration + 900);
     item._raf = requestAnimationFrame(sweep);
     removePending();
-    var moveListener2 = function () {
+    var moveListener2 = function (ev) {
       if (!target.isConnected) { finish(); return; }
-      if (self._programmaticScrollResetMatches()) return;
+      if (self._programmaticScrollResetMatches()) {
+        self._shortenProgrammaticScrollReset();
+        return;
+      }
       var r = target.getBoundingClientRect();
       if (item.rect && (Math.abs(r.left - item.rect.left) > 2 ||
           Math.abs(r.top - item.rect.top) > 2)) finish();
