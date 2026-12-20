@@ -37,6 +37,32 @@ def test_fingerprint_urls_present_in_index_and_shop():
     assert _file_hash("web/static/neural/neural.css") in index
 
 
+def test_vis_network_preloaded_versioned_and_immutable():
+    """R04-05 live-373: vis-network starts fetching at parse via versioned
+    content-hash preload (immutable cache), not a lazy no-store late fetch."""
+    index = _render_index()
+    vis_path = "/static/vendor/vis-network/vis-network.min.js"
+    vis_hash = _file_hash("web/static/vendor/vis-network/vis-network.min.js")
+    assert vis_hash
+    assert '<link rel="preload" as="script"' in index
+    assert "data-cog-vis-preload" in index
+    url = f"{vis_path}?v={APP_VERSION}&h={vis_hash}"
+    assert url in index
+    assert index.index(url) < index.index("/web/app.js?v=")
+    # The lazy JS URL fallback remains self-host; preload supplies the same
+    # versioned/fingerprinted href in production (no external CDN).
+    assert "unpkg.com/vis-network" not in index
+    assert "cdn.jsdelivr.net/npm/vis-network" not in index
+    c = _client()
+    exact = c.get(url)
+    wrong = c.get(f"{vis_path}?v={APP_VERSION}&h=000000000000")
+    plain = c.get(f"{vis_path}?v={APP_VERSION}")
+    assert exact.status_code == 200 and len(exact.content) > 100000
+    assert exact.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert wrong.headers["cache-control"] == "no-cache, no-store, must-revalidate"
+    assert plain.headers["cache-control"] == "no-cache, no-store, must-revalidate"
+
+
 def test_immutable_only_for_matching_content_hash():
     c = _client()
     css_hash = _file_hash("web/static/neural/neural.css")

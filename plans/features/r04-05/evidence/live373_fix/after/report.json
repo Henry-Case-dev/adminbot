@@ -1,0 +1,1198 @@
+{
+  "label": "live373_after",
+  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-05-f6cfd15eb747-8852a3f1",
+  "timestamp": "2026-12-20T22:32:03Z",
+  "scenario_runs": {
+    "slow_status": {
+      "at": "2026-12-20T22:32:04Z",
+      "state": "ok"
+    },
+    "vis_failure": {
+      "at": "2026-12-20T22:32:10Z",
+      "state": "ok"
+    }
+  },
+  "browser": "156.0.8078.129",
+  "slow_status_cold": {
+    "timings_ms": {
+      "app_ready": 2933,
+      "map_ready": 3397.8,
+      "wall_total_ms": 6250.9
+    },
+    "within_8000ms": true,
+    "map_timeout": null,
+    "map": {
+      "found": true,
+      "state": "ready",
+      "innerState": null,
+      "text": null,
+      "retryVisible": false,
+      "canvasHidden": false,
+      "canvasH": 414,
+      "canvasW": 1106,
+      "visCanvases": 2,
+      "toastVisible": false,
+      "toasts": [],
+      "errorObj": null,
+      "graphDataNodes": 420,
+      "viewNodes": 420,
+      "viewEdges": 900,
+      "busy": false,
+      "loading": false,
+      "scopeText": "Когнитивная карта ⛶ Полный экран в базе 128323 узлов · 111565 связей·из API 420 узлов · 900 связей·на экране 0 узлов поштучно · 10 районов (420 записей) основная часть карты Показать больше Отображена часть графа показано 420 из 128323 узлов · 900 из 111565 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Найти в памяти Сообщества: ещё не собраны Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи",
+      "activeTab": "status",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "overflowX": false
+    },
+    "client": {
+      "apiCount": 47,
+      "mapCalls": [
+        {
+          "url": "/api/memory/cognitive-map?detail=core",
+          "t0": 897,
+          "t1": 1029,
+          "ms": 132,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "mapCount": 1,
+      "mapCallIndex": 7,
+      "pathsBeforeFirstMap": [
+        "/api/me",
+        "/api/access/me",
+        "/api/oversight/summary",
+        "/api/analytics/context-budgets",
+        "/api/admins",
+        "/api/roles",
+        "/api/status/summary"
+      ],
+      "summaryCalls": [
+        {
+          "url": "/api/status/summary",
+          "t0": 895.3000000119209,
+          "t1": 1028.300000011921,
+          "ms": 133,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "fullCalls": [
+        {
+          "url": "/api/status",
+          "t0": 1076.300000011921,
+          "t1": null,
+          "ms": null,
+          "ok": null,
+          "status": null,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "logCalls": [
+        {
+          "url": "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+          "t0": 898.3000000119209,
+          "t1": 1028.6000000238419,
+          "ms": 130.3,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        },
+        {
+          "url": "/api/status/logs?level=ALL&limit=1",
+          "t0": 1075.800000011921,
+          "t1": 1512,
+          "ms": 436.2,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "visResources": [
+        {
+          "name": "http://127.0.0.1:9498/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+          "start_ms": 60,
+          "response_start_ms": 86,
+          "response_end_ms": 104,
+          "duration_ms": 43,
+          "transfer": 689211,
+          "status": 200
+        }
+      ],
+      "visPreloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+      "visScriptSrcs": [
+        "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b"
+      ],
+      "errors": []
+    },
+    "server": {
+      "api_log_tail": [
+        {
+          "method": "GET",
+          "path": "/api/status/summary",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.063454+00:00",
+          "ms": 0.81,
+          "code": 200,
+          "bytes": 1941
+        },
+        {
+          "method": "GET",
+          "path": "/api/experience/pipeline",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.068422+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/lessons",
+          "query": "limit=20",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.069460+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 1260
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ERROR%2BWARNING&limit=200",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.079141+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 99
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/cognition/status",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.079600+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 187
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/viz/activity",
+          "query": "days=14",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.081038+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/cognitive-map",
+          "query": "detail=core",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.067916+00:00",
+          "ms": 7.04,
+          "code": 200,
+          "bytes": 572461
+        },
+        {
+          "method": "GET",
+          "path": "/api/stories/summary",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.087085+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 372
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/dossier_feed",
+          "query": "limit=16",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.088521+00:00",
+          "ms": 0.05,
+          "code": 200,
+          "bytes": 5592
+        },
+        {
+          "method": "GET",
+          "path": "/api/stories/feed",
+          "query": "cursor=0&limit=50",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.094711+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 511
+        },
+        {
+          "method": "GET",
+          "path": "/api/vision/state",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.096877+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/factcheck/temporal/runs",
+          "query": "limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.101288+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 500
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/self-model",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.101915+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 42
+        },
+        {
+          "method": "GET",
+          "path": "/api/access/chats",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.213893+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 354
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.214225+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/workers/budget",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.214353+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 196
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/usage/summary",
+          "query": "period=day",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.214594+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/pipeline/inspector",
+          "query": "mode=latest",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.217911+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/execution/latest",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.218235+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/usage/latest",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.218407+00:00",
+          "ms": 0.01,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/embeddings",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.219176+00:00",
+          "ms": 0.01,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/context-budgets",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.219548+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ALL&limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.242747+00:00",
+          "ms": 0.08,
+          "code": 200,
+          "bytes": 99
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/stats",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.318798+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/config",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:06.407812+00:00",
+          "ms": 0.38,
+          "code": 200,
+          "bytes": 21177
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/pipeline/runs/latest",
+          "query": "include_prompt=true",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:06.420647+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/timeline",
+          "query": "limit=20",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.100023+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/embedding-change",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.556929+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/config/overrides-map",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.559860+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/dream/beliefs",
+          "query": "kind=belief&limit=30",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.566056+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/dream/beliefs",
+          "query": "kind=paradigm&limit=30",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.576445+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/deep-sleep",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.580851+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.589518+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 238
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.593456+00:00",
+          "ms": 0.1,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/expired-overview",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.598239+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/intel-funnels",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.598485+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/initiative-vitality",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.598688+00:00",
+          "ms": 0.01,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/experience/funnel",
+          "query": "days=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.599119+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 386
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.599468+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/experience/funnel",
+          "query": "days=7",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:07.616604+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 386
+        }
+      ],
+      "map_requests": [
+        {
+          "method": "GET",
+          "path": "/api/memory/cognitive-map",
+          "query": "detail=core",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.067916+00:00",
+          "ms": 7.04,
+          "code": 200,
+          "bytes": 572461
+        }
+      ],
+      "status_requests": [
+        {
+          "method": "GET",
+          "path": "/api/status/summary",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.063454+00:00",
+          "ms": 0.81,
+          "code": 200,
+          "bytes": 1941
+        }
+      ],
+      "logs_requests": [
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ERROR%2BWARNING&limit=200",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.079141+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 99
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ALL&limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:05.242747+00:00",
+          "ms": 0.08,
+          "code": 200,
+          "bytes": 99
+        }
+      ],
+      "vis_log": [
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805924.2485006,
+          "started_iso": "2026-12-20T22:32:04.248501+00:00",
+          "status_already_started": false,
+          "delay_ms": 0.0
+        },
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805928.3303666,
+          "started_iso": "2026-12-20T22:32:08.330367+00:00",
+          "status_already_started": true,
+          "delay_ms": 15000.0
+        }
+      ],
+      "status_full_started_at": 1797805925.2438636,
+      "total_api_gets": 46
+    },
+    "screenshot": "shots/slow_status_cold_1440.jpg",
+    "ok": true
+  },
+  "vis_failure": {
+    "map": {
+      "found": true,
+      "state": "renderer_failed",
+      "innerState": "renderer_failed",
+      "text": null,
+      "retryVisible": false,
+      "canvasHidden": true,
+      "canvasH": 0,
+      "canvasW": 0,
+      "visCanvases": 0,
+      "toastVisible": false,
+      "toasts": [],
+      "errorObj": null,
+      "graphDataNodes": 420,
+      "viewNodes": 420,
+      "viewEdges": 900,
+      "busy": false,
+      "loading": false,
+      "scopeText": "Когнитивная карта ⛶ Полный экран в базе 128323 узлов · 111565 связей·из API 420 узлов · 900 связей основная часть карты Показать больше Отображена часть графа показано 420 из 128323 узлов · 900 из 111565 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Найти в памяти Сообщества: ещё не собраны визуализация недоступна — данные и счётчики сохраненыОткрыть в Памяти Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи",
+      "activeTab": "status",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "overflowX": false
+    },
+    "client": {
+      "apiCount": 51,
+      "mapCalls": [
+        {
+          "url": "/api/memory/cognitive-map?detail=core",
+          "t0": 883,
+          "t1": 1009.0999999642372,
+          "ms": 126.1,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "mapCount": 1,
+      "mapCallIndex": 7,
+      "pathsBeforeFirstMap": [
+        "/api/me",
+        "/api/access/me",
+        "/api/oversight/summary",
+        "/api/analytics/context-budgets",
+        "/api/admins",
+        "/api/roles",
+        "/api/status/summary"
+      ],
+      "summaryCalls": [
+        {
+          "url": "/api/status/summary",
+          "t0": 881.5,
+          "t1": 1008.1999999880791,
+          "ms": 126.7,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "fullCalls": [
+        {
+          "url": "/api/status",
+          "t0": 1307.8999999761581,
+          "t1": 1626.0999999642372,
+          "ms": 318.2,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "logCalls": [
+        {
+          "url": "/api/status/logs?level=ERROR%2BWARNING&limit=200",
+          "t0": 885.8999999761581,
+          "t1": 1008.7999999523163,
+          "ms": 122.9,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        },
+        {
+          "url": "/api/status/logs?level=ALL&limit=1",
+          "t0": 1307.5,
+          "t1": 1626.199999988079,
+          "ms": 318.7,
+          "ok": true,
+          "status": 200,
+          "error": null,
+          "aborted": false
+        }
+      ],
+      "visResources": [
+        {
+          "name": "http://127.0.0.1:9498/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+          "start_ms": 62,
+          "response_start_ms": 79,
+          "response_end_ms": 92,
+          "duration_ms": 30,
+          "transfer": 300,
+          "status": 500
+        }
+      ],
+      "visPreloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+      "visScriptSrcs": [
+        "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b"
+      ],
+      "errors": []
+    },
+    "server": {
+      "api_log_tail": [
+        {
+          "method": "GET",
+          "path": "/api/memory/cognitive-map",
+          "query": "detail=core",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.257971+00:00",
+          "ms": 8.93,
+          "code": 200,
+          "bytes": 572461
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/viz/activity",
+          "query": "days=14",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.276006+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/dossier_feed",
+          "query": "limit=16",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.277244+00:00",
+          "ms": 0.07,
+          "code": 200,
+          "bytes": 5592
+        },
+        {
+          "method": "GET",
+          "path": "/api/stories/summary",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.277580+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 372
+        },
+        {
+          "method": "GET",
+          "path": "/api/stories/feed",
+          "query": "cursor=0&limit=50",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.278384+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 511
+        },
+        {
+          "method": "GET",
+          "path": "/api/vision/state",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.278965+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/factcheck/temporal/runs",
+          "query": "limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.285141+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 500
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/self-model",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.286369+00:00",
+          "ms": 0.13,
+          "code": 200,
+          "bytes": 42
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.678237+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/workers/budget",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.678853+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 196
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/usage/latest",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.679257+00:00",
+          "ms": 0.01,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/usage/summary",
+          "query": "period=day",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.679969+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/execution/latest",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.680977+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/pipeline/inspector",
+          "query": "mode=latest",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.681990+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/embeddings",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.684973+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/status",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.688210+00:00",
+          "ms": 0.45,
+          "code": 200,
+          "bytes": 19692
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ALL&limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.689774+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 99
+        },
+        {
+          "method": "GET",
+          "path": "/api/access/chats",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.690327+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 354
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/context-budgets",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.691966+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/stats",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.734382+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/pipeline/runs/latest",
+          "query": "include_prompt=true",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.578079+00:00",
+          "ms": 0.08,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/workers/budget",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.582474+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 196
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/dossier_feed",
+          "query": "limit=16",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.583764+00:00",
+          "ms": 0.06,
+          "code": 200,
+          "bytes": 5592
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/experience/funnel",
+          "query": "days=30",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.584695+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 386
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/key-history",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.585815+00:00",
+          "ms": 0.05,
+          "code": 200,
+          "bytes": 2842
+        },
+        {
+          "method": "GET",
+          "path": "/api/config",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.660714+00:00",
+          "ms": 0.34,
+          "code": 200,
+          "bytes": 21177
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/timeline",
+          "query": "limit=20",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.670630+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/embedding-change",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.728895+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/config/overrides-map",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.729853+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/dream/beliefs",
+          "query": "kind=belief&limit=30",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.736565+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/dream/beliefs",
+          "query": "kind=paradigm&limit=30",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.752049+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/deep-sleep",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.758439+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.765558+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 238
+        },
+        {
+          "method": "GET",
+          "path": "/api/persona/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.776489+00:00",
+          "ms": 0.03,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/health",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.778149+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/expired-overview",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.779857+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/intel-funnels",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.782125+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/memory/initiative-vitality",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.782527+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/experience/funnel",
+          "query": "days=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.794423+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 386
+        },
+        {
+          "method": "GET",
+          "path": "/api/oversight/experience/funnel",
+          "query": "days=7",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:12.820491+00:00",
+          "ms": 0.04,
+          "code": 200,
+          "bytes": 386
+        }
+      ],
+      "map_requests": [
+        {
+          "method": "GET",
+          "path": "/api/memory/cognitive-map",
+          "query": "detail=core",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.257971+00:00",
+          "ms": 8.93,
+          "code": 200,
+          "bytes": 572461
+        }
+      ],
+      "status_requests": [
+        {
+          "method": "GET",
+          "path": "/api/status/summary",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.252182+00:00",
+          "ms": 0.47,
+          "code": 200,
+          "bytes": 1941
+        },
+        {
+          "method": "GET",
+          "path": "/api/status",
+          "query": "",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.688210+00:00",
+          "ms": 0.45,
+          "code": 200,
+          "bytes": 19692
+        }
+      ],
+      "logs_requests": [
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ERROR%2BWARNING&limit=200",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.265302+00:00",
+          "ms": 0.05,
+          "code": 200,
+          "bytes": 99
+        },
+        {
+          "method": "GET",
+          "path": "/api/status/logs",
+          "query": "level=ALL&limit=1",
+          "chat_id": null,
+          "started": "2026-12-20T22:32:11.689774+00:00",
+          "ms": 0.02,
+          "code": 200,
+          "bytes": 99
+        }
+      ],
+      "vis_log": [
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805931.046784,
+          "started_iso": "2026-12-20T22:32:11.046784+00:00",
+          "status_already_started": false,
+          "delay_ms": 0.0
+        }
+      ],
+      "status_full_started_at": 1797805931.6882336,
+      "total_api_gets": 51
+    },
+    "honest_no_canvas": true,
+    "screenshot": "shots/vis_failure_1440.jpg",
+    "ok": true
+  }
+}

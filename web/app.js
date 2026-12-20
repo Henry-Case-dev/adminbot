@@ -56544,7 +56544,12 @@
           this.memoryWidgetBusy = false;
         }
       },
-      // ── Граф (T-1452): lazy self-host vis-network (ADR-1013-2) ──────────
+      // ── Граф (T-1452): early-preloaded self-host vis-network (ADR-1013-2) ─
+      // R04-05 live-373: preload-link в <head> стартует загрузку при разборе
+      // HTML (до app.js и тяжёлого /api/status) и версионируется существующим
+      // content-hash pipeline (`?v=&h=` → immutable cache). Сам <script>
+      // добавляется лениво, но берёт ТОТ ЖЕ href (без дубля/повторного URL),
+      // а повторные вызовы переиспользуют in-flight promise.
       ensureVisNetwork: function () {
         var self = this;
         if (window.vis && window.vis.Network) {
@@ -56553,16 +56558,25 @@
         }
         if (this._visPromise) return this._visPromise;
         this._visPromise = new Promise(function (resolve) {
+          var preload = null;
+          try {
+            preload = document.querySelector(
+              'link[rel="preload"][as="script"]' +
+              '[href*="/static/vendor/vis-network/vis-network.min.js"]');
+          } catch (ePreload) { preload = null; }
+          var preloadHref = preload
+            ? String(preload.getAttribute('href') || '') : '';
           var s = document.createElement('script');
-          s.src = '/static/vendor/vis-network/vis-network.min.js';
+          s.src = preloadHref || '/static/vendor/vis-network/vis-network.min.js';
           s.async = true;
+          try { s.setAttribute('data-vis-network', '1'); } catch (eAttr) {}
           s.onload = function () {
             self.cognitionVisLoaded = !!(window.vis && window.vis.Network);
             resolve(self.cognitionVisLoaded);
           };
           s.onerror = function () {
             self.cognitionVisLoaded = false;
-            resolve(false);
+            resolve(self.cognitionVisLoaded);
           };
           document.head.appendChild(s);
         });
