@@ -1314,7 +1314,7 @@ def main():
             dpage.wait_for_timeout(900)
             shot(dpage, 'r0304_connection_modal_settled_1440.jpg')
             try:
-                if conn_btn.count():
+                if dpage.locator('[data-model-connection-name]').count():
                     name_inp = dpage.locator('[data-model-connection-name]')
                     name_inp.click()
                     dpage.keyboard.type('Проверка')
