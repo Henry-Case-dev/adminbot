@@ -3,8 +3,8 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
 ........................................................................ [ 35%]
-.........................................................F.............. [ 71%]
-..........F.........F.....................................               [100%]
+...........................................................F............ [ 70%]
+............F.........F.....................................             [100%]
 =================================== FAILURES ===================================
 _______________ test_no_magic_z_index_outside_decorative_in_card _______________
 
@@ -22,7 +22,7 @@ E       assert not ['app.css:2080 z-index:40', 'app.css:8754 z-index:60', 'app.c
 tests/test_webapp_asap_ui02_delta.py:99: AssertionError
 ____________________ TestTopbar.test_no_duplicate_hub_title ____________________
 
-self = <tests.test_webapp_evol_w7_nav.TestTopbar object at 0x7576df37c9e0>
+self = <tests.test_webapp_evol_w7_nav.TestTopbar object at 0x7951f4a7d400>
 
     def test_no_duplicate_hub_title(self):
         """Имя раздела не дублируется заголовком внутри контента (любая ширина).
@@ -43,7 +43,7 @@ E       assert '<div class="hub-title">Модули</div>' in '<!DOCTYPE html>\n
 tests/test_webapp_evol_w7_nav.py:164: AssertionError
 ________________ TestOverlayLayer.test_honest_empty_states_kept ________________
 
-self = <tests.test_webapp_evol_w7_nav.TestOverlayLayer object at 0x7576df37dc40>
+self = <tests.test_webapp_evol_w7_nav.TestOverlayLayer object at 0x7951f4f3fe30>
 
     def test_honest_empty_states_kept(self):
         """Пустые состояния объясняют причину (не «всё OK, но данных нет»)."""
@@ -69,4 +69,4 @@ tests/test_r04_06_shop_scroll_regression.py::test_shop_storefront_content_shape_
 FAILED tests/test_webapp_asap_ui02_delta.py::test_no_magic_z_index_outside_decorative_in_card
 FAILED tests/test_webapp_evol_w7_nav.py::TestTopbar::test_no_duplicate_hub_title
 FAILED tests/test_webapp_evol_w7_nav.py::TestOverlayLayer::test_honest_empty_states_kept
-3 failed, 199 passed, 2 warnings in 74.01s (0:01:14)
+3 failed, 201 passed, 2 warnings in 81.19s (0:01:21)

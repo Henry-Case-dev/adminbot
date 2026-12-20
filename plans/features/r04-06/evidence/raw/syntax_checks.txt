@@ -1,4 +1,4 @@
-R04-06 2.58.372 syntax/static checks 2026-12-20T13:02:54Z HEAD=5d4dc38013db94abf70879c23281057279ffbcf1
+R04-06 2.58.373 syntax/static checks 2026-12-20T15:36:48Z HEAD=50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea
 node_check OK web/app.js
 node_check OK web/static/neural/neural-scene.js
 node_check OK web/static/neural/neural-console.js
@@ -13,7 +13,9 @@ node_check OK tests/js/admin_ui_r2_corrective_04_r0403_test.js
 node_check OK tests/js/r04_04_random_ui_test.js
 node_check OK tests/js/admin_ui_r2_corrective_04_cogmap_test.js
 compileall OK
-git_diff_check_worktree OK
+git_diff_check_source OK
 git_diff_check_base_head OK
-VERSION_CONTRACT_OK 2.58.372
+VERSION_CONTRACT_OK 2.58.373
 CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/fixtures/routes_contract.json соответствует web/api/routes.py
+CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/fixtures/shop_routes_contract.json соответствует web/api/shop.py

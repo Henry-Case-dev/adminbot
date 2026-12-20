@@ -14,4 +14,4 @@ tests/test_r04_05_cognitive_map.py::TestGraphSnapshotOptimization::test_multiwor
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-97 passed, 2 warnings in 24.23s
+97 passed, 2 warnings in 24.33s

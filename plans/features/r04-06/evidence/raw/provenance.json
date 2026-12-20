@@ -1,11 +1,13 @@
 {
-  "release": "2.58.372",
+  "release": "2.58.373",
   "task": "R04-06",
   "spec": "plans/ADMINBOT-UI-R2-CORRECTIVE-SPEC-04.md",
-  "branch": "release/2.58.372-r04",
-  "generated_at": "2026-12-20T13:02:54.171666+00:00",
+  "branch": "release/2.58.373-r04",
+  "generated_at": "2026-12-20T15:36:36.214906+00:00",
   "identity": {
     "base_canonical": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
+    "deployed_2_58_372": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a",
+    "release_lineage_2_58_372": "a3356c0dcdd84cf623c8dca09576a5e732c9f670",
     "deployed_2_58_371": "cc53e3ebc222a15c6c5569fbc3a1e846eef33450",
     "deployed_2_58_370": "5916748721ed0b97a3010896b46de8d5be0dce48",
     "previous_rollback_2_58_369": "b47fe8682790d2224d04da2c8050e35205934cde",
@@ -24,27 +26,38 @@
         "head": "4ef0ef29e90f3cf84e4b0b43e5ff87616ea08469",
         "product": "87c6b635f654c01862852cdbe43bb43a166be2e6"
       },
-      "feature/r04-04-qrng": {
-        "head": "e31b02d9b1d6131adb859d7462168b20774f5f4d",
-        "product": "df0e88d39e2e91134f9ea0316730a0d98731663b"
-      },
       "feature/r04-05-cognitive-map": {
         "head": "e2127d566f8ab22aa9d096b208a16f768e92df94",
         "product": "e2127d566f8ab22aa9d096b208a16f768e92df94"
+      },
+      "feature/r04-04-qrng_2_58_372": {
+        "head": "e31b02d9b1d6131adb859d7462168b20774f5f4d",
+        "product": "df0e88d39e2e91134f9ea0316730a0d98731663b"
+      },
+      "feature/r04-04-qrng": {
+        "head": "202b7e69940b77a2c27c4fc600baf148faa5d945",
+        "product": "ee97be3939c9f5590383cc49450de451673e1930"
       }
     },
-    "prior_2_58_371_integration_fixes": {
+    "prior_integration_fixes": {
+      "r04_04_qrng_2_58_371": "90fbe85bc",
+      "r04_04_cold_summary_2_58_372": "42a84b3f2",
+      "r04_05_core_full": "4304140f0",
+      "random_only_no_log_counts": "6656ceb55996351598fee5142f3cde5da2e360b8",
+      "ascii_mutation_scroll_cache": "5d4dc38013db94abf70879c23281057279ffbcf1",
+      "prior_release_metadata_2_58_372": "cce4ccd5688763724b8c75b81be3564cf2ab6810",
+      "prior_evidence_2_58_372": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a",
       "heartbeat_metrics": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
       "shop_scroll_n1": "66e9ee96c1f8cbf8426107863789d7bef0270632"
     },
-    "intermediate_integration_fix_commit": "6656ceb55996351598fee5142f3cde5da2e360b8",
-    "product_fix_commit": "5d4dc38013db94abf70879c23281057279ffbcf1",
-    "product_fix_tree": "002acb751a172616606fc2a4d72862f351a9eeb8",
-    "release_metadata_commit": "cce4ccd5688763724b8c75b81be3564cf2ab6810",
-    "release_metadata_tree": "5909891fb2ccc95b0a354b95b8c55f0595d14f55",
-    "evidence_head_at_generation": "5d4dc38013db94abf70879c23281057279ffbcf1",
-    "evidence_tree_at_generation": "002acb751a172616606fc2a4d72862f351a9eeb8",
-    "app_version": "2.58.372",
+    "merged_r04_04_livefix_merge_commit": "7192c845be625baa4762891a451670fdf553e374",
+    "product_integration_commit": "7192c845be625baa4762891a451670fdf553e374",
+    "product_integration_tree": "9ff24cba8a2fc4b52df619dc0e7071139318ab0e",
+    "release_metadata_commit": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea",
+    "release_metadata_tree": "a2e272345052522fa713499807ada580b738f798",
+    "evidence_head_at_generation": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea",
+    "evidence_tree_at_generation": "a2e272345052522fa713499807ada580b738f798",
+    "app_version": "2.58.373",
     "schema": {
       "global_user_version": 65,
       "shop_schema": 56,
@@ -106,19 +119,19 @@
   },
   "product_files": {
     "CHANGELOG.md": {
-      "sha256": "9072c275cb519dc7cce5fcf0863e3198a21ba7247eb40b68dd32d12ecd6bd803",
-      "bytes": 122501
+      "sha256": "a137354c951a7e4e41065df83624fc238a288b1cf509ec43c952c7d0b5ba3463",
+      "bytes": 126941
     },
     "README.md": {
-      "sha256": "4c956b8b5a5e4128488126dedd5f2de7d55a679299740339642e2eac85047ca6",
-      "bytes": 38741
+      "sha256": "067f103de38cce2493b9d6db3293fe9218d026c482080c9c43fd5d9a9d31ec18",
+      "bytes": 38746
     },
     "config/settings.py": {
-      "sha256": "ebbf1df7c73a481fc641cb50b23642e9c98143f4edd55c33724bd01a10de1c22",
-      "bytes": 408276
+      "sha256": "25366bc0d7e24b5d05a0c541487b15b14e2b7c45be47a4dc636f5ac0c3aa006c",
+      "bytes": 409557
     },
     "plans/docs/param-registry-round1025.meta.md": {
-      "sha256": "fa8be4f0feb5e5a2102d9b8cdcdcd7968f4d017c6d24287ffc682650efa7c898",
+      "sha256": "730301577126f11e89579a81210a5d0af1db814922f22ec7fd67884010a34c80",
       "bytes": 16081
     },
     "services/database.py": {
@@ -130,15 +143,15 @@
       "bytes": 121127
     },
     "services/mca_random_source.py": {
-      "sha256": "b4752ad12ea0d67441786a1af849b3a63ad4fe5126bdacb15326614f0c0fba5b",
-      "bytes": 404689
+      "sha256": "e88f17eecef38a8a84d7aa4846602b2377e068e44baa50fe844a1610e342e65d",
+      "bytes": 406597
     },
     "services/status_service.py": {
-      "sha256": "a7c96665393d0074d64918ff504db4994e95068bea4228f6c3716dae96966a4d",
-      "bytes": 87786
+      "sha256": "18007fc659eaa34a8927dded53bae4c54041878dab8ea0cb740f39adbdd5bd6c",
+      "bytes": 92292
     },
     "tests/js/admin_ui_r2_corrective_04_cogmap_test.js": {
-      "sha256": "012ad775d0bbf2e4492b84dbd09e81e9b001320a604c161ff54366dde24623e9",
+      "sha256": "fafc90a5405747ca51476c43f452c44069dbe7d94fd9bd49334afa1639596a66",
       "bytes": 21511
     },
     "tests/js/admin_ui_r2_corrective_04_heartbeat_test.js": {
@@ -154,7 +167,7 @@
       "bytes": 19106
     },
     "tests/js/admin_ui_r2_full_migration_test.js": {
-      "sha256": "206ff51ec27e1c7d44ca0eb2d62f6b049c85ad19213a58ef9ecee3b4deb383f5",
+      "sha256": "838baf9c473ad81bfd3fdd6ab9953e6879af413f74c386a8ba74a52f09ebcba1",
       "bytes": 57053
     },
     "tests/js/admin_ui_r2_round2_regressions_test.js": {
@@ -182,8 +195,8 @@
       "bytes": 22849
     },
     "tests/js/r04_04_random_ui_test.js": {
-      "sha256": "0a27faa1cc5161c38394bbafcdf24911b1d9aeabf575093379759d5ffc6692e5",
-      "bytes": 56959
+      "sha256": "cec8447f5ce7cb9bdff7312892596465edfd54fa0d71459fb091d998277813db",
+      "bytes": 62293
     },
     "tests/js/round1037_random_source_test.js": {
       "sha256": "445f4d1c9471b9313357dc67790faea6a507aa01f1d7a8c2d5f61503beaac62a",
@@ -198,12 +211,12 @@
       "bytes": 10867
     },
     "tests/test_r04_04_qrng_api.py": {
-      "sha256": "2d68fe94a47bc6acf5fe5000291f242ef87b19edbf727bb09ff9d0bfcb818815",
-      "bytes": 11689
+      "sha256": "3e999e521c27b712a5e08262f231f4f22f265c7f3fe1b495a495294576468893",
+      "bytes": 11839
     },
     "tests/test_r04_04_qrng_matrix.py": {
-      "sha256": "d5f1f15bf5154ca7784eb6b645a4eca369155dd25e70aac4bdb681fdd9e9c5d2",
-      "bytes": 36953
+      "sha256": "6a436dfb4698bf42fded0b0136e4173b5e301d0b1d96ebbb6df56f292e069341",
+      "bytes": 43400
     },
     "tests/test_r04_05_cognitive_map.py": {
       "sha256": "dce05b7200dec23a77acf698877b7bad44ee4210e4db69efa4561cd3f0f5ef57",
@@ -222,12 +235,12 @@
       "bytes": 444358
     },
     "web/app.js": {
-      "sha256": "a3f6292f63ceaa2f7fad2ceda6d16eb844bf6d5702823a155bc3f53551b6cac9",
-      "bytes": 3420032
+      "sha256": "bf6c3e05c5d1601777cf8e7097e22e0ec881db07d168fa2015164f7c072dd45c",
+      "bytes": 3421972
     },
     "web/index.html": {
-      "sha256": "7fcbd9005cc7840ae4721fc1eeb34d0f2cd1f30c898679fb3eca50d4fb8239c4",
-      "bytes": 1864236
+      "sha256": "905aa9ab947acbd6a6f83b85c57db6f3751b53a2a2c5d6371a43f7175cabfd06",
+      "bytes": 1864475
     },
     "web/static/app.css": {
       "sha256": "4a5a76bde2c0db8fdcd9d6c515d9d9c71b1632cae1a17c9166ed7fbed7969901",
@@ -289,30 +302,53 @@
   "checks": {
     "branch": {
       "pass": true,
-      "detail": "release/2.58.372-r04"
+      "detail": "release/2.58.373-r04"
     },
     "metadata_commit_exists": {
       "pass": true,
-      "detail": "cce4ccd5688763724b8c75b81be3564cf2ab6810"
+      "detail": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea"
     },
     "metadata_tree": {
       "pass": true,
-      "detail": "5909891fb2ccc95b0a354b95b8c55f0595d14f55"
+      "detail": "a2e272345052522fa713499807ada580b738f798"
     },
-    "metadata_ancestor_of_product_fix": {
+    "product_integration_tree": {
+      "pass": true,
+      "detail": "9ff24cba8a2fc4b52df619dc0e7071139318ab0e"
+    },
+    "merged_feature_head": {
       "pass": true,
       "detail": {
-        "metadata": "cce4ccd5688763724b8c75b81be3564cf2ab6810",
-        "product_fix": "5d4dc38013db94abf70879c23281057279ffbcf1"
+        "feature": "202b7e69940b77a2c27c4fc600baf148faa5d945",
+        "product_integration": "7192c845be625baa4762891a451670fdf553e374"
       }
     },
-    "product_fix_ancestor_of_head": {
+    "merged_feature_product": {
       "pass": true,
-      "detail": "5d4dc38013db94abf70879c23281057279ffbcf1"
+      "detail": "ee97be3939c9f5590383cc49450de451673e1930"
+    },
+    "product_integration_ancestor_of_metadata": {
+      "pass": true,
+      "detail": {
+        "product_integration": "7192c845be625baa4762891a451670fdf553e374",
+        "metadata": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea"
+      }
+    },
+    "metadata_ancestor_of_head": {
+      "pass": true,
+      "detail": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea"
     },
     "ref_base": {
       "pass": true,
       "detail": "382df005505f8198b5255a1c8a0d6b2a32d0d422"
+    },
+    "ref_deployed_2_58_372": {
+      "pass": true,
+      "detail": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a"
+    },
+    "ref_release_lineage_2_58_372": {
+      "pass": true,
+      "detail": "a3356c0dcdd84cf623c8dca09576a5e732c9f670"
     },
     "ref_deployed_2_58_371": {
       "pass": true,
@@ -332,7 +368,7 @@
     },
     "app_version": {
       "pass": true,
-      "detail": "2.58.372"
+      "detail": "2.58.373"
     },
     "param_meta_version": {
       "pass": true,
@@ -490,20 +526,27 @@
       "pass": true,
       "detail": ""
     },
-    "runtime_matches_product_fix_commit": {
+    "runtime_matches_metadata_commit": {
       "pass": true,
       "detail": []
     },
-    "product_fix_tree": {
+    "web_services_match_product_integration": {
       "pass": true,
-      "detail": "002acb751a172616606fc2a4d72862f351a9eeb8"
+      "detail": []
     },
-    "runtime_delta_vs_metadata_expected": {
+    "runtime_delta_vs_product_integration_expected": {
       "pass": true,
       "detail": [
-        "tests/js/admin_ui_r2_corrective_04_test.js",
-        "web/static/neural/neural-scene.js"
+        "config/settings.py",
+        "tests/js/admin_ui_r2_corrective_04_cogmap_test.js",
+        "tests/js/admin_ui_r2_full_migration_test.js",
+        "tests/js/r04_04_random_ui_test.js",
+        "tests/test_r04_04_qrng_matrix.py"
       ]
+    },
+    "version_contract": {
+      "pass": true,
+      "detail": ""
     }
   },
   "ok": true

@@ -1,11 +1,13 @@
-R04-06 2.58.372 final candidate: 5d4dc38013db94abf70879c23281057279ffbcf1
-combined_rendered_probe: 175/175 PASS (raw/combined_probe.json, base_commit=5d4dc3801, product_version=2.58.372)
+R04-06 2.58.373 final candidate: 50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea (product integration 7192c845be625baa4762891a451670fdf553e374 / merge feature/r04-04-qrng 202b7e699)
+combined_rendered_probe: 189/189 PASS (raw/combined_probe.json, base_commit=50dd3d24b, product_version=2.58.373)
+probe_r0404_summaryfix: summary global/chat/restricted deferred field+uses API contracts PASS; full global/chat real field+uses PASS; cold Status deferred uses + full real field/uses + field-unavailable unavailable + same-scope deferred field/confirmed uses preservation + full restore PASS; blocked shared DB 5/5 cold reloads 1.19-2.12s and 6/6 UI scope switches 0.93-1.86s with 0 full API requests/POST/errors PASS; pre-existing cold Random summary-only 2.74s + immediate LfDR 116.7ms PASS; summary 503/retry PASS
+probe_existing: widths 320/360/390/412/640/768/1024/1366/1432/1440/1600 + transition pairs; R04-01 Shop/Status scroll masks/settle/recovery PASS; R04-05 core 24/25->full 48/52 and live-like 420/900->800/2400 (missing 0/0, +380/+1500, totals 128323/111565) PASS; 20 lifecycle + 20 scope cycles PASS (after live canvases 3, ctx 3, listeners 50, rAF 4, timers 2/1, mapCalls 1, roots/toasts 0)
 js_targeted: 28/28 PASS (raw/js_tests.txt)
-python_combined_targeted: 199 passed, 3 failed base-known (raw/python_targeted.txt)
-r04_04_targeted: 23 passed (raw/python_r0404_targeted.txt)
-r04_04_broad_random_qrng: 409 passed, 5 failed base-known (raw/python_r0404_broad.txt)
-r04_05_core5: 97 passed (raw/python_r0405_core.txt)
-r04_05_extra: graph_scoring 19 passed/1 base-known failed, widget 34 passed/7 base-known failed (raw/python_r0405_extra.txt)
+python_combined_targeted: 201 passed, 3 failed base-known (raw/python_targeted.txt; asap_ui02_delta z-index + 2 evol_w7_nav)
+r04_04_targeted: 25 passed (raw/python_r0404_targeted.txt; API/matrix incl new index/isolated tests + quick summary + F8; independent validation 24 on its set)
+r04_04_expanded21: 458 passed, 5 failed base-known (raw/python_r0404_expanded21.txt)
+r04_05_core5: 97 passed (raw/python_r0405_core.txt; includes R04-05 10)
+r04_05_extra: 53 passed, 8 failed base-known (raw/python_r0405_extra.txt; graph scoring 19 passed/1 failed, widget 34 passed/7 failed)
 new_r04_06_shop_regression: 3 passed (in python_targeted.txt)
-static: node --check 13/13, compileall, git diff --check, VERSION_CONTRACT_OK 2.58.372, param-registry check OK (raw/syntax_checks.txt)
-provenance: PROVENANCE_R0406_OK 27/27 (raw/provenance.json, raw/provenance_verify.txt, provenance/SHA256SUMS.txt)
+static: node --check 13/13, compileall, git diff --check, VERSION_CONTRACT_OK 2.58.373, param-registry check OK, both routes contracts OK (raw/syntax_checks.txt)
+provenance: PROVENANCE_R0406_OK 33/33 (raw/provenance.json, raw/provenance_verify.txt, provenance/SHA256SUMS.txt); vendor rebuilds byte-identical; runtime web/services matches product integration; metadata 50dd3d24b tree a2e2723 verified

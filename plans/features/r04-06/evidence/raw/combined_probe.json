@@ -1,11 +1,11 @@
 {
  "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
- "base_commit": "5d4dc38013db94abf70879c23281057279ffbcf1",
- "product_version": "2.58.372",
- "timestamp": "2026-12-20T12:54:57.190287+00:00",
+ "base_commit": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea",
+ "product_version": "2.58.373",
+ "timestamp": "2026-12-20T15:26:52.826137+00:00",
  "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e",
- "fixture_sha256": "fc74627bf399b61cabd4c74fc609712f6a5599fd5abf8ba364ad0aa1e00521af",
+ "fixture_sha256": "20bbfb5b39b6095f737289f161b5d165e11e23a2b0ab0c8e54ee0e22e7821023",
  "widths": [
   320,
   360,
@@ -30,7 +30,7 @@
      "lens": [
       32
      ],
-     "text": "                                \n                                \n  ·         ·    ·    ·    ·    \n          ╷                    ╷\n          │                    │\n  ·       │ ·    ·    ·    ·   │\n          │                    │\n          │                    │\n  ·       │ ·   ╭─╮   ·    ·   │\n          │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·      ╰┴╯·    ·    ·    ·  ╰┴\n                                \n                                \n                                \n────────────────────────────────\n             CPU %              \n                                \n         ██████  ██████         \n             ██      ██         \n         ██████  ██████         \n         ██          ██         \n         ██████  ██████         \n                                \n            ▄██▄██▄             \n             ▀███▀              \n               ▀                \n                                ",
+     "text": "                                \n                                \n       ·    ·    ·    ·    ·    \n          ╷                    ╷\n          │                    │\n       ·  │ ·    ·    ·    ·   │\n          │                    │\n          │                    │\n       ·  │ ·   ╭─╮   ·    ·   │\n     ╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      · ╰┴╯·    ·    ·    ·  ╰┴\n                                \n                                \n                                \n────────────────────────────────\n             CPU %              \n                                \n         ██████  ██████         \n             ██      ██         \n         ██████  ██████         \n         ██          ██         \n         ██████  ██████         \n                                \n            ▄██▄██▄             \n            ▀█████▀             \n              ▀█▀               \n                                ",
      "fits": true,
      "preSW": 238,
      "preCW": 238,
@@ -158,7 +158,7 @@
      "lens": [
       38
      ],
-     "text": "                                      \n                                      \n       ·    ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n       ·    ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n       ·    ·   │·    ╭─╮  ·    ·    │\n     ╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n               ▀█████▀                \n                 ▀█▀                  \n                                      ",
+     "text": "                                      \n                                      \n  ·         ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n  ·         ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n  ·         ·   │·    ╭─╮  ·    ·    │\n         ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·         ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n                ▀███▀                 \n                  ▀                   \n                                      ",
      "fits": true,
      "preSW": 278,
      "preCW": 278,
@@ -926,7 +926,7 @@
      "lens": [
       65
      ],
-     "text": "                                                                 \n                                                                 \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·         ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·         ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰─    ─╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
+     "text": "                                                                 \n                                                                 \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·         ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·         ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭    ╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯    ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
      "fits": true,
      "preSW": 477,
      "preCW": 477,
@@ -1054,7 +1054,7 @@
      "lens": [
       71
      ],
-     "text": "                                                                       \n                                                                       \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·         ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·         ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰─    ─╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
+     "text": "                                                                       \n                                                                       \n  ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·    ·    ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·    ·    ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰──    ╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·    ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
      "fits": true,
      "preSW": 521,
      "preCW": 521,
@@ -1182,7 +1182,7 @@
      "lens": [
       72
      ],
-     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·    ·    ·   │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·    ·    ·   │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮          ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────    ──╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │                     \n                                                                        ",
+     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                     ╷                          ╷ │                     \n   ·    ·    ·    ·  │ ·    ·    ·    ·    ·    │ │    ██████  ██████   \n                     │                          │ │        ██      ██   \n                     │                          │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮            │           ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │          ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭─    ╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                  ╰┴╯     ╯                  ╰┴ │       ▀█████▀       \n                                                  │         ▀█▀         \n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │                     \n                                                                        ",
      "fits": true,
      "preSW": 527,
      "preCW": 527,
@@ -1310,7 +1310,7 @@
      "lens": [
       84
      ],
-     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·         ·    ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·         ·    ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │                 │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭     ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │        ▀███▀        \n                                                              │          ▀          \n   ·    ·    ·    ·    ·         ·    ·    ·    ·    ·    ·   │                     \n                                                                                    ",
+     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │     ╭─╮         │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮        │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰    ───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·    ·    ·    ·         ·    ·    ·    ·    ·   │                     \n                                                                                    ",
      "fits": true,
      "preSW": 613,
      "preCW": 613,
@@ -1704,7 +1704,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.117,
+     "nonzeroPct": 6.126,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1755,7 +1755,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.373,
+     "nonzeroPct": 6.391,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -3382,9 +3382,1099 @@
     "errors": []
    }
   },
+  "r0404_summaryfix": {
+   "api_contract": {
+    "summary_global": {
+     "enabled": true,
+     "available": true,
+     "selected_source": "quantum",
+     "effective_source": "pseudorandom",
+     "quantum_active": false,
+     "anu_state": "active",
+     "blocker": "invalid_instance",
+     "key_present": true,
+     "provider": null,
+     "entropy_class": null,
+     "providers": [
+      {
+       "id": "ibm_quantum",
+       "title": "IBM Quantum",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 0,
+       "consumable": false,
+       "quarantined": 339,
+       "config_matches": false,
+       "state": "degraded",
+       "last_error": "invalid_instance",
+       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+       "last_stage": "instance",
+       "last_failure_at": 1797580590,
+       "last_success_at": 1796480590,
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1796431822,
+       "last_refill_length": 1024,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       },
+       "last_job": {
+        "backend": "ibm_fez",
+        "state": "completed"
+       },
+       "jobs": [],
+       "plan": "Open",
+       "usage": null,
+       "key_present": true,
+       "crn_present": true,
+       "dependency": true,
+       "max_inflight": 1,
+       "max_jobs_per_day": 4,
+       "max_qpu_seconds_per_day": 120
+      },
+      {
+       "id": "anu",
+       "title": "ANU Quantum Numbers",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 1053,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "active",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795501393,
+       "last_refill_length": 1024
+      },
+      {
+       "id": "lfdr",
+       "title": "LfDR QRNG",
+       "entropy_class": "hardware_quantum",
+       "requires_key": false,
+       "configured": true,
+       "reserve": 1023,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "unverified",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795529371,
+       "last_refill_length": 1024,
+       "last_error": null,
+       "last_reason": null,
+       "last_success_at": null,
+       "last_failure_at": null,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       }
+      }
+     ],
+     "provider_reserve": {
+      "ibm_quantum": 0,
+      "anu": 1053,
+      "lfdr": 1023
+     },
+     "provider_quarantined": {
+      "ibm_quantum": 339,
+      "anu": 0,
+      "lfdr": 0
+     },
+     "reserve_quarantined": 339,
+     "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+     "reserve_remaining": 2076,
+     "buffer_max": 2048,
+     "low_watermark": 256,
+     "last_batch": {
+      "batch_id": "ibm_a0f2",
+      "provider": "ibm_quantum",
+      "provider_id": "ibm_quantum",
+      "data_type": "uint16",
+      "length": 1024,
+      "reserved_upto": 1024,
+      "consumed_upto": 849,
+      "created_at": 1796431822,
+      "config_matches": true
+     },
+     "last_use": {
+      "draw_id": "fixture-last-use",
+      "created_at": 1797744649,
+      "source": "pseudorandom",
+      "provider": "python-random",
+      "provider_id": null,
+      "fallback_reason": "invalid_instance",
+      "purpose": "sleep_after_consolidation"
+     },
+     "last_event_at": 1797744649,
+     "last_event_kind": "use",
+     "draws": {
+      "quantum": 10,
+      "pseudorandom": 4147
+     },
+     "last_fallback_reason": "invalid_instance",
+     "last_fallback_at": 1797580590,
+     "activated_at": 1791385085,
+     "fallback_setting": true,
+     "primary_provider": "ibm_quantum",
+     "primary_setting_raw": "ibm_quantum",
+     "primary_setting_state": "set",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "fallback_enabled": true,
+     "fallback_order": [],
+     "fallback_order_raw": [],
+     "fallback_order_state": "set",
+     "effective_order": [
+      "ibm_quantum"
+     ],
+     "prng_active": true,
+     "prng_setting": true,
+     "lfdr_state": "unverified",
+     "ibm_state": "degraded",
+     "ibm_jobs": [],
+     "ibm_last_job": {
+      "backend": "ibm_fez",
+      "state": "completed"
+     },
+     "ibm_plan": "Open",
+     "ibm_usage": null,
+     "ibm_usage_remaining_ru": null,
+     "ibm_usage_remaining_seconds": null,
+     "ibm_usage_limit_reached": null,
+     "ibm_key_present": true,
+     "ibm_crn_present": true,
+     "ibm_dependency": true,
+     "plan": "Trial",
+     "policy_version": "mca10a-v1",
+     "recent_draws": [],
+     "recent_draws_scope": "global",
+     "forecast": {
+      "mode": "pseudorandom",
+      "selected_source": "quantum",
+      "primary_provider": "ibm_quantum",
+      "resolved_primary": "ibm_quantum",
+      "effective_provider": null,
+      "order": [
+       "ibm_quantum"
+      ],
+      "skipped": [
+       {
+        "provider": "ibm_quantum",
+        "reason": "invalid_instance"
+       }
+      ],
+      "blocker": "invalid_instance",
+      "fallback_provider": "ibm_quantum",
+      "local_fallback_allowed": true,
+      "computed_without_request": true
+     },
+     "fallback_provider": "ibm_quantum",
+     "skip_reasons": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "field": {
+      "ready": false,
+      "state": "deferred",
+      "deferred": true,
+      "policy_version": "q07-field-v1",
+      "window_days": 30,
+      "generated_at": 1797780590,
+      "scope": "global"
+     },
+     "uses": {
+      "enabled": null,
+      "deferred": true,
+      "events": [],
+      "cursor": null,
+      "scope": "global"
+     },
+     "diagnostics_deferred": true
+    },
+    "summary_chat": {
+     "enabled": true,
+     "available": true,
+     "selected_source": "quantum",
+     "effective_source": "pseudorandom",
+     "quantum_active": false,
+     "anu_state": "active",
+     "blocker": "invalid_instance",
+     "key_present": true,
+     "provider": null,
+     "entropy_class": null,
+     "providers": [
+      {
+       "id": "ibm_quantum",
+       "title": "IBM Quantum",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 0,
+       "consumable": false,
+       "quarantined": 339,
+       "config_matches": false,
+       "state": "degraded",
+       "last_error": "invalid_instance",
+       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+       "last_stage": "instance",
+       "last_failure_at": 1797580590,
+       "last_success_at": 1796480590,
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1796431822,
+       "last_refill_length": 1024,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       },
+       "last_job": {
+        "backend": "ibm_fez",
+        "state": "completed"
+       },
+       "jobs": [],
+       "plan": "Open",
+       "usage": null,
+       "key_present": true,
+       "crn_present": true,
+       "dependency": true,
+       "max_inflight": 1,
+       "max_jobs_per_day": 4,
+       "max_qpu_seconds_per_day": 120
+      },
+      {
+       "id": "anu",
+       "title": "ANU Quantum Numbers",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 1053,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "active",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795501393,
+       "last_refill_length": 1024
+      },
+      {
+       "id": "lfdr",
+       "title": "LfDR QRNG",
+       "entropy_class": "hardware_quantum",
+       "requires_key": false,
+       "configured": true,
+       "reserve": 1023,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "unverified",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795529371,
+       "last_refill_length": 1024,
+       "last_error": null,
+       "last_reason": null,
+       "last_success_at": null,
+       "last_failure_at": null,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       }
+      }
+     ],
+     "provider_reserve": {
+      "ibm_quantum": 0,
+      "anu": 1053,
+      "lfdr": 1023
+     },
+     "provider_quarantined": {
+      "ibm_quantum": 339,
+      "anu": 0,
+      "lfdr": 0
+     },
+     "reserve_quarantined": 339,
+     "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+     "reserve_remaining": 2076,
+     "buffer_max": 2048,
+     "low_watermark": 256,
+     "last_batch": {
+      "batch_id": "ibm_a0f2",
+      "provider": "ibm_quantum",
+      "provider_id": "ibm_quantum",
+      "data_type": "uint16",
+      "length": 1024,
+      "reserved_upto": 1024,
+      "consumed_upto": 849,
+      "created_at": 1796431822,
+      "config_matches": true
+     },
+     "last_use": {
+      "draw_id": "fixture-last-use",
+      "created_at": 1797744649,
+      "source": "pseudorandom",
+      "provider": "python-random",
+      "provider_id": null,
+      "fallback_reason": "invalid_instance",
+      "purpose": "sleep_after_consolidation"
+     },
+     "last_event_at": 1797744649,
+     "last_event_kind": "use",
+     "draws": {
+      "quantum": 10,
+      "pseudorandom": 4147
+     },
+     "last_fallback_reason": "invalid_instance",
+     "last_fallback_at": 1797580590,
+     "activated_at": 1791385085,
+     "fallback_setting": true,
+     "primary_provider": "ibm_quantum",
+     "primary_setting_raw": "ibm_quantum",
+     "primary_setting_state": "set",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "fallback_enabled": true,
+     "fallback_order": [],
+     "fallback_order_raw": [],
+     "fallback_order_state": "set",
+     "effective_order": [
+      "ibm_quantum"
+     ],
+     "prng_active": true,
+     "prng_setting": true,
+     "lfdr_state": "unverified",
+     "ibm_state": "degraded",
+     "ibm_jobs": [],
+     "ibm_last_job": {
+      "backend": "ibm_fez",
+      "state": "completed"
+     },
+     "ibm_plan": "Open",
+     "ibm_usage": null,
+     "ibm_usage_remaining_ru": null,
+     "ibm_usage_remaining_seconds": null,
+     "ibm_usage_limit_reached": null,
+     "ibm_key_present": true,
+     "ibm_crn_present": true,
+     "ibm_dependency": true,
+     "plan": "Trial",
+     "policy_version": "mca10a-v1",
+     "recent_draws": [],
+     "recent_draws_scope": "chat",
+     "forecast": {
+      "mode": "pseudorandom",
+      "selected_source": "quantum",
+      "primary_provider": "ibm_quantum",
+      "resolved_primary": "ibm_quantum",
+      "effective_provider": null,
+      "order": [
+       "ibm_quantum"
+      ],
+      "skipped": [
+       {
+        "provider": "ibm_quantum",
+        "reason": "invalid_instance"
+       }
+      ],
+      "blocker": "invalid_instance",
+      "fallback_provider": "ibm_quantum",
+      "local_fallback_allowed": true,
+      "computed_without_request": true
+     },
+     "fallback_provider": "ibm_quantum",
+     "skip_reasons": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "field": {
+      "ready": false,
+      "state": "deferred",
+      "deferred": true,
+      "policy_version": "q07-field-v1",
+      "window_days": 30,
+      "generated_at": 1797780590,
+      "scope": "chat"
+     },
+     "uses": {
+      "enabled": null,
+      "deferred": true,
+      "events": [],
+      "cursor": null,
+      "scope": "chat"
+     },
+     "diagnostics_deferred": true
+    },
+    "summary_limited": {
+     "enabled": true,
+     "available": true,
+     "selected_source": "quantum",
+     "effective_source": "pseudorandom",
+     "quantum_active": false,
+     "anu_state": "active",
+     "blocker": "invalid_instance",
+     "key_present": true,
+     "provider": null,
+     "entropy_class": null,
+     "providers": [
+      {
+       "id": "ibm_quantum",
+       "title": "IBM Quantum",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 0,
+       "consumable": false,
+       "quarantined": 339,
+       "config_matches": false,
+       "state": "degraded",
+       "last_error": "invalid_instance",
+       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+       "last_stage": "instance",
+       "last_failure_at": 1797580590,
+       "last_success_at": 1796480590,
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1796431822,
+       "last_refill_length": 1024,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       },
+       "last_job": {
+        "backend": "ibm_fez",
+        "state": "completed"
+       },
+       "jobs": [],
+       "plan": "Open",
+       "usage": null,
+       "key_present": true,
+       "crn_present": true,
+       "dependency": true,
+       "max_inflight": 1,
+       "max_jobs_per_day": 4,
+       "max_qpu_seconds_per_day": 120
+      },
+      {
+       "id": "anu",
+       "title": "ANU Quantum Numbers",
+       "entropy_class": "hardware_quantum",
+       "requires_key": true,
+       "configured": true,
+       "reserve": 1053,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "active",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795501393,
+       "last_refill_length": 1024
+      },
+      {
+       "id": "lfdr",
+       "title": "LfDR QRNG",
+       "entropy_class": "hardware_quantum",
+       "requires_key": false,
+       "configured": true,
+       "reserve": 1023,
+       "consumable": true,
+       "quarantined": 0,
+       "config_matches": true,
+       "state": "unverified",
+       "last_check": null,
+       "last_check_at": null,
+       "last_check_healthy": null,
+       "last_check_blocker": null,
+       "last_check_stage": null,
+       "last_check_latency_ms": null,
+       "last_check_length": null,
+       "last_refill_at": 1795529371,
+       "last_refill_length": 1024,
+       "last_error": null,
+       "last_reason": null,
+       "last_success_at": null,
+       "last_failure_at": null,
+       "breaker": {
+        "fails": 0,
+        "circuit_open_until": 0.0
+       }
+      }
+     ],
+     "provider_reserve": {
+      "ibm_quantum": 0,
+      "anu": 1053,
+      "lfdr": 1023
+     },
+     "provider_quarantined": {
+      "ibm_quantum": 339,
+      "anu": 0,
+      "lfdr": 0
+     },
+     "reserve_quarantined": 339,
+     "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+     "reserve_remaining": 2076,
+     "buffer_max": 2048,
+     "low_watermark": 256,
+     "last_batch": {
+      "batch_id": "ibm_a0f2",
+      "provider": "ibm_quantum",
+      "provider_id": "ibm_quantum",
+      "data_type": "uint16",
+      "length": 1024,
+      "reserved_upto": 1024,
+      "consumed_upto": 849,
+      "created_at": 1796431822,
+      "config_matches": true
+     },
+     "last_use": null,
+     "last_event_at": 1796431822,
+     "last_event_kind": "refill",
+     "draws": {
+      "quantum": 10,
+      "pseudorandom": 4147
+     },
+     "last_fallback_reason": "invalid_instance",
+     "last_fallback_at": 1797580590,
+     "activated_at": 1791385085,
+     "fallback_setting": true,
+     "primary_provider": "ibm_quantum",
+     "primary_setting_raw": "ibm_quantum",
+     "primary_setting_state": "set",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "fallback_enabled": true,
+     "fallback_order": [],
+     "fallback_order_raw": [],
+     "fallback_order_state": "set",
+     "effective_order": [
+      "ibm_quantum"
+     ],
+     "prng_active": true,
+     "prng_setting": true,
+     "lfdr_state": "unverified",
+     "ibm_state": "degraded",
+     "ibm_jobs": [],
+     "ibm_last_job": {
+      "backend": "ibm_fez",
+      "state": "completed"
+     },
+     "ibm_plan": "Open",
+     "ibm_usage": null,
+     "ibm_usage_remaining_ru": null,
+     "ibm_usage_remaining_seconds": null,
+     "ibm_usage_limit_reached": null,
+     "ibm_key_present": true,
+     "ibm_crn_present": true,
+     "ibm_dependency": true,
+     "plan": "Trial",
+     "policy_version": "mca10a-v1",
+     "recent_draws": [],
+     "recent_draws_scope": "restricted",
+     "forecast": {
+      "mode": "pseudorandom",
+      "selected_source": "quantum",
+      "primary_provider": "ibm_quantum",
+      "resolved_primary": "ibm_quantum",
+      "effective_provider": null,
+      "order": [
+       "ibm_quantum"
+      ],
+      "skipped": [
+       {
+        "provider": "ibm_quantum",
+        "reason": "invalid_instance"
+       }
+      ],
+      "blocker": "invalid_instance",
+      "fallback_provider": "ibm_quantum",
+      "local_fallback_allowed": true,
+      "computed_without_request": true
+     },
+     "fallback_provider": "ibm_quantum",
+     "skip_reasons": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "field": {
+      "ready": false,
+      "state": "deferred",
+      "deferred": true,
+      "policy_version": "q07-field-v1",
+      "window_days": 30,
+      "generated_at": 1797780590,
+      "scope": "restricted"
+     },
+     "uses": {
+      "enabled": null,
+      "deferred": true,
+      "events": [],
+      "cursor": null,
+      "scope": "restricted"
+     },
+     "diagnostics_deferred": true
+    },
+    "full_global": {
+     "field": {
+      "ready": true,
+      "state": "no_data",
+      "policy_version": "q07-field-v1",
+      "window_days": 30,
+      "generated_at": 1797780590,
+      "scope": "global",
+      "maps": 2,
+      "primary": {
+       "cells": 3,
+       "observations": 21,
+       "state": "no_data",
+       "anomaly_kind": "none",
+       "null_quantile": 0.95
+      }
+     },
+     "uses": {
+      "enabled": true,
+      "cursor": 1,
+      "scope": "global",
+      "events": [
+       {
+        "key": "fixture-use-global",
+        "ts": 1797780410,
+        "event_name": "random_uses",
+        "outcome": "success",
+        "stage": "fixture",
+        "reason_code": null,
+        "details": {
+         "purpose": "fixture_use_global",
+         "actual_source": "pseudorandom",
+         "actual_provider": null,
+         "selected": "fixture",
+         "form": "observation"
+        }
+       }
+      ]
+     },
+     "recent_draws_scope": "global"
+    },
+    "full_chat": {
+     "field": {
+      "ready": true,
+      "state": "no_data",
+      "policy_version": "q07-field-v1",
+      "window_days": 30,
+      "generated_at": 1797780590,
+      "scope": "chat",
+      "maps": 1,
+      "primary": {
+       "cells": 2,
+       "observations": 6,
+       "state": "no_data",
+       "anomaly_kind": "none",
+       "null_quantile": 0.95
+      }
+     },
+     "uses": {
+      "enabled": true,
+      "cursor": 1,
+      "scope": "chat",
+      "events": [
+       {
+        "key": "fixture-use-chat",
+        "ts": 1797780410,
+        "event_name": "random_uses",
+        "outcome": "success",
+        "stage": "fixture",
+        "reason_code": null,
+        "details": {
+         "purpose": "fixture_use_chat",
+         "actual_source": "pseudorandom",
+         "actual_provider": null,
+         "selected": "fixture",
+         "form": "observation"
+        }
+       }
+      ]
+     },
+     "recent_draws_scope": "chat"
+    }
+   },
+   "deferred_ui": {
+    "usesText": "Лента применений загрузится вместе с полной сводкой статуса. Лента воспроизводит записанные события (0/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesPending": true,
+    "randomFieldReady": false,
+    "randomUsesDeferred": true,
+    "randomFieldScope": "global",
+    "randomUsesScope": "global",
+    "diagnosticsDeferred": true,
+    "statusPartial": true,
+    "statusDetailBusy": true,
+    "summaryCalls": 1,
+    "fullDone": 0
+   },
+   "full_ui": {
+    "fieldState": "no_data",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
+    "usesText": "20.12.2026, 15:26:59fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesPending": false,
+    "randomFieldReady": true,
+    "randomFieldScope": "global",
+    "fieldObservations": 21,
+    "fieldCells": 3,
+    "fieldMaps": 2,
+    "usesEnabled": true,
+    "usesDeferred": null,
+    "usesScope": "global",
+    "usesEvents": 1,
+    "usesPurpose": "fixture_use_global",
+    "diagnosticsDeferred": false,
+    "statusPartial": false,
+    "fullDone": 1
+   },
+   "field_unavailable_ui": {
+    "state": "unavailable",
+    "text": "Поле допустимых фокусов · окно 30 дней Поле недоступно — данные журнала не прочитаны",
+    "randomFieldReady": false,
+    "intentsPresent": true
+   },
+   "same_scope_deferred_field": {
+    "fieldState": "deferred",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Поле загрузится вместе с полной сводкой статуса",
+    "fieldReady": false,
+    "fieldScope": "global",
+    "fieldDeferred": true,
+    "usesEnabled": true,
+    "usesScope": "global",
+    "usesEvents": 1,
+    "diagnosticsDeferred": false,
+    "statusPartial": true,
+    "statusDetailBusy": true
+   },
+   "after_same_scope_full": {
+    "fieldState": "no_data",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
+    "fieldReady": true,
+    "usesEnabled": true,
+    "usesEvents": 1,
+    "statusPartial": false
+   },
+   "ui_errors": [],
+   "blocked_db_reloads": [
+    {
+     "run": 1,
+     "elapsed_ms": 1185.3,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 2,
+     "elapsed_ms": 1978.0,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 3,
+     "elapsed_ms": 1935.6,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 4,
+     "elapsed_ms": 2124.5,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 5,
+     "elapsed_ms": 1946.9,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    }
+   ],
+   "blocked_db_scope_switches": [
+    {
+     "i": 1,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1339.4,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 2,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 2,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 1382.0,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 3,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 3,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1411.8,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 4,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 4,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 1033.8,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 5,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 5,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1859.5,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 6,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 6,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 926.1,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 7,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    }
+   ],
+   "reliability_errors": []
+  },
   "r0404_livefix": {
    "cold": {
-    "ready_ms": 2533.9,
+    "ready_ms": 2743.7,
     "kind": "ready",
     "stateLabel": "псевдослучайный (локальный)",
     "lines": [
@@ -3404,13 +4494,13 @@
     "docOverflow": false
    },
    "lfdr_immediate": {
-    "ms": 86.5,
+    "ms": 116.7,
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс",
-    "result": "Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
     "refreshing": true,
     "statusKind": "ready"
    },
@@ -3453,7 +4543,7 @@
       "last_refill_length": 1024,
       "last_check": {
        "healthy": true,
-       "checked_at": 1797771471,
+       "checked_at": 1797780580,
        "latency_ms": 42,
        "deposited": false,
        "persisted": true
@@ -3501,9 +4591,9 @@
    "lfdr_success": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:27 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:16 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    },
    "explicit_local": {
     "line1": "Выбран локальный режим.",
@@ -3872,7 +4962,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 8,
-       "canvasesCreatedAll": 59,
+       "canvasesCreatedAll": 63,
        "globalListeners": 58,
        "rafPending": 6,
        "timeouts": 5,
@@ -3889,7 +4979,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 26,
-       "canvasesCreatedAll": 485,
+       "canvasesCreatedAll": 489,
        "globalListeners": 58,
        "rafPending": 5,
        "timeouts": 4,
@@ -3906,7 +4996,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 46,
-       "canvasesCreatedAll": 969,
+       "canvasesCreatedAll": 973,
        "globalListeners": 58,
        "rafPending": 5,
        "timeouts": 4,
@@ -3922,9 +5012,9 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 972,
+     "canvasesCreatedAll": 976,
      "globalListeners": 50,
-     "rafPending": 3,
+     "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
      "mapCalls": 1,
@@ -5860,7 +6950,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.117,
+     "nonzeroPct": 6.126,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -5918,7 +7008,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.373,
+     "nonzeroPct": 6.391,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -6423,9 +7513,9 @@
    "detail": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:27 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:27 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:16 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    }
   },
   {
@@ -6662,7 +7752,7 @@
    "name": "r0404 cold Random: ready from summary only, no full /api/status wait",
    "pass": true,
    "detail": {
-    "ready_ms": 2533.9,
+    "ready_ms": 2743.7,
     "kind": "ready",
     "stateLabel": "псевдослучайный (локальный)",
     "lines": [
@@ -6686,13 +7776,13 @@
    "name": "r0404 LfDR: immediate coherent success state while background summary still pending",
    "pass": true,
    "detail": {
-    "ms": 86.5,
+    "ms": 116.7,
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс",
-    "result": "Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 12:57:51 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 12:57:51 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
     "refreshing": true,
     "statusKind": "ready"
    }
@@ -6740,7 +7830,7 @@
        "last_refill_length": 1024,
        "last_check": {
         "healthy": true,
-        "checked_at": 1797771471,
+        "checked_at": 1797780580,
         "latency_ms": 42,
         "deposited": false,
         "persisted": true
@@ -6834,6 +7924,1148 @@
    }
   },
   {
+   "name": "r0404 summaryfix API: global summary defers heavy field/uses, keeps essential random",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "available": true,
+    "selected_source": "quantum",
+    "effective_source": "pseudorandom",
+    "quantum_active": false,
+    "anu_state": "active",
+    "blocker": "invalid_instance",
+    "key_present": true,
+    "provider": null,
+    "entropy_class": null,
+    "providers": [
+     {
+      "id": "ibm_quantum",
+      "title": "IBM Quantum",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 0,
+      "consumable": false,
+      "quarantined": 339,
+      "config_matches": false,
+      "state": "degraded",
+      "last_error": "invalid_instance",
+      "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+      "last_stage": "instance",
+      "last_failure_at": 1797580590,
+      "last_success_at": 1796480590,
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1796431822,
+      "last_refill_length": 1024,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      },
+      "last_job": {
+       "backend": "ibm_fez",
+       "state": "completed"
+      },
+      "jobs": [],
+      "plan": "Open",
+      "usage": null,
+      "key_present": true,
+      "crn_present": true,
+      "dependency": true,
+      "max_inflight": 1,
+      "max_jobs_per_day": 4,
+      "max_qpu_seconds_per_day": 120
+     },
+     {
+      "id": "anu",
+      "title": "ANU Quantum Numbers",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 1053,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "active",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795501393,
+      "last_refill_length": 1024
+     },
+     {
+      "id": "lfdr",
+      "title": "LfDR QRNG",
+      "entropy_class": "hardware_quantum",
+      "requires_key": false,
+      "configured": true,
+      "reserve": 1023,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "unverified",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795529371,
+      "last_refill_length": 1024,
+      "last_error": null,
+      "last_reason": null,
+      "last_success_at": null,
+      "last_failure_at": null,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      }
+     }
+    ],
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 1053,
+     "lfdr": 1023
+    },
+    "provider_quarantined": {
+     "ibm_quantum": 339,
+     "anu": 0,
+     "lfdr": 0
+    },
+    "reserve_quarantined": 339,
+    "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+    "reserve_remaining": 2076,
+    "buffer_max": 2048,
+    "low_watermark": 256,
+    "last_batch": {
+     "batch_id": "ibm_a0f2",
+     "provider": "ibm_quantum",
+     "provider_id": "ibm_quantum",
+     "data_type": "uint16",
+     "length": 1024,
+     "reserved_upto": 1024,
+     "consumed_upto": 849,
+     "created_at": 1796431822,
+     "config_matches": true
+    },
+    "last_use": {
+     "draw_id": "fixture-last-use",
+     "created_at": 1797744649,
+     "source": "pseudorandom",
+     "provider": "python-random",
+     "provider_id": null,
+     "fallback_reason": "invalid_instance",
+     "purpose": "sleep_after_consolidation"
+    },
+    "last_event_at": 1797744649,
+    "last_event_kind": "use",
+    "draws": {
+     "quantum": 10,
+     "pseudorandom": 4147
+    },
+    "last_fallback_reason": "invalid_instance",
+    "last_fallback_at": 1797580590,
+    "activated_at": 1791385085,
+    "fallback_setting": true,
+    "primary_provider": "ibm_quantum",
+    "primary_setting_raw": "ibm_quantum",
+    "primary_setting_state": "set",
+    "resolved_primary": "ibm_quantum",
+    "effective_provider": null,
+    "fallback_enabled": true,
+    "fallback_order": [],
+    "fallback_order_raw": [],
+    "fallback_order_state": "set",
+    "effective_order": [
+     "ibm_quantum"
+    ],
+    "prng_active": true,
+    "prng_setting": true,
+    "lfdr_state": "unverified",
+    "ibm_state": "degraded",
+    "ibm_jobs": [],
+    "ibm_last_job": {
+     "backend": "ibm_fez",
+     "state": "completed"
+    },
+    "ibm_plan": "Open",
+    "ibm_usage": null,
+    "ibm_usage_remaining_ru": null,
+    "ibm_usage_remaining_seconds": null,
+    "ibm_usage_limit_reached": null,
+    "ibm_key_present": true,
+    "ibm_crn_present": true,
+    "ibm_dependency": true,
+    "plan": "Trial",
+    "policy_version": "mca10a-v1",
+    "recent_draws": [],
+    "recent_draws_scope": "global",
+    "forecast": {
+     "mode": "pseudorandom",
+     "selected_source": "quantum",
+     "primary_provider": "ibm_quantum",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "order": [
+      "ibm_quantum"
+     ],
+     "skipped": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "blocker": "invalid_instance",
+     "fallback_provider": "ibm_quantum",
+     "local_fallback_allowed": true,
+     "computed_without_request": true
+    },
+    "fallback_provider": "ibm_quantum",
+    "skip_reasons": [
+     {
+      "provider": "ibm_quantum",
+      "reason": "invalid_instance"
+     }
+    ],
+    "field": {
+     "ready": false,
+     "state": "deferred",
+     "deferred": true,
+     "policy_version": "q07-field-v1",
+     "window_days": 30,
+     "generated_at": 1797780590,
+     "scope": "global"
+    },
+    "uses": {
+     "enabled": null,
+     "deferred": true,
+     "events": [],
+     "cursor": null,
+     "scope": "global"
+    },
+    "diagnostics_deferred": true
+   }
+  },
+  {
+   "name": "r0404 summaryfix API: chat summary scoped deferred field/uses (no global leak)",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "available": true,
+    "selected_source": "quantum",
+    "effective_source": "pseudorandom",
+    "quantum_active": false,
+    "anu_state": "active",
+    "blocker": "invalid_instance",
+    "key_present": true,
+    "provider": null,
+    "entropy_class": null,
+    "providers": [
+     {
+      "id": "ibm_quantum",
+      "title": "IBM Quantum",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 0,
+      "consumable": false,
+      "quarantined": 339,
+      "config_matches": false,
+      "state": "degraded",
+      "last_error": "invalid_instance",
+      "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+      "last_stage": "instance",
+      "last_failure_at": 1797580590,
+      "last_success_at": 1796480590,
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1796431822,
+      "last_refill_length": 1024,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      },
+      "last_job": {
+       "backend": "ibm_fez",
+       "state": "completed"
+      },
+      "jobs": [],
+      "plan": "Open",
+      "usage": null,
+      "key_present": true,
+      "crn_present": true,
+      "dependency": true,
+      "max_inflight": 1,
+      "max_jobs_per_day": 4,
+      "max_qpu_seconds_per_day": 120
+     },
+     {
+      "id": "anu",
+      "title": "ANU Quantum Numbers",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 1053,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "active",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795501393,
+      "last_refill_length": 1024
+     },
+     {
+      "id": "lfdr",
+      "title": "LfDR QRNG",
+      "entropy_class": "hardware_quantum",
+      "requires_key": false,
+      "configured": true,
+      "reserve": 1023,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "unverified",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795529371,
+      "last_refill_length": 1024,
+      "last_error": null,
+      "last_reason": null,
+      "last_success_at": null,
+      "last_failure_at": null,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      }
+     }
+    ],
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 1053,
+     "lfdr": 1023
+    },
+    "provider_quarantined": {
+     "ibm_quantum": 339,
+     "anu": 0,
+     "lfdr": 0
+    },
+    "reserve_quarantined": 339,
+    "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+    "reserve_remaining": 2076,
+    "buffer_max": 2048,
+    "low_watermark": 256,
+    "last_batch": {
+     "batch_id": "ibm_a0f2",
+     "provider": "ibm_quantum",
+     "provider_id": "ibm_quantum",
+     "data_type": "uint16",
+     "length": 1024,
+     "reserved_upto": 1024,
+     "consumed_upto": 849,
+     "created_at": 1796431822,
+     "config_matches": true
+    },
+    "last_use": {
+     "draw_id": "fixture-last-use",
+     "created_at": 1797744649,
+     "source": "pseudorandom",
+     "provider": "python-random",
+     "provider_id": null,
+     "fallback_reason": "invalid_instance",
+     "purpose": "sleep_after_consolidation"
+    },
+    "last_event_at": 1797744649,
+    "last_event_kind": "use",
+    "draws": {
+     "quantum": 10,
+     "pseudorandom": 4147
+    },
+    "last_fallback_reason": "invalid_instance",
+    "last_fallback_at": 1797580590,
+    "activated_at": 1791385085,
+    "fallback_setting": true,
+    "primary_provider": "ibm_quantum",
+    "primary_setting_raw": "ibm_quantum",
+    "primary_setting_state": "set",
+    "resolved_primary": "ibm_quantum",
+    "effective_provider": null,
+    "fallback_enabled": true,
+    "fallback_order": [],
+    "fallback_order_raw": [],
+    "fallback_order_state": "set",
+    "effective_order": [
+     "ibm_quantum"
+    ],
+    "prng_active": true,
+    "prng_setting": true,
+    "lfdr_state": "unverified",
+    "ibm_state": "degraded",
+    "ibm_jobs": [],
+    "ibm_last_job": {
+     "backend": "ibm_fez",
+     "state": "completed"
+    },
+    "ibm_plan": "Open",
+    "ibm_usage": null,
+    "ibm_usage_remaining_ru": null,
+    "ibm_usage_remaining_seconds": null,
+    "ibm_usage_limit_reached": null,
+    "ibm_key_present": true,
+    "ibm_crn_present": true,
+    "ibm_dependency": true,
+    "plan": "Trial",
+    "policy_version": "mca10a-v1",
+    "recent_draws": [],
+    "recent_draws_scope": "chat",
+    "forecast": {
+     "mode": "pseudorandom",
+     "selected_source": "quantum",
+     "primary_provider": "ibm_quantum",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "order": [
+      "ibm_quantum"
+     ],
+     "skipped": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "blocker": "invalid_instance",
+     "fallback_provider": "ibm_quantum",
+     "local_fallback_allowed": true,
+     "computed_without_request": true
+    },
+    "fallback_provider": "ibm_quantum",
+    "skip_reasons": [
+     {
+      "provider": "ibm_quantum",
+      "reason": "invalid_instance"
+     }
+    ],
+    "field": {
+     "ready": false,
+     "state": "deferred",
+     "deferred": true,
+     "policy_version": "q07-field-v1",
+     "window_days": 30,
+     "generated_at": 1797780590,
+     "scope": "chat"
+    },
+    "uses": {
+     "enabled": null,
+     "deferred": true,
+     "events": [],
+     "cursor": null,
+     "scope": "chat"
+    },
+    "diagnostics_deferred": true
+   }
+  },
+  {
+   "name": "r0404 summaryfix API: limited/restricted summary scoped without data leak",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "available": true,
+    "selected_source": "quantum",
+    "effective_source": "pseudorandom",
+    "quantum_active": false,
+    "anu_state": "active",
+    "blocker": "invalid_instance",
+    "key_present": true,
+    "provider": null,
+    "entropy_class": null,
+    "providers": [
+     {
+      "id": "ibm_quantum",
+      "title": "IBM Quantum",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 0,
+      "consumable": false,
+      "quarantined": 339,
+      "config_matches": false,
+      "state": "degraded",
+      "last_error": "invalid_instance",
+      "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
+      "last_stage": "instance",
+      "last_failure_at": 1797580590,
+      "last_success_at": 1796480590,
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1796431822,
+      "last_refill_length": 1024,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      },
+      "last_job": {
+       "backend": "ibm_fez",
+       "state": "completed"
+      },
+      "jobs": [],
+      "plan": "Open",
+      "usage": null,
+      "key_present": true,
+      "crn_present": true,
+      "dependency": true,
+      "max_inflight": 1,
+      "max_jobs_per_day": 4,
+      "max_qpu_seconds_per_day": 120
+     },
+     {
+      "id": "anu",
+      "title": "ANU Quantum Numbers",
+      "entropy_class": "hardware_quantum",
+      "requires_key": true,
+      "configured": true,
+      "reserve": 1053,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "active",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795501393,
+      "last_refill_length": 1024
+     },
+     {
+      "id": "lfdr",
+      "title": "LfDR QRNG",
+      "entropy_class": "hardware_quantum",
+      "requires_key": false,
+      "configured": true,
+      "reserve": 1023,
+      "consumable": true,
+      "quarantined": 0,
+      "config_matches": true,
+      "state": "unverified",
+      "last_check": null,
+      "last_check_at": null,
+      "last_check_healthy": null,
+      "last_check_blocker": null,
+      "last_check_stage": null,
+      "last_check_latency_ms": null,
+      "last_check_length": null,
+      "last_refill_at": 1795529371,
+      "last_refill_length": 1024,
+      "last_error": null,
+      "last_reason": null,
+      "last_success_at": null,
+      "last_failure_at": null,
+      "breaker": {
+       "fails": 0,
+       "circuit_open_until": 0.0
+      }
+     }
+    ],
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 1053,
+     "lfdr": 1023
+    },
+    "provider_quarantined": {
+     "ibm_quantum": 339,
+     "anu": 0,
+     "lfdr": 0
+    },
+    "reserve_quarantined": 339,
+    "fallback_setting_label": "псевдослучайный откат (не квантовый)",
+    "reserve_remaining": 2076,
+    "buffer_max": 2048,
+    "low_watermark": 256,
+    "last_batch": {
+     "batch_id": "ibm_a0f2",
+     "provider": "ibm_quantum",
+     "provider_id": "ibm_quantum",
+     "data_type": "uint16",
+     "length": 1024,
+     "reserved_upto": 1024,
+     "consumed_upto": 849,
+     "created_at": 1796431822,
+     "config_matches": true
+    },
+    "last_use": null,
+    "last_event_at": 1796431822,
+    "last_event_kind": "refill",
+    "draws": {
+     "quantum": 10,
+     "pseudorandom": 4147
+    },
+    "last_fallback_reason": "invalid_instance",
+    "last_fallback_at": 1797580590,
+    "activated_at": 1791385085,
+    "fallback_setting": true,
+    "primary_provider": "ibm_quantum",
+    "primary_setting_raw": "ibm_quantum",
+    "primary_setting_state": "set",
+    "resolved_primary": "ibm_quantum",
+    "effective_provider": null,
+    "fallback_enabled": true,
+    "fallback_order": [],
+    "fallback_order_raw": [],
+    "fallback_order_state": "set",
+    "effective_order": [
+     "ibm_quantum"
+    ],
+    "prng_active": true,
+    "prng_setting": true,
+    "lfdr_state": "unverified",
+    "ibm_state": "degraded",
+    "ibm_jobs": [],
+    "ibm_last_job": {
+     "backend": "ibm_fez",
+     "state": "completed"
+    },
+    "ibm_plan": "Open",
+    "ibm_usage": null,
+    "ibm_usage_remaining_ru": null,
+    "ibm_usage_remaining_seconds": null,
+    "ibm_usage_limit_reached": null,
+    "ibm_key_present": true,
+    "ibm_crn_present": true,
+    "ibm_dependency": true,
+    "plan": "Trial",
+    "policy_version": "mca10a-v1",
+    "recent_draws": [],
+    "recent_draws_scope": "restricted",
+    "forecast": {
+     "mode": "pseudorandom",
+     "selected_source": "quantum",
+     "primary_provider": "ibm_quantum",
+     "resolved_primary": "ibm_quantum",
+     "effective_provider": null,
+     "order": [
+      "ibm_quantum"
+     ],
+     "skipped": [
+      {
+       "provider": "ibm_quantum",
+       "reason": "invalid_instance"
+      }
+     ],
+     "blocker": "invalid_instance",
+     "fallback_provider": "ibm_quantum",
+     "local_fallback_allowed": true,
+     "computed_without_request": true
+    },
+    "fallback_provider": "ibm_quantum",
+    "skip_reasons": [
+     {
+      "provider": "ibm_quantum",
+      "reason": "invalid_instance"
+     }
+    ],
+    "field": {
+     "ready": false,
+     "state": "deferred",
+     "deferred": true,
+     "policy_version": "q07-field-v1",
+     "window_days": 30,
+     "generated_at": 1797780590,
+     "scope": "restricted"
+    },
+    "uses": {
+     "enabled": null,
+     "deferred": true,
+     "events": [],
+     "cursor": null,
+     "scope": "restricted"
+    },
+    "diagnostics_deferred": true
+   }
+  },
+  {
+   "name": "r0404 summaryfix API: full global status keeps real field/uses",
+   "pass": true,
+   "detail": {
+    "field": {
+     "ready": true,
+     "state": "no_data",
+     "policy_version": "q07-field-v1",
+     "window_days": 30,
+     "generated_at": 1797780590,
+     "scope": "global",
+     "maps": 2,
+     "primary": {
+      "cells": 3,
+      "observations": 21,
+      "state": "no_data",
+      "anomaly_kind": "none",
+      "null_quantile": 0.95
+     }
+    },
+    "uses": {
+     "enabled": true,
+     "cursor": 1,
+     "scope": "global",
+     "events": [
+      {
+       "key": "fixture-use-global",
+       "ts": 1797780410,
+       "event_name": "random_uses",
+       "outcome": "success",
+       "stage": "fixture",
+       "reason_code": null,
+       "details": {
+        "purpose": "fixture_use_global",
+        "actual_source": "pseudorandom",
+        "actual_provider": null,
+        "selected": "fixture",
+        "form": "observation"
+       }
+      }
+     ]
+    },
+    "recent_draws_scope": "global"
+   }
+  },
+  {
+   "name": "r0404 summaryfix API: full chat status keeps real scoped field/uses",
+   "pass": true,
+   "detail": {
+    "field": {
+     "ready": true,
+     "state": "no_data",
+     "policy_version": "q07-field-v1",
+     "window_days": 30,
+     "generated_at": 1797780590,
+     "scope": "chat",
+     "maps": 1,
+     "primary": {
+      "cells": 2,
+      "observations": 6,
+      "state": "no_data",
+      "anomaly_kind": "none",
+      "null_quantile": 0.95
+     }
+    },
+    "uses": {
+     "enabled": true,
+     "cursor": 1,
+     "scope": "chat",
+     "events": [
+      {
+       "key": "fixture-use-chat",
+       "ts": 1797780410,
+       "event_name": "random_uses",
+       "outcome": "success",
+       "stage": "fixture",
+       "reason_code": null,
+       "details": {
+        "purpose": "fixture_use_chat",
+        "actual_source": "pseudorandom",
+        "actual_provider": null,
+        "selected": "fixture",
+        "form": "observation"
+       }
+      }
+     ]
+    },
+    "recent_draws_scope": "chat"
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI: cold Status summary shows honest deferred uses before full status",
+   "pass": true,
+   "detail": {
+    "usesText": "Лента применений загрузится вместе с полной сводкой статуса. Лента воспроизводит записанные события (0/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesPending": true,
+    "randomFieldReady": false,
+    "randomUsesDeferred": true,
+    "randomFieldScope": "global",
+    "randomUsesScope": "global",
+    "diagnosticsDeferred": true,
+    "statusPartial": true,
+    "statusDetailBusy": true,
+    "summaryCalls": 1,
+    "fullDone": 0
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI: full status renders real field/uses and clears deferred",
+   "pass": true,
+   "detail": {
+    "fieldState": "no_data",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
+    "usesText": "20.12.2026, 15:26:59fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesPending": false,
+    "randomFieldReady": true,
+    "randomFieldScope": "global",
+    "fieldObservations": 21,
+    "fieldCells": 3,
+    "fieldMaps": 2,
+    "usesEnabled": true,
+    "usesDeferred": null,
+    "usesScope": "global",
+    "usesEvents": 1,
+    "usesPurpose": "fixture_use_global",
+    "diagnosticsDeferred": false,
+    "statusPartial": false,
+    "fullDone": 1
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI: field-unavailable full snapshot renders honest unavailable state",
+   "pass": true,
+   "detail": {
+    "state": "unavailable",
+    "text": "Поле допустимых фокусов · окно 30 дней Поле недоступно — данные журнала не прочитаны",
+    "randomFieldReady": false,
+    "intentsPresent": true
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI: same-scope summary refresh shows deferred field honestly while preserving confirmed full uses",
+   "pass": true,
+   "detail": {
+    "fieldState": "deferred",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Поле загрузится вместе с полной сводкой статуса",
+    "fieldReady": false,
+    "fieldScope": "global",
+    "fieldDeferred": true,
+    "usesEnabled": true,
+    "usesScope": "global",
+    "usesEvents": 1,
+    "diagnosticsDeferred": false,
+    "statusPartial": true,
+    "statusDetailBusy": true
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI: full after same-scope refresh restores real field and stays coherent",
+   "pass": true,
+   "detail": {
+    "fieldState": "no_data",
+    "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
+    "fieldReady": true,
+    "usesEnabled": true,
+    "usesEvents": 1,
+    "statusPartial": false
+   }
+  },
+  {
+   "name": "r0404 summaryfix UI deferred/full: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "r0404 summaryfix reliability: 5 cold Random reloads under blocked shared DB all ready fast, no full status/POST/errors",
+   "pass": true,
+   "detail": [
+    {
+     "run": 1,
+     "elapsed_ms": 1185.3,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 2,
+     "elapsed_ms": 1978.0,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 3,
+     "elapsed_ms": 1935.6,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 4,
+     "elapsed_ms": 2124.5,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "run": 5,
+     "elapsed_ms": 1946.9,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "lfdrEnabled": true,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "activeChatId": null,
+     "summaryCalls": 1,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    }
+   ]
+  },
+  {
+   "name": "r0404 summaryfix reliability: 6 UI scope switches under blocked shared DB all ready scoped, no stale/global leak/full status/POST",
+   "pass": true,
+   "detail": [
+    {
+     "i": 1,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1339.4,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 2,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 2,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 1382.0,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 3,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 3,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1411.8,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 4,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 4,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 1033.8,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 5,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 5,
+     "target": "chat",
+     "targetChat": "-1001987654321",
+     "elapsed_ms": 1859.5,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": -1001987654321,
+     "fieldScope": "chat",
+     "usesScope": "chat",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "chat",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 6,
+     "lastSummaryXchat": "-1001987654321",
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    },
+    {
+     "i": 6,
+     "target": "global",
+     "targetChat": null,
+     "elapsed_ms": 926.1,
+     "kind": "ready",
+     "lines": [
+      "Выбран IBM Quantum. Резервные источники не выбраны.",
+      "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+      "IBM Quantum не нашёл экземпляр. Проверьте CRN и доступ ключа или настройте резерв."
+     ],
+     "rows": 3,
+     "activeChatId": null,
+     "fieldScope": "global",
+     "usesScope": "global",
+     "fieldReady": false,
+     "usesEnabled": null,
+     "recentScope": "global",
+     "diagnosticsDeferred": true,
+     "summaryCalls": 7,
+     "lastSummaryXchat": null,
+     "fullCalls": 0,
+     "fullDone": 0,
+     "posts": 0
+    }
+   ]
+  },
+  {
+   "name": "r0404 summaryfix reliability: no page errors under blocked shared DB/scope switches",
+   "pass": true,
+   "detail": []
+  },
+  {
    "name": "r0405 live-like: core=420 subset prefix ready, marker/load-more, totals honest",
    "pass": true,
    "detail": {
@@ -6918,9 +9150,9 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 972,
+     "canvasesCreatedAll": 976,
      "globalListeners": 50,
-     "rafPending": 3,
+     "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
      "mapCalls": 1,
@@ -6952,9 +9184,9 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 972,
+     "canvasesCreatedAll": 976,
      "globalListeners": 50,
-     "rafPending": 3,
+     "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
      "mapCalls": 1,
@@ -6986,9 +9218,9 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 972,
+     "canvasesCreatedAll": 976,
      "globalListeners": 50,
-     "rafPending": 3,
+     "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
      "mapCalls": 1,
@@ -7018,7 +9250,7 @@
   }
  ],
  "ok": true,
- "checks_total": 175,
- "checks_passed": 175,
+ "checks_total": 189,
+ "checks_passed": 189,
  "checks_failed": []
 }
