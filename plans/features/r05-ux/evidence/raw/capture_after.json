@@ -1,0 +1,5575 @@
+{
+ "tag": "after",
+ "started_at": "2026-12-20T23:24:49.366807+00:00",
+ "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-UX-6ec6cb91e764-1d2a55b2",
+ "widths": {
+  "360": {
+   "width": 360,
+   "height": 740,
+   "touch": true,
+   "pages": {
+    "status": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 24,
+      "y": 774,
+      "w": 312,
+      "h": 298
+     },
+     "summaryBox": {
+      "x": 24,
+      "y": 111,
+      "w": 312,
+      "h": 469
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_text": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_media": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_embed": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_reliability": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      360,
+      740
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 213,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 9,
+      "w": 72,
+      "right": 81,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    }
+   },
+   "pageerrors": []
+  },
+  "390": {
+   "width": 390,
+   "height": 844,
+   "touch": true,
+   "pages": {
+    "status": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 24,
+      "y": 681,
+      "w": 342,
+      "h": 324
+     },
+     "summaryBox": {
+      "x": 24,
+      "y": 111,
+      "w": 342,
+      "h": 376
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_text": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_media": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_embed": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_reliability": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 215,
+      "w": 93,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 11,
+      "w": 78,
+      "right": 88,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "status_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 8,
+      "w": 116,
+      "h": 55
+     },
+     "headerFit": "stack",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 13,
+      "w": 97,
+      "right": 110,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 30,
+      "y": -2695,
+      "w": 330,
+      "h": 323
+     },
+     "summaryBox": {
+      "x": 30,
+      "y": -3530,
+      "w": 330,
+      "h": 572
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 8,
+      "w": 116,
+      "h": 55
+     },
+     "headerFit": "stack",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 13,
+      "w": 97,
+      "right": 110,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      390,
+      844
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 8,
+      "w": 116,
+      "h": 55
+     },
+     "headerFit": "stack",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 13,
+      "w": 97,
+      "right": 110,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules_keyboard": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      390,
+      430
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 8,
+      "w": 116,
+      "h": 55
+     },
+     "headerFit": "stack",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 13,
+      "w": 97,
+      "right": 110,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_keyboard": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      390,
+      430
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 8,
+      "w": 116,
+      "h": 55
+     },
+     "headerFit": "stack",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 13,
+      "w": 97,
+      "right": 110,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    }
+   },
+   "pageerrors": []
+  },
+  "768": {
+   "width": 768,
+   "height": 1024,
+   "touch": true,
+   "pages": {
+    "status": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 34,
+      "y": 629,
+      "w": 700,
+      "h": 354
+     },
+     "summaryBox": {
+      "x": 34,
+      "y": 166,
+      "w": 700,
+      "h": 348
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_text": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_media": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_embed": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_reliability": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      768,
+      1024
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [],
+     "tinyTargetCount": 0,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 15,
+      "w": 104,
+      "h": 44
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    }
+   },
+   "pageerrors": []
+  },
+  "1280": {
+   "width": 1280,
+   "height": 900,
+   "touch": false,
+   "pages": {
+    "status": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 83,
+       "h": 32,
+       "cls": "nc-btn nc-btn--quiet"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash-",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: text-embedding-3-lar",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Ошибки: 0за период ↓",
+       "w": 197,
+       "h": 41,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Предупреждения: 0за период ↓",
+       "w": 255,
+       "h": 41,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": " Перезапустить",
+       "w": 164,
+       "h": 34,
+       "cls": "btn-ghost status-health__bot-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": " Остановить",
+       "w": 139,
+       "h": 34,
+       "cls": "btn-ghost status-health__bot-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "⛶ Полный экран",
+       "w": 132,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto cog-head__full"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Показать больше",
+       "w": 139,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить карту",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Найти в памяти",
+       "w": 798,
+       "h": 40,
+       "cls": "graph-search__input cog-omni__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "Причины: настройки памяти",
+       "w": 181,
+       "h": 24,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "A",
+       "text": "История прогонов",
+       "w": 115,
+       "h": 24,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настройки блока (default/effective/источни",
+       "w": 349,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "Открыть Аналитику →",
+       "w": 141,
+       "h": 14,
+       "cls": "underline text-violet-300"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить инициативу",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 61,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 913,
+      "y": 118,
+      "w": 329,
+      "h": 313
+     },
+     "summaryBox": {
+      "x": 262,
+      "y": 118,
+      "w": 637,
+      "h": 351
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_text": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 606,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Использовать основную модель",
+       "w": 233,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Добавить подключение",
+       "w": 179,
+       "h": 40,
+       "cls": "btn-accent text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Все",
+       "w": 52,
+       "h": 40,
+       "cls": "btn-ghost text-xs btn-accent"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Только свои модели",
+       "w": 161,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 46,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_media": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 606,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 232,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 32,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_embed": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 606,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 232,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs"
+      }
+     ],
+     "tinyTargetCount": 29,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_reliability": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 606,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 188,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 232,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Технический ключ models.llm_cb_failure_thr",
+       "w": 343,
+       "h": 24,
+       "cls": "tech-key__value font-mono"
+      }
+     ],
+     "tinyTargetCount": 35,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Найти модуль",
+       "w": 558,
+       "h": 40,
+       "cls": "field module-search"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Все",
+       "w": 46,
+       "h": 34,
+       "cls": "module-filter-btn active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Включены",
+       "w": 87,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выключены",
+       "w": 97,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Требуют внимания",
+       "w": 142,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «PERMsoc»",
+       "w": 122,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      }
+     ],
+     "tinyTargetCount": 40,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 859,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "status_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 103,
+       "h": 40,
+       "cls": "nc-btn nc-btn--quiet"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash-",
+       "w": 107,
+       "h": 35,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash",
+       "w": 107,
+       "h": 35,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: text-embedding-3-lar",
+       "w": 107,
+       "h": 35,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "A",
+       "text": "Причины: настройки памяти",
+       "w": 226,
+       "h": 30,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "A",
+       "text": "История прогонов",
+       "w": 144,
+       "h": 30,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "A",
+       "text": "Открыть Аналитику →",
+       "w": 176,
+       "h": 18,
+       "cls": "underline text-violet-300"
+      },
+      {
+       "tag": "A",
+       "text": "Подробнее в Аналитике →",
+       "w": 208,
+       "h": 18,
+       "cls": "text-xs underline text-violet-300"
+      },
+      {
+       "tag": "A",
+       "text": "Детали в «Случайности» →",
+       "w": 215,
+       "h": 20,
+       "cls": "text-xs underline text-violet-300 ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "Таблица уроков",
+       "w": 126,
+       "h": 23,
+       "cls": "underline text-violet-300"
+      },
+      {
+       "tag": "A",
+       "text": "Развернуть цепочку →",
+       "w": 177,
+       "h": 20,
+       "cls": "text-xs underline text-violet-300 ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "«Опыте»",
+       "w": 70,
+       "h": 18,
+       "cls": "underline text-violet-300"
+      }
+     ],
+     "tinyTargetCount": 12,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 756,
+      "w": 129,
+      "h": 45
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 21,
+      "w": 111,
+      "right": 132,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 883,
+      "y": -1584,
+      "w": 350,
+      "h": 373
+     },
+     "summaryBox": {
+      "x": 328,
+      "y": -1584,
+      "w": 538,
+      "h": 487
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 54,
+       "h": 21,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 18,
+       "h": 21,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Технический ключ models.llm_cb_failure_thr",
+       "w": 270,
+       "h": 30,
+       "cls": "tech-key__value font-mono"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Скопировать технический ключ models.llm_cb",
+       "w": 104,
+       "h": 40,
+       "cls": "tech-key__copy"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Технический ключ models.llm_cb_cooldown_se",
+       "w": 270,
+       "h": 30,
+       "cls": "tech-key__value font-mono"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Скопировать технический ключ models.llm_cb",
+       "w": 104,
+       "h": 40,
+       "cls": "tech-key__copy"
+      }
+     ],
+     "tinyTargetCount": 6,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 756,
+      "w": 129,
+      "h": 45
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 21,
+      "w": 111,
+      "right": 132,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules_textzoom": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      1280,
+      900
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Все",
+       "w": 58,
+       "h": 43,
+       "cls": "module-filter-btn active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Включены",
+       "w": 108,
+       "h": 43,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выключены",
+       "w": 120,
+       "h": 43,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Требуют внимания",
+       "w": 177,
+       "h": 43,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 145,
+       "h": 35,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 145,
+       "h": 35,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «PERMsoc»",
+       "w": 153,
+       "h": 35,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 145,
+       "h": 35,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 85,
+       "h": 30,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      }
+     ],
+     "tinyTargetCount": 29,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 756,
+      "w": 129,
+      "h": 45
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 21,
+      "w": 111,
+      "right": 132,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    }
+   },
+   "pageerrors": []
+  },
+  "1920": {
+   "width": 1920,
+   "height": 1080,
+   "touch": false,
+   "pages": {
+    "status": {
+     "title": "AdminBot — Админка",
+     "url": "#/",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 83,
+       "h": 32,
+       "cls": "nc-btn nc-btn--quiet"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash-",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: deepseek-v4.1-flash",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Копировать ID модели: text-embedding-3-lar",
+       "w": 86,
+       "h": 28,
+       "cls": "nc-copy-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Ошибки: 0за период ↓",
+       "w": 197,
+       "h": 41,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Предупреждения: 0за период ↓",
+       "w": 255,
+       "h": 41,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": " Перезапустить",
+       "w": 164,
+       "h": 34,
+       "cls": "btn-ghost status-health__bot-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": " Остановить",
+       "w": 139,
+       "h": 34,
+       "cls": "btn-ghost status-health__bot-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "⛶ Полный экран",
+       "w": 132,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto cog-head__full"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Показать больше",
+       "w": 139,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить карту",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Найти в памяти",
+       "w": 1438,
+       "h": 40,
+       "cls": "graph-search__input cog-omni__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "Причины: настройки памяти",
+       "w": 181,
+       "h": 24,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "A",
+       "text": "История прогонов",
+       "w": 115,
+       "h": 24,
+       "cls": "mem-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настройки блока (default/effective/источни",
+       "w": 349,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить",
+       "w": 41,
+       "h": 40,
+       "cls": "btn-ghost text-xs ml-auto"
+      },
+      {
+       "tag": "A",
+       "text": "Открыть Аналитику →",
+       "w": 141,
+       "h": 14,
+       "cls": "underline text-violet-300"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить инициативу",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 61,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": false,
+     "brainBox": {
+      "x": 1335,
+      "y": 118,
+      "w": 548,
+      "h": 432
+     },
+     "summaryBox": {
+      "x": 262,
+      "y": 118,
+      "w": 1059,
+      "h": 320
+     },
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_text": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 1246,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Использовать основную модель",
+       "w": 233,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Добавить подключение",
+       "w": 179,
+       "h": 40,
+       "cls": "btn-accent text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Все",
+       "w": 52,
+       "h": 40,
+       "cls": "btn-ghost text-xs btn-accent"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Только свои модели",
+       "w": 161,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Настроить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 46,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_media": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 1246,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 552,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      }
+     ],
+     "tinyTargetCount": 32,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_embed": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 1246,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 552,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs"
+      }
+     ],
+     "tinyTargetCount": 29,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "ai_reliability": {
+     "title": "AdminBot — Админка",
+     "url": "#/ai/llm",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 43,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 14,
+       "h": 17,
+       "cls": "breadcrumb-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Поиск по назначениям, моделям и технически",
+       "w": 1246,
+       "h": 40,
+       "cls": "field flex-1"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Обновить диагностику",
+       "w": 175,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Изменить",
+       "w": 89,
+       "h": 36,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 445,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "",
+       "w": 552,
+       "h": 40,
+       "cls": "field secret-field__input"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Заменить",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Удалить",
+       "w": 81,
+       "h": 40,
+       "cls": "btn-ghost text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Сохранить",
+       "w": 96,
+       "h": 40,
+       "cls": "btn-ghost text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Проверить",
+       "w": 99,
+       "h": 40,
+       "cls": "btn-accent prov-test-btn text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Технический ключ models.llm_cb_failure_thr",
+       "w": 663,
+       "h": 24,
+       "cls": "tech-key__value font-mono"
+      }
+     ],
+     "tinyTargetCount": 35,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    },
+    "modules": {
+     "title": "AdminBot — Админка",
+     "url": "#/modules",
+     "viewport": [
+      1920,
+      1080
+     ],
+     "docOverflow": 0,
+     "mainOverflow": 0,
+     "smallFonts": [],
+     "smallFontCount": 0,
+     "tinyTargets": [
+      {
+       "tag": "BUTTON",
+       "text": "Статус",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Справка",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Модули",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "ИИ",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Память",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Аналитика",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Доступы",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "PERMsoc",
+       "w": 184,
+       "h": 40,
+       "cls": "sidebar-link"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выбор контекста",
+       "w": 104,
+       "h": 36,
+       "cls": "scope-trigger field text-xs"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Поиск по приложению",
+       "w": 89,
+       "h": 40,
+       "cls": "btn-ghost header-search-btn shrink-0"
+      },
+      {
+       "tag": "INPUT",
+       "text": "Найти модуль",
+       "w": 1198,
+       "h": 40,
+       "cls": "field module-search"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Все",
+       "w": 46,
+       "h": 34,
+       "cls": "module-filter-btn active"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Включены",
+       "w": 87,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Выключены",
+       "w": 97,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Требуют внимания",
+       "w": 142,
+       "h": 34,
+       "cls": "module-filter-btn"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «PERMsoc»",
+       "w": 122,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "A",
+       "text": "Часть «Памяти»",
+       "w": 116,
+       "h": 28,
+       "cls": "module-parent-chip"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      },
+      {
+       "tag": "BUTTON",
+       "text": "Открыть",
+       "w": 69,
+       "h": 24,
+       "cls": "btn-ghost module-params-btn text-xs shrink-0"
+      }
+     ],
+     "tinyTargetCount": 40,
+     "scopeText": "Весь бот ▾",
+     "scopeBadges": 0,
+     "scopeKind": "global",
+     "scopeTriggerBox": {
+      "x": 1499,
+      "w": 104,
+      "h": 36
+     },
+     "headerFit": "",
+     "brandText": "Adminbot",
+     "brandBox": {
+      "x": 17,
+      "w": 89,
+      "right": 106,
+      "clipped": false
+     },
+     "brainTitle": null,
+     "brainBox": null,
+     "summaryBox": null,
+     "appReady": true,
+     "activeTab": ""
+    }
+   },
+   "pageerrors": []
+  }
+ },
+ "errors": [],
+ "interactions": {
+  "status_problem": {
+   "title": "AdminBot — Админка",
+   "url": "#/",
+   "viewport": [
+    1280,
+    900
+   ],
+   "docOverflow": 0,
+   "mainOverflow": 0,
+   "smallFonts": [],
+   "smallFontCount": 0,
+   "tinyTargets": [
+    {
+     "tag": "BUTTON",
+     "text": "Статус",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link active"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Справка",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Модули",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "ИИ",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Память",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Аналитика",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Доступы",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "PERMsoc",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Выбор контекста",
+     "w": 104,
+     "h": 36,
+     "cls": "scope-trigger field text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Поиск по приложению",
+     "w": 89,
+     "h": 40,
+     "cls": "btn-ghost header-search-btn shrink-0"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 83,
+     "h": 32,
+     "cls": "nc-btn nc-btn--quiet"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash-",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: text-embedding-3-lar",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Ошибки: 1за период ↓",
+     "w": 197,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Предупреждения: 1за период ↓",
+     "w": 255,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "A",
+     "text": "Проблемы: 1 · Открыть в Аналитике →",
+     "w": 244,
+     "h": 16,
+     "cls": "text-xs text-amber-300 underline"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Перезапустить",
+     "w": 164,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Остановить",
+     "w": 139,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "⛶ Полный экран",
+     "w": 132,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto cog-head__full"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Показать больше",
+     "w": 139,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить карту",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "INPUT",
+     "text": "Найти в памяти",
+     "w": 798,
+     "h": 40,
+     "cls": "graph-search__input cog-omni__input"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Причины: настройки памяти",
+     "w": 181,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "A",
+     "text": "История прогонов",
+     "w": 115,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Настройки блока (default/effective/источни",
+     "w": 349,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Открыть Аналитику →",
+     "w": 141,
+     "h": 14,
+     "cls": "underline text-violet-300"
+    }
+   ],
+   "tinyTargetCount": 62,
+   "scopeText": "Весь бот ▾",
+   "scopeBadges": 0,
+   "scopeKind": "global",
+   "scopeTriggerBox": {
+    "x": 859,
+    "w": 104,
+    "h": 36
+   },
+   "headerFit": "",
+   "brandText": "Adminbot",
+   "brandBox": {
+    "x": 17,
+    "w": 89,
+    "right": 106,
+    "clipped": false
+   },
+   "brainTitle": false,
+   "brainBox": {
+    "x": 913,
+    "y": 118,
+    "w": 329,
+    "h": 313
+   },
+   "summaryBox": {
+    "x": 262,
+    "y": 118,
+    "w": 637,
+    "h": 468
+   },
+   "appReady": true,
+   "activeTab": "",
+   "vm": {
+    "heart": "",
+    "stale": false
+   }
+  },
+  "status_stale": {
+   "title": "AdminBot — Админка",
+   "url": "#/",
+   "viewport": [
+    1280,
+    900
+   ],
+   "docOverflow": 0,
+   "mainOverflow": 0,
+   "smallFonts": [],
+   "smallFontCount": 0,
+   "tinyTargets": [
+    {
+     "tag": "BUTTON",
+     "text": "Статус",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link active"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Справка",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Модули",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "ИИ",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Память",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Аналитика",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Доступы",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "PERMsoc",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Выбор контекста",
+     "w": 104,
+     "h": 36,
+     "cls": "scope-trigger field text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Поиск по приложению",
+     "w": 89,
+     "h": 40,
+     "cls": "btn-ghost header-search-btn shrink-0"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 83,
+     "h": 32,
+     "cls": "nc-btn nc-btn--quiet"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash-",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: text-embedding-3-lar",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Ошибки: 0за период ↓",
+     "w": 197,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Предупреждения: 0за период ↓",
+     "w": 255,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Перезапустить",
+     "w": 164,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Остановить",
+     "w": 139,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "⛶ Полный экран",
+     "w": 132,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto cog-head__full"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Показать больше",
+     "w": 139,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить карту",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "INPUT",
+     "text": "Найти в памяти",
+     "w": 798,
+     "h": 40,
+     "cls": "graph-search__input cog-omni__input"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Причины: настройки памяти",
+     "w": 181,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "A",
+     "text": "История прогонов",
+     "w": 115,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Настройки блока (default/effective/источни",
+     "w": 349,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Открыть Аналитику →",
+     "w": 141,
+     "h": 14,
+     "cls": "underline text-violet-300"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Проверить инициативу",
+     "w": 175,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    }
+   ],
+   "tinyTargetCount": 61,
+   "scopeText": "Весь бот ▾",
+   "scopeBadges": 0,
+   "scopeKind": "global",
+   "scopeTriggerBox": {
+    "x": 859,
+    "w": 104,
+    "h": 36
+   },
+   "headerFit": "",
+   "brandText": "Adminbot",
+   "brandBox": {
+    "x": 17,
+    "w": 89,
+    "right": 106,
+    "clipped": false
+   },
+   "brainTitle": false,
+   "brainBox": {
+    "x": 913,
+    "y": 118,
+    "w": 329,
+    "h": 313
+   },
+   "summaryBox": {
+    "x": 262,
+    "y": 118,
+    "w": 637,
+    "h": 490
+   },
+   "appReady": true,
+   "activeTab": "",
+   "vm": {
+    "heart": "",
+    "stale": true
+   },
+   "staleTextShown": true
+  },
+  "status_stopped": {
+   "title": "AdminBot — Админка",
+   "url": "#/",
+   "viewport": [
+    1280,
+    900
+   ],
+   "docOverflow": 0,
+   "mainOverflow": 0,
+   "smallFonts": [],
+   "smallFontCount": 0,
+   "tinyTargets": [
+    {
+     "tag": "BUTTON",
+     "text": "Статус",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link active"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Справка",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Модули",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "ИИ",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Память",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Аналитика",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Доступы",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "PERMsoc",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Выбор контекста",
+     "w": 104,
+     "h": 36,
+     "cls": "scope-trigger field text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Поиск по приложению",
+     "w": 89,
+     "h": 40,
+     "cls": "btn-ghost header-search-btn shrink-0"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 83,
+     "h": 32,
+     "cls": "nc-btn nc-btn--quiet"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash-",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: text-embedding-3-lar",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Ошибки: 0за период ↓",
+     "w": 197,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Предупреждения: 0за период ↓",
+     "w": 255,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Запустить",
+     "w": 130,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "⛶ Полный экран",
+     "w": 132,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto cog-head__full"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Показать больше",
+     "w": 139,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить карту",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "INPUT",
+     "text": "Найти в памяти",
+     "w": 798,
+     "h": 40,
+     "cls": "graph-search__input cog-omni__input"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Причины: настройки памяти",
+     "w": 181,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "A",
+     "text": "История прогонов",
+     "w": 115,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Настройки блока (default/effective/источни",
+     "w": 349,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Открыть Аналитику →",
+     "w": 141,
+     "h": 14,
+     "cls": "underline text-violet-300"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Проверить инициативу",
+     "w": 175,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    }
+   ],
+   "tinyTargetCount": 60,
+   "scopeText": "Весь бот ▾",
+   "scopeBadges": 0,
+   "scopeKind": "global",
+   "scopeTriggerBox": {
+    "x": 859,
+    "w": 104,
+    "h": 36
+   },
+   "headerFit": "",
+   "brandText": "Adminbot",
+   "brandBox": {
+    "x": 17,
+    "w": 89,
+    "right": 106,
+    "clipped": false
+   },
+   "brainTitle": false,
+   "brainBox": {
+    "x": 913,
+    "y": -676,
+    "w": 329,
+    "h": 313
+   },
+   "summaryBox": {
+    "x": 262,
+    "y": -676,
+    "w": 637,
+    "h": 351
+   },
+   "appReady": true,
+   "activeTab": "",
+   "vm": {
+    "heart": "",
+    "stale": false
+   },
+   "actions": [
+    " Запустить"
+   ],
+   "confirmDialog": "Подтверждение\nЗапустить бота?\nОтмена\nВыполнить"
+  },
+  "cog_zero": {
+   "title": "AdminBot — Админка",
+   "url": "#/",
+   "viewport": [
+    1280,
+    900
+   ],
+   "docOverflow": 0,
+   "mainOverflow": 0,
+   "smallFonts": [],
+   "smallFontCount": 0,
+   "tinyTargets": [
+    {
+     "tag": "BUTTON",
+     "text": "Статус",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link active"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Справка",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Модули",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "ИИ",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Память",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Аналитика",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Доступы",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "PERMsoc",
+     "w": 184,
+     "h": 40,
+     "cls": "sidebar-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Выбор контекста",
+     "w": 104,
+     "h": 36,
+     "cls": "scope-trigger field text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Поиск по приложению",
+     "w": 89,
+     "h": 40,
+     "cls": "btn-ghost header-search-btn shrink-0"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 83,
+     "h": 32,
+     "cls": "nc-btn nc-btn--quiet"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash-",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: deepseek-v4.1-flash",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Копировать ID модели: text-embedding-3-lar",
+     "w": 86,
+     "h": 28,
+     "cls": "nc-copy-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Ошибки: 0за период ↓",
+     "w": 197,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Предупреждения: 0за период ↓",
+     "w": 255,
+     "h": 41,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Перезапустить",
+     "w": 164,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": " Остановить",
+     "w": 139,
+     "h": 34,
+     "cls": "btn-ghost status-health__bot-btn"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "⛶ Полный экран",
+     "w": 132,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto cog-head__full"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить карту",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "INPUT",
+     "text": "Найти в памяти",
+     "w": 798,
+     "h": 40,
+     "cls": "graph-search__input cog-omni__input"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Открыть в Памяти",
+     "w": 146,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Причины: настройки памяти",
+     "w": 181,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "A",
+     "text": "История прогонов",
+     "w": 115,
+     "h": 24,
+     "cls": "mem-link"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Настройки блока (default/effective/источни",
+     "w": 349,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Обновить",
+     "w": 41,
+     "h": 40,
+     "cls": "btn-ghost text-xs ml-auto"
+    },
+    {
+     "tag": "A",
+     "text": "Открыть Аналитику →",
+     "w": 141,
+     "h": 14,
+     "cls": "underline text-violet-300"
+    },
+    {
+     "tag": "BUTTON",
+     "text": "Проверить инициативу",
+     "w": 175,
+     "h": 40,
+     "cls": "btn-ghost text-xs"
+    }
+   ],
+   "tinyTargetCount": 61,
+   "scopeText": "Весь бот ▾",
+   "scopeBadges": 0,
+   "scopeKind": "global",
+   "scopeTriggerBox": {
+    "x": 859,
+    "w": 104,
+    "h": 36
+   },
+   "headerFit": "",
+   "brandText": "Adminbot",
+   "brandBox": {
+    "x": 17,
+    "w": 89,
+    "right": 106,
+    "clipped": false
+   },
+   "brainTitle": false,
+   "brainBox": {
+    "x": 913,
+    "y": -1267,
+    "w": 329,
+    "h": 313
+   },
+   "summaryBox": {
+    "x": 262,
+    "y": -1267,
+    "w": 637,
+    "h": 351
+   },
+   "appReady": true,
+   "activeTab": "",
+   "vm": {
+    "heart": "",
+    "stale": false
+   },
+   "hasZeroReason": true,
+   "loadMoreButtons": 0,
+   "dbCounters": "Когнитивная карта\n⛶ Полный экран\nв базе 120 узлов · 80 связей·загружено 0 узлов · 0 связей·на экране 0 узлов · 0 связей\n⟳\nФакты\nУбеждения\nПарадигмы\nИзменения\nНайти в памяти\nСообщества:\nн/д\nв этой области нет фактов и связейОткрыть в Памяти"
+  },
+  "status_health_copy": {
+   "errorsBtn": "Ошибки: 1за период ↓",
+   "period": "журнал: 18.12 22:27 — 20.12 23:25",
+   "stateAfterErrorClick": {
+    "logLevel": "ERROR",
+    "logSummaryOnly": false
+   },
+   "logsVisible": true,
+   "scrollTop": 664,
+   "stateAfterWarnClick": {
+    "logLevel": "WARNING",
+    "logSummaryOnly": false
+   },
+   "copyButton": "Копировать",
+   "modelText": "deepseek-v4.1-flash-2026-12-revision-with-a-very-long-model-identifier-0001",
+   "clipboard": "deepseek-v4.1-flash-2026-12-revision-with-a-very-long-model-identifier-0001",
+   "copyMatches": true
+  },
+  "ai_editor": {
+   "active": {
+    "tag": "INPUT",
+    "type": "text",
+    "placeholder": "Название модели",
+    "cls": "field w-full",
+    "inEditor": true
+   },
+   "title": "Настройка · Ответы в чате",
+   "headerText": "Настройка · Ответы в чате\nНастроено\nОтмена",
+   "draftBadgeBefore": 0,
+   "editorGap": 14,
+   "editorTop": 162,
+   "roleBottom": 148,
+   "settingsBtnText": "Настроить",
+   "settingsExpanded": "true",
+   "draftVisible": "Основная модель DeepSeek V4.1 Flash\nНазвание модели\nАдрес сервера\nМодель\nКлюч\n••••••••7f2a\n\nЗаменить\nУдалить\nСохранить\nПроверить\nЗапасная модель Резерв ответов\nНазвание модели\nАдрес сервера\nМодель\nКлюч\n••••••••b19c\n\nЗаменить\nУдалить\nСохранить\nПроверить",
+   "draftBadgeAfterEdit": 1,
+   "afterCancel": {
+    "editorVisible": false,
+    "focusReturned": true,
+    "activeTag": "BUTTON",
+    "activeAttr": "answers",
+    "editorOpenCount": 0
+   },
+   "draftAfterReopen": "Черновик ответа R05",
+   "draftBadgeReopen": 1
+  },
+  "ai_editor_save": {
+   "toast": {
+    "toast": ""
+   },
+   "savedValue": "DeepSeek V4.1 Flash R05",
+   "draftBadgeAfterSave": 0
+  },
+  "ai_search": {
+   "hasHumanPause": true,
+   "visibleConfigItems": 2,
+   "advancedOpen": true,
+   "technicalNameShown": true,
+   "matchedGroup": 1,
+   "humanSearchFindsTask": true,
+   "taskTechnicalShown": "Техническое название\nПланировщик ответа (L1) · direct.l1"
+  },
+  "ai_connections": {
+   "rowHeights": [
+    99,
+    99,
+    133
+   ],
+   "editModal": {
+    "inDom": true,
+    "focusInDialog": true,
+    "activeTag": "BUTTON",
+    "passwordValueEmpty": true,
+    "passwordType": "password",
+    "secretLast4ShownOnly": true,
+    "role": "dialog"
+   },
+   "cancelFocus": {
+    "tag": "BUTTON",
+    "editId": "1"
+   },
+   "createdRow": 1,
+   "fakeKeyInDom": false,
+   "createdUsage": "R05 fixture connection\nr05-model · custom\nНе используется\nКлюч настроен\nИзменить\nУдалить\nАдрес и ключ",
+   "rowsAfterDelete": 3
+  },
+  "modules": {
+   "groupScopeCount": 5,
+   "groupCheckedCount": 5,
+   "workTexts": [
+    "Измерение не подтверждено",
+    "Не выполняется",
+    "Не удалось проверить",
+    "Нет данных о запусках",
+    "Пока нет запусков",
+    "Работает"
+   ],
+   "enabledTexts": [
+    "Без тумблера",
+    "Включено",
+    "Выключено"
+   ],
+   "attentionCards": 1,
+   "attentionTitles": [
+    "Фактчек"
+   ],
+   "attentionWork": [
+    "Не удалось проверить"
+   ],
+   "emptyText": "Ничего не найдено. Очистить поиск",
+   "emptyClearVisible": 1
+  },
+  "ai_save_error": {
+   "errorShown": "Не удалось сохранить подключение",
+   "modalStillOpen": true,
+   "draftName": "Ошибка сохранения"
+  },
+  "analytics_denied": {
+   "isGlobalAdmin": false,
+   "deniedState": 1,
+   "deniedText": "Доступ закрыт: нужны права глобального администратора",
+   "navigated": "#/",
+   "toast": "Аналитика доступна только глобальному администратору: расходы и лимиты по чатам"
+  },
+  "pageerrors": []
+ },
+ "decrypt": {
+  "#/": {
+   "revealCalls": 2,
+   "compositions": 1,
+   "compositionTargets": 2,
+   "targetClasses": [
+    "nc-home-hero col-span-full",
+    "card p-4 status-block status-health sg-12"
+   ],
+   "expectedCovered": {
+    ".nc-home-summary": true,
+    ".nc-home-brain-frame": true,
+    ".nc-quick-links": true,
+    ".nc-models": true,
+    "[data-status-health]": true
+   },
+   "instrumentationErrors": [],
+   "epoch": 1,
+   "beforeRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 2
+   },
+   "afterRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 2
+   },
+   "noRestart": true
+  },
+  "#/ai/llm": {
+   "revealCalls": 2,
+   "compositions": 1,
+   "compositionTargets": 5,
+   "targetClasses": [
+    "model-center__search card",
+    "model-role-card card",
+    "model-role-card card",
+    "model-center__pane",
+    "model-center__tabs"
+   ],
+   "expectedCovered": {
+    ".model-role-grid": true,
+    ".model-role-card": true,
+    "[data-model-connections]": true
+   },
+   "instrumentationErrors": [],
+   "epoch": 1,
+   "beforeRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 2
+   },
+   "afterRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 2
+   },
+   "noRestart": true
+  },
+  "#/modules": {
+   "revealCalls": 1,
+   "compositions": 1,
+   "compositionTargets": 3,
+   "targetClasses": [
+    "module-toolbar col-span-full",
+    "module-group",
+    "module-group"
+   ],
+   "expectedCovered": {
+    ".module-catalog": true,
+    ".module-card": true,
+    ".module-group": true
+   },
+   "instrumentationErrors": [],
+   "epoch": 1,
+   "beforeRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 1
+   },
+   "afterRefresh": {
+    "epoch": 1,
+    "items": 0,
+    "overlays": 0,
+    "comps": 1,
+    "reveals": 1
+   },
+   "noRestart": true
+  }
+ },
+ "finished_at": "2026-12-20T23:28:24.384340+00:00"
+}
