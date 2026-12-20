@@ -28,9 +28,11 @@ import asyncio
 import dataclasses
 import datetime
 import hashlib
+import html as html_lib
 import logging
 import re
 import time
+import unicodedata
 
 from services import temporal_factcheck as tf
 from services.factcheck_orchestrator import EvidenceMap, EvidenceRef
@@ -43,6 +45,7 @@ from services.search_aggregator import (      # noqa: F401 — реэкспор�
     EVIDENCE_ROLE_SUPPORTS,
     EVIDENCE_ROLES,
     ClaimRelevance,
+    term_key,
     claim_relevance,
     classify_publication_kind,
     classify_source_kind,
@@ -450,11 +453,31 @@ class ClaimUnit:
     #: прогоне остался нераспознанным/непроверенным. Текстовая часть не
     #: помечается (оговорка — только про затронутую часть).
     unverified_media: bool = False
+    # ── R05-FC (FC-02): границы, происхождение и медиа-провенанс части ─────
+    #: heading|paragraph|quote|caption|album_item|question|ocr|vision|text
+    fragment_kind: str = ""
+    #: исходные фрагменты (до объединения смысловых дубликатов)
+    source_fragments: tuple[str, ...] = ()
+    #: элемент публикации-источника и диапазон в исходном тексте (0 = неизв.)
+    element_id: int | None = None
+    range_start: int = 0
+    range_end: int = 0
+    #: read|unread|pending|failed — фактическое состояние чтения фрагмента
+    read_state: str = "read"
+    #: для доказательства этой части нужен сам непрочитанный медиа-элемент
+    image_required: bool = False
+    #: окружающий фрагмент (предложение/клауза) для сохранения контекста
+    context_text: str = ""
+    #: контекстные якоря предмета (регион/имя) для привязки подтезиса
+    context_anchor_terms: tuple[str, ...] = ()
+    #: ключевые отношения внутри клаузы (возраст/период/признак) — метаданные
+    relation_phrases: tuple[str, ...] = ()
 
     def vocabulary(self) -> str:
         """Словарь привязки источника к ЭТОМУ claim (текст + латинские
         имена/тикеры + метрики): по нему считается релевантность."""
-        pieces = [self.text, *self.foreign_terms, *self.metrics]
+        pieces = [self.text, self.context_text, *self.foreign_terms,
+                  *self.metrics, *self.context_anchor_terms]
         return " ".join(p for p in pieces if p)
 
     def provenance_dict(self) -> dict:
@@ -491,6 +514,16 @@ class ClaimUnit:
             "valid_to": self.valid_to,
             "original_posted_at": self.original_posted_at,
             "unverified_media": bool(self.unverified_media),
+            "fragment_kind": self.fragment_kind,
+            "source_fragments": list(self.source_fragments or ()),
+            "element_id": self.element_id,
+            "range_start": int(self.range_start or 0),
+            "range_end": int(self.range_end or 0),
+            "read_state": self.read_state,
+            "image_required": bool(self.image_required),
+            "context_text": self.context_text,
+            "context_anchor_terms": list(self.context_anchor_terms or ()),
+            "relation_phrases": list(self.relation_phrases or ()),
         }
 
 
@@ -925,6 +958,7 @@ def build_retrieval_plan(decision, *,
                          original_posted_at: int | None = None,
                          media_unverified: bool = False,
                          media_segments: tuple[str, ...] = (),
+                         media_elements: tuple[dict, ...] = (),
                          ) -> RetrievalPlan | None:
     """SuitabilityDecision/ClaimItem → план поисковых действий.
 
@@ -973,7 +1007,8 @@ def build_retrieval_plan(decision, *,
                                  claim_valid_to=claim_valid_to,
                                  original_posted_at=original_posted_at,
                                  media_unverified=media_unverified,
-                                 media_segments=media_segments)
+                                 media_segments=media_segments,
+                                 media_elements=media_elements)
     except Exception:
         logger.warning("[factcheck_planner] plan build failed", exc_info=True)
         return None
@@ -1005,35 +1040,441 @@ def _request_glued_keys(claim: str, request_text: str) -> set[str]:
             if _unit_key(sentence) not in claim_keys}
 
 
-def _claim_units(items, claim: str, *, cap: int | None = None,
-                 request_text: str = "") -> list[str]:
-    """FC-SEMQUERY: самостоятельные проверяемые части для запросов —
-    верифицируемые тексты claim_items; единый тезис-«всё сообщение»
-    разбивается на предложения (как decompose_claim). Детерминированно.
+# ── R05-FC (FC-02): границы фрагментов, отношения, смысловые дубли ──────────
 
-    BGS-01: часть принимается только если она — фрагмент ПРОВЕРЯЕМОГО
-    ПРЕДМЕТА (``claim``). S13 FACTCHECK-REQUEST-INTEGRITY: ``claim`` — это
-    установленный предмет (может быть вопросом пользователя или условием,
-    которых нет в исходной публикации); проверка принадлежности НЕ отключена,
-    но привязана к предмету, а не к исходному тексту. Части материала, не
-    вошедшие в предмет, не ищутся (не расширяют проверку); непокрытый остаток
-    предмета (условие/вопрос пользователя) добавляется предложениями.
+#: Символы-эмоции/реакции в начале строки — не часть тезиса.
+_DECOR_PREFIX_RE = re.compile(r"^[\s\u200b-\u200f\uFE0F\u2600-\u27BF"
+                              r"\U0001F000-\U0001FAFF]+")
+_OCR_LABEL_SPLIT_RE = re.compile(
+    r"^\s*(Текст с изображения\s*\d*\s*\(OCR[^)]*\)|"
+    r"Визуальное описание изображения\s*\d*\s*\([^)]*\))\s*:\s*(.*)$",
+    re.IGNORECASE | re.DOTALL)
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+")
+_VERB_LIKE_RE = re.compile(
+    r"\b[а-яёa-z]{3,}(?:л|ла|ло|ли|ет|ют|ит|ат|ят|ал|ала|али|ила|или|"
+    r"ела|ели|алось|илось|ается|яется|ется|ются|ся|тся|ться)\b",
+    re.IGNORECASE)
+_STARTS_PREDICATE_RE = re.compile(
+    r"^(?:не\s+|ни\s+)?[а-яёa-z]{3,}(?:л|ла|ло|ли|ет|ют|ит|ат|ят|ал|"
+    r"ала|али|ила|или|ела|ели|ся|тся|ться)\b", re.IGNORECASE)
+_ADJECTIVE_LIKE_RE = re.compile(
+    r"[а-яё]{4,}(?:ый|ий|ая|яя|ое|ее|ые|ие|ую|юю|ого|его|ому|ему|"
+    r"ым|им|ых|их|ыми|ими)\b", re.IGNORECASE)
+_AGE_RE = re.compile(
+    r"\b\d{1,2}\s*[- ]?\s*летн\w*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,2}",
+    re.IGNORECASE)
+_PERIOD_PHRASE_RE = re.compile(
+    r"\bс\s+[^\s,;.]+\s+\d{4}(?:\s*года?)?\s+по\s+[^\s,;.]+"
+    r"\s+\d{4}(?:\s*года?)?", re.IGNORECASE)
+_QUALIFIER_RE = re.compile(
+    r"(?<!\w)(?:с|со|без|при)\s+([А-ЯЁа-яёA-Za-z-]+"
+    r"(?:\s+[А-ЯЁа-яёA-Za-z-]+){1,4})",
+    re.IGNORECASE)
+_SIGNATURE_DASH_RE = re.compile(r"[—–|]|\s-\s")
+_SIGNATURE_ASK_RE = re.compile(
+    r"(?i)(?:автор|подпис|канал|кто\s+вед[её]т|принадлеж|источник\s+подписи)")
+_PROMO_RE = re.compile(
+    r"(?i)^\s*(?:реклама|промокод|подписывайт\w*|подписывайтесь|"
+    r"читайте\s+также|переходите|жми\b|спонсор|партн[её]рск\w*\s+материал)")
+_URL_ONLY_RE = re.compile(r"^\s*https?://\S+\s*$", re.IGNORECASE)
 
-    SFC-12-09: ``request_text`` — структурно известная часть запроса (S13
-    ``subject_request_text``). Она гарантированно получает собственную единицу:
-    вызывающий может склеить её с материальным предложением без границы
-    предложения, и тогда деление на предложения/отсев «покрытых» её не находят.
-    Гарантия структурная (совпадение текста части запроса с уже принятой
-    единицей), без лексических правил и новых категорий.
 
-    FC-01.1/FC-02.2 (corrective 05.11.2026): служебные обёртки материала
-    изображений (наши метки OCR/vision) вынесены из ПОИСКОВОГО пути ДО
-    разбиения на предложения — тезис для запросов строится из содержательных
-    формулировок, служебные метки не уходят в публичный поисковик. Сам клейм
-    для аналитика остаётся с метками."""
+def _strip_leading_decor(text: str) -> str:
+    value = str(text or "").strip()
+    guard = 0
+    while value and guard < 64:
+        guard += 1
+        ch = value[0]
+        cat = unicodedata.category(ch)
+        if ch.isspace() or cat[0] in ("S", "C", "M"):
+            value = value[1:]
+            continue
+        if ord(ch) >= 0x1F000:
+            value = value[1:]
+            continue
+        break
+    return value.strip()
+
+
+def _is_reaction_only(text: str) -> bool:
+    rest = _strip_leading_decor(text)
+    core = re.sub(r"[^\w\d]+", "", rest, flags=re.UNICODE)
+    return len(core) < 3
+
+
+def _predicate_keys(text: str) -> set[str]:
+    """Основы глагольных словоформ (для смыслового слияния пересказов)."""
+    out: set[str] = set()
+    for word in re.findall(r"[0-9a-zA-Zа-яёА-ЯЁ]+", str(text or "")):
+        if len(word) < 3:
+            continue
+        if _VERB_LIKE_RE.fullmatch(word):
+            key = term_key(word)
+            if key:
+                out.add(key)
+    return out
+
+
+def _content_keys(text: str) -> list[str]:
+    """Ключи содержательных терминов (для смыслового дублирования)."""
+    from services.factcheck_context import _STOPWORDS
+    from services.search_aggregator import content_terms
+    out: list[str] = []
+    for word in content_terms(text, limit=None, stopwords=_STOPWORDS):
+        key = term_key(word)
+        if key and key not in out:
+            out.append(key)
+    return out
+
+
+def _digit_tokens(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:[.,]\d+)?", str(text or "")))
+
+
+def _request_mentions_fragment(request_text: str, fragment: str) -> bool:
+    req = str(request_text or "").strip()
+    if not req:
+        return False
+    if _SIGNATURE_ASK_RE.search(req):
+        # Явная просьба об авторе/подписи — не исключаем такой фрагмент.
+        if not fragment or not _content_keys(fragment):
+            return True
+        return True
+    req_keys = set(_content_keys(req))
+    frag_keys = set(_content_keys(fragment))
+    return bool(req_keys & frag_keys)
+
+
+def _looks_like_signature_block(block: str, request_text: str) -> bool:
+    text = str(block or "").strip()
+    if not text or len(text) > 120:
+        return False
+    if _request_mentions_fragment(request_text, text) and _SIGNATURE_ASK_RE.search(
+            str(request_text or "")):
+        return False
+    words = re.findall(r"[\wа-яёА-ЯЁ]+", text.lower())
+    if len(words) > 9:
+        return False
+    decorated = bool(_DECOR_PREFIX_RE.match(text))
+    has_dash = bool(_SIGNATURE_DASH_RE.search(text))
+    return bool(decorated and (has_dash or len(words) <= 6))
+
+
+def _looks_like_promo_block(block: str, request_text: str) -> bool:
+    text = str(block or "").strip()
+    if not text:
+        return False
+    if _request_mentions_fragment(request_text, text):
+        return False
+    if _PROMO_RE.search(text) or _URL_ONLY_RE.match(text):
+        return True
+    if "t.me/" in text.lower() and len(text) <= 140:
+        return True
+    return False
+
+
+def _split_sentences(text: str) -> list[str]:
+    cleaned = re.sub(r"[ \t]+", " ", str(text or "")).strip()
+    if not cleaned:
+        return []
+    return [s.strip() for s in _SENTENCE_SPLIT_RE.split(cleaned) if s.strip()]
+
+
+def _has_predicate(text: str) -> bool:
+    return bool(_VERB_LIKE_RE.search(str(text or "")))
+
+
+def _split_clauses(sentence: str) -> list[str]:
+    """Разделить предложение на самостоятельные клаузы, НЕ теряя субъект и
+    сказуемое (R05-FC FC-02).
+
+    Делим только по точке с запятой и перед противительным союзом «а/но/однако»
+    с собственным сказуемым. Сочинение через «и» не дробим: в русском вторая
+    часть обычно опускает общее подлежащее/модальность, и отдельный фрагмент
+    терял контекст («обвиняли …, и не соблюдала …» → бессубъектное «не
+    соблюдала»). Если вторая часть всё же самостоятельна (своё подлежащее),
+    её можно проверить в составе общего предложения — тезис не теряет смысл.
+    """
+    base = str(sentence or "").strip()
+    if not base:
+        return []
+    out: list[str] = []
+    for chunk in re.split(r"\s*;\s*", base):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        pieces = [p.strip() for p in re.split(
+            r",\s+(?=(?:а|но|однако|при\s+этом)\b)",
+            chunk, flags=re.IGNORECASE) if p.strip()]
+        merged: list[str] = []
+        for piece in pieces:
+            if (merged and re.match(r"^(?:а|но|однако|при\s+этом)\b",
+                                    piece, re.IGNORECASE)
+                    and not _has_predicate(piece)):
+                merged[-1] = merged[-1] + ", " + piece
+            else:
+                merged.append(piece)
+        out.extend(merged)
+    return [p for p in out if p.strip()]
+
+
+def _relation_phrases(clause: str) -> tuple[str, ...]:
+    """Выделить упоминания ключевых отношений (возраст, период,
+    квалифицирующий признак) как метаданные фрагмента, НЕ отдельные тезисы."""
+    found: list[str] = []
+    for regex in (_PERIOD_PHRASE_RE, _AGE_RE):
+        for match in regex.finditer(str(clause or "")):
+            phrase = match.group(0).strip(" ,;")
+            if phrase and phrase not in found:
+                found.append(phrase)
+    for match in _QUALIFIER_RE.finditer(str(clause or "")):
+        phrase = match.group(0).strip(" ,;")
+        if re.search(r"\b\d{4}\b", phrase):
+            continue
+        if not _ADJECTIVE_LIKE_RE.search(phrase):
+            continue
+        if phrase and phrase not in found:
+            found.append(phrase)
+    return tuple(found)
+
+
+def _extract_relation_fragments(sentence: str, *, kind: str,
+                                base_offset: int = 0) -> list[dict]:
+    """Разбить предложение на клаузы; отношения сохраняются метаданными.
+
+    Текст каждой единицы — сама клауза целиком: модальность («обвиняли»),
+    отрицание, дата и субъект не теряются. Возраст/период/квалифицирующий
+    признак попадают в ``relation_phrases`` для поиска и трассы, но не
+    становятся бессмысленными самостоятельными тезисами.
+    """
+    sentence = str(sentence or "").strip()
+    if not sentence:
+        return []
+    results: list[dict] = []
+    for clause in _split_clauses(sentence):
+        clause = clause.strip(" ,;")
+        if not clause:
+            continue
+        results.append({
+            "text": clause,
+            "kind": kind,
+            "source_fragment": clause,
+            "context_text": sentence,
+            "relation_phrases": _relation_phrases(clause),
+            "start": base_offset,
+            "end": base_offset + len(clause),
+        })
+    if not results:
+        results.append({
+            "text": sentence,
+            "kind": kind,
+            "source_fragment": sentence,
+            "context_text": sentence,
+            "relation_phrases": _relation_phrases(sentence),
+            "start": base_offset,
+            "end": base_offset + len(sentence),
+        })
+    return results
+
+def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
+    """Структурные границы публикации: заголовок/абзац/цитата/подпись/OCR.
+
+    Возвращает фрагменты с видом и исходными диапазонами. Реакции, подпись
+    канала и рекламная обвязка исключаются, если пользователь прямо не
+    спрашивает о них. Никаких словарей каналов/географии.
+    """
+    raw = str(claim or "").replace("\r\n", "\n").replace("\r", "\n")
+    if not raw.strip():
+        return []
+    # поисковый тезис убирает служебные OCR/vision-метки, но вид блока нужен
+    paragraphs = [p for p in re.split(r"\n\s*\n", raw) if p.strip()]
+    # отдельная строка-подпись/реклама в конце документа
+    while paragraphs and (
+            _looks_like_signature_block(paragraphs[-1], request_text)
+            or _looks_like_promo_block(paragraphs[-1], request_text)):
+        paragraphs.pop()
+    blocks: list[tuple[str, str]] = []  # (text, base kind)
+    first_block = True
+    pending_kind = ""
+    for para in paragraphs:
+        lines = [line.strip() for line in para.splitlines() if line.strip()]
+        for line in lines:
+            label_match = _OCR_LABEL_SPLIT_RE.match(line)
+            if label_match:
+                label = label_match.group(1)
+                body = label_match.group(2).strip()
+                kind = ("ocr_block" if label.lower().startswith("текст")
+                        else "vision_block")
+                if body:
+                    blocks.append((body, kind))
+                else:
+                    pending_kind = kind
+                first_block = False
+                continue
+            if line.startswith(">"):
+                value = _strip_leading_decor(line.lstrip("> ").strip())
+                if value and not _is_reaction_only(value):
+                    blocks.append((value, "quote"))
+                first_block = False
+                pending_kind = ""
+                continue
+            value = _strip_leading_decor(line)
+            if not value or _is_reaction_only(value):
+                continue
+            if _looks_like_promo_block(value, request_text):
+                continue
+            if pending_kind:
+                blocks.append((value, pending_kind))
+                pending_kind = ""
+                first_block = False
+                continue
+            kind = ("heading" if first_block
+                    and not value.rstrip().endswith((".", "!", "?", "…"))
+                    else "paragraph")
+            # heading также по отдельной короткой первой строке без терминатора
+            if first_block and len(value) <= 160:
+                kind = "heading"
+            blocks.append((value, kind))
+            first_block = False
+    fragments: list[dict] = []
+    offset = 0
+    for text, kind in blocks:
+        sentences = _split_sentences(text) or [text]
+        for sentence in sentences:
+            if _looks_like_signature_block(sentence, request_text) \
+                    and kind != "heading":
+                continue
+            if _looks_like_promo_block(sentence, request_text):
+                continue
+            if not sentence.strip():
+                continue
+            frag_kind = kind
+            if sentence.rstrip().endswith("?"):
+                frag_kind = "question"
+            elif kind == "paragraph" and _OCR_LABEL_SPLIT_RE.match(sentence):
+                frag_kind = "ocr_block"
+            sentence_pos = sentences.index(sentence)
+            for rel in _extract_relation_fragments(
+                    sentence, kind=frag_kind, base_offset=offset):
+                rel["range_start"] = offset
+                rel["range_end"] = offset + len(sentence)
+                rel["sentence_index"] = sentence_pos
+                rel["sentence_count"] = len(sentences)
+                fragments.append(rel)
+            offset += len(sentence) + 1
+    # короткие реакции в хвосте, не несущие новой информации, не проверяем
+    if len(fragments) >= 2:
+        key_counts: dict[str, int] = {}
+        frag_keys = []
+        for frag in fragments:
+            keys = _content_keys(frag["text"])
+            frag_keys.append(keys)
+            for key in set(keys):
+                key_counts[key] = key_counts.get(key, 0) + 1
+        kept: list[dict] = []
+        for index, frag in enumerate(fragments):
+            keys = frag_keys[index]
+            text = frag["text"]
+            if (str(frag.get("kind") or "") in ("paragraph", "text", "heading")
+                    and index > 0
+                    and int(frag.get("sentence_count") or 1) > 1
+                    and int(frag.get("sentence_index") or 0)
+                    == int(frag.get("sentence_count") or 1) - 1
+                    and len((frag.get("source_fragment") or "").split()) <= 3
+                    and 1 <= len(keys) <= 2
+                    and all(key_counts.get(k, 0) <= 1 for k in keys)
+                    and not re.search(r"\d", text)
+                    and not re.search(r"(?<=[a-zа-яё])\s+[A-ZА-ЯЁ][a-zа-яё]+",
+                                      text)):
+                continue
+            kept.append(frag)
+        fragments = kept
+    return fragments
+
+
+def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
+    """Объединить смысловые дубликаты, сохранив исходные фрагменты.
+
+    Дублирование по смыслу — детерминированное: точное совпадение,
+    вложенность/пересказ краткой строкой и высокая близость основ при
+    совместимых числах. Разные числа/даты никогда не склеиваются, поэтому
+    два тезиса с одинаковым началом и разными величинами остаются раздельными.
+    """
+    result: list[dict] = []
+    for frag in fragments:
+        text = " ".join(str(frag.get("text") or "").split()).strip()
+        if not text:
+            continue
+        norm = text.lower().rstrip(".!?;…")
+        keys = set(_content_keys(text))
+        digits = _digit_tokens(text)
+        merged = False
+        for existing in result:
+            old_text = existing["text"]
+            old_norm = old_text.lower().rstrip(".!?;…")
+            old_digits = _digit_tokens(old_text)
+            if digits and old_digits and digits != old_digits:
+                continue
+            if ((frag.get("kind") == "relation"
+                 or existing.get("kind") == "relation")
+                    and norm != old_norm):
+                continue
+            if ((str(frag.get("kind") or "") == "question"
+                 or str(existing.get("kind") or "") == "question")
+                    and norm != old_norm):
+                continue
+            if norm == old_norm or norm in old_norm or old_norm in norm:
+                existing["source_fragments"] = tuple(dict.fromkeys(
+                    tuple(existing.get("source_fragments") or (old_text,))
+                    + tuple(frag.get("source_fragments") or (text,))
+                    + (text, frag.get("source_fragment") or "")))
+                # более информативный текст-представитель
+                if len(norm) > len(old_norm):
+                    existing["text"] = text
+                merged = True
+                break
+            old_keys = set(_content_keys(old_text))
+            if not keys or not old_keys:
+                continue
+            shared = keys & old_keys
+            if not shared:
+                continue
+            small, large = ((keys, old_keys) if len(keys) <= len(old_keys)
+                            else (old_keys, keys))
+            # краткий пересказ (<=4 терминов) с общим предикатом/темой и не
+            # более одного нового термина — тот же тезис
+            pred_small = shared & _predicate_keys(
+                text if len(keys) <= len(old_keys) else old_text)
+            pred_large = shared & _predicate_keys(
+                old_text if len(keys) <= len(old_keys) else text)
+            if (len(small) <= 4 and len(small - large) <= 2
+                    and len(shared) >= 1
+                    and pred_small and pred_large
+                    and (len(shared) / max(1, len(large)) >= 0.34
+                         or len(small - large) <= 1)):
+                existing["source_fragments"] = tuple(dict.fromkeys(
+                    tuple(existing.get("source_fragments") or (old_text,))
+                    + tuple(frag.get("source_fragments") or (text,))
+                    + (text, frag.get("source_fragment") or "")))
+                merged = True
+                break
+        if not merged:
+            source_fragments = tuple(dict.fromkeys(
+                tuple(frag.get("source_fragments") or ())
+                + (text, frag.get("source_fragment") or "")))
+            result.append({
+                **frag,
+                "text": text,
+                "source_fragments": tuple(s for s in source_fragments if s),
+            })
+    return result
+
+
+def _claim_unit_fragments(items, claim: str, request_text: str = "") -> list[dict]:
+    """Единицы проверки с сохранением границ и исходных фрагментов."""
     claim_thesis = search_thesis_text(claim).strip()
     claim_low = claim_thesis.lower()
-    units: list[str] = []
+    item_frags: list[dict] = []
     for item in items or ():
         text = search_thesis_text(
             str(getattr(item, "text", "") or "")).strip()
@@ -1041,52 +1482,70 @@ def _claim_units(items, claim: str, *, cap: int | None = None,
             continue
         if claim_thesis and text.lower() not in claim_low:
             continue
-        if getattr(item, "verifiable", True) is not False \
-                and text.lower() not in {u.lower() for u in units}:
-            units.append(text)
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?;])\s+", claim_thesis)
-                 if s.strip()] or [claim_thesis]
-    if not units or (len(units) == 1 and units[0].lower() == claim_low):
-        # гейт не декомпозировал → предложения тезиса без служебных меток
-        units = sentences
+        if getattr(item, "verifiable", True) is False:
+            continue
+        item_frags.extend(_extract_claim_fragments(text, request_text))
+    parse_claim = str(claim or "")
+    if request_text:
+        request_clean = " ".join(str(request_text).split())
+        # SFC-12-09 / R05-FC: структурно известный вопрос выносится из
+        # склеенного материала в собственную единицу с границей kind=question.
+        if request_clean:
+            pattern = re.compile(re.escape(request_clean), re.IGNORECASE)
+            if pattern.search(parse_claim):
+                parse_claim = pattern.sub(" ", parse_claim, count=1).strip()
+    all_frags = _extract_claim_fragments(parse_claim, request_text)
+    if not item_frags or (
+            len(item_frags) == 1
+            and item_frags[0]["text"].lower() == claim_low):
+        result = all_frags
     else:
-        # S13 §4.1: предмет может содержать условие/вопрос пользователя,
-        # которых нет в claim_items. Они — часть УЖЕ установленного предмета и
-        # не должны исчезать из плана только потому, что item-фильтр принял
-        # лишь material-часть. Остаток предмета добавляется структурно
-        # (предложения), без лексических правил и новых категорий.
-        covered = [u.lower() for u in units]
-        for sentence in sentences:
-            low = sentence.lower()
+        result = list(item_frags)
+        covered = [" ".join(f["text"].lower().split()) for f in result]
+        for frag in all_frags:
+            low = " ".join(frag["text"].lower().split())
             if low == claim_low:
                 continue
             if any(low in c or c in low for c in covered):
                 continue
-            units.append(sentence)
+            result.append(frag)
             covered.append(low)
-    # SFC-12-09: часть запроса, структурно известная вызывающему, не может
-    # исчезнуть из плана из-за склейки предложений предмета. Сравнение — по
-    # точному нормализованному тексту единицы (без завершающей пунктуации):
-    # если вопрос уже стал отдельным предложением предмета, второй единицы нет
-    # (дедупликация), а если он приклеен к материальному предложению —
-    # появляется собственный запрос.
     if request_text:
         request_sentences = [
             s.strip() for s in re.split(
                 r"(?<=[.!?;])\s+", " ".join(str(request_text).split()))
             if s.strip()]
-        matched = {_unit_key(u) for u in units}
+        matched = {_unit_key(f["text"]) for f in result}
         for sentence in request_sentences:
             key = _unit_key(sentence)
             if key and key not in matched:
-                units.append(sentence)
+                result.append({
+                    "text": sentence, "kind": "question",
+                    "source_fragment": sentence,
+                    "range_start": 0, "range_end": len(sentence)})
                 matched.add(key)
-    result = [search_thesis_text(u) for u in units if u]
-    # S14 §6.6: ``cap`` — размер ПОРЦИИ обработки (32), а не максимум
-    # проверяемых утверждений на весь запрос. Без явного ``cap`` хвост
-    # сохраняется; порционность обеспечивает ``build_claim_units``.
-    return result[:cap] if cap is not None else result
+    return _dedupe_fragments(result)
 
+
+def _claim_units(items, claim: str, *, cap: int | None = None,
+                 request_text: str = "") -> list[str]:
+    """FC-SEMQUERY / R05-FC: самостоятельные проверяемые части для запросов.
+
+    Границы заголовка/абзаца/цитаты/подписи/элемента альбома/вопроса
+    сохраняются; внутри предложения выделяются самостоятельные отношения
+    (возраст, период, квалифицирующий признак, действие). Смысловые дубли
+    объединяются, числа/даты и отрицание не смешиваются. BGS-01/S13:
+    принимаются только фрагменты установленного предмета; часть запроса
+    структурно гарантируется отдельной единицей.
+    """
+    claim_thesis = search_thesis_text(claim).strip()
+    if not claim_thesis:
+        return []
+    fragments = _claim_unit_fragments(items, claim_thesis,
+                                      request_text=request_text)
+    result = [search_thesis_text(f.get("text") or "")
+              for f in fragments if str(f.get("text") or "").strip()]
+    return result[:cap] if cap is not None else result
 
 _YEAR_ONLY_RE = re.compile(
     r"^\s*\d{4}\s*(?:г\.?|год[а-я]*|года|году)?\s*$", re.IGNORECASE)
@@ -1313,7 +1772,8 @@ def build_claim_units(items, claim: str, *,
                       claim_valid_to: int | None = None,
                       original_posted_at: int | None = None,
                       media_unverified: bool = False,
-                      media_segments: tuple[str, ...] = ()
+                      media_segments: tuple[str, ...] = (),
+                      media_elements: tuple[dict, ...] = ()
                       ) -> tuple[ClaimUnit, ...]:
     """§3.1: исходная новость → проверяемые claim-единицы (без LLM).
 
@@ -1353,28 +1813,43 @@ def build_claim_units(items, claim: str, *,
     """
     claim_years = _years(claim)
     units: list[ClaimUnit] = []
-    raw_units = _claim_units(items, claim, request_text=request_text)
+    raw_frags = _claim_unit_fragments(items, claim, request_text=request_text)
+    clean_anchor_text = " ".join(
+        str(f.get("text") or "") for f in raw_frags
+        if str(f.get("kind") or "") != "relation")
+    global_anchor_terms = tuple(dict.fromkeys(
+        [e for e in _entities(clean_anchor_text) if len(str(e)) >= 3]
+        + _region_terms(clean_anchor_text)))[:4]
     #: SFC-12-09 residual (`fc-anchor`): ключи предложений запроса, склеенных
     #: с материалом. Их запрос обязан нести предметный анкер материала.
     glued_keys = _request_glued_keys(claim, request_text)
-    # FCT-702 (S4 U1): нормализованные тексты медиа-материала, оставшегося
-    # непроверенным (caption/OCR-блоки). Часть помечается только если её текст
-    # происходит из такого сегмента — текстовая часть не затрагивается.
+    # FCT-702 / R05-FC: непроверенный медиа-сегмент — только OCR/vision
+    # (caption доступна независимо от OCR и не помечается этим флагом).
     media_norm = [
         " ".join(str(seg or "").lower().split())
         for seg in (media_segments or ()) if str(seg or "").strip()]
-    for start in range(0, len(raw_units), _CLAIM_UNITS_PORTION):
-        for raw_unit in raw_units[start:start + _CLAIM_UNITS_PORTION]:
-            unit = str(raw_unit or "").strip()
+    element_rows = [dict(row) for row in (media_elements or ())
+                    if isinstance(row, dict)]
+    for start in range(0, len(raw_frags), _CLAIM_UNITS_PORTION):
+        for frag in raw_frags[start:start + _CLAIM_UNITS_PORTION]:
+            unit = str(frag.get("text") or "").strip()
             if not unit:
                 continue
             unit_norm = " ".join(unit.lower().split())
-            media_derived = bool(unit_norm) and len(unit_norm) >= 8 and any(
+            media_derived = bool(unit_norm) and len(unit_norm) >= 4 and any(
                 unit_norm in seg or (len(seg) >= 8 and seg in unit_norm)
                 for seg in media_norm)
+            media_meta = next((
+                row for row in element_rows
+                if unit_norm and (
+                    unit_norm in " ".join(str(row.get("text") or "").lower().split())
+                    or " ".join(str(row.get("text") or "").lower().split())
+                    in unit_norm)), {})
             uterms = _claim_terms(unit, limit=8)
-            entities = [e for e in _entities(unit)
-                        if e.lower() not in {t.lower() for t in uterms}][:3]
+            # R05-FC (FC-03): именованные сущности/регион — специфический
+            # якорь даже если термин одновременно входит в поисковые terms.
+            entities = list(dict.fromkeys(
+                _entities(unit) + _region_terms(unit)))[:3]
             uyears = _years(unit) or claim_years
             metrics = _claim_metrics(unit, uyears)
             timeframe, event_at = _claim_timeframe(unit, uyears)
@@ -1428,7 +1903,33 @@ def build_claim_units(items, claim: str, *,
                 valid_from=claim_valid_from,
                 valid_to=claim_valid_to,
                 original_posted_at=original_posted_at,
-                unverified_media=bool(media_unverified and media_derived)))
+                unverified_media=bool(media_unverified and media_derived),
+                fragment_kind=(
+                    "caption"
+                    if (str(claim_source_type or "") == "caption"
+                        or str(media_meta.get("kind") or "") == "caption")
+                    and str(frag.get("kind") or "") in ("heading", "paragraph")
+                    else str(frag.get("kind") or "")),
+                source_fragments=tuple(
+                    str(s) for s in (frag.get("source_fragments")
+                                     or ()) if str(s or "").strip()),
+                element_id=(int(media_meta.get("element_id"))
+                            if media_meta.get("element_id") not in (None, "")
+                            else None),
+                range_start=int(media_meta.get("range_start")
+                                or frag.get("range_start") or 0),
+                range_end=int(media_meta.get("range_end")
+                              or frag.get("range_end") or 0),
+                read_state=("unread" if (media_unverified and media_derived)
+                            else str(media_meta.get("read_state") or "read")),
+                image_required=bool(media_derived),
+                context_text=str(frag.get("context_text") or ""),
+                context_anchor_terms=tuple(
+                    t for t in global_anchor_terms
+                    if t.lower() not in unit_norm)[:4],
+                relation_phrases=tuple(
+                    str(p) for p in (frag.get("relation_phrases") or ())
+                    if str(p or "").strip())))
     return tuple(units)
 
 
@@ -1603,6 +2104,107 @@ def refinement_query_for(claim: ClaimUnit) -> SearchQuery | None:
         return None
 
 
+# ── R05-FC (FC-03): адресные поисковые запросы по обстоятельствам ──────────
+
+_REGION_AFTER_PREP_RE = re.compile(
+    r"(?:^|[\s,;(])(?:в|во|на|под|из|по|среди)\s+([А-ЯЁ][а-яё-]{2,})")
+_AGE_TOKEN_RE = re.compile(r"\b\d{1,2}\s*[- ]?\s*летн\w*", re.IGNORECASE)
+_ARTICLE_REF_RE = re.compile(
+    r"(?:ст\.?|стать[яи]|статьи|ч\.?|част[иь])\s*\d+[^\s,;]{0,8}",
+    re.IGNORECASE)
+_LEGAL_INSTITUTION_RE = re.compile(
+    r"(?i)(?:присяжн\w*|суд\w*|оправд\w*|обвин\w*|приговор\w*|"
+    r"прокурор\w*|прокуратур\w*|следств\w*|пресс-служб\w*|"
+    r"квалифик\w*|основани\w*|\bстать[яи]\s*\d+|\bук\s*рф\b)")
+
+
+def _region_terms(text: str) -> list[str]:
+    out: list[str] = []
+    for match in _REGION_AFTER_PREP_RE.finditer(str(text or "")):
+        token = match.group(1).lower()
+        if token not in out:
+            out.append(token)
+        if len(out) >= 3:
+            break
+    return out
+
+
+def _age_terms(text: str) -> list[str]:
+    out: list[str] = []
+    for match in _AGE_TOKEN_RE.finditer(str(text or "")):
+        token = " ".join(match.group(0).lower().split())
+        if token not in out:
+            out.append(token)
+        if len(out) >= 2:
+            break
+    return out
+
+
+def _expand_role_terms(terms: list[str], text: str) -> list[str]:
+    """Обобщённое расширение роли опекуна для поиска (без особых случаев)."""
+    out = list(terms)
+    low = str(text or "").lower()
+    if ("приемн" in low or "приёмн" in low) and (
+            "мать" in low or "матер" in low or "опек" in low
+            or "ребен" in low):
+        if "опекун" not in out:
+            out.append("опекун")
+    return out
+
+
+def _unit_importance(unit) -> tuple:
+    text = str(getattr(unit, "text", "") or "")
+    low = text.lower()
+    score = 0
+    if getattr(unit, "metrics", ()) or re.search(r"\d", text):
+        score += 5
+    if getattr(unit, "timeframe", ""):
+        score += 3
+    if _LEGAL_INSTITUTION_RE.search(low):
+        score += 4
+    if _has_predicate(text):
+        score += 2
+    # короткие названия-ярлыки без предиката — ниже действий/оснований
+    if len(text) < 12:
+        score -= 2
+    return (-score, len(text))
+
+
+def _institutional_query_terms(claim: str, base_terms: list[str],
+                              context_anchor: list[str]) -> list[tuple[list[str], str]]:
+    """(terms, tail) — адресные запросы по органу, основанию и квалификации.
+
+    Строятся только при наличии структурных признаков судебно-правового
+    сообщения; никаких специальных веток под конкретный регион/канал.
+    """
+    text = str(claim or "")
+    low = text.lower()
+    if not _LEGAL_INSTITUTION_RE.search(low):
+        return []
+    terms_base = _expand_terms(list(base_terms[:6])) or _claim_terms(text,
+                                                                     limit=6)
+    # 1) позиция органа/решение: суд/присяжные/оправдание
+    decision_terms = ["суд", "присяжные", "оправдали"]
+    if "прокур" in low or "обвин" in low:
+        decision_terms.append("прокуратура")
+    # 2) основание решения (мотивировка)
+    basis_terms = ["прокуратура", "пресс-служба", "судов",
+                   "основание", "оправдания"]
+    # 3) квалификация обвинения
+    qual_terms = ["квалификация", "обвинения", "статья", "ук"]
+    article_refs = [m.group(0).strip() for m in
+                    _ARTICLE_REF_RE.finditer(text)][:3]
+    specs: list[tuple[list[str], str]] = []
+    anchor_tail = " ".join(context_anchor[:4]).strip()
+    specs.append((terms_base + decision_terms,
+                  anchor_tail))
+    specs.append((terms_base[:3] + basis_terms,
+                  " ".join(anchor_tail.split()[:3]).strip()))
+    specs.append((terms_base[:3] + qual_terms + article_refs,
+                  " ".join(anchor_tail.split()[:3]).strip()))
+    return specs
+
+
 def _build_plan_inner(decision, *, claim_text, max_queries,
                       subject_origin: str = "",
                       subject_fingerprint: str = "",
@@ -1619,7 +2221,8 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                       claim_valid_to: int | None = None,
                       original_posted_at: int | None = None,
                       media_unverified: bool = False,
-                      media_segments: tuple[str, ...] = ()
+                      media_segments: tuple[str, ...] = (),
+                      media_elements: tuple[dict, ...] = ()
                       ) -> RetrievalPlan | None:
     if decision is None:
         return None
@@ -1669,7 +2272,8 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                               claim_valid_to=claim_valid_to,
                               original_posted_at=original_posted_at,
                               media_unverified=media_unverified,
-                              media_segments=media_segments)
+                              media_segments=media_segments,
+                              media_elements=media_elements)
     if not units:
         units = (ClaimUnit(claim_id="c1",
                            text=search_thesis_text(claim),
@@ -1718,14 +2322,24 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         return bool(unit.from_glued_request) or (
             material_anchor_lost and _material_side(unit.text))
 
+    # R05-FC (FC-03): общие якоря обстоятельств (регион/возраст/год/дата)
+    # добавляются в запросы, чтобы поиск не ограничивался пересказом заголовка.
+    region_terms = _region_terms(claim)
+    age_terms = _age_terms(claim)
+    raw_context_anchor = region_terms[:2] + age_terms[:2] + _years(claim)[:1]
+    institutional_specs = _institutional_query_terms(
+        claim, _claim_terms(claim, limit=6), raw_context_anchor)
+    context_anchor = (raw_context_anchor if institutional_specs else [])
+
     explicit_cap = max_queries is not None and int(max_queries) > 0
     # S14 §5.2/§6.3: план строится по числу существенных частей; 64 — это
     # бюджет ИСПОЛНЕНИЯ (run_retrieval), а не причина терять части плана.
-    # Поэтому верхняя граница плана не фиксируется старым 12/64: каждая
-    # часть получает запрос, а при effective budgets ON исполнение честно
-    # остановится на общем бюджете и отметит непроверенное.
+    # R05-FC (FC-03): адресные запросы (позиция органа/основание/квалификация)
+    # не должны вытесняться копиями заголовка. При явном max_queries потолок
+    # вызывающего сохраняется.
     max_queries_value = (int(max_queries) if explicit_cap
-                         else max(len(units), _MAX_QUERIES))
+                         else max(len(units) + len(institutional_specs),
+                                  _MAX_QUERIES))
 
     def _budget_reached() -> bool:
         return len(queries) >= max_queries_value
@@ -1743,8 +2357,17 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         queries.append(query)
         return True
 
-    base_units = units[:max_queries_value]
-    refine_room = max(0, max_queries_value - len(base_units))
+    # При наличии адресных запросов (орган/основание/квалификация) резервируем
+    # под них слоты и НЕ тратим весь бюджет на копии заголовка: базовые части
+    # упорядочиваются по значимости (действие/основание/числа выше ярлыков).
+    reserve = min(len(institutional_specs),
+                  max(0, max_queries_value // 2))
+    base_capacity = max(1, max_queries_value - reserve) if units else 0
+    ordered_units = (sorted(units, key=_unit_importance)
+                     if institutional_specs else list(units))
+    base_units = ordered_units[:base_capacity]
+    refine_room = max(0, max_queries_value - len(base_units)
+                      - len(institutional_specs))
 
     for unit in base_units:
         uyears = _years(unit.text) or _years(claim)
@@ -1770,10 +2393,15 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         # может называть предмет только как «эту традицию», а существующий
         # потолок термов иначе оставляет запрос без темы.
         question_terms = (uents + uterms)[:10]
+        question_terms = _expand_role_terms(question_terms, unit.text)
         if _needs_material_anchor(unit):
             question_terms = _with_material_anchor(question_terms,
                                                    material_anchor)
         base = _expand_terms(question_terms)
+        anchor_tail = " ".join(
+            [t for t in context_anchor if t not in base]
+            + ([unit.timeframe] if unit.timeframe and unit.timeframe not in base
+               else []))
         if refine_room <= 0:
             # Слотов на отдельные уточнения нет — числа/годы/интервал части
             # идут в ЕЁ ЖЕ запрос, чтобы не потеряться (F4), а заявленный
@@ -1783,14 +2411,23 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                 tail_bits.extend(uyears)
             if unit.timeframe and unit.timeframe not in tail_bits:
                 tail_bits.append(unit.timeframe)
-            tail = " ".join(tail_bits).strip()
+            if anchor_tail:
+                tail_bits.append(anchor_tail)
+            tail = " ".join(dict.fromkeys(x for x in tail_bits if x)).strip()
             _add(_make_query(base, INTENT_ENTITY_CHECK, tail=tail,
                              claim_id=unit.claim_id))
         else:
-            _add(_make_query(base, INTENT_ENTITY_CHECK,
+            _add(_make_query(base, INTENT_ENTITY_CHECK, tail=anchor_tail,
                              claim_id=unit.claim_id))
+    # Адресные запросы по органу/основанию/квалификации (FC-03): не копии
+    # заголовка, а отдельные позиции сторон и правовая рамка.
+    for terms_spec, tail_spec in institutional_specs:
+        if _budget_reached():
+            break
+        _add(_make_query(terms_spec, INTENT_ENTITY_CHECK, tail=tail_spec,
+                         claim_id=(units[0].claim_id if units else "")))
     # Проход 2: отдельные уточняющие интенты — только остаток бюджета.
-    for unit in units:
+    for unit in ordered_units:
         if _budget_reached():
             break
         if unit.foreign_terms:
@@ -1949,6 +2586,8 @@ def _claim_anchor_tokens(claim) -> tuple[str, ...]:
         tokens.append(str(term).lower())
     for entity in getattr(claim, "entities", ()) or ():
         tokens.append(str(entity).lower())
+    for anchor in getattr(claim, "context_anchor_terms", ()) or ():
+        tokens.append(str(anchor).lower())
     for word in _claim_terms(getattr(claim, "text", ""), limit=8):
         if len(word) >= 4:
             tokens.append(word)
@@ -1961,48 +2600,97 @@ def _claim_anchor_tokens(claim) -> tuple[str, ...]:
 
 def _score_passage(window: str, tokens: tuple[str, ...]) -> int:
     low = str(window or "").lower()
-    return sum(1 for token in tokens if token and token in low)
+    if not low:
+        return 0
+    stemmed = None
+    score = 0
+    for token in tokens:
+        if not token:
+            continue
+        token_low = str(token).lower()
+        if token_low in low:
+            score += 1
+            continue
+        # R05-FC: морфологическое совпадение словоформ («оправдали» ↔
+        # «оправдательный»), числа/короткие токены — только точно.
+        if len(token_low) < 4 or re.search(r"\d", token_low):
+            continue
+        if stemmed is None:
+            stemmed = {term_key(w) for w in
+                       re.findall(r"[0-9a-zа-яё]+", low, re.IGNORECASE)}
+        if term_key(token_low) in stemmed:
+            score += 1
+    return score
 
 
 def _claim_passage_from_html(html_text: str, *, claim=None,
                              limit: int | None = _EXCERPT_MAX_CHARS
                              ) -> tuple[str, bool]:
-    """FCT-404: claim-specific окно открытого документа.
+    """FCT-404 / R05-FC (FC-03): claim-specific окно открытого документа.
 
-    Выбирается предложение (или пара соседних), где реально есть якоря
-    тезиса (метрика/число/имя/терм), а не «первый абзац ≥80 символов».
-    Якорь за границей стартового окна не теряется: окно расширяется до
-    полного предложения. Если анкеров в документе нет — возвращается первый
-    содержательный фрагмент с ``matched=False`` (честная пометка, что это НЕ
-    claim-specific passage). ``limit=None`` — бюджеты OFF: не режем."""
+    Документ читается ПО АБЗАЦАМ: выбираются предложения/абзацы с реальными
+    якорями тезиса (сущность, число с единицей, период, цитата), причём
+    окружающий абзац сохраняется — пересказ не выдаётся за выдержку, а
+    контекст (атрибуция агентства/органа, соседние факты) не теряется.
+    Если анкеров в документе нет — первый содержательный фрагмент с
+    ``matched=False`` (честная пометка, что это НЕ claim-specific passage).
+    ``limit=None`` — бюджеты OFF: возвращается полный очищенный текст."""
     tokens = _claim_anchor_tokens(claim)
-    windows = _sentence_windows(_TAG_RE.sub(" ", str(html_text or "")))
-    if not windows:
+    raw = str(html_text or "")
+    # сохранить границы абзацев до снятия тегов
+    raw = re.sub(r"(?is)<(?:/p|/div|/li|/tr|/h[1-6]|br\s*/?)\s*>",
+                 "\n\n", raw)
+    clean = html_lib.unescape(_TAG_RE.sub(" ", raw))
+    paragraphs = [re.sub(r"\s+", " ", part).strip()
+                  for part in re.split(r"\n\s*\n+", clean)]
+    paragraphs = [p for p in paragraphs if p]
+    if not paragraphs:
         return "", False
-    scored = [(_score_passage(window, tokens), -index, window)
-              for index, window in enumerate(windows)]
-    best_score, neg_index, best = max(scored)
-    if best_score <= 0:
-        fallback = next((window for window in windows if len(window) >= 80),
-                        windows[0])
+    scored_paragraphs: list[tuple[int, int, str]] = []
+    for index, paragraph in enumerate(paragraphs):
+        score = _score_passage(paragraph, tokens)
+        if score > 0:
+            scored_paragraphs.append((score, -index, paragraph))
+    if not scored_paragraphs:
+        fallback = next((p for p in paragraphs if len(p) >= 80),
+                        paragraphs[0])
         return (fallback if limit is None
                 else fallback[:limit].rstrip()), False
-    passage = best
-    if len(passage) < 80:
-        # Короткое предложение с анкером: расширяем СЛЕДУЮЩИМ, чтобы сохранить
-        # смысл (предыдущее может быть чужой темой — расширять назад нельзя).
-        index = -neg_index
-        neighbours = windows[index:index + 2]
-        passage = " ".join(neighbours).strip()
-    if limit is not None and len(passage) > limit:
+    if limit is None:
+        # бюджеты OFF: полный текст документа, без потери фактов
+        selected = " ".join(paragraphs)
+        return selected, True
+    # R05-FC (FC-03): документ читается с первого абзаца с якорем и далее
+    # по порядку до границы окна — соседние абзацы сохраняют контекст
+    # (атрибуцию, основание, дальнейший ход), а нерелевантные ДО якоря не
+    # подмешиваются.
+    score_by_paragraph = {p: score for score, _neg, p in scored_paragraphs}
+    first_index = min(
+        index for index, p in enumerate(paragraphs)
+        if score_by_paragraph.get(p, 0) > 0)
+    ordered = paragraphs[first_index:]
+    chosen: list[str] = []
+    used = 0
+    for paragraph in ordered:
+        candidate = paragraph
+        if used and used + 2 + len(candidate) > limit:
+            continue
+        if not used and len(candidate) > limit:
+            cut = _cut_on_word_boundary(candidate, limit)
+            if _score_passage(cut, tokens) <= 0:
+                candidate = candidate  # якорь важнее формального размера
+            else:
+                candidate = cut
+        chosen.append(candidate)
+        used += len(candidate) + (2 if used else 0)
+    passage = "\n\n".join(chosen).strip()
+    if not passage:
+        passage = paragraphs[first_index]
+    if len(passage) > limit and limit is not None:
         cut = _cut_on_word_boundary(passage, limit)
-        if _score_passage(cut, tokens) <= 0:
-            # Обрезка съела анкер — отдаём предложение целиком (якорь важнее
-            # формального размера выдержки).
-            return passage, True
-        passage = cut
+        if _score_passage(cut, tokens) > 0:
+            passage = cut
     return passage, True
-
 
 def _excerpt_from_html(html_text: str, *, limit: int | None = _EXCERPT_MAX_CHARS
                        ) -> str:
@@ -2564,6 +3252,46 @@ def _pseudo_claim(claim_text: str) -> ClaimUnit:
                      event_at=event_at)
 
 
+def _combined_claim_for_passage(base: ClaimUnit,
+                                claims) -> ClaimUnit:
+    """R05-FC (FC-03): объединить контекст тезисов одного открытого URL.
+
+    Один документ может покрывать несколько частей публикации; выдержка
+    выбирается по совокупности их якорей, чтобы не терять соседние факты
+    из-за того, что URL открылся впервые для одной части."""
+    texts: list[str] = []
+    entities: list[str] = []
+    metrics: list[str] = []
+    foreign: list[str] = []
+    anchors: list[str] = []
+    timeframes: list[str] = []
+    for claim in claims or ():
+        if claim is None:
+            continue
+        value = str(getattr(claim, "text", "") or "").strip()
+        if value and value not in texts:
+            texts.append(value)
+        for target, attr in ((entities, "entities"), (metrics, "metrics"),
+                             (foreign, "foreign_terms"),
+                             (anchors, "context_anchor_terms")):
+            for item in (getattr(claim, attr, ()) or ()):
+                if str(item) and str(item) not in target:
+                    target.append(str(item))
+        tf_value = str(getattr(claim, "timeframe", "") or "").strip()
+        if tf_value and tf_value not in timeframes:
+            timeframes.append(tf_value)
+    if not texts:
+        return base
+    return dataclasses.replace(
+        base,
+        text=" ".join(texts),
+        entities=tuple(entities)[:8],
+        metrics=tuple(metrics)[:8],
+        foreign_terms=tuple(foreign)[:8],
+        context_anchor_terms=tuple(anchors)[:8],
+        timeframe=" ".join(timeframes[:2]).strip())
+
+
 class _ClaimRun:
     """Изменяемый аккумулятор покрытия ОДНОЙ части (внутренний)."""
 
@@ -2628,14 +3356,23 @@ def _relevance_for(ref: EvidenceRef, claim: ClaimUnit) -> ClaimRelevance:
     по умолчанию у ``claim_relevance`` сохраняет байт-паритет для
     ``direct_execution``/``evidence_policy``.
     """
+    anchor_terms = tuple(dict.fromkeys(
+        tuple(getattr(claim, "foreign_terms", ()) or ())
+        + tuple(getattr(claim, "context_anchor_terms", ()) or ())))
+    # R05-FC (FC-02): год, унаследованный поисковым запросом из соседнего
+    # предложения публикации, не превращается в временной якорь/конфликт
+    # доказательства для этой части.
+    timeframe = str(getattr(claim, "timeframe", "") or "")
+    if timeframe and timeframe.lower() not in claim.vocabulary().lower():
+        timeframe = ""
     return claim_relevance(
         str(getattr(ref, "support", "") or ""),
         claim_text=claim.vocabulary(),
-        anchor_terms=claim.foreign_terms,
+        anchor_terms=anchor_terms,
         metrics=claim.metrics,
         entities=claim.entities,
         claim_type=claim.claim_type,
-        timeframe=claim.timeframe,
+        timeframe=timeframe,
         require_anchor=True)
 
 
@@ -2656,14 +3393,61 @@ def _strong_binding(ref: EvidenceRef, claim: ClaimUnit) -> bool:
     return _relevance_for(ref, claim).strong
 
 
-def _claim_settled(run: "_ClaimRun") -> bool:
-    """Тезис уже покрыт по существу: сильное подтверждение или опровержение.
+def _strong_contradiction(ref: EvidenceRef, claim: ClaimUnit) -> bool:
+    """R05-FC (FC-03): симметричное требование доказательности для
+    опровержения. Слабое/нерелевантное «противоречие» (другая дата, человек,
+    стадия, соседнее число) не завершает поиск."""
+    rel = _relevance_for(ref, claim)
+    if rel.role != EVIDENCE_ROLE_CONTRADICTS:
+        return False
+    if rel.topic_miss or rel.number_mismatch:
+        return False
+    return bool(rel.anchor and (rel.opposite or rel.quoted_hit
+                                or rel.number_hits or rel.entity_hit))
 
-    Reviewer F5: `qualifies` (событие без числа) — НЕ покрытие, иначе спорная
-    сумма никогда не получает уточняющего запроса.
-    """
+
+def _has_strong_conflict(run: "_ClaimRun") -> bool:
+    strong_support = False
+    strong_contradict = False
     for ref, role, _note in run.bound.values():
-        if role == EVIDENCE_ROLE_CONTRADICTS:
+        if role == EVIDENCE_ROLE_SUPPORTS and _strong_binding(ref, run.claim):
+            strong_support = True
+        if role == EVIDENCE_ROLE_CONTRADICTS and _strong_contradiction(
+                ref, run.claim):
+            strong_contradict = True
+    return strong_support and strong_contradict
+
+
+def _conflict_retry_query(claim: ClaimUnit) -> SearchQuery | None:
+    """Адресный повторный запрос при конфликте сильных источников."""
+    try:
+        terms = _expand_terms(_claim_terms(claim.text, limit=6))
+        tail_bits = list(claim.metrics)
+        if claim.timeframe:
+            tail_bits.append(claim.timeframe)
+        tail_bits.append("опровержение")
+        return _make_query(terms, INTENT_ENTITY_CHECK,
+                           tail=" ".join(dict.fromkeys(
+                               b for b in tail_bits if b)),
+                           claim_id=claim.claim_id,
+                           purpose=QUERY_PURPOSE_REFINE)
+    except Exception:
+        return None
+
+
+def _claim_settled(run: "_ClaimRun") -> bool:
+    """Тезис уже покрыт по существу: сильное подтверждение ИЛИ сильное
+    опровержение при отсутствии сильного конфликта.
+
+    R05-FC (FC-03): порог доказательности симметричен для обеих сторон;
+    конфликт сильных источников НЕ завершает поиск — нужен адресный повтор
+    в рамках бюджета. `qualifies` (событие без числа) — не покрытие.
+    """
+    if _has_strong_conflict(run):
+        return False
+    for ref, role, _note in run.bound.values():
+        if role == EVIDENCE_ROLE_CONTRADICTS and _strong_contradiction(
+                ref, run.claim):
             return True
         if role == EVIDENCE_ROLE_SUPPORTS and _strong_binding(ref, run.claim):
             return True
@@ -2924,16 +3708,21 @@ def _finalize_claim(run: _ClaimRun) -> ClaimCoverage:
     qualifies = [(r, n) for r, role, n in roles if role
                  == EVIDENCE_ROLE_QUALIFIES]
     strong_supports = [r for r, _n in supports if _strong_binding(r, claim)]
+    strong_contradicts = [r for r, _n in contradicts
+                          if _strong_contradiction(r, claim)]
     mismatched = any(_relevance_for(r, claim).number_mismatch
                      for r, _n in qualifies + supports)
     stale = run.stale_hit or any("старше" in (n or "")
                                  for _r, _role, n in roles)
 
-    if strong_supports and not contradicts and not mismatched:
+    # R05-FC (FC-03): порог доказательности симметричен для обеих сторон.
+    # Слабое «противоречие» (другая дата/стадия/соседнее число) не завершает
+    # поиск и не превращает тезис в опровергнутый.
+    if strong_supports and not strong_contradicts and not mismatched:
         outcome, detail = CLAIM_OUTCOME_CONFIRMED, CLAIM_STATUS_VERIFIED
-    elif strong_supports and (contradicts or mismatched):
+    elif strong_supports and (strong_contradicts or mismatched):
         outcome, detail = CLAIM_OUTCOME_CONFLICTING, CLAIM_STATUS_CONFLICTING
-    elif contradicts and not supports:
+    elif strong_contradicts and not strong_supports:
         outcome, detail = CLAIM_OUTCOME_REFUTED, CLAIM_STATUS_REFUTED
     elif mismatched:
         # Reviewer F2: расходящиеся оценки (2,8 % и 3,1 % против заявленных
@@ -3438,6 +4227,12 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
         planned = [q for q in plan.queries_for(run.claim.claim_id)
                    if q.purpose == QUERY_PURPOSE_REFINE]
         query = planned[0] if planned else refinement_query_for(run.claim)
+        if _has_strong_conflict(run):
+            conflict_query = _conflict_retry_query(run.claim)
+            if (conflict_query is not None
+                    and conflict_query.text.lower()
+                    not in run.attempted_texts):
+                query = conflict_query
         if query is None:
             continue
         if query.text.lower() in run.attempted_texts:
@@ -3510,9 +4305,16 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                 seen_urls.add(ref.url)
                 fetch_attempts += 1
                 fetch_meta: dict = {}
+                url_claims = [
+                    other.claim for other in runs
+                    if any(str(getattr(bound_ref, "url", "") or "")
+                           == str(ref.url)
+                           for bound_ref, _r, _n in other.bound.values())]
+                passage_claim = _combined_claim_for_passage(
+                    run.claim, url_claims)
                 primary = await fetch_primary_evidence(
                     ref.url, fetch_text=fetch_text,
-                    excerpt_chars=excerpt_chars, claim=run.claim,
+                    excerpt_chars=excerpt_chars, claim=passage_claim,
                     meta=fetch_meta)
                 run.opening_meta[str(ref.url)] = dict(fetch_meta)
                 progressed = True

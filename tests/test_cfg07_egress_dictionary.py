@@ -455,10 +455,11 @@ def test_confirmed_verdict_only_from_real_check():
     # неизвестный enum — заголовка нет
     bogus = dataclasses.replace(verdict, factual_verdict="какая-то хрень")
     assert "<b>" not in render_factcheck(pres, bogus).text
-    # недостаточно данных — честное ограничение, а не фейковый вердикт
+    # недостаточно данных — честное ограничение без автоматического штампа
+    # (R05-FC: конкретный пробел остаётся в теле, ложный вердикт не выдаётся)
     insuf = dataclasses.replace(verdict, factual_verdict="insufficient_evidence")
     out3 = render_factcheck(pres, insuf)
-    assert "Недостаточно данных для проверки" in out3.text
+    assert "Недостаточно данных для проверки" not in out3.text
     assert "<b>Подтверждается</b>" not in out3.text
 
 

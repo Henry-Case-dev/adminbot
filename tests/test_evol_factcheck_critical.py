@@ -372,7 +372,7 @@ async def test_case3_supported_never_invents_refutation():
     ({"factual_verdict": "insufficient_evidence",
       "temporal_status": "unknown"},
      (("ev-1", URL_PRIMARY, "выдержка без опоры на тезис"),),
-     "Недостаточно данных для проверки"),
+     ""),
     ({"factual_verdict": "insufficient_evidence",
       "temporal_status": "unknown",
       "reason": "source_missing"},
@@ -390,7 +390,10 @@ async def test_case4_incomplete_data_no_fake_demolition(verdict_json, refs,
     verdict = _verdict_from_run(run)
     markup = _publish(verdict)
     visible = fr.visible_text(markup)
-    assert expected_headline in visible
+    if expected_headline:
+        assert expected_headline in visible
+    else:
+        assert "Недостаточно данных для проверки" not in visible
     # ASAP-FC-VOICE-01 / A (§5): renderer не создаёт и не форматирует раздел
     # критики; при неполных данных его не запрашивает промпт (проверено выше),
     # а политика остаётся детерминированно запрещающей.
@@ -412,11 +415,11 @@ async def test_case5_core_expression_single_inclusion_and_scope(monkeypatch):
     expr_text = "ЭКСПРЕССИЯ-МАРКЕР: ирония включена."
     seen: list[int] = []
 
-    async def fake_core(chat_id):
+    async def fake_core(chat_id, **kwargs):
         seen.append(int(chat_id))
         return pc.CoreRef(text=core_text, enabled=True, source="chat")
 
-    async def fake_expression(chat_id):
+    async def fake_expression(chat_id, **kwargs):
         seen.append(int(chat_id))
         return pc.ExpressionSettings(text=expr_text, enabled=True,
                                      source="chat")
@@ -553,10 +556,10 @@ async def test_case7_render_chunking_and_citation_binding(monkeypatch):
 async def test_case8_routes_keep_core_and_consistent_genre(monkeypatch):
     core_text = "ЯДРО-МАРКЕР: характер не теряется на маршруте."
 
-    async def fake_core(chat_id):
+    async def fake_core(chat_id, **kwargs):
         return pc.CoreRef(text=core_text, enabled=True, source="chat")
 
-    async def fake_expression(chat_id):
+    async def fake_expression(chat_id, **kwargs):
         return pc.ExpressionSettings(text="", enabled=False)
 
     monkeypatch.setattr(pc, "resolve_core_ref", fake_core)

@@ -1008,15 +1008,23 @@ def _apply_delivery_guard(presentation: FactcheckPresentation,
     if guarded == presentation.text:
         return presentation, verdict
     if not guarded:
+        # R05-FC: полный сбой явно называется; общий штамп «Недостаточно
+        # данных для проверки» и пустой ответ недопустимы.
         from services.factcheck_renderer import _VERDICT_HEADLINE
         headline = _VERDICT_HEADLINE.get(str(verdict.factual_verdict or ""))
         if not headline:
-            raise LLMBadResponseError("factcheck_v2: verdict unguardable")
-        logger.warning("[factcheck_v2] delivery unguardable — enum status "
-                       "only | route=%s | enum=%s", verdict.route,
-                       verdict.factual_verdict)
-        verdict = dataclasses.replace(verdict, factual_verdict=None)
-        guarded = headline
+            logger.warning("[factcheck_v2] delivery unguardable — explicit "
+                           "technical failure | route=%s | enum=%s",
+                           verdict.route, verdict.factual_verdict)
+            verdict = dataclasses.replace(verdict, factual_verdict=None)
+            guarded = ("Проверка не завершена: итоговый ответ "
+                       "сформировать не удалось")
+        else:
+            logger.warning("[factcheck_v2] delivery unguardable — enum status "
+                           "only | route=%s | enum=%s", verdict.route,
+                           verdict.factual_verdict)
+            verdict = dataclasses.replace(verdict, factual_verdict=None)
+            guarded = headline
     return dataclasses.replace(presentation, text=guarded), verdict
 
 
@@ -1059,18 +1067,8 @@ async def _apply_critique_section_setting(chat_id: int | None,
         return verdict
 
 # ── ASAP-VISION-SYNC-01 §4 (review-fix2, B1): «картинка не проверена» ───────
-
-def _media_unverified(publication) -> bool:
-    """Содержимое изображения публикации НЕ проверено.
-
-    Терминальный отказ распознавания, сбой чтения Vision или неполный альбом —
-    всё это означает «часть публикации не проверена». Один предикат на ранние
-    отказы гейта: при нём нельзя отвечать «нечего проверять», нужна причина и
-    честная оговорка `publication.notice()`."""
-    media = getattr(publication, "media", None)
-    return bool(getattr(publication, "media_unchecked", False)
-                or getattr(media, "vision_failed", False)
-                or getattr(publication, "album_incomplete", False))
+# Единый предикат объявлен ниже (`_media_unverified`); ранние ветки
+# вызывают его по имени во время исполнения.
 
 
 # ── P1 (ASAP-VISION-SYNC-01 §4.6, review-fix2): отложенный фактчек ──────────
@@ -1225,6 +1223,11 @@ def install_resume_dispatch() -> None:
                      exc_info=True)
 
 
+#: R05-FC (FC-02): ключи уже доставленных отложенных намерений — позднее
+#: завершение Vision не отправляет тот же ответ повторно.
+_DEFERRED_DELIVERED: set[str] = set()
+
+
 async def deliver_deferred_factcheck(intent, states, bot=None) -> bool:
     """Продолжить отложенный фактчек один раз (возврат True — доставляли).
 
@@ -1246,6 +1249,13 @@ async def deliver_deferred_factcheck(intent, states, bot=None) -> bool:
     if db is None or service is None or not chat_id or not target_id:
         logger.warning("[factcheck_v2] deferred resume skipped — runtime "
                        "unbound | chat=%s | target=%s", chat_id, target_id)
+        return False
+    intent_key = str(intent.get("job_id") or "") or (
+        f"{chat_id}:{target_id}:{intent.get('tg_message_id') or ''}")
+    if intent_key in _DEFERRED_DELIVERED:
+        logger.info("[factcheck_v2] deferred resume already delivered — "
+                    "skip duplicate | chat=%s | target=%s", chat_id,
+                    target_id)
         return False
     req = FactcheckRequest(
         chat_id=chat_id,
@@ -1269,6 +1279,9 @@ async def deliver_deferred_factcheck(intent, states, bot=None) -> bool:
         logger.warning("[factcheck_v2] deferred resume failed | chat=%s | "
                        "target=%s", chat_id, target_id, exc_info=True)
         return False
+    if outcome in (OUTCOME_VERDICT, OUTCOME_NO_CLAIM, OUTCOME_AMBIGUOUS,
+                   OUTCOME_UNAVAILABLE):
+        _DEFERRED_DELIVERED.add(intent_key)
     logger.info("[factcheck_v2] deferred request resumed | chat=%s | "
                 "target=%s | outcome=%s | terminal=%s", chat_id, target_id,
                 outcome, str(intent.get("reason_code") or "-"))
@@ -1859,7 +1872,8 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # FCT-702 (S4 U1): медиа-флаг только для затронутых частей; сегменты —
         # caption/OCR-блоки, которые реально вошли в материал.
         media_unverified=_media_unverified(publication),
-        media_segments=_media_segments(publication))
+        media_segments=_media_segments(publication),
+        media_elements=_media_elements(publication))
     if retrieval_plan is not None and retrieval_plan.queries:
         logger.info("[factcheck_v2] retrieval plan | chat=%s | queries=%d | "
                     "intents=%s", req.chat_id,
@@ -2155,31 +2169,55 @@ def derive_execution_state(*, retrieval, claims=(), parts=(),
 
 
 def _media_unverified(publication) -> bool:
-    """FCT-702 (S4 U1): медиа-материал публикации остался непроверенным.
+    """R05-FC (FC-02): единый предикат «содержимое изображения не проверено».
 
-    Только фактическое состояние материала (никаких догадок): изображение не
-    распознано/не прочитано/ещё не готово/обрезано по лимиту."""
+    Терминальные фактические состояния материала в одном месте: отказ
+    распознавания, сбой Vision, обрезанный материал и неполный альбом.
+    Ожидание анализа (`image_not_analyzed`/pending) — НЕ терминальная
+    недоступность: это отдельная ветка отложенного продолжения, поэтому здесь
+    оно не смешивается с «картинка не проверена». Подпись доступна независимо
+    от OCR, а флаг относится только к тезисам непроверенного медиа-материала."""
     media = getattr(publication, "media", None)
     if media is None:
-        return False
-    return bool(getattr(media, "image_unchecked", False)
+        return bool(getattr(publication, "media_unchecked", False)
+                    or getattr(publication, "album_incomplete", False))
+    return bool(getattr(publication, "media_unchecked", False)
+                or getattr(publication, "album_incomplete", False)
+                or getattr(media, "image_unchecked", False)
                 or getattr(media, "vision_failed", False)
-                or getattr(media, "image_not_analyzed", False)
                 or getattr(media, "truncated", False))
 
 
 def _media_segments(publication) -> tuple[str, ...]:
-    """Тексты caption/OCR-блоков, вошедших в материал (для per-part флага)."""
+    """OCR/vision-фрагменты непроверенного медиа (для per-part флага).
+
+    R05-FC (FC-02): подпись (caption) — авторский текст публикации и
+    доступна независимо от OCR; она НЕ относится к непроверенным
+    медиа-сегментам. Флаг получают только тезисы, происходящие из
+    нераспознанного изображения (OCR/описание)."""
     media = getattr(publication, "media", None)
     if media is None or not _media_unverified(publication):
         return ()
-    blocks = [str(block) for _eid, _kind, block in
-              (getattr(media, "element_segments", ()) or ())
-              if str(block or "").strip()]
-    caption = str(getattr(media, "caption", "") or "").strip()
-    if caption:
-        blocks.append(caption)
+    blocks: list[str] = []
+    for entry in (getattr(media, "element_segments", ()) or ()):
+        try:
+            _eid, kind, block = entry
+        except (TypeError, ValueError):
+            continue
+        if str(kind or "") not in ("ocr_block", "vision_block"):
+            continue
+        if str(block or "").strip():
+            blocks.append(str(block))
     return tuple(blocks)
+
+
+def _media_elements(publication) -> tuple[dict, ...]:
+    """R05-FC: элементный медиа-провенанс (id/kind/range/read_state)."""
+    media = getattr(publication, "media", None)
+    if media is None:
+        return ()
+    rows = getattr(media, "element_states", ()) or ()
+    return tuple(dict(row) for row in rows if isinstance(row, dict))
 
 
 def _accepts_run_id(fn) -> bool:

@@ -65,6 +65,15 @@ _VERDICT_HEADLINE = {
     "supported": "Подтверждается",
     "refuted": "Не подтверждается",
     "mixed": "Подтверждается частично",
+}
+
+#: Внутренние коды заголовков (диагностика §11.3). R05-FC: общий
+#: пользовательский штамп «Недостаточно данных для проверки» больше НЕ
+#: выводится автоматически — конкретный пробел называется в разборе/оговорке,
+#: а полный технический сбой — отдельным явным заголовком. Код остаётся для
+#: трассы прогона.
+_INTERNAL_VERDICT_LABELS = {
+    **_VERDICT_HEADLINE,
     "insufficient_evidence": "Недостаточно данных для проверки",
 }
 
@@ -314,7 +323,8 @@ def headline_code(verdict: CheckedVerdict | None) -> str:
     if execution_status == EXECUTION_PARTIAL:
         # partial: содержательный заголовок + оговорка (см. `_content`).
         factual = str(verdict.factual_verdict or "")
-        return f"verdict:{factual}" if factual in _VERDICT_HEADLINE else ""
+        return (f"verdict:{factual}"
+                if factual in _INTERNAL_VERDICT_LABELS else "")
     reason = str(verdict.reason_code or "")
     if reason in _TECHNICAL_HEADLINE:
         return f"technical:{reason}"
@@ -323,7 +333,7 @@ def headline_code(verdict: CheckedVerdict | None) -> str:
         statuses = _technical_statuses(verdict)
         return f"parts:{statuses[0]}" if statuses else "parts:technical"
     factual = str(verdict.factual_verdict or "")
-    if factual in _VERDICT_HEADLINE:
+    if factual in _INTERNAL_VERDICT_LABELS:
         return f"verdict:{factual}"
     return ""
 
@@ -361,6 +371,8 @@ def _content(presentation: FactcheckPresentation,
             # Reviewer F3: технический сбой не называется «недостатком данных»
             # и когда reason-код прогона пуст (часть упала, часть ответила).
             technical = _technical_headline_from_parts(verdict)
+    # R05-FC: для `insufficient_evidence` без технического сбоя шапка не
+    # ставится автоматически; конкретика остаётся в разборе/оговорке.
     headline = technical or (_VERDICT_HEADLINE.get(verdict.factual_verdict)
                              if verdict is not None else None)
     links = _safe_links(presentation.links)
@@ -405,11 +417,16 @@ def _content(presentation: FactcheckPresentation,
             notice = f"{notice} {partial_notice}".strip() if notice \
                 else partial_notice
     if not links and not notice and verdict is not None \
-            and verdict.evidence.refs:
+            and verdict.evidence.refs \
+            and not any(getattr(ref, "url", None)
+                        for ref in verdict.evidence.refs):
         notice = _NO_LINKS_NOTICE
     from services.factcheck_service import strip_service_tokens
     body = strip_service_tokens(str(presentation.text or ""))
     notice = strip_service_tokens(notice)
+    # R05-FC: тот же причина-текст не повторяется в теле и отдельной сноске.
+    if notice and notice.casefold() in " ".join(body.casefold().split()):
+        notice = ""
     return headline, body, links, notice
 
 
@@ -544,7 +561,12 @@ def _part_bindings(verdict: CheckedVerdict | None) -> list:
         text = str(part.get("text") or "").strip()
         if not text:
             continue
-        key = text.lower()[:100]
+        part_id = str(part.get("part_id") or "").strip()
+        # R05-FC: устойчивый ID части; при его отсутствии — полный
+        # нормализованный текст (не первые 100 символов), чтобы два тезиса с
+        # одинаковым началом и разными числами не склеивались.
+        key = ("id:" + part_id) if part_id else (
+            "txt:" + " ".join(text.lower().split()))
         if key in seen_texts:
             continue
         part_refs = [refs[str(r)] for r in (part.get("evidence_refs") or ())
@@ -632,6 +654,7 @@ def _serialize(presentation: FactcheckPresentation,
     pub_by_url = _publication_kind_by_url(verdict)
     if bindings:
         lines: list[str] = []
+        seen_media_notes: set[str] = set()
         for (text, part_verdict, part_refs, gap_note, status_detail,
              media_unverified, media_note) in bindings:
             # Reviewer F3: технический исход части называется техническим —
@@ -665,8 +688,15 @@ def _serialize(presentation: FactcheckPresentation,
             # FCT-702 (S4 U3): оговорка ровно у этой части; если оркестратор
             # передал фактическую причину материала — показываем её.
             media_text = media_note or _MEDIA_PART_NOTE
+            media_key = " ".join(media_text.lower().split())
+            body_flat = " ".join(str(body_text or "").lower().split())
+            show_media = (bool(media_unverified)
+                          and media_key not in seen_media_notes
+                          and media_key not in body_flat)
+            if show_media:
+                seen_media_notes.add(media_key)
             media_part = (f" ({esc(media_text)})" if html_mode
-                          else f" ({media_text})") if media_unverified else ""
+                          else f" ({media_text})") if show_media else ""
             body_line = esc(trimmed) if html_mode else trimmed
             if cites_text:
                 line = (f"{body_line}{label_part}{gap_part}{media_part}: "

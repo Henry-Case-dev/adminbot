@@ -125,11 +125,15 @@ class TestRenderStructure:
         assert "• Число линий не сходится — не подтверждается:" \
             in fallback.text
 
-    def test_insufficient_evidence_headline(self):
+    def test_insufficient_evidence_has_no_automatic_generic_headline(self):
+        # R05-FC: общий штамп «Недостаточно данных для проверки» не ставится
+        # автоматически; конкретный пробел/технический сбой называется в теле.
         v = _verdict(factual="insufficient_evidence", with_evidence=False)
         p = fr.render_factcheck(_presentation(text="Данных мало.", links=()),
                                 v)
-        assert p.text.startswith("<b>Недостаточно данных для проверки</b>")
+        assert "Недостаточно данных для проверки" not in p.text
+        assert p.text.startswith("Данных мало.")
+        assert fr.headline_code(v) == "verdict:insufficient_evidence"
 
     def test_notice_rendered_italic(self):
         p = fr.render_factcheck(_presentation(text="Один тезис.", links=(),
@@ -597,6 +601,7 @@ def _decision_checkable():
 class TestOrchestratorW5Delivery:
     @pytest.mark.asyncio
     async def test_v2_envelope_delivered_rendered(self, monkeypatch):
+        old = getattr(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
         object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
         try:
             from services import factcheck_suitability as fsg
@@ -630,7 +635,7 @@ class TestOrchestratorW5Delivery:
             assert sent["reply_to_message_id"] == TARGET_TG
         finally:
             object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
-                               False)
+                               old)
 
 
 class _FakePool:

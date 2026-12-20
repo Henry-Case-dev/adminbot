@@ -1097,9 +1097,10 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
     lines = fsvc.partial_inventory_lines(inventory)
     assert any("Подтверждено:" in line for line in lines)
     assert any("Недостаточно" in line for line in lines)
-    assert "Недостаточно данных для проверки" in four.visible
-    assert "Подтверждается" not in four.visible.replace(
-        "Недостаточно данных для проверки", "")
+    # R05-FC: общий штамп «Недостаточно данных для проверки» снят; ответ
+    # не выдаёт ложное «Подтверждается» и сохраняет конкретный разбор пробелов.
+    assert "Недостаточно данных для проверки" not in four.visible
+    assert "Подтверждается" not in four.visible
 
     # ── Одна опровергнутая часть ≠ mixed.
     refuted_claim = ("Ключевая ставка выросла на 0,5 процента в октябре 2026 "
@@ -1132,7 +1133,7 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
                       if p.get("claim_id") == "c1")
     assert refuted_c1["factual_verdict"] == "insufficient_evidence"
     assert refuted_c1["gap_note"]
-    assert "Недостаточно данных для проверки" in refuted.visible
+    assert "Недостаточно данных для проверки" not in refuted.visible
 
     # ── Две стороны → mixed.
     mixed_claim = ("Ключевая ставка выросла на 0,5 процента в октябре 2026 "

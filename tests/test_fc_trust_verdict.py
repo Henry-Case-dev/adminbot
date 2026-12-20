@@ -104,12 +104,14 @@ class TestPartialIsNotMixed:
                                   url="https://example.org/a", role="supports",
                                   strength="direct", opened=True,
                                   basis=("number:2,1%+percent",),
+                                  passage="Индекс упал на 2,1%.",
                                   snippet_only=False),
                 fsp.ClaimEvidence(claim_id="c1", evidence_id="ev-2",
                                   url="https://example.org/b",
                                   role="contradicts", strength="direct",
                                   opened=True,
                                   basis=("number:2,1%+percent",),
+                                  passage="Индекс вырос на 2,1%.",
                                   snippet_only=False)),
             citation_ids=("ev-1", "ev-2"))
         merged = fsvc.merge_claim_coverage(
@@ -425,10 +427,15 @@ class TestProofBasisAndSnippetOnly:
     def test_open_direct_support_keeps_positive(self):
         claim = _claim()
         cov = _coverage(claim, outcome=fsp.CLAIM_OUTCOME_CONFIRMED)
+        ev = dataclasses.replace(cov.evidence[0],
+                                 passage="S&P 500 упал на 2,1% 30 октября.")
+        cov = dataclasses.replace(cov, evidence=(ev,))
         model = _verdict(
             parts=({"part_id": "c1", "text": claim.text,
                     "factual_verdict": "supported",
-                    "evidence_refs": ["ev-1"]},),
+                    "evidence_refs": ["ev-1"],
+                    "evidence_quotes": {
+                        "ev-1": "S&P 500 упал на 2,1%"}},),
             factual="supported")
         merged = fsvc.merge_claim_coverage(model, (cov,), ())
         assert merged.factual_verdict == "supported"

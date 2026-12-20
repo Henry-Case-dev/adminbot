@@ -806,6 +806,10 @@ class ClaimMediaMaterial:
     #: приписывался первому сообщению цели. Только OCR: визуальное описание —
     #: материал, но не тезис.
     element_segments: tuple[tuple[int, str, str], ...] = ()
+    #: R05-FC (FC-02): провенанс каждого элемента публикации:
+    #: {"element_id", "kind", "text", "range_start", "range_end",
+    #:  "read_state"}; подпись доступна независимо от OCR (read_state=read).
+    element_states: tuple[dict, ...] = ()
 
     def notice(self) -> str:
         """Человеческое ограничение (никогда не выдумывает распознавание)."""
@@ -1007,6 +1011,7 @@ async def load_claim_media(db, chat_id: int | None,
     unchecked = False
     unchecked_reason = ""
     element_segments: list[tuple[int, str, str]] = []
+    element_states: list[dict] = []
     for index, (element_id, media) in enumerate(
             zip(rendered_ids, rendered), start=1):
         caption = str(media.get("caption") or "").strip()
@@ -1071,6 +1076,39 @@ async def load_claim_media(db, chat_id: int | None,
                 offset = end + 2
         if desc_part:
             desc_blocks.append(desc_part)
+        # R05-FC: состояние чтения и диапазон каждого элемента
+        state_obj = (readiness_by_message or {}).get(int(element_id))
+        if state_obj is not None and getattr(state_obj, "ready", False):
+            read_state = "read"
+        elif state_obj is not None and getattr(state_obj, "pending", False):
+            read_state = "pending"
+        elif state_obj is not None and getattr(state_obj, "failed", False):
+            read_state = "failed"
+        else:
+            read_state = "read" if (ocr_part or desc_part) else "unread"
+        # R05-FC: подпись — самостоятельный доступный фрагмент элемента
+        # (read_state=read), даже если у элемента есть OCR/описание; текст
+        # подписи не зависит от Vision и не помечается непроверенным.
+        if caption:
+            element_states.append({
+                "element_id": int(element_id),
+                "kind": "caption",
+                "text": caption,
+                "range_start": 0,
+                "range_end": len(caption),
+                "read_state": "read",
+            })
+        element_body = ocr_part or desc_part
+        if element_body:
+            kind = "ocr_block" if ocr_part else "vision_block"
+            element_states.append({
+                "element_id": int(element_id),
+                "kind": kind,
+                "text": element_body,
+                "range_start": 0,
+                "range_end": len(element_body),
+                "read_state": read_state,
+            })
     ocr_suffix = "\n\n".join(ocr_blocks).strip()
     desc_suffix = "\n\n".join(desc_blocks).strip()
     # ASAP-VISION-SYNC-01: фактическое состояние каждого изображения (не вывод
@@ -1113,7 +1151,8 @@ async def load_claim_media(db, chat_id: int | None,
                               truncated=truncated,
                               image_unchecked=unchecked,
                               unchecked_reason=unchecked_reason,
-                              element_segments=tuple(element_segments))
+                              element_segments=tuple(element_segments),
+                              element_states=tuple(element_states))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -2755,15 +2794,34 @@ def _part_text_key(text) -> str:
 
 
 def _claim_part_match(part: dict, claim) -> bool:
+    """R05-FC (FC-04): устойчивое сопоставление части вердикта и тезиса.
+
+    Стабильный claim_id (если часть его несёт) важнее текста. Без ID —
+    только точное нормализованное совпадение/вхождение по границе слова с
+    проверкой чисел: два тезиса с одинаковым началом и разными числами не
+    склеиваются старым срезом первых 40 символов."""
     part_id = str(part.get("part_id") or "")
-    if part_id and part_id == str(getattr(claim, "claim_id", "")):
+    claim_id = str(getattr(claim, "claim_id", "") or "")
+    if part_id and part_id == claim_id:
         return True
-    key = _part_text_key(part.get("text"))
-    claim_key = _part_text_key(getattr(claim, "text", ""))
+    key = re.sub(r"\s+", " ", str(part.get("text") or "").strip().lower())
+    claim_key = re.sub(r"\s+", " ", str(getattr(claim, "text", "")
+                                        or "").strip().lower())
     if not key or not claim_key:
         return False
-    return key == claim_key or key.startswith(claim_key[:40]) \
-        or claim_key.startswith(key[:40])
+    if key == claim_key:
+        return True
+    part_digits = set(re.findall(r"\d+(?:[.,]\d+)?", key))
+    claim_digits = set(re.findall(r"\d+(?:[.,]\d+)?", claim_key))
+    if part_digits != claim_digits:
+        return False
+    # вхождение только по границе слова и достаточно содержательное
+    shorter, longer = (key, claim_key) if len(key) <= len(claim_key) \
+        else (claim_key, key)
+    if len(shorter) < 12:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(shorter) + r"(?!\w)",
+                     longer) is not None
 
 
 def _assertion_kind_for_part(part, coverage) -> str:
@@ -2867,7 +2925,11 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         str(p.get("factual_verdict") or "") in _CLAIM_POSITIVE for p in parts)
     # Единственный владелец сопоставления «итог claim → существующий enum» —
     # планировщик (параллельной системы вердиктов не создаём).
-    from services.factcheck_planner import CLAIM_OUTCOME_TO_VERDICT
+    from services.factcheck_planner import (
+        CLAIM_OUTCOME_CONFIRMED,
+        CLAIM_OUTCOME_REFUTED,
+        CLAIM_OUTCOME_TO_VERDICT,
+    )
 
     def _norm_binding_text(value) -> str:
         """Normalize analyst quotes for deterministic passage containment."""
@@ -2957,7 +3019,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 if row_support:
                     passage_by_id[row_id] = row_support
         index = next((i for i, part in enumerate(parts)
-                      if _claim_part_match(part, claim)), None)
+                      if i not in matched and _claim_part_match(part, claim)),
+                     None)
         detail = str(getattr(cov, "status_detail", "") or "")
         gap = str(getattr(cov, "gap_note", "") or "")
         metadata = {
@@ -2972,6 +3035,13 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             # FCT-702 (S4 U1): per-part медиа-флаг (только затронутая часть;
             # рендер-оговорка — U3, здесь меняется только структура).
             "unverified_media": bool(getattr(claim, "unverified_media", False)),
+            "fragment_kind": str(getattr(claim, "fragment_kind", "") or ""),
+            "element_id": getattr(claim, "element_id", None),
+            "range_start": int(getattr(claim, "range_start", 0) or 0),
+            "range_end": int(getattr(claim, "range_end", 0) or 0),
+            "read_state": str(getattr(claim, "read_state", "") or "read"),
+            "image_required": bool(getattr(claim, "image_required", False)),
+            "source_fragments": list(getattr(claim, "source_fragments", ()) or ()),
             "search_status": str(getattr(cov, "search_status", "") or ""),
             "claim_outcome": str(getattr(cov, "outcome", "") or ""),
             "status_detail": detail,
@@ -2994,20 +3064,23 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 # сервером часть не имеет `evidence_quotes`, поэтому дословная
                 # привязка для неё невозможна. Positive-часть остаётся только
                 # при метрической привязке (number:<метрика>+<единица>) или
-                # помеченном основании самостоятельной проверки. Отсутствие
-                # direct-evidence (snippet-only) привязкой не является — гейт
-                # совпадает с явной ветвью и НЕ зависит от наличия пассажа.
+                # помеченном основании самостоятельной проверки. R05-FC:
+                # ссылка без прочитанного passage не подтверждает внешний факт.
                 syn_cited = set(bound) & direct_ids
                 syn_metric = _metric_bindings(syn_cited, evidence_by_id)
+                has_bound_passage = any(
+                    bool(passage_by_id.get(eid)) for eid in bound)
                 if outcome_verdict == "mixed":
                     syn_support = set(bound) & set(supporting)
                     syn_contradict = set(bound) & set(contradicting)
-                    metric_bound = bool(syn_support & syn_metric) \
-                        and bool(syn_contradict & syn_metric)
+                    metric_bound = (has_bound_passage
+                                    and bool(syn_support & syn_metric)
+                                    and bool(syn_contradict & syn_metric))
                 else:
                     side = set(supporting) if outcome_verdict == "supported" \
                         else set(contradicting)
-                    metric_bound = bool((set(bound) & side) & syn_metric)
+                    metric_bound = (has_bound_passage
+                                    and bool((set(bound) & side) & syn_metric))
                 if metric_bound:
                     relation_binding = "metric"
                 else:
@@ -3057,6 +3130,10 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     backed = bool(quote_bound)
                     if backed:
                         part["relation_binding"] = "quote"
+                else:
+                    # R05-FC (FC-04): ссылка без прочитанного passage не
+                    # подтверждает внешний факт.
+                    backed = False
         elif part_verdict == "refuted":
             contradicting_ids = part_ids & set(contradicting)
             backed = bool(contradicting_ids)
@@ -3069,6 +3146,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     backed = bool(quote_bound)
                     if backed:
                         part["relation_binding"] = "quote"
+                else:
+                    backed = False
         elif part_verdict == "mixed":
             support_ids = part_ids & set(supporting)
             contradict_ids = part_ids & set(contradicting)
@@ -3083,9 +3162,6 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 contradict_bound = contradict_metric or (
                     contradict_quote if has_passage else set())
                 if support_bound and contradict_bound:
-                    # `relation_binding` is intentionally a compact additive
-                    # field; heterogeneous valid sides are represented by the
-                    # conservative quote value rather than rejected.
                     if support_metric and contradict_metric:
                         part["relation_binding"] = "metric"
                     else:
@@ -3097,6 +3173,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     backed = bool(support_quote) and bool(contradict_quote)
                     if backed:
                         part["relation_binding"] = "quote"
+                else:
+                    backed = False
         else:
             backed = True
         if not backed:
@@ -3111,13 +3189,51 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     part["gap_note"] = (
                         gap or "не найдено проверяемое доказательство, связанное "
                         "с этим пунктом")
-                if not part.get("status_detail"):
-                    part["status_detail"] = detail or "no_relevant_sources"
-        metadata["gap_note"] = str(part.get("gap_note") or gap or "")
+                # R05-FC: понижённая часть не сохраняет положительный статус
+                # покрытия «verified/refuted» — иначе строка выглядит
+                # подтверждённой без доказательной привязки.
+                fallback_status = (
+                    detail if detail and detail not in (
+                        "verified", "refuted") else "no_relevant_sources")
+                part["status_detail"] = fallback_status
+        # R05-FC (FC-04): связанные поля пересчитываются ОДНОЙ операцией
+        # после окончательной привязки/понижения. Для доказанного пункта
+        # устаревшая причина no_relevant_sources удаляется; статус/пробел
+        # переносятся из покрытия только если они применимы к итогу.
+        final_part_verdict = str(part.get("factual_verdict") or "")
+        cov_outcome = str(getattr(cov, "outcome", "") or "")
+        cov_status = str(getattr(cov, "status_detail", "") or "")
+        cov_gap = str(getattr(cov, "gap_note", "") or "")
+        existing_gap = str(part.get("gap_note") or "")
+        existing_status = str(part.get("status_detail") or "")
+        if (final_part_verdict in ("supported", "refuted")
+                and not part.get("validator_suppressed")):
+            # Доказанный пункт не несёт устаревшего пробела/статуса
+            # «no_relevant_sources» или положительного статуса покрытия.
+            part["gap_note"] = ""
+            if existing_status in ("", "no_relevant_sources", "verified",
+                                   "refuted", "partial"):
+                part["status_detail"] = (
+                    "verified" if final_part_verdict == "supported"
+                    else "refuted")
+        if final_part_verdict == "insufficient_evidence":
+            if not existing_gap or existing_status == "no_relevant_sources":
+                part["gap_note"] = existing_gap or cov_gap or gap
+            if not existing_status or existing_status == "verified":
+                part["status_detail"] = (
+                    cov_status if cov_status and cov_status not in (
+                        "verified", "refuted")
+                    else (existing_status if existing_status not in (
+                        "", "verified") else "no_relevant_sources"))
+        metadata["gap_note"] = str(part.get("gap_note") or "")
+        metadata["status_detail"] = str(part.get("status_detail") or detail
+                                        or "")
+        metadata["claim_outcome"] = cov_outcome or metadata.get(
+            "claim_outcome", "")
         part.update(metadata)
         if part.get("factual_verdict") == "insufficient_evidence" and not \
                 part.get("gap_note"):
-            part["gap_note"] = gap
+            part["gap_note"] = cov_gap or gap
     if not matched and not parts:
         return verdict
     factual = tf._aggregate_factual_verdict(verdict.factual_verdict,
@@ -3218,6 +3334,20 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                                        parts=tuple(parts),
                                        uncertainty=uncertainty,
                                        reason=verdict.reason)
+    if factual == "mixed":
+        # R05-FC (FC-04): смешанный результат начинается с установленного,
+        # затем называет спорную/непроверенную часть (без голосования
+        # большинством второстепенных тезисов).
+        def _mixed_rank(part):
+            if not isinstance(part, dict):
+                return 3
+            value = str(part.get("factual_verdict") or "")
+            if value in ("supported", "refuted"):
+                return 0
+            if value == "mixed":
+                return 1
+            return 2
+        parts = sorted(parts, key=_mixed_rank)
     reason = verdict.reason
     if factual in _CLAIM_POSITIVE and str(reason or "") in \
             _TECHNICAL_RETRIEVAL_REASONS:
@@ -5193,9 +5323,16 @@ class FactCheckService:
             pieces.extend(partial_inventory_lines(
                 inventory, search_boundary=search_boundary))
         else:
-            pieces = [openers.get(str(retrieval_state or ""),
-                                  "Недостаточно данных для полной проверки "
-                                  "утверждения.")]
+            # R05-FC: при полном сбое называем сбой, при неизвестной причине —
+            # отсутствие подтверждённых сведений, но не общий штамп
+            # «Недостаточно данных для проверки».
+            fallback_line = openers.get(str(retrieval_state or ""))
+            if not fallback_line:
+                # Внутренний reason-код не выводится в пользовательский
+                # текст (диагностика остаётся в трассе/логах).
+                fallback_line = ("Проверка не завершена: подтверждённых "
+                                 "сведений по утверждению не получено.")
+            pieces = [fallback_line]
         orig = _fmt(env.original_published_at)
         if env.date_source in ("telegram_origin", "telegram_message") and orig:
             kind = "оригинала" if env.date_source == "telegram_origin" \

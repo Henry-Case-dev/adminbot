@@ -676,6 +676,79 @@ def _quoted_fragment_hit(claim_text: str, body_low: str) -> str:
     return ""
 
 
+_NEGATION_WORDS = frozenset({
+    "не", "ни", "нет", "без", "not", "no", "never", "cannot",
+})
+_ACCUSATION_REPORT_RE = re.compile(
+    r"(?i)\b(?:обвиня\w*|предъявлен\w*\s+обвинени\w*|подозрева\w*|"
+    r"вменя\w*|по\s+версии\s+(?:следствия|прокуратуры|обвинения)|"
+    r"следствие\s+(?:считает|полагает|установило))\b")
+_CONVICTION_RE = re.compile(
+    r"(?i)\b(?:осужд\w*|признан\w*\s+виновн\w*|обвинительн\w*\s+"
+    r"приговор\w*|приговор\w*\s+суда|убил\w*|совершил\w*)\b")
+_GUILT_CLAIM_RE = re.compile(
+    r"(?i)\b(?:убил\w*|замор\w*|совершил\w*|виновн\w*|лишал\w*|"
+    r"причинил\w*|истязал\w*|избил\w*|отравил\w*|умор\w*)\b")
+_ACQUITTAL_CLAIM_RE = re.compile(
+    r"(?i)оправд\w*|невиновн\w*|вердикт\w*|не\s+установлен\w*|"
+    r"приговор\w*")
+
+
+_NEGATABLE_WORD_RE = re.compile(
+    r"(?:л|ла|ли|ло|ет|ют|ит|ат|ят|ал|ала|али|ила|или|ела|ели|"
+    r"ался|алась|ались|ился|илась|ились|илось|"
+    r"ается|яется|ется|ются|тся|ться|"
+    r"установлен\w*|опроверг\w*|подтвержд\w*)$")
+#: Связочные/вспомогательные формы не образуют смыслового отрицания
+#: самостоятельного предиката («не было» ≠ отрицание «было» в другом
+#: предложении).
+_NEGATION_AUX_TOKENS = frozenset({
+    "был", "была", "были", "было", "есть", "быть", "стал", "стала",
+    "стали", "стало", "может", "могут", "будет", "будут", "должен",
+    "должна", "должны", "нужно", "надо",
+})
+
+
+def _negated_term_keys(text: str) -> set[str]:
+    """Основы непосредственно отрицаемого сказуемого/признака.
+
+    Только ближайшее слово после отрицания и только глагольная/причастная
+    форма: «не соблюдала рекомендации» даёт отрицание «соблюдала», а не
+    «рекомендации»; иначе любой общий существительный термин ложно объявлялся
+    бы противоположным утверждением (R05-FC FC-03)."""
+    tokens = re.findall(r"[0-9a-zа-яё]+", str(text or "").lower())
+    out: set[str] = set()
+    for index, token in enumerate(tokens):
+        if token not in _NEGATION_WORDS:
+            continue
+        if index + 1 >= len(tokens):
+            continue
+        nxt = tokens[index + 1]
+        if nxt in _NEGATION_WORDS or nxt in _NEGATION_AUX_TOKENS:
+            continue
+        if len(nxt) < 4 or not _NEGATABLE_WORD_RE.search(nxt):
+            continue
+        key = term_key(nxt)
+        if key:
+            out.add(key)
+    return out
+
+
+def _negation_conflict(claim_text: str, body_low: str,
+                       claim_keys: set[str], body_keys: set[str]) -> bool:
+    """Один и тот же содержательный предикат/термин утверждается и
+    отрицается в двух текстах (симметрично в обе стороны)."""
+    if not claim_text or not body_low:
+        return False
+    claim_neg = _negated_term_keys(claim_text) & claim_keys
+    body_neg = _negated_term_keys(body_low) & body_keys
+    if claim_neg & (body_keys - body_neg):
+        return True
+    if body_neg & (claim_keys - claim_neg):
+        return True
+    return False
+
+
 def claim_relevance(text: str, *, claim_text: str = "",
                     anchor_terms=(), metrics=(), entities=(),
                     claim_type: str = "", timeframe: str = "",
@@ -736,6 +809,8 @@ def claim_relevance(text: str, *, claim_text: str = "",
             str(e).lower() in body_low for e in (entities or ())
             if len(str(e)) >= 3)
         opposite = _opposite_direction(claim_low, body_low) if claim_low else False
+        if claim_low and not opposite:
+            opposite = _negation_conflict(claim_low, body_low, vocab, body_keys)
         # §F1: единицы/валюта тезиса против источника
         claim_classes = _unit_classes(" ".join(str(m) for m in
                                                (metrics or ())))
@@ -808,6 +883,19 @@ def claim_relevance(text: str, *, claim_text: str = "",
                     and not anchor_hit:
                 # Только общие слова: контекст, не доказательство (FCT-401).
                 effective = EVIDENCE_ROLE_BACKGROUND
+            # R05-FC (FC-03): сообщение о предъявленном обвинении/позиции
+            # следствия подтверждает факт обвинения, но само по себе не
+            # доказывает вину. Для тезиса-утверждения о виновности такая
+            # публикация — квалификация/косвенное, не supports.
+            accusation_only = (
+                effective == EVIDENCE_ROLE_SUPPORTS
+                and bool(_GUILT_CLAIM_RE.search(claim_low))
+                and not bool(_ACQUITTAL_CLAIM_RE.search(claim_low))
+                and _ACCUSATION_REPORT_RE.search(body_low)
+                and not _ACCUSATION_REPORT_RE.search(claim_low)
+                and not _CONVICTION_RE.search(body_low))
+            if accusation_only:
+                effective = EVIDENCE_ROLE_QUALIFIES
             conflict_years = False
             if year_conflict and effective in (EVIDENCE_ROLE_SUPPORTS,
                                                EVIDENCE_ROLE_CONTRADICTS):
@@ -816,6 +904,8 @@ def claim_relevance(text: str, *, claim_text: str = "",
                 effective = EVIDENCE_ROLE_QUALIFIES
                 conflict_years = True
             basis = _basis(effective)
+            if accusation_only:
+                basis = basis + ("accusation_report_only",)
             if conflict_years:
                 basis = basis + ("time:year_conflict",)
             return ClaimRelevance(role=effective,
