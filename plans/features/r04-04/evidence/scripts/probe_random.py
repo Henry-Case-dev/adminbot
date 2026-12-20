@@ -103,11 +103,22 @@ def main():
     ap.add_argument("--label", required=True)
     ap.add_argument("--port", type=int, default=9494)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--shots-dir", default=None)
     args = ap.parse_args()
     root = pathlib.Path(args.root).resolve()
     out = pathlib.Path(args.out) if args.out else EV / "raw" / f"rendered_{args.label}.json"
-    shots = EV / "shots"
+    shots = pathlib.Path(args.shots_dir) if args.shots_dir else (EV / "shots")
     shots.mkdir(parents=True, exist_ok=True)
+    def _git(args_):
+        try:
+            return subprocess.check_output(["git"] + args_, cwd=str(root),
+                                           text=True,
+                                           stderr=subprocess.DEVNULL).strip()
+        except Exception:
+            return ""
+    git_commit = _git(["rev-parse", "HEAD"])
+    git_status = _git(["status", "--short"]).splitlines() if git_commit else []
+    git_branch = _git(["branch", "--show-current"]) if git_commit else ""
     log = open("/tmp/opencode/r04_fixture.log", "w")
     srv = subprocess.Popen(
         [sys.executable, str(EV / "scripts/fixture_server.py"),
@@ -120,6 +131,9 @@ def main():
     report = {
         "label": args.label,
         "root": str(root),
+        "git_commit": git_commit or "base-archive-382df005505f8198b5255a1c8a0d6b2a32d0d422",
+        "git_branch": git_branch or "(base archive)",
+        "worktree_status": git_status,
         "fixture": "production-like example combo (IBM invalid_instance, explicit empty reserve, local fallback)",
         "widths": {},
     }

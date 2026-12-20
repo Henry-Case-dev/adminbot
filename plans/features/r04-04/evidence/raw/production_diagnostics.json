@@ -78,9 +78,9 @@
     "settings_layer": {
       "selected_mode": "quantum (memory.random_source)",
       "primary": "ibm_quantum (absent row -> factory default)",
-      "fallback_enabled": true (absent row -> factory default)",
+      "fallback_enabled": {"value": true, "note": "absent row -> factory default"},
       "fallback_order": "[] explicit saved empty (updated 2026-11-23)",
-      "local_fallback_allowed": true (memory.random_fallback_to_pseudorandom)"
+      "local_fallback_allowed": {"value": true, "note": "memory.random_fallback_to_pseudorandom"}
     },
     "resolved": {
       "mode": "pseudorandom",
