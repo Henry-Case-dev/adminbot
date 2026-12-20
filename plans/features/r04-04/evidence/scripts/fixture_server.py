@@ -369,6 +369,8 @@ def reset_state():
                            "global": "2026-12-18T03:00:00+00:00"},
             "revision": {**{str(c["chat_id"]): "rev-chat-1" for c in CHATS}, "global": "rev-global-1"},
             "products": default_product_states(),
+            "r04_lfdr_state": "unverified",
+            "r04_lfdr_check": None,
             "requests": [],
             "fault": {
                 "status_problem": False,
@@ -501,15 +503,31 @@ def me_payload(headers):
         "is_global_admin": True, "role_name": "admin", "permissions": {"wildcard": True},
     }
 
-def r04_random_status(now):
+def r04_random_status(now, headers=None):
     """R04-04 representative production-like random status (combo values, not UI)."""
+    def _eff(key, default):
+        chat = None
+        try:
+            chat = chat_id_from_headers(headers or {})
+        except Exception:
+            chat = None
+        if chat is not None:
+            co = STATE["chat_values"].get(str(chat), {})
+            if key in co:
+                return co[key]
+        if key in STATE["global_values"]:
+            return STATE["global_values"][key]
+        for it in STATE.get("base_items", []):
+            if it.get("key") == key:
+                return it.get("value")
+        return default
     with LOCK:
         mode_item = None
         for it in STATE.get("base_items", []):
             if it.get("key") == "memory.random_source":
                 mode_item = it
                 break
-        selected = STATE["global_values"].get("memory.random_source", "quantum")
+        selected = _eff("memory.random_source", "quantum")
         order = STATE["global_values"].get("random.fallback_order", [])
         if isinstance(order, str):
             try:
@@ -523,7 +541,11 @@ def r04_random_status(now):
         primary_state = "set" if raw_primary in ("ibm_quantum", "anu", "lfdr") else ("requires_resolution" if raw_primary else "absent")
         primary = raw_primary if primary_state == "set" else "ibm_quantum"
         effective_order = [primary] + [p for p in (order or []) if p != primary] if fb_on else [primary]
-        mem_fb = bool(STATE["global_values"].get("memory.random_fallback_to_pseudorandom", True))
+        mem_fb = bool(_eff("memory.random_fallback_to_pseudorandom", True))
+        lfdr_check = STATE.get("r04_lfdr_check")
+        lfdr_state = STATE.get("r04_lfdr_state", "unverified")
+        if lfdr_check:
+            lfdr_state = "active" if lfdr_check.get("healthy") else "degraded"
         explicit_local = selected == "pseudorandom"
         if explicit_local:
             effective_source, effective_provider, blocker = "pseudorandom", None, None
@@ -562,12 +584,20 @@ def r04_random_status(now):
              "last_refill_at": 1795501393, "last_refill_length": 1024},
             {"id": "lfdr", "title": "LfDR QRNG", "entropy_class": "hardware_quantum",
              "requires_key": False, "configured": True, "reserve": 1023, "consumable": True,
-             "quarantined": 0, "config_matches": True, "state": "unverified",
-             "last_check": None, "last_check_at": None, "last_check_healthy": None,
-             "last_check_blocker": None, "last_check_stage": None,
-             "last_check_latency_ms": None, "last_check_length": None,
+             "quarantined": 0, "config_matches": True, "state": lfdr_state,
+             "last_check": lfdr_check,
+             "last_check_at": (lfdr_check or {}).get("checked_at"),
+             "last_check_healthy": (lfdr_check or {}).get("healthy"),
+             "last_check_blocker": (lfdr_check or {}).get("blocker"),
+             "last_check_stage": (lfdr_check or {}).get("stage"),
+             "last_check_latency_ms": (lfdr_check or {}).get("latency_ms"),
+             "last_check_length": (lfdr_check or {}).get("length"),
              "last_refill_at": 1795529371, "last_refill_length": 1024,
-             "last_error": None, "last_reason": None, "last_success_at": None,
+             "last_error": ((lfdr_check or {}).get("blocker")
+                            if lfdr_check and not lfdr_check.get("healthy") else None),
+             "last_reason": ((lfdr_check or {}).get("reason")
+                             if lfdr_check and not lfdr_check.get("healthy") else None),
+             "last_success_at": None,
              "last_failure_at": None, "breaker": {"fails": 0, "circuit_open_until": 0.0}},
         ]
         last_use = {
@@ -677,7 +707,7 @@ def status_payload(query, headers):
         "llm_stats": {"requests": 1841, "timeouts": 3, "fallbacks": 6, "timeout_share": 0.0016},
         "permsoc": {},
         "context": {"used": 18240, "limit": 64000, "unlimited": False, "truncated": False, "source": "chat"},
-        "random": r04_random_status(now),
+        "random": r04_random_status(now, headers),
         "quantum": {"enabled": False, "reason": "disabled", "mechanisms": {}},
         "experience": {"enabled": True, "lessons": 11, "applied": 4},
         "intents": {
@@ -1567,6 +1597,24 @@ def record_request(method, path, headers, body=None):
 
 def api_post(path, query, headers, body, raw_len):
     record_request("POST", path, headers, body)
+    if path == "/api/random/test" and isinstance(body, dict):
+        provider = str(body.get("provider") or "anu")
+        if provider == "lfdr":
+            checked = int(time.time())
+            info = {"checked_at": checked, "healthy": True, "blocker": None,
+                    "stage": None, "reason": None, "latency_ms": 42,
+                    "length": 1, "persisted": True, "deposited": False}
+            with LOCK:
+                STATE["r04_lfdr_check"] = info
+                STATE["r04_lfdr_state"] = "active"
+            return 200, {"provider": "lfdr", "healthy": True, "blocker": None,
+                         "reason": "", "requires_key": False,
+                         "deposited": False, "persisted": True,
+                         "checked_at": checked, "latency_ms": 42,
+                         "length": 1, "cooldown": False,
+                         "retry_after_seconds": 0}
+        return 200, {"healthy": False, "blocker": "provider_unconfigured",
+                     "deposited": False, "persisted": False}
     if path == "/api/config" and isinstance(body, dict):
         items = body.get("items") or []
         sk = scope_key_from_headers(headers)

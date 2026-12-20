@@ -8619,7 +8619,8 @@
                    разделах ниже. Новых endpoint'ов/ключей/флагов нет: данные
                    уже загружены существующими loadConfig/loadStatus. -->
               <template v-if="activeTab === 'mod_random' && (!workspaceModule || workspaceTab === 'settings')">
-                <div class="card p-4 col-span-full min-w-0" data-random-summary data-random-sources>
+                <div class="card p-4 col-span-full min-w-0" data-random-summary data-random-sources
+                     :data-random-status-kind="randomStatusNotice() ? randomStatusNotice().kind : 'ready'">
                   <div class="flex items-center gap-2 flex-wrap mb-3 min-w-0">
                     <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('bolt') }}</span> Случайность</div>
                     <span class="badge" :class="randomActivityView.stateCls"
@@ -8657,6 +8658,10 @@
                               :disabled="!isGlobalAdmin"
                               data-random-action-configure
                               @click="focusRandomFallback()">Настроить резерв</button>
+                      <button v-if="randomStatusNotice() && randomStatusNotice().kind === 'error'"
+                              type="button" class="btn-ghost text-xs"
+                              data-random-status-retry
+                              @click="loadStatus()">Повторить загрузку</button>
                     </div>
                   </div>
                   <div class="grid gap-4 md:grid-cols-2 items-start">

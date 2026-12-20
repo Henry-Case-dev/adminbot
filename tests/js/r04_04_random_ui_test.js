@@ -520,6 +520,203 @@ function makeCtx(st, configItems, extra) {
     assert.strictEqual(loads, 2);
   }
 
+
+  // ── (j) round-1 visual: explicit local mode updates immediately on save ───
+  {
+    const item = cfg('memory.random_source', 'quantum', 'global');
+    item.type = 'str';
+    item.title = 'Режим источника';
+    const ctx = makeCtx(status(), [item,
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    let resolveStatus;
+    let statusCalls = 0;
+    let configCalls = 0;
+    ctx.statusData = { random: status() };
+    Object.defineProperty(ctx, 'randomSource', {
+      configurable: true,
+      get: function () {
+        return methods._randomSourceView.call(this,
+          (this.statusData && this.statusData.random) || null);
+      },
+    });
+    Object.defineProperty(ctx, 'randomActivityView', {
+      configurable: true,
+      get: function () { return computed.randomActivityView.call(this); },
+    });
+    ctx.persistItems = async function (items) {
+      return { saved: items.map(function (i) { return i.key; }) };
+    };
+    ctx._preserveScroll = async function (fn) { return await fn.call(ctx); };
+    ctx.loadConfig = async function () { configCalls += 1; };
+    ctx.loadStatus = function () {
+      statusCalls += 1;
+      return new Promise(function (res) { resolveStatus = res; });
+    };
+    const p = methods.setRandomPrngMode.call(ctx, 'pseudorandom');
+    await new Promise(function (r) { setTimeout(r, 0); });
+    // Status refresh still in flight, but UI already reflects explicit local.
+    assert.strictEqual(statusCalls, 1, 'status refresh запущен после save');
+    assert.strictEqual(ctx.statusData.random.selected_source, 'pseudorandom');
+    assert.strictEqual(ctx.statusData.random.effective_source, 'pseudorandom');
+    assert.strictEqual(ctx.statusData.random.blocker, null);
+    const sumPending = methods.randomSummaryView.call(ctx);
+    assert.strictEqual(sumPending.line1, 'Выбран локальный режим.');
+    assert(sumPending.line3.indexOf('выбран локальный режим') >= 0,
+      sumPending.line3);
+    const nowPending = methods.randomNowView.call(ctx);
+    assert(nowPending.sourceLabel.indexOf('локальный генератор') === 0,
+      nowPending.sourceLabel);
+    assert.strictEqual(nowPending.reasonLabel,
+      'квантовые источники не опрашиваются');
+    assert(methods.randomActualChainLabel.call(ctx)
+      .indexOf('локальный (режим выбран)') >= 0);
+    assert(methods.randomForecastView.call(ctx).text
+      .indexOf('локальный (режим выбран)') >= 0);
+    resolveStatus();
+    assert.strictEqual(await p, true);
+    assert.strictEqual(configCalls, 1);
+    assert.strictEqual(item.value, 'pseudorandom');
+  }
+
+  // ── (k) round-1 visual: scope switch reloads status + loading/error states ─
+  {
+    // Scope switch on Random triggers loadStatus for the new scope.
+    const calls = [];
+    const sctx = Object.assign({}, methods, {
+      activeTab: 'mod_random',
+      activeChatId: null,
+      scopeEpoch: 1,
+      statusData: { random: status() },
+      statusError: null,
+      statusPartial: false,
+      statusDetailError: '',
+      statusSummaryAt: 0,
+      statusFullAt: 0,
+      workspaceModule: { id: 'mod_random' },
+      isGlobalAdmin: true,
+      scopeKind: 'global',
+      accessChats: [],
+      accessMy: null,
+      canViewTab: function () { return false; },
+      isDmCtx: function () { return false; },
+      syncActiveChatTitle: function () {},
+      loadConfig: function () { calls.push('config'); },
+      loadKeyStatus: function () {},
+      loadStatus: function () { calls.push('status'); },
+      _preserveScroll: function (fn) { return fn && fn.call(this); },
+    });
+    assert.strictEqual(methods._isRandomSettingsActive.call(sctx), true);
+    methods.setActiveChat.call(sctx, -1001987654322);
+    assert.strictEqual(sctx.activeChatId, -1001987654322);
+    assert.strictEqual(sctx.statusData, null, 'старый scope очищен');
+    assert(calls.indexOf('status') >= 0, 'Random scope switch запускает loadStatus');
+    assert(calls.indexOf('config') >= 0, 'конфиг новой области перечитывается');
+
+    // Loading and error states are honest and not indefinite "нет данных".
+    const makeEmpty = function (over) {
+      const c = Object.assign({}, methods, {
+        statusData: null,
+        statusError: null,
+        statusDetailError: '',
+        statusLoading: false,
+        statusRefreshing: false,
+        statusDetailBusy: false,
+        statusDelayed: false,
+        _statusPromise: null,
+        configItems: [
+          cfg('random.primary_provider', '', 'default'),
+          cfg('random.fallback_order', [], 'global'),
+          cfg('random.fallback_enabled', true, 'default'),
+          cfg('memory.random_source', 'quantum', 'global'),
+          cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+        ],
+        fmtTs: function (v) { return 'T' + v; },
+      }, over || {});
+      Object.defineProperty(c, 'randomSource', {
+        configurable: true,
+        get: function () {
+          return methods._randomSourceView.call(this,
+            (this.statusData && this.statusData.random) || null);
+        },
+      });
+      Object.defineProperty(c, 'randomActivityView', {
+        configurable: true,
+        get: function () { return computed.randomActivityView.call(this); },
+      });
+      return c;
+    };
+    const loadingCtx = makeEmpty({ statusLoading: true });
+    const noteL = methods.randomStatusNotice.call(loadingCtx);
+    assert.strictEqual(noteL.kind, 'loading');
+    assert.strictEqual(loadingCtx.randomActivityView.stateLabel, 'загрузка…');
+    const sumL = methods.randomSummaryView.call(loadingCtx);
+    assert(sumL.line3.indexOf('Загружаем состояние случайности') >= 0, sumL.line3);
+    const rowsL = methods.randomProviderMainRows.call(loadingCtx);
+    assert(rowsL.every(function (r) { return r.stateLabel === 'загрузка…'; }));
+
+    const errorCtx = makeEmpty({ statusDetailError: 'HTTP 503' });
+    const noteE = methods.randomStatusNotice.call(errorCtx);
+    assert.strictEqual(noteE.kind, 'error');
+    assert(noteE.text.indexOf('HTTP 503') >= 0, noteE.text);
+    assert.strictEqual(errorCtx.randomActivityView.stateLabel, 'ошибка загрузки');
+    const sumE = methods.randomSummaryView.call(errorCtx);
+    assert(sumE.line3.indexOf('Не удалось получить состояние случайности') >= 0,
+      sumE.line3);
+    const rowsE = methods.randomProviderMainRows.call(errorCtx);
+    assert(rowsE.every(function (r) { return r.stateLabel === 'ошибка загрузки'; }));
+    assert(INDEX.indexOf('data-random-status-retry') >= 0,
+      'ошибка даёт кнопку повтора без перезахода');
+    assert(INDEX.indexOf('data-random-status-kind') >= 0);
+
+    // Stale old-scope loadStatus response ignored; new scope data applied.
+    let resolveOld, resolveNew;
+    const lctx = Object.assign({}, methods, {
+      scopeEpoch: 1,
+      statusData: null,
+      statusError: null,
+      statusPartial: false,
+      statusDetailError: '',
+      statusDelayed: false,
+      statusLoading: false,
+      statusRefreshing: false,
+      statusDetailBusy: false,
+      _statusInflight: 0,
+      _statusToken: 0,
+      _statusPromise: null,
+      _statusDelayTimer: null,
+      _statusAbortReason: '',
+      isGlobalAdmin: false,
+      hbState: 'unknown', hbSeries: [],
+      api: function (url) {
+        return new Promise(function (res) {
+          if (url === '/api/status/summary') return res(null);
+          if (lctx.scopeEpoch === 1) resolveOld = res;
+          else resolveNew = res;
+        });
+      },
+      _afterStatusLoaded: function () {},
+      heartbeatSample: methods.heartbeatSample,
+      _applyHeartbeatSample: methods._applyHeartbeatSample,
+      _handleStatusError: methods._handleStatusError,
+      _applyStatusData: methods._applyStatusData,
+      _statusErrorMessage: methods._statusErrorMessage,
+      _scopeGuard: methods._scopeGuard,
+    });
+    const pOld = methods.loadStatus.call(lctx);
+    await new Promise(function (r) { setTimeout(r, 0); });
+    lctx.scopeEpoch = 2;      // новая область
+    lctx._abortStatusRequests('scope');
+    lctx._statusToken += 1;
+    resolveOld({ projection: 'summary', random: status() });
+    await pOld;
+    assert.strictEqual(lctx.statusData, null,
+      'поздний ответ старого scope отброшен по epoch/token');
+  }
+
   console.log('R04-04-UI-OK');
 })().catch(function (e) {
   console.error(e && e.stack || e);

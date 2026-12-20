@@ -97,6 +97,244 @@ def metrics(page):
     }""")
 
 
+def _post_json(url, body=None):
+    req = urllib.request.Request(
+        url, data=json.dumps(body or {}).encode(),
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return json.loads(resp.read().decode() or "{}")
+
+
+def _wait_ready(page):
+    page.wait_for_function(
+        "() => document.body && document.body.classList.contains('app-ready')",
+        timeout=25000)
+    page.wait_for_function(
+        "() => !!document.querySelector('[data-random-summary]')",
+        timeout=10000)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return e && e.getAttribute('data-random-status-kind')==='ready'; }",
+        timeout=12000)
+    page.wait_for_timeout(300)
+
+
+def _snapshot(page):
+    return page.evaluate("""() => {
+      const q=(s)=>document.querySelector(s);
+      const norm=(x)=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+      const root=q('[data-random-summary]');
+      return {
+        statusKind: root ? root.getAttribute('data-random-status-kind') : null,
+        lines: Array.from(document.querySelectorAll('[data-random-summary-line]'))
+          .map(e=>norm(e.innerText)),
+        badge: norm(q('[data-random-summary-state]')?.innerText),
+        now: norm(q('[data-random-summary-effective]')?.innerText),
+        reason: norm(q('[data-random-now-reason]')?.innerText),
+        chain: norm(q('[data-random-chain-actual]')?.innerText),
+        forecast: norm(q('[data-random-forecast]')?.innerText),
+        rows: Array.from(document.querySelectorAll('[data-random-provider-summary]'))
+          .map(e=>norm(e.innerText)),
+        retry: !!q('[data-random-status-retry]'),
+        lfdrCard: norm(q('[data-random-provider="lfdr"]')?.innerText),
+        lfdrBadge: norm(q('[data-random-provider="lfdr"] [data-random-provider-badge]')?.innerText),
+        lfdrState: norm(q('[data-random-provider="lfdr"] [data-random-provider-state]')?.innerText),
+        lfdrLastCheck: norm(q('[data-random-lfdr-last-check]')?.innerText),
+        lfdrResult: norm(q('[data-random-check-lfdr-result]')?.innerText),
+        lfdrSummaryRow: norm(q('[data-random-provider-summary="lfdr"]')?.innerText),
+      };
+    }""")
+
+
+def run_interactions(browser, base, api_base, shots, label):
+    out = {}
+
+    def new_page(width=1440, height=900):
+        ctx = browser.new_context(viewport={"width": width, "height": height})
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        return ctx, page, errors
+
+    # 1) Explicit local mode updates summary/chain/cards immediately (no reload).
+    _post_json(api_base + "/__test/reset")
+    ctx, page, errors = new_page()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    _wait_ready(page)
+    page.locator("[data-random-advanced] > summary").first.click()
+    page.locator("[data-random-prng-mode]").select_option("pseudorandom")
+    page.wait_for_function(
+        "() => { const l=document.querySelector('[data-random-summary-line=\"1\"]');"
+        " return !!(l && (l.innerText||'').indexOf('Выбран локальный режим') >= 0); }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    snap = _snapshot(page)
+    snap["errors"] = errors
+    assert snap["lines"][0].startswith("Выбран локальный режим."), snap
+    assert "выбран локальный режим" in snap["lines"][2], snap
+    assert snap["now"].startswith("локальный генератор"), snap
+    assert "IBM Quantum" not in snap["now"], snap
+    assert "IBM Quantum" not in snap["reason"], snap
+    assert snap["chain"].endswith("локальный (режим выбран)"), snap
+    assert snap["forecast"].endswith("локальный (режим выбран)"), snap
+    assert snap["badge"] == "выбран локальный режим", snap
+    assert snap["errors"] == [], snap
+    page.screenshot(path=str(shots / f"{label}_local_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["explicit_local"] = snap
+    ctx.close()
+
+    # 2) Successful LfDR check coherent across card/main row, session + reload.
+    _post_json(api_base + "/__test/reset")
+    ctx, page, errors = new_page()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    _wait_ready(page)
+    page.locator("[data-random-provider-details] > summary").first.click()
+    before = _snapshot(page)
+    assert "не проверено" in before["lfdrBadge"], before
+    page.locator("[data-random-check-lfdr]").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-check-lfdr-result]');"
+        " return !!(e && (e.innerText||'').indexOf('Подключение работает') >= 0); }",
+        timeout=8000)
+    page.wait_for_function(
+        "() => { const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
+        " if (!r) return false; const t=r.innerText||'';"
+        " return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    after = _snapshot(page)
+    after["errors"] = errors
+    assert "доступ проверен" in after["lfdrBadge"], after
+    assert "не проверено" not in after["lfdrBadge"], after
+    assert "не проверено" not in after["lfdrState"], after
+    assert "доступ проверен" in after["lfdrState"], after
+    assert "доступ проверен" in after["lfdrLastCheck"], after
+    assert "не проверено" not in after["lfdrSummaryRow"], after
+    assert "доступ проверен" in after["lfdrSummaryRow"], after
+    assert "Подключение работает" in after["lfdrResult"], after
+    # No simultaneous checked/not checked strings in LfDR card or row.
+    assert not ("не проверено" in after["lfdrCard"]
+                and "доступ проверен" in after["lfdrCard"]), after
+    assert after["errors"] == [], after
+    page.screenshot(path=str(shots / f"{label}_lfdr_1440.jpg"),
+                    type="jpeg", quality=80)
+    # Reload: durable status check keeps same coherent labels.
+    page.reload(wait_until="domcontentloaded")
+    _wait_ready(page)
+    page.locator("[data-random-provider-details] > summary").first.click()
+    page.wait_for_function(
+        "() => { const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
+        " if (!r) return false; const t=r.innerText||'';"
+        " return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }",
+        timeout=8000)
+    reloaded = _snapshot(page)
+    reloaded["errors"] = errors
+    assert "доступ проверен" in reloaded["lfdrBadge"], reloaded
+    assert "не проверено" not in reloaded["lfdrBadge"], reloaded
+    assert "не проверено" not in reloaded["lfdrSummaryRow"], reloaded
+    assert "доступ проверен" in reloaded["lfdrLastCheck"], reloaded
+    assert reloaded["errors"] == [], reloaded
+    page.screenshot(path=str(shots / f"{label}_lfdr_reload_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["lfdr_success"] = after
+    out["lfdr_reload"] = reloaded
+    ctx.close()
+
+    # 3) Scope switch loads chat status with honest loading, data, error/retry.
+    _post_json(api_base + "/__test/reset")
+    ctx, page, errors = new_page()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    _wait_ready(page)
+    global_before = _snapshot(page)
+    # Delay the full status response to observe the loading state on switch.
+    _post_json(api_base + "/__test/fault",
+               {"status_delay_ms": 900, "status_http": 0,
+                "summary_http": 0, "summary_delay_ms": 0})
+    page.locator(".scope-trigger").first.click()
+    page.wait_for_function("() => !!document.querySelector('#scope-panel')",
+                           timeout=4000)
+    page.locator(".scope-option").filter(has_text="Мастерская").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='loading'); }",
+        timeout=5000)
+    loading = _snapshot(page)
+    assert loading["statusKind"] == "loading", loading
+    assert "Загружаем состояние случайности" in loading["lines"][2], loading
+    assert any("загрузка…" in r for r in loading["rows"]), loading
+    page.screenshot(path=str(shots / f"{label}_scope_loading_1440.jpg"),
+                    type="jpeg", quality=78)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=9000)
+    page.wait_for_timeout(250)
+    chat_data = _snapshot(page)
+    chat_data["errors"] = errors
+    assert chat_data["lines"][0].startswith("Выбран IBM Quantum."), chat_data
+    assert all("нет данных" not in r for r in chat_data["rows"]), chat_data
+    assert all("загрузка" not in r for r in chat_data["rows"]), chat_data
+    page.screenshot(path=str(shots / f"{label}_scope_data_1440.jpg"),
+                    type="jpeg", quality=80)
+    # Explicit local mode inside chat scope also updates immediately (no reload).
+    page.locator("[data-random-advanced] > summary").first.click()
+    page.locator("[data-random-prng-mode]").select_option("pseudorandom")
+    page.wait_for_function(
+        "() => { const l=document.querySelector('[data-random-summary-line=\"1\"]');"
+        " return !!(l && (l.innerText||'').indexOf('Выбран локальный режим') >= 0); }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    chat_local = _snapshot(page)
+    chat_local["errors"] = errors
+    assert chat_local["now"].startswith("локальный генератор"), chat_local
+    assert chat_local["chain"].endswith("локальный (режим выбран)"), chat_local
+    assert "IBM Quantum" not in chat_local["now"], chat_local
+    assert chat_local["errors"] == [], chat_local
+    page.screenshot(path=str(shots / f"{label}_scope_chat_local_1440.jpg"),
+                    type="jpeg", quality=80)
+    # Error then retry: status_http=503; retry recovers without reload.
+    _post_json(api_base + "/__test/fault",
+               {"status_delay_ms": 0, "status_http": 503,
+                "summary_http": 0, "summary_delay_ms": 0})
+    page.locator(".scope-trigger").first.click()
+    page.wait_for_function("() => !!document.querySelector('#scope-panel')",
+                           timeout=4000)
+    page.locator(".scope-option").filter(has_text="Весь бот").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='error'); }",
+        timeout=8000)
+    error_state = _snapshot(page)
+    assert error_state["retry"] is True, error_state
+    assert "Не удалось получить состояние случайности" in error_state["lines"][2], error_state
+    assert any("ошибка загрузки" in r for r in error_state["rows"]), error_state
+    page.screenshot(path=str(shots / f"{label}_scope_error_1440.jpg"),
+                    type="jpeg", quality=78)
+    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    page.locator("[data-random-status-retry]").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    retry_data = _snapshot(page)
+    retry_data["errors"] = errors
+    assert retry_data["lines"][0].startswith("Выбран IBM Quantum."), retry_data
+    assert all("нет данных" not in r for r in retry_data["rows"]), retry_data
+    assert retry_data["errors"] == [], retry_data
+    page.screenshot(path=str(shots / f"{label}_scope_retry_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["scope"] = {"global_before": global_before, "loading": loading,
+                    "chat_data": chat_data, "chat_local": chat_local,
+                    "error": error_state, "retry": retry_data}
+    ctx.close()
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -104,6 +342,7 @@ def main():
     ap.add_argument("--port", type=int, default=9494)
     ap.add_argument("--out", default=None)
     ap.add_argument("--shots-dir", default=None)
+    ap.add_argument("--interactions", action="store_true")
     args = ap.parse_args()
     root = pathlib.Path(args.root).resolve()
     out = pathlib.Path(args.out) if args.out else EV / "raw" / f"rendered_{args.label}.json"
@@ -205,6 +444,10 @@ def main():
                         errors.append("configure: " + str(exc))
                 report["widths"][str(w)] = meas
                 ctx.close()
+            if args.interactions:
+                report["interactions"] = run_interactions(
+                    browser, base,
+                    f"http://127.0.0.1:{args.port}", shots, args.label)
             browser.close()
     finally:
         srv.terminate()

@@ -15162,8 +15162,19 @@
       randomActivityView: function () {
         var v = this.randomSource;
         if (!v || !v.ready) {
+          var notice = (typeof this.randomStatusNotice === 'function')
+            ? this.randomStatusNotice() : null;
+          var noDataLabel = 'нет данных';
+          var noDataCls = 'badge-muted';
+          if (notice && notice.kind === 'loading') {
+            noDataLabel = 'загрузка…';
+          } else if (notice && notice.kind === 'error') {
+            noDataLabel = 'ошибка загрузки';
+            noDataCls = 'badge-err';
+          }
           return { ready: false, enabled: false, quantum: false,
-                   stateLabel: 'нет данных', stateCls: 'badge-muted',
+                   stateLabel: noDataLabel, stateCls: noDataCls,
+                   statusNotice: notice,
                    effectiveLabel: '—', primaryLabel: '—',
                    primaryRaw: '', primaryState: '', reserveText: '—',
                    bufferMax: null, watermark: null,
@@ -17170,6 +17181,12 @@
             && typeof this.shopAdminOnScopeChange === 'function') {
           this.shopAdminOnScopeChange();
         }
+        if ((this.activeTab === 'mod_random'
+             || (this.workspace && this.workspace.module
+                 && this.workspace.module.id === 'mod_random'))
+            && typeof this.loadStatus === 'function') {
+          this.loadStatus();
+        }
         // P1 «Инициатива»: смена чата перечитывает данные выбранной вкладки
         // ОДИН раз (без параллельных опросов на каждый виджет).
         if (this.memeCardVisible()) {
@@ -19006,7 +19023,10 @@
         this.statusDetailError = '';
         this.statusSummaryAt = 0;
         this.statusFullAt = 0;
-        if (this.activeTab === 'status' && typeof this.loadStatus === 'function') {
+        if ((this.activeTab === 'status'
+             || (typeof this._isRandomSettingsActive === 'function'
+                 && this._isRandomSettingsActive()))
+            && typeof this.loadStatus === 'function') {
           this.loadStatus();
         }
         // M4B B1 (MAC-S15-03, F03): досье/«Новые факты» — один shared-снимок
@@ -35894,7 +35914,7 @@
         // глобальном scope; раскрытие карточек сети НЕ делает.
         if ((id === 'mod_random' || (this.workspaceModule
               && this.workspaceModule.id === 'mod_random'))
-            && this.isGlobalAdmin && !this.statusData) {
+            && typeof this.loadStatus === 'function' && !this.statusData) {
           this.loadStatus();
         }
         // M4B B3 (MAC-S7-FEED-04): аналитика «Опыта» несёт ПОЛНУЮ
@@ -45762,10 +45782,20 @@
         if (typeof this.persistItems === 'function') {
           // F0.1: единая точка сохранения (guard in-flight и scope-split —
           // внутри; здесь атомарный одиночный ключ).
+          var savedToken = (this._randomStatusConfigKey(item.key)
+                            && typeof this.randomUiToken === 'function')
+            ? this.randomUiToken() : '';
           var res = await this.persistItems([{ key: item.key, value: value,
                                                per_chat: item.per_chat }]);
           if (res.saved.indexOf(item.key) >= 0) {
             await this._preserveScroll(this.loadConfig);
+            var tokenNow = (typeof this.randomUiToken === 'function')
+              ? this.randomUiToken() : '';
+            if (!savedToken || tokenNow === savedToken) {
+              if (typeof this._applyRandomConfigSideEffects === 'function') {
+                await this._applyRandomConfigSideEffects(item.key, value);
+              }
+            }
             return true;
           }
           if (res.skipped && res.skipped.indexOf(item.key) >= 0) {
@@ -45789,6 +45819,9 @@
           });
           this.toast('Сохранено: ' + item.title, 'ok');
           await this._preserveScroll(this.loadConfig);
+          if (typeof this._applyRandomConfigSideEffects === 'function') {
+            await this._applyRandomConfigSideEffects(item.key, value);
+          }
           if (typeof this.isPromptConfigKey === 'function'
               && this.isPromptConfigKey(item.key)) {
             this.promptVersionReload = (this.promptVersionReload || 0) + 1;
@@ -45963,6 +45996,97 @@
           if (items[i] && items[i].key === key) return items[i];
         }
         return null;
+      },
+      _isRandomSettingsActive: function () {
+        if (this.activeTab === 'mod_random') return true;
+        var m = this.workspaceModule
+          || (this.workspace && this.workspace.module);
+        return !!(m && m.id === 'mod_random');
+      },
+      _randomStatusConfigKey: function (key) {
+        var k = String(key || '');
+        return k === 'memory.random_source'
+          || k === 'memory.random_fallback_to_pseudorandom'
+          || k === 'random.primary_provider'
+          || k === 'random.fallback_order'
+          || k === 'random.fallback_enabled'
+          || k.indexOf('random.') === 0
+          || k.indexOf('keys.random_') === 0;
+      },
+      _applyLocalRandomModeProjection: function (mode) {
+        if (!this.statusData || !this.statusData.random) return;
+        var r = Object.assign({}, this.statusData.random);
+        var selected = (mode === 'pseudorandom')
+          ? 'pseudorandom' : 'quantum';
+        r.selected_source = selected;
+        if (selected === 'pseudorandom') {
+          // Явный локальный режим в серверном контракте не опрашивает
+          // квантовые источники: обновляем проекцию сразу, затем сверяемся
+          // с /api/status (без ожидания перезахода).
+          r.effective_source = 'pseudorandom';
+          r.effective_provider = null;
+          r.quantum_active = false;
+          r.prng_active = false;
+          r.blocker = null;
+          r.fallback_reason = null;
+          r.fallback_provider = null;
+          r.skip_reasons = [];
+          if (r.forecast) {
+            var f = Object.assign({}, r.forecast);
+            f.mode = 'pseudorandom';
+            f.selected_source = 'pseudorandom';
+            f.effective_provider = null;
+            f.blocker = null;
+            f.fallback_provider = null;
+            f.skipped = [];
+            r.forecast = f;
+          }
+          this.statusData = Object.assign({}, this.statusData, {random: r});
+        } else if (r.selected_source === 'pseudorandom') {
+          // Возврат из локального режима: до ответа статуса показываем
+          // честную загрузку, а не старую локальную выдачу.
+          this.statusData = Object.assign({}, this.statusData, {random: null});
+        }
+      },
+      _applyRandomConfigSideEffects: async function (key, value) {
+        if (!this._randomStatusConfigKey(key)) return;
+        if (key === 'memory.random_source') {
+          this._applyLocalRandomModeProjection(value);
+        }
+        if (typeof this.loadStatus === 'function') {
+          try { await this.loadStatus(); } catch (e) { /* status error shown */ }
+        }
+      },
+      randomStatusNotice: function () {
+        var rs = this.randomSource || null;
+        var ready = !!(rs && rs.ready)
+          || !!(this.statusData && this.statusData.random);
+        if (ready) return null;
+        if (this.statusLoading && !this.statusData) {
+          return { kind: 'loading',
+                   text: 'Загружаем состояние случайности…' };
+        }
+        if (this.statusError) {
+          return { kind: 'error',
+                   text: 'Не удалось получить состояние случайности: '
+                         + this.statusError };
+        }
+        if (this.statusDetailError) {
+          return { kind: 'error',
+                   text: 'Не удалось получить состояние случайности: '
+                         + this.statusDetailError };
+        }
+        if (this.statusLoading || this.statusRefreshing
+            || this.statusDetailBusy || this._statusPromise) {
+          return { kind: 'loading',
+                   text: 'Загружаем состояние случайности…' };
+        }
+        if (this.statusDelayed) {
+          return { kind: 'loading',
+                   text: 'Ответ задерживается — состояние случайности ещё загружается.' };
+        }
+        return { kind: 'idle',
+                 text: 'Состояние случайности ещё не загружено.' };
       },
       // R04-04: токен контекста страницы «Случайность» — поздний ответ
       // проверки/сохранения из старого scope/вкладки не перетирает новый.
@@ -46598,7 +46722,10 @@
         var action = this.randomActionsText(actionCodes);
         var line3;
         if (!act.ready) {
-          line3 = 'Данные о состоянии ещё не получены.';
+          var notice = (typeof this.randomStatusNotice === 'function')
+            ? this.randomStatusNotice() : null;
+          line3 = notice ? notice.text
+            : 'Данные о состоянии ещё не получены.';
         } else if (!act.enabled) {
           line3 = 'Источник случайности выключен в настройках.';
         } else if (act.explicitLocal) {
@@ -46886,10 +47013,17 @@
           checking: 'проверка…',
           smoke_running: 'проверка…',
         };
+        var notice = (typeof this.randomStatusNotice === 'function')
+          ? this.randomStatusNotice() : null;
         return QRNG_PROVIDERS.map(function (id) {
           var row = self.randomProviderSummary(id);
+          var label = shortLabels[row.stateKey] || row.stateLabel;
+          if (row.stateKey === 'no_data' && notice) {
+            if (notice.kind === 'loading') label = 'загрузка…';
+            else if (notice.kind === 'error') label = 'ошибка загрузки';
+          }
           return Object.assign({}, row, {
-            stateLabel: shortLabels[row.stateKey] || row.stateLabel,
+            stateLabel: label,
             used: !!(effectiveId && effectiveId === id),
           });
         });
