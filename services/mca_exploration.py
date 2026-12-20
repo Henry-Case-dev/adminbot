@@ -140,6 +140,7 @@ class ExplorationResult:
     request: ExplorationRequest
     selected: Any = None
     actual_source: str | None = None
+    actual_provider: str | None = None
     draw_ids: tuple = ()
     fallback_reason: str | None = None
     explanation: str | None = None
@@ -204,8 +205,14 @@ def journal_exploration(result: ExplorationResult, *,
         # (R17-safe: enum-имя, без сырого текста).
         entity["form"] = _short(form, 32)
     if result.actual_source:
-        # D11: метка фактического источника (ANU/PRNG) для витрины.
+        # D11: метка фактического источника (quantum/PRNG) для витрины.
         entity["actual_source"] = _short(result.actual_source, 32)
+    if result.actual_provider:
+        provider_id = str(result.actual_provider)
+        if provider_id in ("ibm_quantum", "anu", "lfdr"):
+            entity["actual_provider"] = provider_id
+    if result.fallback_reason:
+        entity["fallback_reason"] = _short(result.fallback_reason, 48)
     if req.candidate_versions:
         entity["versions"] = {str(k)[:64]: int(v) for k, v in
                               list(req.candidate_versions.items())[:50]
@@ -422,7 +429,10 @@ async def choose_conversation_alternative(db, *, chat_id: int,
                 pass
     result = ExplorationResult(
         request=request, selected=selected,
-        actual_source=policy_choice.source, draw_ids=draw_ids,
+        actual_source=policy_choice.source,
+        actual_provider=(getattr(policy_choice, "provider_id", None)
+                         or getattr(policy_choice, "provider", None)),
+        draw_ids=draw_ids,
         fallback_reason=policy_choice.fallback_reason,
         explanation=policy_choice.reason, outcome=outcome,
         lifecycle=(LIFE_SELECTED if policy_choice.explored

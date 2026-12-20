@@ -173,12 +173,14 @@
     recovered_pool: 'IBM job восстановлен в пул',
     task_failed: 'фоновая задача завершилась ошибкой',
     no_backend: 'нет доступного аппаратного QPU',
-    invalid_instance: 'instance/CRN не найден у IBM',
-    invalid_region: 'регион не совпадает с instance',
+    invalid_instance: 'IBM не нашёл экземпляр (instance/CRN)',
+    invalid_region: 'регион не совпадает с экземпляром',
     invalid_channel: 'канал IBM не разрешён',
     invalid_key_shape: 'форма ключа IBM не распознана',
     invalid_crn_shape: 'форма CRN IBM не распознана',
-    permission_denied: 'нет прав у ключа IBM',
+    permission_denied: 'у ключа IBM нет доступа к экземпляру',
+    reserve_empty: 'запас выбранного источника пуст',
+    instance_access_denied: 'у ключа IBM нет доступа к экземпляру',
     dependency_missing: 'пакет qiskit-ibm-runtime не установлен',
     region_not_available: 'регион IBM недоступен',
     daily_job_limit: 'дневной лимит IBM job',
@@ -15172,7 +15174,10 @@
                    fallbackReasonLabel: null,
                    fallbackEnabled: null, fallbackOrder: [],
                    fallbackOrderRaw: null, fallbackOrderState: '',
-                   effectiveOrder: [],
+                   effectiveOrder: [], selectedSource: null,
+                   effectiveSource: null, explicitLocal: false,
+                   lastUse: null, lastEventAt: null, lastEventKind: null,
+                   forecast: null,
                    prngActive: false, prngSetting: null,
                    reserveQuarantined: 0 };
         }
@@ -15189,18 +15194,27 @@
           stateCls = 'badge-ok';
           stateLabel = 'квантовый источник: ' + qrngProviderLabel(
             v.effectiveProvider);
-        } else if (v.prngActive) {
+        } else if (v.explicitLocal) {
+          stateCls = 'badge-muted';
+          stateLabel = 'выбран локальный режим';
+        } else if (v.effectiveSource === 'pseudorandom' || v.prngActive) {
           stateCls = 'badge-warn';
-          stateLabel = 'псевдослучайный откат (не квантовый)';
+          stateLabel = 'псевдослучайный (локальный)';
+        } else if (v.effectiveSource === 'deferred') {
+          stateCls = 'badge-err';
+          stateLabel = 'нет доступного источника';
         } else if (v.ready) {
           stateCls = 'badge-warn';
-          stateLabel = 'нет доступного квантового источника';
+          stateLabel = 'нет данных об источнике';
         }
         return {
           ready: true,
           enabled: !!v.enabled,
           quantum: !!v.quantum,
           effective: v.effective || null,
+          effectiveSource: v.effectiveSource || null,
+          selectedSource: v.selectedSource || null,
+          explicitLocal: !!v.explicitLocal,
           effectiveProvider: v.effectiveProvider || null,
           effectiveLabel: eff,
           primaryProvider: v.primaryProvider || null,
@@ -15208,6 +15222,10 @@
           primaryRaw: v.primaryRaw || '',
           primaryState: v.primaryState || '',
           resolvedPrimary: v.resolvedPrimary || null,
+          lastUse: v.lastUse || null,
+          lastEventAt: v.lastEventAt || null,
+          lastEventKind: v.lastEventKind || null,
+          forecast: v.forecast || null,
           fallbackOrder: Array.isArray(v.fallbackOrder)
             ? v.fallbackOrder.slice() : [],
           fallbackOrderRaw: (v.fallbackOrderRaw === undefined)
@@ -15223,6 +15241,7 @@
           fallbackEnabled: (v.fallbackEnabled === undefined)
             ? null : v.fallbackEnabled,
           prngActive: !!v.prngActive,
+          blockerCode: v.blockerCode || v.fallbackReason || null,
           prngSetting: v.prngSetting,
           entropyClass: v.entropyClass || null,
           reserve: v.reserve,
@@ -15307,6 +15326,8 @@
             selected: d.selected || null,
             form: d.form || null,
             source: d.actual_source || null,
+            provider: d.actual_provider || null,
+            providerId: d.actual_provider || null,
             candidates: Array.isArray(d.candidates) ? d.candidates : [],
             eligible: Array.isArray(d.eligible) ? d.eligible : [],
             excluded: Array.isArray(d.excluded) ? d.excluded : [],
@@ -19925,10 +19946,15 @@
       // случайности для точки входа на вкладке «Сон» — один GET /api/status
       // (тот же payload, что у «Статуса»; новых маршрутов/поллеров нет).
       loadRandomStateLazy: async function () {
+        var epoch = this.scopeEpoch;
         try {
           var st = await this.api('/api/status');
+          if (typeof this._scopeGuard === 'function'
+              && !this._scopeGuard(epoch)) return;
           this.randomSleepState = (st && st.random) || null;
         } catch (e) {
+          if (typeof this._scopeGuard === 'function'
+              && !this._scopeGuard(epoch)) return;
           this.randomSleepState = null;   // честное «нет данных»
         }
       },
@@ -19968,6 +19994,13 @@
           if (!m) return;
           var honesty = m.honesty || {};
           var pubs = m.publications || {};
+          var rawSource = (m.last_draw && m.last_draw.source) || '';
+          var sourceText = sourceRu[rawSource] || 'нет данных';
+          if (rawSource === 'quantum' && m.last_draw
+              && m.last_draw.provider) {
+            var lastPid = qrngCanonicalProviderId(m.last_draw.provider);
+            if (lastPid) sourceText += ' · ' + qrngProviderLabel(lastPid);
+          }
           var causes = [];
           Object.keys(pubs.silence_by_cause || {}).forEach(function (key) {
             causes.push({ label: causeRu[key] || key,
@@ -19982,8 +20015,7 @@
             nextDue: m.next_due_ts ? self.fmtTs(m.next_due_ts) : '—',
             nextIn: (m.next_due_in_seconds == null)
               ? '—' : self.fmtDuration(m.next_due_in_seconds),
-            source: sourceRu[(m.last_draw && m.last_draw.source) || ''] ||
-              'нет данных',
+            source: sourceText,
             quantumDraws: m.draws_quantum || 0,
             published: pubs.published || 0,
             silent: pubs.silent || 0,
@@ -20067,15 +20099,23 @@
                          primaryState: '', resolvedPrimary: null,
                          fallbackEnabled: null, fallbackOrder: [],
                          fallbackOrderRaw: null, fallbackOrderState: '',
-                         effectiveOrder: [],
+                         effectiveOrder: [], selectedSource: null,
+                         effectiveSource: null, selectedLabel: '—',
+                         effectiveLabel: '—', explicitLocal: false,
+                         lastUse: null, lastEventAt: null,
+                         lastEventKind: null, forecast: null,
                          entropyClass: null, prngActive: false };
         if (!r.enabled) {
           return { ready: true, enabled: false, available: false,
                    quantum: false, keyPresent: false, effective: null,
-                   selected: null,
+                   selected: null, selectedSource: null,
+                   effectiveSource: null, selectedLabel: 'выключено',
+                   effectiveLabel: 'выключено', explicitLocal: false,
                    stateLabel: 'выключено', blockerLabel: null,
                    reserve: null, bufferMax: null, watermark: null,
-                   lastBatch: null, draws: null, lastFallback: null,
+                   lastBatch: null, lastUse: null, lastEventAt: null,
+                   lastEventKind: null, forecast: null,
+                   draws: null, lastFallback: null,
                    lastFallbackAt: null, plan: null, recent: [], scope: '',
                    providersList: [], providerReserve: {},
                    providerQuarantined: {}, effectiveProvider: null,
@@ -20087,14 +20127,6 @@
                    prngActive: false, prngSetting: null,
                    fallbackReason: null, reserveQuarantined: 0 };
         }
-        var stateRu = {
-          active: 'ANU активен (квантовые числа)',
-          unverified: 'ключ не проверен',
-          provider_unconfigured: 'ключ не настроен',
-          disabled: 'провайдер выключен',
-          degraded: 'провайдер недоступен',
-          quota_exhausted: 'квота исчерпана',
-        };
         var blockerRu = {
           provider_unavailable: 'провайдер недоступен',
           provider_unconfigured: 'ключ не настроен',
@@ -20110,6 +20142,16 @@
           scheme_not_allowed: 'схема адреса не разрешена',
           random_fallback: 'переход на локальный источник',
           no_eligible_alternative: 'нет допустимой альтернативы',
+          invalid_instance: 'IBM не нашёл экземпляр или у ключа нет к нему доступа',
+          permission_denied: 'у ключа IBM нет доступа к экземпляру',
+          invalid_region: 'регион не совпадает с экземпляром',
+          reserve_empty: 'запас выбранного источника пуст',
+          circuit_open: 'временная пауза после ошибок провайдера',
+          no_backend: 'нет доступного аппаратного QPU',
+          dependency_missing: 'пакет qiskit-ibm-runtime не установлен',
+          job_in_progress: 'предыдущая задача IBM ещё выполняется',
+          daily_job_limit: 'дневной лимит задач IBM исчерпан',
+          daily_usage_limit: 'дневной лимит времени QPU исчерпан',
         };
         var quantum = !!r.quantum_active;
         var blocker = r.blocker || null;
@@ -20117,20 +20159,56 @@
         var primaryRaw = String(r.primary_setting_raw || '');
         var primaryState = String(r.primary_setting_state || '');
         var effectiveProvider = r.effective_provider || null;
+        var selectedSource = r.selected_source || null;
+        var effectiveSource = r.effective_source || null;
+        var explicitLocal = selectedSource === 'pseudorandom';
+        var selectedLabel = explicitLocal ? 'локальный (псевдослучайный)'
+          : (selectedSource === 'quantum' ? 'квантовый' : '—');
+        var effectiveLabel;
+        if (effectiveSource === 'quantum' && effectiveProvider) {
+          effectiveLabel = qrngProviderLabel(effectiveProvider);
+        } else if (effectiveSource === 'pseudorandom') {
+          effectiveLabel = 'локальный (псевдослучайный)';
+        } else if (effectiveSource === 'deferred') {
+          effectiveLabel = 'пропуск действия (нет источника)';
+        } else {
+          effectiveLabel = '—';
+        }
+        var stateLabel;
+        if (!r.enabled) {
+          stateLabel = 'выключено';
+        } else if (quantum && effectiveProvider) {
+          stateLabel = 'квантовый источник: ' + qrngProviderLabel(effectiveProvider);
+        } else if (quantum) {
+          stateLabel = 'квантовый источник';
+        } else if (explicitLocal || effectiveSource === 'pseudorandom') {
+          stateLabel = 'псевдослучайный (локальный)';
+        } else if (effectiveSource === 'deferred') {
+          stateLabel = 'нет доступного источника';
+        } else {
+          stateLabel = '—';
+        }
         return {
           ready: true,
           enabled: true,
           available: !!r.available,
           quantum: quantum,
           keyPresent: !!r.key_present,
-          effective: r.effective_source || null,
-          selected: r.selected_source || null,
-          // При фактическом PRNG подпись — честная («псевдослучайный»),
-          // quantum-состояние НЕ показывается.
-          stateLabel: quantum
-            ? (stateRu[r.anu_state] || r.anu_state || '—')
-            : 'псевдослучайный (локальный)',
+          effective: effectiveSource,
+          selected: selectedSource,
+          selectedSource: selectedSource,
+          effectiveSource: effectiveSource,
+          selectedLabel: selectedLabel,
+          effectiveLabel: effectiveLabel,
+          explicitLocal: explicitLocal,
+          // При фактическом откате подпись — честная; при явном локальном
+          // режиме не показывается ложная авария квантового источника.
+          stateLabel: stateLabel,
           blockerLabel: blocker ? (blockerRu[blocker] || blocker) : null,
+          lastUse: r.last_use || null,
+          lastEventAt: r.last_event_at || null,
+          lastEventKind: r.last_event_kind || null,
+          forecast: r.forecast || null,
           reserve: (r.reserve_remaining == null) ? null : r.reserve_remaining,
           bufferMax: r.buffer_max || null,
           watermark: r.low_watermark || null,
@@ -20170,6 +20248,7 @@
           // `/api/status.random.blocker` — текущий blocker выборки (код);
           // `fallback_reason` оставлен совместимым для старых DTO.
           fallbackReason: r.blocker || r.fallback_reason || null,
+          blockerCode: r.blocker || r.fallback_reason || null,
         };
       },
       // F3 (10.24, ADR-1024-13): UI-флаг из `GET /api/me.ui_flags`.
@@ -45464,7 +45543,9 @@
           var epoch = this.scopeEpoch;
           var body = {
             items: grp.items.map(function (x) {
-              return { key: x.key, value: x.value };
+              var it = { key: x.key, value: x.value };
+              if (x.mode) it.mode = x.mode;
+              return it;
             }),
             updated_at: grp.isGlobal ? null : this.configChatUpdatedAt,
             // PVR-02/PVR-03 (op-id seam): идемпотентность retry/double-click —
@@ -45783,6 +45864,8 @@
         this.randomCheckBusy = true;
         this.randomCheck = null;
         this.randomCheckProvider = provider || 'anu';
+        var token = (typeof this.randomUiToken === 'function')
+          ? this.randomUiToken() : '';
         try {
           var draft = item && item.key
             ? (this.keyDrafts[item.key] || '').trim() : '';
@@ -45792,9 +45875,14 @@
             body: JSON.stringify({ key: draft, provider: provider || 'anu' }),
             global: true,
           });
+          if (token !== ((typeof this.randomUiToken === 'function')
+              ? this.randomUiToken() : '')) return null;
           this.randomCheck = res || {};
+          if (typeof this.loadStatus === 'function') await this.loadStatus();
           return res;
         } catch (e) {
+          if (token !== ((typeof this.randomUiToken === 'function')
+              ? this.randomUiToken() : '')) return null;
           this.randomCheck = { healthy: false, blocker: 'client_error',
                                reason: (e && e.message) || String(e) };
           return null;
@@ -45858,6 +45946,19 @@
           if (items[i] && items[i].key === key) return items[i];
         }
         return null;
+      },
+      // R04-04: токен контекста страницы «Случайность» — поздний ответ
+      // проверки/сохранения из старого scope/вкладки не перетирает новый.
+      randomUiToken: function () {
+        var mod = this.workspaceModule;
+        var modId = mod && typeof mod === 'object' ? (mod.id || '') : (mod || '');
+        return [
+          (this.scopeEpoch == null ? 0 : this.scopeEpoch),
+          (this.activeChatId == null ? 'global' : this.activeChatId),
+          (this.activeTab || ''),
+          (this.workspaceTab || ''),
+          modId
+        ].join('|');
       },
       // QRNG UI-06 (24.11.2026): сохранённая настройка primary отделена от
       // effective head. `primary_provider` в /api/status — это голова
@@ -46298,6 +46399,297 @@
           return String(st.raw);
         }
       },
+      // R04-04: понятная причина/действие для основного экрана. Сырые коды
+      // остаются в диагностике; здесь — человеческая формулировка.
+      randomReasonSummaryText: function (code) {
+        var key = String(code == null ? '' : code).trim();
+        if (!key) return '';
+        var prov = qrngProviderLabel(this.randomPrimaryValue());
+        var map = {
+          invalid_instance: prov + ' не нашёл экземпляр',
+          permission_denied: 'у ключа ' + prov + ' нет доступа к экземпляру',
+          instance_access_denied: 'у ключа ' + prov + ' нет доступа к экземпляру',
+          invalid_region: 'регион ' + prov + ' не совпадает с экземпляром',
+          invalid_channel: 'канал ' + prov + ' не разрешён',
+          provider_unconfigured: prov + ' не настроен',
+          reserve_empty: 'запас ' + prov + ' пуст',
+          provider_unavailable: prov + ' недоступен',
+          auth_failed: 'ключ ' + prov + ' отклонён',
+          quota_exhausted: 'квота ' + prov + ' исчерпана',
+          timeout: 'таймаут запроса к ' + prov,
+          rate_limit: 'слишком частые запросы к ' + prov,
+          disabled: 'квантовый режим выключен',
+          no_backend: 'нет доступного QPU у ' + prov,
+          dependency_missing: 'пакет SDK для ' + prov + ' не установлен',
+          circuit_open: 'временная пауза после ошибок ' + prov,
+        };
+        return map[key] || this.randomSwitchReasonLabel(key);
+      },
+      randomReasonAction: function (code) {
+        var key = String(code == null ? '' : code).trim();
+        if (key === 'invalid_instance' || key === 'permission_denied'
+            || key === 'instance_access_denied' || key === 'auth_failed'
+            || key === 'invalid_region' || key === 'invalid_channel') {
+          return 'Проверьте CRN и доступ ключа или настройте резерв.';
+        }
+        if (key === 'reserve_empty') {
+          return 'Пополните запас или настройте резерв.';
+        }
+        if (key === 'provider_unconfigured') {
+          return 'Настройте ключ или выберите другой источник.';
+        }
+        if (key === 'quota_exhausted' || key === 'daily_job_limit'
+            || key === 'daily_usage_limit') {
+          return 'Проверьте квоту или настройте резерв.';
+        }
+        if (key === 'timeout' || key === 'rate_limit'
+            || key === 'provider_unavailable' || key === 'circuit_open') {
+          return 'Повторите позже или настройте резерв.';
+        }
+        return 'Проверьте подключение или настройте резерв.';
+      },
+      randomActualChainLabel: function () {
+        var act = this.randomActivityView || {};
+        if (act.explicitLocal) return 'локальный (режим выбран)';
+        var order = Array.isArray(act.effectiveOrder)
+          ? act.effectiveOrder : [];
+        if (!order.length) return '—';
+        return order.map(function (id) {
+          return qrngProviderLabel(id);
+        }).join(' → ');
+      },
+      // R04-04 §4.3: три строки сводки в начале карточки. Историческое
+      // последнее использование не подменяет текущее состояние.
+      randomSummaryView: function () {
+        var act = this.randomActivityView || {};
+        var primaryId = this.randomPrimaryValue();
+        var primaryLabel = qrngProviderLabel(primaryId);
+        var setting = this.randomPrimarySettingView();
+        var fbOn = this.randomFallbackOn();
+        var orderState = this.randomFallbackOrderState();
+        var line1;
+        if (act.ready && act.explicitLocal) {
+          line1 = 'Выбран локальный режим.';
+        } else if (setting && setting.invalid) {
+          line1 = 'Сохранённый основной источник не действует.';
+        } else {
+          line1 = 'Выбран ' + primaryLabel + '.';
+          if (!fbOn) {
+            line1 += ' Автоматическое резервирование выключено.';
+          } else {
+            var saved = this.randomSavedFallbackValue();
+            var tail = (orderState.state === 'set')
+              ? saved : this.randomFactoryFallbackValue().filter(function (id) {
+                return id !== primaryId;
+              });
+            if (!tail.length) {
+              line1 += ' Резервные источники не выбраны.';
+            } else {
+              line1 += ' Резерв: ' + qrngOrderText(tail) + '.';
+            }
+          }
+        }
+        var lastUse = act.lastUse || null;
+        var line2;
+        if (lastUse && lastUse.created_at) {
+          var when = String(lastUse.created_at);
+          try {
+            if (typeof this.fmtTs === 'function') when = this.fmtTs(lastUse.created_at);
+          } catch (e) { /* keep raw */ }
+          var src = this.randomDrawSourceLabel(lastUse);
+          line2 = 'Последний запрос ' + when + ': ' + src + '.';
+        } else {
+          line2 = 'Событий использования ещё нет.';
+        }
+        var effectiveId = this.randomMainEffectiveProvider();
+        var blocker = act.fallbackReason || act.blockerCode || null;
+        var blockerHuman = this.randomReasonSummaryText(blocker);
+        var action = this.randomReasonAction(blocker);
+        var line3;
+        if (!act.ready) {
+          line3 = 'Данные о состоянии ещё не получены.';
+        } else if (!act.enabled) {
+          line3 = 'Источник случайности выключен в настройках.';
+        } else if (act.explicitLocal) {
+          line3 = 'Квантовые источники не опрашиваются — выбран локальный режим.';
+        } else if (act.quantum && effectiveId) {
+          if (effectiveId === primaryId) {
+            line3 = 'Основной источник доступен.';
+          } else {
+            line3 = (blockerHuman || (primaryLabel + ' недоступен'))
+              + '. Используется ' + qrngProviderLabel(effectiveId) + '. '
+              + action;
+          }
+        } else if (act.effectiveSource === 'deferred') {
+          line3 = 'Доступного источника нет'
+            + (blockerHuman ? (': ' + blockerHuman) : '') + '. ' + action;
+        } else if (act.effectiveSource === 'pseudorandom' || act.prngActive) {
+          line3 = (blockerHuman || (primaryLabel + ' недоступен')) + '. '
+            + action;
+        } else {
+          line3 = blockerHuman ? (blockerHuman + '. ' + action)
+            : 'Текущее состояние источника не подтверждено.';
+        }
+        var lastEventLabel = '—';
+        if (act.lastEventAt) {
+          try {
+            lastEventLabel = (typeof this.fmtTs === 'function')
+              ? this.fmtTs(act.lastEventAt) : String(act.lastEventAt);
+          } catch (e) { lastEventLabel = String(act.lastEventAt); }
+        }
+        var lastEventKindRu = {
+          use: 'использование', refill: 'пополнение', check: 'проверка доступа',
+        };
+        return {
+          line1: line1, line2: line2, line3: line3,
+          lines: [line1, line2, line3],
+          lastEventLabel: lastEventLabel,
+          lastEventKindLabel: lastEventKindRu[act.lastEventKind] || '',
+          hasFreshUse: !!(lastUse && lastUse.created_at),
+        };
+      },
+      randomForecastView: function () {
+        var act = this.randomActivityView || {};
+        var forecast = act.forecast || null;
+        var label = 'Прогноз следующего запроса';
+        if (!act.ready) return { label: label, text: 'нет данных' };
+        if (act.explicitLocal) {
+          return { label: label, text: 'локальный (режим выбран)' };
+        }
+        var mode = (forecast && forecast.mode) || act.effectiveSource || '';
+        var provider = (forecast && forecast.effective_provider)
+          || act.effectiveProvider;
+        if (mode === 'quantum' && provider) {
+          var skipped = (forecast && Array.isArray(forecast.skipped))
+            ? forecast.skipped : [];
+          var text = qrngProviderLabel(provider);
+          if (skipped.length) {
+            text += ' (пропущен ' + skipped.map(function (s) {
+              return qrngProviderLabel(s.provider) + ': '
+                + this.randomReasonSummaryText(s.reason);
+            }, this).join('; ') + ')';
+          }
+          return { label: label, text: text };
+        }
+        if (mode === 'pseudorandom') {
+          var reason = (forecast && forecast.blocker) || act.fallbackReason;
+          return { label: label, text: 'локальный (псевдослучайный)'
+            + (reason ? (' — ' + this.randomReasonSummaryText(reason)) : '') };
+        }
+        if (mode === 'deferred') {
+          var reason2 = (forecast && forecast.blocker) || act.fallbackReason;
+          return { label: label, text: 'действие будет пропущено'
+            + (reason2 ? (' — ' + this.randomReasonSummaryText(reason2)) : '') };
+        }
+        return { label: label, text: 'нет данных' };
+      },
+      randomFallbackEmptyWarning: function () {
+        if (!this.randomFallbackOn()) return '';
+        var primary = this.randomPrimaryValue();
+        var base = this.randomFallbackEditing()
+          ? this.randomFallbackCanonical(this.randomFallbackDraft || [], primary)
+          : this.randomFallbackBaseValue();
+        if (base && base.length) return '';
+        return 'Автоматическое резервирование включено, но резервные '
+          + 'источники не выбраны — при недоступности основного источника '
+          + 'переключения не будет.';
+      },
+      randomLocalFallbackAllowed: function () {
+        var act = this.randomActivityView || {};
+        var it = this.randomCfg('memory.random_fallback_to_pseudorandom');
+        if (it && it.value !== null && it.value !== undefined) {
+          return !!it.value;
+        }
+        if (act && act.prngSetting !== null && act.prngSetting !== undefined) {
+          return !!act.prngSetting;
+        }
+        return false;
+      },
+      randomChainPreview: function () {
+        var act = this.randomActivityView || {};
+        var modeItem = this.randomCfg('memory.random_source');
+        var mode = modeItem && modeItem.value != null
+          ? String(modeItem.value) : 'quantum';
+        if (mode === 'pseudorandom') return 'локальный (режим выбран)';
+        var primary = this.randomPrimaryValue();
+        var parts = [qrngProviderLabel(primary)];
+        if (this.randomFallbackOn()) {
+          var draft = Array.isArray(this.randomFallbackDraft)
+            ? this.randomFallbackDraft : this.randomFallbackBaseValue();
+          this.randomFallbackCanonical(draft, primary).forEach(function (id) {
+            parts.push(qrngProviderLabel(id));
+          });
+        }
+        if (this.randomLocalFallbackAllowed()) {
+          parts.push('локальный (псевдослучайный, откат)');
+        } else {
+          parts.push('пропуск действия');
+        }
+        return parts.join(' → ');
+      },
+      focusRandomFallback: function () {
+        if (this.isGlobalAdmin
+            && typeof this.randomFallbackBeginEdit === 'function') {
+          this.randomFallbackBeginEdit();
+        }
+        try {
+          var el = (typeof document !== 'undefined')
+            ? document.querySelector('[data-random-fallback-order]') : null;
+          if (el && el.scrollIntoView) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } catch (e) { /* non-fatal */ }
+        return true;
+      },
+      resetRandomPrimary: async function () {
+        if (!this.isGlobalAdmin) return false;
+        var item = this.randomCfg('random.primary_provider');
+        if (!item) return false;
+        var res = await this.qrngPersist([{
+          key: item.key, value: null, mode: 'inherit',
+          per_chat: item.per_chat,
+        }]);
+        if (res) this.toast('Основной источник сброшен к наследованию', 'ok');
+        return !!res;
+      },
+      resetRandomFallbackOrder: async function () {
+        if (!this.isGlobalAdmin) return false;
+        var item = this.randomFallbackOrderItem();
+        if (!item) return false;
+        var res = await this.qrngPersist([{
+          key: item.key, value: null, mode: 'inherit',
+          per_chat: item.per_chat,
+        }]);
+        if (res) {
+          this.randomFallbackDraft = null;
+          this.toast('Резерв сброшен к наследованию', 'ok');
+        }
+        return !!res;
+      },
+      randomDrawSourceLabel: function (draw) {
+        if (!draw) return '—';
+        var src = String(draw.source || '');
+        if (src === 'quantum') {
+          var pid = draw.provider_id
+            || qrngCanonicalProviderId(draw.provider);
+          return pid ? qrngProviderLabel(pid) : 'квантовый источник';
+        }
+        if (src === 'pseudorandom') return 'локальный (псевдослучайный)';
+        return src || '—';
+      },
+      randomUsesSourceLabel: function (ev) {
+        if (!ev) return '—';
+        if (ev.source === 'quantum') {
+          var pid = qrngCanonicalProviderId(ev.provider || ev.providerId);
+          return pid ? qrngProviderLabel(pid) : 'квантовый источник';
+        }
+        if (ev.source === 'pseudorandom') return 'локальный (псевдослучайный)';
+        return 'нет данных';
+      },
+      randomUsesReasonLabel: function (code) {
+        if (!code) return '';
+        return this.randomSwitchReasonLabel(code);
+      },
       // QRNG UI-08..10 R1/F-02: единый источник истины для «используется».
       // Если DTO одновременно говорит «effective=X» и «X не настроен/
       // недоступен», UI не имеет права рисовать X как используемый: это
@@ -46323,6 +46715,11 @@
         if (!act.ready) return empty;
         if (!act.enabled) {
           return { sourceLabel: 'выключено', reasonLabel: 'новых значений нет',
+                   reasonCls: 'badge-muted', timeLabel: '—' };
+        }
+        if (act.explicitLocal) {
+          return { sourceLabel: 'локальный генератор (выбран в настройках)',
+                   reasonLabel: 'квантовые источники не опрашиваются',
                    reasonCls: 'badge-muted', timeLabel: '—' };
         }
         var last = this.randomLastSwitchView();
@@ -46356,7 +46753,12 @@
                      || 'состояние источника противоречиво',
                    reasonCls: 'badge-err', timeLabel: lastTime };
         }
-        if (act.prngActive) {
+        if (act.effectiveSource === 'deferred') {
+          return { sourceLabel: 'нет доступного источника — действие пропускается',
+                   reasonLabel: reasonLabel || 'нет разрешённого источника',
+                   reasonCls: 'badge-err', timeLabel: lastTime };
+        }
+        if (act.prngActive || act.effectiveSource === 'pseudorandom') {
           return { sourceLabel: 'псевдослучайный (локальный)',
                    reasonLabel: reasonLabel || 'квантовый источник недоступен',
                    reasonCls: 'badge-warn', timeLabel: lastTime };
@@ -46375,8 +46777,9 @@
           no_data: 'нет данных',
           unconfigured: 'не настроен',
           saved_unverified: 'не проверено',
-          checked: 'проверено',
-          measured: 'проверено',
+          refill_only: 'активен по пополнению',
+          checked: 'доступ проверен',
+          measured: 'получение подтверждено',
           unavailable: 'недоступен',
           disabled: 'выключен',
           error: 'ошибка подключения',
@@ -46460,9 +46863,19 @@
       // Единый write-path страницы (POST /api/config через persistItems).
       qrngPersist: async function (items) {
         if (typeof this.persistItems !== 'function') return null;
+        var epoch = this.scopeEpoch;
+        var self = this;
+        var sameScope = function () {
+          if (typeof self._scopeGuard === 'function') return self._scopeGuard(epoch);
+          return true;
+        };
         var res = await this.persistItems(items.map(function (it) {
-          return { key: it.key, value: it.value, per_chat: it.per_chat };
+          var mapped = { key: it.key, value: it.value,
+                         per_chat: it.per_chat };
+          if (it.mode) mapped.mode = it.mode;
+          return mapped;
         }));
+        if (!sameScope()) return null;   // поздний ответ старого контекста
         if (res && (res.saved || []).length) {
           if (typeof this.loadConfig === 'function') await this.loadConfig();
           if (typeof this.loadStatus === 'function') await this.loadStatus();
@@ -46688,16 +47101,24 @@
         return this.randomIbmResultView(this.randomIbmSmoke);
       },
       randomIbmLastCheck: function () {
-        if (this.randomIbmStale) return 'не проверялось';
+        if (this.randomIbmStale) return 'не выполнялась';
         var chk = this.randomIbmCheck;
         var smoke = this.randomIbmSmoke;
         var entry = this.randomProviderEntry('ibm_quantum');
+        var chkInfo = (entry && entry.last_check) || null;
         var at = (smoke && smoke.checked_at) || (chk && chk.checked_at)
-          || (entry && entry.last_success_at) || null;
-        if (at == null) return 'не проверялось';
+          || (chkInfo && chkInfo.checked_at) || null;
+        if (at == null) return 'не выполнялась';
+        var healthy = null;
+        if (smoke && smoke.checked_at) healthy = !!smoke.healthy;
+        else if (chk && chk.checked_at) healthy = !!chk.healthy;
+        else if (chkInfo) healthy = !!chkInfo.healthy;
         try {
-          return (typeof this.fmtTs === 'function')
+          var ts = (typeof this.fmtTs === 'function')
             ? this.fmtTs(at) : String(at);
+          var result = healthy === true ? 'доступ проверен'
+            : (healthy === false ? 'ошибка' : '');
+          return result ? (result + ' · ' + ts) : ts;
         } catch (e) { return String(at); }
       },
       randomIbmStatusText: function () {
@@ -46791,6 +47212,8 @@
         this.randomIbmCheck = null;
         var seq = (this.randomIbmProbeSeq || 0) + 1;
         this.randomIbmProbeSeq = seq;
+        var uiToken = (typeof this.randomUiToken === 'function')
+          ? this.randomUiToken() : '';
         try {
           var key = (this.keyDrafts['keys.random_ibm_api_key'] || '').trim();
           var crn = (this.keyDrafts['keys.random_ibm_crn'] || '').trim();
@@ -46801,13 +47224,19 @@
             body: JSON.stringify({ provider: 'ibm_quantum', key: key,
                                    crn: crn }),
           });
-          if (seq !== this.randomIbmProbeSeq) return null;
+          var nowToken = (typeof this.randomUiToken === 'function')
+            ? this.randomUiToken() : '';
+          if (seq !== this.randomIbmProbeSeq || nowToken !== uiToken) {
+            return null;
+          }
           this.randomIbmCheck = res || {};
           this.randomIbmStale = false;
           if (typeof this.loadStatus === 'function') await this.loadStatus();
           return res;
         } catch (e) {
-          if (seq === this.randomIbmProbeSeq) {
+          var errToken = (typeof this.randomUiToken === 'function')
+            ? this.randomUiToken() : '';
+          if (seq === this.randomIbmProbeSeq && errToken === uiToken) {
             this.randomIbmCheck = {
               healthy: false, blocker: 'client_error', stage: 'request',
               reason: (e && e.message) || String(e),
@@ -46833,6 +47262,8 @@
         this.randomIbmSmoke = null;
         var seq = (this.randomIbmProbeSeq || 0) + 1;
         this.randomIbmProbeSeq = seq;
+        var smokeToken = (typeof this.randomUiToken === 'function')
+          ? this.randomUiToken() : '';
         try {
           var key = (this.keyDrafts['keys.random_ibm_api_key'] || '').trim();
           var crn = (this.keyDrafts['keys.random_ibm_crn'] || '').trim();
@@ -46843,13 +47274,19 @@
             body: JSON.stringify({ key: key, crn: crn, shots: 256,
                                    confirm: true }),
           });
-          if (seq !== this.randomIbmProbeSeq) return null;
+          var nowSmokeToken = (typeof this.randomUiToken === 'function')
+            ? this.randomUiToken() : '';
+          if (seq !== this.randomIbmProbeSeq || nowSmokeToken !== smokeToken) {
+            return null;
+          }
           this.randomIbmSmoke = res || {};
           this.randomIbmStale = false;
           if (typeof this.loadStatus === 'function') await this.loadStatus();
           return res;
         } catch (e) {
-          if (seq === this.randomIbmProbeSeq) {
+          var errSmokeToken = (typeof this.randomUiToken === 'function')
+            ? this.randomUiToken() : '';
+          if (seq === this.randomIbmProbeSeq && errSmokeToken === smokeToken) {
             this.randomIbmSmoke = {
               healthy: false, blocker: 'client_error', stage: 'request',
               reason: (e && e.message) || String(e),
@@ -46865,7 +47302,7 @@
         var st = String(state || '');
         if (id === 'ibm_quantum') {
           // P5B: IBM-адаптер реальный. Состояния различают «не настроен»,
-          // «сохранён, не проверен», «доступ подтверждён», «получение
+          // «сохранён, не проверен», «доступ проверен», «получение
           // подтверждено» и ошибку стадии; наличие ключа — не проверка.
           var info = this.randomIbmStateInfo();
           return {
@@ -46876,6 +47313,18 @@
             checked: info.key === 'checked' || info.key === 'measured',
           };
         }
+        var entry = (typeof this.randomProviderEntry === 'function')
+          ? this.randomProviderEntry(id) : null;
+        var entryCheck = entry && entry.last_check ? entry.last_check : null;
+        var sessionCheck = null;
+        if (id === 'anu' && this.randomCheck
+            && this.randomCheckProvider === 'anu') {
+          sessionCheck = this.randomCheck;
+        } else if (id === 'lfdr' && this.randomCheck
+                   && this.randomCheckProvider === 'lfdr') {
+          sessionCheck = this.randomCheck;
+        }
+        var check = sessionCheck || entryCheck;
         if (!configured) {
           return {
             key: 'unconfigured',
@@ -46885,13 +47334,32 @@
             checked: false,
           };
         }
-        if (st === 'active') {
+        if (check && check.checked_at && check.healthy === false
+            && st !== 'active') {
           return {
-            key: 'checked',
-            label: 'проверено',
-            cls: 'badge-ok',
+            key: 'unavailable',
+            label: 'проверка не прошла',
+            cls: 'badge-err',
             keyPresent: true,
-            checked: true,
+            checked: false,
+          };
+        }
+        if (st === 'active') {
+          if (check && check.healthy === true) {
+            return {
+              key: 'checked',
+              label: 'доступ проверен',
+              cls: 'badge-ok',
+              keyPresent: true,
+              checked: true,
+            };
+          }
+          return {
+            key: 'refill_only',
+            label: 'активен по пополнению',
+            cls: 'badge-info',
+            keyPresent: true,
+            checked: false,
           };
         }
         if (st === 'degraded' || st === 'quota_exhausted'
@@ -46921,6 +47389,66 @@
           checked: false,
         };
       },
+      randomProviderCheckLine: function (id, entry) {
+        var chk = null;
+        if (id === 'ibm_quantum') {
+          if (this.randomIbmStale) return 'не выполнялась';
+          var lc = this.randomIbmCheck;
+          var sm = this.randomIbmSmoke;
+          if (sm && sm.checked_at) chk = { checked_at: sm.checked_at,
+            healthy: !!sm.healthy, blocker: sm.blocker };
+          else if (lc && lc.checked_at) chk = { checked_at: lc.checked_at,
+            healthy: !!lc.healthy, blocker: lc.blocker };
+          else if (entry && entry.last_check) chk = entry.last_check;
+        } else if (id === 'anu' && this.randomCheck
+                   && this.randomCheckProvider === 'anu'
+                   && this.randomCheck.checked_at) {
+          chk = this.randomCheck;
+        } else if (id === 'lfdr' && this.randomCheck
+                   && this.randomCheckProvider === 'lfdr'
+                   && this.randomCheck.checked_at) {
+          chk = this.randomCheck;
+        } else if (entry && entry.last_check) {
+          chk = entry.last_check;
+        }
+        if (!chk) return 'не выполнялась';
+        var at = chk.checked_at;
+        var ts = String(at);
+        try {
+          if (at != null && typeof this.fmtTs === 'function') ts = this.fmtTs(at);
+        } catch (e) { /* keep raw */ }
+        if (chk.healthy === true) {
+          return 'доступ проверен · ' + ts
+            + (chk.latency_ms != null ? (' · ' + chk.latency_ms + ' мс') : '');
+        }
+        if (chk.healthy === false) {
+          return 'ошибка: ' + this.randomSwitchReasonLabel(chk.blocker)
+            + ' · ' + ts;
+        }
+        return ts;
+      },
+      randomProviderRefillLine: function (id, entry) {
+        var at = entry && entry.last_refill_at != null
+          ? entry.last_refill_at : null;
+        var length = entry && entry.last_refill_length != null
+          ? entry.last_refill_length : null;
+        if (at == null && this.randomActivityView
+            && this.randomActivityView.lastBatch) {
+          var lb = this.randomActivityView.lastBatch;
+          var lbId = qrngCanonicalProviderId(
+            lb.provider_id || lb.provider);
+          if (lbId === id && lb.created_at != null) {
+            at = lb.created_at;
+            length = lb.length;
+          }
+        }
+        if (at == null) return 'не было';
+        var ts = String(at);
+        try {
+          if (typeof this.fmtTs === 'function') ts = this.fmtTs(at);
+        } catch (e) { /* keep raw */ }
+        return ts + (length != null ? (' · ' + length + ' значений') : '');
+      },
       randomProviderCard: function (id) {
         var entry = this.randomProviderEntry(id);
         var state = entry && entry.state ? String(entry.state) : '';
@@ -46931,21 +47459,23 @@
           stateText = this.randomIbmStatusText();
         } else if (id === 'anu') {
           stateText = configured
-            ? ('ключ сохранён (наличие ключа не равно проверке) · '
-               + info.label)
+            ? ('ключ сохранён · ' + info.label)
             : 'ключ не настроен';
         } else {
           stateText = 'ключ не требуется · ' + info.label;
         }
-        var lastCheck = 'не проверялось';
-        if (id === 'ibm_quantum') {
-          lastCheck = this.randomIbmLastCheck();
-        } else if (id === 'anu') {
-          var chk = this.randomCheck;
-          if (chk && chk.checked_at) lastCheck = this.fmtTs(chk.checked_at);
-        } else if (entry && entry.last_success_at) {
-          lastCheck = this.fmtTs(entry.last_success_at);
+        var lastCheck = this.randomProviderCheckLine(id, entry);
+        var lastRefill = this.randomProviderRefillLine(id, entry);
+        var keyLabel;
+        if (id === 'lfdr') keyLabel = 'ключ не требуется';
+        else if (id === 'ibm_quantum') {
+          keyLabel = (entry && entry.key_present === false && !configured)
+            ? 'ключ не настроен'
+            : (configured ? 'ключ сохранён' : 'ключ не настроен');
+        } else {
+          keyLabel = configured ? 'ключ сохранён' : 'ключ не настроен';
         }
+        var allowedCheck = !!this.isGlobalAdmin;
         return {
           id: id,
           label: QRNG_PROVIDER_LABELS[id],
@@ -46957,20 +47487,22 @@
           stateCls: info.cls,
           checked: info.checked,
           keyPresent: info.keyPresent,
+          keyLabel: keyLabel,
           stateText: stateText,
           configured: id === 'ibm_quantum' ? !!info.configured : configured,
           consumable: !!(entry && entry.consumable),
           quarantined: entry ? (entry.quarantined || 0) : 0,
           reserve: entry ? (entry.reserve || 0) : 0,
           lastCheck: lastCheck,
-          canCheck: (id === 'anu' || id === 'ibm_quantum')
-            && this.isGlobalAdmin,
-          checkReason: id === 'lfdr'
-            ? 'Проверка LfDR появится вместе с отдельным backend-маршрутом '
-              + '(сейчас доступно состояние из /api/status)'
-            : (id === 'ibm_quantum' && !this.isGlobalAdmin
-              ? 'Проверка IBM доступна только глобальному администратору'
-              : ''),
+          lastRefill: lastRefill,
+          lastCheckAt: (entry && entry.last_check_at)
+            || (entry && entry.last_check && entry.last_check.checked_at)
+            || null,
+          lastRefillAt: (entry && entry.last_refill_at) || null,
+          canCheck: allowedCheck,
+          checkReason: !allowedCheck
+            ? 'Проверка доступна только глобальному администратору'
+            : '',
         };
       },
       // QRNG UI-07: код причины переключения + человеческая подпись.
@@ -46989,6 +47521,25 @@
         };
         // R2: прежняя проверка не относится к новому черновику key/CRN.
         if (id === 'ibm_quantum' && this.randomIbmStale) return empty;
+        var entry0 = this.randomProviderEntry(id);
+        if (entry0 && entry0.last_refill_at != null) {
+          var rfAt = entry0.last_refill_at;
+          var rfTs = String(rfAt);
+          try {
+            if (typeof self.fmtTs === 'function') rfTs = self.fmtTs(rfAt);
+          } catch (e) { /* keep raw */ }
+          var rfLen = (entry0.last_refill_length == null)
+            ? null : entry0.last_refill_length;
+          return {
+            available: true, kind: 'batch', at: rfAt,
+            timeLabel: rfTs, length: rfLen,
+            sourceId: id, sourceLabel: qrngProviderLabel(id),
+            configMatches: null,
+            label: qrngProviderLabel(id)
+              + (rfLen == null ? '' : ' · ' + rfLen + ' значений')
+              + ' · ' + rfTs,
+          };
+        }
         var lb = act.lastBatch;
         var lbId = qrngCanonicalProviderId(
           lb && (lb.provider_id || lb.provider));

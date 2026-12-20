@@ -111,6 +111,7 @@ function rs(statusData) {
   const r = rs({ random: {
     enabled: true, available: true, quantum_active: true,
     selected_source: 'quantum', effective_source: 'quantum',
+    effective_provider: 'anu',
     anu_state: 'active', blocker: null, key_present: true,
     reserve_remaining: 512, buffer_max: 2048, low_watermark: 256,
     last_batch: { length: 1024, created_at: 1000 },
@@ -120,7 +121,7 @@ function rs(statusData) {
     recent_draws_scope: 'chat', plan: 'Trial',
   } });
   assert.strictEqual(r.quantum, true);
-  assert.strictEqual(r.stateLabel, 'ANU активен (квантовые числа)');
+  assert.strictEqual(r.stateLabel, 'квантовый источник: ANU Quantum Numbers');
   assert.strictEqual(r.blockerLabel, null);
   assert.strictEqual(r.recent.length, 1);
 })();

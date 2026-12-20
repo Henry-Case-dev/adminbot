@@ -11239,3 +11239,29 @@ body > .sticky-save[data-save-panel] {
 }
 .shop-editor-panel .shop-os-scope .btn-ghost { min-height:36px; padding:0 10px; }
 .shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }
+
+/* R04-04: «Случайность» — сводка и строки провайдеров без обрезки. */
+.random-summary-lines { display:flex; flex-direction:column; gap:4px; }
+.random-summary-lines > div { min-width:0; overflow-wrap:anywhere; }
+.random-provider-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:6px 12px;
+  align-items:center;
+}
+.random-provider-row__name { min-width:0; overflow-wrap:anywhere; }
+.random-provider-row__state { min-width:0; justify-content:flex-start; }
+.random-provider-row__reserve { min-width:0; text-align:right; overflow-wrap:anywhere; }
+@media (max-width: 640px) {
+  .random-provider-row { grid-template-columns:1fr; align-items:start; }
+  .random-provider-row__reserve { text-align:left; }
+}
+[data-random-provider-summary-block] { container-type:inline-size; }
+@container (max-width: 420px) {
+  .random-provider-row { grid-template-columns:1fr; align-items:start; }
+  .random-provider-row__reserve { text-align:left; }
+}
+@media (max-width: 900px) {
+  .random-provider-row { grid-template-columns:1fr; align-items:start; }
+  .random-provider-row__reserve { text-align:left; }
+}

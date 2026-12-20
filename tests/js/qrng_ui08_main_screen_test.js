@@ -210,7 +210,7 @@ function label(id) {
   assert(MAIN.indexOf('Автоматическое резервирование') >= 0);
   assert(MAIN.indexOf('Резервные источники') >= 0);
   assert(MAIN.indexOf('Сейчас используется') >= 0);
-  assert(MAIN.indexOf('Последнее успешное получение') >= 0);
+  assert(MAIN.indexOf('Последнее пополнение') >= 0);
   assert(MAIN.indexOf('Провайдеры') >= 0);
   assert.strictEqual(MAIN.indexOf('data-random-fallback-saved>'), -1);
   assert.strictEqual(MAIN.indexOf('data-random-fallback-factory>'), -1);
@@ -419,7 +419,7 @@ function label(id) {
     'наличие key/CRN не равно проверке');
   assert.strictEqual(ibm.used, false);
   const anu = byId(rows, 'anu');
-  assert.strictEqual(anu.stateLabel, 'проверено');
+  assert.strictEqual(anu.stateLabel, 'активен по пополнению');
   assert.strictEqual(anu.used, true, 'фактически используется только ANU');
   assert.strictEqual(anu.reserveText, '5');
   const lfdr = byId(rows, 'lfdr');
@@ -442,7 +442,7 @@ function label(id) {
   assert.strictEqual(
     byId(methods.randomProviderMainRows.call(checkedCtx), 'ibm_quantum')
       .stateLabel,
-    'проверено', 'подтверждённый доступ — «проверено»');
+    'доступ проверен', 'подтверждённый доступ — «доступ проверен»');
 
   const none = makeCtx(status({ providers: [] }));
   methods.randomProviderMainRows.call(none).forEach(function (r) {

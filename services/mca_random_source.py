@@ -524,6 +524,12 @@ _DEGRADED_REASONS = frozenset({
     "provider_unavailable", "auth_failed", "timeout", "validation_failed",
     "delivery_unknown", "rate_limit", "redirect_blocked", "client_error",
 })
+# Причины, относящиеся к ANU-scoped durable state `mca_random_state`.
+# Чужие коды (например, IBM `invalid_instance`) не должны выглядеть текущей
+# ошибкой ANU: state остаётся ANU-scoped, а историческая причина живёт в
+# mca_events/task_jobs.
+_ANU_BLOCKER_CODES = frozenset(
+    _DEGRADED_REASONS | {"provider_unconfigured", "quota_exhausted"})
 # Причины, при которых повторный запрос ANU в refill заведомо не изменит
 # исход (неверный ключ/исчерпанная месячная квота). Транзиентные 5xx/timeout
 # сюда НЕ входят: их ограничивает breaker, а не постоянный skip.
@@ -1434,6 +1440,12 @@ def _ibm_error_code(exc: BaseException,
     text = f"{type(exc).__name__} {exc}".lower()
     if "quota" in text or "usage limit" in text or "limit reached" in text:
         return "quota_exhausted"
+    # Доступ к конкретному instance/CRN (IBM: "account that does not have
+    # access to the instance"): это отказ доступа, а не «не найден».
+    if ("does not have access" in text
+            or "not associated with the instance" in text
+            or "not entitled" in text):
+        return "permission_denied"
     if "permission" in text or "forbidden" in text or "not authorized" in text:
         return "permission_denied"
     if "unauthor" in text or "auth" in text:
@@ -3364,6 +3376,108 @@ class RandomStore:
         row = await cursor.fetchone()
         return dict(row) if row is not None else None
 
+    async def last_batch_by_provider(self, *, limit: int = 128) -> dict:
+        """Последнее успешное пополнение по каноническому провайдеру.
+
+        Bounded read последних партий (история не переписывается); канонический
+        id определяется `canonical_provider_id`, легаси-написания суммируются
+        к своему id. Возвращает {pid: {created_at, length, batch_id}}."""
+        try:
+            cursor = await self._db.db.execute(
+                "SELECT batch_id, provider, length, created_at "
+                "FROM mca_random_batches "
+                "ORDER BY created_at DESC, batch_id DESC LIMIT ?",
+                (max(1, int(limit)),))
+            rows = await cursor.fetchall()
+        except Exception:
+            return {}
+        out: dict = {}
+        for row in rows:
+            d = dict(row)
+            pid = canonical_provider_id(d.get("provider"))
+            if not pid or pid in out:
+                continue
+            out[pid] = {
+                "batch_id": d.get("batch_id"),
+                "length": int(d.get("length") or 0),
+                "created_at": d.get("created_at"),
+            }
+        return out
+
+    async def last_draw_info(self, *, chat_id: int | None = None) -> dict | None:
+        """Последнее решение журнала (без содержимого чата/кандидатов)."""
+        try:
+            if chat_id is None:
+                cursor = await self._db.db.execute(
+                    "SELECT draw_id, created_at, source, provider, "
+                    "fallback_reason, purpose FROM mca_random_draws "
+                    "ORDER BY created_at DESC, rowid DESC LIMIT 1")
+            else:
+                cursor = await self._db.db.execute(
+                    "SELECT draw_id, created_at, source, provider, "
+                    "fallback_reason, purpose FROM mca_random_draws "
+                    "WHERE chat_id = ? "
+                    "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                    (int(chat_id),))
+            row = await cursor.fetchone()
+        except Exception:
+            return None
+        if row is None:
+            return None
+        d = dict(row)
+        pid = canonical_provider_id(d.get("provider"))
+        return {
+            "draw_id": d.get("draw_id"),
+            "created_at": d.get("created_at"),
+            "source": d.get("source"),
+            "provider": d.get("provider"),
+            "provider_id": pid or None,
+            "fallback_reason": d.get("fallback_reason"),
+            "purpose": d.get("purpose"),
+        }
+
+    async def last_check_events(self, *, limit: int = 40) -> dict:
+        """Последняя ручная проверка доступа по провайдеру из durable mca_events."""
+        try:
+            cursor = await self._db.db.execute(
+                "SELECT ts, provider, event_name, outcome, reason_code, "
+                "stage, entity_ids FROM mca_events "
+                "WHERE event_name = 'random_check' "
+                "ORDER BY ts DESC, id DESC LIMIT ?",
+                (max(1, int(limit)),))
+            rows = await cursor.fetchall()
+        except Exception:
+            return {}
+        out: dict = {}
+        for row in rows:
+            d = dict(row)
+            pid = canonical_provider_id(d.get("provider"))
+            if not pid or pid in out:
+                continue
+            details = {}
+            raw = d.get("entity_ids")
+            if raw:
+                try:
+                    parsed = json.loads(raw) if isinstance(raw, str) else raw
+                    if isinstance(parsed, dict):
+                        details = parsed
+                except Exception:
+                    details = {}
+            if details.get("persisted") is False:
+                continue
+            out[pid] = {
+                "checked_at": int(d.get("ts") or 0) or None,
+                "healthy": bool(details.get("healthy")),
+                "blocker": d.get("reason_code") or details.get("blocker"),
+                "stage": d.get("stage") or details.get("stage"),
+                "reason": details.get("reason"),
+                "latency_ms": details.get("latency_ms"),
+                "length": details.get("length"),
+                "persisted": True,
+                "deposited": bool(details.get("deposited")),
+            }
+        return out
+
     async def reserve_chunk(self, k: int, *,
                             config_fingerprint: str | None = None,
                             provider_ids=None,
@@ -3711,6 +3825,8 @@ class PolicyChoice:
     probability: float = DEFAULT_EXPLORATION_PROBABILITY
     policy_version: str = POLICY_VERSION
     source: str | None = None
+    provider_id: str | None = None
+    provider: str | None = None
     fallback_reason: str | None = None
     deferred: bool = False
 
@@ -3769,6 +3885,10 @@ class ExplorationPolicy:
                                 pool_ids=[_candidate_id(a) for a in pool],
                                 probability=p, policy_version=pv,
                                 source=(prob_draw.source if prob_draw else None),
+                                provider_id=(prob_draw.provider_id
+                                             if prob_draw else None),
+                                provider=(prob_draw.provider
+                                          if prob_draw else None),
                                 fallback_reason=(prob_draw.fallback_reason
                                                  if prob_draw else None),
                                 deferred=True)
@@ -3783,6 +3903,8 @@ class ExplorationPolicy:
                                 pool_ids=[_candidate_id(a) for a in pool],
                                 draw_ids=draw_ids, probability=p,
                                 policy_version=pv, source=prob_draw.source,
+                                provider_id=prob_draw.provider_id,
+                                provider=prob_draw.provider,
                                 fallback_reason=prob_draw.fallback_reason)
         sel_draw = await self._source.draw_index(
             len(pool), chat_id=chat_id, purpose=purpose, policy_version=pv,
@@ -3796,6 +3918,10 @@ class ExplorationPolicy:
                                 draw_ids=draw_ids, probability=p,
                                 policy_version=pv,
                                 source=(sel_draw.source if sel_draw else None),
+                                provider_id=(sel_draw.provider_id
+                                             if sel_draw else None),
+                                provider=(sel_draw.provider
+                                          if sel_draw else None),
                                 fallback_reason=(sel_draw.fallback_reason
                                                  if sel_draw else None),
                                 deferred=True)
@@ -3807,6 +3933,8 @@ class ExplorationPolicy:
                             pool_ids=[_candidate_id(a) for a in pool],
                             draw_ids=draw_ids, probability=p,
                             policy_version=pv, source=sel_draw.source,
+                            provider_id=sel_draw.provider_id,
+                            provider=sel_draw.provider,
                             fallback_reason=sel_draw.fallback_reason)
 
     async def _probability(self, probability: float | None,
@@ -4022,6 +4150,10 @@ class ProviderResolution:
     fallback_order_raw: Any = None
     fallback_order_state: str = PRIMARY_SETTING_ABSENT
     reserve_remaining: int = 0
+    # Причины пропуска провайдеров до фактически выбранного (для журнала
+    # draw и честной диагностики; без сети и секретов).
+    skip_reasons: tuple[dict, ...] = ()
+    fallback_reason: str | None = None
 
 
 class RandomSourceService:
@@ -4061,6 +4193,7 @@ class RandomSourceService:
         self._lfdr_client_pinned = False
         self._lfdr_health: dict[str, Any] = {
             "state": ANU_STATE_UNVERIFIED, "last_error": None,
+            "last_reason": None,
             "last_success_at": None, "last_failure_at": None,
         }
         # QRNG P5: ОДИН общий IBM-клиент сервиса (breaker/health — in-memory,
@@ -4070,7 +4203,7 @@ class RandomSourceService:
         self._ibm_client_pinned = False
         self._ibm_health: dict[str, Any] = {
             "state": ANU_STATE_UNVERIFIED, "last_error": None,
-            "last_stage": None, "last_success_at": None,
+            "last_reason": None, "last_stage": None, "last_success_at": None,
             "last_failure_at": None, "last_job": None, "plan": None,
             "usage": None, "config_fp": None,
         }
@@ -4081,6 +4214,16 @@ class RandomSourceService:
         self._ibm_smoke_task: asyncio.Task | None = None
         self._ibm_smoke_key: str | None = None
         self._ibm_smoke_recent: dict[str, tuple[float, dict]] = {}
+        # Раздельная диагностика доступа (read-only) и пополнения/расхода.
+        self._lfdr_check_lock = asyncio.Lock()
+        self._lfdr_check_task: asyncio.Task | None = None
+        self._lfdr_check_key: str | None = None
+        self._lfdr_check_recent: dict[str, tuple[float, dict]] = {}
+        self._ibm_access_lock = asyncio.Lock()
+        self._ibm_access_task: asyncio.Task | None = None
+        self._ibm_access_key: str | None = None
+        self._ibm_access_recent: dict[str, tuple[float, dict]] = {}
+        self._last_checks: dict[str, dict] = {}
 
     # ── DI/жизненный цикл ──────────────────────────────────────────────────
     def bind_db(self, db) -> None:
@@ -4315,14 +4458,17 @@ class RandomSourceService:
     def _note_lfdr_success(self, *, latency_ms: int | None = None) -> None:
         self._lfdr_health = {
             "state": ANU_STATE_ACTIVE, "last_error": None,
+            "last_reason": None,
             "last_success_at": int(time.time()),
             "last_failure_at": self._lfdr_health.get("last_failure_at"),
             "latency_ms": latency_ms,
         }
 
-    def _note_lfdr_failure(self, code: str) -> None:
+    def _note_lfdr_failure(self, code: str, *,
+                           reason: str | None = None) -> None:
         self._lfdr_health = {
             "state": ANU_STATE_DEGRADED, "last_error": str(code)[:80],
+            "last_reason": (str(reason)[:200] if reason else None),
             "last_success_at": self._lfdr_health.get("last_success_at"),
             "last_failure_at": int(time.time()),
             "latency_ms": self._lfdr_health.get("latency_ms"),
@@ -4378,6 +4524,7 @@ class RandomSourceService:
         self._ibm_health = {
             "state": ANU_STATE_ACTIVE,
             "last_error": None,
+            "last_reason": None,
             "last_stage": None,
             "last_success_at": int(time.time()),
             "last_failure_at": self._ibm_health.get("last_failure_at"),
@@ -4390,10 +4537,12 @@ class RandomSourceService:
         }
 
     def _note_ibm_failure(self, code: str, *,
-                          stage: str | None = None) -> None:
+                          stage: str | None = None,
+                          reason: str | None = None) -> None:
         self._ibm_health = {
             "state": ANU_STATE_DEGRADED,
             "last_error": str(code)[:80],
+            "last_reason": (str(reason)[:200] if reason else None),
             "last_stage": str(stage or "")[:40] or None,
             "last_success_at": self._ibm_health.get("last_success_at"),
             "last_failure_at": int(time.time()),
@@ -4528,6 +4677,46 @@ class RandomSourceService:
             return self._ibm_config_fingerprint()
         return ""
 
+    async def _no_stock_skip_reason(self, pid: str, *, configured: bool,
+                                    has_reserve: bool) -> str:
+        """Краткая причина, почему провайдер пропущен при выборе значения.
+
+        Без сети и без побочных эффектов: конфигурация + локальный health/
+        durable-состояние. Используется журналом draw и прогнозом статуса."""
+        if not configured and not has_reserve:
+            return "provider_unconfigured"
+        if pid == PROVIDER_ID_IBM:
+            if configured:
+                health_fp = str(self._ibm_health.get("config_fp") or "")
+                if (not health_fp
+                        or health_fp == self._ibm_config_fingerprint()):
+                    err = str(self._ibm_health.get("last_error") or "")
+                    if err:
+                        return err
+                client = self._ibm_client
+                if client is not None and not client.available():
+                    return "circuit_open"
+            return "reserve_empty"
+        if pid == PROVIDER_ID_ANU:
+            key = self._resolve_key()
+            if not key:
+                return "provider_unconfigured"
+            state = await self._read_state() or {}
+            reason = str(state.get("last_fallback_reason") or "")
+            if (reason in _ANU_BLOCKER_CODES
+                    and state.get("key_fingerprint") == key_fingerprint(key)):
+                return reason
+            client = self._client
+            if client is not None and not client.available():
+                return "circuit_open"
+            return "reserve_empty"
+        if pid == PROVIDER_ID_LFDR:
+            state = str(self._lfdr_health.get("state") or "")
+            if state == ANU_STATE_DEGRADED                     and self._lfdr_health.get("last_error"):
+                return str(self._lfdr_health.get("last_error"))[:80]
+            return "reserve_empty"
+        return "provider_unavailable"
+
     async def resolve_selection(self, chat_id=None) -> ProviderResolution:
         """Действующий выбор источника (arch D5/D6) — без расхода значений.
 
@@ -4569,6 +4758,8 @@ class RandomSourceService:
         effective_provider: str | None = None
         blocker: str | None = None
         reserve_remaining = 0
+        skip_reasons: list[dict] = []
+        fallback_reason: str | None = None
         if selected == MODE_PSEUDORANDOM:
             mode = MODE_PSEUDORANDOM
         elif not mca_gates.random_quantum_enabled():
@@ -4582,10 +4773,20 @@ class RandomSourceService:
                 has_reserve = int(reserve.get(pid, 0) or 0) > 0
                 if resolved is None and (configured or has_reserve):
                     resolved = pid
-                if effective_provider is None and has_reserve:
-                    effective_provider = pid
+                if effective_provider is None:
+                    if has_reserve:
+                        effective_provider = pid
+                    else:
+                        skip_reasons.append({
+                            "provider": pid,
+                            "reason": await self._no_stock_skip_reason(
+                                pid, configured=configured,
+                                has_reserve=has_reserve),
+                        })
             if effective_provider is not None:
                 mode = MODE_QUANTUM
+                fallback_reason = (skip_reasons[0]["reason"]
+                                   if skip_reasons else None)
             elif await self.fallback_enabled(chat_id):
                 mode = MODE_PSEUDORANDOM
             else:
@@ -4600,7 +4801,9 @@ class RandomSourceService:
             fallback_order=tuple(effective[1:]),
             effective_order=tuple(effective), blocker=blocker,
             fallback_order_raw=raw_order, fallback_order_state=order_state,
-            reserve_remaining=reserve_remaining)
+            reserve_remaining=reserve_remaining,
+            skip_reasons=tuple(skip_reasons),
+            fallback_reason=fallback_reason)
 
     async def resolve_effective(self, chat_id=None) -> tuple[str, str | None]:
         """(effective, blocker) — совместимый фасад `resolve_selection`.
@@ -4673,13 +4876,19 @@ class RandomSourceService:
 
     async def _provider_blocker(self) -> str:
         state = await self._read_state()
+        key = self._resolve_key()
         if state and state.get("last_fallback_reason"):
-            return str(state["last_fallback_reason"])
-        if not self._resolve_key():
+            reason = str(state["last_fallback_reason"])
+            # Durable state ANU-scoped: чужой/устаревший код (например,
+            # IBM invalid_instance) не приписывается ANU.
+            same_key = bool(key) and state.get("key_fingerprint") == \
+                key_fingerprint(key)
+            if same_key and reason in _ANU_BLOCKER_CODES:
+                return reason
+        if not key:
             return "provider_unconfigured"
         if state is None or not state.get("activated_at") \
-                or state.get("key_fingerprint") != \
-                key_fingerprint(self._resolve_key()):
+                or state.get("key_fingerprint") != key_fingerprint(key):
             return "provider_unavailable"
         return "provider_unavailable"
 
@@ -4825,14 +5034,22 @@ class RandomSourceService:
                           policy_version=policy_version, pool_size=n,
                           candidates=pool_candidates, probability=probability)
         attempts = 0
+        first_pid = selection.effective_order[0] if selection.effective_order \
+            else None
         for pid in selection.effective_order:
             provider_ids = PROVIDER_STORAGE_IDS.get(pid)
             if provider_ids is None:
                 continue
             fingerprint = self._provider_fingerprint(pid)
+            fb = None
+            draw_meta = meta
+            if pid != first_pid:
+                fb = selection.fallback_reason or "provider_unavailable"
+                draw_meta = dict(meta)
+                draw_meta["fallback_reason"] = fb
             for _ in range(MAX_DRAW_ATTEMPTS):
                 reserved = await self._store.reserve_draw(
-                    n=n, meta=meta, config_fingerprint=fingerprint,
+                    n=n, meta=draw_meta, config_fingerprint=fingerprint,
                     provider_ids=provider_ids)
                 if reserved is None:
                     break          # у этого провайдера запаса нет/кончился
@@ -4846,6 +5063,7 @@ class RandomSourceService:
                         entropy_class=entropy_class_for(reserved.provider_id),
                         batch_id=reserved.batch_id, draw_id=reserved.draw_id,
                         source_impl=source_impl_for(reserved.provider_id),
+                        fallback_reason=fb,
                         policy_version=str(policy_version or POLICY_VERSION),
                         attempts=attempts)
         return None
@@ -4858,12 +5076,20 @@ class RandomSourceService:
         meta = self._meta(chat_id=chat_id, purpose=purpose,
                           policy_version=policy_version,
                           probability=probability)
+        first_pid = selection.effective_order[0] if selection.effective_order \
+            else None
         for pid in selection.effective_order:
             provider_ids = PROVIDER_STORAGE_IDS.get(pid)
             if provider_ids is None:
                 continue
+            fb = None
+            draw_meta = meta
+            if pid != first_pid:
+                fb = selection.fallback_reason or "provider_unavailable"
+                draw_meta = dict(meta)
+                draw_meta["fallback_reason"] = fb
             reserved = await self._store.reserve_draw(
-                n=None, meta=meta,
+                n=None, meta=draw_meta,
                 config_fingerprint=self._provider_fingerprint(pid),
                 provider_ids=provider_ids)
             if reserved is None:
@@ -4875,6 +5101,7 @@ class RandomSourceService:
                 entropy_class=entropy_class_for(reserved.provider_id),
                 batch_id=reserved.batch_id, draw_id=reserved.draw_id,
                 source_impl=source_impl_for(reserved.provider_id),
+                fallback_reason=fb,
                 policy_version=str(policy_version or POLICY_VERSION))
         return None
 
@@ -4955,10 +5182,13 @@ class RandomSourceService:
 
         `mca_random_state` — ANU-scoped (G16): писать в него причину ЧУЖОГО
         провайдера нельзя (иначе `anu_state()` показывал бы деградацию ANU из-за
-        LfDR). Для LfDR причина живёт в in-memory health и событиях."""
+        LfDR/IBM). Для LfDR/IBM причина живёт в их health и событиях."""
         if self._store is None:
             return
-        if provider not in (None, PROVIDER_ID_ANU):
+        if provider != PROVIDER_ID_ANU:
+            return
+        code = canonical_provider_id(provider)
+        if code and code != PROVIDER_ID_ANU:
             return
         try:
             await self._store.write_state(last_fallback_reason=str(reason)[:160],
@@ -5206,6 +5436,138 @@ class RandomSourceService:
             oldest = min(self._recent_checks.items(), key=lambda kv: kv[1][0])
             self._recent_checks.pop(oldest[0], None)
 
+    def _record_check_result(self, provider: str, result: dict, *,
+                             persisted: bool = False) -> None:
+        """Зафиксировать ручную проверку доступа отдельно от пополнения.
+
+        In-memory (для текущего процесса) и notable-событие `random_check`
+        (durable история; R17-safe: только коды/числа/очищенный короткий
+        текст, без секретов и значений провайдера)."""
+        pid = canonical_provider_id(provider) or str(provider or "")
+        checked_at = int(result.get("checked_at") or time.time())
+        latency = result.get("latency_ms")
+        length = result.get("length")
+        blocker = result.get("blocker")
+        stage = result.get("stage")
+        reason = result.get("reason")
+        reason_text = (str(reason)[:200] if reason else None)
+        info = {
+            "checked_at": checked_at,
+            "healthy": bool(result.get("healthy")),
+            "blocker": blocker,
+            "stage": stage,
+            "reason": reason_text,
+            "latency_ms": int(latency) if isinstance(latency, (int, float))
+            else None,
+            "length": int(length) if isinstance(length, (int, float)) else None,
+            "persisted": bool(persisted),
+            "deposited": bool(result.get("deposited")),
+        }
+        if persisted:
+            self._last_checks[pid] = dict(info)
+        self._emit(
+            "random_check",
+            outcome=(mca_events.OUTCOME_SUCCESS if info["healthy"]
+                     else mca_events.OUTCOME_FAILED),
+            level=(mca_events.LEVEL_INFO if info["healthy"]
+                   else mca_events.LEVEL_WARN),
+            reason_code=(str(blocker)[:80] if blocker else None),
+            stage=(str(stage)[:40] if stage else "access"),
+            provider=pid,
+            duration_ms=info["latency_ms"],
+            entity_ids={
+                "healthy": info["healthy"],
+                "persisted": info["persisted"],
+                "deposited": info["deposited"],
+                "length": info["length"],
+                "latency_ms": info["latency_ms"],
+                "reason": reason_text,
+            })
+
+    async def _run_lfdr_check(self) -> dict:
+        """Одна живая проверка LfDR (без ключа; без зачисления/квоты)."""
+        if not mca_gates.random_source_enabled() or \
+                not mca_gates.random_quantum_enabled():
+            result = {"provider": PROVIDER_ID_LFDR, "healthy": False,
+                      "blocker": "disabled", "reason": "disabled",
+                      "requires_key": False, "deposited": False,
+                      "persisted": True, "checked_at": int(time.time()),
+                      "latency_ms": None, "length": None}
+            self._record_check_result(PROVIDER_ID_LFDR, result,
+                                      persisted=True)
+            return result
+        started = self._clock()
+        try:
+            result = await lfdr_check(client=self._get_lfdr_client())
+        except Exception as exc:
+            result = {"provider": PROVIDER_ID_LFDR, "healthy": False,
+                      "blocker": "provider_unavailable",
+                      "reason": _clean_error_text(str(exc)),
+                      "requires_key": False, "deposited": False,
+                      "persisted": True, "checked_at": int(time.time()),
+                      "latency_ms": None, "length": None}
+        result = dict(result)
+        result.setdefault("provider", PROVIDER_ID_LFDR)
+        result.setdefault("requires_key", False)
+        result["deposited"] = False
+        result["persisted"] = True
+        result.setdefault("checked_at", int(time.time()))
+        if result.get("latency_ms") is None:
+            # wall-clock fallback для FakeClock/тестов: информативно, не секрет
+            try:
+                result["latency_ms"] = max(
+                    0, int((self._clock() - started) * 1000))
+            except Exception:
+                pass
+        self._record_check_result(PROVIDER_ID_LFDR, result, persisted=True)
+        return result
+
+    async def lfdr_check_connection(self) -> dict:
+        """POST /api/random/test provider=lfdr: singleflight + cooldown.
+
+        Диагностическая выборка НЕ записывается в mca_random_batches, НЕ
+        расходует рабочий запас и НЕ увеличивает счётчики refill/draw."""
+        now = self._clock()
+        cooldown = float(mca_gates.random_manual_check_cooldown_seconds())
+        cached = self._lfdr_check_recent.get("lfdr")
+        if cached is not None and cooldown > 0:
+            age = now - cached[0]
+            if 0 <= age < cooldown:
+                result = dict(cached[1])
+                result["cooldown"] = True
+                result["retry_after_seconds"] = self._check_retry_after(
+                    age, cooldown)
+                return result
+        async with self._lfdr_check_lock:
+            if (self._lfdr_check_task is not None
+                    and not self._lfdr_check_task.done()):
+                task = self._lfdr_check_task
+            else:
+                task = asyncio.create_task(self._run_lfdr_check())
+                self._lfdr_check_task = task
+        try:
+            result = await task
+        except Exception as exc:
+            logger.warning("[random_source] lfdr check failed | error=%s",
+                           type(exc).__name__)
+            result = {"provider": PROVIDER_ID_LFDR, "healthy": False,
+                      "blocker": "provider_unavailable",
+                      "reason": _clean_error_text(str(exc)),
+                      "requires_key": False, "deposited": False,
+                      "persisted": True, "checked_at": int(time.time()),
+                      "latency_ms": None, "length": None}
+        finally:
+            if task.done() and self._lfdr_check_task is task:
+                self._lfdr_check_task = None
+        result = dict(result)
+        result.setdefault("deposited", False)
+        result.setdefault("cooldown", False)
+        result["retry_after_seconds"] = 0
+        if cooldown > 0:
+            self._lfdr_check_recent["lfdr"] = (
+                self._clock(), dict(result))
+        return result
+
     async def test_connection(self, draft_key: str | None = None, *,
                               manual: bool = True,
                               provider: str = PROVIDER_ID_ANU,
@@ -5223,9 +5585,12 @@ class RandomSourceService:
         свою (min interval провайдера не даёт лавины). После завершения —
         cooldown (G14/D14): повторный клик в окне возвращает тот же результат
         с `cooldown=true`/`retry_after_seconds` и НЕ делает нового запроса."""
-        if str(provider or "") == PROVIDER_ID_IBM:
+        provider_id = canonical_provider_id(provider) or str(provider or "")
+        if provider_id == PROVIDER_ID_IBM:
             return await self.ibm_check_access(
                 draft_key=draft_key, draft_crn=draft_crn)
+        if provider_id == PROVIDER_ID_LFDR:
+            return await self.lfdr_check_connection()
         key = str(draft_key or "").strip() or self._resolve_key()
         fingerprint = key_fingerprint(key) if key else ""
         now = self._clock()
@@ -5240,12 +5605,22 @@ class RandomSourceService:
                     age, cooldown)
                 return result
         async with self._check_lock:
+            async def _anu_job() -> dict:
+                res = await self._run_check(key, manual=manual)
+                try:
+                    self._record_check_result(
+                        PROVIDER_ID_ANU, res,
+                        persisted=bool(res.get("persisted")))
+                except Exception:
+                    logger.debug("[random_source] check record failed",
+                                 exc_info=True)
+                return res
             if (self._check_task is not None
                     and not self._check_task.done()
                     and self._check_key == key):
                 task = self._check_task          # coalesce: тот же ключ
             else:
-                task = asyncio.create_task(self._run_check(key, manual=manual))
+                task = asyncio.create_task(_anu_job())
                 self._check_task = task
                 self._check_key = key
         try:
@@ -5313,31 +5688,100 @@ class RandomSourceService:
                 "latency_ms": batch.latency_ms,
                 "checked_at": int(time.time())}
 
-    async def ibm_check_access(self, *, draft_key: str | None = None,
-                               draft_crn: str | None = None) -> dict:
-        """Read-only «Проверить доступ» IBM: без Sampler и без job."""
-        key = str(draft_key or "").strip() or self._ibm_api_key()
-        crn = str(draft_crn or "").strip() or self._ibm_crn()
+    async def _run_ibm_access(self, *, key: str, crn: str,
+                              persisted: bool) -> dict:
         client = self._ibm_client if self._ibm_client_pinned else \
             IbmQuantumRuntimeClient()
         result = await client.check_access(
             api_key=key, crn=crn, instance=self._ibm_instance(),
             region=self._ibm_region(), channel=self._ibm_channel())
-        persisted = bool(
-            key and key == self._ibm_api_key()
-            and (not draft_crn or crn == self._ibm_crn()))
+        result = dict(result)
         result.setdefault("persisted", persisted)
         result.setdefault("deposited", False)
         if persisted:
             if result.get("healthy"):
+                # Снять старую текущую ошибку после подтверждённого доступа;
+                # история остаётся в mca_events/task_jobs.
                 self._note_ibm_success(
                     job={"backend": result.get("selected_backend"),
                          "state": "access_checked"},
                     plan=result.get("plan"), usage=result.get("usage"))
             else:
-                self._note_ibm_failure(str(result.get("blocker")
-                                            or "provider_unavailable"),
-                                       stage=result.get("stage"))
+                self._note_ibm_failure(
+                    str(result.get("blocker") or "provider_unavailable"),
+                    stage=result.get("stage"),
+                    reason=result.get("reason"))
+        try:
+            self._record_check_result(PROVIDER_ID_IBM, result,
+                                      persisted=persisted)
+        except Exception:
+            logger.debug("[random_source] ibm check record failed",
+                         exc_info=True)
+        return result
+
+    async def ibm_check_access(self, *, draft_key: str | None = None,
+                               draft_crn: str | None = None) -> dict:
+        """Read-only «Проверить доступ» IBM: без Sampler и без job.
+        Singleflight + cooldown по ключу/CRN (как у ANU); черновик не меняет
+        сохранённую конфигурацию и её health."""
+        key = str(draft_key or "").strip() or self._ibm_api_key()
+        crn = str(draft_crn or "").strip() or self._ibm_crn()
+        saved_key = self._ibm_api_key()
+        saved_crn = self._ibm_crn()
+        persisted = bool(
+            key and key == saved_key
+            and (not str(draft_crn or "").strip()
+                 or crn == saved_crn))
+        fp_material = "|".join((key, crn, self._ibm_instance(),
+                                self._ibm_region(), self._ibm_channel()))
+        fingerprint = key_fingerprint(fp_material) if fp_material else ""
+        now = self._clock()
+        cooldown = float(mca_gates.random_manual_check_cooldown_seconds())
+        cached = self._ibm_access_recent.get(fingerprint) \
+            if fingerprint else None
+        if cached is not None and cooldown > 0:
+            age = now - cached[0]
+            if 0 <= age < cooldown:
+                result = dict(cached[1])
+                result["cooldown"] = True
+                result["retry_after_seconds"] = self._check_retry_after(
+                    age, cooldown)
+                return result
+        async with self._ibm_access_lock:
+            if (self._ibm_access_task is not None
+                    and not self._ibm_access_task.done()
+                    and self._ibm_access_key == fingerprint):
+                task = self._ibm_access_task
+            else:
+                task = asyncio.create_task(
+                    self._run_ibm_access(key=key, crn=crn,
+                                         persisted=persisted))
+                self._ibm_access_task = task
+                self._ibm_access_key = fingerprint
+        try:
+            result = await task
+        except Exception as exc:
+            logger.warning("[random_source] ibm check failed | error=%s",
+                           type(exc).__name__)
+            result = _ibm_error_result(
+                code="provider_unavailable", stage="request",
+                reason=_clean_error_text(str(exc), key, str(crn or "")),
+                key_present=bool(key), crn_present=bool(crn),
+                instance=self._ibm_instance(), region=self._ibm_region(),
+                channel=self._ibm_channel(), checked_at=int(time.time()))
+            result["persisted"] = persisted
+            result["deposited"] = False
+        finally:
+            if task.done() and self._ibm_access_task is task:
+                self._ibm_access_task = None
+        result = dict(result)
+        result.setdefault("persisted", persisted)
+        result.setdefault("deposited", False)
+        result.setdefault("cooldown", False)
+        result["retry_after_seconds"] = 0
+        if fingerprint and cooldown > 0:
+            self._ibm_access_recent[fingerprint] = (
+                self._clock(), dict(result))
         return result
 
     async def ibm_hardware_smoke(self, *, draft_key: str | None = None,
@@ -5460,7 +5904,7 @@ class RandomSourceService:
             else:
                 self._note_ibm_failure(
                     str(result.get("blocker") or "provider_unavailable"),
-                    stage=result.get("stage"))
+                    stage=result.get("stage"), reason=result.get("reason"))
         return result
 
     def _provider_can_fetch(self, provider_id: str) -> bool:
@@ -5739,7 +6183,7 @@ class RandomSourceService:
             batch = await self._fetch_batch("", manual=False,
                                             provider=PROVIDER_ID_LFDR)
         except AnuError as exc:
-            self._note_lfdr_failure(exc.code)
+            self._note_lfdr_failure(exc.code, reason=exc.reason)
             self._last_refill_reason = exc.code
             self._emit("random_batch", outcome=mca_events.OUTCOME_FAILED,
                        level=mca_events.LEVEL_WARN, reason_code=exc.code,
@@ -5789,7 +6233,8 @@ class RandomSourceService:
                 "", manual=False, provider=PROVIDER_ID_IBM,
                 deposit=_deposit)
         except AnuError as exc:
-            self._note_ibm_failure(exc.code, stage=getattr(exc, "stage", None))
+            self._note_ibm_failure(exc.code, stage=getattr(exc, "stage", None),
+                                   reason=getattr(exc, "reason", None))
             self._last_refill_reason = exc.code
             self._emit("random_batch", outcome=mca_events.OUTCOME_FAILED,
                        level=mca_events.LEVEL_WARN, reason_code=exc.code,
@@ -6632,6 +7077,8 @@ class RandomSourceService:
         quota = None
         consumable: dict = {}
         stock: dict = {}
+        last_refills: dict = {}
+        check_events: dict = {}
         if self._store is not None:
             try:
                 last_batch_raw = await self._store.last_batch_info()
@@ -6642,6 +7089,14 @@ class RandomSourceService:
                 stock = await self._store.provider_reserve()
             except Exception:
                 pass
+            try:
+                last_refills = await self._store.last_batch_by_provider()
+            except Exception:
+                last_refills = {}
+            try:
+                check_events = await self._store.last_check_events()
+            except Exception:
+                check_events = {}
         last_batch = None
         if last_batch_raw is not None:
             public_fields = (
@@ -6675,27 +7130,56 @@ class RandomSourceService:
             reserve = reserve_by_provider[pid]
             provider_state = ANU_STATE_UNCONFIGURED
             extra: dict = {}
+            # Последняя ручная проверка доступа: in-memory/durable событие;
+            # НЕ подменяется последним пополнением/расходом.
+            check = self._last_checks.get(pid)
+            ev_check = check_events.get(pid)
+            if ev_check and (not check or int(ev_check.get("checked_at") or 0)
+                             >= int(check.get("checked_at") or 0)):
+                check = ev_check
+            refill = last_refills.get(pid) or {}
+            extra.update({
+                "last_check": check,
+                "last_check_at": (check or {}).get("checked_at"),
+                "last_check_healthy": ((check or {}).get("healthy")
+                                       if check else None),
+                "last_check_blocker": (check or {}).get("blocker"),
+                "last_check_stage": (check or {}).get("stage"),
+                "last_check_latency_ms": (check or {}).get("latency_ms"),
+                "last_check_length": (check or {}).get("length"),
+                "last_refill_at": refill.get("created_at"),
+                "last_refill_length": refill.get("length"),
+            })
             if pid == PROVIDER_ID_ANU:
                 provider_state = anu_state
             elif pid == PROVIDER_ID_LFDR:
                 provider_state = lfdr_state
-                extra = {
+                extra.update({
                     "last_error": self._lfdr_health.get("last_error"),
+                    "last_reason": self._lfdr_health.get("last_reason"),
                     "last_success_at": self._lfdr_health.get(
                         "last_success_at"),
                     "last_failure_at": self._lfdr_health.get(
                         "last_failure_at"),
                     "breaker": lfdr_status,
-                }
+                })
             elif pid == PROVIDER_ID_IBM:
                 provider_state = ibm_state
-                extra = {
-                    "last_error": self._ibm_health.get("last_error"),
-                    "last_stage": self._ibm_health.get("last_stage"),
+                current_fp = self._ibm_config_fingerprint()
+                health_fp = str(
+                    self._ibm_health.get("config_fp") or "")
+                fp_ok = (not health_fp) or health_fp == current_fp
+                extra.update({
+                    "last_error": (self._ibm_health.get("last_error")
+                                   if fp_ok else None),
+                    "last_reason": (self._ibm_health.get("last_reason")
+                                    if fp_ok else None),
+                    "last_stage": (self._ibm_health.get("last_stage")
+                                   if fp_ok else None),
                     "last_success_at": self._ibm_health.get(
                         "last_success_at"),
-                    "last_failure_at": self._ibm_health.get(
-                        "last_failure_at"),
+                    "last_failure_at": (self._ibm_health.get(
+                        "last_failure_at") if fp_ok else None),
                     "breaker": ibm_status,
                     "last_job": self._ibm_health.get("last_job"),
                     "jobs": ibm_jobs,
@@ -6708,7 +7192,7 @@ class RandomSourceService:
                     "max_jobs_per_day": self._ibm_max_jobs_per_day(),
                     "max_qpu_seconds_per_day":
                         self._ibm_max_qpu_seconds_per_day(),
-                }
+                })
             providers.append({
                 "id": spec.id,
                 "title": spec.title,
@@ -6732,6 +7216,23 @@ class RandomSourceService:
                 **extra,
             })
         prng_setting = await self.fallback_enabled(chat_id)
+        state_reason = str(state.get("last_fallback_reason") or "")
+        if state_reason not in _ANU_BLOCKER_CODES:
+            # Устаревший/чужой код (напр. IBM invalid_instance в ANU-scoped
+            # state) не выдаётся за текущее состояние; история — в событиях.
+            state_reason = None
+        forecast = {
+            "mode": selection.mode,
+            "selected_source": selection.selected_mode,
+            "primary_provider": selection.primary_provider,
+            "resolved_primary": selection.resolved_primary,
+            "effective_provider": selection.effective_provider,
+            "order": list(selection.effective_order),
+            "skipped": list(selection.skip_reasons),
+            "blocker": selection.blocker,
+            "local_fallback_allowed": bool(prng_setting),
+            "computed_without_request": True,
+        }
         return {
             "selected_source": selection.selected_mode,
             "effective_source": effective,
@@ -6783,14 +7284,26 @@ class RandomSourceService:
             "last_batch": last_batch,
             "draws": stats,
             "quota": quota,
-            "last_fallback_reason": state.get("last_fallback_reason"),
+            "last_fallback_reason": state_reason,
             "last_fallback_at": state.get("last_fallback_at"),
+            "forecast": forecast,
+            "skip_reasons": list(selection.skip_reasons),
             "activated_at": state.get("activated_at"),
             "plan": self._plan(),
             "policy_version": POLICY_VERSION,
             "source_impl": SOURCE_IMPL_PRNG,
             "python_version": platform.python_version(),
         }
+
+    async def last_use(self, *, chat_id=None) -> dict | None:
+        """Последнее использование (журнал draw) в рамках дозволенной
+        области; без содержимого чата/кандидатов."""
+        if self._store is None:
+            return None
+        try:
+            return await self._store.last_draw_info(chat_id=chat_id)
+        except Exception:
+            return None
 
     async def quota_snapshot(self) -> dict:
         """Квота ANU (глобальная, не per-chat): локальный учёт; точный остаток
@@ -6972,12 +7485,15 @@ class RandomSourceService:
             selection.resolved_primary)
         if self._auto_refill:
             self._schedule_refill()
-        return await self._dream_fallback(pipeline_run_id, chat_id, blocker)
+        return await self._dream_fallback(
+            pipeline_run_id, chat_id, blocker,
+            provider=selection.resolved_primary)
 
-    async def _dream_fallback(self, pipeline_run_id, chat_id, blocker):
+    async def _dream_fallback(self, pipeline_run_id, chat_id, blocker,
+                              *, provider: str | None = None):
         if await self.fallback_enabled(chat_id):
             self._note_transition(key=f"prng:{blocker}", reason=blocker)
-            await self._mark_fallback(blocker)
+            await self._mark_fallback(blocker, provider=provider)
             return CoreDreamRandomSource(
                 pipeline_run_id=pipeline_run_id, chat_id=chat_id,
                 source=MODE_PSEUDORANDOM, provider=PROVIDER_PRNG,

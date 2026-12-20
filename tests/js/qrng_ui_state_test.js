@@ -410,9 +410,9 @@ function count(text, needle) {
     providers: providers({ anu: { configured: true, state: 'active' } }),
   }), []);
   const active = methods.randomProviderCard.call(activeCtx, 'anu');
-  assert.strictEqual(active.stateLabel, 'проверено');
-  assert.strictEqual(active.checked, true);
-  assert.strictEqual(active.stateCls, 'badge-ok');
+  assert.strictEqual(active.stateLabel, 'активен по пополнению');
+  assert.strictEqual(active.checked, false);
+  assert.strictEqual(active.stateCls, 'badge-info');
 
   const noneCtx = makeCtx(status({
     providers: providers({ anu: { configured: false,
@@ -434,7 +434,7 @@ function count(text, needle) {
 
   const activityRows = methods.randomActivityRows.call(activeCtx);
   const anuRow = activityRows.filter(function (r) { return r.id === 'anu'; })[0];
-  assert.strictEqual(anuRow.state, 'проверено');
+  assert.strictEqual(anuRow.state, 'активен по пополнению');
 }
 
 // ── (f) index/data: явный Save/Cancel, никакого «не в резерве» в шаблоне ──

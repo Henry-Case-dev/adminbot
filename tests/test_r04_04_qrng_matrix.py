@@ -1,0 +1,537 @@
+"""R04-04 QRNG matrix: controlled provider responses, pools, checks, DTO.
+
+Проверяет 10 строк обязательной матрицы R04-04.4 на управляемых ответах
+адаптеров (без реальной сети/IBM/ANU/LfDR):
+  1 IBM stock -> IBM; другие пулы не тронуты
+  2 IBM fail -> ANU с причиной перехода
+  3 IBM+ANU fail -> LfDR с правильным именем
+  4 явный пустой резерв + локальный откат -> локально, чужие пулы целы
+  5 все недоступны, откат выключен -> deferred/пропуск без скрытого PRNG
+  6 явный локальный режим -> локально, без ложной аварии IBM
+  7 нет/старое событие -> отдельная дата последнего события, без свежести
+  8 восстановление источника -> приоритетный источник снова первый
+  9 LfDR check: ошибка/таймаут/пустое тело/повреждённый/валидно, запас цел
+ 10 сохранение/повторное открытие/reset к наследованию, права/секреты
+"""
+import asyncio
+import json
+import time
+import types
+
+import pytest
+
+from services import mca_random_source as mrs
+from services.database import DatabaseService
+
+ORDER = mrs.SETTING_FALLBACK_ORDER
+PRIMARY = mrs.SETTING_PRIMARY_PROVIDER
+FB = mrs.SETTING_PROVIDER_FALLBACK_ENABLED
+
+
+class FakeClock:
+    def __init__(self, start=1000.0):
+        self.now = float(start)
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += float(seconds)
+
+
+async def fresh_db(path):
+    db = DatabaseService(str(path))
+    await db.initialize()
+    return db
+
+
+@pytest.fixture
+def mem(monkeypatch):
+    values = {}
+
+    async def fake(key, chat_id, default):
+        return values.get(key, default)
+
+    monkeypatch.setattr(mrs, "_read_memory_setting", fake)
+    return values
+
+
+@pytest.fixture
+def cfg(monkeypatch):
+    values = {}
+
+    def fake(key, default):
+        return values.get(key, default)
+
+    monkeypatch.setattr(mrs, "_hot_setting", fake)
+    return values
+
+
+async def insert(db, provider, values, *, fp=None, created_at=None):
+    return await mrs.RandomStore(db).insert_batch(
+        mrs.AnuBatch(values=list(values), data_type="uint16",
+                     length=len(values), provider=provider),
+        config_fingerprint=fp, created_at=created_at)
+
+
+def make_service(db, cfg, *, clock=None, auto_refill=False):
+    svc = mrs.RandomSourceService(db, auto_refill=auto_refill,
+                                  clock=clock or FakeClock())
+    return svc
+
+
+def ibm_ready(cfg):
+    cfg[mrs.SETTING_IBM_KEY] = "ibm-test-key-0123456789abcdef"
+    cfg[mrs.SETTING_IBM_CRN] = (
+        "crn:v1:bluemix:public:quantum-computing:us-east:a/x:y::")
+
+
+def anu_ready(cfg, key="anu-test-key"):
+    cfg[mrs.SETTING_KEY] = key
+    return mrs.key_fingerprint(key)
+
+
+# ── 1. IBM доступен, запас пригоден ────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_matrix1_ibm_available_consumes_only_ibm(tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "m1.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu", "lfdr"]
+        await insert(db, mrs.PROVIDER_ID_IBM, [1, 2, 3],
+                     fp=cfg[mrs.SETTING_IBM_KEY] and mrs.key_fingerprint(
+                         "|".join((cfg[mrs.SETTING_IBM_KEY],
+                                   cfg[mrs.SETTING_IBM_CRN],
+                                   mrs.IBM_INSTANCE_DEFAULT,
+                                   mrs.IBM_REGION_DEFAULT,
+                                   mrs.IBM_CHANNEL))))
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        draw = await svc.draw_index(3, chat_id=1, purpose="p")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_IBM
+        assert draw.fallback_reason is None
+        snap = await svc.status_snapshot(1)
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_IBM] == 2
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 3
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
+        assert snap["effective_provider"] == mrs.PROVIDER_ID_IBM
+    finally:
+        await db.close()
+
+
+# ── 2. IBM отказал, резерв ANU → LfDR, ANU пригоден ────────────────────────
+@pytest.mark.asyncio
+async def test_matrix2_ibm_failure_falls_to_anu_with_reason(tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "m2.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu", "lfdr"]
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance",
+                              reason="account has no access to instance")
+        draw = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_ANU
+        assert draw.fallback_reason == "invalid_instance"
+        rows = await svc.recent_draws(limit=5)
+        assert rows[-1]["provider"] == "anu"
+        assert rows[-1]["fallback_reason"] == "invalid_instance"
+        snap = await svc.status_snapshot(1)
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_IBM] == 0
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 2
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
+        assert snap["effective_provider"] == mrs.PROVIDER_ID_ANU
+    finally:
+        await db.close()
+
+
+# ── 3. IBM и ANU недоступны, LfDR пригоден ────────────────────────────────
+@pytest.mark.asyncio
+async def test_matrix3_falls_to_lfdr_and_names_it(tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "m3.db")
+    try:
+        ibm_ready(cfg)
+        # ANU key есть, запаса нет; IBM с ошибкой; LfDR с запасом.
+        cfg[mrs.SETTING_KEY] = "anu-test-key"
+        cfg[ORDER] = ["anu", "lfdr"]
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance")
+        draw = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_LFDR
+        assert draw.fallback_reason == "invalid_instance"
+        snap = await svc.status_snapshot(1)
+        by_id = {p["id"]: p for p in snap["providers"]}
+        assert by_id[mrs.PROVIDER_ID_LFDR]["title"] == "LfDR QRNG"
+        assert snap["effective_provider"] == mrs.PROVIDER_ID_LFDR
+        assert snap["provider"] == mrs.PROVIDER_ID_LFDR
+        assert snap["entropy_class"] == mrs.ENTROPY_CLASS_HARDWARE
+    finally:
+        await db.close()
+
+
+# ── 4. Явно пустой резерв, локальный откат включён ─────────────────────────
+@pytest.mark.asyncio
+async def test_matrix4_explicit_empty_reserve_uses_local_without_other_pools(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "m4.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = []
+        mem[mrs.SETTING_FALLBACK] = True
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance")
+        draw = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert draw.source == "pseudorandom"
+        assert draw.provider == mrs.PROVIDER_PRNG
+        assert draw.fallback_reason == "invalid_instance"
+        snap = await svc.status_snapshot(1)
+        assert snap["selected_source"] == "quantum"
+        assert snap["effective_source"] == "pseudorandom"
+        assert snap["effective_order"] == [mrs.PROVIDER_ID_IBM]
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 3
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_IBM] == 0
+    finally:
+        await db.close()
+
+
+# ── 5. Все разрешённые недоступны, откат выключен ─────────────────────────
+@pytest.mark.asyncio
+async def test_matrix5_all_unavailable_local_fallback_off_defers(tmp_path,
+                                                                  cfg, mem):
+    db = await fresh_db(tmp_path / "m5.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu"]
+        mem[mrs.SETTING_FALLBACK] = False
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        svc = make_service(db, cfg)
+        # У ANU пустой запас своего fingerprint
+        await db.db.execute(
+            "UPDATE mca_random_batches SET reserved_upto = length "
+            "WHERE provider = ?", (mrs.PROVIDER_ID_ANU,))
+        await db.db.commit()
+        svc._note_ibm_failure("permission_denied", stage="permission")
+        draw = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert draw.deferred is True
+        assert draw.index is None
+        assert draw.reason in ("permission_denied", "reserve_empty")
+        assert await svc.recent_draws(limit=5) == []
+        snap = await svc.status_snapshot(1)
+        assert snap["effective_source"] == "deferred"
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
+    finally:
+        await db.close()
+
+
+# ── 6. Явно выбран локальный режим ─────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_matrix6_explicit_local_mode_no_ibm_alarm(tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "m6.db")
+    try:
+        ibm_ready(cfg)
+        mem[mrs.SETTING_SOURCE] = "pseudorandom"
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance")
+        snap = await svc.status_snapshot(1)
+        assert snap["selected_source"] == "pseudorandom"
+        assert snap["effective_source"] == "pseudorandom"
+        assert snap["fallback_reason"] is None
+        assert snap["prng_active"] is False
+        draw = await svc.draw_index(3, chat_id=1, purpose="p")
+        assert draw.source == "pseudorandom"
+        assert draw.fallback_reason is None
+        rows = await svc.recent_draws(limit=5)
+        assert rows and rows[-1]["fallback_reason"] is None
+    finally:
+        await db.close()
+
+
+# ── 7. Нет событий / старое событие ────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_matrix7_no_fresh_confirmation_and_separate_last_event(
+        tmp_path, cfg, mem, monkeypatch):
+    db = await fresh_db(tmp_path / "m7.db")
+    try:
+        anu_fp = anu_ready(cfg)
+        cfg[PRIMARY] = "anu"
+        cfg[ORDER] = []
+        svc = make_service(db, cfg)
+        # Нет событий использования, но есть старое пополнение.
+        await insert(db, mrs.PROVIDER_ID_ANU, [1, 2, 3], fp=anu_fp,
+                     created_at=1_700_000_000)
+        snap = await svc.status_snapshot(1)
+        assert snap["last_batch"]["created_at"] == 1_700_000_000
+        assert await svc.last_use(chat_id=None) is None
+        # Старое событие использования — отдельная дата, не «сейчас».
+        draw = await svc.draw_index(2, chat_id=1, purpose="old")
+        assert draw.source == "quantum"
+        last_use = await svc.last_use(chat_id=None)
+        assert last_use["created_at"] >= 1_700_000_000
+        assert last_use["provider_id"] == "anu"
+
+        from services.status_service import StatusService
+        fake = svc
+
+        orig = mrs.get_service
+        monkeypatch.setattr(mrs, "get_service", lambda db=None: fake)
+        block = await StatusService().random_source_snapshot(
+            chat_id=None, is_global_admin=True)
+        assert block["last_use"]["provider_id"] == "anu"
+        assert block["last_event_at"] is not None
+        assert block["last_event_kind"] in ("use", "refill", "check")
+        # Без прав глобального админа last_use не раскрывается.
+        block_limited = await StatusService().random_source_snapshot(
+            chat_id=None, is_global_admin=False)
+        assert block_limited["last_use"] is None
+        assert orig is not None
+    finally:
+        await db.close()
+
+
+# ── 8. Источник восстановился ──────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_matrix8_recovered_source_returns_to_priority(tmp_path, cfg,
+                                                             mem):
+    db = await fresh_db(tmp_path / "m8.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu", "lfdr"]
+        ibm_fp = mrs.key_fingerprint("|".join((
+            cfg[mrs.SETTING_IBM_KEY], cfg[mrs.SETTING_IBM_CRN],
+            mrs.IBM_INSTANCE_DEFAULT, mrs.IBM_REGION_DEFAULT,
+            mrs.IBM_CHANNEL)))
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance")
+        # Пока IBM недоступен и без запаса — используется ANU.
+        first = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert first.provider_id == mrs.PROVIDER_ID_ANU
+        assert first.fallback_reason == "invalid_instance"
+        # Проверка доступа восстановила IBM + новая партия -> снова IBM.
+        svc._note_ibm_success(job={"backend": "ibm_hw",
+                                   "state": "access_checked"})
+        await insert(db, mrs.PROVIDER_ID_IBM, [1, 2, 3], fp=ibm_fp)
+        second = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert second.source == "quantum"
+        assert second.provider_id == mrs.PROVIDER_ID_IBM
+        assert second.fallback_reason is None
+        snap = await svc.status_snapshot(1)
+        assert snap["effective_provider"] == mrs.PROVIDER_ID_IBM
+        assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 2
+    finally:
+        await db.close()
+
+
+# ── 9. LfDR check: ошибка/таймаут/пустое/повреждён/валидно + singleflight ──
+def _lfdr_http(responses, calls):
+    async def http_get(url, headers, params, timeout):
+        calls.append({"url": url, "headers": headers, "params": params})
+        item = responses.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if callable(item):
+            return await item()
+        status, hdrs, text = item
+        return mrs._HttpResponse(status=status, headers=hdrs, text=text)
+
+    return http_get
+
+
+@pytest.mark.asyncio
+async def test_matrix9_lfdr_check_results_and_no_reserve_change(tmp_path,
+                                                                cfg, mem):
+    db = await fresh_db(tmp_path / "m9.db")
+    try:
+        clock = FakeClock()
+        calls = []
+
+        async def slow_ok():
+            await asyncio.sleep(0.05)
+            return mrs._HttpResponse(
+                200, {}, json.dumps({"length": 1, "qrn": "5e"}))
+
+        responses = [
+            (500, {}, '{"error": "boom"}'),
+            asyncio.TimeoutError(),
+            (200, {}, ""),
+            (200, {}, '{"length": 1, "qrn": "zz"}'),
+            slow_ok,
+        ]
+        client = mrs.LfdrClient(
+            http_get=_lfdr_http(responses, calls), min_interval=0.0,
+            circuit_fails=10, circuit_cooldown=1.0, clock=clock)
+        svc = mrs.RandomSourceService(db, auto_refill=False, clock=clock)
+        svc.set_lfdr_client(client)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [1, 2, 3])
+        before_reserve = await svc.provider_reserve()
+        cur_b = await db.db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(length),0) FROM mca_random_batches")
+        before_batches = await cur_b.fetchone()
+        cur_d = await db.db.execute(
+            "SELECT COUNT(*) FROM mca_random_draws")
+        before_draws = await cur_d.fetchone()
+
+        blockers = []
+        for _ in range(4):
+            res = await svc.lfdr_check_connection()
+            assert res["healthy"] is False
+            blockers.append(res["blocker"])
+            clock.advance(20.0)     # сброс min_interval/backoff/cooldown
+        assert blockers == ["provider_unavailable", "timeout",
+                            "validation_failed", "validation_failed"]
+        clock.advance(20.0)
+        ok = await svc.lfdr_check_connection()
+        assert ok["healthy"] is True
+        assert ok["length"] == 1
+        assert ok["deposited"] is False
+        assert ok["persisted"] is True
+        assert ok["requires_key"] is False
+        # Диагностика не зачислила партию/расход/refill.
+        assert await svc.provider_reserve() == before_reserve
+        cur_b2 = await db.db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(length),0) FROM mca_random_batches")
+        after_batches = await cur_b2.fetchone()
+        cur_d2 = await db.db.execute(
+            "SELECT COUNT(*) FROM mca_random_draws")
+        after_draws = await cur_d2.fetchone()
+        assert tuple(after_batches) == tuple(before_batches)
+        assert tuple(after_draws) == tuple(before_draws)
+        snap = await svc.status_snapshot(1)
+        lfdr = [p for p in snap["providers"] if p["id"] == "lfdr"][0]
+        assert lfdr["last_check"]["healthy"] is True
+        assert lfdr["last_check_at"] is not None
+        assert lfdr["last_refill_at"] is not None
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_matrix9_lfdr_check_singleflight_and_cooldown(tmp_path, cfg,
+                                                             mem):
+    db = await fresh_db(tmp_path / "m9c.db")
+    try:
+        calls = []
+        started = asyncio.Event()
+
+        async def slow():
+            started.set()
+            await asyncio.sleep(0.05)
+            return mrs._HttpResponse(
+                200, {}, json.dumps({"length": 1, "qrn": "7f"}))
+
+        client = mrs.LfdrClient(
+            http_get=_lfdr_http([slow, slow], calls), min_interval=0.0,
+            circuit_fails=10, circuit_cooldown=1.0, clock=FakeClock())
+        svc = mrs.RandomSourceService(db, auto_refill=False, clock=FakeClock())
+        svc.set_lfdr_client(client)
+        first, second = await asyncio.gather(
+            svc.lfdr_check_connection(), svc.lfdr_check_connection())
+        assert first["healthy"] is True and second["healthy"] is True
+        assert len(calls) == 1, "singleflight: один запрос на параллельные клики"
+        third = await svc.lfdr_check_connection()
+        assert third["cooldown"] is True
+        assert third["retry_after_seconds"] >= 1
+        assert len(calls) == 1
+    finally:
+        await db.close()
+
+
+# ── IBM: классификация доступа, singleflight и черновик не меняет сохранённое
+class _FakeIbm:
+    def __init__(self, result=None, delay=0.0):
+        self.calls = []
+        self.result = result or {}
+        self.delay = delay
+
+    async def check_access(self, **kwargs):
+        self.calls.append(dict(kwargs))
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        return dict(self.result)
+
+    def status(self):
+        return {"fails": 0, "circuit_open_until": 0.0}
+
+
+@pytest.mark.asyncio
+async def test_ibm_check_draft_isolated_singleflight_and_access_code(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "ibmcheck.db")
+    try:
+        ibm_ready(cfg)
+        fake = _FakeIbm(result={
+            "provider": "ibm_quantum", "healthy": True, "blocker": None,
+            "stage": None, "reason": "", "checked_at": int(time.time()),
+            "selected_backend": "ibm_hw", "plan": "Open", "usage": {},
+            "instance": "open-instance", "region": "us-east",
+        }, delay=0.03)
+        svc = mrs.RandomSourceService(db, auto_refill=False,
+                                      clock=FakeClock())
+        svc.set_ibm_client(fake)
+        # Черновой ключ не меняет сохранённый health/config.
+        draft = await svc.ibm_check_access(draft_key="draft-key-other")
+        assert draft["persisted"] is False
+        assert draft["deposited"] is False
+        assert svc._ibm_health.get("last_error") is None
+        assert svc._ibm_health.get("state") == "unverified"
+        # Сохранённый ключ: singleflight + cooldown + запись проверки.
+        a, b = await asyncio.gather(svc.ibm_check_access(),
+                                    svc.ibm_check_access())
+        assert a["healthy"] is True and b["healthy"] is True
+        # 1 draft + 1 coalesced saved (оба вызова saved один HTTP)
+        assert len(fake.calls) == 2
+        assert a["persisted"] is True
+        again = await svc.ibm_check_access()
+        assert again["cooldown"] is True
+        assert len(fake.calls) == 2
+        # Классификация формулировки IBM «account ... does not have access»
+        code = mrs._ibm_error_code(RuntimeError(
+            "The given API token is associated with an account that does not "
+            "have access to the instance ***."))
+        assert code == "permission_denied"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_stale_ibm_error_not_current_after_config_change(tmp_path,
+                                                               cfg, mem):
+    db = await fresh_db(tmp_path / "stale.db")
+    try:
+        ibm_ready(cfg)
+        svc = mrs.RandomSourceService(db, auto_refill=False,
+                                      clock=FakeClock())
+        svc._note_ibm_failure("invalid_instance", stage="instance",
+                              reason="old config error")
+        assert svc._ibm_state() == "degraded"
+        # Меняем конфигурацию: старая ошибка не текущее состояние.
+        cfg[mrs.SETTING_IBM_KEY] = "new-ibm-key-0123456789abcdef"
+        assert svc._ibm_state() == "unverified"
+        assert svc._ibm_blocker() == "provider_unavailable"
+        snap = await svc.status_snapshot(1)
+        ibm = [p for p in snap["providers"] if p["id"] == "ibm_quantum"][0]
+        assert ibm["last_error"] is None
+        assert ibm["last_reason"] is None
+        # Сохранённая в state причина IBM-класса не приписывается ANU.
+        await svc._store.write_state(last_fallback_reason="invalid_instance",
+                                     key_fingerprint=mrs.key_fingerprint(
+                                         "old-anu-key"))
+        snap2 = await svc.status_snapshot(1)
+        assert snap2["last_fallback_reason"] is None
+    finally:
+        await db.close()

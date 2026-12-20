@@ -8628,6 +8628,37 @@
                       квантовые источники для памяти, инициативы и неожиданных решений
                     </span>
                   </div>
+                  <!-- R04-04 §4.3: три строки сводки — выбранный режим/
+                       основной источник, фактический последний запрос с датой,
+                       текущее препятствие и действие. -->
+                  <div class="random-summary-lines mb-4 min-w-0" data-random-summary-lines>
+                    <div class="text-sm" data-random-summary-line="1">{{ randomSummaryView().line1 }}</div>
+                    <div class="text-sm" data-random-summary-line="2">{{ randomSummaryView().line2 }}</div>
+                    <div class="text-sm" data-random-summary-line="3">{{ randomSummaryView().line3 }}</div>
+                    <div class="text-xs text-gray-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                      <span data-random-forecast>
+                        {{ randomForecastView().label }}: {{ randomForecastView().text }}
+                      </span>
+                      <span v-if="randomSummaryView().lastEventLabel !== '—'" data-random-last-event>
+                        Последнее событие: {{ randomSummaryView().lastEventLabel }}
+                        <template v-if="randomSummaryView().lastEventKindLabel">
+                          · {{ randomSummaryView().lastEventKindLabel }}
+                        </template>
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap mt-2" data-random-summary-actions>
+                      <button type="button" class="btn-ghost text-xs"
+                              :disabled="!isGlobalAdmin || randomIbmCheckBusy"
+                              data-random-action-check-ibm
+                              @click="checkRandomIbmAccess()">
+                        {{ randomIbmCheckBusy ? 'Проверка IBM…' : 'Проверить IBM' }}
+                      </button>
+                      <button type="button" class="btn-ghost text-xs"
+                              :disabled="!isGlobalAdmin"
+                              data-random-action-configure
+                              @click="focusRandomFallback()">Настроить резерв</button>
+                    </div>
+                  </div>
                   <div class="grid gap-4 md:grid-cols-2 items-start">
                     <!-- Управление: один селектор, один тумблер, одна последовательность. -->
                     <div class="min-w-0" data-random-controls>
@@ -8641,10 +8672,16 @@
                         <option v-for="opt in randomPrimaryOptions" :key="opt.id"
                                 :value="opt.id">{{ opt.label }}</option>
                       </select>
-                      <div class="text-xs mt-1"
-                           :class="randomPrimarySettingView().invalid ? 'text-amber-300' : 'text-gray-500'"
-                           data-random-setting-primary>
-                        {{ randomPrimaryHint() }}
+                      <div class="flex items-center gap-2 flex-wrap mt-1">
+                        <span class="text-xs"
+                              :class="randomPrimarySettingView().invalid ? 'text-amber-300' : 'text-gray-500'"
+                              data-random-setting-primary>
+                          {{ randomPrimaryHint() }}
+                        </span>
+                        <button v-if="isGlobalAdmin && randomPrimarySettingView().state !== 'absent'"
+                                type="button" class="btn-ghost text-xs px-2"
+                                data-random-reset-primary
+                                @click="resetRandomPrimary()">Сбросить к наследованию</button>
                       </div>
 
                       <div class="flex items-center gap-2 flex-wrap mt-4">
@@ -8666,6 +8703,11 @@
                           {{ randomFallbackSettingView().label }}
                         </span>
                       </div>
+                      <div v-if="randomFallbackEmptyWarning()"
+                           class="text-xs text-amber-300 mt-2 min-w-0"
+                           data-random-fallback-empty-warning>
+                        {{ randomFallbackEmptyWarning() }}
+                      </div>
 
                       <div class="mt-4 min-w-0" data-random-fallback-order
                            data-cfg-key="random.fallback_order">
@@ -8673,11 +8715,18 @@
                           <span class="text-xs text-gray-400">Резервные источники</span>
                           <span class="badge" :class="randomFallbackStateChip().cls"
                                 data-random-fallback-state>{{ randomFallbackStateChip().label }}</span>
+                          <button v-if="isGlobalAdmin && randomFallbackOrderState().state !== 'absent'"
+                                  type="button" class="btn-ghost text-xs px-2 ml-auto"
+                                  data-random-reset-fallback
+                                  @click="resetRandomFallbackOrder()">Сбросить к наследованию</button>
                         </div>
                         <div v-if="randomFallbackEditing()"
                              class="flex items-center gap-2 flex-wrap rounded-lg bg-white/5 px-2 py-1 mb-2"
                              data-random-fallback-draft-bar>
                           <span class="text-xs text-amber-300 mr-auto">Черновик не сохранён.</span>
+                          <div class="w-full text-xs text-gray-400" data-random-chain-preview>
+                            Итоговая цепочка после сохранения: {{ randomChainPreview() }}
+                          </div>
                           <button type="button" class="btn-ghost text-xs px-2"
                                   :disabled="!isGlobalAdmin || randomFallbackSaveBusy"
                                   data-random-fallback-save
@@ -8738,24 +8787,29 @@
                         <span v-if="randomNowView().timeLabel !== '—'"
                               class="text-xs text-gray-500">{{ randomNowView().timeLabel }}</span>
                       </div>
+                      <div class="text-xs text-gray-500 mt-2" data-random-chain-actual>
+                        Фактическая цепочка: {{ randomActualChainLabel() }}
+                      </div>
                       <div class="mt-3" data-random-provider-summary-block>
                         <div class="text-xs text-gray-400 mb-1">Провайдеры</div>
                         <div v-for="p in randomProviderMainRows()" :key="'rnd-main-' + p.id"
-                             class="flex items-center gap-2 flex-wrap py-1 border-t border-white/10 min-w-0"
+                             class="random-provider-row py-1 border-t border-white/10 min-w-0"
                              :data-random-provider-summary="p.id">
-                          <span class="text-sm min-w-0">{{ p.label }}</span>
-                          <span v-if="p.used" class="badge badge-info"
-                                data-random-provider-summary-used>используется</span>
-                          <span class="badge" :class="p.stateCls"
-                                data-random-provider-summary-state>{{ p.stateLabel }}</span>
-                          <span class="text-xs text-gray-500 ml-auto shrink-0"
-                                data-random-provider-summary-reserve>
+                          <div class="random-provider-row__name text-sm min-w-0">{{ p.label }}</div>
+                          <div class="random-provider-row__state flex items-center gap-2 flex-wrap min-w-0">
+                            <span v-if="p.used" class="badge badge-info"
+                                  data-random-provider-summary-used>используется</span>
+                            <span class="badge" :class="p.stateCls"
+                                  data-random-provider-summary-state>{{ p.stateLabel }}</span>
+                          </div>
+                          <div class="random-provider-row__reserve text-xs text-gray-500 min-w-0"
+                               data-random-provider-summary-reserve>
                             запас: <b>{{ p.reserveText }}</b>
-                          </span>
+                          </div>
                         </div>
                       </div>
                       <div class="text-xs text-gray-500 mt-3" data-random-last-draw-line>
-                        Последнее успешное получение:
+                        Последнее пополнение:
                         <b data-random-last-batch>{{ randomLastBatchLabel() }}</b>
                       </div>
                       <div v-if="randomPrimarySettingView().invalid"
@@ -8790,13 +8844,20 @@
                       <div class="text-xs text-gray-400 mt-1" data-random-provider-state>
                         {{ randomProviderCard('ibm_quantum').stateText }}
                       </div>
-                      <div class="text-xs text-gray-500">
-                        Последняя проверка: {{ randomProviderCard('ibm_quantum').lastCheck }}
+                      <div class="text-xs text-gray-500" data-random-ibm-key-label>
+                        Ключ: {{ randomProviderCard('ibm_quantum').keyLabel }}
+                      </div>
+                      <div class="text-xs text-gray-500" data-random-ibm-last-check>
+                        Последняя проверка доступа: {{ randomProviderCard('ibm_quantum').lastCheck }}
+                      </div>
+                      <div class="text-xs text-gray-500" data-random-ibm-last-refill>
+                        Последнее пополнение: {{ randomProviderCard('ibm_quantum').lastRefill }}
                       </div>
                       <template v-if="isGlobalAdmin">
                         <div class="text-xs text-gray-500 mt-1" data-random-ibm-steps>
-                          Ключ и CRN → «Проверить доступ» (только чтение, без job)
-                          → «Проверить получение измерений» (реальный QPU job).
+                          Ключ и CRN → «Проверить доступ» (только чтение, без QPU
+                          и без расхода квоты) → «Проверить получение измерений»
+                          (отдельное явное действие с реальным QPU job).
                         </div>
                         <template v-if="randomIbmKeyItem()">
                           <secret-field class="mt-2" data-random-ibm-key
@@ -8918,8 +8979,14 @@
                       <div class="text-xs text-gray-400 mt-1" data-random-provider-state>
                         {{ randomProviderCard('anu').stateText }}
                       </div>
-                      <div class="text-xs text-gray-500">
-                        Последняя проверка: {{ randomProviderCard('anu').lastCheck }}
+                      <div class="text-xs text-gray-500" data-random-anu-key-label>
+                        Ключ: {{ randomProviderCard('anu').keyLabel }}
+                      </div>
+                      <div class="text-xs text-gray-500" data-random-anu-last-check>
+                        Последняя проверка доступа: {{ randomProviderCard('anu').lastCheck }}
+                      </div>
+                      <div class="text-xs text-gray-500" data-random-anu-last-refill>
+                        Последнее пополнение: {{ randomProviderCard('anu').lastRefill }}
                       </div>
                       <template v-if="isGlobalAdmin && randomAnuKeyItem()">
                         <secret-field class="mt-2"
@@ -8998,33 +9065,45 @@
                       <div class="text-xs text-gray-400 mt-1" data-random-provider-state>
                         {{ randomProviderCard('lfdr').stateText }}
                       </div>
-                      <div class="text-xs text-gray-500">
-                        Ключ не требуется · доступность: {{ randomProviderCard('lfdr').configured
-                          ? 'настроен (публичный endpoint)' : 'не настроен' }}
+                      <div class="text-xs text-gray-500" data-random-lfdr-key-label>
+                        Ключ: {{ randomProviderCard('lfdr').keyLabel }}
                       </div>
-                      <div class="text-xs text-gray-500">
-                        Последняя проверка: {{ randomProviderCard('lfdr').lastCheck }}
+                      <div class="text-xs text-gray-500" data-random-lfdr-last-check>
+                        Последняя проверка доступа: {{ randomProviderCard('lfdr').lastCheck }}
+                      </div>
+                      <div class="text-xs text-gray-500" data-random-lfdr-last-refill>
+                        Последнее пополнение: {{ randomProviderCard('lfdr').lastRefill }}
                       </div>
                       <button type="button" class="btn-ghost text-xs mt-2"
-                              disabled
+                              :disabled="!randomProviderCard('lfdr').canCheck || randomCheckBusy"
                               data-random-check-lfdr
-                              :title="randomProviderCard('lfdr').checkReason">
-                        Проверить подключение
+                              :title="randomProviderCard('lfdr').checkReason"
+                              @click="checkRandomConnection(null, 'lfdr')">
+                        {{ (randomCheckProvider === 'lfdr' && randomCheckBusy) ? 'Проверка…' : 'Проверить подключение' }}
                       </button>
                       <div v-if="randomCheckProvider === 'lfdr' && randomCheck" class="text-xs text-gray-400 mt-1"
                            data-random-check-lfdr-result>
                         <div v-if="randomCheck.healthy" class="text-emerald-300">
-                          Подключение работает
+                          Подключение работает · {{ fmtTs(randomCheck.checked_at) }}
                           <span v-if="randomCheck.latency_ms != null"> · {{ randomCheck.latency_ms }} мс</span>
-                          <span v-if="randomCheck.checked_at"> · {{ fmtTs(randomCheck.checked_at) }}</span>
+                          <span v-if="randomCheck.length != null"> · выборка {{ randomCheck.length }}</span>
                         </div>
                         <div v-else class="text-rose-300">
-                          <span v-if="randomCheck.reason">{{ randomCheck.reason }}</span>
-                          <span v-else>Подключение не подтверждено</span>
+                          <span>{{ randomCheckStatus() ? randomCheckStatus().label : 'ошибка проверки' }}</span>
+                          <span v-if="randomCheck.checked_at"> · {{ fmtTs(randomCheck.checked_at) }}</span>
                           <span v-if="randomCheck.latency_ms != null"> · {{ randomCheck.latency_ms }} мс</span>
+                          <div v-if="randomCheck.reason">{{ randomCheck.reason }}</div>
                         </div>
+                        <button type="button" class="btn-ghost text-xs px-2 mt-1"
+                                :disabled="randomCheckBusy || !randomProviderCard('lfdr').canCheck"
+                                data-random-check-lfdr-retry
+                                @click="checkRandomConnection(null, 'lfdr')">Повторить</button>
                       </div>
                       <div class="text-xs text-gray-500 mt-1">
+                        Проверка не требует ключа и не расходует рабочий запас.
+                      </div>
+                      <div v-if="randomProviderCard('lfdr').checkReason"
+                           class="text-xs text-amber-300 mt-1">
                         {{ randomProviderCard('lfdr').checkReason }}
                       </div>
                       <a class="text-xs underline text-violet-300 mt-1 inline-block"
@@ -22382,12 +22461,12 @@
               <div class="flex items-center gap-2 mb-2 flex-wrap">
                 <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('bolt') }}</span> Источник случайности</div>
                 <span v-if="randomSource.ready && randomSource.enabled" class="badge"
-                      :class="randomSource.quantum ? 'badge-ok' : 'badge-muted'">
-                  {{ randomSource.quantum ? 'квантовый' : 'псевдослучайный' }}
+                      :class="randomSource.quantum ? 'badge-ok' : (randomSource.effectiveSource === 'deferred' ? 'badge-err' : 'badge-muted')">
+                  {{ randomSource.quantum ? 'квантовый' : (randomSource.effectiveSource === 'deferred' ? 'нет источника' : (randomSource.explicitLocal ? 'локальный режим' : 'псевдослучайный')) }}
                 </span>
                 <span v-if="randomSource.ready && randomSource.enabled"
                       class="text-xs text-gray-500">
-                  выбран: {{ randomSource.selected || '—' }} · фактически: {{ randomSource.effective || '—' }}
+                  выбранный режим: {{ randomSource.selectedLabel }} · фактически: {{ randomSource.effectiveLabel }}
                   · запас: {{ randomSource.reserve == null ? '—' : randomSource.reserve }}/{{ randomSource.bufferMax || '—' }}
                 </span>
                 <!-- M4B B3 (MAC-S6-REST-01): «последний успех» — реальный
@@ -22434,8 +22513,15 @@
                     <span class="text-gray-500">(порог пополнения {{ randomSource.watermark || '—' }})</span>
                   </div>
                   <div v-if="randomSource.lastBatch">
-                    Последняя партия: {{ randomSource.lastBatch.length }} чисел ·
+                    Последнее пополнение (историческое): {{ randomSource.lastBatch.length }} чисел ·
                     {{ fmtTs(randomSource.lastBatch.created_at) }}
+                    · {{ randomDrawSourceLabel({ source: 'quantum', provider: randomSource.lastBatch.provider, provider_id: randomSource.lastBatch.provider_id }) }}
+                  </div>
+                  <div v-if="randomSource.lastUse" data-random-last-use>
+                    Последнее использование: {{ fmtTs(randomSource.lastUse.created_at) }} ·
+                    {{ randomDrawSourceLabel(randomSource.lastUse) }}
+                    <span v-if="randomSource.lastUse.fallback_reason">
+                      · {{ randomSwitchReasonLabel(randomSource.lastUse.fallback_reason) }}</span>
                   </div>
                   <div>
                     Решений на случайности: квантовых
@@ -22463,12 +22549,12 @@
                     <div v-for="d in randomSource.recent" :key="d.draw_id"
                          class="rounded-lg bg-white/5 px-2 py-1">
                       <span class="text-gray-500">{{ fmtTs(d.created_at) }}</span>
-                      <span class="badge badge-muted ml-1">{{ d.source }}</span>
+                      <span class="badge badge-muted ml-1">{{ randomDrawSourceLabel(d) }}</span>
                       <span class="ml-1">{{ d.purpose || '—' }}</span>
                       <span class="text-gray-400 ml-1">
                         выбор: {{ d.selected_id == null ? '—' : d.selected_id }}</span>
                       <span v-if="d.fallback_reason" class="text-amber-300 ml-1">
-                        · {{ d.fallback_reason }}</span>
+                        · {{ randomSwitchReasonLabel(d.fallback_reason) }}</span>
                       <div v-if="(d.candidates || []).length" class="text-gray-500 truncate">
                         кандидаты: {{ (d.candidates || []).join(', ') }}
                       </div>
@@ -22520,10 +22606,10 @@
                            : (ev.form === 'opinion' ? 'мнение' : 'молчание')))) }}
                       </span>
                       <span v-if="ev.source" class="text-gray-400 ml-1">
-                        · источник: {{ ev.source === 'quantum' ? 'квантовый (ANU)' : 'псевдослучайный' }}</span>
+                        · источник: {{ randomUsesSourceLabel(ev) }}</span>
                       <span class="ml-1">· исход: {{ randomUsesOutcomeRu(ev) }}</span>
                       <span v-if="ev.reason" class="text-amber-300 ml-1">
-                        · {{ ev.reason }}</span>
+                        · {{ randomUsesReasonLabel(ev.reason) }}</span>
                       <span v-if="randomUsesReplayed[ev.key]" class="badge badge-muted ml-1">повтор</span>
                       <div v-if="(ev.candidates || (ev.eligible || [])).length" class="mt-1">
                         <button class="btn-ghost text-xs" type="button"

@@ -660,6 +660,35 @@ class StatusService:
             except Exception:
                 recent = []
             effective = snap.get("effective_source")
+            last_use = None
+            try:
+                if chat_id is not None and chat_scope_allowed:
+                    last_use = await service.last_use(chat_id=chat_id)
+                elif chat_id is None and is_global_admin:
+                    last_use = await service.last_use()
+            except Exception:
+                last_use = None
+            # Отдельная дата последнего события: использование/пополнение/
+            # проверка доступа — без права выдавать историю за текущее
+            # состояние.
+            event_candidates = []
+            if last_use and last_use.get("created_at"):
+                event_candidates.append((int(last_use["created_at"]), "use"))
+            lb = snap.get("last_batch") or {}
+            if lb.get("created_at"):
+                event_candidates.append((int(lb["created_at"]), "refill"))
+            for p in (snap.get("providers") or []):
+                for field, kind in (("last_refill_at", "refill"),
+                                    ("last_check_at", "check")):
+                    if p.get(field):
+                        try:
+                            event_candidates.append((int(p[field]), kind))
+                        except (TypeError, ValueError):
+                            pass
+            last_event_at = None
+            last_event_kind = None
+            if event_candidates:
+                last_event_at, last_event_kind = max(event_candidates)
             return {
                 "enabled": True,
                 "available": True,
@@ -683,6 +712,11 @@ class StatusService:
                 "reserve_quarantined": snap.get("reserve_quarantined"),
                 "fallback_setting_label": snap.get("fallback_setting_label"),
                 "reserve_remaining": snap.get("reserve_remaining"),
+                "forecast": snap.get("forecast"),
+                "skip_reasons": snap.get("skip_reasons") or [],
+                "last_use": last_use,
+                "last_event_at": last_event_at,
+                "last_event_kind": last_event_kind,
                 "buffer_max": snap.get("buffer_max"),
                 "low_watermark": snap.get("low_watermark"),
                 "last_batch": snap.get("last_batch"),

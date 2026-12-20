@@ -160,7 +160,7 @@ function providerEntry(overrides) {
   assert.strictEqual(c.randomIbmStateInfo().key, 'saved_unverified',
     'после правки key старый доступ не показывается');
   assert(c.randomIbmStatusText().indexOf('Черновик key/CRN изменён') >= 0);
-  assert.strictEqual(c.randomIbmLastCheck(), 'не проверялось');
+  assert.strictEqual(c.randomIbmLastCheck(), 'не выполнялась');
   assert.strictEqual(
     methods.randomProviderLastSuccess.call(c, 'ibm_quantum').available,
     false, 'старый last_success не показывается');
