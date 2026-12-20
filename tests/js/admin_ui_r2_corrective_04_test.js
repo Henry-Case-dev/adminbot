@@ -94,7 +94,7 @@ function loadScene() {
     'R04-01 native holes remain punched and suppression applies only while overlay visible');
   assert.ok(upd.indexOf('_scrollSnapUsable') >= 0 &&
     upd.indexOf("snap.__ncContentShape === 'snapshot'") >= 0 &&
-    upd.indexOf('_scrollCacheRemove(el)') >= 0,
+    upd.indexOf('_invalidateScrollBlock(el)') >= 0,
     'R04-01 stale/fallback cache layers are rejected and affected snapshots invalidated');
   assert.ok(SCENE.indexOf('Scene.prototype._scrollSnapUsable') >= 0 &&
     SCENE.indexOf("if (hasCapture) return false") >= 0 &&
@@ -189,6 +189,41 @@ function loadScene() {
     'R04-01 settle/hide fully releases visible layer and restores native DOM text');
 }
 
+// ── B-1 controls/layout and B-2 in-flight capture generation contracts ────
+{
+  const prov = VENDOR.slice(VENDOR.indexOf('function stripContentOnlyClone'),
+    VENDOR.indexOf('var snapshotSeq = 0;'));
+  assert.ok(prov.indexOf('hideShapeNode') >= 0 &&
+    prov.indexOf("visibility', 'hidden', 'important'") >= 0 &&
+    prov.indexOf("opacity', '0', 'important'") >= 0 &&
+    prov.indexOf("display', 'none'") < 0 &&
+    prov.indexOf('button, a[href]') >= 0 &&
+    prov.indexOf('node === cnode') >= 0,
+    'B-1 content-only clone hides excluded/control descendants in place (layout preserved, no removal shift)');
+  const snapBlock = VENDOR.slice(VENDOR.indexOf('function snapshot('),
+    VENDOR.indexOf('function drawSnapshotTo('));
+  assert.ok(snapBlock.indexOf('n.closest(\'[data-nc-snap-target="\' + targetMarker + \'"]\')') >= 0 &&
+    /closest\([^\n]*targetMarker[^\n]*\)\) return false/.test(snapBlock),
+    'B-1 ignoreElements does not remove target descendants; onclone hides them without shifting siblings');
+  assert.ok(SCENE.indexOf("var ctrl = node.closest && node.closest('button, a[href]');") >= 0 &&
+    SCENE.indexOf('if (ctrl && ctrl !== el) return true;') >= 0,
+    'B-1 fallback keeps descendant controls as native holes but captures button-root blocks');
+  assert.ok(/button:not\(\[data-nc-scroll-mask\]\), a\[href\]:not\(\[data-nc-scroll-mask\]\),/.test(CSS) &&
+    CSS.indexOf('-webkit-text-fill-color: currentColor !important') >= 0,
+    'B-1 CSS restores native descendant button/link labels without exempting masked button-root blocks');
+  assert.ok(SCENE.indexOf('_scrollBlockGeneration = function') >= 0 &&
+    SCENE.indexOf('_bumpScrollBlockGeneration = function') >= 0 &&
+    SCENE.indexOf('var blockGen = this._scrollBlockGeneration(el)') >= 0 &&
+    SCENE.indexOf('if (blockGen !== self._scrollBlockGeneration(el)) return null;') >= 0 &&
+    /_invalidateScrollBlock = function \(el\) \{[\s\S]{0,160}_bumpScrollBlockGeneration\(el\)/.test(SCENE),
+    'B-2 per-block capture generation invalidates in-flight snapshots on affected-block mutation');
+  assert.ok(SCENE.indexOf('var captureSeq = (this._scrollCaptureSeq || 0) + 1;') >= 0 &&
+    /if \(captureSeq !== self\._scrollCaptureSeq\) return;/.test(SCENE) &&
+    /if \(blockGen !== self\._scrollBlockGeneration\(el\)\) \{/.test(SCENE) &&
+    /_scrollBlockGen = typeof WeakMap === 'function' \? new WeakMap\(\) : null;/.test(SCENE),
+    'B-2 prewarm discards stale completions, never marks them captured/failed, and resets block generations');
+}
+
 // ── Runtime VM checks: usability gating and per-block invalidation ───────
 {
   const { sandbox, Scene } = loadScene();
@@ -231,4 +266,59 @@ function loadScene() {
   assert.ok(mid > 0.4 && mid < 0.6, 'R04-01 progressive transition inside band');
 }
 
-console.log('ADMIN-UI-R2-CORRECTIVE-04-OK');
+// ── Runtime deterministic async race: stale in-flight capture discarded ──
+(async function asyncRaceRegression() {
+  const { sandbox, Scene } = loadScene();
+  sandbox.devicePixelRatio = 1;
+  let resolvers = [];
+  sandbox.NeuralVendor = {
+    hasCapture: () => true,
+    snapshot: function () {
+      return new Promise(function (resolve) { resolvers.push(resolve); });
+    }
+  };
+  const s = new Scene({});
+  s.reduced = false;
+  s._internalMode = 'full';
+  s._scrollSettling = true;
+  s.vendor.scrollHost = {};
+  s.vendor.scrollEngine = {};
+  s.vendor.scrollEpoch = 0;
+  s._scrollCache = new Map();
+  s._scrollCachePixels = 0;
+  s._scrollSnapshotEls = new WeakSet();
+  s._scrollSnapshotFailed = new WeakSet();
+  s._scrollBlockGen = new WeakMap();
+  s._scrollCaptureSeq = 0;
+  s._scrollCapturing = false;
+  s._scrollSourceDirty = false;
+  s._updateScrollSource = function () {};
+  s._scheduleScrollPrewarm = function () {};
+  s._evictScrollCache = function () {};
+  const card = { isConnected: true,
+    getBoundingClientRect: function () { return { left: 0, top: 0, width: 100, height: 80 }; } };
+  s._scrollCandidateBlocksForPrewarm = function () { return [card]; };
+  s._prewarmScrollNext();
+  assert.strictEqual(resolvers.length, 1, 'B-2 race: initial capture started');
+  const gen0 = s._scrollBlockGeneration(card);
+  s._invalidateScrollBlock(card);
+  assert.ok(s._scrollBlockGeneration(card) > gen0, 'B-2 race: mutation bumps block generation');
+  resolvers[0]({ width: 100, height: 100, __ncContentShape: 'snapshot' });
+  await new Promise(function (r) { setImmediate(r); });
+  await new Promise(function (r) { setImmediate(r); });
+  assert.ok(!s._scrollCache.has(card), 'B-2 race: stale in-flight canvas not stored');
+  assert.ok(!s._scrollSnapshotEls.has(card), 'B-2 race: stale canvas not marked snapshotEls');
+  assert.strictEqual(s._scrollCapturing, false, 'B-2 race: capturing flag released after discard');
+  s._prewarmScrollNext();
+  assert.strictEqual(resolvers.length, 2, 'B-2 race: affected block re-captured');
+  const fresh = { width: 100, height: 100, __ncContentShape: 'snapshot' };
+  resolvers[1](fresh);
+  await new Promise(function (r) { setImmediate(r); });
+  await new Promise(function (r) { setImmediate(r); });
+  assert.strictEqual(s._scrollCache.get(card), fresh, 'B-2 race: fresh capture stored after invalidation');
+  assert.ok(s._scrollSnapshotEls.has(card), 'B-2 race: fresh capture marked snapshotEls');
+  console.log('ADMIN-UI-R2-CORRECTIVE-04-OK');
+})().catch(function (e) {
+  console.error(e);
+  process.exit(1);
+});

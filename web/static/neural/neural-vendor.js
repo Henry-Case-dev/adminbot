@@ -193,10 +193,33 @@
         node.style.setProperty('outline', 'none', 'important');
       } catch (eStrip) {}
     };
+    var hideShapeNode = function (node) {
+      if (!node || node === cnode || !node.style) return;
+      try {
+        // Keep the element in the clone layout (visibility/opacity, never
+        // display/removal) so following siblings do not shift into holes.
+        // Descendant interactive controls stay native visible and are exempt
+        // from the CSS mask; excluded sensitive/private/media/ASCII nodes stay
+        // layout holes with no pixels in the raster.
+        node.style.setProperty('visibility', 'hidden', 'important');
+        node.style.setProperty('opacity', '0', 'important');
+      } catch (eHide) {}
+    };
     if (cnode) {
       stripShape(cnode);
       var cdesc = cnode.querySelectorAll('*');
-      for (var ci2 = 0; ci2 < cdesc.length; ci2++) stripShape(cdesc[ci2]);
+      for (var ci2 = 0; ci2 < cdesc.length; ci2++) {
+        var elD = cdesc[ci2];
+        stripShape(elD);
+        var tagD = String((elD && elD.tagName) || '').toUpperCase();
+        var isDescControl = false;
+        try {
+          isDescControl = !!(elD.matches && elD.matches('button, a[href]'));
+        } catch (eCtrl) {}
+        if (isDescControl || isIgnoredNode(elD) || isContentOnlyIgnoredNode(elD)) {
+          hideShapeNode(elD);
+        }
+      }
     }
     var pstyle = clonedDoc.createElement('style');
     pstyle.textContent =
@@ -215,9 +238,8 @@
     var targetMarker = 'nc-snap-' + (++snapshotSeq);
     try { el.setAttribute('data-nc-snap-target', targetMarker); } catch (eMark) {}
     var clearMarker = function () {
-      try { if (el.getAttribute('data-nc-snap-target') === targetMarker) el.removeAttribute('data-nc-snap-target'); } catch (eUnmark) {}
+      try { if (el.getAttribute('data-nc-snap-target') === targetMarker) el.removeAttribute('data-nc-snap-target'); } catch (eU) {}
     };
-    // Never ignore the target chain in the clone, only other descendants.
     var keepTargetChain = function (n) {
       var p = elementIndexPath(n);
       if (p.length > targetPath.length) return false;
@@ -234,10 +256,15 @@
       logging: false, useCORS: true,
       ignoreElements: function (n) {
         if (n && keepTargetChain(n)) return false;
-        if (contentOnly && isContentOnlyIgnoredNode(n)) return true;
+        if (contentOnly) {
+          try {
+            if (n && n.closest &&
+                n.closest('[data-nc-snap-target="' + targetMarker + '"]')) return false;
+          } catch (eInside) {}
+          if (isContentOnlyIgnoredNode(n)) return true;
+        }
         return isIgnoredNode(n);
       },
-      // Adjust only html2canvas's isolated clone, never live document styles.
       onclone: function (clonedDoc) {
         try {
           if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath);

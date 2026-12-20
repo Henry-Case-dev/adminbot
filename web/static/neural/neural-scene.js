@@ -251,6 +251,8 @@
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._scrollCaptureSeq = 0;
     this._scrollBlocks = [];
     this._scrollSettling = false;
     this._scrollSettleTimer = 0;
@@ -2696,6 +2698,8 @@
         if (node.closest && (node.closest(SCROLL_EXCLUDE) ||
             node.closest(SCROLL_HOLE_SELECTOR) ||
             node.closest('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii'))) return true;
+        var ctrl = node.closest && node.closest('button, a[href]');
+        if (ctrl && ctrl !== el) return true;
       } catch (e) {}
       var tag = String((node && node.tagName) || '').toUpperCase();
       if (tag === 'IMG' || tag === 'SVG' || tag === 'PICTURE' ||
@@ -2781,6 +2785,24 @@
     return snap;
   };
 
+  Scene.prototype._scrollBlockGeneration = function (el) {
+    if (!el) return 0;
+    if (!this._scrollBlockGen) {
+      this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
+    }
+    return (this._scrollBlockGen && this._scrollBlockGen.get(el)) || 0;
+  };
+
+  Scene.prototype._bumpScrollBlockGeneration = function (el) {
+    if (!el) return 0;
+    if (!this._scrollBlockGen) {
+      this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
+    }
+    var next = ((this._scrollBlockGen && this._scrollBlockGen.get(el)) || 0) + 1;
+    if (this._scrollBlockGen) this._scrollBlockGen.set(el, next);
+    return next;
+  };
+
   // Bounded async safe snapshot (html2canvas via NeuralVendor) of one local
   // block with sensitive/private/input/canvas holes punched. Never called
   // from the scroll handler/rAF: only prewarm while the scroller is settled.
@@ -2800,12 +2822,14 @@
     if (!isFinite(scale) || scale <= 0) scale = 0.5;
     var self = this;
     var epoch = this.vendor.scrollEpoch;
+    var blockGen = this._scrollBlockGeneration(el);
     try {
       return window.NeuralVendor.snapshot(el, {
         scale: scale, contentOnly: true
       }).then(function(canvas) {
         if (!canvas || !canvas.width || !canvas.height) return null;
         if (epoch !== self.vendor.scrollEpoch || !el.isConnected) return null;
+        if (blockGen !== self._scrollBlockGeneration(el)) return null;
         canvas.__ncContentShape = 'snapshot';
         canvas.__ncCssW = er.width;
         canvas.__ncCssH = er.height;
@@ -2836,10 +2860,21 @@
     if (!queue.length) return;
     var el = queue[0];
     var epoch = this.vendor.scrollEpoch;
+    var blockGen = this._scrollBlockGeneration(el);
+    var captureSeq = (this._scrollCaptureSeq || 0) + 1;
+    this._scrollCaptureSeq = captureSeq;
     this._scrollCapturing = true;
     var done = function (snap) {
+      if (captureSeq !== self._scrollCaptureSeq) return;
       self._scrollCapturing = false;
       if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
+      if (blockGen !== self._scrollBlockGeneration(el)) {
+        // The block was invalidated while the capture was in flight (data or
+        // dimensions changed): discard the stale layer and re-capture it.
+        self._scrollSourceDirty = true;
+        if (self._scrollSettling === true) self._scheduleScrollPrewarm(40);
+        return;
+      }
       if (snap && snap.width > 0 && snap.height > 0) {
         if (self._scrollCacheStore(el, snap)) {
           if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(el);
@@ -2890,6 +2925,7 @@
 
   Scene.prototype._invalidateScrollBlock = function (el) {
     if (!el) return;
+    this._bumpScrollBlockGeneration(el);
     this._scrollUnmaskEl(el);
     this._scrollCacheRemove(el);
     this._scrollSourceDirty = true;
@@ -2902,6 +2938,7 @@
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollStyleCache = new WeakMap();
     this._scrollBlocks = [];
     this._scrollHeadings = [];
@@ -3007,9 +3044,10 @@
             typeof snap.__ncCssW === 'number' && typeof snap.__ncCssH === 'number' &&
             (Math.abs(r.width - snap.__ncCssW) > 1.0 ||
              Math.abs(r.height - snap.__ncCssH) > 1.0)) {
-          // Structural size change invalidates this affected snapshot only;
-          // the live DOM stays visible until a fresh content layer arrives.
-          this._scrollCacheRemove(el);
+          // Structural size change invalidates this affected snapshot only
+          // (including any in-flight capture); live DOM stays visible until a
+          // fresh content layer arrives.
+          this._invalidateScrollBlock(el);
         }
         snap = null;
       }
@@ -3164,6 +3202,9 @@
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
+    this._scrollCapturing = false;
     this._scrollStyleCache = new WeakMap();
     this._scrollSettling = true;
     this._scrollSourceTop = scroller.scrollTop || 0;
@@ -3428,6 +3469,8 @@
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCapturing = false;
     this._scrollBlocks = [];
     this._scrollHeadings = [];

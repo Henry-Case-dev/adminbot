@@ -3727,7 +3727,9 @@ html[data-neural-ui] [data-nc-scroll-mask] :is(
   .palette-root, .modal-backdrop, [role="dialog"], canvas, .app-drawer,
   .shop-modal, .model-task-drawer, .speech-fullscreen, .prompt-body,
   .prompt-editor, .kv-editor, .shop-checkout, .payment, .speech-editor,
-  .nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii
+  .nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii,
+  button:not([data-nc-scroll-mask]), a[href]:not([data-nc-scroll-mask]),
+  button:not([data-nc-scroll-mask]) *, a[href]:not([data-nc-scroll-mask]) *
 ) {
   -webkit-text-fill-color: currentColor !important;
   text-decoration-color: currentColor !important;
