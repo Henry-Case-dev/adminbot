@@ -1,58 +1,131 @@
-== JS targeted ==
---- tests/js/admin_ui_r2_corrective_test.js rc=0
+== JS targeted (release metadata 2.58.369) ==
+--- tests/js/admin_ui_r2_corrective_test.js
 ADMIN-UI-R2-CORRECTIVE-OK
---- tests/js/admin_ui_r2_ascii_addendum_test.js rc=0
+rc=0
+--- tests/js/admin_ui_r2_ascii_addendum_test.js
 ADMIN-UI-R2-ASCII-ADDENDUM-OK
---- tests/js/admin_ui_r2_effect_fidelity_test.js rc=0
+rc=0
+--- tests/js/admin_ui_r2_effect_fidelity_test.js
 ADMIN-UI-R2-EFFECT-FIDELITY-OK
---- tests/js/admin_ui_r2_round2_regressions_test.js rc=0
+rc=0
+--- tests/js/admin_ui_r2_round2_regressions_test.js
 ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
---- tests/js/admin_ui_r2_corrective_03_test.js rc=0
+rc=0
+--- tests/js/admin_ui_r2_corrective_03_test.js
 ADMIN-UI-R2-CORRECTIVE-03-OK
---- tests/js/p0_disk_status_thresholds_test.js rc=0
+rc=0
+--- tests/js/p0_disk_status_thresholds_test.js
 P0-DISK-STATUS-OK
---- tests/js/evol_w11_controls_test.js rc=0
+rc=0
+--- tests/js/evol_w11_controls_test.js
 EVOL-W11-CONTROLS-OK
---- tests/js/evol_glass_seam_test.js rc=0
+rc=0
+--- tests/js/evol_glass_seam_test.js
 EVOL-GLASS-SEAM-OK
---- tests/js/admin_ui_r2_full_migration_test.js rc=0
+rc=0
+--- tests/js/admin_ui_r2_full_migration_test.js
 ADMIN-UI-R2-FULL-MIGRATION-OK
---- tests/js/round1025_f11_status_grid_test.js rc=0
+rc=0
+--- tests/js/round1025_f11_status_grid_test.js
 F11-STATUS-GRID-OK
 F11-HEARTBEAT-OK
---- tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js rc=0
+rc=0
+--- tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js
 HOTFIX6-LENS-HEARTBEAT-SHELL-OK
---- tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js rc=1
+rc=0
+--- tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js
 node:internal/assert/utils:77
     throw err;
     ^
 
 AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
-    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:252:10)
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-RELE-53d7a40c0948-2eb31d0b/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:252:10)
     at Module._compile (node:internal/modules/cjs/loader:1781:14)
     at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
 
-== Python targeted ==
+Node.js v22.24.0
+rc=1
+
+== Python targeted (release metadata 2.58.369) ==
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..............................................F......................F.. [ 84%]
+............F                                                            [100%]
+=================================== FAILURES ===================================
+________________ TestControlTokens.test_one_role_one_component _________________
+
+self = <tests.test_webapp_evol_w11_controls.TestControlTokens object at 0x74bf54cec3e0>
+
+    def test_one_role_one_component(self):
+        """Компоненты роли объявлены по одному разу и с токенами."""
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-toggle")
+        assert "min-height: var(--ctl-h-sm)" in _rule(".ctl-seg__btn")
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-check")
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-menu__item")
+        # Оформление контроля не использует «магические» размеры шрифта/радиуса.
+>       assert not re.search(r"\bfont-size:\s*[0-9.]+\s*(?:px|rem)", W11), \
+            "в системе контролов размеры шрифта — только через токены"
 E       AssertionError: в системе контролов размеры шрифта — только через токены
 E       assert not <re.Match object; span=(80992, 81007), match='font-size: 1rem'>
-E        +  where <re.Match object; span=(80992, 81007), match='font-size: 1rem'> = <function search at 0x7fd9d59b7ce0>('\\bfont-size:\\s*[0-9.]+\\s*(?:px|rem)', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
-E        +    where <function search at 0x7fd9d59b7ce0> = re.search
+E        +  where <re.Match object; span=(80992, 81007), match='font-size: 1rem'> = <function search at 0x74bf58fb3ce0>('\\bfont-size:\\s*[0-9.]+\\s*(?:px|rem)', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
+E        +    where <function search at 0x74bf58fb3ce0> = re.search
+
+tests/test_webapp_evol_w11_controls.py:94: AssertionError
+_____________ TestHonestProgress.test_no_100vh_for_keyboard_layout _____________
+
+self = <tests.test_webapp_evol_w11_controls.TestHonestProgress object at 0x74bf546f2810>
+
+    def test_no_100vh_for_keyboard_layout(self):
+>       assert not re.search(r"(?:^|[;{\s])(?:max-)?height:\s*100vh", W11), \
+            "оверлеи не привязаны к 100vh (за клавиатурой)"
 E       AssertionError: оверлеи не привязаны к 100vh (за клавиатурой)
 E       assert not <re.Match object; span=(138764, 138777), match=' height:100vh'>
-E        +  where <re.Match object; span=(138764, 138777), match=' height:100vh'> = <function search at 0x7fd9d59b7ce0>('(?:^|[;{\\s])(?:max-)?height:\\s*100vh', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
-E        +    where <function search at 0x7fd9d59b7ce0> = re.search
+E        +  where <re.Match object; span=(138764, 138777), match=' height:100vh'> = <function search at 0x74bf58fb3ce0>('(?:^|[;{\\s])(?:max-)?height:\\s*100vh', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
+E        +    where <function search at 0x74bf58fb3ce0> = re.search
+
+tests/test_webapp_evol_w11_controls.py:304: AssertionError
+__________________ TestAuditAndLive.test_live_render_w11_e2e ___________________
+
+self = <tests.test_webapp_evol_w11_controls.TestAuditAndLive object at 0x74bf546f3e90>
+
+    def test_live_render_w11_e2e(self):
+        try:
+            import playwright  # noqa: F401
+        except Exception:  # noqa: BLE001
+            import pytest
+
+            pytest.skip("playwright не установлен в этом окружении")
+        res = subprocess.run([sys.executable, str(TOOL)], cwd=str(ROOT),
+                             capture_output=True, text=True, encoding="utf-8",
+                             timeout=1800,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+>       assert res.returncode == 0, (res.stdout or "") + (res.stderr or "")
 E       AssertionError: [matrix] config stub: items=668 groups=123
 E         [matrix] chat-вариант config: override items=128
 E         Traceback (most recent call last):
-E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 977, in <module>
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-RELE-53d7a40c0948-2eb31d0b/tools/ui_evol_w11_controls_e2e.py", line 977, in <module>
 E             sys.exit(main())
 E                      ^^^^^^
-E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 973, in main
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-RELE-53d7a40c0948-2eb31d0b/tools/ui_evol_w11_controls_e2e.py", line 973, in main
 E             return run(out_dir, port=port)
 E                    ^^^^^^^^^^^^^^^^^^^^^^^
-E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 525, in run
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-RELE-53d7a40c0948-2eb31d0b/tools/ui_evol_w11_controls_e2e.py", line 525, in run
 E             boot(page, "#/")
-E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 476, in boot
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-RELE-53d7a40c0948-2eb31d0b/tools/ui_evol_w11_controls_e2e.py", line 476, in boot
 E             page.wait_for_selector(".ctl-progress__track", timeout=20000)
 E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 21637, in wait_for_selector
 E             self._sync(
@@ -83,9 +156,22 @@ E
 E
 E       assert 1 == 0
 E        +  where 1 = CompletedProcess(args=['/home/node/.venvs/adminbot/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRE...for_selector: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator(".ctl-progress__track") to be visible\n\n').returncode
+
+tests/test_webapp_evol_w11_controls.py:530: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_webapp_design_tokens_round1025.py::TestInventory::test_expected_tokens_present
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
 FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
 FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
 FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
-3 failed, 82 passed, 2 warnings in 25.63s
+3 failed, 82 passed, 2 warnings in 25.72s
 
-Note: round1025_hotfix7 fails only pre-existing stale APP_VERSION literal (2.58.255 vs settings 2.58.368). Python 3 failures are pre-existing CSS audits test_one_role_one_component/test_no_100vh_for_keyboard_layout and obsolete live e2e waiting removed .ctl-progress__track; candidate/base targeted baseline in reviewer evidence was same 3 failed/82 passed.
+Note: round1025_hotfix7 fails only pre-existing stale APP_VERSION literal (2.58.255 vs settings 2.58.369). Python 3 failures are pre-existing CSS audits test_one_role_one_component/test_no_100vh_for_keyboard_layout and obsolete live e2e waiting removed .ctl-progress__track; candidate/base targeted baseline in reviewer evidence was same 3 failed/82 passed.

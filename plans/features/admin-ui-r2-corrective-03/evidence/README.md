@@ -1,7 +1,7 @@
 # ADMIN-UI-R2-CORRECTIVE-03 — evidence (round-1 corrective rerun + round-2 fixes)
 
 Ветка: `feature/admin-ui-r2-corrective-03`. База: `c908592066de96800288947552d0ad5fdc09914e` + spec commit `2b57e7ce4`.
-Product commit: `79ba04253d7319d88764e32c6b67cfaa89349b9c` (web/ + tests; включает исправления round-1 findings и round-2 mobile bars/edge/prewarm cleanup). Probe запущен на чистом HEAD `7c3066e17a528d17ed1e38ccb010adee9d50ac13` (`worktree_status: []` в `raw/candidate_measurements.json`; `git diff 79ba04253..7c3066e17 -- web tests` пуст — последующие коммиты только evidence tooling/provenance). Финальный evidence commit — коммит с этим каталогом (см. `git log --oneline -5`).
+Product commit: `79ba04253d7319d88764e32c6b67cfaa89349b9c` (web/ + tests; включает исправления round-1 findings и round-2 mobile bars/edge/prewarm cleanup). Release metadata 2.58.369: `285e9d136da1f7310cb1d8e52ff0fc9b082350cd` (tree `344256635fcc7e3309461cde3907792e415c3576`; только версия/документация/фикстуры, `web/` идентичен `79ba04253`); release evidence — `evidence/release-2.58.369-admin-ui-r2-corrective-03/README.md`. Probe запущен на чистом HEAD `7c3066e17a528d17ed1e38ccb010adee9d50ac13` (`worktree_status: []` в `raw/candidate_measurements.json`; `git diff 79ba04253..7c3066e17 -- web tests` пуст — последующие коммиты только evidence tooling/provenance). Финальный evidence commit — коммит с этим каталогом (см. `git log --oneline -5`).
 
 ## Как воспроизведено
 
@@ -96,7 +96,7 @@ Product commit: `79ba04253d7319d88764e32c6b67cfaa89349b9c` (web/ + tests; вкл
 
 ## Тесты, сборка и ограничения
 
-- `raw/tests_summary.txt`: **11/12** целевых JS команд проходят (`admin_ui_r2_corrective`, `ascii_addendum`, `effect_fidelity`, `round2_regressions`, `corrective_03`, `p0_disk_status_thresholds`, `evol_w11_controls`, `evol_glass_seam`, `full_migration`, `f11_status_grid`, `hotfix6`); `round1025_hotfix7_shell_glass_heartbeat_test.js` падает только на pre-existing устаревшем литерале `APP_VERSION 2.58.255` (settings 2.58.368).
+- `raw/tests_summary.txt`: **11/12** целевых JS команд проходят (`admin_ui_r2_corrective`, `ascii_addendum`, `effect_fidelity`, `round2_regressions`, `corrective_03`, `p0_disk_status_thresholds`, `evol_w11_controls`, `evol_glass_seam`, `full_migration`, `f11_status_grid`, `hotfix6`); `round1025_hotfix7_shell_glass_heartbeat_test.js` падает только на pre-existing устаревшем литерале `APP_VERSION 2.58.255` (settings 2.58.369; на момент round-3 probe было 2.58.368).
 - Добавлены регрессионные проверки: R03-02-MOB (полная ширина значений `18/100`, `24000/120000` в 32/38 колонках, измерение контейнера/глифа, `data-neural-bar-fit`), R03-02-EDGE (`total===0, done>0` без Infinity), R03-03/04 edge (очистка snapshot/failed на eviction, `finish()` cleanup move-listener, idle/cancel prewarm).
 - Python targeted (`design_tokens_round1025`, `admin_ui_r2_corrective`, `admin_ui_r2_corrective_02`, `webapp_evol_w11_controls`): **82 passed, 3 failed** — pre-existing CSS-аудиты (`test_one_role_one_component`, `test_no_100vh_for_keyboard_layout`) и устаревший live e2e, ожидающий удалённый по R03-02 `.ctl-progress__track` (такой же набор у baseline по независимому evidence).
 - Обновлены существующие контрактные проверки (`admin_ui_r2_corrective_03_test.js`, `evol_w11_controls_test.js`, `p0_disk_status_thresholds_test.js`) под raw over-limit/missing aria/snapshot/cap/Shop/modal/scroll ownership/long blocks; добавлены проверки R03-02/03/04/05 round-1/2 контрактов.
