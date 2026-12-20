@@ -1270,31 +1270,14 @@ def main():
                 conn_btn = dpage.get_by_role('button', name='Добавить подключение')
             if not conn_btn.count():
                 conn_btn = dpage.locator('button', has_text='Добавить подключение')
+            conn_mid_holder = {}
             conn_frames = []
-            if conn_btn.count():
-                conn_frames = gather_screencast(dpage, lambda: conn_btn.first.click(), 900)
-            conn_picks = save_decrypt_frames(conn_frames, 'r0304_decrypt_connection')
-            # close the first demo opening, reopen and sample mid-transition
-            try:
-                if dpage.locator('[data-model-connection-cancel]').count():
-                    dpage.locator('[data-model-connection-cancel]').click()
-                    dpage.wait_for_timeout(250)
-            except Exception:
-                pass
-            dpage.evaluate("() => { window.__probe.comps = []; window.__probe.decrypt = []; }")
-            if conn_btn.count():
-                conn_btn.first.click()
-                try:
-                    dpage.wait_for_function("() => document.querySelectorAll('.nc-decrypt-overlay').length > 0 && NeuralScene.current.vendor.revealItems.length > 0", timeout=1500)
-                except Exception:
-                    pass
-                dpage.wait_for_timeout(90)
-            shot(dpage, 'r0304_connection_modal_mid_1440.jpg')
-            conn_modal = dpage.evaluate("""() => {
+            conn_sample_js = """() => {
               const m = document.querySelector('.model-connection-modal');
               const out = document.querySelector('.nc-decrypt-overlay');
               const inp = document.querySelector('[data-model-connection-name]');
-              const item = NeuralScene.current.vendor.revealItems[0];
+              const items = NeuralScene.current.vendor.revealItems || [];
+              const item = items[0];
               let hole = null, solid = null;
               try {
                 if (item && item.src && inp && m) {
@@ -1309,17 +1292,25 @@ def main():
               } catch (e) {}
               return {
                 modal: !!m, modalZ: m ? getComputedStyle(m).zIndex : null,
-                overlay: out ? { parent: String(out.parentElement && out.parentElement.className || ''),
+                overlay: out ? { parent: String((out.parentElement && out.parentElement.className) || ''),
                   z: getComputedStyle(out).zIndex, cls: out.className } : null,
                 comps: window.__probe.comps.map(c => ({ n: c.n, targets: c.targets || [] })),
-                items: NeuralScene.current.vendor.revealItems.map(i => ({
+                items: items.map(i => ({
                   inputSafe: i.inputSafe,
                   cls: String((i.target && i.target.__compositionTargets) || (i.target && i.target.className) || '').slice(0, 80)
                 })),
-                holeAlpha: hole, solidAlpha: solid,
-                checked: !!document.querySelector('[data-testid="not-present"]')
+                holeAlpha: hole, solidAlpha: solid
               };
-            }""")
+            }"""
+            if conn_btn.count():
+                def open_conn_and_sample():
+                    conn_btn.first.click()
+                    dpage.wait_for_timeout(110)
+                    shot(dpage, 'r0304_connection_modal_mid_1440.jpg')
+                    conn_mid_holder['state'] = dpage.evaluate(conn_sample_js)
+                conn_frames = gather_screencast(dpage, open_conn_and_sample, 900)
+            conn_picks = save_decrypt_frames(conn_frames, 'r0304_decrypt_connection')
+            conn_modal = conn_mid_holder.get('state') or dpage.evaluate(conn_sample_js)
             dpage.wait_for_timeout(900)
             shot(dpage, 'r0304_connection_modal_settled_1440.jpg')
             try:
