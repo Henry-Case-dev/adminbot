@@ -2272,7 +2272,7 @@
     '.module-group', '.w10-section', '.status-grid > .card', '.hub-card',
     '.nc-frame__content > .card', '.nc-frame__content > section',
     '.nc-frame__content > .nc-home-hero', '.card', '.module-card',
-    '.status-block', '.nc-frame', '.mem-list', '.status-graph',
+    '.status-block', '.nc-frame:not(.nc-page-frame)', '.mem-list', '.status-graph',
     '[data-cog-map]', '.cognition-graph', '.shop-grid'
   ].join(',');
   var SCROLL_HEADING_SELECTOR = [

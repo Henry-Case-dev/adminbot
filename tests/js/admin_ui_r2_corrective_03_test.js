@@ -366,6 +366,10 @@ function loadAscii() {
     'R03-03 synthetic skeleton bars removed from scroll capture');
   assert.ok(/if \(this\._scrollSettling === false\) return;/.test(SCENE),
     'R03-03 html2canvas prewarm never runs inside active scroll');
+  const sbs = SCENE.slice(SCENE.indexOf('var SCROLL_BLOCK_SELECTOR = ['), SCENE.indexOf('var SCROLL_HEADING_SELECTOR = ['));
+  assert.ok(sbs.indexOf("'.nc-page-frame'") < 0 && sbs.indexOf("'.nc-frame'") < 0 &&
+    sbs.indexOf(".nc-frame:not(.nc-page-frame)") >= 0,
+    'R03-03 whole page frame is never captured as a scroll block/snapshot');
 
   // R03-04 Shop/connection modal/long blocks/scroll ownership.
   const secStart = SCENE.indexOf('var REVEAL_SECTION_SELECTOR = [');
