@@ -44,9 +44,9 @@
       }
     },
     "canvas_frame": "frames/android_after_390_open_canvas.png",
-    "visibleFrames": 1,
-    "maxAny": 2000,
-    "firstAnyAt": 1795,
+    "visibleFrames": 5,
+    "maxAny": 40250,
+    "firstAnyAt": 955,
     "got_frame": true
   },
   "effect_visible": true,
@@ -155,7 +155,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -173,7 +173,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -194,13 +194,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             643.41,
             245.86,
             21
@@ -211,13 +211,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             700.31,
             315.22,
             21
@@ -228,13 +228,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             744.31,
             315.22,
             21
@@ -245,13 +245,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             783.19,
             274.77,
             21
@@ -292,13 +292,13 @@
           "decSelected": true,
           "decText": "Весь бот",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -317,13 +317,13 @@
           "decSelected": false,
           "decText": "Тестовая",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -342,13 +342,13 @@
           "decSelected": false,
           "decText": "Мастерская",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -367,13 +367,13 @@
           "decSelected": false,
           "decText": "Личные сообщения",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -383,11 +383,11 @@
     },
     "oneInteractiveList": 1,
     "panelEffectDiff": {
-      "left": 0.02,
+      "left": 0,
       "top": 0,
       "width": 0,
       "height": -0.01,
-      "maxAbs": 0.02
+      "maxAbs": 0.01
     }
   },
   "host_tag": "DIV",
@@ -496,7 +496,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -514,7 +514,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -535,13 +535,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             643.41,
             245.86,
             21
@@ -552,13 +552,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             700.31,
             315.22,
             21
@@ -569,13 +569,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             744.31,
             315.22,
             21
@@ -586,13 +586,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             783.19,
             274.77,
             21
@@ -618,13 +618,13 @@
           "decSelected": true,
           "decText": "Весь бот",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -643,13 +643,13 @@
           "decSelected": false,
           "decText": "Тестовая",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -668,13 +668,13 @@
           "decSelected": false,
           "decText": "Мастерская",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -693,13 +693,13 @@
           "decSelected": false,
           "decText": "Личные сообщения",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -709,11 +709,11 @@
     },
     "oneInteractiveList": 1,
     "panelEffectDiff": {
-      "left": 0.02,
+      "left": 0,
       "top": 0,
       "width": 0,
       "height": -0.01,
-      "maxAbs": 0.02
+      "maxAbs": 0.01
     }
   },
   "after_tap": {
@@ -736,13 +736,13 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        -8.77,
+        8,
         581.66,
         374,
         254.33
       ],
       "canvasRect": [
-        -16.78,
+        0,
         431.66,
         390,
         412.34
@@ -754,7 +754,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        -8.77,
+        8,
         581.66,
         374,
         254.33
@@ -775,13 +775,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            -1.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            34.61,
+            51.38,
             643.41,
             245.86,
             21
@@ -792,13 +792,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            -1.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            34.61,
+            51.38,
             700.31,
             315.22,
             21
@@ -809,13 +809,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            -1.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            34.61,
+            51.38,
             744.31,
             315.22,
             21
@@ -826,13 +826,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            -1.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            34.61,
+            51.38,
             783.19,
             274.77,
             21
@@ -948,7 +948,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -966,7 +966,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -987,13 +987,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             643.41,
             245.86,
             21
@@ -1004,13 +1004,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             700.31,
             315.22,
             21
@@ -1021,13 +1021,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             744.31,
             315.22,
             21
@@ -1038,13 +1038,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             783.19,
             274.77,
             21
@@ -1070,13 +1070,13 @@
           "decSelected": false,
           "decText": "Весь бот",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -1095,13 +1095,13 @@
           "decSelected": false,
           "decText": "Тестовая",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -1120,13 +1120,13 @@
           "decSelected": true,
           "decText": "Мастерская",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -1145,13 +1145,13 @@
           "decSelected": false,
           "decText": "Личные сообщения",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -1161,11 +1161,11 @@
     },
     "oneInteractiveList": 1,
     "panelEffectDiff": {
-      "left": 0.02,
+      "left": 0,
       "top": 0,
       "width": 0,
       "height": -0.01,
-      "maxAbs": 0.02
+      "maxAbs": 0.01
     }
   },
   "filtered": {
@@ -1237,7 +1237,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         677.44,
         374,
         158.55
@@ -1255,7 +1255,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         677.44,
         374,
         158.55
@@ -1276,13 +1276,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             739.19,
             245.86,
             21
@@ -1293,13 +1293,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             784.59,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             796.09,
             315.22,
             21
@@ -1325,13 +1325,13 @@
           "decSelected": false,
           "decText": "Весь бот",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -1350,13 +1350,13 @@
           "decSelected": false,
           "decText": "Тестовая",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -1366,11 +1366,11 @@
     },
     "oneInteractiveList": 1,
     "panelEffectDiff": {
-      "left": 0.02,
+      "left": 0,
       "top": 0,
       "width": 0,
       "height": -0.01,
-      "maxAbs": 0.02
+      "maxAbs": 0.01
     }
   },
   "cleared": {
@@ -1478,7 +1478,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -1496,7 +1496,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -1517,13 +1517,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             643.41,
             245.86,
             21
@@ -1534,13 +1534,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             700.31,
             315.22,
             21
@@ -1551,13 +1551,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             744.31,
             315.22,
             21
@@ -1568,13 +1568,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             783.19,
             274.77,
             21
@@ -1600,13 +1600,13 @@
           "decSelected": false,
           "decText": "Весь бот",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -1625,13 +1625,13 @@
           "decSelected": false,
           "decText": "Тестовая",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -1650,13 +1650,13 @@
           "decSelected": true,
           "decText": "Мастерская",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": 0
@@ -1675,13 +1675,13 @@
           "decSelected": false,
           "decText": "Личные сообщения",
           "rowDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.02,
             "width": 0,
             "height": -0.02
           },
           "titleDiff": {
-            "left": 0,
+            "left": -0.02,
             "top": -0.03,
             "width": 0,
             "height": 0
@@ -1691,11 +1691,11 @@
     },
     "oneInteractiveList": 1,
     "panelEffectDiff": {
-      "left": 0.02,
+      "left": 0,
       "top": 0,
       "width": 0,
       "height": -0.01,
-      "maxAbs": 0.02
+      "maxAbs": 0.01
     }
   },
   "escape": {
@@ -1718,7 +1718,7 @@
       "present": true,
       "rootCount": 1,
       "rect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -1736,7 +1736,7 @@
       ],
       "hostTag": "DIV",
       "popupRect": [
-        8.02,
+        8,
         581.66,
         374,
         254.33
@@ -1757,13 +1757,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             637.03,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             643.41,
             245.86,
             21
@@ -1774,13 +1774,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             688.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             700.31,
             315.22,
             21
@@ -1791,13 +1791,13 @@
           "selected": true,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             732.81,
             359.22,
             44
           ],
           "textRect": [
-            51.39,
+            51.38,
             744.31,
             315.22,
             21
@@ -1808,13 +1808,13 @@
           "selected": false,
           "role": null,
           "rect": [
-            15.39,
+            15.38,
             776.81,
             359.22,
             51.77
           ],
           "textRect": [
-            51.39,
+            51.38,
             783.19,
             274.77,
             21

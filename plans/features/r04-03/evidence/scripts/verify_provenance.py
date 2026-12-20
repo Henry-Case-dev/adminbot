@@ -22,6 +22,7 @@ def main():
     def check(name, value, detail=''):
         nonlocal ok
         if not value: ok = False
+        detail = ' '.join(str(detail).split()) if detail else ''
         lines.append(f'{name}: {"OK" if value else "FAIL"} {detail}'.rstrip())
     hashes = {
         'original': sha(ORIG), 'src': sha(SRC), 'bundle': sha(BUNDLE), 'patch': sha(PATCH)

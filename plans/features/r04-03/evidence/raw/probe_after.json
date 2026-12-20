@@ -30,16 +30,16 @@
       "open_frame": {
         "pixels": {
           "source": "open_frame_png",
-          "any": 3978,
-          "bright": 3978,
+          "any": 3996,
+          "bright": 3996,
           "sampled": 131840,
           "pixelSize": [
             320,
             412
           ],
           "inPanel": {
-            "any": 1824,
-            "bright": 1824,
+            "any": 1842,
+            "bright": 1842,
             "total": 77824
           },
           "inTrigger": {
@@ -49,9 +49,9 @@
           }
         },
         "canvas_frame": "frames/after_320_open_canvas.png",
-        "visibleFrames": 7,
+        "visibleFrames": 6,
         "maxAny": 39928,
-        "firstAnyAt": 269,
+        "firstAnyAt": 546,
         "got_frame": true
       },
       "effect_visible": true,
@@ -160,7 +160,7 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            8.02,
+            8,
             437.66,
             304,
             254.33
@@ -178,7 +178,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            8.02,
+            8,
             437.66,
             304,
             254.33
@@ -199,13 +199,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 493.03,
                 289.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 499.41,
                 175.86,
                 21
@@ -216,13 +216,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 544.81,
                 289.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 556.31,
                 245.22,
                 21
@@ -233,13 +233,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 588.81,
                 289.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 600.31,
                 245.22,
                 21
@@ -250,13 +250,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 632.81,
                 289.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 639.19,
                 204.77,
                 21
@@ -265,16 +265,16 @@
           ],
           "pixels": {
             "source": "open_frame_png",
-            "any": 3978,
-            "bright": 3978,
+            "any": 3996,
+            "bright": 3996,
             "sampled": 131840,
             "pixelSize": [
               320,
               412
             ],
             "inPanel": {
-              "any": 1824,
-              "bright": 1824,
+              "any": 1842,
+              "bright": 1842,
               "total": 77824
             },
             "inTrigger": {
@@ -302,13 +302,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -327,13 +327,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -352,13 +352,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -377,13 +377,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -393,11 +393,11 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0.02,
+          "left": 0,
           "top": 0,
           "width": 0,
           "height": -0.01,
-          "maxAbs": 0.02
+          "maxAbs": 0.01
         }
       },
       "open_settled": {
@@ -505,7 +505,7 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            8.02,
+            8,
             437.66,
             304,
             254.33
@@ -523,7 +523,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            8.02,
+            8,
             437.66,
             304,
             254.33
@@ -544,13 +544,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 493.03,
                 289.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 499.41,
                 175.86,
                 21
@@ -561,13 +561,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 544.81,
                 289.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 556.31,
                 245.22,
                 21
@@ -578,13 +578,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 588.81,
                 289.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 600.31,
                 245.22,
                 21
@@ -595,13 +595,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 632.81,
                 289.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 639.19,
                 204.77,
                 21
@@ -627,13 +627,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -652,13 +652,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -677,13 +677,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -702,13 +702,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -718,11 +718,11 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0.02,
+          "left": 0,
           "top": 0,
           "width": 0,
           "height": -0.01,
-          "maxAbs": 0.02
+          "maxAbs": 0.01
         }
       },
       "scenario": {
@@ -831,7 +831,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               437.66,
               304,
               254.33
@@ -849,7 +849,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               437.66,
               304,
               254.33
@@ -870,13 +870,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   493.03,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   499.41,
                   175.86,
                   21
@@ -887,13 +887,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   544.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   556.31,
                   245.22,
                   21
@@ -904,13 +904,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   588.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   600.31,
                   245.22,
                   21
@@ -921,13 +921,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   632.81,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   639.19,
                   204.77,
                   21
@@ -953,13 +953,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -978,13 +978,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -1003,13 +1003,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -1028,13 +1028,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -1044,11 +1044,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "open_settled": {
@@ -1156,7 +1156,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               437.66,
               304,
               254.33
@@ -1174,7 +1174,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               437.66,
               304,
               254.33
@@ -1195,13 +1195,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   493.03,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   499.41,
                   175.86,
                   21
@@ -1212,13 +1212,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   544.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   556.31,
                   245.22,
                   21
@@ -1229,13 +1229,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   588.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   600.31,
                   245.22,
                   21
@@ -1246,13 +1246,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   632.81,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   639.19,
                   204.77,
                   21
@@ -1278,13 +1278,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -1303,13 +1303,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -1328,13 +1328,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -1353,13 +1353,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -1369,11 +1369,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "after_pick": {
@@ -1396,13 +1396,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              -15.83,
+              8,
               437.66,
               304,
               254.33
             ],
             "canvasRect": [
-              -23.84,
+              0,
               287.66,
               320,
               412.34
@@ -1414,7 +1414,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              -15.83,
+              8,
               437.66,
               304,
               254.33
@@ -1435,13 +1435,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  -8.45,
+                  15.38,
                   493.03,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  27.55,
+                  51.38,
                   499.41,
                   175.86,
                   21
@@ -1452,13 +1452,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -8.45,
+                  15.38,
                   544.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  27.55,
+                  51.38,
                   556.31,
                   245.22,
                   21
@@ -1469,13 +1469,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -8.45,
+                  15.38,
                   588.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  27.55,
+                  51.38,
                   600.31,
                   245.22,
                   21
@@ -1486,13 +1486,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -8.45,
+                  15.38,
                   632.81,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  27.55,
+                  51.38,
                   639.19,
                   204.77,
                   21
@@ -3980,13 +3980,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              28.91,
+              8,
               437.66,
               304,
               254.33
             ],
             "canvasRect": [
-              20.91,
+              0,
               287.66,
               320,
               412.34
@@ -3998,7 +3998,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              28.91,
+              8,
               437.66,
               304,
               254.33
@@ -4019,13 +4019,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  36.28,
+                  15.38,
                   493.03,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  72.28,
+                  51.38,
                   499.41,
                   175.86,
                   21
@@ -4036,13 +4036,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  36.28,
+                  15.38,
                   544.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  72.28,
+                  51.38,
                   556.31,
                   245.22,
                   21
@@ -4053,13 +4053,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  36.28,
+                  15.38,
                   588.81,
                   289.22,
                   44
                 ],
                 "textRect": [
-                  72.28,
+                  51.38,
                   600.31,
                   245.22,
                   21
@@ -4070,13 +4070,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  36.28,
+                  15.38,
                   632.81,
                   289.22,
                   51.77
                 ],
                 "textRect": [
-                  72.28,
+                  51.38,
                   639.19,
                   204.77,
                   21
@@ -4516,7 +4516,7 @@
         "canvas_frame": "frames/after_390_open_canvas.png",
         "visibleFrames": 5,
         "maxAny": 40250,
-        "firstAnyAt": 416,
+        "firstAnyAt": 563,
         "got_frame": true
       },
       "effect_visible": true,
@@ -4625,7 +4625,7 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            8.02,
+            8,
             581.66,
             374,
             254.33
@@ -4643,7 +4643,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            8.02,
+            8,
             581.66,
             374,
             254.33
@@ -4664,13 +4664,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 637.03,
                 359.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 643.41,
                 245.86,
                 21
@@ -4681,13 +4681,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 688.81,
                 359.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 700.31,
                 315.22,
                 21
@@ -4698,13 +4698,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 732.81,
                 359.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 744.31,
                 315.22,
                 21
@@ -4715,13 +4715,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 776.81,
                 359.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 783.19,
                 274.77,
                 21
@@ -4767,13 +4767,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -4792,13 +4792,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -4817,13 +4817,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -4842,13 +4842,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -4858,11 +4858,11 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0.02,
+          "left": 0,
           "top": 0,
           "width": 0,
           "height": -0.01,
-          "maxAbs": 0.02
+          "maxAbs": 0.01
         }
       },
       "open_settled": {
@@ -4970,7 +4970,7 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            8.02,
+            8,
             581.66,
             374,
             254.33
@@ -4988,7 +4988,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            8.02,
+            8,
             581.66,
             374,
             254.33
@@ -5009,13 +5009,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 637.03,
                 359.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 643.41,
                 245.86,
                 21
@@ -5026,13 +5026,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 688.81,
                 359.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 700.31,
                 315.22,
                 21
@@ -5043,13 +5043,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 732.81,
                 359.22,
                 44
               ],
               "textRect": [
-                51.39,
+                51.38,
                 744.31,
                 315.22,
                 21
@@ -5060,13 +5060,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                15.39,
+                15.38,
                 776.81,
                 359.22,
                 51.77
               ],
               "textRect": [
-                51.39,
+                51.38,
                 783.19,
                 274.77,
                 21
@@ -5092,13 +5092,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -5117,13 +5117,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -5142,13 +5142,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": 0
@@ -5167,13 +5167,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.02,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": 0,
+                "left": -0.02,
                 "top": -0.03,
                 "width": 0,
                 "height": 0
@@ -5183,11 +5183,11 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0.02,
+          "left": 0,
           "top": 0,
           "width": 0,
           "height": -0.01,
-          "maxAbs": 0.02
+          "maxAbs": 0.01
         }
       },
       "scenario": {
@@ -5296,7 +5296,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -5314,7 +5314,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -5335,13 +5335,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -5352,13 +5352,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -5369,13 +5369,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -5386,13 +5386,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -5418,13 +5418,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -5443,13 +5443,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -5468,13 +5468,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -5493,13 +5493,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -5509,11 +5509,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "open_settled": {
@@ -5621,7 +5621,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -5639,7 +5639,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -5660,13 +5660,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -5677,13 +5677,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -5694,13 +5694,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -5711,13 +5711,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -5743,13 +5743,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -5768,13 +5768,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -5793,13 +5793,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -5818,13 +5818,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -5834,11 +5834,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "after_pick": {
@@ -5861,13 +5861,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              -8.77,
+              8,
               581.66,
               374,
               254.33
             ],
             "canvasRect": [
-              -16.78,
+              0,
               431.66,
               390,
               412.34
@@ -5879,7 +5879,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              -8.77,
+              8,
               581.66,
               374,
               254.33
@@ -5900,13 +5900,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  -1.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  34.61,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -5917,13 +5917,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -1.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  34.61,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -5934,13 +5934,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -1.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  34.61,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -5951,13 +5951,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  -1.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  34.61,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -6073,7 +6073,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -6091,7 +6091,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -6112,13 +6112,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -6129,13 +6129,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -6146,13 +6146,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -6163,13 +6163,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -6195,13 +6195,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -6220,13 +6220,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -6245,13 +6245,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -6270,13 +6270,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -6286,11 +6286,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "filtered": {
@@ -6362,7 +6362,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               677.44,
               374,
               158.55
@@ -6380,7 +6380,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               677.44,
               374,
               158.55
@@ -6401,13 +6401,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   739.19,
                   245.86,
                   21
@@ -6418,13 +6418,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   784.59,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   796.09,
                   315.22,
                   21
@@ -6450,13 +6450,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -6475,13 +6475,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -6491,11 +6491,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "filtered_same_root": true,
@@ -6604,7 +6604,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -6622,7 +6622,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -6643,13 +6643,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -6660,13 +6660,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -6677,13 +6677,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -6694,13 +6694,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -6726,13 +6726,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -6751,13 +6751,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -6776,13 +6776,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -6801,13 +6801,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -6817,11 +6817,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "cleared_same_root": true,
@@ -6930,7 +6930,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               260.66,
               374,
               254.33
@@ -6948,7 +6948,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               260.66,
               374,
               254.33
@@ -6969,13 +6969,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   316.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   322.41,
                   245.86,
                   21
@@ -6986,13 +6986,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   367.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   379.31,
                   315.22,
                   21
@@ -7003,13 +7003,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   411.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   423.31,
                   315.22,
                   21
@@ -7020,13 +7020,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   455.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   462.19,
                   274.77,
                   21
@@ -7052,13 +7052,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -7077,13 +7077,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7102,13 +7102,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7127,13 +7127,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -7143,11 +7143,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "orientation": {
@@ -7255,13 +7255,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              334.67,
+              334.66,
               55,
               275.08,
               254.33
             ],
             "canvasRect": [
-              210.16,
+              210.14,
               0,
               524.11,
               390
@@ -7273,7 +7273,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              334.67,
+              334.66,
               55,
               275.08,
               254.33
@@ -7294,13 +7294,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  342.05,
+                  342.03,
                   110.38,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  378.05,
+                  378.03,
                   116.75,
                   146.94,
                   21
@@ -7311,13 +7311,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  342.05,
+                  342.03,
                   162.16,
                   260.3,
                   44
                 ],
                 "textRect": [
-                  378.05,
+                  378.03,
                   173.66,
                   216.3,
                   21
@@ -7328,13 +7328,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  342.05,
+                  342.03,
                   206.16,
                   260.3,
                   44
                 ],
                 "textRect": [
-                  378.05,
+                  378.03,
                   217.66,
                   216.3,
                   21
@@ -7345,13 +7345,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  342.05,
+                  342.03,
                   250.16,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  378.05,
+                  378.03,
                   256.53,
                   175.83,
                   21
@@ -7377,13 +7377,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -7402,13 +7402,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7427,13 +7427,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7452,13 +7452,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": -0.02,
                   "height": 0
@@ -7468,7 +7468,7 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0,
+            "left": -0.01,
             "top": 0,
             "width": 0,
             "height": -0.01,
@@ -7580,7 +7580,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -7598,7 +7598,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -7619,13 +7619,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -7636,13 +7636,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -7653,13 +7653,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -7670,13 +7670,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -7702,13 +7702,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -7727,13 +7727,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7752,13 +7752,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -7777,13 +7777,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -7793,11 +7793,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "escape": {
@@ -7820,7 +7820,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -7838,7 +7838,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -7859,13 +7859,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -7876,13 +7876,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -7893,13 +7893,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -7910,13 +7910,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -8055,7 +8055,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -8073,7 +8073,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -8094,13 +8094,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -8111,13 +8111,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -8128,13 +8128,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -8145,13 +8145,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -8177,13 +8177,13 @@
                 "decSelected": false,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -8202,13 +8202,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -8227,13 +8227,13 @@
                 "decSelected": true,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": 0
@@ -8252,13 +8252,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.02,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": 0,
+                  "left": -0.02,
                   "top": -0.03,
                   "width": 0,
                   "height": 0
@@ -8268,11 +8268,11 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0.02,
+            "left": 0,
             "top": 0,
             "width": 0,
             "height": -0.01,
-            "maxAbs": 0.02
+            "maxAbs": 0.01
           }
         },
         "back": {
@@ -8295,7 +8295,7 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -8313,7 +8313,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              8.02,
+              8,
               581.66,
               374,
               254.33
@@ -8334,13 +8334,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -8351,13 +8351,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -8368,13 +8368,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -8385,13 +8385,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  15.39,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  51.39,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -8445,13 +8445,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              21.86,
+              8,
               581.66,
               374,
               254.33
             ],
             "canvasRect": [
-              13.84,
+              0,
               431.66,
               390,
               412.34
@@ -8463,7 +8463,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              21.86,
+              8,
               581.66,
               374,
               254.33
@@ -8484,13 +8484,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  29.23,
+                  15.38,
                   637.03,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  65.23,
+                  51.38,
                   643.41,
                   245.86,
                   21
@@ -8501,13 +8501,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  29.23,
+                  15.38,
                   688.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  65.23,
+                  51.38,
                   700.31,
                   315.22,
                   21
@@ -8518,13 +8518,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  29.23,
+                  15.38,
                   732.81,
                   359.22,
                   44
                 ],
                 "textRect": [
-                  65.23,
+                  51.38,
                   744.31,
                   315.22,
                   21
@@ -8535,13 +8535,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  29.23,
+                  15.38,
                   776.81,
                   359.22,
                   51.77
                 ],
                 "textRect": [
-                  65.23,
+                  51.38,
                   783.19,
                   274.77,
                   21
@@ -8979,9 +8979,9 @@
           }
         },
         "canvas_frame": "frames/after_768_open_canvas.png",
-        "visibleFrames": 3,
+        "visibleFrames": 6,
         "maxAny": 21401,
-        "firstAnyAt": 536,
+        "firstAnyAt": 1121,
         "got_frame": true
       },
       "effect_visible": true,
@@ -12107,112 +12107,8 @@
             "visible": false
           },
           "effect": {
-            "present": true,
-            "rootCount": 1,
-            "rect": [
-              15,
-              102.16,
-              275.08,
-              223.91
-            ],
-            "canvasRect": [
-              0,
-              0,
-              414.59,
-              476.06
-            ],
-            "canvasDisplay": "block",
-            "canvasPixels": [
-              415,
-              476
-            ],
-            "hostTag": "CANVAS",
-            "popupRect": [
-              15,
-              102.16,
-              275.08,
-              223.91
-            ],
-            "popupRole": null,
-            "popupAriaHidden": "true",
-            "rootAriaHidden": "true",
-            "rootInert": true,
-            "triggerRole": null,
-            "triggerTabindex": -1,
-            "triggerPointerEvents": "none",
-            "openAttr": false,
-            "decRoleCount": 0,
-            "decInputs": 0,
-            "decOptions": [
-              {
-                "text": "Весь бот",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  147.53,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  58.38,
-                  153.91,
-                  146.94,
-                  21
-                ]
-              },
-              {
-                "text": "Тестовая",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  199.31,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  58.38,
-                  205.69,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Мастерская",
-                "selected": true,
-                "role": null,
-                "rect": [
-                  22.38,
-                  233.09,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  58.38,
-                  239.47,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Личные сообщения",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  266.88,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  58.38,
-                  273.25,
-                  175.83,
-                  21
-                ]
-              }
-            ]
+            "present": false,
+            "rootCount": 0
           },
           "rows": null,
           "oneInteractiveList": 0
@@ -12342,9 +12238,9 @@
           }
         },
         "canvas_frame": "frames/after_1024_open_canvas.png",
-        "visibleFrames": 4,
+        "visibleFrames": 7,
         "maxAny": 21401,
-        "firstAnyAt": 383,
+        "firstAnyAt": 1017,
         "got_frame": true
       },
       "effect_visible": true,
@@ -15470,112 +15366,8 @@
             "visible": false
           },
           "effect": {
-            "present": true,
-            "rootCount": 1,
-            "rect": [
-              15,
-              102.16,
-              275.08,
-              223.91
-            ],
-            "canvasRect": [
-              0,
-              0,
-              414.59,
-              476.06
-            ],
-            "canvasDisplay": "block",
-            "canvasPixels": [
-              415,
-              476
-            ],
-            "hostTag": "CANVAS",
-            "popupRect": [
-              15,
-              102.16,
-              275.08,
-              223.91
-            ],
-            "popupRole": null,
-            "popupAriaHidden": "true",
-            "rootAriaHidden": "true",
-            "rootInert": true,
-            "triggerRole": null,
-            "triggerTabindex": -1,
-            "triggerPointerEvents": "none",
-            "openAttr": false,
-            "decRoleCount": 0,
-            "decInputs": 0,
-            "decOptions": [
-              {
-                "text": "Весь бот",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  147.53,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  58.38,
-                  153.91,
-                  146.94,
-                  21
-                ]
-              },
-              {
-                "text": "Тестовая",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  199.31,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  58.38,
-                  205.69,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Мастерская",
-                "selected": true,
-                "role": null,
-                "rect": [
-                  22.38,
-                  233.09,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  58.38,
-                  239.47,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Личные сообщения",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  22.38,
-                  266.88,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  58.38,
-                  273.25,
-                  175.83,
-                  21
-                ]
-              }
-            ]
+            "present": false,
+            "rootCount": 0
           },
           "rows": null,
           "oneInteractiveList": 0
@@ -15686,8 +15478,8 @@
       "open_frame": {
         "pixels": {
           "source": "open_frame_png",
-          "any": 2754,
-          "bright": 2754,
+          "any": 2760,
+          "bright": 2760,
           "sampled": 223748,
           "pixelSize": [
             524,
@@ -15705,9 +15497,9 @@
           }
         },
         "canvas_frame": "frames/after_1440_open_canvas.png",
-        "visibleFrames": 3,
+        "visibleFrames": 6,
         "maxAny": 18906,
-        "firstAnyAt": 617,
+        "firstAnyAt": 1622,
         "got_frame": true
       },
       "effect_visible": true,
@@ -15816,13 +15608,13 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            937.92,
+            937.91,
             53.38,
             275.08,
             223.91
           ],
           "canvasRect": [
-            813.41,
+            813.39,
             0,
             524.11,
             427.28
@@ -15834,7 +15626,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            937.92,
+            937.91,
             53.38,
             275.08,
             223.91
@@ -15855,13 +15647,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 98.75,
                 260.3,
                 51.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 105.13,
                 146.94,
                 21
@@ -15872,13 +15664,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 150.53,
                 260.3,
                 33.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 156.91,
                 216.3,
                 21
@@ -15889,13 +15681,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 184.31,
                 260.3,
                 33.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 190.69,
                 216.3,
                 21
@@ -15906,13 +15698,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 218.09,
                 260.3,
                 51.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 224.47,
                 175.83,
                 21
@@ -15921,8 +15713,8 @@
           ],
           "pixels": {
             "source": "open_frame_png",
-            "any": 2754,
-            "bright": 2754,
+            "any": 2760,
+            "bright": 2760,
             "sampled": 223748,
             "pixelSize": [
               524,
@@ -15958,13 +15750,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -15983,13 +15775,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -16008,13 +15800,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -16033,13 +15825,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": -0.02,
                 "height": 0
@@ -16049,7 +15841,7 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0,
+          "left": -0.01,
           "top": -0.01,
           "width": 0,
           "height": 0,
@@ -16161,13 +15953,13 @@
           "present": true,
           "rootCount": 1,
           "rect": [
-            937.92,
+            937.91,
             53.38,
             275.08,
             223.91
           ],
           "canvasRect": [
-            813.41,
+            813.39,
             0,
             524.11,
             427.28
@@ -16179,7 +15971,7 @@
           ],
           "hostTag": "CANVAS",
           "popupRect": [
-            937.92,
+            937.91,
             53.38,
             275.08,
             223.91
@@ -16200,13 +15992,13 @@
               "selected": true,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 98.75,
                 260.3,
                 51.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 105.13,
                 146.94,
                 21
@@ -16217,13 +16009,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 150.53,
                 260.3,
                 33.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 156.91,
                 216.3,
                 21
@@ -16234,13 +16026,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 184.31,
                 260.3,
                 33.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 190.69,
                 216.3,
                 21
@@ -16251,13 +16043,13 @@
               "selected": false,
               "role": null,
               "rect": [
-                945.3,
+                945.28,
                 218.09,
                 260.3,
                 51.77
               ],
               "textRect": [
-                981.3,
+                981.28,
                 224.47,
                 175.83,
                 21
@@ -16283,13 +16075,13 @@
               "decSelected": true,
               "decText": "Весь бот",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -16308,13 +16100,13 @@
               "decSelected": false,
               "decText": "Тестовая",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -16333,13 +16125,13 @@
               "decSelected": false,
               "decText": "Мастерская",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": 0,
                 "height": 0
@@ -16358,13 +16150,13 @@
               "decSelected": false,
               "decText": "Личные сообщения",
               "rowDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.03,
                 "width": 0,
                 "height": -0.02
               },
               "titleDiff": {
-                "left": -0.02,
+                "left": -0.03,
                 "top": -0.05,
                 "width": -0.02,
                 "height": 0
@@ -16374,7 +16166,7 @@
         },
         "oneInteractiveList": 1,
         "panelEffectDiff": {
-          "left": 0,
+          "left": -0.01,
           "top": -0.01,
           "width": 0,
           "height": 0,
@@ -16487,13 +16279,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              937.92,
+              937.91,
               53.38,
               275.08,
               223.91
             ],
             "canvasRect": [
-              813.41,
+              813.39,
               0,
               524.11,
               427.28
@@ -16505,7 +16297,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              937.92,
+              937.91,
               53.38,
               275.08,
               223.91
@@ -16526,13 +16318,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   98.75,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   105.13,
                   146.94,
                   21
@@ -16543,13 +16335,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   150.53,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   156.91,
                   216.3,
                   21
@@ -16560,13 +16352,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   184.31,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   190.69,
                   216.3,
                   21
@@ -16577,13 +16369,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   218.09,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   224.47,
                   175.83,
                   21
@@ -16609,13 +16401,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -16634,13 +16426,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -16659,13 +16451,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -16684,13 +16476,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": -0.02,
                   "height": 0
@@ -16700,7 +16492,7 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0,
+            "left": -0.01,
             "top": -0.01,
             "width": 0,
             "height": 0,
@@ -16812,13 +16604,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              937.92,
+              937.91,
               53.38,
               275.08,
               223.91
             ],
             "canvasRect": [
-              813.41,
+              813.39,
               0,
               524.11,
               427.28
@@ -16830,7 +16622,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              937.92,
+              937.91,
               53.38,
               275.08,
               223.91
@@ -16851,13 +16643,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   98.75,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   105.13,
                   146.94,
                   21
@@ -16868,13 +16660,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   150.53,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   156.91,
                   216.3,
                   21
@@ -16885,13 +16677,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   184.31,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   190.69,
                   216.3,
                   21
@@ -16902,13 +16694,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  945.3,
+                  945.28,
                   218.09,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  981.3,
+                  981.28,
                   224.47,
                   175.83,
                   21
@@ -16934,13 +16726,13 @@
                 "decSelected": true,
                 "decText": "Весь бот",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -16959,13 +16751,13 @@
                 "decSelected": false,
                 "decText": "Тестовая",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -16984,13 +16776,13 @@
                 "decSelected": false,
                 "decText": "Мастерская",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": 0,
                   "height": 0
@@ -17009,13 +16801,13 @@
                 "decSelected": false,
                 "decText": "Личные сообщения",
                 "rowDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.03,
                   "width": 0,
                   "height": -0.02
                 },
                 "titleDiff": {
-                  "left": -0.02,
+                  "left": -0.03,
                   "top": -0.05,
                   "width": -0.02,
                   "height": 0
@@ -17025,7 +16817,7 @@
           },
           "oneInteractiveList": 1,
           "panelEffectDiff": {
-            "left": 0,
+            "left": -0.01,
             "top": -0.01,
             "width": 0,
             "height": 0,
@@ -17052,13 +16844,13 @@
             "present": true,
             "rootCount": 1,
             "rect": [
-              896.91,
+              937.91,
               53.38,
               275.08,
               223.91
             ],
             "canvasRect": [
-              772.39,
+              813.39,
               0,
               524.11,
               427.28
@@ -17070,7 +16862,7 @@
             ],
             "hostTag": "CANVAS",
             "popupRect": [
-              896.91,
+              937.91,
               53.38,
               275.08,
               223.91
@@ -17091,13 +16883,13 @@
                 "selected": true,
                 "role": null,
                 "rect": [
-                  904.28,
+                  945.28,
                   98.75,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  940.28,
+                  981.28,
                   105.13,
                   146.94,
                   21
@@ -17108,13 +16900,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  904.28,
+                  945.28,
                   150.53,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  940.28,
+                  981.28,
                   156.91,
                   216.3,
                   21
@@ -17125,13 +16917,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  904.28,
+                  945.28,
                   184.31,
                   260.3,
                   33.77
                 ],
                 "textRect": [
-                  940.28,
+                  981.28,
                   190.69,
                   216.3,
                   21
@@ -17142,13 +16934,13 @@
                 "selected": false,
                 "role": null,
                 "rect": [
-                  904.28,
+                  945.28,
                   218.09,
                   260.3,
                   51.77
                 ],
                 "textRect": [
-                  940.28,
+                  981.28,
                   224.47,
                   175.83,
                   21
@@ -18833,112 +18625,8 @@
             "visible": false
           },
           "effect": {
-            "present": true,
-            "rootCount": 1,
-            "rect": [
-              896.91,
-              53.38,
-              275.08,
-              223.91
-            ],
-            "canvasRect": [
-              772.39,
-              0,
-              524.11,
-              427.28
-            ],
-            "canvasDisplay": "block",
-            "canvasPixels": [
-              524,
-              427
-            ],
-            "hostTag": "CANVAS",
-            "popupRect": [
-              896.91,
-              53.38,
-              275.08,
-              223.91
-            ],
-            "popupRole": null,
-            "popupAriaHidden": "true",
-            "rootAriaHidden": "true",
-            "rootInert": true,
-            "triggerRole": null,
-            "triggerTabindex": -1,
-            "triggerPointerEvents": "none",
-            "openAttr": false,
-            "decRoleCount": 0,
-            "decInputs": 0,
-            "decOptions": [
-              {
-                "text": "Весь бот",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  904.28,
-                  98.75,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  940.28,
-                  105.13,
-                  146.94,
-                  21
-                ]
-              },
-              {
-                "text": "Тестовая",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  904.28,
-                  150.53,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  940.28,
-                  156.91,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Мастерская",
-                "selected": true,
-                "role": null,
-                "rect": [
-                  904.28,
-                  184.31,
-                  260.3,
-                  33.77
-                ],
-                "textRect": [
-                  940.28,
-                  190.69,
-                  216.3,
-                  21
-                ]
-              },
-              {
-                "text": "Личные сообщения",
-                "selected": false,
-                "role": null,
-                "rect": [
-                  904.28,
-                  218.09,
-                  260.3,
-                  51.77
-                ],
-                "textRect": [
-                  940.28,
-                  224.47,
-                  175.83,
-                  21
-                ]
-              }
-            ]
+            "present": false,
+            "rootCount": 0
           },
           "rows": null,
           "oneInteractiveList": 0
@@ -19202,6 +18890,6 @@
       "option_count": 4
     }
   },
-  "created_at": "2026-12-20T06:05:54Z",
+  "created_at": "2026-12-20T06:54:23Z",
   "browser_version": "160.0.8195.19"
 }

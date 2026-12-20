@@ -200,6 +200,37 @@ def before_metrics(report):
         }
     return out
 
+def check_closing(report):
+    checks = []
+    def add(name, ok, detail=''):
+        checks.append({'name': name, 'pass': bool(ok), 'detail': str(detail)})
+    if not report:
+        return checks
+    entries = list((report.get('widths') or {}).items())
+    if report.get('android'):
+        entries.append(('android', report['android']))
+    for key, r in sorted(entries, key=lambda kv: str(kv[0])):
+        base = f'closing_{key}'
+        add(base + '.no_errors', not r.get('page_errors') and not r.get('error'),
+            {'errors': r.get('page_errors'), 'error': r.get('error')})
+        add(base + '.fixed_portal', r.get('effect_parent') == 'BODY', r.get('effect_parent'))
+        if key == 'android':
+            add(base + '.non_native_host', r.get('host_tag') == 'DIV', r.get('host_tag'))
+        add(base + '.geometry_le2', r.get('closing_geometry_max_abs') is not None and
+            r.get('closing_geometry_max_abs') <= 2, r.get('closing_geometry_max_abs'))
+        add(base + '.panel_rows_le2', r.get('closing_row_max_abs') is not None and
+            r.get('closing_row_max_abs') <= 2, r.get('closing_row_max_abs'))
+        add(base + '.canvas_visible', (r.get('closing_visible_frames') or 0) > 0 and
+            (r.get('closing_max_any') or 0) > 0, {'frames': r.get('closing_visible_frames'), 'maxAny': r.get('closing_max_any')})
+        add(base + '.pixels_in_panel', (r.get('closing_max_region_any') or 0) > 0,
+            {'regionAny': r.get('closing_max_region_any'), 'any': r.get('closing_max_any')})
+        add(base + '.frame_saved', bool(r.get('canvas_frame')), r.get('canvas_frame'))
+        add(base + '.cleanup_after_close', r.get('afterRoots') == 0 and r.get('afterPanel') is False,
+            {'roots': r.get('afterRoots'), 'panel': r.get('afterPanel')})
+        add(base + '.picked_second_chat', r.get('triggerName') == 'Мастерская' and
+            r.get('activeKey') == '-1001987654322', {'name': r.get('triggerName'), 'key': r.get('activeKey')})
+    return checks
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', default=str(pathlib.Path(__file__).resolve().parents[1]))
@@ -212,6 +243,10 @@ def main():
     android = json.loads(android_after_path.read_text()) if android_after_path.exists() else None
     if android:
         checks.extend(check_android(android))
+    closing_after_path = ev / 'raw/closing_after.json'
+    closing_after = json.loads(closing_after_path.read_text()) if closing_after_path.exists() else None
+    if closing_after:
+        checks.extend(check_closing(closing_after))
     failed = [c for c in checks if not c['pass']]
     summary = {
         'after_checks': {'total': len(checks), 'passed': len(checks) - len(failed), 'failed': len(failed),
@@ -230,7 +265,15 @@ def main():
         'reduced_motion': after.get('reduced_motion'),
         'android_after': {k: android.get(k) for k in ('host_tag', 'html_in_canvas_available',
             'effect_visible', 'dpr', 'ua')} if android else None,
-        'android_checks': check_android(android) if android else None},
+        'android_checks': check_android(android) if android else None,
+        'closing_after': {k: {
+            'geometry_max_abs': (closing_after.get('android') if k == 'android' else closing_after.get('widths', {}).get(k, {})).get('closing_geometry_max_abs'),
+            'row_max_abs': (closing_after.get('android') if k == 'android' else closing_after.get('widths', {}).get(k, {})).get('closing_row_max_abs'),
+            'visible_frames': (closing_after.get('android') if k == 'android' else closing_after.get('widths', {}).get(k, {})).get('closing_visible_frames'),
+            'max_region_any': (closing_after.get('android') if k == 'android' else closing_after.get('widths', {}).get(k, {})).get('closing_max_region_any'),
+            'trigger_reflow': (closing_after.get('android') if k == 'android' else closing_after.get('widths', {}).get(k, {})).get('trigger_reflow'),
+        } for k in (list((closing_after.get('widths') or {}).keys()) + (['android'] if closing_after.get('android') else []))} if closing_after else None,
+        'closing_checks': check_closing(closing_after) if closing_after else None},
         'before': before_metrics(before) if before else None,
         'checks': checks,
     }

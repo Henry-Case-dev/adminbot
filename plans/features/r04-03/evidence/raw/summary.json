@@ -1,7 +1,7 @@
 {
   "after_checks": {
-    "total": 227,
-    "passed": 227,
+    "total": 309,
+    "passed": 309,
     "failed": 0,
     "failures": []
   },
@@ -9,7 +9,7 @@
     "widths": {
       "320": {
         "effect_visible": true,
-        "panel_effect_diff": 0.02,
+        "panel_effect_diff": 0.01,
         "row_alignment_max": 0.03,
         "header_trigger_pixels": {
           "any": 0,
@@ -17,8 +17,8 @@
           "total": 0
         },
         "panel_region_pixels": {
-          "any": 1824,
-          "bright": 1824,
+          "any": 1842,
+          "bright": 1842,
           "total": 77824
         },
         "one_interactive_list": 1,
@@ -28,7 +28,7 @@
       },
       "390": {
         "effect_visible": true,
-        "panel_effect_diff": 0.02,
+        "panel_effect_diff": 0.01,
         "row_alignment_max": 0.03,
         "header_trigger_pixels": {
           "any": 0,
@@ -303,7 +303,7 @@
       {
         "name": "android.panel_effect_le2",
         "pass": true,
-        "detail": "0.02"
+        "detail": "0.01"
       },
       {
         "name": "android.rows_le2",
@@ -339,6 +339,618 @@
         "name": "android.no_page_errors",
         "pass": true,
         "detail": "[]"
+      }
+    ],
+    "closing_after": {
+      "320": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.02,
+        "visible_frames": 9,
+        "max_region_any": 23560,
+        "trigger_reflow": {
+          "dx": -23.84,
+          "dw": 23.85,
+          "before": [
+            190.45,
+            7.39,
+            76.56,
+            44
+          ],
+          "after": [
+            166.609375,
+            7.390625,
+            100.40625,
+            44
+          ]
+        }
+      },
+      "360": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.02,
+        "visible_frames": 10,
+        "max_region_any": 23871,
+        "trigger_reflow": {
+          "dx": -23.84,
+          "dw": 23.84,
+          "before": [
+            212.84,
+            7.39,
+            93.38,
+            44
+          ],
+          "after": [
+            189,
+            7.390625,
+            117.21875,
+            44
+          ]
+        }
+      },
+      "390": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.02,
+        "visible_frames": 9,
+        "max_region_any": 23862,
+        "trigger_reflow": {
+          "dx": -16.78,
+          "dw": 44.78,
+          "before": [
+            214.84,
+            7.39,
+            93.38,
+            44
+          ],
+          "after": [
+            198.0625,
+            7.390625,
+            138.15625,
+            44
+          ]
+        }
+      },
+      "412": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.02,
+        "visible_frames": 7,
+        "max_region_any": 23808,
+        "trigger_reflow": {
+          "dx": -23.84,
+          "dw": 23.84,
+          "before": [
+            236.84,
+            7.39,
+            93.38,
+            44
+          ],
+          "after": [
+            213,
+            7.390625,
+            117.21875,
+            44
+          ]
+        }
+      },
+      "768": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.04,
+        "visible_frames": 8,
+        "max_region_any": 12502,
+        "trigger_reflow": {
+          "dx": 0,
+          "dw": 2.17,
+          "before": [
+            15,
+            57.39,
+            197.91,
+            40.78
+          ],
+          "after": [
+            15,
+            57.390625,
+            200.078125,
+            40.78125
+          ]
+        }
+      },
+      "1024": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.04,
+        "visible_frames": 8,
+        "max_region_any": 12502,
+        "trigger_reflow": {
+          "dx": 0,
+          "dw": 2.17,
+          "before": [
+            15,
+            57.39,
+            197.91,
+            40.78
+          ],
+          "after": [
+            15,
+            57.390625,
+            200.078125,
+            40.78125
+          ]
+        }
+      },
+      "1366": {
+        "geometry_max_abs": 0.02,
+        "row_max_abs": 0.04,
+        "visible_frames": 6,
+        "max_region_any": 11130,
+        "trigger_reflow": {
+          "dx": -41.01,
+          "dw": 2.17,
+          "before": [
+            863.92,
+            8.61,
+            197.91,
+            40.78
+          ],
+          "after": [
+            822.90625,
+            8.609375,
+            200.078125,
+            40.78125
+          ]
+        }
+      },
+      "1440": {
+        "geometry_max_abs": 0.02,
+        "row_max_abs": 0.04,
+        "visible_frames": 1,
+        "max_region_any": 11130,
+        "trigger_reflow": {
+          "dx": -41.01,
+          "dw": 2.17,
+          "before": [
+            937.92,
+            8.61,
+            197.91,
+            40.78
+          ],
+          "after": [
+            896.90625,
+            8.609375,
+            200.078125,
+            40.78125
+          ]
+        }
+      },
+      "android": {
+        "geometry_max_abs": 0.01,
+        "row_max_abs": 0.02,
+        "visible_frames": 2,
+        "max_region_any": 23616,
+        "trigger_reflow": {
+          "dx": -16.78,
+          "dw": 44.78,
+          "before": [
+            214.84,
+            7.39,
+            93.38,
+            44
+          ],
+          "after": [
+            198.0625,
+            7.390625,
+            138.15625,
+            44
+          ]
+        }
+      }
+    },
+    "closing_checks": [
+      {
+        "name": "closing_1024.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_1024.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_1024.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_1024.panel_rows_le2",
+        "pass": true,
+        "detail": "0.04"
+      },
+      {
+        "name": "closing_1024.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 8, 'maxAny': 12502}"
+      },
+      {
+        "name": "closing_1024.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 12502, 'any': 12502}"
+      },
+      {
+        "name": "closing_1024.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_1024_canvas.png"
+      },
+      {
+        "name": "closing_1024.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_1024.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_1366.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_1366.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_1366.geometry_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_1366.panel_rows_le2",
+        "pass": true,
+        "detail": "0.04"
+      },
+      {
+        "name": "closing_1366.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 6, 'maxAny': 11130}"
+      },
+      {
+        "name": "closing_1366.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 11130, 'any': 11130}"
+      },
+      {
+        "name": "closing_1366.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_1366_canvas.png"
+      },
+      {
+        "name": "closing_1366.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_1366.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_1440.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_1440.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_1440.geometry_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_1440.panel_rows_le2",
+        "pass": true,
+        "detail": "0.04"
+      },
+      {
+        "name": "closing_1440.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 1, 'maxAny': 11130}"
+      },
+      {
+        "name": "closing_1440.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 11130, 'any': 11130}"
+      },
+      {
+        "name": "closing_1440.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_1440_canvas.png"
+      },
+      {
+        "name": "closing_1440.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_1440.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_320.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_320.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_320.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_320.panel_rows_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_320.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 9, 'maxAny': 23560}"
+      },
+      {
+        "name": "closing_320.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 23560, 'any': 23560}"
+      },
+      {
+        "name": "closing_320.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_320_canvas.png"
+      },
+      {
+        "name": "closing_320.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_320.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_360.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_360.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_360.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_360.panel_rows_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_360.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 10, 'maxAny': 23871}"
+      },
+      {
+        "name": "closing_360.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 23871, 'any': 23871}"
+      },
+      {
+        "name": "closing_360.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_360_canvas.png"
+      },
+      {
+        "name": "closing_360.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_360.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_390.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_390.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_390.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_390.panel_rows_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_390.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 9, 'maxAny': 23894}"
+      },
+      {
+        "name": "closing_390.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 23862, 'any': 23894}"
+      },
+      {
+        "name": "closing_390.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_390_canvas.png"
+      },
+      {
+        "name": "closing_390.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_390.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_412.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_412.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_412.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_412.panel_rows_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_412.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 7, 'maxAny': 23808}"
+      },
+      {
+        "name": "closing_412.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 23808, 'any': 23808}"
+      },
+      {
+        "name": "closing_412.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_412_canvas.png"
+      },
+      {
+        "name": "closing_412.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_412.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_768.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_768.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_768.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_768.panel_rows_le2",
+        "pass": true,
+        "detail": "0.04"
+      },
+      {
+        "name": "closing_768.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 8, 'maxAny': 12502}"
+      },
+      {
+        "name": "closing_768.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 12502, 'any': 12502}"
+      },
+      {
+        "name": "closing_768.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_768_canvas.png"
+      },
+      {
+        "name": "closing_768.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_768.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+      },
+      {
+        "name": "closing_android.no_errors",
+        "pass": true,
+        "detail": "{'errors': [], 'error': None}"
+      },
+      {
+        "name": "closing_android.fixed_portal",
+        "pass": true,
+        "detail": "BODY"
+      },
+      {
+        "name": "closing_android.non_native_host",
+        "pass": true,
+        "detail": "DIV"
+      },
+      {
+        "name": "closing_android.geometry_le2",
+        "pass": true,
+        "detail": "0.01"
+      },
+      {
+        "name": "closing_android.panel_rows_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "closing_android.canvas_visible",
+        "pass": true,
+        "detail": "{'frames': 2, 'maxAny': 23616}"
+      },
+      {
+        "name": "closing_android.pixels_in_panel",
+        "pass": true,
+        "detail": "{'regionAny': 23616, 'any': 23616}"
+      },
+      {
+        "name": "closing_android.frame_saved",
+        "pass": true,
+        "detail": "frames/closing_after_android_canvas.png"
+      },
+      {
+        "name": "closing_android.cleanup_after_close",
+        "pass": true,
+        "detail": "{'roots': 0, 'panel': False}"
+      },
+      {
+        "name": "closing_android.picked_second_chat",
+        "pass": true,
+        "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
       }
     ]
   },
@@ -628,12 +1240,12 @@
     {
       "name": "w320.effect_pixels_visible",
       "pass": true,
-      "detail": "{'source': 'open_frame_png', 'any': 3978, 'bright': 3978, 'sampled': 131840, 'pixelSize': [320, 412], 'inPanel': {'any': 1824, 'bright': 1824, 'total': 77824}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+      "detail": "{'source': 'open_frame_png', 'any': 3996, 'bright': 3996, 'sampled': 131840, 'pixelSize': [320, 412], 'inPanel': {'any': 1842, 'bright': 1842, 'total': 77824}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
     },
     {
       "name": "w320.open_frame_visible",
       "pass": true,
-      "detail": "{'visibleFrames': 7, 'maxAny': 39928, 'firstAnyAt': 269, 'got_frame': True, 'canvas_frame': 'frames/after_320_open_canvas.png'}"
+      "detail": "{'visibleFrames': 6, 'maxAny': 39928, 'firstAnyAt': 546, 'got_frame': True, 'canvas_frame': 'frames/after_320_open_canvas.png'}"
     },
     {
       "name": "w320.open_frame_saved",
@@ -643,17 +1255,17 @@
     {
       "name": "w320.effect_in_panel_region",
       "pass": true,
-      "detail": "{'any': 1824, 'bright': 1824, 'total': 77824}"
+      "detail": "{'any': 1842, 'bright': 1842, 'total': 77824}"
     },
     {
       "name": "w320.panel_effect_rect_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w320.settled_panel_effect_rect_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w320.row_alignment_le2",
@@ -863,7 +1475,7 @@
     {
       "name": "w390.open_frame_visible",
       "pass": true,
-      "detail": "{'visibleFrames': 5, 'maxAny': 40250, 'firstAnyAt': 416, 'got_frame': True, 'canvas_frame': 'frames/after_390_open_canvas.png'}"
+      "detail": "{'visibleFrames': 5, 'maxAny': 40250, 'firstAnyAt': 563, 'got_frame': True, 'canvas_frame': 'frames/after_390_open_canvas.png'}"
     },
     {
       "name": "w390.open_frame_saved",
@@ -878,12 +1490,12 @@
     {
       "name": "w390.panel_effect_rect_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.settled_panel_effect_rect_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.row_alignment_le2",
@@ -938,7 +1550,7 @@
     {
       "name": "w390.reopen_geometry_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.reopen_rows_le2",
@@ -958,7 +1570,7 @@
     {
       "name": "w390.filter_geometry_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.filter_rows_le2",
@@ -983,7 +1595,7 @@
     {
       "name": "w390.clear_geometry_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.clear_rows_le2",
@@ -993,7 +1605,7 @@
     {
       "name": "w390.keyboard_height_geometry_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "w390.keyboard_height_rows_le2",
@@ -1093,7 +1705,7 @@
     {
       "name": "w768.open_frame_visible",
       "pass": true,
-      "detail": "{'visibleFrames': 3, 'maxAny': 21401, 'firstAnyAt': 536, 'got_frame': True, 'canvas_frame': 'frames/after_768_open_canvas.png'}"
+      "detail": "{'visibleFrames': 6, 'maxAny': 21401, 'firstAnyAt': 1121, 'got_frame': True, 'canvas_frame': 'frames/after_768_open_canvas.png'}"
     },
     {
       "name": "w768.open_frame_saved",
@@ -1298,7 +1910,7 @@
     {
       "name": "w1024.open_frame_visible",
       "pass": true,
-      "detail": "{'visibleFrames': 4, 'maxAny': 21401, 'firstAnyAt': 383, 'got_frame': True, 'canvas_frame': 'frames/after_1024_open_canvas.png'}"
+      "detail": "{'visibleFrames': 7, 'maxAny': 21401, 'firstAnyAt': 1017, 'got_frame': True, 'canvas_frame': 'frames/after_1024_open_canvas.png'}"
     },
     {
       "name": "w1024.open_frame_saved",
@@ -1498,12 +2110,12 @@
     {
       "name": "w1440.effect_pixels_visible",
       "pass": true,
-      "detail": "{'source': 'open_frame_png', 'any': 2754, 'bright': 2754, 'sampled': 223748, 'pixelSize': [524, 427], 'inPanel': {'any': 1104, 'bright': 1104, 'total': 62100}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 8358}}"
+      "detail": "{'source': 'open_frame_png', 'any': 2760, 'bright': 2760, 'sampled': 223748, 'pixelSize': [524, 427], 'inPanel': {'any': 1104, 'bright': 1104, 'total': 62100}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 8358}}"
     },
     {
       "name": "w1440.open_frame_visible",
       "pass": true,
-      "detail": "{'visibleFrames': 3, 'maxAny': 18906, 'firstAnyAt': 617, 'got_frame': True, 'canvas_frame': 'frames/after_1440_open_canvas.png'}"
+      "detail": "{'visibleFrames': 6, 'maxAny': 18906, 'firstAnyAt': 1622, 'got_frame': True, 'canvas_frame': 'frames/after_1440_open_canvas.png'}"
     },
     {
       "name": "w1440.open_frame_saved",
@@ -1708,7 +2320,7 @@
     {
       "name": "android.panel_effect_le2",
       "pass": true,
-      "detail": "0.02"
+      "detail": "0.01"
     },
     {
       "name": "android.rows_le2",
@@ -1744,6 +2356,416 @@
       "name": "android.no_page_errors",
       "pass": true,
       "detail": "[]"
+    },
+    {
+      "name": "closing_1024.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_1024.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_1024.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_1024.panel_rows_le2",
+      "pass": true,
+      "detail": "0.04"
+    },
+    {
+      "name": "closing_1024.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 8, 'maxAny': 12502}"
+    },
+    {
+      "name": "closing_1024.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 12502, 'any': 12502}"
+    },
+    {
+      "name": "closing_1024.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_1024_canvas.png"
+    },
+    {
+      "name": "closing_1024.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_1024.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_1366.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_1366.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_1366.geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_1366.panel_rows_le2",
+      "pass": true,
+      "detail": "0.04"
+    },
+    {
+      "name": "closing_1366.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 6, 'maxAny': 11130}"
+    },
+    {
+      "name": "closing_1366.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 11130, 'any': 11130}"
+    },
+    {
+      "name": "closing_1366.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_1366_canvas.png"
+    },
+    {
+      "name": "closing_1366.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_1366.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_1440.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_1440.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_1440.geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_1440.panel_rows_le2",
+      "pass": true,
+      "detail": "0.04"
+    },
+    {
+      "name": "closing_1440.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 1, 'maxAny': 11130}"
+    },
+    {
+      "name": "closing_1440.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 11130, 'any': 11130}"
+    },
+    {
+      "name": "closing_1440.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_1440_canvas.png"
+    },
+    {
+      "name": "closing_1440.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_1440.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_320.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_320.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_320.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_320.panel_rows_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_320.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 9, 'maxAny': 23560}"
+    },
+    {
+      "name": "closing_320.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 23560, 'any': 23560}"
+    },
+    {
+      "name": "closing_320.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_320_canvas.png"
+    },
+    {
+      "name": "closing_320.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_320.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_360.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_360.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_360.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_360.panel_rows_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_360.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 10, 'maxAny': 23871}"
+    },
+    {
+      "name": "closing_360.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 23871, 'any': 23871}"
+    },
+    {
+      "name": "closing_360.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_360_canvas.png"
+    },
+    {
+      "name": "closing_360.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_360.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_390.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_390.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_390.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_390.panel_rows_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_390.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 9, 'maxAny': 23894}"
+    },
+    {
+      "name": "closing_390.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 23862, 'any': 23894}"
+    },
+    {
+      "name": "closing_390.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_390_canvas.png"
+    },
+    {
+      "name": "closing_390.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_390.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_412.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_412.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_412.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_412.panel_rows_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_412.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 7, 'maxAny': 23808}"
+    },
+    {
+      "name": "closing_412.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 23808, 'any': 23808}"
+    },
+    {
+      "name": "closing_412.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_412_canvas.png"
+    },
+    {
+      "name": "closing_412.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_412.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_768.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_768.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_768.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_768.panel_rows_le2",
+      "pass": true,
+      "detail": "0.04"
+    },
+    {
+      "name": "closing_768.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 8, 'maxAny': 12502}"
+    },
+    {
+      "name": "closing_768.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 12502, 'any': 12502}"
+    },
+    {
+      "name": "closing_768.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_768_canvas.png"
+    },
+    {
+      "name": "closing_768.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_768.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
+    },
+    {
+      "name": "closing_android.no_errors",
+      "pass": true,
+      "detail": "{'errors': [], 'error': None}"
+    },
+    {
+      "name": "closing_android.fixed_portal",
+      "pass": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "closing_android.non_native_host",
+      "pass": true,
+      "detail": "DIV"
+    },
+    {
+      "name": "closing_android.geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "closing_android.panel_rows_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "closing_android.canvas_visible",
+      "pass": true,
+      "detail": "{'frames': 2, 'maxAny': 23616}"
+    },
+    {
+      "name": "closing_android.pixels_in_panel",
+      "pass": true,
+      "detail": "{'regionAny': 23616, 'any': 23616}"
+    },
+    {
+      "name": "closing_android.frame_saved",
+      "pass": true,
+      "detail": "frames/closing_after_android_canvas.png"
+    },
+    {
+      "name": "closing_android.cleanup_after_close",
+      "pass": true,
+      "detail": "{'roots': 0, 'panel': False}"
+    },
+    {
+      "name": "closing_android.picked_second_chat",
+      "pass": true,
+      "detail": "{'name': 'Мастерская', 'key': '-1001987654322'}"
     }
   ]
 }

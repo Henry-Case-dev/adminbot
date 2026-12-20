@@ -12,8 +12,5 @@ provenance_md_bundle_hash: OK 0c8c1bbdaaabe9272ff9f626c13ca08bcc900bbd506a27c805
 provenance_md_patch_hash: OK f1c8ffa2f89bce201001c8090efd95ab02c48368f123fdb642d9c554b88e376e
 patch_forward_ok: OK
 patch_reverse_ok: OK
-esbuild_rc0: OK 
-  web/static/neural/vendor/canvas-ui.js  183.9kb
-
-⚡ Done in 14ms
+esbuild_rc0: OK web/static/neural/vendor/canvas-ui.js 183.9kb ⚡ Done in 7ms
 rebuild_identical: OK 0c8c1bbdaaabe9272ff9f626c13ca08bcc900bbd506a27c805d579354aa22542
