@@ -1,4 +1,4 @@
-R04-06 2.58.373 targeted JS tests 2026-12-20T15:32:08Z HEAD=50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea
+R04-06 2.58.374 targeted JS tests 2026-12-20T23:16:55Z HEAD=65b86d78f28f01335b747ff16f5f948834d515a4
 PASS tests/js/admin_ui_r2_corrective_04_test.js :: ADMIN-UI-R2-CORRECTIVE-04-OK
 PASS tests/js/admin_ui_r2_corrective_04_heartbeat_test.js :: ADMIN-UI-R2-CORRECTIVE-04-HEARTBEAT-OK
 PASS tests/js/admin_ui_r2_corrective_04_r0403_test.js :: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
@@ -26,5 +26,5 @@ PASS tests/js/qrng_p5b_ibm_fields_test.js :: QRNG-P5B-OK
 PASS tests/js/round1037_random_source_test.js :: MCA10A-RANDOM-OK
 PASS tests/js/m4b3_experience_feed_test.js :: MOD-ACL-UX-M4B3-EXPERIENCE-OK
 PASS tests/js/evol_cmv_d_fullscreen_test.js :: EVOL-CMV-D-OK checks=119
-PASS tests/js/app_methods_dup_keys_guard_test.js ::   WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 60985, 61004
+PASS tests/js/app_methods_dup_keys_guard_test.js ::   WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 60999, 61018
 SUMMARY pass=28 fail=0

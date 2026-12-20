@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import socket
 import subprocess
 import sys
@@ -603,7 +604,15 @@ def main():
                               masks:document.querySelectorAll('[data-nc-scroll-mask]').length}; }"""))
                     if i == 1:
                         page.screenshot(path=str(out / "frames" / f"combined_scroll_{w}_frame.jpg"), type="jpeg", quality=80)
-                page.wait_for_timeout(1200)
+                try:
+                    page.wait_for_function("""() => { const out=document.querySelector('.nc-scroll-overlay');
+                      const vis=out?out.style.visibility:null;
+                      return (vis==='hidden'||vis===''||vis==null) &&
+                        document.querySelectorAll('[data-nc-scroll-mask]').length===0; }""",
+                      timeout=5000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(100)
                 settled = page.evaluate("""() => { const out=document.querySelector('.nc-scroll-overlay');
                   return {top:Math.round(document.querySelector('main.scroll-area').scrollTop),
                     overlayVisible: out?out.style.visibility:null,

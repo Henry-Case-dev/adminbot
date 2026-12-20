@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R04-06 combined provenance verification for release 2.58.373.
+"""R04-06 combined provenance verification for release 2.58.374.
 
 Verifies vendor patch forward/reverse equivalence, byte-identical esbuild
 rebuilds (combined canvas-ui + ascii-rest), upstream originals unchanged,
@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 REPO = pathlib.Path(__file__).resolve().parents[5]
 EV = pathlib.Path(__file__).resolve().parents[1]
 BASE = "382df005505f8198b5255a1c8a0d6b2a32d0d422"
+DEPLOYED_373 = "090e3257dab72a0fbc6dc79f376340762538ed69"
+RELEASE_LINEAGE_373 = "966acf9943d2cb34ea7e175b2cf79bc8b5001aa8"
 DEPLOYED_372 = "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a"
 RELEASE_LINEAGE_372 = "a3356c0dcdd84cf623c8dca09576a5e732c9f670"
 DEPLOYED_371 = "cc53e3ebc222a15c6c5569fbc3a1e846eef33450"
@@ -28,12 +30,12 @@ DEPLOYED_370 = "5916748721ed0b97a3010896b46de8d5be0dce48"
 ROLLBACK_369 = "b47fe8682790d2224d04da2c8050e35205934cde"
 ROLLBACK_368 = "c908592066de96800288947552d0ad5fdc09914e"
 BASELINE_371_METADATA = "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129"
-MERGED_FEATURE_HEAD = "202b7e69940b77a2c27c4fc600baf148faa5d945"
-MERGED_FEATURE_PRODUCT = "ee97be3939c9f5590383cc49450de451673e1930"
-PRODUCT_INTEGRATION = "7192c845be625baa4762891a451670fdf553e374"
-PRODUCT_INTEGRATION_TREE = "9ff24cba8a2fc4b52df619dc0e7071139318ab0e"
-METADATA_COMMIT = "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea"
-METADATA_TREE = "a2e272345052522fa713499807ada580b738f798"
+MERGED_FEATURE_HEAD = "83884936925b6a403534a9ae6e7572a7263e3494"
+MERGED_FEATURE_PRODUCT = "83884936925b6a403534a9ae6e7572a7263e3494"
+PRODUCT_INTEGRATION = "2bea4f9051de69735543663415f766371ecfd5a6"
+PRODUCT_INTEGRATION_TREE = "83492580dc0acfec6e4791c154f5b56f5b891007"
+METADATA_COMMIT = "65b86d78f28f01335b747ff16f5f948834d515a4"
+METADATA_TREE = "f3d98497ed9ef5de38014ebb5e21bd1d8bcd1b1a"
 ESBUILD_DEFAULT = "/scratch/cache/npm/_npx/beb367dfa21eb3f5/node_modules/@esbuild/linux-x64/bin/esbuild"
 
 
@@ -125,7 +127,7 @@ def main():
     head = git("rev-parse", "HEAD").stdout.strip()
     tree = git("rev-parse", "HEAD^{tree}").stdout.strip()
     meta_tree = git("rev-parse", METADATA_COMMIT + "^{tree}").stdout.strip()
-    check("branch", git("branch", "--show-current").stdout.strip() == "release/2.58.373-r04",
+    check("branch", git("branch", "--show-current").stdout.strip() == "release/2.58.374-r04",
           git("branch", "--show-current").stdout.strip())
     check("metadata_commit_exists", git("cat-file", "-e", METADATA_COMMIT + "^{commit}").returncode == 0,
           METADATA_COMMIT)
@@ -143,7 +145,9 @@ def main():
           {"product_integration": PRODUCT_INTEGRATION, "metadata": METADATA_COMMIT})
     check("metadata_ancestor_of_head",
           git("merge-base", "--is-ancestor", METADATA_COMMIT, "HEAD").returncode == 0, METADATA_COMMIT)
-    for name, ref in [("base", BASE), ("deployed_2_58_372", DEPLOYED_372),
+    for name, ref in [("base", BASE), ("deployed_2_58_373", DEPLOYED_373),
+                      ("release_lineage_2_58_373", RELEASE_LINEAGE_373),
+                      ("deployed_2_58_372", DEPLOYED_372),
                       ("release_lineage_2_58_372", RELEASE_LINEAGE_372),
                       ("deployed_2_58_371", DEPLOYED_371),
                       ("deployed_2_58_370", DEPLOYED_370),
@@ -156,10 +160,10 @@ def main():
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
     from config.settings import APP_VERSION
-    check("app_version", APP_VERSION == "2.58.373", APP_VERSION)
+    check("app_version", APP_VERSION == "2.58.374", APP_VERSION)
     meta_text = (REPO / "plans/docs/param-registry-round1025.meta.md").read_text()
-    check("param_meta_version", "`2.58.373`" in meta_text)
-    check("param_meta_head", "`7192c845b`" in meta_text)
+    check("param_meta_version", "`2.58.374`" in meta_text)
+    check("param_meta_head", "`2bea4f905`" in meta_text)
 
     # vendor patches/builds
     vendor = {}
@@ -230,16 +234,30 @@ def main():
         "tests/test_r04_04_qrng_matrix.py",
     }
     check("runtime_delta_vs_product_integration_expected", set(delta_meta_prod) == expected_delta, delta_meta_prod)
-    check("version_contract", (REPO / "config/settings.py").read_text().find('APP_VERSION = "2.58.373"') >= 0)
+    check("version_contract", (REPO / "config/settings.py").read_text().find('APP_VERSION = "2.58.374"') >= 0)
+    # R04-05 live-373 preload pipeline (template + vis content hash; rendered URL verified by static probe/tests)
+    idx_text = (REPO / "web/index.html").read_text()
+    vis_rel = "web/static/vendor/vis-network/vis-network.min.js"
+    vis_sha = sha(REPO / vis_rel)
+    check("vis_preload_template_before_app",
+          'rel="preload" as="script"' in idx_text and
+          'data-cog-vis-preload' in idx_text and
+          '/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__' in idx_text and
+          idx_text.index('data-cog-vis-preload') < idx_text.index('/web/app.js?v=__APP_VERSION__') and
+          '?v=2.58.374&h=' not in idx_text,
+          {"vis_sha256": vis_sha, "vis_sha12": vis_sha[:12]})
+    check("vis_asset_sha12", vis_sha[:12] == "f53f833ddb9b", vis_sha[:12])
 
     payload = {
-        "release": "2.58.373",
+        "release": "2.58.374",
         "task": "R04-06",
         "spec": "plans/ADMINBOT-UI-R2-CORRECTIVE-SPEC-04.md",
-        "branch": "release/2.58.373-r04",
+        "branch": "release/2.58.374-r04",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "identity": {
             "base_canonical": BASE,
+            "deployed_2_58_373": DEPLOYED_373,
+            "release_lineage_2_58_373": RELEASE_LINEAGE_373,
             "deployed_2_58_372": DEPLOYED_372,
             "release_lineage_2_58_372": RELEASE_LINEAGE_372,
             "deployed_2_58_371": DEPLOYED_371,
@@ -251,9 +269,10 @@ def main():
                 "feature/r04-01-scroll-shape": {"head": "f175a6e54973ed836b252b1c4fcb2ece942780db", "product": "793a1f9a69f5936a35b6819fbdec52fc32b7919c"},
                 "feature/r04-02-heartbeat": {"head": "3d01a50b8de8c4edfa8b7beca313bde211a5d462", "product": "a0449ec56356f77e743110d767586b80b8489b28"},
                 "feature/r04-03-select-effect": {"head": "4ef0ef29e90f3cf84e4b0b43e5ff87616ea08469", "product": "87c6b635f654c01862852cdbe43bb43a166be2e6"},
-                "feature/r04-05-cognitive-map": {"head": "e2127d566f8ab22aa9d096b208a16f768e92df94", "product": "e2127d566f8ab22aa9d096b208a16f768e92df94"},
                 "feature/r04-04-qrng_2_58_372": {"head": "e31b02d9b1d6131adb859d7462168b20774f5f4d", "product": "df0e88d39e2e91134f9ea0316730a0d98731663b"},
-                "feature/r04-04-qrng": {"head": MERGED_FEATURE_HEAD, "product": MERGED_FEATURE_PRODUCT},
+                "feature/r04-04-qrng_2_58_373": {"head": "202b7e69940b77a2c27c4fc600baf148faa5d945", "product": "ee97be3939c9f5590383cc49450de451673e1930"},
+                "feature/r04-05-cognitive-map_2_58_372": {"head": "e2127d566f8ab22aa9d096b208a16f768e92df94", "product": "e2127d566f8ab22aa9d096b208a16f768e92df94"},
+                "feature/r04-05-cognitive-map": {"head": MERGED_FEATURE_HEAD, "product": MERGED_FEATURE_PRODUCT},
             },
             "prior_integration_fixes": {
                 "r04_04_qrng_2_58_371": "90fbe85bc",
@@ -261,12 +280,15 @@ def main():
                 "r04_05_core_full": "4304140f0",
                 "random_only_no_log_counts": "6656ceb55996351598fee5142f3cde5da2e360b8",
                 "ascii_mutation_scroll_cache": "5d4dc38013db94abf70879c23281057279ffbcf1",
+                "summary_isolation_2_58_373_merge": "7192c845be625baa4762891a451670fdf553e374",
+                "summary_isolation_2_58_373_metadata": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea",
+                "prior_evidence_2_58_373": "090e3257dab72a0fbc6dc79f376340762538ed69",
                 "prior_release_metadata_2_58_372": "cce4ccd5688763724b8c75b81be3564cf2ab6810",
                 "prior_evidence_2_58_372": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a",
                 "heartbeat_metrics": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
                 "shop_scroll_n1": "66e9ee96c1f8cbf8426107863789d7bef0270632",
             },
-            "merged_r04_04_livefix_merge_commit": PRODUCT_INTEGRATION,
+            "merged_r04_05_livefix_merge_commit": PRODUCT_INTEGRATION,
             "product_integration_commit": PRODUCT_INTEGRATION,
             "product_integration_tree": prod_tree,
             "release_metadata_commit": METADATA_COMMIT,
@@ -315,7 +337,9 @@ def main():
         "config/settings.py",
         "tests/version_contract.py",
         "tests/test_r04_06_shop_scroll_regression.py",
+        "tests/test_r04_05_vis_preload_live.py",
         "tests/js/r04_04_random_ui_test.js",
+        "web/static/vendor/vis-network/vis-network.min.js",
         "plans/features/r04-06/evidence/scripts/fixture_server.py",
         "plans/features/r04-06/evidence/scripts/probe_combined.py",
         "plans/features/r04-06/evidence/raw/combined_probe.json",

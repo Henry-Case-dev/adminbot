@@ -1,11 +1,11 @@
 {
  "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
- "base_commit": "50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea",
- "product_version": "2.58.373",
- "timestamp": "2026-12-20T15:26:52.826137+00:00",
+ "base_commit": "65b86d78f28f01335b747ff16f5f948834d515a4",
+ "product_version": "2.58.374",
+ "timestamp": "2026-12-20T23:09:32.069854+00:00",
  "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e",
- "fixture_sha256": "20bbfb5b39b6095f737289f161b5d165e11e23a2b0ab0c8e54ee0e22e7821023",
+ "fixture_sha256": "b10cfcf57960b830d1ae507b477e0b8f83dd6e926165a8924f0e598d1e55a2bb",
  "widths": [
   320,
   360,
@@ -158,7 +158,7 @@
      "lens": [
       38
      ],
-     "text": "                                      \n                                      \n  ·         ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n  ·         ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n  ·         ·   │·    ╭─╮  ·    ·    │\n         ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·         ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n                ▀███▀                 \n                  ▀                   \n                                      ",
+     "text": "                                      \n                                      \n       ·    ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n       ·    ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n       ·    ·   │·    ╭─╮  ·    ·    │\n     ╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n               ▀█████▀                \n                 ▀█▀                  \n                                      ",
      "fits": true,
      "preSW": 278,
      "preCW": 278,
@@ -414,7 +414,7 @@
      "lens": [
       45
      ],
-     "text": "                                             \n                                             \n       ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                    ╷\n                       │                    │\n       ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                    │\n                       │                    │\n       · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n        ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                             \n                                             \n                                             \n─────────────────────────────────────────────\n                    CPU %                    \n                                             \n               ██████  ██████                \n                   ██      ██                \n               ██████  ██████                \n               ██          ██                \n               ██████  ██████                \n                                             \n                   ▄██▄██▄                   \n                   ▀█████▀                   \n                     ▀█▀                     \n                                             ",
+     "text": "                                             \n                                             \n  ·         ·    ·    ·    ·    ·    ·    ·  \n                       ╷                    ╷\n                       │                    │\n  ·         ·    ·    ·│   ·    ·    ·    · │\n                       │                    │\n                       │                    │\n  ·      ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n        ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───    ╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·         ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                             \n                                             \n                                             \n─────────────────────────────────────────────\n                    CPU %                    \n                                             \n               ██████  ██████                \n                   ██      ██                \n               ██████  ██████                \n               ██          ██                \n               ██████  ██████                \n                                             \n                   ▄██▄██▄                   \n                    ▀███▀                    \n                      ▀                      \n                                             ",
      "fits": true,
      "preSW": 330,
      "preCW": 330,
@@ -670,7 +670,7 @@
      "lens": [
       88
      ],
-     "text": "                                                                                        \n                                                                  │                     \n                                                                  │        CPU %        \n                       ╷                   ╷                    ╷ │                     \n        ·    ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██████  ██████   \n                       │                   │                    │ │        ██      ██   \n                       │                   │                    │ │    ██████  ██████   \n        ·    ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██          ██   \n         ╭─╮           │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n        ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭    ──╯   ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                    ╰┴╯                 ╰┴╯                  ╰┴ │       ▀█████▀       \n                                                                  │         ▀█▀         \n        ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·  │                     \n                                                                                        ",
+     "text": "                                                                                        \n                                                                  │                     \n                                                                  │        CPU %        \n                       ╷                   ╷                    ╷ │                     \n   ·         ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██████  ██████   \n                       │                   │                    │ │        ██      ██   \n                       │                   │                    │ │    ██████  ██████   \n   ·         ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██          ██   \n         ╭─╮           │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n         ╯ ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───       ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                    ╰┴╯                 ╰┴╯                  ╰┴ │        ▀███▀        \n                                                                  │          ▀          \n   ·         ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·  │                     \n                                                                                        ",
      "fits": true,
      "preSW": 641,
      "preCW": 641,
@@ -926,7 +926,7 @@
      "lens": [
       65
      ],
-     "text": "                                                                 \n                                                                 \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·         ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·         ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭    ╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯    ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
+     "text": "                                                                 \n                                                                 \n  ·    ·    ·    ·    ·         ·    ·    ·    ·    ·    ·    ·  \n                    ╷                      ╷                    ╷\n                    │                      │                    │\n  ·    ·    ·    ·  │ ·         ·    ·    ·│   ·    ·    ·    · │\n                    │                      │                    │\n                    │                      │                    │\n  ·  ╭─╮    ·    ·  │ ·       ─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮    │    ╭     ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───╮│╭───╯      ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    · ╰┴╯·         ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                             ▄██▄██▄                             \n                              ▀███▀                              \n                                ▀                                \n                                                                 ",
      "fits": true,
      "preSW": 477,
      "preCW": 477,
@@ -1054,7 +1054,7 @@
      "lens": [
       71
      ],
-     "text": "                                                                       \n                                                                       \n  ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·    ·    ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·    ·    ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰──    ╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·    ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
+     "text": "                                                                       \n                                                                       \n  ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                    ╷        ╷                   ╷                    ╷\n                    │        │                   │                    │\n  ·    ·    ·    ·  │ ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                    │        │                   │                    │\n                    │        │                   │                    │\n  ·  ╭─╮    ·    ·  │ ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮    │        │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───╮│╭─    ─╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    · ╰┴╯·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                ▄██▄██▄                                \n                                ▀█████▀                                \n                                  ▀█▀                                  \n                                                                       ",
      "fits": true,
      "preSW": 521,
      "preCW": 521,
@@ -1182,7 +1182,7 @@
      "lens": [
       72
      ],
-     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                     ╷                          ╷ │                     \n   ·    ·    ·    ·  │ ·    ·    ·    ·    ·    │ │    ██████  ██████   \n                     │                          │ │        ██      ██   \n                     │                          │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮            │           ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │          ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭─    ╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                  ╰┴╯     ╯                  ╰┴ │       ▀█████▀       \n                                                  │         ▀█▀         \n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │                     \n                                                                        ",
+     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                     ╷                          ╷ │                     \n   ·    ·    ·    ·  │ ·    ·         ·    ·    │ │    ██████  ██████   \n                     │                          │ │        ██      ██   \n                     │                          │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·         ·    ·    │ │    ██          ██   \n      ╭─╮            │     ╭─╮    ─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰     ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯         ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                  ╰┴╯                        ╰┴ │        ▀███▀        \n                                                  │          ▀          \n   ·    ·    ·    ·    ·    ·         ·    ·    · │                     \n                                                                        ",
      "fits": true,
      "preSW": 527,
      "preCW": 527,
@@ -1310,7 +1310,7 @@
      "lens": [
       84
      ],
-     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │     ╭─╮         │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮        │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰    ───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·    ·    ·    ·         ·    ·    ·    ·    ·   │                     \n                                                                                    ",
+     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                                      ╷ │                     \n   ·    ·    ·    ·  │ ·    ·    ·         ·    ·    ·    · │ │    ██████  ██████   \n                     │                                      │ │        ██      ██   \n                     │                                      │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·    ·         ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │     ╭─╮               ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮    ╭─       ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰────╯     ───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯                                    ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·    ·    ·    ·    ·         ·    ·    ·    ·   │                     \n                                                                                    ",
      "fits": true,
      "preSW": 613,
      "preCW": 613,
@@ -1672,7 +1672,7 @@
      {
       "top": 450,
       "overlayVisible": "visible",
-      "masks": 0
+      "masks": 1
      }
     ],
     "settled": {
@@ -1704,7 +1704,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.126,
+     "nonzeroPct": 6.101,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1755,7 +1755,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.391,
+     "nonzeroPct": 6.349,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1871,8 +1871,8 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
@@ -1966,8 +1966,8 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
@@ -2059,8 +2059,8 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
@@ -2149,8 +2149,8 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
@@ -2587,8 +2587,8 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
@@ -2684,19 +2684,19 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
     },
     "recovered": {
-     "w": 390,
-     "h": 759,
-     "nonzeroPct": 3.028,
+     "w": 215,
+     "h": 418,
+     "nonzeroPct": 3.735,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
-     "maxAlphaRunPx": 15,
+     "maxAlphaRunPx": 12,
      "top": 82,
      "scrollHeight": 1515,
      "clientHeight": 759,
@@ -2785,9 +2785,9 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
-      "scroll": 0,
+      "thread": 2,
+      "vhs": 2,
+      "scroll": 2,
       "decrypt": 0
      }
     },
@@ -3032,19 +3032,19 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 0,
-      "vhs": 0,
+      "thread": 1,
+      "vhs": 1,
       "scroll": 0,
       "decrypt": 0
      }
     },
     "settled": {
-     "w": 1252,
-     "h": 616,
-     "nonzeroPct": 2.362,
+     "w": 689,
+     "h": 339,
+     "nonzeroPct": 2.785,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
-     "maxAlphaRunPx": 17,
+     "maxAlphaRunPx": 16,
      "top": 85,
      "scrollHeight": 790,
      "clientHeight": 616,
@@ -3129,15 +3129,15 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 1,
-      "vhs": 1,
-      "scroll": 0,
+      "thread": 2,
+      "vhs": 2,
+      "scroll": 2,
       "decrypt": 0
      }
     },
     "cold": {
-     "w": 1252,
-     "h": 616,
+     "w": 689,
+     "h": 339,
      "nonzeroPct": 0,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
@@ -3226,9 +3226,9 @@
      "docOverflow": false,
      "mainOverflow": false,
      "budget": {
-      "thread": 1,
-      "vhs": 1,
-      "scroll": 0,
+      "thread": 2,
+      "vhs": 2,
+      "scroll": 2,
       "decrypt": 0
      }
     },
@@ -3330,7 +3330,7 @@
       "thread": 2,
       "vhs": 2,
       "scroll": 2,
-      "decrypt": 0
+      "decrypt": 2
      }
     },
     "quality": [
@@ -3410,8 +3410,8 @@
        "last_error": "invalid_instance",
        "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
        "last_stage": "instance",
-       "last_failure_at": 1797580590,
-       "last_success_at": 1796480590,
+       "last_failure_at": 1797608422,
+       "last_success_at": 1796508422,
        "last_check": null,
        "last_check_at": null,
        "last_check_healthy": null,
@@ -3532,7 +3532,7 @@
       "pseudorandom": 4147
      },
      "last_fallback_reason": "invalid_instance",
-     "last_fallback_at": 1797580590,
+     "last_fallback_at": 1797608422,
      "activated_at": 1791385085,
      "fallback_setting": true,
      "primary_provider": "ibm_quantum",
@@ -3601,7 +3601,7 @@
       "deferred": true,
       "policy_version": "q07-field-v1",
       "window_days": 30,
-      "generated_at": 1797780590,
+      "generated_at": 1797808422,
       "scope": "global"
      },
      "uses": {
@@ -3639,8 +3639,8 @@
        "last_error": "invalid_instance",
        "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
        "last_stage": "instance",
-       "last_failure_at": 1797580590,
-       "last_success_at": 1796480590,
+       "last_failure_at": 1797608422,
+       "last_success_at": 1796508422,
        "last_check": null,
        "last_check_at": null,
        "last_check_healthy": null,
@@ -3761,7 +3761,7 @@
       "pseudorandom": 4147
      },
      "last_fallback_reason": "invalid_instance",
-     "last_fallback_at": 1797580590,
+     "last_fallback_at": 1797608422,
      "activated_at": 1791385085,
      "fallback_setting": true,
      "primary_provider": "ibm_quantum",
@@ -3830,7 +3830,7 @@
       "deferred": true,
       "policy_version": "q07-field-v1",
       "window_days": 30,
-      "generated_at": 1797780590,
+      "generated_at": 1797808422,
       "scope": "chat"
      },
      "uses": {
@@ -3868,8 +3868,8 @@
        "last_error": "invalid_instance",
        "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
        "last_stage": "instance",
-       "last_failure_at": 1797580590,
-       "last_success_at": 1796480590,
+       "last_failure_at": 1797608422,
+       "last_success_at": 1796508422,
        "last_check": null,
        "last_check_at": null,
        "last_check_healthy": null,
@@ -3982,7 +3982,7 @@
       "pseudorandom": 4147
      },
      "last_fallback_reason": "invalid_instance",
-     "last_fallback_at": 1797580590,
+     "last_fallback_at": 1797608422,
      "activated_at": 1791385085,
      "fallback_setting": true,
      "primary_provider": "ibm_quantum",
@@ -4051,7 +4051,7 @@
       "deferred": true,
       "policy_version": "q07-field-v1",
       "window_days": 30,
-      "generated_at": 1797780590,
+      "generated_at": 1797808422,
       "scope": "restricted"
      },
      "uses": {
@@ -4069,7 +4069,7 @@
       "state": "no_data",
       "policy_version": "q07-field-v1",
       "window_days": 30,
-      "generated_at": 1797780590,
+      "generated_at": 1797808422,
       "scope": "global",
       "maps": 2,
       "primary": {
@@ -4087,7 +4087,7 @@
       "events": [
        {
         "key": "fixture-use-global",
-        "ts": 1797780410,
+        "ts": 1797808242,
         "event_name": "random_uses",
         "outcome": "success",
         "stage": "fixture",
@@ -4110,7 +4110,7 @@
       "state": "no_data",
       "policy_version": "q07-field-v1",
       "window_days": 30,
-      "generated_at": 1797780590,
+      "generated_at": 1797808422,
       "scope": "chat",
       "maps": 1,
       "primary": {
@@ -4128,7 +4128,7 @@
       "events": [
        {
         "key": "fixture-use-chat",
-        "ts": 1797780410,
+        "ts": 1797808242,
         "event_name": "random_uses",
         "outcome": "success",
         "stage": "fixture",
@@ -4162,7 +4162,7 @@
    "full_ui": {
     "fieldState": "no_data",
     "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
-    "usesText": "20.12.2026, 15:26:59fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesText": "20.12.2026, 23:10:52fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
     "usesPending": false,
     "randomFieldReady": true,
     "randomFieldScope": "global",
@@ -4209,7 +4209,7 @@
    "blocked_db_reloads": [
     {
      "run": 1,
-     "elapsed_ms": 1185.3,
+     "elapsed_ms": 2874.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4231,7 +4231,7 @@
     },
     {
      "run": 2,
-     "elapsed_ms": 1978.0,
+     "elapsed_ms": 4897.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4253,7 +4253,7 @@
     },
     {
      "run": 3,
-     "elapsed_ms": 1935.6,
+     "elapsed_ms": 4438.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4275,7 +4275,7 @@
     },
     {
      "run": 4,
-     "elapsed_ms": 2124.5,
+     "elapsed_ms": 4018.5,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4297,7 +4297,7 @@
     },
     {
      "run": 5,
-     "elapsed_ms": 1946.9,
+     "elapsed_ms": 4264.1,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4323,7 +4323,7 @@
      "i": 1,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1339.4,
+     "elapsed_ms": 2589.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4348,7 +4348,7 @@
      "i": 2,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 1382.0,
+     "elapsed_ms": 2392.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4373,7 +4373,7 @@
      "i": 3,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1411.8,
+     "elapsed_ms": 1762.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4398,7 +4398,7 @@
      "i": 4,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 1033.8,
+     "elapsed_ms": 1399.7,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4423,7 +4423,7 @@
      "i": 5,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1859.5,
+     "elapsed_ms": 1665.4,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4448,7 +4448,7 @@
      "i": 6,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 926.1,
+     "elapsed_ms": 1308.3,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -4472,9 +4472,207 @@
    ],
    "reliability_errors": []
   },
+  "r0405_preloadfix": {
+   "static": {
+    "html_status": 200,
+    "html_cache": "no-cache, no-store, must-revalidate",
+    "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+    "vis_hash_expected": "f53f833ddb9b",
+    "app_url": "/web/app.js?v=2.58.374&h=97fedda9272d",
+    "app_hash_expected": "97fedda9272d",
+    "preload_pos": 1104,
+    "head_rel_pos": 983,
+    "app_pos": 1691740,
+    "placeholder_left": false,
+    "preload_before_app": true,
+    "vis_http": 200,
+    "vis_cache": "public, max-age=31536000, immutable",
+    "vis_bytes": 688911,
+    "vis_body_hash": "f53f833ddb9b",
+    "plain_cache": "no-cache, no-store, must-revalidate",
+    "plain_http": 200,
+    "wrong_cache": "no-cache, no-store, must-revalidate",
+    "wrong_http": 200,
+    "app_http": 200,
+    "app_cache": "public, max-age=31536000, immutable",
+    "app_bytes": 3422948
+   },
+   "cold_delayed_status_core": {
+    "ready_ms": 680.9,
+    "page_ready_ms": 2080.8,
+    "state": "ready",
+    "detail": "core",
+    "nodes": [
+     "n0000-GLOBAL",
+     "n0001-GLOBAL",
+     "n0002-GLOBAL",
+     "n0003-GLOBAL",
+     "n0004-GLOBAL",
+     "n0005-GLOBAL",
+     "n0006-GLOBAL",
+     "n0007-GLOBAL",
+     "n0008-GLOBAL",
+     "n0009-GLOBAL",
+     "n0010-GLOBAL",
+     "n0011-GLOBAL",
+     "n0012-GLOBAL",
+     "n0013-GLOBAL",
+     "n0014-GLOBAL",
+     "n0015-GLOBAL",
+     "n0016-GLOBAL",
+     "n0017-GLOBAL",
+     "n0018-GLOBAL",
+     "n0019-GLOBAL",
+     "n0020-GLOBAL",
+     "n0021-GLOBAL",
+     "n0022-GLOBAL",
+     "n0023-GLOBAL"
+    ],
+    "edges": [
+     "ed01-GLOBAL",
+     "ed02-GLOBAL",
+     "ed03-GLOBAL",
+     "ed04-GLOBAL",
+     "ed05-GLOBAL",
+     "ed06-GLOBAL",
+     "ed07-GLOBAL",
+     "ed08-GLOBAL",
+     "ed09-GLOBAL",
+     "ed10-GLOBAL",
+     "ed11-GLOBAL",
+     "ed12-GLOBAL",
+     "ed13-GLOBAL",
+     "ed14-GLOBAL",
+     "ed15-GLOBAL",
+     "ed16-GLOBAL",
+     "ed17-GLOBAL",
+     "ed18-GLOBAL",
+     "ed19-GLOBAL",
+     "ed20-GLOBAL",
+     "ed21-GLOBAL",
+     "ed22-GLOBAL",
+     "ed23-GLOBAL",
+     "ex00-GLOBAL",
+     "ex08-GLOBAL"
+    ],
+    "viewNodes": 24,
+    "viewEdges": 25,
+    "coreMarkers": 1,
+    "loadMore": true,
+    "totals": {
+     "nodes": 168,
+     "edges": 132
+    },
+    "canvasH": 412,
+    "canvasW": 1104,
+    "preloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+    "scriptSrcs": [
+     "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b"
+    ],
+    "visResources": [
+     {
+      "name": "http://127.0.0.1:41841/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+      "start": 48.9,
+      "end": 71.1,
+      "status": 200,
+      "transfer": 689211
+     }
+    ],
+    "statusReq": {
+     "start": 859.2,
+     "done": false,
+     "aborted": false
+    },
+    "statusPartial": true,
+    "statusFullAt": 0,
+    "summaryState": "partial",
+    "statusError": false,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     }
+    ],
+    "toasts": 0,
+    "overflow": false
+   },
+   "vis_log_core": [
+    {
+     "path": "/static/vendor/vis-network/vis-network.min.js",
+     "query": "v=2.58.374&h=f53f833ddb9b",
+     "started_at": 1797808471.8279204,
+     "started_iso": "2026-12-20T23:14:31.827920+00:00",
+     "status_already_started": false,
+     "delay_ms": 0.0
+    }
+   ],
+   "cold_delayed_status_full": {
+    "state": "ready",
+    "detail": "full",
+    "nodes": 48,
+    "edges": 52,
+    "missingNodes": 0,
+    "missingEdges": 0,
+    "addedNodes": 24,
+    "addedEdges": 27,
+    "coreMarkers": 0,
+    "loadMore": false,
+    "totals": {
+     "nodes": 168,
+     "edges": 132
+    },
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     },
+     {
+      "query": "detail=full",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     }
+    ],
+    "visScripts": 1,
+    "toasts": 0,
+    "overflow": false
+   },
+   "vis_log_after_full": [
+    {
+     "path": "/static/vendor/vis-network/vis-network.min.js",
+     "query": "v=2.58.374&h=f53f833ddb9b",
+     "started_at": 1797808471.8279204,
+     "started_iso": "2026-12-20T23:14:31.827920+00:00",
+     "status_already_started": false,
+     "delay_ms": 0.0
+    }
+   ],
+   "cold_errors": [],
+   "vis_failure": {
+    "state": "renderer_failed",
+    "canvases": 0,
+    "text": "Когнитивная карта ⛶ Полный экран в базе 168 узлов · 132 связей·из API 24 узлов · 25 связей основная часть карты Показать больше Отображена часть графа показано 24 из 168 узлов · 25 из 132 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д визуализация недоступна — данные и счётчики сохраненыОткрыть в Памяти Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи",
+    "visMissing": true,
+    "nodes": 24,
+    "edges": 25,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200
+     }
+    ],
+    "toasts": 0,
+    "overflow": false
+   },
+   "vis_failure_errors": []
+  },
   "r0404_livefix": {
    "cold": {
-    "ready_ms": 2743.7,
+    "ready_ms": 2802.1,
     "kind": "ready",
     "stateLabel": "псевдослучайный (локальный)",
     "lines": [
@@ -4494,13 +4692,13 @@
     "docOverflow": false
    },
    "lfdr_immediate": {
-    "ms": 116.7,
+    "ms": 126.1,
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс",
-    "result": "Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 23:13:26 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 23:13:26 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 23:13:26 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 23:13:26 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
     "refreshing": true,
     "statusKind": "ready"
    },
@@ -4543,7 +4741,7 @@
       "last_refill_length": 1024,
       "last_check": {
        "healthy": true,
-       "checked_at": 1797780580,
+       "checked_at": 1797808406,
        "latency_ms": 42,
        "deposited": false,
        "persisted": true
@@ -4591,9 +4789,9 @@
    "lfdr_success": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 23:12:50 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:16 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 23:12:50 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 23:12:50 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    },
    "explicit_local": {
     "line1": "Выбран локальный режим.",
@@ -4945,10 +5143,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 51,
+     "canvasesCreatedAll": 55,
      "globalListeners": 73,
-     "rafPending": 4,
-     "timeouts": 2,
+     "rafPending": 5,
+     "timeouts": 4,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -4964,7 +5162,7 @@
        "contextsCreatedAll": 8,
        "canvasesCreatedAll": 63,
        "globalListeners": 58,
-       "rafPending": 6,
+       "rafPending": 5,
        "timeouts": 5,
        "intervals": 1,
        "mapCalls": 1,
@@ -4981,7 +5179,7 @@
        "contextsCreatedAll": 26,
        "canvasesCreatedAll": 489,
        "globalListeners": 58,
-       "rafPending": 5,
+       "rafPending": 6,
        "timeouts": 4,
        "intervals": 1,
        "mapCalls": 1,
@@ -4996,12 +5194,12 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 46,
-       "canvasesCreatedAll": 973,
+       "canvasesCreatedAll": 967,
        "globalListeners": 58,
-       "rafPending": 5,
-       "timeouts": 4,
+       "rafPending": 6,
+       "timeouts": 5,
        "intervals": 1,
-       "mapCalls": 1,
+       "mapCalls": 2,
        "summaryCalls": 20,
        "scopeRoots": 0,
        "toasts": 0
@@ -5012,12 +5210,12 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 976,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
-     "mapCalls": 1,
+     "mapCalls": 2,
      "summaryCalls": 20,
      "scopeRoots": 0,
      "toasts": 0
@@ -6950,7 +7148,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.126,
+     "nonzeroPct": 6.101,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -7008,7 +7206,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.391,
+     "nonzeroPct": 6.349,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -7285,7 +7483,7 @@
     "recovered": {
      "overlayVisible": "visible",
      "masks": 3,
-     "nonzeroPct": 3.028,
+     "nonzeroPct": 3.735,
      "fullWidthOpaqueRowsPct": 0,
      "cacheShapes": {
       "snapshot": 8
@@ -7513,9 +7711,9 @@
    "detail": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 23:12:50 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:16 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:16 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 23:12:50 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 23:12:50 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    }
   },
   {
@@ -7752,7 +7950,7 @@
    "name": "r0404 cold Random: ready from summary only, no full /api/status wait",
    "pass": true,
    "detail": {
-    "ready_ms": 2743.7,
+    "ready_ms": 2802.1,
     "kind": "ready",
     "stateLabel": "псевдослучайный (локальный)",
     "lines": [
@@ -7776,13 +7974,13 @@
    "name": "r0404 LfDR: immediate coherent success state while background summary still pending",
    "pass": true,
    "detail": {
-    "ms": 116.7,
+    "ms": 126.1,
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс",
-    "result": "Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить",
+    "lastCheck": "Последняя проверка доступа: доступ проверен · 20.12.2026, 23:13:26 · 42 мс",
+    "result": "Подключение работает · 20.12.2026, 23:13:26 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 15:29:40 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 15:29:40 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 23:13:26 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 23:13:26 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →",
     "refreshing": true,
     "statusKind": "ready"
    }
@@ -7830,7 +8028,7 @@
        "last_refill_length": 1024,
        "last_check": {
         "healthy": true,
-        "checked_at": 1797780580,
+        "checked_at": 1797808406,
         "latency_ms": 42,
         "deposited": false,
         "persisted": true
@@ -7952,8 +8150,8 @@
       "last_error": "invalid_instance",
       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
       "last_stage": "instance",
-      "last_failure_at": 1797580590,
-      "last_success_at": 1796480590,
+      "last_failure_at": 1797608422,
+      "last_success_at": 1796508422,
       "last_check": null,
       "last_check_at": null,
       "last_check_healthy": null,
@@ -8074,7 +8272,7 @@
      "pseudorandom": 4147
     },
     "last_fallback_reason": "invalid_instance",
-    "last_fallback_at": 1797580590,
+    "last_fallback_at": 1797608422,
     "activated_at": 1791385085,
     "fallback_setting": true,
     "primary_provider": "ibm_quantum",
@@ -8143,7 +8341,7 @@
      "deferred": true,
      "policy_version": "q07-field-v1",
      "window_days": 30,
-     "generated_at": 1797780590,
+     "generated_at": 1797808422,
      "scope": "global"
     },
     "uses": {
@@ -8185,8 +8383,8 @@
       "last_error": "invalid_instance",
       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
       "last_stage": "instance",
-      "last_failure_at": 1797580590,
-      "last_success_at": 1796480590,
+      "last_failure_at": 1797608422,
+      "last_success_at": 1796508422,
       "last_check": null,
       "last_check_at": null,
       "last_check_healthy": null,
@@ -8307,7 +8505,7 @@
      "pseudorandom": 4147
     },
     "last_fallback_reason": "invalid_instance",
-    "last_fallback_at": 1797580590,
+    "last_fallback_at": 1797608422,
     "activated_at": 1791385085,
     "fallback_setting": true,
     "primary_provider": "ibm_quantum",
@@ -8376,7 +8574,7 @@
      "deferred": true,
      "policy_version": "q07-field-v1",
      "window_days": 30,
-     "generated_at": 1797780590,
+     "generated_at": 1797808422,
      "scope": "chat"
     },
     "uses": {
@@ -8418,8 +8616,8 @@
       "last_error": "invalid_instance",
       "last_reason": "The given API token is associated with an account that does not have access to the instance ***.",
       "last_stage": "instance",
-      "last_failure_at": 1797580590,
-      "last_success_at": 1796480590,
+      "last_failure_at": 1797608422,
+      "last_success_at": 1796508422,
       "last_check": null,
       "last_check_at": null,
       "last_check_healthy": null,
@@ -8532,7 +8730,7 @@
      "pseudorandom": 4147
     },
     "last_fallback_reason": "invalid_instance",
-    "last_fallback_at": 1797580590,
+    "last_fallback_at": 1797608422,
     "activated_at": 1791385085,
     "fallback_setting": true,
     "primary_provider": "ibm_quantum",
@@ -8601,7 +8799,7 @@
      "deferred": true,
      "policy_version": "q07-field-v1",
      "window_days": 30,
-     "generated_at": 1797780590,
+     "generated_at": 1797808422,
      "scope": "restricted"
     },
     "uses": {
@@ -8623,7 +8821,7 @@
      "state": "no_data",
      "policy_version": "q07-field-v1",
      "window_days": 30,
-     "generated_at": 1797780590,
+     "generated_at": 1797808422,
      "scope": "global",
      "maps": 2,
      "primary": {
@@ -8641,7 +8839,7 @@
      "events": [
       {
        "key": "fixture-use-global",
-       "ts": 1797780410,
+       "ts": 1797808242,
        "event_name": "random_uses",
        "outcome": "success",
        "stage": "fixture",
@@ -8668,7 +8866,7 @@
      "state": "no_data",
      "policy_version": "q07-field-v1",
      "window_days": 30,
-     "generated_at": 1797780590,
+     "generated_at": 1797808422,
      "scope": "chat",
      "maps": 1,
      "primary": {
@@ -8686,7 +8884,7 @@
      "events": [
       {
        "key": "fixture-use-chat",
-       "ts": 1797780410,
+       "ts": 1797808242,
        "event_name": "random_uses",
        "outcome": "success",
        "stage": "fixture",
@@ -8727,7 +8925,7 @@
    "detail": {
     "fieldState": "no_data",
     "fieldText": "Поле допустимых фокусов · окно 30 дней Наблюдений 21 · ячеек 3 · карт 2 Нет данных для оценки — аномалия не оценивается",
-    "usesText": "20.12.2026, 15:26:59fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
+    "usesText": "20.12.2026, 23:10:52fixture_use_globalнаблюдение · источник: локальный (псевдослучайный)· исход: выполнено id события: fixture-use-global Лента воспроизводит записанные события (1/20); выбор ≠ отправленный ответ; отклонённый кандидат отправленным не показывается.",
     "usesPending": false,
     "randomFieldReady": true,
     "randomFieldScope": "global",
@@ -8794,7 +8992,7 @@
    "detail": [
     {
      "run": 1,
-     "elapsed_ms": 1185.3,
+     "elapsed_ms": 2874.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8816,7 +9014,7 @@
     },
     {
      "run": 2,
-     "elapsed_ms": 1978.0,
+     "elapsed_ms": 4897.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8838,7 +9036,7 @@
     },
     {
      "run": 3,
-     "elapsed_ms": 1935.6,
+     "elapsed_ms": 4438.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8860,7 +9058,7 @@
     },
     {
      "run": 4,
-     "elapsed_ms": 2124.5,
+     "elapsed_ms": 4018.5,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8882,7 +9080,7 @@
     },
     {
      "run": 5,
-     "elapsed_ms": 1946.9,
+     "elapsed_ms": 4264.1,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8912,7 +9110,7 @@
      "i": 1,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1339.4,
+     "elapsed_ms": 2589.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8937,7 +9135,7 @@
      "i": 2,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 1382.0,
+     "elapsed_ms": 2392.9,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8962,7 +9160,7 @@
      "i": 3,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1411.8,
+     "elapsed_ms": 1762.6,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -8987,7 +9185,7 @@
      "i": 4,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 1033.8,
+     "elapsed_ms": 1399.7,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -9012,7 +9210,7 @@
      "i": 5,
      "target": "chat",
      "targetChat": "-1001987654321",
-     "elapsed_ms": 1859.5,
+     "elapsed_ms": 1665.4,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -9037,7 +9235,7 @@
      "i": 6,
      "target": "global",
      "targetChat": null,
-     "elapsed_ms": 926.1,
+     "elapsed_ms": 1308.3,
      "kind": "ready",
      "lines": [
       "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -9064,6 +9262,236 @@
    "name": "r0404 summaryfix reliability: no page errors under blocked shared DB/scope switches",
    "pass": true,
    "detail": []
+  },
+  {
+   "name": "r0405 preloadfix static: versioned+hash vis preload before app.js, exact immutable cache, wrong/plain no-store",
+   "pass": true,
+   "detail": {
+    "html_status": 200,
+    "html_cache": "no-cache, no-store, must-revalidate",
+    "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+    "vis_hash_expected": "f53f833ddb9b",
+    "app_url": "/web/app.js?v=2.58.374&h=97fedda9272d",
+    "app_hash_expected": "97fedda9272d",
+    "preload_pos": 1104,
+    "head_rel_pos": 983,
+    "app_pos": 1691740,
+    "placeholder_left": false,
+    "preload_before_app": true,
+    "vis_http": 200,
+    "vis_cache": "public, max-age=31536000, immutable",
+    "vis_bytes": 688911,
+    "vis_body_hash": "f53f833ddb9b",
+    "plain_cache": "no-cache, no-store, must-revalidate",
+    "plain_http": 200,
+    "wrong_cache": "no-cache, no-store, must-revalidate",
+    "wrong_http": 200,
+    "app_http": 200,
+    "app_cache": "public, max-age=31536000, immutable",
+    "app_bytes": 3422948
+   }
+  },
+  {
+   "name": "r0405 preloadfix cold Status (full status delayed 20s, vis delay 15s after status): map core ready <=8s, 1 versioned vis request before full status",
+   "pass": true,
+   "detail": {
+    "ready_ms": 680.9,
+    "page_ready_ms": 2080.8,
+    "state": "ready",
+    "detail": "core",
+    "nodes": [
+     "n0000-GLOBAL",
+     "n0001-GLOBAL",
+     "n0002-GLOBAL",
+     "n0003-GLOBAL",
+     "n0004-GLOBAL",
+     "n0005-GLOBAL",
+     "n0006-GLOBAL",
+     "n0007-GLOBAL",
+     "n0008-GLOBAL",
+     "n0009-GLOBAL",
+     "n0010-GLOBAL",
+     "n0011-GLOBAL",
+     "n0012-GLOBAL",
+     "n0013-GLOBAL",
+     "n0014-GLOBAL",
+     "n0015-GLOBAL",
+     "n0016-GLOBAL",
+     "n0017-GLOBAL",
+     "n0018-GLOBAL",
+     "n0019-GLOBAL",
+     "n0020-GLOBAL",
+     "n0021-GLOBAL",
+     "n0022-GLOBAL",
+     "n0023-GLOBAL"
+    ],
+    "edges": [
+     "ed01-GLOBAL",
+     "ed02-GLOBAL",
+     "ed03-GLOBAL",
+     "ed04-GLOBAL",
+     "ed05-GLOBAL",
+     "ed06-GLOBAL",
+     "ed07-GLOBAL",
+     "ed08-GLOBAL",
+     "ed09-GLOBAL",
+     "ed10-GLOBAL",
+     "ed11-GLOBAL",
+     "ed12-GLOBAL",
+     "ed13-GLOBAL",
+     "ed14-GLOBAL",
+     "ed15-GLOBAL",
+     "ed16-GLOBAL",
+     "ed17-GLOBAL",
+     "ed18-GLOBAL",
+     "ed19-GLOBAL",
+     "ed20-GLOBAL",
+     "ed21-GLOBAL",
+     "ed22-GLOBAL",
+     "ed23-GLOBAL",
+     "ex00-GLOBAL",
+     "ex08-GLOBAL"
+    ],
+    "viewNodes": 24,
+    "viewEdges": 25,
+    "coreMarkers": 1,
+    "loadMore": true,
+    "totals": {
+     "nodes": 168,
+     "edges": 132
+    },
+    "canvasH": 412,
+    "canvasW": 1104,
+    "preloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+    "scriptSrcs": [
+     "/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b"
+    ],
+    "visResources": [
+     {
+      "name": "http://127.0.0.1:41841/static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b",
+      "start": 48.9,
+      "end": 71.1,
+      "status": 200,
+      "transfer": 689211
+     }
+    ],
+    "statusReq": {
+     "start": 859.2,
+     "done": false,
+     "aborted": false
+    },
+    "statusPartial": true,
+    "statusFullAt": 0,
+    "summaryState": "partial",
+    "statusError": false,
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     }
+    ],
+    "toasts": 0,
+    "overflow": false
+   }
+  },
+  {
+   "name": "r0405 preloadfix server: exactly one vis request with version/h, started before full status, no unversioned/no-store duplicate",
+   "pass": true,
+   "detail": [
+    {
+     "path": "/static/vendor/vis-network/vis-network.min.js",
+     "query": "v=2.58.374&h=f53f833ddb9b",
+     "started_at": 1797808471.8279204,
+     "started_iso": "2026-12-20T23:14:31.827920+00:00",
+     "status_already_started": false,
+     "delay_ms": 0.0
+    }
+   ]
+  },
+  {
+   "name": "r0405 preloadfix cold Status Show More: core strict subset of full, additions only, load-more gone, no duplicate vis request",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "detail": "full",
+    "nodes": 48,
+    "edges": 52,
+    "missingNodes": 0,
+    "missingEdges": 0,
+    "addedNodes": 24,
+    "addedEdges": 27,
+    "coreMarkers": 0,
+    "loadMore": false,
+    "totals": {
+     "nodes": 168,
+     "edges": 132
+    },
+    "mapCalls": [
+     {
+      "query": "detail=core",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     },
+     {
+      "query": "detail=full",
+      "status": 200,
+      "done": true,
+      "aborted": false
+     }
+    ],
+    "visScripts": 1,
+    "toasts": 0,
+    "overflow": false
+   }
+  },
+  {
+   "name": "r0405 preloadfix: no additional vis-network request after map/full",
+   "pass": true,
+   "detail": [
+    {
+     "path": "/static/vendor/vis-network/vis-network.min.js",
+     "query": "v=2.58.374&h=f53f833ddb9b",
+     "started_at": 1797808471.8279204,
+     "started_iso": "2026-12-20T23:14:31.827920+00:00",
+     "status_already_started": false,
+     "delay_ms": 0.0
+    }
+   ]
+  },
+  {
+   "name": "r0405 preloadfix cold flow: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "r0405 preloadfix vis failure: honest renderer_failed/no canvas/visible message, data core kept, 1 map request, no toast/overflow",
+   "pass": true,
+   "detail": {
+    "ui": {
+     "state": "renderer_failed",
+     "canvases": 0,
+     "text": "Когнитивная карта ⛶ Полный экран в базе 168 узлов · 132 связей·из API 24 узлов · 25 связей основная часть карты Показать больше Отображена часть графа показано 24 из 168 узлов · 25 из 132 связей ⟳ Факты Убеждения Парадигмы Изменения Сущности Наблюдения Найти в памяти Сообщества: н/д визуализация недоступна — данные и счётчики сохраненыОткрыть в Памяти Колесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи",
+     "visMissing": true,
+     "nodes": 24,
+     "edges": 25,
+     "mapCalls": [
+      {
+       "query": "detail=core",
+       "status": 200
+      }
+     ],
+     "toasts": 0,
+     "overflow": false
+    },
+    "errors": [],
+    "disabled_console": [
+     "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+     "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+   }
   },
   {
    "name": "r0405 live-like: core=420 subset prefix ready, marker/load-more, totals honest",
@@ -9136,10 +9564,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 51,
+     "canvasesCreatedAll": 55,
      "globalListeners": 73,
-     "rafPending": 4,
-     "timeouts": 2,
+     "rafPending": 5,
+     "timeouts": 4,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -9150,12 +9578,12 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 976,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
-     "mapCalls": 1,
+     "mapCalls": 2,
      "summaryCalls": 20,
      "scopeRoots": 0,
      "toasts": 0
@@ -9170,10 +9598,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 51,
+     "canvasesCreatedAll": 55,
      "globalListeners": 73,
-     "rafPending": 4,
-     "timeouts": 2,
+     "rafPending": 5,
+     "timeouts": 4,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -9184,12 +9612,12 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 976,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
-     "mapCalls": 1,
+     "mapCalls": 2,
      "summaryCalls": 20,
      "scopeRoots": 0,
      "toasts": 0
@@ -9204,10 +9632,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 51,
+     "canvasesCreatedAll": 55,
      "globalListeners": 73,
-     "rafPending": 4,
-     "timeouts": 2,
+     "rafPending": 5,
+     "timeouts": 4,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -9218,12 +9646,12 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 976,
+     "canvasesCreatedAll": 972,
      "globalListeners": 50,
      "rafPending": 4,
      "timeouts": 2,
      "intervals": 1,
-     "mapCalls": 1,
+     "mapCalls": 2,
      "summaryCalls": 20,
      "scopeRoots": 0,
      "toasts": 0
@@ -9250,7 +9678,7 @@
   }
  ],
  "ok": true,
- "checks_total": 189,
- "checks_passed": 189,
+ "checks_total": 196,
+ "checks_passed": 196,
  "checks_failed": []
 }

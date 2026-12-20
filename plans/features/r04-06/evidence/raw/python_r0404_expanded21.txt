@@ -2,19 +2,19 @@
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-......................................................................F. [ 15%]
-...............................F........................................ [ 31%]
-..........................FF...................F........................ [ 46%]
+.......................................................................F [ 15%]
+................................F....................................... [ 31%]
+...........................FF...................F....................... [ 46%]
 ........................................................................ [ 62%]
 ........................................................................ [ 77%]
 ........................................................................ [ 93%]
-...............................                                          [100%]
+................................                                         [100%]
 WARNING: closed 7 leaked aiosqlite connection(s)
 
 =================================== FAILURES ===================================
 __________________ TestCatalogContract.test_settings_defaults __________________
 
-self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x73030ed33cb0>
+self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x752b42a51b50>
 
     def test_settings_defaults(self):
         s = Settings()
@@ -61,19 +61,19 @@ E       AssertionError: {'abandoned_before_submit', 'cancelled', 'config_changed
 E       assert {'abandoned_b..._result', ...} <= frozenset({'a...ubject', ...})
 E
 E         Extra items in the left set:
-E         'recovered_pool'
-E         'job_in_progress'
 E         'abandoned_before_submit'
 E         'cancelled'
-E         'task_failed'...
+E         'recovered'
+E         'task_failed'
+E         'submit_uncertain'...
 E
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_mca10a_random_source_block_e_round1037.py:117: AssertionError
 ______ TestRandomBatchProvenanceMigration.test_columns_and_step_registry _______
 
-self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x73030c3b8b90>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-153/test_columns_and_step_registry0')
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x752b402d6c90>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-263/test_columns_and_step_registry0')
 
     @pytest.mark.asyncio
     async def test_columns_and_step_registry(self, tmp_path):
@@ -87,8 +87,8 @@ E            +  where 65 = int(65)
 tests/test_qrng_p1_isolation.py:142: AssertionError
 _ TestRandomBatchProvenanceMigration.test_idempotent_and_legacy_rows_preserved _
 
-self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x73030c3b8f20>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-153/test_idempotent_and_legacy_row0')
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x752b402d7c20>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-263/test_idempotent_and_legacy_row0')
 
     @pytest.mark.asyncio
     async def test_idempotent_and_legacy_rows_preserved(self, tmp_path):
@@ -127,10 +127,10 @@ E            +  where 65 = int(65)
 tests/test_qrng_p1_isolation.py:188: AssertionError
 _______ TestProviderOperationRbac.test_api_status_has_no_key_fingerprint _______
 
-self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x73030c3c2750>
-api_env = <starlette.testclient.TestClient object at 0x730275198830>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73027519ade0>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-153/test_api_status_has_no_key_fin0')
+self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x752b402d7a40>
+api_env = <starlette.testclient.TestClient object at 0x752aa9349010>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752aa934a390>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-263/test_api_status_has_no_key_fin0')
 
     def test_api_status_has_no_key_fingerprint(self, api_env, monkeypatch,
                                                tmp_path):
@@ -183,4 +183,4 @@ FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_a
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
 FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
-5 failed, 458 passed, 2 warnings in 81.83s (0:01:21)
+5 failed, 459 passed, 2 warnings in 89.04s (0:01:29)
