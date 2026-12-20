@@ -1,10 +1,11 @@
-candidate product commit: df0e88d39e2e91134f9ea0316730a0d98731663b
-candidate HEAD at test run: df0e88d39e2e91134f9ea0316730a0d98731663b
-base: 382df005505f8198b5255a1c8a0d6b2a32d0d422
+candidate product commit: ee97be3939c9f5590383cc49450de451673e1930
+candidate HEAD at test run: ee97be3939c9f5590383cc49450de451673e1930
+base: 382df005505f8198b5255a1c8a0d6b2a32d0d422 (deployed 2.58.370 591674872)
+production baseline profiled read-only: 2.58.372 5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a (not deployed/mutated this round)
 
 == node/python syntax ==
 web/app.js OK
-python compile OK
+python compile OK (services, tests, evidence scripts)
 git diff --check OK
 
 == JS focused (9) ==
@@ -19,27 +20,53 @@ tests/js/m4b3_experience_feed_test.js: MOD-ACL-UX-M4B3-EXPERIENCE-OK
 tests/js/admin_ui_r2_full_migration_test.js: ADMIN-UI-R2-FULL-MIGRATION-OK
 
 == routes contract ==
-CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-04-65d8a9ced6de-ea6702d5/tests/fixtures/routes_contract.json соответствует web/api/routes.py
-CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-04-65d8a9ced6de-ea6702d5/tests/fixtures/shop_routes_contract.json соответствует web/api/shop.py
+CHECK OK: tests/fixtures/routes_contract.json соответствует web/api/routes.py
+CHECK OK: tests/fixtures/shop_routes_contract.json соответствует web/api/shop.py
 
-== route-contract + F8 ==
+== R04-04 API/matrix + quick summary contract + route F8 ==
+pytest tests/test_r04_04_qrng_api.py tests/test_r04_04_qrng_matrix.py \
+  tests/test_mca10b_random_applications_block_d_round1041.py::test_blockE_f8_check_green_and_baselines
+24 passed, 2 warnings in 25.73s
+(new round-4: test_last_check_events_query_uses_component_index, test_summary_lightweight_isolated_and_defers_heavy; API summary asserts lightweight=True)
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 3.75s
-
-== new R04-04 API/matrix + quick summary contract ==
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-22 passed, 2 warnings in 12.36s
-
-== broader 19-file random/QRNG Python set (5 pre-existing baseline failures) ==
-    warnings.warn(
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========================== short test summary info ============================
+== broader 21-file random/QRNG Python set (5 pre-existing baseline failures) ==
+pytest tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py tests/test_admin_ui_r2_corrective.py \
+  tests/test_mca10a_random_source_block_{a,b,c,d,e}_round1037.py tests/test_mca10a_random_source_js_round1037.py \
+  tests/test_mca10b_random_applications_block_{a,b,c,d}_round1041.py tests/test_qrng_f01_activation_batch_scope.py \
+  tests/test_qrng_p1_isolation.py tests/test_qrng_p2_lfdr.py tests/test_qrng_p3_selector.py \
+  tests/test_qrng_p5_ibm_adapter.py tests/test_qrng_p5b_ibm_admin.py tests/test_q07_field_stats.py \
+  tests/test_status_service.py -q
+458 passed, 5 failed in 133.35s
 FAILED tests/test_mca10a_random_source_block_c_round1037.py::TestCatalogContract::test_settings_defaults
 FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_additive_only
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
 FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
-5 failed, 403 passed, 2 warnings in 72.42s (0:01:12)
+All 5 are pre-existing on base 382df0055 (same failures in independent base log; no new round-4 failures).
+
+== production read-only profiling (2.58.372, raw/production_profile_372.json) ==
+old last_check_events query (idx_ts SCAN): 5050.22 ms cold, 521.24 ms, 207.5 ms, 206.28 ms (3 rows)
+new indexed query (idx_mca_events_chat_component SEARCH): 4.38 ms, 2.42 ms, 2.48 ms (3 rows)
+isolated core bundle (all summary random core queries incl. ibm_jobs): 54.45..121.87 ms
+old deployed GET /api/status/summary in quiet window (old schema, field_state/uses_deferred absent):
+  global: 15 samples 276.2..1226.1 ms HTTP 200; chat scope: 261.7..287.7 ms HTTP 200
+production logs 13:58-14:05 show periodic shared-DB stalls: shop-vote tick slow 41-49s (10),
+  vision claim sweep timeout 30.0s (4), task_jobs_recover rollback failed/unrecoverable (1)
+no production writes/QPU/config POST; read-only SSH mode=ro + GET samples only.
+after-deploy HTTP verification of lightweight endpoint remains pending (deploy not performed).
+
+== rendered probe (clean worktree) ==
+before: git_commit=base-archive-382df005505f8198b5255a1c8a0d6b2a32d0d422, worktree_status=[], 9 widths
+after: git_commit=ee97be3939c9f5590383cc49450de451673e1930, worktree_status=[], 9 widths + interactions
+widths 320..1600: 0 page errors, 0 doc/main overflow, providerRowsOverflow=[], 3 summary lines
+interactions:
+  explicit_local: immediate local summary/chain/now without reload
+  return_quantum: loading -> ready via summary (non-GET only POST /api/config), error/retry -> ready; /api/status not requested
+  cold_slow_full: full /api/status delayed 25s, ready 4061 ms, full_status_requested=false, non_get_requests=[]
+  full_status_other_page: full /api/status requested on #/ Status, status_partial=false
+  lfdr_immediate/success/reload: badge/main row/state/last check/result 'доступ проверен' immediately (busy=false)
+  lfdr_failure_immediate/reload: 'проверка не прошла' + reason immediately and after reload
+  lfdr_non_get_requests: ['POST /api/random/test', 'POST /api/random/test'] (success+failure only; no config/QPU smoke)
+  scope: loading -> chat data -> chat local -> summary 503 error/retry -> ready; /api/status not requested
+  slow_reload: summary 4000 ms delayed, loading -> ready -> 503 error/retry -> ready; /api/status not requested, non_get_requests=[]
+shots: 65 files (before/after widths + interactions) refreshed from the clean candidate/base archive.

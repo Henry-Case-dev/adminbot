@@ -1,0 +1,2122 @@
+{
+  "metadata": {
+    "production_version": "2.58.372",
+    "deployed_commit": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a",
+    "date": "2026-12-20 UTC",
+    "mode": "read-only HTTP GET /api/status/summary + sqlite mode=ro query profiling; no writes/QPU/config",
+    "read_only": true,
+    "mutations": 0,
+    "notes": "current production before deploy; isolated-pattern bundle mirrors new lightweight snapshot queries (separate mode=ro connection, indexed checks query)",
+    "script": "plans/features/r04-04/evidence/scripts/profile_production_summary.py",
+    "production_endpoint_state": "2.58.372 old endpoint (field_state/uses_deferred absent/null); postdeploy rerun required for deployed lightweight response"
+  },
+  "runs": {
+    "first_profile_old_cold_warm": {
+      "db": "local_database.db",
+      "old_checks_query": [
+        {
+          "ms": 5050.22,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        },
+        {
+          "ms": 521.24,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        }
+      ],
+      "new_checks_query": [
+        {
+          "ms": 4.38,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SEARCH mca_events USING INDEX idx_mca_events_chat_component (chat_id=? AND component=?)') | (30, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')"
+        }
+      ],
+      "core_bundle": [
+        {
+          "checks_new": {
+            "ms": 3.29,
+            "rows": 3
+          },
+          "state": {
+            "ms": 1.44,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 5.34,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 56.45,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.39,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.06,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.24,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.11,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.04,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 54.48,
+            "rows": 8
+          },
+          "total_ms": 121.87
+        },
+        {
+          "checks_new": {
+            "ms": 3.67,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.76,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 49.4,
+            "rows": 8
+          },
+          "total_ms": 55.06
+        },
+        {
+          "checks_new": {
+            "ms": 3.55,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.76,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.05,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.02,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 49.2,
+            "rows": 8
+          },
+          "total_ms": 54.74
+        },
+        {
+          "checks_new": {
+            "ms": 3.5,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.8,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 51.24,
+            "rows": 8
+          },
+          "total_ms": 56.77
+        }
+      ],
+      "http_summary": [
+        {
+          "status": 200,
+          "ms": 1226.1,
+          "bytes": 24655,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 309.8,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 311.9,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 276.2,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        }
+      ],
+      "interleaved": [
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.55,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.74,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 49.99,
+              "rows": 8
+            },
+            "total_ms": 55.52
+          },
+          "http": {
+            "status": 200,
+            "ms": 1226.1,
+            "bytes": 24655,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.54,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.8,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.49,
+              "rows": 8
+            },
+            "total_ms": 57.06
+          },
+          "http": {
+            "status": 200,
+            "ms": 309.8,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 5.47,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 2.62,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 50.03,
+              "rows": 8
+            },
+            "total_ms": 58.39
+          },
+          "http": {
+            "status": 200,
+            "ms": 311.9,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 5.0,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.89,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.05,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.04,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 52.78,
+              "rows": 8
+            },
+            "total_ms": 59.93
+          },
+          "http": {
+            "status": 200,
+            "ms": 276.2,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        }
+      ]
+    },
+    "global_repeat": {
+      "db": "local_database.db",
+      "read_only": true,
+      "mutations": 0,
+      "http_method": "GET",
+      "http_scope": "global",
+      "http_chat_id": null,
+      "old_checks_query": [
+        {
+          "ms": 207.5,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        },
+        {
+          "ms": 206.28,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        }
+      ],
+      "new_checks_query": [
+        {
+          "ms": 2.42,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SEARCH mca_events USING INDEX idx_mca_events_chat_component (chat_id=? AND component=?)') | (30, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')"
+        }
+      ],
+      "core_bundle": [
+        {
+          "checks_new": {
+            "ms": 3.48,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.86,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.04,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 50.16,
+            "rows": 8
+          },
+          "total_ms": 55.75
+        },
+        {
+          "checks_new": {
+            "ms": 3.61,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.85,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 49.64,
+            "rows": 8
+          },
+          "total_ms": 55.33
+        },
+        {
+          "checks_new": {
+            "ms": 3.63,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.74,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 49.06,
+            "rows": 8
+          },
+          "total_ms": 54.67
+        },
+        {
+          "checks_new": {
+            "ms": 3.64,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.79,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 48.79,
+            "rows": 8
+          },
+          "total_ms": 54.45
+        }
+      ],
+      "http_summary": [
+        {
+          "status": 200,
+          "ms": 298.8,
+          "bytes": 24654,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 281.8,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 279.5,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 281.5,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        }
+      ],
+      "interleaved": [
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.62,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.82,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 49.9,
+              "rows": 8
+            },
+            "total_ms": 55.59
+          },
+          "http": {
+            "status": 200,
+            "ms": 298.8,
+            "bytes": 24654,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.67,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.77,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.69,
+              "rows": 8
+            },
+            "total_ms": 57.38
+          },
+          "http": {
+            "status": 200,
+            "ms": 281.8,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.85,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.8,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.05,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.57,
+              "rows": 8
+            },
+            "total_ms": 57.49
+          },
+          "http": {
+            "status": 200,
+            "ms": 279.5,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.84,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.8,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.04,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.06,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.04,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.04,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 52.35,
+              "rows": 8
+            },
+            "total_ms": 58.3
+          },
+          "http": {
+            "status": 200,
+            "ms": 281.5,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        }
+      ],
+      "http_stats": {
+        "samples": 4,
+        "ok": 4,
+        "errors": 0,
+        "min_ms": 279.5,
+        "max_ms": 298.8,
+        "bundle_ms": [
+          55.75,
+          55.33,
+          54.67,
+          54.45
+        ]
+      }
+    },
+    "chat_scope": {
+      "db": "local_database.db",
+      "read_only": true,
+      "mutations": 0,
+      "http_method": "GET",
+      "http_scope": "chat",
+      "http_chat_id": -1005778012842,
+      "old_checks_query": [
+        {
+          "ms": 212.8,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        },
+        {
+          "ms": 217.88,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        }
+      ],
+      "new_checks_query": [
+        {
+          "ms": 2.48,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SEARCH mca_events USING INDEX idx_mca_events_chat_component (chat_id=? AND component=?)') | (30, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')"
+        }
+      ],
+      "core_bundle": [
+        {
+          "checks_new": {
+            "ms": 3.36,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.76,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.04,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 50.59,
+            "rows": 8
+          },
+          "total_ms": 55.95
+        },
+        {
+          "checks_new": {
+            "ms": 3.61,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.05,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.8,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.03,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.01,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.04,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 50.46,
+            "rows": 8
+          },
+          "total_ms": 56.09
+        }
+      ],
+      "http_summary": [
+        {
+          "status": 200,
+          "ms": 287.7,
+          "bytes": 18891,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "chat",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 284.0,
+          "bytes": 18891,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "chat",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 261.7,
+          "bytes": 18892,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "chat",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        }
+      ],
+      "interleaved": [
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.68,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.77,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.04,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 50.37,
+              "rows": 8
+            },
+            "total_ms": 56.06
+          },
+          "http": {
+            "status": 200,
+            "ms": 287.7,
+            "bytes": 18891,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "chat",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 6.84,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.09,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 3.24,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.04,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.06,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.05,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.06,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 67.46,
+              "rows": 8
+            },
+            "total_ms": 77.95
+          },
+          "http": {
+            "status": 200,
+            "ms": 284.0,
+            "bytes": 18891,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "chat",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 6.5,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.84,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 50.81,
+              "rows": 8
+            },
+            "total_ms": 59.4
+          },
+          "http": {
+            "status": 200,
+            "ms": 261.7,
+            "bytes": 18892,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "chat",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        }
+      ],
+      "http_stats": {
+        "samples": 3,
+        "ok": 3,
+        "errors": 0,
+        "min_ms": 261.7,
+        "max_ms": 287.7,
+        "bundle_ms": [
+          55.95,
+          56.09
+        ]
+      }
+    },
+    "interleaved_repeat": {
+      "db": "local_database.db",
+      "old_checks_query": [
+        {
+          "ms": 212.86,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        },
+        {
+          "ms": 209.89,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')"
+        }
+      ],
+      "new_checks_query": [
+        {
+          "ms": 2.6,
+          "rows": 3,
+          "plan": "(5, 0, 0, 'SEARCH mca_events USING INDEX idx_mca_events_chat_component (chat_id=? AND component=?)') | (30, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')"
+        }
+      ],
+      "core_bundle": [
+        {
+          "checks_new": {
+            "ms": 3.63,
+            "rows": 3
+          },
+          "state": {
+            "ms": 0.03,
+            "rows": 1
+          },
+          "last_batch": {
+            "ms": 0.06,
+            "rows": 1
+          },
+          "journal_stats": {
+            "ms": 1.87,
+            "rows": 2
+          },
+          "quota": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "provider_stock": {
+            "ms": 0.04,
+            "rows": 3
+          },
+          "last_refills": {
+            "ms": 0.04,
+            "rows": 14
+          },
+          "last_use": {
+            "ms": 0.02,
+            "rows": 1
+          },
+          "recent_draws": {
+            "ms": 0.03,
+            "rows": 8
+          },
+          "ibm_jobs": {
+            "ms": 52.95,
+            "rows": 8
+          },
+          "total_ms": 58.73
+        }
+      ],
+      "http_summary": [
+        {
+          "status": 200,
+          "ms": 289.9,
+          "bytes": 24653,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 287.0,
+          "bytes": 24650,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 277.7,
+          "bytes": 24654,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 286.9,
+          "bytes": 24653,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 290.7,
+          "bytes": 24656,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 283.0,
+          "bytes": 24653,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        },
+        {
+          "status": 200,
+          "ms": 404.8,
+          "bytes": 24655,
+          "projection": "summary",
+          "has_random": true,
+          "random_available": true,
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "blocker": "permission_denied",
+          "recent_draws_scope": "global",
+          "field_state": null,
+          "uses_deferred": null,
+          "error": null
+        }
+      ],
+      "interleaved": [
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.43,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.8,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 52.28,
+              "rows": 8
+            },
+            "total_ms": 57.75
+          },
+          "http": {
+            "status": 200,
+            "ms": 289.9,
+            "bytes": 24653,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.69,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.84,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.72,
+              "rows": 8
+            },
+            "total_ms": 57.52
+          },
+          "http": {
+            "status": 200,
+            "ms": 287.0,
+            "bytes": 24650,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.54,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.75,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.26,
+              "rows": 8
+            },
+            "total_ms": 56.79
+          },
+          "http": {
+            "status": 200,
+            "ms": 277.7,
+            "bytes": 24654,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.74,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.87,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 50.7,
+              "rows": 8
+            },
+            "total_ms": 56.58
+          },
+          "http": {
+            "status": 200,
+            "ms": 286.9,
+            "bytes": 24653,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 3.63,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.06,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.85,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 51.75,
+              "rows": 8
+            },
+            "total_ms": 57.49
+          },
+          "http": {
+            "status": 200,
+            "ms": 290.7,
+            "bytes": 24656,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 5.01,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.81,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.03,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.04,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.03,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.01,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.03,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 49.76,
+              "rows": 8
+            },
+            "total_ms": 56.83
+          },
+          "http": {
+            "status": 200,
+            "ms": 283.0,
+            "bytes": 24653,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        },
+        {
+          "bundle": {
+            "checks_new": {
+              "ms": 4.01,
+              "rows": 3
+            },
+            "state": {
+              "ms": 0.05,
+              "rows": 1
+            },
+            "last_batch": {
+              "ms": 0.07,
+              "rows": 1
+            },
+            "journal_stats": {
+              "ms": 1.99,
+              "rows": 2
+            },
+            "quota": {
+              "ms": 0.04,
+              "rows": 1
+            },
+            "provider_stock": {
+              "ms": 0.06,
+              "rows": 3
+            },
+            "last_refills": {
+              "ms": 0.04,
+              "rows": 14
+            },
+            "last_use": {
+              "ms": 0.02,
+              "rows": 1
+            },
+            "recent_draws": {
+              "ms": 0.04,
+              "rows": 8
+            },
+            "ibm_jobs": {
+              "ms": 60.31,
+              "rows": 8
+            },
+            "total_ms": 66.64
+          },
+          "http": {
+            "status": 200,
+            "ms": 404.8,
+            "bytes": 24655,
+            "projection": "summary",
+            "has_random": true,
+            "random_available": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "blocker": "permission_denied",
+            "recent_draws_scope": "global",
+            "field_state": null,
+            "uses_deferred": null,
+            "error": null
+          }
+        }
+      ]
+    }
+  },
+  "production_log_evidence_1358_1405": {
+    "shop_vote_tick_slow": [
+      {
+        "time": "13:58:26",
+        "detail": "10602.54"
+      },
+      {
+        "time": "13:58:32",
+        "detail": "1185.37"
+      },
+      {
+        "time": "13:59:26",
+        "detail": "49002.75"
+      },
+      {
+        "time": "14:00:19",
+        "detail": "42581.20"
+      },
+      {
+        "time": "14:00:59",
+        "detail": "446.73"
+      },
+      {
+        "time": "14:01:51",
+        "detail": "47061.41"
+      },
+      {
+        "time": "14:02:43",
+        "detail": "41592.04"
+      },
+      {
+        "time": "14:03:44",
+        "detail": "45748.52"
+      },
+      {
+        "time": "14:04:49",
+        "detail": "45161.77"
+      },
+      {
+        "time": "14:04:55",
+        "detail": "1238.51"
+      }
+    ],
+    "vision_claim_sweep_timeout": [
+      {
+        "time": "13:59:09",
+        "detail": "30.0s"
+      },
+      {
+        "time": "14:00:04",
+        "detail": "30.0s"
+      },
+      {
+        "time": "14:02:34",
+        "detail": "30.0s"
+      },
+      {
+        "time": "14:04:34",
+        "detail": "30.0s"
+      }
+    ],
+    "vision_maintenance_stage_timeout": [
+      {
+        "time": "14:00:04",
+        "detail": "recover_stale"
+      }
+    ],
+    "db_rollback_failed": [
+      {
+        "time": "14:00:04",
+        "detail": "task_jobs_recover"
+      }
+    ],
+    "db_connection_unrecoverable": [
+      {
+        "time": "14:00:04",
+        "detail": "task_jobs_recover"
+      }
+    ]
+  },
+  "root_cause_summary": {
+    "old_last_check_query_ms": [
+      5050.22,
+      521.24,
+      207.5,
+      206.28
+    ],
+    "new_indexed_last_check_ms": [
+      4.38,
+      2.42,
+      2.48
+    ],
+    "old_query_plan": "(5, 0, 0, 'SCAN mca_events USING INDEX idx_mca_events_ts')",
+    "new_query_plan": "(5, 0, 0, 'SEARCH mca_events USING INDEX idx_mca_events_chat_component (chat_id=? AND component=?)') | (30, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')",
+    "isolated_core_bundle_ms_global": [
+      121.87,
+      55.06,
+      54.74,
+      56.77,
+      55.75,
+      55.33,
+      54.67,
+      54.45
+    ],
+    "isolated_core_bundle_ms_chat": [
+      55.95,
+      56.09
+    ],
+    "http_summary_ms_global": [
+      1226.1,
+      309.8,
+      311.9,
+      276.2,
+      298.8,
+      281.8,
+      279.5,
+      281.5,
+      289.9,
+      287.0,
+      277.7,
+      286.9,
+      290.7,
+      283.0,
+      404.8
+    ],
+    "http_summary_ms_chat": [
+      287.7,
+      284.0,
+      261.7
+    ],
+    "shared_db_queue_stalls": "production logs show periodic 30-49s stalls (shop-vote recover_stale, vision claim sweep timeout, task_jobs_recover rollback/connection unrecoverable) that also block summary on shared aiosqlite connection"
+  },
+  "postdeploy_expected": {
+    "summary": "HTTP 200, projection=summary, has_random=true, field_state=deferred, uses_deferred=true, recent_draws_scope matches requested scope, no errors; low ms under serial and parallel GET samples",
+    "full_status": "HTTP 200, projection not summary, random.field.ready=true, random.uses.enabled boolean; full contract preserved",
+    "db_query": "new_checks_query plan uses SEARCH mca_events USING INDEX idx_mca_events_chat_component; isolated core_bundle stays far below app 7s timeout",
+    "postdeploy_command_example": "ssh <host> \"cd /var/www/admin_bot && venv/bin/python - --db local_database.db --http-samples 5 --http-parallel 3 --http-interval 1 --http-timeout 8 --full-status\" < plans/features/r04-04/evidence/scripts/profile_production_summary.py"
+  }
+}
