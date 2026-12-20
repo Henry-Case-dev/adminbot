@@ -1,5 +1,5 @@
-candidate product commit: 4eb1260f67fb87b44af7b119289461d37c6d005b
-candidate HEAD at test run: a0e2005d67d3e5b9b26cc915bca125946f0411d2
+candidate product commit: 144323027f6972021a36f7cc5fe370223fc833ec
+candidate HEAD at test run: 144323027f6972021a36f7cc5fe370223fc833ec
 
 == node/python syntax ==
 web/app.js OK
@@ -16,21 +16,17 @@ tests/js/qrng_p5b_ibm_fields_test.js: QRNG-P5B-OK
 tests/js/round1037_random_source_test.js: MCA10A-RANDOM-OK
 tests/js/m4b3_experience_feed_test.js: MOD-ACL-UX-M4B3-EXPERIENCE-OK
 
-== route-contract + F8 (candidate-fixed) ==
-    warnings.warn(
+== route-contract + F8 ==
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 4.96s
+1 passed, 1 warning in 4.53s
 
 == new R04-04 Python tests ==
-    warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-19 passed, 2 warnings in 13.81s
+19 passed, 2 warnings in 13.17s
 
-== broader 18-file random/QRNG Python set (includes 5 pre-existing baseline failures) ==
-../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
-  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+== broader 18-file random/QRNG Python set (5 pre-existing baseline failures) ==
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
@@ -40,4 +36,4 @@ FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_a
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
 FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
-5 failed, 398 passed, 2 warnings in 74.87s (0:01:14)
+5 failed, 398 passed, 2 warnings in 74.54s (0:01:14)
