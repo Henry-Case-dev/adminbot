@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R04-06 combined rendered probe on the integrated 2.58.372 live-fix candidate.
+"""R04-06 combined rendered probe on the integrated 2.58.373 live-fix candidate.
 
 Own loopback fixture (synthetic data only; no production/Telegram/secrets)
 serves the REAL web/ files. Verifies R04-01..05 coexist across widths,
@@ -111,7 +111,15 @@ INIT_HOOK = r"""(() => {
     const origFetch = window.fetch.bind(window);
     window.fetch = function(input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
+      let xchat = null;
+      try {
+        if (init && init.headers) {
+          if (typeof init.headers.get === 'function') xchat = init.headers.get('X-Chat-Id');
+          else if (init.headers['X-Chat-Id'] != null) xchat = init.headers['X-Chat-Id'];
+        }
+      } catch (e) {}
       const rec = {path: url.split('?')[0], query: url.includes('?') ? url.split('?')[1] : '',
+                   method: (init && init.method) || 'GET', xchat: xchat,
                    t0: performance.now(), t1: null, status: null, ok: null, aborted: false};
       window.__p6.api.push(rec);
       if (init && init.signal) {
@@ -151,6 +159,12 @@ def post_json(url, body=None):
     req = urllib.request.Request(url, data=json.dumps(body or {}).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read().decode() or "{}")
+
+
+def get_json(url, headers=None, timeout=15):
+    req = urllib.request.Request(url, headers=headers or {}, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode() or "{}")
 
 
@@ -332,7 +346,7 @@ def main():
     report = {
         "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
         "base_commit": __import__("subprocess").run(["git", "rev-parse", "HEAD"], cwd=str(root), capture_output=True, text=True).stdout.strip(),
-        "product_version": "2.58.372",
+        "product_version": "2.58.373",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
         "root": str(root),
@@ -1112,6 +1126,340 @@ def main():
                      retry_state["kind"] == "ready" and len(retry_state["lines"]) == 3 and retry_state["rows"] == 3 and retry_state["statusDone"] == 0,
                      retry_state)
             ctx.close()
+
+            # ── 3b2. R04-04 live 2.58.373 summary-fix: deferred/full contract,
+            # isolated summary reliability under blocked shared DB + scope switches ──
+            r0404_373 = {}
+            post_json(api + "/__test/reset")
+            sum_global = get_json(api + "/api/status/summary",
+                                  {"Cookie": "fixture_role=global"})
+            sum_chat = get_json(api + "/api/status/summary",
+                                {"Cookie": "fixture_role=global",
+                                 "X-Chat-Id": "-1001987654321"})
+            sum_limited = get_json(api + "/api/status/summary",
+                                   {"Cookie": "fixture_role=limited"})
+            full_global = get_json(api + "/api/status",
+                                   {"Cookie": "fixture_role=global"})
+            full_chat = get_json(api + "/api/status",
+                                 {"Cookie": "fixture_role=global",
+                                  "X-Chat-Id": "-1001987654321"})
+
+            def _summary_contract_ok(body, scope):
+                rnd = body.get("random") or {}
+                f = rnd.get("field") or {}
+                u = rnd.get("uses") or {}
+                return (body.get("projection") == "summary" and
+                        rnd.get("enabled") is True and rnd.get("available") is True and
+                        rnd.get("diagnostics_deferred") is True and
+                        f.get("state") == "deferred" and f.get("deferred") is True and
+                        f.get("ready") is False and f.get("scope") == scope and
+                        "primary" not in f and "observations" not in f and
+                        u.get("deferred") is True and u.get("enabled") is None and
+                        (u.get("events") or []) == [] and u.get("scope") == scope and
+                        rnd.get("recent_draws_scope") == scope and
+                        len(rnd.get("providers") or []) == 3 and
+                        rnd.get("provider_reserve") == {"ibm_quantum": 0, "anu": 1053, "lfdr": 1023} and
+                        rnd.get("forecast") is not None)
+
+            def _full_contract_ok(body, scope, obs, cells, maps):
+                rnd = body.get("random") or {}
+                f = rnd.get("field") or {}
+                u = rnd.get("uses") or {}
+                ev = (u.get("events") or [{}])[0]
+                return ("diagnostics_deferred" not in rnd and
+                        "projection" not in body and
+                        f.get("ready") is True and f.get("state") == "no_data" and
+                        f.get("scope") == scope and f.get("maps") == maps and
+                        (f.get("primary") or {}).get("observations") == obs and
+                        (f.get("primary") or {}).get("cells") == cells and
+                        u.get("enabled") is True and u.get("deferred") in (None, False) and
+                        u.get("scope") == scope and len(u.get("events") or []) >= 1 and
+                        (ev.get("details") or {}).get("purpose") == "fixture_use_" + scope and
+                        rnd.get("recent_draws_scope") == scope)
+
+            r0404_373["api_contract"] = {
+                "summary_global": sum_global.get("random"),
+                "summary_chat": sum_chat.get("random"),
+                "summary_limited": sum_limited.get("random"),
+                "full_global": {k: (full_global.get("random") or {}).get(k)
+                                for k in ("field", "uses", "recent_draws_scope")},
+                "full_chat": {k: (full_chat.get("random") or {}).get(k)
+                              for k in ("field", "uses", "recent_draws_scope")},
+            }
+            ck.check("r0404 summaryfix API: global summary defers heavy field/uses, keeps essential random",
+                     _summary_contract_ok(sum_global, "global"), r0404_373["api_contract"]["summary_global"])
+            ck.check("r0404 summaryfix API: chat summary scoped deferred field/uses (no global leak)",
+                     _summary_contract_ok(sum_chat, "chat"), r0404_373["api_contract"]["summary_chat"])
+            ck.check("r0404 summaryfix API: limited/restricted summary scoped without data leak",
+                     _summary_contract_ok(sum_limited, "restricted"), r0404_373["api_contract"]["summary_limited"])
+            ck.check("r0404 summaryfix API: full global status keeps real field/uses",
+                     _full_contract_ok(full_global, "global", 21, 3, 2), r0404_373["api_contract"]["full_global"])
+            ck.check("r0404 summaryfix API: full chat status keeps real scoped field/uses",
+                     _full_contract_ok(full_chat, "chat", 6, 2, 1), r0404_373["api_contract"]["full_chat"])
+
+            # UI phase A: cold Status summary shows deferred uses honestly; full
+            # then yields real field/uses. Phase B: a field-unavailable full +
+            # same-scope summary refresh shows deferred field honestly, preserves
+            # confirmed full uses, and restores real field on next full.
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"status_delay_ms": 8000,
+                                              "vitality_quantum": True})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            boot(page, base, "#/status")
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{};
+              const r=vm.statusData&&vm.statusData.random;
+              return !!(r && r.diagnostics_deferred===true); }""", timeout=15000)
+            page.wait_for_timeout(250)
+            page.evaluate("""() => { const root=document.querySelector('[data-random-source]');
+              if (!root) return;
+              const det=root.querySelector('details[data-random-details]'); if (det) det.open=true;
+              const b=[...root.querySelectorAll('button')]
+                .find(x=>/Применения/.test(x.innerText||'')); if (b && !/Скрыть/.test(b.innerText||'')) b.click(); }""")
+            page.wait_for_timeout(200)
+            deferred_ui = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const root=q('[data-random-source]'); const uses=root?root.querySelector('[data-random-uses]'):null;
+              const vm=window.__adminbotVm||{};
+              const api=(window.__p6.api||[]);
+              return {usesText:norm(uses?uses.innerText:''),
+                usesPending:!!(uses && norm(uses.innerText).indexOf('Лента применений загрузится вместе с полной сводкой статуса.')>=0),
+                randomFieldReady:!!(vm.statusData?.random?.field?.ready),
+                randomUsesDeferred:vm.statusData?.random?.uses?.deferred===true,
+                randomFieldScope:vm.statusData?.random?.field?.scope||null,
+                randomUsesScope:vm.statusData?.random?.uses?.scope||null,
+                diagnosticsDeferred:vm.statusData?.random?.diagnostics_deferred===true,
+                statusPartial:!!vm.statusPartial, statusDetailBusy:!!vm.statusDetailBusy,
+                summaryCalls:api.filter(x=>x.path==='/api/status/summary').length,
+                fullDone:api.filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length};
+            }""")
+            r0404_373["deferred_ui"] = deferred_ui
+            ck.check("r0404 summaryfix UI: cold Status summary shows honest deferred uses before full status",
+                     deferred_ui["usesPending"] and
+                     "Пока нет событий" not in deferred_ui["usesText"] and
+                     not deferred_ui["randomFieldReady"] and deferred_ui["randomUsesDeferred"] and
+                     deferred_ui["randomFieldScope"] == "global" and deferred_ui["randomUsesScope"] == "global" and
+                     deferred_ui["diagnosticsDeferred"] and deferred_ui["summaryCalls"] >= 1,
+                     deferred_ui)
+            page.screenshot(path=str(out / "shots" / "combined_r0404_summary_deferred_1440.jpg"), type="jpeg", quality=80)
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{};
+              const r=vm.statusData&&vm.statusData.random;
+              return !!(r && r.field && r.field.ready===true && r.uses &&
+                        typeof r.uses.enabled==='boolean' && vm.statusPartial===false &&
+                        document.querySelector('[data-quantum-field]')); }""", timeout=15000)
+            page.wait_for_timeout(300)
+            full_ui = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const root=q('[data-random-source]'); const uses=root?root.querySelector('[data-random-uses]'):null;
+              const field=q('[data-quantum-field]'); const vm=window.__adminbotVm||{};
+              const r=vm.statusData?.random||{}; const api=(window.__p6.api||[]);
+              return {fieldState:field?field.getAttribute('data-quantum-field-state'):null,
+                fieldText:norm(field?field.innerText:''),
+                usesText:norm(uses?uses.innerText:''),
+                usesPending:!!(uses && norm(uses.innerText).indexOf('загрузится вместе с полной сводкой')>=0),
+                randomFieldReady:r.field?.ready, randomFieldScope:r.field?.scope,
+                fieldObservations:r.field?.primary?.observations, fieldCells:r.field?.primary?.cells,
+                fieldMaps:r.field?.maps,
+                usesEnabled:r.uses?.enabled, usesDeferred:r.uses?.deferred??null,
+                usesScope:r.uses?.scope, usesEvents:(r.uses?.events||[]).length,
+                usesPurpose:r.uses?.events?.[0]?.details?.purpose||null,
+                diagnosticsDeferred:r.diagnostics_deferred===true,
+                statusPartial:!!vm.statusPartial,
+                fullDone:api.filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length};
+            }""")
+            r0404_373["full_ui"] = full_ui
+            ck.check("r0404 summaryfix UI: full status renders real field/uses and clears deferred",
+                     full_ui["fieldState"] != "deferred" and
+                     "Наблюдений 21 · ячеек 3 · карт 2" in full_ui["fieldText"] and
+                     not full_ui["usesPending"] and
+                     full_ui["randomFieldReady"] is True and full_ui["randomFieldScope"] == "global" and
+                     full_ui["fieldObservations"] == 21 and full_ui["fieldCells"] == 3 and full_ui["fieldMaps"] == 2 and
+                     full_ui["usesEnabled"] is True and full_ui["usesDeferred"] in (None, False) and
+                     full_ui["usesScope"] == "global" and full_ui["usesEvents"] == 1 and
+                     full_ui["usesPurpose"] == "fixture_use_global" and
+                     not full_ui["diagnosticsDeferred"] and not full_ui["statusPartial"] and
+                     full_ui["fullDone"] >= 1, full_ui)
+            page.screenshot(path=str(out / "shots" / "combined_r0404_summary_full_1440.jpg"), type="jpeg", quality=80)
+            # Phase B: full field unavailable, then same-scope summary refresh deferred field + preserved uses
+            post_json(api + "/__test/fault", {"status_delay_ms": 0, "field_unavailable": True})
+            prev_at = page.evaluate("() => window.__adminbotVm.statusSummaryAt || 0")
+            page.evaluate("() => { window.__adminbotVm.loadStatus({manual:true}); return true; }")
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{};
+              const f=document.querySelector('[data-quantum-field]');
+              return !!(vm.statusPartial===false && f && f.getAttribute('data-quantum-field-state')==='unavailable'); }""", timeout=8000)
+            field_unavailable_ui = page.evaluate("""() => { const f=document.querySelector('[data-quantum-field]');
+              const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              const vm=window.__adminbotVm||{};
+              return {state:f?f.getAttribute('data-quantum-field-state'):null,
+                text:norm(f?f.innerText:''), randomFieldReady:vm.statusData?.random?.field?.ready,
+                intentsPresent:!!vm.statusData?.intents}; }""")
+            r0404_373["field_unavailable_ui"] = field_unavailable_ui
+            ck.check("r0404 summaryfix UI: field-unavailable full snapshot renders honest unavailable state",
+                     field_unavailable_ui["state"] == "unavailable" and
+                     "Поле недоступно — данные журнала не прочитаны" in field_unavailable_ui["text"] and
+                     field_unavailable_ui["randomFieldReady"] is False and field_unavailable_ui["intentsPresent"],
+                     field_unavailable_ui)
+            post_json(api + "/__test/fault", {"field_unavailable": False, "status_delay_ms": 3000})
+            prev_summary_at = page.evaluate("() => window.__adminbotVm.statusSummaryAt || 0")
+            page.evaluate("() => { window.__adminbotVm.loadStatus({manual:true}); return true; }")
+            page.wait_for_function("(prev) => (window.__adminbotVm.statusSummaryAt||0) > prev",
+                                   arg=prev_summary_at, timeout=5000)
+            page.wait_for_timeout(200)
+            preserve_ui = page.evaluate("""() => { const vm=window.__adminbotVm||{}; const r=vm.statusData?.random||{};
+              const f=document.querySelector('[data-quantum-field]');
+              const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              return {fieldState:f?f.getAttribute('data-quantum-field-state'):null,
+                fieldText:norm(f?f.innerText:''),
+                fieldReady:r.field?.ready, fieldScope:r.field?.scope,
+                fieldDeferred:r.field?.deferred===true,
+                usesEnabled:r.uses?.enabled, usesScope:r.uses?.scope,
+                usesEvents:(r.uses?.events||[]).length,
+                diagnosticsDeferred:r.diagnostics_deferred===true,
+                statusPartial:!!vm.statusPartial, statusDetailBusy:!!vm.statusDetailBusy};
+            }""")
+            r0404_373["same_scope_deferred_field"] = preserve_ui
+            ck.check("r0404 summaryfix UI: same-scope summary refresh shows deferred field honestly while preserving confirmed full uses",
+                     preserve_ui["fieldState"] == "deferred" and
+                     "Поле загрузится вместе с полной сводкой статуса" in preserve_ui["fieldText"] and
+                     preserve_ui["fieldReady"] is False and preserve_ui["fieldDeferred"] and
+                     preserve_ui["usesEnabled"] is True and preserve_ui["usesScope"] == "global" and
+                     preserve_ui["usesEvents"] == 1, preserve_ui)
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{};
+              const f=document.querySelector('[data-quantum-field]');
+              return !!(vm.statusData && vm.statusPartial===false && vm.statusData.random &&
+                        vm.statusData.random.field && vm.statusData.random.field.ready===true &&
+                        f && f.getAttribute('data-quantum-field-state')!=='deferred'); }""", timeout=12000)
+            page.wait_for_timeout(250)
+            after_refresh = page.evaluate("""() => { const vm=window.__adminbotVm||{}; const r=vm.statusData?.random||{};
+              const f=document.querySelector('[data-quantum-field]');
+              const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+              return {fieldState:f?f.getAttribute('data-quantum-field-state'):null,
+                fieldText:norm(f?f.innerText:''),
+                fieldReady:r.field?.ready, usesEnabled:r.uses?.enabled,
+                usesEvents:(r.uses?.events||[]).length, statusPartial:!!vm.statusPartial}; }""")
+            r0404_373["after_same_scope_full"] = after_refresh
+            ck.check("r0404 summaryfix UI: full after same-scope refresh restores real field and stays coherent",
+                     after_refresh["fieldReady"] is True and
+                     "Наблюдений 21 · ячеек 3 · карт 2" in after_refresh["fieldText"] and
+                     after_refresh["usesEnabled"] is True and after_refresh["usesEvents"] == 1 and
+                     not after_refresh["statusPartial"], after_refresh)
+            r0404_373["ui_errors"] = errs[:5]
+            ck.check("r0404 summaryfix UI deferred/full: no page errors", not errs, errs[:3])
+            ctx.close()
+            post_json(api + "/__test/fault", {"field_unavailable": False,
+                                              "vitality_quantum": False})
+
+            # Cold Random reliability under blocked shared DB (full /api/status
+            # hangs) on repeated cold reloads and UI scope switches.
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"shared_db_blocked": True, "status_delay_ms": 0,
+                                              "status_http": 0, "summary_http": 0,
+                                              "summary_delay_ms": 0})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            Reloads = []
+            for i in range(5):
+                t0 = time.time()
+                if i == 0:
+                    page.goto(base + "/web/?fixture_role=global#/modules/random/settings",
+                              wait_until="domcontentloaded")
+                else:
+                    page.reload(wait_until="domcontentloaded")
+                page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=20000)
+                page.wait_for_function("() => { const e=document.querySelector('[data-random-summary]'); return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }", timeout=7000)
+                elapsed = round((time.time() - t0) * 1000, 1)
+                page.wait_for_timeout(120)
+                info = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+                  const vm=window.__adminbotVm||{}; const api=(window.__p6.api||[]);
+                  const r=vm.statusData?.random||{};
+                  const sums=api.filter(x=>x.path==='/api/status/summary');
+                  return {kind:q('[data-random-summary]')?.getAttribute('data-random-status-kind'),
+                    lines:[...document.querySelectorAll('[data-random-summary-line]')].map(x=>norm(x.innerText)),
+                    rows:document.querySelectorAll('[data-random-provider-summary]').length,
+                    lfdrEnabled:!!(q('[data-random-check-lfdr]') && !q('[data-random-check-lfdr]').disabled),
+                    fieldScope:r.field?.scope||null, usesScope:r.uses?.scope||null,
+                    recentScope:r.recent_draws_scope||null,
+                    diagnosticsDeferred:r.diagnostics_deferred===true,
+                    activeChatId:vm.activeChatId??null,
+                    summaryCalls:sums.length,
+                    lastSummaryXchat:sums.length?sums[sums.length-1].xchat:null,
+                    fullCalls:api.filter(x=>x.path==='/api/status').length,
+                    fullDone:api.filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length,
+                    posts:api.filter(x=>(x.method||'GET')!=='GET').length};
+                }""")
+                Reloads.append({"run": i + 1, "elapsed_ms": elapsed, **info})
+            r0404_373["blocked_db_reloads"] = Reloads
+            ck.check("r0404 summaryfix reliability: 5 cold Random reloads under blocked shared DB all ready fast, no full status/POST/errors",
+                     all(r["kind"] == "ready" and len(r["lines"]) == 3 and all(r["lines"]) and r["rows"] == 3 and
+                         r["lfdrEnabled"] and r["diagnosticsDeferred"] and
+                         r["fieldScope"] == "global" and r["usesScope"] == "global" and
+                         r["recentScope"] == "global" and r["elapsed_ms"] < 7000 and
+                         r["fullDone"] == 0 and r["posts"] == 0 for r in Reloads) and
+                     all(r["fullCalls"] == 0 for r in Reloads),
+                     Reloads)
+            # real UI scope switches global <-> chat on Random page
+            switches = []
+            for i in range(6):
+                target_chat = (i % 2 == 0)
+                target_key = "-1001987654321" if target_chat else "global"
+                target_scope = "chat" if target_chat else "global"
+                t0 = time.time()
+                page.evaluate("() => { const t=document.querySelector('.scope-trigger'); if (t) t.click(); }")
+                page.wait_for_function("() => !!document.querySelector('#scope-panel')", timeout=4000)
+                page.evaluate("""(key) => { const el=document.querySelector('#scope-panel .scope-option[data-scope-key="' + key + '"]'); if (el) el.click(); }""", target_key)
+                page.wait_for_function("""(exp) => { const vm=window.__adminbotVm||{};
+                  const r=vm.statusData&&vm.statusData.random;
+                  const e=document.querySelector('[data-random-summary]');
+                  const wantChat = exp.scope === 'chat';
+                  const activeOk = wantChat ? String(vm.activeChatId) === String(exp.chat) : vm.activeChatId === null;
+                  return !!(activeOk && e && e.getAttribute('data-random-status-kind')==='ready' &&
+                    r && r.diagnostics_deferred===true && r.field && r.field.scope===exp.scope &&
+                    r.uses && r.uses.scope===exp.scope && r.recent_draws_scope===exp.scope); }""",
+                    arg={"scope": target_scope, "chat": target_key}, timeout=7000)
+                elapsed = round((time.time() - t0) * 1000, 1)
+                page.wait_for_timeout(120)
+                info = page.evaluate("""() => { const q=s=>document.querySelector(s); const norm=x=>String(x==null?'':x).replace(/\\s+/g,' ').trim();
+                  const vm=window.__adminbotVm||{}; const r=vm.statusData?.random||{};
+                  const api=(window.__p6.api||[]);
+                  const sums=api.filter(x=>x.path==='/api/status/summary');
+                  return {kind:q('[data-random-summary]')?.getAttribute('data-random-status-kind'),
+                    lines:[...document.querySelectorAll('[data-random-summary-line]')].map(x=>norm(x.innerText)),
+                    rows:document.querySelectorAll('[data-random-provider-summary]').length,
+                    activeChatId:vm.activeChatId??null,
+                    fieldScope:r.field?.scope||null, usesScope:r.uses?.scope||null,
+                    fieldReady:r.field?.ready===true, usesEnabled:r.uses?.enabled,
+                    recentScope:r.recent_draws_scope||null,
+                    diagnosticsDeferred:r.diagnostics_deferred===true,
+                    summaryCalls:sums.length,
+                    lastSummaryXchat:sums.length?sums[sums.length-1].xchat:null,
+                    fullCalls:api.filter(x=>x.path==='/api/status').length,
+                    fullDone:api.filter(x=>x.path==='/api/status' && x.t1!=null && !x.aborted).length,
+                    posts:api.filter(x=>(x.method||'GET')!=='GET').length};
+                }""")
+                switches.append({"i": i + 1, "target": target_scope,
+                                 "targetChat": target_key if target_chat else None,
+                                 "elapsed_ms": elapsed, **info})
+            r0404_373["blocked_db_scope_switches"] = switches
+            ck.check("r0404 summaryfix reliability: 6 UI scope switches under blocked shared DB all ready scoped, no stale/global leak/full status/POST",
+                     all(s["kind"] == "ready" and len(s["lines"]) == 3 and all(s["lines"]) and s["rows"] == 3 and
+                         s["fieldScope"] == s["target"] and s["usesScope"] == s["target"] and
+                         s["recentScope"] == s["target"] and s["diagnosticsDeferred"] and
+                         not s["fieldReady"] and s["usesEnabled"] is None and
+                         s["elapsed_ms"] < 7000 and s["fullCalls"] == 0 and s["fullDone"] == 0 and s["posts"] == 0 and
+                         (str(s["lastSummaryXchat"]) == str(s["targetChat"]) if s["target"] == "chat"
+                          else s["lastSummaryXchat"] in (None, "")) for s in switches),
+                     switches)
+            r0404_373["reliability_errors"] = errs[:5]
+            ck.check("r0404 summaryfix reliability: no page errors under blocked shared DB/scope switches",
+                     not errs, errs[:3])
+            ctx.close()
+            post_json(api + "/__test/fault", {"shared_db_blocked": False, "status_delay_ms": 0,
+                                              "vitality_quantum": False, "field_unavailable": False})
+            report["sections"]["r0404_summaryfix"] = r0404_373
 
             # ── 3c. R04-05 live-like core/full subset + load-more (800/2400 full) ──
             post_json(api + "/__test/reset")

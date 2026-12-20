@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 WEB = ROOT / "web"
 STATIC = WEB / "static"
-VERSION = "2.58.372"
+VERSION = "2.58.373"
 
 TEXT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -389,6 +389,9 @@ def reset_state():
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
+                "shared_db_blocked": False,
+                "vitality_quantum": False,
+                "field_unavailable": False,
                 "cog_http": 0,
                 "cog_delay_ms": 0,
                 "cog_delay_by_chat": {},
@@ -527,6 +530,16 @@ def r04_random_status(now, headers=None):
             if it.get("key") == "memory.random_source":
                 mode_item = it
                 break
+        try:
+            chat_id = chat_id_from_headers(headers or {})
+        except Exception:
+            chat_id = None
+        try:
+            role = role_from_headers(headers or {})
+        except Exception:
+            role = "global"
+        scope = "restricted" if role == "limited" else (
+            "chat" if chat_id is not None else "global")
         selected = _eff("memory.random_source", "quantum")
         order = STATE["global_values"].get("random.fallback_order", [])
         if isinstance(order, str):
@@ -605,7 +618,7 @@ def r04_random_status(now, headers=None):
             "source": "pseudorandom", "provider": "python-random",
             "provider_id": None, "fallback_reason": blocker,
             "purpose": "sleep_after_consolidation",
-        } if not explicit_local else None
+        } if (scope in ("global", "chat") and not explicit_local) else None
         return {
             "enabled": True, "available": True,
             "selected_source": selected, "effective_source": effective_source,
@@ -641,7 +654,7 @@ def r04_random_status(now, headers=None):
             "ibm_usage_remaining_ru": None, "ibm_usage_remaining_seconds": None,
             "ibm_usage_limit_reached": None, "ibm_key_present": True,
             "ibm_crn_present": True, "ibm_dependency": True, "plan": "Trial",
-            "policy_version": "mca10a-v1", "recent_draws": [], "recent_draws_scope": "global",
+            "policy_version": "mca10a-v1", "recent_draws": [], "recent_draws_scope": scope,
             "forecast": {"mode": effective_source, "selected_source": selected,
                          "primary_provider": primary, "resolved_primary": primary if not explicit_local else None,
                          "effective_provider": effective_provider,
@@ -653,8 +666,36 @@ def r04_random_status(now, headers=None):
                          "computed_without_request": True},
             "fallback_provider": (primary if blocker and not explicit_local else None),
             "skip_reasons": ([{"provider": primary, "reason": blocker}] if blocker and not explicit_local else []),
-            "field": {"ready": False, "state": "unavailable"},
-            "uses": {"enabled": True, "events": [], "cursor": None, "scope": "global"},
+            "field": {
+                "ready": True, "state": "no_data",
+                "policy_version": "q07-field-v1", "window_days": 30,
+                "generated_at": base_ts, "scope": scope,
+                "maps": 2 if scope == "global" else (1 if scope == "chat" else 0),
+                "primary": {
+                    "cells": 3 if scope == "global" else (2 if scope == "chat" else 0),
+                    "observations": (21 if scope == "global" else
+                                     (6 if scope == "chat" else 0)),
+                    "state": "no_data", "anomaly_kind": "none",
+                    "null_quantile": 0.95,
+                },
+            },
+            "uses": ({
+                "enabled": True, "cursor": 1, "scope": scope,
+                "events": [{
+                    "key": "fixture-use-" + scope, "ts": base_ts - 180,
+                    "event_name": "random_uses", "outcome": "success",
+                    "stage": "fixture", "reason_code": None,
+                    "details": {
+                        "purpose": "fixture_use_" + scope,
+                        "actual_source": effective_source,
+                        "actual_provider": effective_provider,
+                        "selected": "fixture", "form": "observation",
+                    },
+                }],
+            } if scope in ("global", "chat") else {
+                "enabled": False, "events": [], "cursor": None,
+                "scope": scope,
+            }),
         }
 
 def status_payload(query, headers):
@@ -728,6 +769,8 @@ def status_payload(query, headers):
     }
     if flt.get("server_missing"):
         payload["server"] = None
+    if flt.get("field_unavailable") and isinstance(payload.get("random"), dict):
+        payload["random"]["field"] = {"ready": False, "state": "unavailable"}
     if stale_flag:
         payload["stale"] = True
     if flt.get("status_no_generated_at"):
@@ -1404,6 +1447,23 @@ def api_get(path, query, headers):
             "deep_sleep": {"last_run_at": iso(time.time() - 3600)},
             "generated_at": iso(),
         }
+    if path == "/api/memory/initiative-vitality":
+        vault_enabled = bool(STATE["fault"].get("vitality_quantum"))
+        if not vault_enabled:
+            return 200, {"quantum": {"enabled": False, "hours": 24,
+                                     "mechanisms": {}}}
+        mech = {
+            "honesty": {"status_word_allowed": False, "headline": "нет данных"},
+            "publications": {"published": 0, "silent": 0, "deferred": 0,
+                             "deliveries": 0, "silence_by_cause": {}},
+            "evaluations": {"schedule": 0, "event": 0},
+            "last_draw": {"source": "pseudorandom"},
+            "interval_histogram": [], "candidates": [], "chats": 0,
+        }
+        return 200, {"quantum": {
+            "enabled": True, "hours": 24,
+            "mechanisms": {"nostalgia": copy.deepcopy(mech),
+                           "initiative": copy.deepcopy(mech)}}}
     if path == "/api/me":
         return 200, me_payload(headers)
     if path == "/api/model-routing":
@@ -1437,7 +1497,27 @@ def api_get(path, query, headers):
         full = status_payload(query, headers)
         # Real quick-projection shape from StatusService.build_snapshot(
         # quick=True): empty uptime buckets, pending permsoc placeholder,
-        # global context accounting, heavy sections null, cached llm cards.
+        # global context accounting, lightweight random snapshot (heavy
+        # field/uses diagnostics explicitly deferred; essential random data
+        # real), other heavy sections null, cached llm cards.
+        light_random = copy.deepcopy(full.get("random"))
+        if isinstance(light_random, dict):
+            rscope = (light_random.get("recent_draws_scope")
+                      or (light_random.get("field") or {}).get("scope")
+                      or "global")
+            light_random["diagnostics_deferred"] = True
+            light_random["field"] = {
+                "ready": False, "state": "deferred", "deferred": True,
+                "policy_version": (light_random.get("field") or {}).get(
+                    "policy_version", "q07-field-v1"),
+                "window_days": (light_random.get("field") or {}).get(
+                    "window_days", 30),
+                "generated_at": int(time.time()), "scope": rscope,
+            }
+            light_random["uses"] = {
+                "enabled": None, "deferred": True, "events": [],
+                "cursor": None, "scope": rscope,
+            }
         summary = {
             "bot": full.get("bot"),
             "server": full.get("server"),
@@ -1452,7 +1532,7 @@ def api_get(path, query, headers):
             },
             "permsoc": {"master": None, "enabled": None, "total": 0,
                         "modules": {}, "pending": True},
-            "random": copy.deepcopy(full.get("random")),
+            "random": light_random,
             "quantum": None,
             "experience": None,
             "intents": None,
@@ -1470,6 +1550,8 @@ def api_get(path, query, headers):
         with LOCK:
             code = int(STATE["fault"].get("status_http") or 0)
             delay = float(STATE["fault"].get("status_delay_ms") or 0)
+            if STATE["fault"].get("shared_db_blocked"):
+                delay = max(delay, 30000.0)
             if code:
                 if STATE["fault"].get("status_http_once"):
                     STATE["fault"]["status_http"] = 0
@@ -2024,7 +2106,9 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if isinstance(body, dict):
                     for k in ("status_problem", "status_stale", "status_no_generated_at",
-                              "server_missing", "long_rows", "long_help", "cog_live_like"):
+                              "server_missing", "long_rows", "long_help", "cog_live_like",
+                              "shared_db_blocked", "vitality_quantum",
+                              "field_unavailable"):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",

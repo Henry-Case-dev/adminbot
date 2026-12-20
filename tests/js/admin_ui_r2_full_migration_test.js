@@ -744,7 +744,7 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     }
     const nowIso = new Date().toISOString();
     const freshData = {
-      bot: { state: 'polling', version: '2.58.372' },
+      bot: { state: 'polling', version: '2.58.373' },
       uptime: { generated_at: nowIso },
       server: { cpu_percent: 20, memory: { percent: 40 }, disk: { percent: 50 } },
       llm: [{ module_title: 'Диалог', health: { status: 'ok', ok: true } }]
@@ -807,7 +807,7 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
     // Repeated summary refresh must preserve all confirmed full data.
     {
       const fullPrev = {
-        bot: { state: 'polling', version: '2.58.372', errors_total: 0 },
+        bot: { state: 'polling', version: '2.58.373', errors_total: 0 },
         server: { cpu_percent: 3 },
         llm: [{ module_id: 'chat', module_title: 'Основной', health: { ok: true, status: 'ok' } }],
         llm_stats: { requests: 1 },
@@ -823,7 +823,7 @@ assert.strictEqual(computed.neuralFrameTitle.call({ route: '#/memory/rag', heade
         }
       };
       const quickShape = {
-        bot: { state: 'polling', version: '2.58.372', errors_total: 0 },
+        bot: { state: 'polling', version: '2.58.373', errors_total: 0 },
         server: { cpu_percent: 3 },
         llm: [{ module_id: 'chat', module_title: 'Основной', health: { ok: null, status: 'pending' } }],
         llm_stats: { requests: 1 },
