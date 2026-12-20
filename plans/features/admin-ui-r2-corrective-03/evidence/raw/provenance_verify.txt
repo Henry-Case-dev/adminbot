@@ -1,32 +1,27 @@
 == Product code diff from product commit ==
-product_commit=a9355e6d80bd70667731cd47cd9ed4e788d7b960
-probe_run_head=62f8c7a594403a314d45517a46e2f3c87549fff5
+product_commit=79ba04253d7319d88764e32c6b67cfaa89349b9c
+probe_run_head=9327dce5ab9b87b0b08ce8650a761fb3fba9783d
 (empty above = web/tests identical)
 
 == Bundle rebuild (esbuild 0.28.2) ==
-
-  ../../../../tmp/opencode/provfinal/ascii-rest.js  73.2kb
-
-⚡ Done in 3ms
-
-  ../../../../tmp/opencode/provfinal/canvas-ui.js  179.3kb
-
-⚡ Done in 5ms
-ASCII_IDENTICAL
-CANVAS_IDENTICAL
+build ascii-rest rc=0
+ASCII_REST_IDENTICAL True
 099bb76d5bcb7ca8efa7c340663d49d9885a7de30ea031e9344bcb135180d442  web/static/neural/vendor/ascii-rest.js
+build canvas-ui rc=0
+CANVAS_UI_IDENTICAL True
 90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8  web/static/neural/vendor/canvas-ui.js
 
-== Provenance patch reverse-apply check ==
-ascii-rest-digital-clock.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=6215ddb072a56a7a22fb3e875e5b8440613bece8b5471536a93f3b09c0038686
-ascii-rest-gauge.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=f6f868654e7f12f138b196a378476cbcb5cc5fca9a5d517e9057e41cddc8d309
-ascii-rest-heartbeat.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=57d261d0e587a63b56c31cb35bc00276211ab381f5f25e57140524a3488d8a8a
-ascii-rest-progress-bar.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=3edc5eb6677473a946c9c858f679ea6eaa0f667d0ac01440102660930f1f7978
-ascii-rest-skeleton.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=39168147fe6e24cf8133ce432de16990c7b51040d7622a14ccc42de447424a3a
-ascii-rest-sparkline.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=5a006b105f87e37aab5c687e78c612ca4c925eca76862fa2848fda1006e8e7b3
-ascii-rest-uptime-bar.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=ded63245b0c34270e556b0e5d952199d3a219db5aa84c2583d4afc6ae07389f1
-canvas-ui-DecryptRevealVanilla.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=3f6f883bcb39746822606e9a665f9c23eb057fc1dba5815d2f21c7c1f09b488d
-canvas-ui-ParticleScrollVanilla.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=a220bb8d353f43b9cbec30e3e94167f3b236f6b817b9741ac90137dafda106f3
-canvas-ui-ParticleSelectVanilla.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=116f74d1bcd4cfb541a205547f48f785987bb3b9f41ed7ba5b3055beef21095a
-canvas-ui-VHSVanilla.ts.c03.patch rc=0 reverse_ok=True diff_eq_patch=True sha256=4b1f53964704a086f10ec7e93a593d838932457df9e94470e4fc2ed2f13d1266
+== Provenance patch reverse/forward check ==
+ascii-rest-digital-clock.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=3e2f48393d0db0e70c731a7a2457440b5717416ea68789e1d0118ade74ca2c12
+ascii-rest-gauge.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=6feeb8c201533cee5d64352b7fb248ee14a92ee05997854d5662d6ac2edfdc86
+ascii-rest-heartbeat.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=16feaaaf68b1421c1d1df3639ec80a28dc24d94f7a6df65217b6d045f5c76795
+ascii-rest-progress-bar.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=1cb8d86acf5a91ddd84fb93f9760cef3d06b5b089642c6259cefde1c8193196f
+ascii-rest-skeleton.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=8ca689fe7c7c4d109d1bf1f98a264643c86f4502839ec452b68a392f0f394a4d
+ascii-rest-sparkline.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=ba175903d08fb00d3ad1e5da23490e1dab2f9917d5c8b0e3abcd3c4247144f1c
+ascii-rest-uptime-bar.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=ed46a4ea614ac42d656750384a278725a9774b36eab21fd716d6d0e7681a65a1
+canvas-ui-DecryptRevealVanilla.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=bcdd9c8f9ec345898ca9af7b9884b355464fcd96a93b2ec00bb6b3f73958051e
+canvas-ui-ParticleScrollVanilla.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=b8e5e32ba6e46aaf8ef79c1f73d336a4d8f390419f9c6e105c0f8d813ce56a96
+canvas-ui-ParticleSelectVanilla.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=1d5970c5ff10680933a2bd84b33dcb5afa12ebf3b6923325906779f3ef286134
+canvas-ui-VHSVanilla.ts.c03.patch rc=0 body_eq_diff_trimmed=True reverse_ok=True forward_ok=True sha256=8c2d202c95c3a6f5d58ab668d6064502e907566ab5152852784ece08678e5aa2
 PROVENANCE_OK True
+SHA256SUMS_OK True

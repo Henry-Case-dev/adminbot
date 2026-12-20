@@ -23,22 +23,69 @@ F11-HEARTBEAT-OK
 --- tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js rc=0
 HOTFIX6-LENS-HEARTBEAT-SHELL-OK
 --- tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js rc=1
+node:internal/assert/utils:77
+    throw err;
+    ^
+
 AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:252:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
 
 == Python targeted ==
+E       AssertionError: в системе контролов размеры шрифта — только через токены
+E       assert not <re.Match object; span=(80992, 81007), match='font-size: 1rem'>
+E        +  where <re.Match object; span=(80992, 81007), match='font-size: 1rem'> = <function search at 0x7fd9d59b7ce0>('\\bfont-size:\\s*[0-9.]+\\s*(?:px|rem)', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
+E        +    where <function search at 0x7fd9d59b7ce0> = re.search
+E       AssertionError: оверлеи не привязаны к 100vh (за клавиатурой)
+E       assert not <re.Match object; span=(138764, 138777), match=' height:100vh'>
+E        +  where <re.Match object; span=(138764, 138777), match=' height:100vh'> = <function search at 0x7fd9d59b7ce0>('(?:^|[;{\\s])(?:max-)?height:\\s*100vh', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...{ min-height:36px; padding:0 10px; }\n.shop-editor-panel button, .shop-editor-foot button { box-sizing:border-box; }\n')
+E        +    where <function search at 0x7fd9d59b7ce0> = re.search
+E       AssertionError: [matrix] config stub: items=668 groups=123
+E         [matrix] chat-вариант config: override items=128
+E         Traceback (most recent call last):
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 977, in <module>
+E             sys.exit(main())
+E                      ^^^^^^
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 973, in main
+E             return run(out_dir, port=port)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 525, in run
+E             boot(page, "#/")
+E           File "/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463/tools/ui_evol_w11_controls_e2e.py", line 476, in boot
+E             page.wait_for_selector(".ctl-progress__track", timeout=20000)
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 21637, in wait_for_selector
+E             self._sync(
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 125, in _sync
+E             return task.result()
+E                    ^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/page.py", line 464, in wait_for_selector
+E             return await self._main_frame.wait_for_selector(
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/frame.py", line 406, in wait_for_selector
+E             result = await self._channel.waitForSelector(
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 410, in _mapped
+E             return mapper(await awaitable)
+E                           ^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 394, in finish
+E             raise e from None
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 353, in finish
+E             result = await zone.run_async(lambda: awaitable)
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/utils/zones.py", line 58, in run_async
 E             return await func()
 E                    ^^^^^^^^^^^^
 E         playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 20000ms exceeded.
 E         Call log:
 E           - waiting for locator(".ctl-progress__track") to be visible
-E         
-E         
+E
+E
 E       assert 1 == 0
 E        +  where 1 = CompletedProcess(args=['/home/node/.venvs/adminbot/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRE...for_selector: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator(".ctl-progress__track") to be visible\n\n').returncode
-=========================== short test summary info ============================
 FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
 FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
 FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
-3 failed, 82 passed, 2 warnings in 25.34s
+3 failed, 82 passed, 2 warnings in 25.63s
 
 Note: round1025_hotfix7 fails only pre-existing stale APP_VERSION literal (2.58.255 vs settings 2.58.368). Python 3 failures are pre-existing CSS audits test_one_role_one_component/test_no_100vh_for_keyboard_layout and obsolete live e2e waiting removed .ctl-progress__track; candidate/base targeted baseline in reviewer evidence was same 3 failed/82 passed.
