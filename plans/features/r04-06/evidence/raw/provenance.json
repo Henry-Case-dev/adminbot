@@ -1,0 +1,479 @@
+{
+  "release": "2.58.371",
+  "task": "R04-06",
+  "spec": "plans/ADMINBOT-UI-R2-CORRECTIVE-SPEC-04.md",
+  "branch": "release/2.58.371-r04",
+  "generated_at": "2026-12-20T08:22:09.586998+00:00",
+  "identity": {
+    "base_canonical": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
+    "deployed_2_58_370": "5916748721ed0b97a3010896b46de8d5be0dce48",
+    "previous_rollback_2_58_369": "b47fe8682790d2224d04da2c8050e35205934cde",
+    "earlier_rollback_2_58_368": "c908592066de96800288947552d0ad5fdc09914e",
+    "merged_branches": {
+      "feature/r04-01-scroll-shape": {
+        "head": "f175a6e54973ed836b252b1c4fcb2ece942780db",
+        "product": "793a1f9a69f5936a35b6819fbdec52fc32b7919c"
+      },
+      "feature/r04-02-heartbeat": {
+        "head": "3d01a50b8de8c4edfa8b7beca313bde211a5d462",
+        "product": "a0449ec56356f77e743110d767586b80b8489b28"
+      },
+      "feature/r04-03-select-effect": {
+        "head": "4ef0ef29e90f3cf84e4b0b43e5ff87616ea08469",
+        "product": "87c6b635f654c01862852cdbe43bb43a166be2e6"
+      },
+      "feature/r04-04-qrng": {
+        "head": "f2dbdba5fa2f4bf971d8aba1b90ffe4b2f2e167a",
+        "product": "ba61d5e00f5038d53632bd32de317bb0ce65a731"
+      },
+      "feature/r04-05-cognitive-map": {
+        "head": "a93e29ecc123f7a3f92d21eadfc74debe1092e66",
+        "product": "a93e29ecc123f7a3f92d21eadfc74debe1092e66"
+      }
+    },
+    "product_fix_commit": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
+    "product_fix_tree": "5f9d402e27dd8bd402ed70481d063245615f6e51",
+    "release_metadata_commit": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
+    "release_metadata_tree": "90c762819b02d3dc0150e96861bf34da3f3b8397",
+    "evidence_head_at_generation": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
+    "evidence_tree_at_generation": "90c762819b02d3dc0150e96861bf34da3f3b8397",
+    "app_version": "2.58.371",
+    "schema": {
+      "global_user_version": 65,
+      "shop_schema": 56,
+      "votes_schema": 55
+    }
+  },
+  "vendor": {
+    "canvas_ui_r04_01": {
+      "original": "web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts",
+      "original_sha256": "3c361a3705d295d6186a0de4b81f9e993627e5033a4f300304b189f7becf65cc",
+      "src": "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+      "src_sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+      "patch": "plans/features/r04-01/evidence/provenance/canvas-ui-ParticleScrollVanilla.ts.r04.patch",
+      "patch_sha256": "c54901207de728641689511692f19e0d0e948ae6b3a4dd570049375765116dac",
+      "patch_body_equals_trimmed_diff": true,
+      "patch_forward_exact": true,
+      "patch_reverse_exact": true
+    },
+    "canvas_ui_r04_03": {
+      "original": "web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts",
+      "original_sha256": "20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682",
+      "src": "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts",
+      "src_sha256": "20be1947b206cd73d4ea13be80047962bb324379ff99a973861ab6a1cf84a287",
+      "patch": "plans/features/r04-03/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r0403.patch",
+      "patch_sha256": "f1c8ffa2f89bce201001c8090efd95ab02c48368f123fdb642d9c554b88e376e",
+      "patch_body_equals_trimmed_diff": true,
+      "patch_forward_exact": true,
+      "patch_reverse_exact": true
+    },
+    "ascii_rest_r04_02": {
+      "original": "web/static/neural/vendor/ascii-rest/original/heartbeat.ts",
+      "original_sha256": "024be12b4b7cb05b2e368255d8dffe18f1dc6d7580b304726f7f65458ebfa694",
+      "src": "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+      "src_sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+      "patch": "plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch",
+      "patch_sha256": "fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36",
+      "patch_body_equals_trimmed_diff": true,
+      "patch_forward_exact": true,
+      "patch_reverse_exact": true
+    },
+    "canvas_ui_build": {
+      "entry": "web/static/neural/vendor/canvas-ui/src/index.ts",
+      "bundle": "web/static/neural/vendor/canvas-ui.js",
+      "bundle_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+      "rebuilt_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+      "build_ok": true,
+      "rebuild_byte_identical": true,
+      "esbuild_version": "0.28.2"
+    },
+    "ascii_rest_build": {
+      "entry": "web/static/neural/vendor/ascii-rest/src/index.ts",
+      "bundle": "web/static/neural/vendor/ascii-rest.js",
+      "bundle_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+      "rebuilt_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+      "build_ok": true,
+      "rebuild_byte_identical": true,
+      "esbuild_version": "0.28.2"
+    }
+  },
+  "product_files": {
+    "CHANGELOG.md": {
+      "sha256": "2bdd26ddb332ea985707aa6e1fb9dc2ed7c8809e6ea341285b2a2d99e6912bbd",
+      "bytes": 118654
+    },
+    "README.md": {
+      "sha256": "b10a770513a397cd5023a5ab355b8a532a8a43eb1a0f3dffae2b124d4df359f4",
+      "bytes": 40326
+    },
+    "config/settings.py": {
+      "sha256": "f3f774f42f246f8acc345487555004b4b7dea18626e4da15d17c4658f8530c9f",
+      "bytes": 407115
+    },
+    "plans/docs/param-registry-round1025.meta.md": {
+      "sha256": "f775595c6c457380da8ba63be6f87ff2831763849c76d493f2b3a71c79061bb7",
+      "bytes": 16081
+    },
+    "services/database.py": {
+      "sha256": "3a18fe03b256eda3228098f47a37a768b2b996b35aaaa1bd59737d67d115f855",
+      "bytes": 880391
+    },
+    "services/mca_exploration.py": {
+      "sha256": "fd97b7ab70277962eeb3c23e86765964eccb5f36693c67108b8ad0bacf14a984",
+      "bytes": 121127
+    },
+    "services/mca_random_source.py": {
+      "sha256": "b4752ad12ea0d67441786a1af849b3a63ad4fe5126bdacb15326614f0c0fba5b",
+      "bytes": 404689
+    },
+    "services/status_service.py": {
+      "sha256": "02f06968a42ecea37dbf61efb1ba8b6d575614c2e6d7dcb58a595392131a904c",
+      "bytes": 87177
+    },
+    "tests/js/admin_ui_r2_corrective_04_cogmap_test.js": {
+      "sha256": "0845bb4de8c2a78768f7bd6768c346d9665ad98f837ff05f81ea47dda9bf4916",
+      "bytes": 19516
+    },
+    "tests/js/admin_ui_r2_corrective_04_heartbeat_test.js": {
+      "sha256": "9ad9d9d9d2050d1b6b7fbdc19e72bdcb4e97055eb896c454d19333c0c2546dd9",
+      "bytes": 33233
+    },
+    "tests/js/admin_ui_r2_corrective_04_r0403_test.js": {
+      "sha256": "6912690c0931ca5dd6406678016107190fb0893f13d2aa1ac77da46eb6e5211a",
+      "bytes": 10255
+    },
+    "tests/js/admin_ui_r2_corrective_04_test.js": {
+      "sha256": "6fc7f98d71584962b1c3930af769e8c6ff095d96c22524a47ebd20a42bf293f8",
+      "bytes": 18927
+    },
+    "tests/js/admin_ui_r2_full_migration_test.js": {
+      "sha256": "23126e757f3c5b0d55fc3833cb91f19f5a71f76678b8c90b885fdac747810def",
+      "bytes": 57053
+    },
+    "tests/js/admin_ui_r2_round2_regressions_test.js": {
+      "sha256": "27f2405b56e375d344201f2a0b6f770b662983311610544176cee703c88a916d",
+      "bytes": 35167
+    },
+    "tests/js/evol_cmv_d_fullscreen_test.js": {
+      "sha256": "395e56ee9024114ab89d037cb6025a4e03aff876cde5adf7086f5a725fc9d4de",
+      "bytes": 44671
+    },
+    "tests/js/qrng_p5b_ibm_fields_test.js": {
+      "sha256": "10fa1028d434cb8acc116745d40849c160ef4084e945f75a13c9faaba24e4658",
+      "bytes": 18138
+    },
+    "tests/js/qrng_ui07_provider_block_test.js": {
+      "sha256": "66ee9243ce0fab5c035b3d4026e3e7931d9d653d630a133d53948958421a0d78",
+      "bytes": 16770
+    },
+    "tests/js/qrng_ui08_main_screen_test.js": {
+      "sha256": "05a1b62c00396129d36e9216bd1ab64424418ed9609d8b4d498881478065d21a",
+      "bytes": 38083
+    },
+    "tests/js/qrng_ui_state_test.js": {
+      "sha256": "3f40aaf49dfc913950a0f16074478e2ba58aaf4538bb34a9509df49d61cb5d12",
+      "bytes": 22849
+    },
+    "tests/js/r04_04_random_ui_test.js": {
+      "sha256": "0e64ac4a379777855e18db1c6c39b7012bfecfd9f35239f97175e492338f3da2",
+      "bytes": 42215
+    },
+    "tests/js/round1037_random_source_test.js": {
+      "sha256": "445f4d1c9471b9313357dc67790faea6a507aa01f1d7a8c2d5f61503beaac62a",
+      "bytes": 13248
+    },
+    "tests/test_admin_ui_r2_corrective_04_heartbeat.py": {
+      "sha256": "5d5d99e252938c5ddb04a8d000fde6a529d8d603b1bc03b98dfcc665f22ac169",
+      "bytes": 1202
+    },
+    "tests/test_r04_01_scroll_regression.py": {
+      "sha256": "f5eeb1c004932e3937fd56a6d66610e3561a260b3b5cfc4521855c9aeb886f77",
+      "bytes": 10867
+    },
+    "tests/test_r04_04_qrng_api.py": {
+      "sha256": "87d585fd9dcbb82b003d1b326af4548f483be10a0864eca325117b3c454370e7",
+      "bytes": 9978
+    },
+    "tests/test_r04_04_qrng_matrix.py": {
+      "sha256": "2ad5a7a47e167c9c7788bd631a17fad4518ecaee12ee87612482a1e9fcb2e6b4",
+      "bytes": 33424
+    },
+    "tests/test_r04_05_cognitive_map.py": {
+      "sha256": "fe0fef6df9856e30f0f2c3f20341919bdba869be930f39ca7ca2a370badf60ab",
+      "bytes": 7204
+    },
+    "web/api/cognitive_map.py": {
+      "sha256": "dd5ebcc6aefa490f47b876e926d85e5e8fbb7d3cfa102a149648ad5354208489",
+      "bytes": 49137
+    },
+    "web/api/routes.py": {
+      "sha256": "d1b0055a4573f43ff812c835bb22b413e19ac429b7a9a441aafdefe7ee9ef4ee",
+      "bytes": 444202
+    },
+    "web/app.js": {
+      "sha256": "20c4e25b0132f094ada06a5449e45419676e2d5f98e33c4396ae4e2dd3217609",
+      "bytes": 3412024
+    },
+    "web/index.html": {
+      "sha256": "93cf610957db5240b51b4a3a4fb759c931e839c2ff461aece2373d5f3bbfd195",
+      "bytes": 1862725
+    },
+    "web/static/app.css": {
+      "sha256": "4a5a76bde2c0db8fdcd9d6c515d9d9c71b1632cae1a17c9166ed7fbed7969901",
+      "bytes": 598644
+    },
+    "web/static/fonts/LICENSE-dejavu-sans-mono.txt": {
+      "sha256": "e81d9dced49fea2a7d576cbea283873de58563c5d488f954deb282843c3ea79c",
+      "bytes": 3857
+    },
+    "web/static/fonts/heartbeat-mono.woff2": {
+      "sha256": "575713b20c1cb711ecdd18eca9799b1909bf07fd54f6125d4d5932481c391c04",
+      "bytes": 14800
+    },
+    "web/static/neural/neural-console.js": {
+      "sha256": "2eb9df8424f61ea35b2f6701439d323a840ce0bdabe0a6d9c7ef0aeee5d02a6e",
+      "bytes": 68377
+    },
+    "web/static/neural/neural-scene.js": {
+      "sha256": "861b2b2c6c06786553ee6c84e92f89e48c729e84fcaa50274c4f03549b7f5bd2",
+      "bytes": 214467
+    },
+    "web/static/neural/neural-vendor.js": {
+      "sha256": "a49dc0cda1033f560403765408e565acf69185085b1c3d4bff4332390d80b2ba",
+      "bytes": 16206
+    },
+    "web/static/neural/neural.css": {
+      "sha256": "4b218d49d1a8d5dbe18005e8d8a930ff366816ddf8edad6d5381776e0a57cf47",
+      "bytes": 149195
+    },
+    "web/static/neural/vendor/ascii-rest.js": {
+      "sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+      "bytes": 77919
+    },
+    "web/static/neural/vendor/ascii-rest/PROVENANCE.md": {
+      "sha256": "1fc2255d17f36cb27308dfef3c4394d0164c52d0329696a1a0744256ec31cfe7",
+      "bytes": 9500
+    },
+    "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts": {
+      "sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+      "bytes": 13864
+    },
+    "web/static/neural/vendor/canvas-ui.js": {
+      "sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+      "bytes": 189906
+    },
+    "web/static/neural/vendor/canvas-ui/PROVENANCE.md": {
+      "sha256": "80a44463defbb9686daba702202bdffdb343244c174b42936ff721dd1935a1a1",
+      "bytes": 9355
+    },
+    "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts": {
+      "sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+      "bytes": 31369
+    },
+    "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts": {
+      "sha256": "20be1947b206cd73d4ea13be80047962bb324379ff99a973861ab6a1cf84a287",
+      "bytes": 111494
+    }
+  },
+  "checks": {
+    "branch": {
+      "pass": true,
+      "detail": "release/2.58.371-r04"
+    },
+    "metadata_commit_exists": {
+      "pass": true,
+      "detail": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129"
+    },
+    "metadata_tree": {
+      "pass": true,
+      "detail": "90c762819b02d3dc0150e96861bf34da3f3b8397"
+    },
+    "product_fix_ancestor": {
+      "pass": true,
+      "detail": "42e705ea7b1fd86aa37060bc4a79b92d861344e6"
+    },
+    "ref_base": {
+      "pass": true,
+      "detail": "382df005505f8198b5255a1c8a0d6b2a32d0d422"
+    },
+    "ref_deployed_2_58_370": {
+      "pass": true,
+      "detail": "5916748721ed0b97a3010896b46de8d5be0dce48"
+    },
+    "ref_rollback_2_58_369": {
+      "pass": true,
+      "detail": "b47fe8682790d2224d04da2c8050e35205934cde"
+    },
+    "ref_rollback_2_58_368": {
+      "pass": true,
+      "detail": "c908592066de96800288947552d0ad5fdc09914e"
+    },
+    "app_version": {
+      "pass": true,
+      "detail": "2.58.371"
+    },
+    "param_meta_version": {
+      "pass": true,
+      "detail": ""
+    },
+    "param_meta_head": {
+      "pass": true,
+      "detail": ""
+    },
+    "vendor_patches_exact": {
+      "pass": true,
+      "detail": {
+        "canvas_ui_r04_01": {
+          "original": "web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts",
+          "original_sha256": "3c361a3705d295d6186a0de4b81f9e993627e5033a4f300304b189f7becf65cc",
+          "src": "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+          "src_sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+          "patch": "plans/features/r04-01/evidence/provenance/canvas-ui-ParticleScrollVanilla.ts.r04.patch",
+          "patch_sha256": "c54901207de728641689511692f19e0d0e948ae6b3a4dd570049375765116dac",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "canvas_ui_r04_03": {
+          "original": "web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts",
+          "original_sha256": "20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682",
+          "src": "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts",
+          "src_sha256": "20be1947b206cd73d4ea13be80047962bb324379ff99a973861ab6a1cf84a287",
+          "patch": "plans/features/r04-03/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r0403.patch",
+          "patch_sha256": "f1c8ffa2f89bce201001c8090efd95ab02c48368f123fdb642d9c554b88e376e",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "ascii_rest_r04_02": {
+          "original": "web/static/neural/vendor/ascii-rest/original/heartbeat.ts",
+          "original_sha256": "024be12b4b7cb05b2e368255d8dffe18f1dc6d7580b304726f7f65458ebfa694",
+          "src": "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+          "src_sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+          "patch": "plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch",
+          "patch_sha256": "fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "canvas_ui_build": {
+          "entry": "web/static/neural/vendor/canvas-ui/src/index.ts",
+          "bundle": "web/static/neural/vendor/canvas-ui.js",
+          "bundle_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+          "rebuilt_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+          "build_ok": true,
+          "rebuild_byte_identical": true,
+          "esbuild_version": "0.28.2"
+        },
+        "ascii_rest_build": {
+          "entry": "web/static/neural/vendor/ascii-rest/src/index.ts",
+          "bundle": "web/static/neural/vendor/ascii-rest.js",
+          "bundle_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+          "rebuilt_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+          "build_ok": true,
+          "rebuild_byte_identical": true,
+          "esbuild_version": "0.28.2"
+        }
+      }
+    },
+    "vendor_builds_identical": {
+      "pass": true,
+      "detail": {
+        "canvas_ui_r04_01": {
+          "original": "web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts",
+          "original_sha256": "3c361a3705d295d6186a0de4b81f9e993627e5033a4f300304b189f7becf65cc",
+          "src": "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+          "src_sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+          "patch": "plans/features/r04-01/evidence/provenance/canvas-ui-ParticleScrollVanilla.ts.r04.patch",
+          "patch_sha256": "c54901207de728641689511692f19e0d0e948ae6b3a4dd570049375765116dac",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "canvas_ui_r04_03": {
+          "original": "web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts",
+          "original_sha256": "20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682",
+          "src": "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts",
+          "src_sha256": "20be1947b206cd73d4ea13be80047962bb324379ff99a973861ab6a1cf84a287",
+          "patch": "plans/features/r04-03/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r0403.patch",
+          "patch_sha256": "f1c8ffa2f89bce201001c8090efd95ab02c48368f123fdb642d9c554b88e376e",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "ascii_rest_r04_02": {
+          "original": "web/static/neural/vendor/ascii-rest/original/heartbeat.ts",
+          "original_sha256": "024be12b4b7cb05b2e368255d8dffe18f1dc6d7580b304726f7f65458ebfa694",
+          "src": "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+          "src_sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+          "patch": "plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch",
+          "patch_sha256": "fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36",
+          "patch_body_equals_trimmed_diff": true,
+          "patch_forward_exact": true,
+          "patch_reverse_exact": true
+        },
+        "canvas_ui_build": {
+          "entry": "web/static/neural/vendor/canvas-ui/src/index.ts",
+          "bundle": "web/static/neural/vendor/canvas-ui.js",
+          "bundle_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+          "rebuilt_sha256": "9cfcc7a8ab048d70d7ea6ff9cb3c2f76def060886845e76e77b2a6d3014bd782",
+          "build_ok": true,
+          "rebuild_byte_identical": true,
+          "esbuild_version": "0.28.2"
+        },
+        "ascii_rest_build": {
+          "entry": "web/static/neural/vendor/ascii-rest/src/index.ts",
+          "bundle": "web/static/neural/vendor/ascii-rest.js",
+          "bundle_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+          "rebuilt_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+          "build_ok": true,
+          "rebuild_byte_identical": true,
+          "esbuild_version": "0.28.2"
+        }
+      }
+    },
+    "canvas_ui_bundle_both_patches": {
+      "pass": true,
+      "detail": ""
+    },
+    "ascii_rest_bundle_heartbeat_r04": {
+      "pass": true,
+      "detail": ""
+    },
+    "unchanged_vs_base:web/static/neural/vendor/canvas-ui/original": {
+      "pass": true,
+      "detail": ""
+    },
+    "unchanged_vs_base:web/static/neural/vendor/ascii-rest/original": {
+      "pass": true,
+      "detail": ""
+    },
+    "unchanged_vs_base:web/static/neural/vendor/canvas-ui/LICENSE.md": {
+      "pass": true,
+      "detail": ""
+    },
+    "unchanged_vs_base:web/static/neural/vendor/ascii-rest/LICENSE": {
+      "pass": true,
+      "detail": ""
+    },
+    "font_license_dejavu_bitstream_vera": {
+      "pass": true,
+      "detail": ""
+    },
+    "canvas_provenance_doc": {
+      "pass": true,
+      "detail": ""
+    },
+    "ascii_provenance_doc": {
+      "pass": true,
+      "detail": ""
+    },
+    "runtime_matches_metadata_commit_except_provenance_doc": {
+      "pass": true,
+      "detail": [
+        "web/static/neural/vendor/canvas-ui/PROVENANCE.md"
+      ]
+    }
+  },
+  "ok": true
+}

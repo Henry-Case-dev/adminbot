@@ -1,0 +1,3556 @@
+{
+ "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
+ "base_commit": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
+ "product_version": "2.58.371",
+ "timestamp": "2026-12-20T08:15:35.106630+00:00",
+ "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
+ "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e",
+ "fixture_sha256": "5136a367296e3af5b7a8ba8c7067fd9c6ff1dc84dab4eff9db32a0d2987664a7",
+ "widths": [
+  320,
+  360,
+  390,
+  412,
+  640,
+  768,
+  1024,
+  1366,
+  1432,
+  1440,
+  1600
+ ],
+ "sections": {
+  "widths": [
+   {
+    "width": 320,
+    "height": 640,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 32,
+     "lens": [
+      32
+     ],
+     "text": "                                \n                                \n       ·    ·    ·    ·    ·    \n          ╷                    ╷\n          │                    │\n       ·  │ ·    ·    ·    ·   │\n          │                    │\n          │                    │\n       ·  │ ·   ╭─╮   ·    ·   │\n     ╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      · ╰┴╯·    ·    ·    ·  ╰┴\n                                \n                                \n                                \n────────────────────────────────\n             CPU %              \n                                \n         ██████  ██████         \n             ██      ██         \n         ██████  ██████         \n         ██          ██         \n         ██████  ██████         \n                                \n            ▄██▄██▄             \n            ▀█████▀             \n              ▀█▀               \n                                ",
+     "fits": true,
+     "preSW": 238,
+     "preCW": 238,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 32
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 294,
+     "canvasW": 238,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      8,
+      377.66,
+      304,
+      254.34
+     ],
+     "effect": [
+      8,
+      377.66,
+      304,
+      254.33
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.02,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 238
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 238
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 238
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 360,
+    "height": 740,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 38,
+     "lens": [
+      38
+     ],
+     "text": "                                      \n                                      \n  ·         ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n  ·         ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n  ·         ·   │·    ╭─╮  ·    ·    │\n         ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·         ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n                ▀███▀                 \n                  ▀                   \n                                      ",
+     "fits": true,
+     "preSW": 278,
+     "preCW": 278,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 38
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 340,
+     "canvasW": 278,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      8,
+      477.66,
+      344,
+      254.34
+     ],
+     "effect": [
+      8,
+      477.66,
+      344,
+      254.33
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.02,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 278
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 278
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 278
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 390,
+    "height": 844,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 42,
+     "lens": [
+      42
+     ],
+     "text": "                                          \n                                          \n       ·    ·    ·    ·    ·    ·    ·    \n                    ╷                    ╷\n                    │                    │\n       ·    ·    ·  │ ·    ·    ·    ·   │\n                    │                    │\n                    │                    │\n      ╭─╮   ·    ·  │ ·   ╭─╮   ·    ·   │\n     ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·    · ╰┴╯·    ·    ·    ·  ╰┴\n                                          \n                                          \n                                          \n──────────────────────────────────────────\n                  CPU %                   \n                                          \n              ██████  ██████              \n                  ██      ██              \n              ██████  ██████              \n              ██          ██              \n              ██████  ██████              \n                                          \n                 ▄██▄██▄                  \n                 ▀█████▀                  \n                   ▀█▀                    \n                                          ",
+     "fits": true,
+     "preSW": 308,
+     "preCW": 308,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 42
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 388,
+     "canvasW": 308,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      8,
+      581.66,
+      374,
+      254.34
+     ],
+     "effect": [
+      8,
+      581.66,
+      374,
+      254.33
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.02,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 308
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 308
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 308
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 412,
+    "height": 915,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 45,
+     "lens": [
+      45
+     ],
+     "text": "                                             \n                                             \n       ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                    ╷\n                       │                    │\n       ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                    │\n                       │                    │\n       · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n        ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                             \n                                             \n                                             \n─────────────────────────────────────────────\n                    CPU %                    \n                                             \n               ██████  ██████                \n                   ██      ██                \n               ██████  ██████                \n               ██          ██                \n               ██████  ██████                \n                                             \n                   ▄██▄██▄                   \n                   ▀█████▀                   \n                     ▀█▀                     \n                                             ",
+     "fits": true,
+     "preSW": 330,
+     "preCW": 330,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 45
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 420,
+     "canvasW": 330,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      8,
+      652.66,
+      396,
+      254.34
+     ],
+     "effect": [
+      8,
+      652.66,
+      396,
+      254.33
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.02,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 330
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 330
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 330
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 640,
+    "height": 800,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 75,
+     "lens": [
+      75
+     ],
+     "text": "                                                                           \n                                                     │                     \n                                                     │        CPU %        \n          ╷                   ╷                    ╷ │                     \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████   \n          │                   │                    │ │        ██      ██   \n          │                   │                    │ │    ██████  ██████   \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██   \n          │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n          │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭    ───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯       ╰┴╯                 ╰┴╯                  ╰┴ │       ▀█████▀       \n                                                     │         ▀█▀         \n        ·    ·    ·    ·    ·    ·    ·    ·    ·    │                     \n                                                                           ",
+     "fits": true,
+     "preSW": 550,
+     "preCW": 550,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": false,
+      "cols": 75
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 368,
+     "canvasW": 550,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      8,
+      537.66,
+      624,
+      254.34
+     ],
+     "effect": [
+      8,
+      537.66,
+      624,
+      254.33
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.02,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 550
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 550
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 550
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 768,
+    "height": 1024,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 88,
+     "lens": [
+      88
+     ],
+     "text": "                                                                                        \n                                                                  │                     \n                                                                  │        CPU %        \n                       ╷                   ╷                    ╷ │                     \n        ·    ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██████  ██████   \n                       │                   │                    │ │        ██      ██   \n                       │                   │                    │ │    ██████  ██████   \n        ·    ·    ·    │    ·    ·    ·    │    ·    ·    ·    ·│ │    ██          ██   \n         ╭─╮           │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n        ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭    ──╯   ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯                    ╰┴╯                 ╰┴╯                  ╰┴ │       ▀█████▀       \n                                                                  │         ▀█▀         \n        ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·  │                     \n                                                                                        ",
+     "fits": true,
+     "preSW": 641,
+     "preCW": 641,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": false,
+      "cols": 88
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 420,
+     "canvasW": 666,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      15,
+      102.17,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      15,
+      102.16,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 323
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 323
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 323
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 1024,
+    "height": 768,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 54,
+     "lens": [
+      54
+     ],
+     "text": "                                                      \n                                                      \n       ·    ·    ·    ·    ·    ·    ·    ·    ·    · \n            ╷                   ╷                    ╷\n            │                   │                    │\n       ·    │    ·    ·    ·    │    ·    ·    ·    ·│\n            │                   │                    │\n            │                   │                    │\n       ·    │    ·╭─╮ ·    ·    │    ·╭─╮ ·    ·    ·│\n     ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·   ╰┴╯   ·    ·    ·   ╰┴╯   ·    ·    ·    ╰┴\n                                                      \n                                                      \n                                                      \n──────────────────────────────────────────────────────\n                        CPU %                         \n                                                      \n                    ██████  ██████                    \n                        ██      ██                    \n                    ██████  ██████                    \n                    ██          ██                    \n                    ██████  ██████                    \n                                                      \n                       ▄██▄██▄                        \n                       ▀█████▀                        \n                         ▀█▀                          \n                                                      ",
+     "fits": true,
+     "preSW": 397,
+     "preCW": 397,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 54
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 353,
+     "canvasW": 914,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      15,
+      102.17,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      15,
+      102.16,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 449
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 449
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 449
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 1366,
+    "height": 900,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 65,
+     "lens": [
+      65
+     ],
+     "text": "                                                                 \n                                                                 \n  ·    ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·    ·     │   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·    ·     │   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───    │╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·     ┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
+     "fits": true,
+     "preSW": 477,
+     "preCW": 477,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 65
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 414,
+     "canvasW": 1032,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      863.92,
+      53.39,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      863.91,
+      53.38,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 455
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 1432,
+    "height": 900,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 71,
+     "lens": [
+      71
+     ],
+     "text": "                                                                       \n                                                                       \n  ·    ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·    ·         · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·    ·         · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮       ─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───     ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·         ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
+     "fits": true,
+     "preSW": 521,
+     "preCW": 521,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 71
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 414,
+     "canvasW": 1098,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      929.92,
+      53.39,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      929.91,
+      53.38,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 455
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 1440,
+    "height": 900,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 72,
+     "lens": [
+      72
+     ],
+     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·    ·        │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·    ·        │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮          │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───    ──╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·    ·         ·    ·    ·    ·    · │                     \n                                                                        ",
+     "fits": true,
+     "preSW": 527,
+     "preCW": 527,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": false,
+      "cols": 72
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 414,
+     "canvasW": 1106,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      937.92,
+      53.39,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      937.91,
+      53.38,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 455
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   },
+   {
+    "width": 1600,
+    "height": 1000,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 84,
+     "lens": [
+      84
+     ],
+     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │     ╭─╮         │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮        │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰    ───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·    ·    ·    ·         ·    ·    ·    ·    ·   │                     \n                                                                                    ",
+     "fits": true,
+     "preSW": 613,
+     "preCW": 613,
+     "glyphSpread": 0,
+     "opts": {
+      "series": [
+       0.23399999999999999
+      ],
+      "value": 23.4,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": false,
+      "cols": 84
+     },
+     "value": 23.4,
+     "state": "healthy",
+     "badgeCount": 1,
+     "badgeText": "норма",
+     "healthVisible": false,
+     "statusCpu": 23.4,
+     "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "wrapTransform": "none",
+     "preTransform": "none",
+     "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace"
+    },
+    "heartbeatErrors": [],
+    "map": {
+     "state": "ready",
+     "canvasH": 420,
+     "canvasW": 1266,
+     "toasts": 0,
+     "nodes": 48,
+     "edges": 52,
+     "summaryState": "success"
+    },
+    "scope": {
+     "panel": [
+      1097.92,
+      53.39,
+      275.08,
+      223.91
+     ],
+     "effect": [
+      1097.91,
+      53.38,
+      275.08,
+      223.91
+     ],
+     "panelEffectDiff": 0.02,
+     "rowsMaxDiff": 0.03,
+     "rowsMeasured": 4,
+     "rootParent": "BODY",
+     "rootCount": 1,
+     "panelRole": "listbox",
+     "visibleListboxes": 1,
+     "allListboxes": 3,
+     "decorativeRoles": 0,
+     "effectInputs": 0,
+     "effectInert": true,
+     "visibility": "visible",
+     "canvasVisible": true
+    },
+    "scope_after": {
+     "roots": 0,
+     "panel": false
+    },
+    "random": {
+     "ready": "ready",
+     "summaryLines": 3,
+     "providerRows": [
+      {
+       "id": "ibm_quantum",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "anu",
+       "clipped": false,
+       "w": 455
+      },
+      {
+       "id": "lfdr",
+       "clipped": false,
+       "w": 455
+      }
+     ],
+     "providerRowsClipped": [],
+     "lfdrEnabled": true,
+     "lfdrText": "",
+     "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+     "preview": "",
+     "cards": [
+      "ibm_quantum",
+      "anu",
+      "lfdr"
+     ],
+     "docOverflow": false,
+     "mainOverflow": false,
+     "secretInputsWithValue": 0
+    },
+    "errors": []
+   }
+  ],
+  "scroll": {
+   "1440": {
+    "active": {
+     "scrollTop": 2,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      816
+     ],
+     "masks": 1,
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "fallback": 1,
+      "snapshot": 2
+     },
+     "cacheCount": 3
+    },
+    "source": {
+     "w": 1252,
+     "h": 816,
+     "nonzeroPct": 0.441,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 17
+    },
+    "frames": [
+     {
+      "top": 270,
+      "overlayVisible": "visible",
+      "masks": 0
+     },
+     {
+      "top": 360,
+      "overlayVisible": "visible",
+      "masks": 0
+     },
+     {
+      "top": 450,
+      "overlayVisible": "visible",
+      "masks": 0
+     }
+    ],
+    "settled": {
+     "top": 450,
+     "overlayVisible": "hidden",
+     "masks": 0,
+     "maskedInputs": 0
+    },
+    "errors": []
+   },
+   "390": {
+    "active": {
+     "scrollTop": 2,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 1,
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 2
+     },
+     "cacheCount": 2
+    },
+    "source": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 6.102,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 18
+    },
+    "frames": [
+     {
+      "top": 270,
+      "overlayVisible": "visible",
+      "masks": 1
+     },
+     {
+      "top": 360,
+      "overlayVisible": "visible",
+      "masks": 2
+     },
+     {
+      "top": 450,
+      "overlayVisible": "visible",
+      "masks": 2
+     }
+    ],
+    "settled": {
+     "top": 450,
+     "overlayVisible": "hidden",
+     "masks": 0,
+     "maskedInputs": 0
+    },
+    "errors": []
+   },
+   "320": {
+    "active": {
+     "scrollTop": 2,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 1,
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 2
+     },
+     "cacheCount": 2
+    },
+    "source": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 6.328,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 18
+    },
+    "frames": [
+     {
+      "top": 270,
+      "overlayVisible": "visible",
+      "masks": 0
+     },
+     {
+      "top": 360,
+      "overlayVisible": "visible",
+      "masks": 0
+     },
+     {
+      "top": 450,
+      "overlayVisible": "visible",
+      "masks": 0
+     }
+    ],
+    "settled": {
+     "top": 450,
+     "overlayVisible": "hidden",
+     "masks": 0,
+     "maskedInputs": 0
+    },
+    "errors": []
+   }
+  },
+  "interactions": {
+   "lfdr_success": {
+    "badge": "доступ проверен",
+    "state": "ключ не требуется · доступ проверен",
+    "result": "Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 08:17:17 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+   },
+   "explicit_local": {
+    "line1": "Выбран локальный режим.",
+    "line3": "Квантовые источники не опрашиваются — выбран локальный режим.",
+    "now": "локальный генератор (выбран в настройках)",
+    "chain": "Фактическая цепочка: локальный (режим выбран)",
+    "badge": "выбран локальный режим"
+   },
+   "errors": [],
+   "map_success": {
+    "state": "ready",
+    "nodes": 48,
+    "edges": 52,
+    "canvasW": 1106,
+    "canvasH": 414,
+    "kpis": 4,
+    "summaryState": "success",
+    "toasts": 0,
+    "mapCalls": 1
+   },
+   "filter": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "state": "ready",
+     "nodes": 48,
+     "rendererFailed": false
+    }
+   },
+   "fullscreen": {
+    "before": {
+     "found": true
+    },
+    "open": {
+     "full": true,
+     "canvas": true
+    },
+    "close": {
+     "full": false
+    }
+   },
+   "map_errors": [],
+   "map_error": {
+    "error": {
+     "state": "error",
+     "canvasH": 0,
+     "errorText": "карта не загрузилась: сервис недоступен (HTTP 503)",
+     "retry": true,
+     "toasts": [],
+     "summaryState": "success",
+     "overflowX": false,
+     "mapCalls": 1
+    },
+    "retry": {
+     "state": "ready",
+     "mapCalls": 2,
+     "toasts": 0
+    },
+    "errors": [
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ]
+   },
+   "summary_error": {
+    "error": {
+     "state": "error",
+     "vmState": "error",
+     "statusError": "Не удалось получить статус сервера (HTTP 503).",
+     "text": "Не удалось получить статус сервера (HTTP 503). Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет.",
+     "retryVisible": true,
+     "mapState": null,
+     "toasts": 0
+    },
+    "retry": {
+     "state": "success",
+     "mapState": "not_loaded",
+     "kpisVisible": true,
+     "toasts": 0
+    }
+   },
+   "leave_cancel": {
+    "activeTab": "modules",
+    "cogLoadError": null,
+    "toasts": [],
+    "mapCalls": [
+     {
+      "status": null,
+      "aborted": true,
+      "done": true
+     }
+    ],
+    "fullOpen": false
+   },
+   "lifecycle": {
+    "before": {
+     "liveCanvases": 11,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 7,
+     "canvasesCreatedAll": 58,
+     "globalListeners": 73,
+     "rafPending": 6,
+     "timeouts": 4,
+     "intervals": 4,
+     "mapCalls": 1,
+     "summaryCalls": 1,
+     "scopeRoots": 0,
+     "toasts": 0
+    },
+    "samples": [
+     {
+      "cycle": 1,
+      "metrics": {
+       "liveCanvases": 4,
+       "liveCanvasCtx": 4,
+       "contextsCreatedAll": 8,
+       "canvasesCreatedAll": 68,
+       "globalListeners": 58,
+       "rafPending": 6,
+       "timeouts": 7,
+       "intervals": 1,
+       "mapCalls": 1,
+       "summaryCalls": 1,
+       "scopeRoots": 0,
+       "toasts": 0
+      }
+     },
+     {
+      "cycle": 10,
+      "metrics": {
+       "liveCanvases": 4,
+       "liveCanvasCtx": 4,
+       "contextsCreatedAll": 26,
+       "canvasesCreatedAll": 521,
+       "globalListeners": 58,
+       "rafPending": 5,
+       "timeouts": 6,
+       "intervals": 1,
+       "mapCalls": 1,
+       "summaryCalls": 10,
+       "scopeRoots": 0,
+       "toasts": 0
+      }
+     },
+     {
+      "cycle": 20,
+      "metrics": {
+       "liveCanvases": 4,
+       "liveCanvasCtx": 4,
+       "contextsCreatedAll": 46,
+       "canvasesCreatedAll": 1035,
+       "globalListeners": 58,
+       "rafPending": 5,
+       "timeouts": 4,
+       "intervals": 1,
+       "mapCalls": 1,
+       "summaryCalls": 20,
+       "scopeRoots": 0,
+       "toasts": 0
+      }
+     }
+    ],
+    "after": {
+     "liveCanvases": 3,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 46,
+     "canvasesCreatedAll": 1038,
+     "globalListeners": 50,
+     "rafPending": 3,
+     "timeouts": 2,
+     "intervals": 1,
+     "mapCalls": 1,
+     "summaryCalls": 20,
+     "scopeRoots": 0,
+     "toasts": 0
+    },
+    "errors": []
+   },
+   "scope_lifecycle": {
+    "samples": [
+     {
+      "cycle": 1,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 2,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 3,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 4,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 5,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 6,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 7,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 8,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 9,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 10,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 11,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 12,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 13,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 14,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 15,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 16,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 17,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 18,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 19,
+      "open": 1,
+      "closed": 0
+     },
+     {
+      "cycle": 20,
+      "open": 1,
+      "closed": 0
+     }
+    ],
+    "final": {
+     "roots": 0,
+     "canvases": 11,
+     "lists": 2,
+     "panel": false
+    },
+    "errors": []
+   }
+  }
+ },
+ "checks": [
+  {
+   "name": "320: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "320: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 32,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "320: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "320: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 294,
+    "canvasW": 238,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "320: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     8,
+     377.66,
+     304,
+     254.34
+    ],
+    "effect": [
+     8,
+     377.66,
+     304,
+     254.33
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.02,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "320: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "320: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 238
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 238
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 238
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "320: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "360: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "360: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 38,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "360: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "360: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 340,
+    "canvasW": 278,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "360: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     8,
+     477.66,
+     344,
+     254.34
+    ],
+    "effect": [
+     8,
+     477.66,
+     344,
+     254.33
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.02,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "360: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "360: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 278
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 278
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 278
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "360: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "390: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "390: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 42,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "390: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "390: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 388,
+    "canvasW": 308,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "390: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     8,
+     581.66,
+     374,
+     254.34
+    ],
+    "effect": [
+     8,
+     581.66,
+     374,
+     254.33
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.02,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "390: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "390: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 308
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 308
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 308
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "390: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "412: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "412: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 45,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "412: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "412: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 420,
+    "canvasW": 330,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "412: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     8,
+     652.66,
+     396,
+     254.34
+    ],
+    "effect": [
+     8,
+     652.66,
+     396,
+     254.33
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.02,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "412: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "412: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 330
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 330
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 330
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "412: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "640: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "640: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 15,
+    "cols": 75,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "640: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "640: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 368,
+    "canvasW": 550,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "640: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     8,
+     537.66,
+     624,
+     254.34
+    ],
+    "effect": [
+     8,
+     537.66,
+     624,
+     254.33
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.02,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "640: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "640: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 550
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 550
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 550
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "640: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "768: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "768: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 15,
+    "cols": 88,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "768: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "768: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 420,
+    "canvasW": 666,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "768: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     15,
+     102.17,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     15,
+     102.16,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "768: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "768: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 323
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 323
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 323
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "768: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "1024: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "1024: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 54,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "1024: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "1024: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 353,
+    "canvasW": 914,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "1024: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     15,
+     102.17,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     15,
+     102.16,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "1024: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "1024: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 449
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 449
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 449
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "1024: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "1366: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "1366: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 65,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "1366: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "1366: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 414,
+    "canvasW": 1032,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "1366: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     863.92,
+     53.39,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     863.91,
+     53.38,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "1366: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "1366: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 455
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "1366: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "1432: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "1432: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 28,
+    "cols": 71,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "1432: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "1432: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 414,
+    "canvasW": 1098,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "1432: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     929.92,
+     53.39,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     929.91,
+     53.38,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "1432: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "1432: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 455
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "1432: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "1440: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "1440: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 15,
+    "cols": 72,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "1440: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "1440: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 414,
+    "canvasW": 1106,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "1440: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     937.92,
+     53.39,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     937.91,
+     53.38,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "1440: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "1440: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 455
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "1440: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "1600: no horizontal overflow status",
+   "pass": true,
+   "detail": {
+    "doc": false,
+    "main": false
+   }
+  },
+  {
+   "name": "1600: heartbeat fits and geometry valid",
+   "pass": true,
+   "detail": {
+    "fits": true,
+    "rows": 15,
+    "cols": 84,
+    "errs": [],
+    "spread": 0,
+    "badge": 1
+   }
+  },
+  {
+   "name": "1600: heartbeat value/pulse consistent",
+   "pass": true,
+   "detail": {
+    "value": 23.4,
+    "cpu": 23.4,
+    "state": "healthy"
+   }
+  },
+  {
+   "name": "1600: map ready with canvas",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "canvasH": 420,
+    "canvasW": 1266,
+    "toasts": 0,
+    "nodes": 48,
+    "edges": 52,
+    "summaryState": "success"
+   }
+  },
+  {
+   "name": "1600: scope effect anchored to panel/rows",
+   "pass": true,
+   "detail": {
+    "panel": [
+     1097.92,
+     53.39,
+     275.08,
+     223.91
+    ],
+    "effect": [
+     1097.91,
+     53.38,
+     275.08,
+     223.91
+    ],
+    "panelEffectDiff": 0.02,
+    "rowsMaxDiff": 0.03,
+    "rowsMeasured": 4,
+    "rootParent": "BODY",
+    "rootCount": 1,
+    "panelRole": "listbox",
+    "visibleListboxes": 1,
+    "allListboxes": 3,
+    "decorativeRoles": 0,
+    "effectInputs": 0,
+    "effectInert": true,
+    "visibility": "visible",
+    "canvasVisible": true
+   }
+  },
+  {
+   "name": "1600: scope closes cleanly",
+   "pass": true,
+   "detail": {
+    "roots": 0,
+    "panel": false
+   }
+  },
+  {
+   "name": "1600: random ready cards no overflow",
+   "pass": true,
+   "detail": {
+    "ready": "ready",
+    "summaryLines": 3,
+    "providerRows": [
+     {
+      "id": "ibm_quantum",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "anu",
+      "clipped": false,
+      "w": 455
+     },
+     {
+      "id": "lfdr",
+      "clipped": false,
+      "w": 455
+     }
+    ],
+    "providerRowsClipped": [],
+    "lfdrEnabled": true,
+    "lfdrText": "",
+    "warning": "Автоматическое резервирование включено, но резервные источники не выбраны — при недоступности основного источника переключения не будет.",
+    "preview": "",
+    "cards": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "docOverflow": false,
+    "mainOverflow": false,
+    "secretInputsWithValue": 0
+   }
+  },
+  {
+   "name": "1600: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "widths sweep includes transitions 640/1024/1432",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "scroll 1440: content-shaped snapshots cached",
+   "pass": true,
+   "detail": {
+    "fallback": 1,
+    "snapshot": 2
+   }
+  },
+  {
+   "name": "scroll 1440: overlay has no rectangular clipPath and content-only source",
+   "pass": true,
+   "detail": {
+    "clip": "none",
+    "source": {
+     "w": 1252,
+     "h": 816,
+     "nonzeroPct": 0.441,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 17
+    }
+   }
+  },
+  {
+   "name": "scroll 1440: masks applied only while active; native inputs stay unmasked",
+   "pass": true,
+   "detail": {
+    "scrollTop": 2,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     816
+    ],
+    "masks": 1,
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "fallback": 1,
+     "snapshot": 2
+    },
+    "cacheCount": 3
+   }
+  },
+  {
+   "name": "scroll 1440: settle clears overlay/masks",
+   "pass": true,
+   "detail": {
+    "top": 450,
+    "overlayVisible": "hidden",
+    "masks": 0,
+    "maskedInputs": 0
+   }
+  },
+  {
+   "name": "scroll 1440: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "scroll 390: content-shaped snapshots cached",
+   "pass": true,
+   "detail": {
+    "snapshot": 2
+   }
+  },
+  {
+   "name": "scroll 390: overlay has no rectangular clipPath and content-only source",
+   "pass": true,
+   "detail": {
+    "clip": "none",
+    "source": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 6.102,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 18
+    }
+   }
+  },
+  {
+   "name": "scroll 390: masks applied only while active; native inputs stay unmasked",
+   "pass": true,
+   "detail": {
+    "scrollTop": 2,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 1,
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 2
+    },
+    "cacheCount": 2
+   }
+  },
+  {
+   "name": "scroll 390: settle clears overlay/masks",
+   "pass": true,
+   "detail": {
+    "top": 450,
+    "overlayVisible": "hidden",
+    "masks": 0,
+    "maskedInputs": 0
+   }
+  },
+  {
+   "name": "scroll 390: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "scroll 320: content-shaped snapshots cached",
+   "pass": true,
+   "detail": {
+    "snapshot": 2
+   }
+  },
+  {
+   "name": "scroll 320: overlay has no rectangular clipPath and content-only source",
+   "pass": true,
+   "detail": {
+    "clip": "none",
+    "source": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 6.328,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRun": 18
+    }
+   }
+  },
+  {
+   "name": "scroll 320: masks applied only while active; native inputs stay unmasked",
+   "pass": true,
+   "detail": {
+    "scrollTop": 2,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 1,
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 2
+    },
+    "cacheCount": 2
+   }
+  },
+  {
+   "name": "scroll 320: settle clears overlay/masks",
+   "pass": true,
+   "detail": {
+    "top": 450,
+    "overlayVisible": "hidden",
+    "masks": 0,
+    "maskedInputs": 0
+   }
+  },
+  {
+   "name": "scroll 320: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "qnr: LfDR check works and stays coherent",
+   "pass": true,
+   "detail": {
+    "badge": "доступ проверен",
+    "state": "ключ не требуется · доступ проверен",
+    "result": "Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить",
+    "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 08:17:17 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+   }
+  },
+  {
+   "name": "qnr: explicit local mode updates immediately without IBM alarm",
+   "pass": true,
+   "detail": {
+    "line1": "Выбран локальный режим.",
+    "line3": "Квантовые источники не опрашиваются — выбран локальный режим.",
+    "now": "локальный генератор (выбран в настройках)",
+    "chain": "Фактическая цепочка: локальный (режим выбран)",
+    "badge": "выбран локальный режим"
+   }
+  },
+  {
+   "name": "qnr: no page errors in random interactions",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "cogmap: success ready with nodes/canvas and no toast",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "nodes": 48,
+    "edges": 52,
+    "canvasW": 1106,
+    "canvasH": 414,
+    "kpis": 4,
+    "summaryState": "success",
+    "toasts": 0,
+    "mapCalls": 1
+   }
+  },
+  {
+   "name": "cogmap: legacy filter updates view without renderer failure",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "nodes": 48,
+    "rendererFailed": false
+   }
+  },
+  {
+   "name": "cogmap: fullscreen opens and closes",
+   "pass": true,
+   "detail": {
+    "before": {
+     "found": true
+    },
+    "open": {
+     "full": true,
+     "canvas": true
+    },
+    "close": {
+     "full": false
+    }
+   }
+  },
+  {
+   "name": "cogmap: no page errors in success interactions",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "cogmap 390: 503 shows compact local error, no global toast, empty canvas collapsed",
+   "pass": true,
+   "detail": {
+    "state": "error",
+    "canvasH": 0,
+    "errorText": "карта не загрузилась: сервис недоступен (HTTP 503)",
+    "retry": true,
+    "toasts": [],
+    "summaryState": "success",
+    "overflowX": false,
+    "mapCalls": 1
+   }
+  },
+  {
+   "name": "cogmap 390: retry creates exactly one current request and restores map",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "mapCalls": 2,
+    "toasts": 0
+   }
+  },
+  {
+   "name": "cogmap 390: error flow has no unexpected page errors",
+   "pass": true,
+   "detail": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "summary 390: 503 error state with retry, no toast",
+   "pass": true,
+   "detail": {
+    "state": "error",
+    "vmState": "error",
+    "statusError": "Не удалось получить статус сервера (HTTP 503).",
+    "text": "Не удалось получить статус сервера (HTTP 503). Повторить успешных ответов экрана ещё не было. Подтверждённых данных статуса ещё нет.",
+    "retryVisible": true,
+    "mapState": null,
+    "toasts": 0
+   }
+  },
+  {
+   "name": "summary 390: retry restores success without toast",
+   "pass": true,
+   "detail": {
+    "state": "success",
+    "mapState": "not_loaded",
+    "kpisVisible": true,
+    "toasts": 0
+   }
+  },
+  {
+   "name": "cogmap: leaving Status aborts in-flight map and ignores late 503 toast",
+   "pass": true,
+   "detail": {
+    "activeTab": "modules",
+    "cogLoadError": null,
+    "toasts": [],
+    "mapCalls": [
+     {
+      "status": null,
+      "aborted": true,
+      "done": true
+     }
+    ],
+    "fullOpen": false
+   }
+  },
+  {
+   "name": "lifecycle 20 cycles: no live canvas/context accumulation",
+   "pass": true,
+   "detail": {
+    "before": {
+     "liveCanvases": 11,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 7,
+     "canvasesCreatedAll": 58,
+     "globalListeners": 73,
+     "rafPending": 6,
+     "timeouts": 4,
+     "intervals": 4,
+     "mapCalls": 1,
+     "summaryCalls": 1,
+     "scopeRoots": 0,
+     "toasts": 0
+    },
+    "after": {
+     "liveCanvases": 3,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 46,
+     "canvasesCreatedAll": 1038,
+     "globalListeners": 50,
+     "rafPending": 3,
+     "timeouts": 2,
+     "intervals": 1,
+     "mapCalls": 1,
+     "summaryCalls": 20,
+     "scopeRoots": 0,
+     "toasts": 0
+    }
+   }
+  },
+  {
+   "name": "lifecycle 20 cycles: no global listener/timer/raf growth",
+   "pass": true,
+   "detail": {
+    "before": {
+     "liveCanvases": 11,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 7,
+     "canvasesCreatedAll": 58,
+     "globalListeners": 73,
+     "rafPending": 6,
+     "timeouts": 4,
+     "intervals": 4,
+     "mapCalls": 1,
+     "summaryCalls": 1,
+     "scopeRoots": 0,
+     "toasts": 0
+    },
+    "after": {
+     "liveCanvases": 3,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 46,
+     "canvasesCreatedAll": 1038,
+     "globalListeners": 50,
+     "rafPending": 3,
+     "timeouts": 2,
+     "intervals": 1,
+     "mapCalls": 1,
+     "summaryCalls": 20,
+     "scopeRoots": 0,
+     "toasts": 0
+    }
+   }
+  },
+  {
+   "name": "lifecycle 20 cycles: no scope roots/toasts and map cache reuse",
+   "pass": true,
+   "detail": {
+    "before": {
+     "liveCanvases": 11,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 7,
+     "canvasesCreatedAll": 58,
+     "globalListeners": 73,
+     "rafPending": 6,
+     "timeouts": 4,
+     "intervals": 4,
+     "mapCalls": 1,
+     "summaryCalls": 1,
+     "scopeRoots": 0,
+     "toasts": 0
+    },
+    "after": {
+     "liveCanvases": 3,
+     "liveCanvasCtx": 3,
+     "contextsCreatedAll": 46,
+     "canvasesCreatedAll": 1038,
+     "globalListeners": 50,
+     "rafPending": 3,
+     "timeouts": 2,
+     "intervals": 1,
+     "mapCalls": 1,
+     "summaryCalls": 20,
+     "scopeRoots": 0,
+     "toasts": 0
+    }
+   }
+  },
+  {
+   "name": "lifecycle 20 cycles: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "scope 20 open/close cycles: single root, closed clean, no leaks",
+   "pass": true,
+   "detail": {
+    "final": {
+     "roots": 0,
+     "canvases": 11,
+     "lists": 2,
+     "panel": false
+    },
+    "errors": []
+   }
+  }
+ ],
+ "ok": true,
+ "checks_total": 122,
+ "checks_passed": 122,
+ "checks_failed": []
+}

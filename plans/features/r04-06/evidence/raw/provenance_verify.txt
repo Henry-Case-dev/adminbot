@@ -1,0 +1,6 @@
+{
+ "ok": true,
+ "failed": [],
+ "vendor_ok": {}
+}
+PROVENANCE_R0406_OK

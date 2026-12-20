@@ -1,0 +1,168 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 30%]
+.F......................F..............F................................ [ 60%]
+.....................F........................F.........F............... [ 90%]
+......................                                                   [100%]
+=================================== FAILURES ===================================
+________________ TestControlTokens.test_one_role_one_component _________________
+
+self = <tests.test_webapp_evol_w11_controls.TestControlTokens object at 0x75c3e08b1d90>
+
+    def test_one_role_one_component(self):
+        """Компоненты роли объявлены по одному разу и с токенами."""
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-toggle")
+        assert "min-height: var(--ctl-h-sm)" in _rule(".ctl-seg__btn")
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-check")
+        assert "min-height: var(--ctl-h-touch)" in _rule(".ctl-menu__item")
+        # Оформление контроля не использует «магические» размеры шрифта/радиуса.
+>       assert not re.search(r"\bfont-size:\s*[0-9.]+\s*(?:px|rem)", W11), \
+            "в системе контролов размеры шрифта — только через токены"
+E       AssertionError: в системе контролов размеры шрифта — только через токены
+E       assert not <re.Match object; span=(80992, 81007), match='font-size: 1rem'>
+E        +  where <re.Match object; span=(80992, 81007), match='font-size: 1rem'> = <function search at 0x75c3e6b218a0>('\\bfont-size:\\s*[0-9.]+\\s*(?:px|rem)', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...vider-row { grid-template-columns:1fr; align-items:start; }\n  .random-provider-row__reserve { text-align:left; }\n}\n')
+E        +    where <function search at 0x75c3e6b218a0> = re.search
+
+tests/test_webapp_evol_w11_controls.py:94: AssertionError
+_____________ TestHonestProgress.test_no_100vh_for_keyboard_layout _____________
+
+self = <tests.test_webapp_evol_w11_controls.TestHonestProgress object at 0x75c3e08b3290>
+
+    def test_no_100vh_for_keyboard_layout(self):
+>       assert not re.search(r"(?:^|[;{\s])(?:max-)?height:\s*100vh", W11), \
+            "оверлеи не привязаны к 100vh (за клавиатурой)"
+E       AssertionError: оверлеи не привязаны к 100vh (за клавиатурой)
+E       assert not <re.Match object; span=(138764, 138777), match=' height:100vh'>
+E        +  where <re.Match object; span=(138764, 138777), match=' height:100vh'> = <function search at 0x75c3e6b218a0>('(?:^|[;{\\s])(?:max-)?height:\\s*100vh', 'EVOL-043/044/045 (W11) — единая система контролов, клавиатурная\n   адаптация редактора и достоверный прогресс/движен...vider-row { grid-template-columns:1fr; align-items:start; }\n  .random-provider-row__reserve { text-align:left; }\n}\n')
+E        +    where <function search at 0x75c3e6b218a0> = re.search
+
+tests/test_webapp_evol_w11_controls.py:304: AssertionError
+__________________ TestAuditAndLive.test_live_render_w11_e2e ___________________
+
+self = <tests.test_webapp_evol_w11_controls.TestAuditAndLive object at 0x75c3e08b3bf0>
+
+    def test_live_render_w11_e2e(self):
+        try:
+            import playwright  # noqa: F401
+        except Exception:  # noqa: BLE001
+            import pytest
+
+            pytest.skip("playwright не установлен в этом окружении")
+        res = subprocess.run([sys.executable, str(TOOL)], cwd=str(ROOT),
+                             capture_output=True, text=True, encoding="utf-8",
+                             timeout=1800,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+>       assert res.returncode == 0, (res.stdout or "") + (res.stderr or "")
+E       AssertionError: [matrix] config stub: items=668 groups=123
+E         [matrix] chat-вариант config: override items=128
+E         Traceback (most recent call last):
+E           File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tools/ui_evol_w11_controls_e2e.py", line 977, in <module>
+E             sys.exit(main())
+E                      ^^^^^^
+E           File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tools/ui_evol_w11_controls_e2e.py", line 973, in main
+E             return run(out_dir, port=port)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tools/ui_evol_w11_controls_e2e.py", line 525, in run
+E             boot(page, "#/")
+E           File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tools/ui_evol_w11_controls_e2e.py", line 476, in boot
+E             page.wait_for_selector(".ctl-progress__track", timeout=20000)
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 21637, in wait_for_selector
+E             self._sync(
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 125, in _sync
+E             return task.result()
+E                    ^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/page.py", line 464, in wait_for_selector
+E             return await self._main_frame.wait_for_selector(
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/frame.py", line 406, in wait_for_selector
+E             result = await self._channel.waitForSelector(
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 410, in _mapped
+E             return mapper(await awaitable)
+E                           ^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 394, in finish
+E             raise e from None
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 353, in finish
+E             result = await zone.run_async(lambda: awaitable)
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/node/.venvs/adminbot/lib/python3.12/site-packages/playwright/_impl/utils/zones.py", line 58, in run_async
+E             return await func()
+E                    ^^^^^^^^^^^^
+E         playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 20000ms exceeded.
+E         Call log:
+E           - waiting for locator(".ctl-progress__track") to be visible
+E
+E
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/home/node/.venvs/adminbot/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aa...for_selector: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator(".ctl-progress__track") to be visible\n\n').returncode
+
+tests/test_webapp_evol_w11_controls.py:530: AssertionError
+_______________ test_no_magic_z_index_outside_decorative_in_card _______________
+
+    def test_no_magic_z_index_outside_decorative_in_card():
+        """Вне лестницы допустимы только декоративные подъёмы внутри карточки."""
+        bad = []
+        for m in re.finditer(r"z-index:\s*(-?\d+)\s*;", CSS):
+            if int(m.group(1)) not in (-1, 0, 1, 2):
+                line = CSS[:m.start()].count("\n") + 1
+                bad.append("app.css:%d z-index:%s" % (line, m.group(1)))
+>       assert not bad, "числовые z-index вне лестницы: %s" % ", ".join(bad)
+E       AssertionError: числовые z-index вне лестницы: app.css:2080 z-index:40, app.css:8754 z-index:60, app.css:10653 z-index:80
+E       assert not ['app.css:2080 z-index:40', 'app.css:8754 z-index:60', 'app.css:10653 z-index:80']
+
+tests/test_webapp_asap_ui02_delta.py:99: AssertionError
+____________________ TestTopbar.test_no_duplicate_hub_title ____________________
+
+self = <tests.test_webapp_evol_w7_nav.TestTopbar object at 0x75c3e08b3da0>
+
+    def test_no_duplicate_hub_title(self):
+        """Имя раздела не дублируется заголовком внутри контента (любая ширина).
+
+        ASAP-UI-02 §2.2 вернул название раздела в МОБИЛЬНУЮ шапку (<768),
+        поэтому контентный дубль `.hub-title` скрыт не только с ≥768, а
+        всегда (ревью F1, 31.10.2026: на 390 в #/ai, #/modules, #/memory,
+        #/access имя стояло дважды).
+        """
+        rule = ".app-shell.ia-v2 .hub-head .hub-title { display: none; }"
+        assert rule in CSS
+        assert _brace_depth(CSS, CSS.index(rule)) == 0, \
+            "правило снова заперто в @media — на телефоне дубль вернётся"
+        # Заголовок остаётся в разметке (legacy IA и контекст/подзаголовок).
+>       assert '<div class="hub-title">Модули</div>' in INDEX
+E       assert '<div class="hub-title">Модули</div>' in '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...line\'/nonce/hash. -->\n  <script defer src="/static/telegram-init.js?v=__APP_VERSION__"></script>\n</body>\n</html>\n'
+
+tests/test_webapp_evol_w7_nav.py:164: AssertionError
+________________ TestOverlayLayer.test_honest_empty_states_kept ________________
+
+self = <tests.test_webapp_evol_w7_nav.TestOverlayLayer object at 0x75c3e08c5970>
+
+    def test_honest_empty_states_kept(self):
+        """Пустые состояния объясняют причину (не «всё OK, но данных нет»)."""
+        for marker in ("Бюджет недоступен.",
+                       "Пока нечего показать — в графе памяти нет подтверждённых фактов.",
+                       "PERMsoc работает только для конкретного чата. Выбери чат или ЛС"):
+>           assert marker in INDEX, marker
+E           AssertionError: Пока нечего показать — в графе памяти нет подтверждённых фактов.
+E           assert 'Пока нечего показать — в графе памяти нет подтверждённых фактов.' in '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...line\'/nonce/hash. -->\n  <script defer src="/static/telegram-init.js?v=__APP_VERSION__"></script>\n</body>\n</html>\n'
+
+tests/test_webapp_evol_w7_nav.py:288: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_r04_04_qrng_api.py::test_lfdr_check_route_rbac_and_valid_sample
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
+FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
+FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
+FAILED tests/test_webapp_asap_ui02_delta.py::test_no_magic_z_index_outside_decorative_in_card
+FAILED tests/test_webapp_evol_w7_nav.py::TestTopbar::test_no_duplicate_hub_title
+FAILED tests/test_webapp_evol_w7_nav.py::TestOverlayLayer::test_honest_empty_states_kept
+6 failed, 232 passed, 2 warnings in 41.74s

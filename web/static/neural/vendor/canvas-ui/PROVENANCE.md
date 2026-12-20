@@ -118,6 +118,8 @@ remains untouched. The cumulative `original -> src` patch and hashes are in
 `plans/features/r04-01/evidence/provenance/`
 (`canvas-ui-ParticleScrollVanilla.ts.r04.patch`, `SHA256SUMS.txt`).
 
+| `canvas-ui.js` (R04-01 build, standalone, historical) | `b73a983b28c19da8d2084a08668f40bea38c8da3ddd0d4cd7f364df3e74e76df` |
+
 ## Corrective-04 provenance patches and hashes (ParticleScroll + ParticleSelect)
 
 | File | SHA-256 |
