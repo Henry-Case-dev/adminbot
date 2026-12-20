@@ -550,7 +550,10 @@ assert.ok(PROV_CANVAS.indexOf('unchanged upstream Vanilla engine') < 0 &&
     assert.strictEqual(vm.cogStatus.kind, 'error', 'timeout maps to visible error state');
     assert.ok(vm.cogStatus.text.indexOf('сервер не ответил вовремя') >= 0 &&
       vm.cogStatus.text.indexOf('network') < 0, 'timeout error text is human Russian');
-    assert.ok(vm.toastLog.some(function (t) { return t.indexOf('сервер не ответил вовремя') >= 0; }));
+    assert.strictEqual(vm.toastLog.length, 0,
+      'R04-05: map error is local only, no global toast over header/menu');
+    assert.ok(vm.cogStatus.text.indexOf('карта не загрузилась') >= 0 &&
+      vm.cogStatus.text.indexOf('сервер не ответил вовремя') >= 0);
     // retry after recovery
     global.fetch = async function () { return { ok: true, status: 200, json: async () => payload(null, 'GLOBAL') }; };
     await vm.loadCognitionGraph({ force: true });

@@ -1,0 +1,28 @@
+{
+  "db": "/tmp/opencode/cogmap_prod_bench.db",
+  "ttl_s": 15.0,
+  "global": {
+    "cold_ms": 427.2,
+    "cold_json_ms": 3.2,
+    "cold_bytes": 513102,
+    "warm_ms": 0.01,
+    "warm_same_object": true,
+    "other_user_ms": 407.4,
+    "other_user_built": true,
+    "nodes": 739,
+    "edges": 109,
+    "state": "partial"
+  },
+  "chat_-1001": {
+    "cold_ms": 344.7,
+    "cold_json_ms": 2.3,
+    "cold_bytes": 512509,
+    "warm_ms": 0.01,
+    "warm_same_object": true,
+    "other_user_ms": 325.3,
+    "other_user_built": true,
+    "nodes": 739,
+    "edges": 109,
+    "state": "partial"
+  }
+}

@@ -20270,7 +20270,7 @@
           <template v-else-if="activeTab === 'status'">
             <!-- ═══ Статус: Neural Console overview + detailed status below ═══ -->
             <section class="nc-home-hero col-span-full" data-particle-scroll>
-              <div class="nc-home-summary">
+              <div class="nc-home-summary" :data-summary-state="statusSummaryState">
                 <div class="nc-home-summary__head">
                   <h2 class="nc-h2">Состояние</h2>
                   <div class="nc-home-summary__actions">
@@ -20311,15 +20311,22 @@
                     <div class="nc-kpi__meta">{{ neuralErrorsLabel }}</div>
                   </div>
                   <div class="nc-kpi" :data-state="logErrorCount ? 'problem' : null">
-                    <div class="nc-kpi__label">Ошибки</div>
-                    <div class="nc-kpi__value">{{ logErrorCount == null ? '—' : logErrorCount }}</div>
-                    <div class="nc-kpi__meta">в журнале</div>
+                    <div class="nc-kpi__label">Ошибки в журнале</div>
+                    <div class="nc-kpi__value" data-log-errors-count>{{ logErrorCount == null ? '—' : logErrorCount }}</div>
+                    <div class="nc-kpi__meta">{{ logCountsBusy && logErrorCount == null ? 'загружается…' : (logCountsError ? 'не получено' : 'за период журнала') }}</div>
                   </div>
                   <div class="nc-kpi" :data-state="logWarnCount ? 'warning' : null">
-                    <div class="nc-kpi__label">Предупреждения</div>
-                    <div class="nc-kpi__value">{{ logWarnCount == null ? '—' : logWarnCount }}</div>
-                    <div class="nc-kpi__meta">в журнале</div>
+                    <div class="nc-kpi__label">Предупреждения в журнале</div>
+                    <div class="nc-kpi__value" data-log-warnings-count>{{ logWarnCount == null ? '—' : logWarnCount }}</div>
+                    <div class="nc-kpi__meta">{{ logCountsBusy && logWarnCount == null ? 'загружается…' : (logCountsError ? 'не получено' : 'за период журнала') }}</div>
                   </div>
+                </div>
+                <div v-if="statusData && logCountsError" class="nc-detail-note" role="status"
+                     data-log-counts-error>
+                  Счётчики журнала: {{ logCountsError }}
+                  <button type="button" class="nc-btn nc-btn--quiet"
+                          data-log-counts-retry :disabled="logCountsBusy"
+                          @click="loadLogCounts()">Повторить</button>
                 </div>
                 <div class="nc-row nc-row--compact">
                   <span class="nc-row__label">Последнее действие</span>
@@ -20534,10 +20541,11 @@
                 <div class="text-xs text-gray-400 space-y-1.5">
                   <div>Последняя активность: <b>{{ botLastActivity }}</b></div>
                   <div>Аптайм: <b>{{ humanizeUptime(statusData.bot.uptime_seconds) }}</b></div>
-                  <div v-if="statusData.bot.errors_total > 0" class="text-red-300">
+                  <div v-if="statusData.bot.errors_total > 0" class="text-red-300"
+                       data-bot-errors-total>
                     ⚠ Ошибок с момента старта: {{ statusData.bot.errors_total }}
                   </div>
-                  <div v-else class="text-gray-500">Ошибок с момента старта: {{ statusData.bot.errors_total }}</div>
+                  <div v-else class="text-gray-500" data-bot-errors-total>Ошибок с момента старта: {{ statusData.bot.errors_total }}</div>
                 </div>
                 <div class="flex gap-2 pt-3 flex-wrap status-health__bot-actions">
                   <button v-if="hasPerm('action.control.restart')"
@@ -20749,7 +20757,7 @@
               <!-- Легенда ОБЯЗАТЕЛЬНА (ТЗ 1285): компактная, видимая без
                    документации. Слова — владельца: Факты/Убеждения/Парадигмы/
                    Изменения. Различие не только цветом: у класса своя форма. -->
-              <div class="cog-legend" data-cog-legend role="list"
+              <div v-show="!cogNoDataError" class="cog-legend" data-cog-legend role="list"
                    aria-label="Обозначения когнитивной карты">
                 <span v-for="lg in cogLegend" :key="'lgi' + lg.kind"
                       class="cog-legend__item" role="listitem"
@@ -20760,7 +20768,7 @@
                         aria-hidden="true"></span>{{ lg.label }}
                 </span>
               </div>
-              <div v-if="!cogSearchEnabled" class="graph-search"
+              <div v-if="!cogSearchEnabled" v-show="!cogNoDataError" class="graph-search"
                    data-cog-legacy-search>
                 <input type="search" class="field input graph-search__input"
                        placeholder="Поиск по имени или алиасу…"
@@ -20822,7 +20830,7 @@
                    запрещены контрактом. Прежний toolbar выше остаётся ТОЛЬКО
                    как аварийный OFF-паритет гейта `MCA_MEMORY_SEARCH_ENABLED`
                    (§4.10) и в обычном режиме не рендерится. -->
-              <div v-else class="cog-omni"
+              <div v-else v-show="!cogNoDataError" class="cog-omni"
                    :class="{ 'cog-omni--open': cogSearch.open }"
                    :data-cog-search-state="cogSearch.state"
                    data-cog-omni role="search">
@@ -20889,7 +20897,7 @@
               <!-- MEM-08-S3 (§3 артефакта S1, MEM-08.5): сообщества — только
                    proven-набор активной сборки; три состояния словами, без
                    выдуманных «Сообщество N» в роли категории. -->
-              <div v-if="cogCommunities" class="cog-communities text-xs"
+              <div v-if="cogCommunities" v-show="!cogNoDataError" class="cog-communities text-xs"
                    :data-cog-communities="cogCommunities.state">
                 <span class="cog-communities__caption">Сообщества:</span>
                 <template v-if="cogCommunities.items.length">
@@ -20923,7 +20931,7 @@
               <div v-if="cogStatus.kind !== 'ready' && cogStatus.kind !== 'loading'
                         && cogStatus.kind !== 'not_loaded'"
                    class="cog-state text-xs"
-                   :class="cogStatus.degraded ? 'text-amber-300' : 'text-gray-500'"
+                   :class="cogStatus.kind === 'error' ? 'cog-state--error text-red-300' : (cogStatus.degraded ? 'text-amber-300' : 'text-gray-500')"
                    :data-cog-state="cogStatus.kind"
                    :data-cog-degraded="cogStatus.degraded ? '1' : null">
                 <span v-if="cogStatus.kind === 'error'"
@@ -20960,7 +20968,7 @@
                    aria-label="Когнитивная карта: Enter открывает карточку выбранного узла, Esc закрывает. Колесо/щипок — масштаб, перетаскивание — перемещение, нажатие — связи"
                    @keydown.enter.prevent="openCogSelectedCard()"
                    @keydown.space.prevent="openCogSelectedCard()"
-                   :hidden="cogEmpty || cogStatus.kind === 'loading' || cogStatus.kind === 'not_loaded' || cogStatus.kind === 'empty' || cogStatus.kind === 'renderer_failed'"></div>
+                   :hidden="cogEmpty || cogStatus.kind === 'loading' || cogStatus.kind === 'not_loaded' || cogStatus.kind === 'empty' || cogStatus.kind === 'renderer_failed' || cogStatus.kind === 'error'"></div>
               <!-- §2.2 строка 4 спеки (CMV-HDR-04): компактная подсказка жестов.
                    Показывается ОДИН раз при входе в виджет и не висит большой
                    плашкой; после первого действия остаётся доступной подсказкой
@@ -23011,7 +23019,7 @@
                     <span class="cog-count" :data-cog-count="part.key">{{ part.text }}</span>
                   </template>
                 </span>
-                <div v-if="!cogSearchEnabled" class="graph-search cog-fs__search"
+                <div v-if="!cogSearchEnabled" v-show="!cogNoDataError" class="graph-search cog-fs__search"
                      data-cog-legacy-search>
                   <input type="search" class="field input graph-search__input"
                          placeholder="Поиск по имени или алиасу…"
@@ -23066,7 +23074,7 @@
                 <!-- MEM-08-S3: ТО ЖЕ поле и ТО ЖЕ состояние, что во встроенной
                      карте (SC-28: «ни одного дубля поля»; блоки взаимоисключающие
                      по `graphFullVisible`). Второго input/второй модели нет. -->
-                <div v-else class="cog-omni cog-fs__omni"
+                <div v-else v-show="!cogNoDataError" class="cog-omni cog-fs__omni"
                      :class="{ 'cog-omni--open': cogSearch.open }"
                      :data-cog-search-state="cogSearch.state"
                      data-cog-omni role="search">
@@ -23176,7 +23184,7 @@
                             data-cog-communities-empty>{{ cogCommunities.text }}</span>
                     </span>
                   </div>
-                  <div class="cog-legend" data-cog-legend role="list"
+                  <div v-show="!cogNoDataError" class="cog-legend" data-cog-legend role="list"
                        aria-label="Обозначения когнитивной карты">
                     <span v-for="lg in cogLegend" :key="'lgf' + lg.kind"
                           class="cog-legend__item" role="listitem"
@@ -23192,7 +23200,7 @@
                        переход в «Память» (контракт §4). -->
                   <div v-if="cogStatus.kind !== 'ready'"
                        class="cog-state text-xs"
-                       :class="cogStatus.degraded ? 'text-amber-300' : 'text-gray-500'"
+                       :class="cogStatus.kind === 'error' ? 'cog-state--error text-red-300' : (cogStatus.degraded ? 'text-amber-300' : 'text-gray-500')"
                        :data-cog-state="cogStatus.kind"
                        :data-cog-degraded="cogStatus.degraded ? '1' : null">
                     <span v-if="cogStatus.kind === 'error'"
@@ -23228,7 +23236,7 @@
                        aria-label="Когнитивная карта: Enter открывает карточку выбранного узла, Esc закрывает. Колесо/щипок — масштаб, перетаскивание — перемещение, нажатие — связи"
                        @keydown.enter.prevent="openCogSelectedCard()"
                        @keydown.space.prevent="openCogSelectedCard()"
-                       :hidden="cogEmpty"></div>
+                       :hidden="cogEmpty || cogStatus.kind === 'error'"></div>
                 </div>
                 <!-- §3.1 спеки (CMV-FS-02/CMV-VIS-09): инспектор — ОТДЕЛЬНАЯ
                      КОЛОНКА 300–360 px справа, сцена сужается. Не абсолютная

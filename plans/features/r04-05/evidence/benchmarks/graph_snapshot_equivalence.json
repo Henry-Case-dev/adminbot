@@ -1,0 +1,18 @@
+{
+  "global": {
+    "same_nodes": true,
+    "same_edges": true,
+    "same_truncated": true,
+    "node_count": 649,
+    "edge_count": 1066,
+    "nodes_sha256": "7b2086a83890367835502d3bf9e581a0e9b65f6da5ef1987c3b27ae8fe989ffe"
+  },
+  "chat": {
+    "same_nodes": true,
+    "same_edges": true,
+    "same_truncated": true,
+    "node_count": 649,
+    "edge_count": 1066,
+    "nodes_sha256": "7b2086a83890367835502d3bf9e581a0e9b65f6da5ef1987c3b27ae8fe989ffe"
+  }
+}

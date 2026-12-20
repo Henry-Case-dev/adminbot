@@ -15114,30 +15114,51 @@ class DatabaseService:
         return "\n".join(
             str(r["fact"] or "").casefold().replace("ё", "е") for r in rows)
 
-    @staticmethod
-    def _belief_name_participates(name: str, token_set: set[str],
-                                  padded: str) -> bool:
-        """S10.18-30: O(1)-аналог прежнего `re.search` по belief-блобу.
+    _BELIEF_WORD_RE = re.compile(r"[\wё]+")
 
-        Семантика та же (границы токенов `(?<![\\wё])…(?![\\wё])`, B3-4):
+    @classmethod
+    def _belief_phrase_windows(cls, tokens: list[str],
+                               lengths: set[int]) -> dict[int, set[str]]:
+        """Множества непрерывных последовательностей токенов belief-блоба.
+
+        Для каждого запрошенного числа слов строится один set за O(len(tokens)):
+        проверка многословного имени становится O(1) вместо `phrase in padded`,
+        которое на крупном блобе давало секунды синхронной работы в event loop.
+        """
+        out: dict[int, set[str]] = {}
+        for k in lengths:
+            if k <= 0 or k > len(tokens):
+                out[k] = set()
+            else:
+                out[k] = {" ".join(tokens[i:i + k])
+                          for i in range(len(tokens) - k + 1)}
+        return out
+
+    @classmethod
+    def _belief_name_participates(cls, name: str, token_set: set[str],
+                                  padded: str, *,
+                                  phrase_windows: dict[int, set[str]] | None = None) -> bool:
+        """S10.18-30: O(1)-аналог прежнего `re.search` по belief-блоба.
+
+        Семантика та же (границы токенов, B3-4):
           * однословное имя — точное совпадение с токеном блоба: «тема» ⊄
             «система», «дом» ⊄ «домашний» (подстрока ×2 не даёт);
           * многословное имя (пробел/дефис/иной не-словный разделитель) —
-            непрерывная последовательность его слов внутри padded-строки
-            токенов блоба («тема дня» матчится, разорванные слова — нет).
+            непрерывная последовательность его слов внутри токенов блоба.
 
         `name` уже casefold + ё→е; `token_set`/`padded` строятся один раз на
-        весь вызов `graph_snapshot`. Пустой блоб/имя короче 2 символов → False.
+        весь вызов `graph_snapshot`. `phrase_windows` — индекс фраз по длине;
+        без него сохранён прежний поиск по padded для прямых вызовов.
         """
         if not token_set or len(name) < 2:
             return False
-        words = re.findall(r"[\wё]+", name)
+        words = cls._BELIEF_WORD_RE.findall(name)
         if not words:
             return False
         if len(words) == 1:
-            # Однословное — точное совпадение токена (не подстрока).
             return name in token_set
-        # Многословное — непрерывная последовательность слов в padded.
+        if phrase_windows is not None:
+            return " ".join(words) in phrase_windows.get(len(words), set())
         return f" {' '.join(words)} " in padded
 
     async def graph_snapshot(self, chat_id: int | None = None,
@@ -15181,32 +15202,31 @@ class DatabaseService:
             nparams.append(chat)
 
         # (1) Кандидатный пул: score = Σ importance инцидентных рёбер.
+        # Один JOIN graph_facts на направление ребра (было три прохода по
+        # edges: re ×2 + imp и join re×imp по eid). Семантика тождественна:
+        # degree — число инцидентных направлений, score — сумма eimp.
         score_sql = (
             "WITH re AS ("
-            "  SELECT e.source_id AS nid, e.target_id AS oid, e.id AS eid"
-            "   FROM edges e WHERE e.origin != 'bot_direct_reply'" + scope +
+            "  SELECT e.source_id AS nid, e.target_id AS oid,"
+            "         COALESCE(f.importance, e.weight) AS eimp"
+            "   FROM edges e LEFT JOIN graph_facts f ON f.id = e.fact_id"
+            "   WHERE e.origin != 'bot_direct_reply'" + scope +
             "  UNION ALL"
-            "  SELECT e.target_id AS nid, e.source_id AS oid, e.id AS eid"
-            "   FROM edges e WHERE e.origin != 'bot_direct_reply'" + scope + "),"
-            " imp AS ("
-            "  SELECT e.id AS eid, COALESCE(f.importance, e.weight) AS eimp"
+            "  SELECT e.target_id AS nid, e.source_id AS oid,"
+            "         COALESCE(f.importance, e.weight) AS eimp"
             "   FROM edges e LEFT JOIN graph_facts f ON f.id = e.fact_id"
             "   WHERE e.origin != 'bot_direct_reply'" + scope + "),"
-            " deg AS (SELECT nid, COUNT(*) AS degree FROM re GROUP BY nid),"
-            " score AS (SELECT r.nid AS nid, SUM(i.eimp) AS s"
-            "           FROM re r JOIN imp i ON i.eid = r.eid GROUP BY r.nid)"
+            " deg AS (SELECT nid, COUNT(*) AS degree, SUM(eimp) AS s"
+            "         FROM re GROUP BY nid)"
             " SELECT n.id AS id, n.entity_name AS label, d.degree AS degree,"
-            "        sc.s AS score"
-            "  FROM score sc"
-            "  JOIN nodes n ON n.id = sc.nid"
-            "  JOIN deg d ON d.nid = sc.nid"
+            "        d.s AS score"
+            "  FROM deg d"
+            "  JOIN nodes n ON n.id = d.nid"
             " WHERE " + " AND ".join(nwhere) +
-            " ORDER BY sc.s DESC, d.degree DESC, n.id ASC LIMIT ?")
-        # score_sql использует scope ТРИ раза (re ×2 + imp ×1).
+            " ORDER BY d.s DESC, d.degree DESC, n.id ASC LIMIT ?")
         cursor = await self.db.execute(
             score_sql,
-            scope_params + ([chat] if chat is not None else [])
-            + nparams + [int(pool_n)])
+            scope_params + nparams + [int(pool_n)])
         rows = [dict(r) for r in await cursor.fetchall()]
 
         # (2) STOP_LIST центров (только сиды!) + ×2 за Убеждение/Парадигму.
@@ -15218,21 +15238,32 @@ class DatabaseService:
         # проверка — O(1) на узел (границы токенов сохранены, см.
         # `_belief_name_participates`).
         belief_blob = await self._belief_participation_blob(chat)
-        belief_tokens = (re.findall(r"[\wё]+", belief_blob)
+        belief_tokens = (self._BELIEF_WORD_RE.findall(belief_blob)
                          if belief_blob else [])
         token_set = set(belief_tokens)
         padded = (" " + " ".join(belief_tokens) + " ") if belief_tokens else ""
-        ranked: list[tuple[float, int, int]] = []
+        ranked_input = []
+        phrase_lengths: set[int] = set()
         for r in rows:
             label = str(r["label"] or r["id"])
             if is_center_stopword(label):
                 continue
-            score = float(r["score"] or 0)
             name = label.strip().casefold().replace("ё", "е")
+            words = self._BELIEF_WORD_RE.findall(name)
+            if len(words) > 1:
+                phrase_lengths.add(len(words))
+            ranked_input.append((r, name))
+        phrase_windows = (self._belief_phrase_windows(
+            belief_tokens, phrase_lengths) if phrase_lengths else None)
+        ranked: list[tuple[float, int, int]] = []
+        for r, name in ranked_input:
+            score = float(r["score"] or 0)
             # B3-4: матч по ГРАНИЦАМ ТОКЕНОВ, не подстрокой. «тема» не должна
             # получать ×2 от «система», «дом» — от «домашний». Многословные
-            # имена поддерживаются (границы `\w` — на краях строки).
-            if self._belief_name_participates(name, token_set, padded):
+            # имена поддерживаются (границы `\w` на краях строки).
+            if self._belief_name_participates(
+                    name, token_set, padded,
+                    phrase_windows=phrase_windows):
                 score *= 2.0
             ranked.append((score, int(r["degree"] or 0), int(r["id"])))
         ranked.sort(key=lambda t: (-t[0], -t[1], t[2]))
@@ -15241,30 +15272,50 @@ class DatabaseService:
             return {"nodes": [], "edges": [], "truncated": False}
 
         # (3-4) Окрестность сидов + рёбра строго с обоими концами (S10.13-14).
+        # Прежний adj SQL заново строил `re` по ВСЕМ рёбрам и группировал все
+        # узлы только чтобы взять соседей 150 сидов. Теперь обход идёт от
+        # сидов и кандидатов по индексам idx_edges_source/target, а degree
+        # считается только по инцидентным кандидатам направлениям.
         seed_values = ",".join("(?)" for _ in seed_ids)
+        scope_one = [chat] if chat is not None else []
         adj_sql = (
-            "WITH re AS ("
-            "  SELECT e.source_id AS nid, e.target_id AS oid FROM edges e"
+            "WITH seed(nid) AS (VALUES " + seed_values + "),"
+            " nbr AS ("
+            "  SELECT e.target_id AS nid FROM edges e"
+            "   INDEXED BY idx_edges_source"
+            "   WHERE e.source_id IN (SELECT nid FROM seed)"
+            "     AND e.origin != 'bot_direct_reply'" + scope +
+            "  UNION"
+            "  SELECT e.source_id AS nid FROM edges e"
+            "   INDEXED BY idx_edges_target"
+            "   WHERE e.target_id IN (SELECT nid FROM seed)"
+            "     AND e.origin != 'bot_direct_reply'" + scope + "),"
+            " cand AS (SELECT nid FROM seed UNION SELECT nid FROM nbr),"
+            " inc AS ("
+            "  SELECT e.source_id AS nid FROM cand c"
+            "   JOIN edges e INDEXED BY idx_edges_source"
+            "    ON e.source_id = c.nid"
             "   WHERE e.origin != 'bot_direct_reply'" + scope +
             "  UNION ALL"
-            "  SELECT e.target_id AS nid, e.source_id AS oid FROM edges e"
+            "  SELECT e.target_id AS nid FROM cand c"
+            "   JOIN edges e INDEXED BY idx_edges_target"
+            "    ON e.target_id = c.nid"
             "   WHERE e.origin != 'bot_direct_reply'" + scope + "),"
-            " deg AS (SELECT nid, COUNT(*) AS degree FROM re GROUP BY nid),"
-            " seed(nid) AS (VALUES " + seed_values + "),"
-            " adj AS (SELECT DISTINCT r.nid FROM re r"
-            "          WHERE r.oid IN (SELECT nid FROM seed)),"
-            " cand AS (SELECT nid FROM seed UNION SELECT nid FROM adj)"
+            " deg AS (SELECT nid, COUNT(*) AS degree FROM inc GROUP BY nid)"
             " SELECT n.id AS id, n.entity_name AS label,"
-            "        n.entity_type AS grp, d.degree AS degree"
+            "        n.entity_type AS grp, deg.degree AS degree"
             "  FROM cand c"
             "  JOIN nodes n ON n.id = c.nid"
-            "  JOIN deg d ON d.nid = c.nid"
+            "  LEFT JOIN deg ON deg.nid = n.id"
             " WHERE " + " AND ".join(nwhere) +
             " ORDER BY (c.nid IN (SELECT nid FROM seed)) DESC,"
-            "          d.degree DESC, n.id ASC LIMIT ?")
+            "          COALESCE(deg.degree, 0) DESC, n.id ASC LIMIT ?")
+        # Текстовый порядок параметров: seed VALUES → scope ×2 в nbr →
+        # scope ×2 в inc → nwhere chat → LIMIT.
         cursor = await self.db.execute(
             adj_sql,
-            scope_params + seed_ids + nparams + [int(max_nodes) + 1])
+            seed_ids + scope_one + scope_one + scope_one + scope_one
+            + nparams + [int(max_nodes) + 1])
         rows = [dict(r) for r in await cursor.fetchall()]
         truncated_nodes = len(rows) > max_nodes
         rows = rows[:max_nodes]

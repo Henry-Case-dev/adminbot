@@ -548,7 +548,8 @@ function merged(extra) {
        'ошибка названа в интерфейсе (' + vm.cogLoadErrorLabel + ')');
     eq(vm.cognitionGraphData, keep,
        'исправный last-known-good граф не стирается из-за отказа сети');
-    ok(vm.toastLog.length >= 1, 'отказ не молчит (тост с причиной)');
+    eq(vm.toastLog.length, 0,
+       'R04-05: отказ показывает локальная строка, глобального тоста нет');
     vm.apiFails = null;
     await vm.loadCognitionGraph();
     eq(vm.cogLoadError, null, 'успешный повтор снимает ошибку');

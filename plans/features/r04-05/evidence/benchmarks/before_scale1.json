@@ -1,0 +1,471 @@
+{
+  "db": "/tmp/opencode/cogmap_prod_bench.db",
+  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-05-f6cfd15eb747-8852a3f1",
+  "volume": {
+    "nodes": 20000,
+    "facts": 81700,
+    "observations": 10800,
+    "dreams": 5800,
+    "edges": 103000,
+    "db_bytes": 49254400,
+    "build_seconds": 1.439,
+    "scale": 1.0
+  },
+  "init_ms": 9.8,
+  "scopes": {
+    "global": [
+      {
+        "run": 0,
+        "cold": true,
+        "build_ms": 1355.2,
+        "json_ms": 2.7,
+        "bytes": 513102,
+        "nodes": 739,
+        "edges": 109,
+        "state": "partial",
+        "sql_steps": [
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 89.1,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 9.5,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 3.5,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 10.0,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, be",
+            "ms": 3.4,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NO",
+            "ms": 5.7,
+            "rows": 1
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 255.1,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT fact FROM graph_facts WHERE kind = 'belief' AND statu",
+            "ms": 6.7,
+            "rows": 9700
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 79.2,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 6.5,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT id, chat_id FROM nodes WHERE id IN (?,?,?,?,?,?,?,?,?",
+            "ms": 0.5,
+            "rows": 139
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 3.2,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot",
+            "ms": 4.5,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM nodes WHERE entity_name IS NOT NUL",
+            "ms": 1.3,
+            "rows": 1
+          }
+        ],
+        "sql_total_ms": 478.2,
+        "top_sql": [
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 255.1,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 89.1,
+            "rows": 151
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 79.2,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 10.0,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 9.5,
+            "rows": 151
+          }
+        ]
+      },
+      {
+        "run": 1,
+        "cold": false,
+        "build_ms": 1355.1,
+        "json_ms": 2.8,
+        "bytes": 513102,
+        "nodes": 739,
+        "edges": 109,
+        "state": "partial",
+        "sql_steps": [
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 74.6,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 10.0,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 4.4,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 11.2,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, be",
+            "ms": 3.1,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NO",
+            "ms": 5.7,
+            "rows": 1
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 251.1,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT fact FROM graph_facts WHERE kind = 'belief' AND statu",
+            "ms": 6.1,
+            "rows": 9700
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 90.0,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 5.7,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT id, chat_id FROM nodes WHERE id IN (?,?,?,?,?,?,?,?,?",
+            "ms": 0.5,
+            "rows": 139
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 3.7,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot",
+            "ms": 5.7,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM nodes WHERE entity_name IS NOT NUL",
+            "ms": 0.9,
+            "rows": 1
+          }
+        ],
+        "sql_total_ms": 472.7,
+        "top_sql": [
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 251.1,
+            "rows": 2000
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 90.0,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 74.6,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 11.2,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 10.0,
+            "rows": 151
+          }
+        ]
+      }
+    ],
+    "chat": [
+      {
+        "run": 0,
+        "cold": true,
+        "build_ms": 794.7,
+        "json_ms": 2.3,
+        "bytes": 512509,
+        "nodes": 739,
+        "edges": 109,
+        "state": "partial",
+        "sql_steps": [
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 35.8,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 7.1,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 1.9,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 4.5,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, be",
+            "ms": 1.8,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NO",
+            "ms": 4.0,
+            "rows": 1
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 179.8,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT fact FROM graph_facts WHERE kind = 'belief' AND statu",
+            "ms": 3.3,
+            "rows": 5100
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 72.8,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 17.3,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 15.8,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot",
+            "ms": 11.0,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM nodes WHERE entity_name IS NOT NUL",
+            "ms": 0.7,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' A",
+            "ms": 0.3,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT build_id, algorithm, algorithm_version, graph_revisio",
+            "ms": 0.4,
+            "rows": 0
+          }
+        ],
+        "sql_total_ms": 356.5,
+        "top_sql": [
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 179.8,
+            "rows": 2000
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 72.8,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 35.8,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 17.3,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 15.8,
+            "rows": 108
+          }
+        ]
+      },
+      {
+        "run": 1,
+        "cold": false,
+        "build_ms": 825.7,
+        "json_ms": 2.4,
+        "bytes": 512509,
+        "nodes": 739,
+        "edges": 109,
+        "state": "partial",
+        "sql_steps": [
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 67.3,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 4.6,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 2.1,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_re",
+            "ms": 4.4,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, be",
+            "ms": 1.5,
+            "rows": 151
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NO",
+            "ms": 4.2,
+            "rows": 1
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 189.7,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT fact FROM graph_facts WHERE kind = 'belief' AND statu",
+            "ms": 3.4,
+            "rows": 5100
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 61.1,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 14.7,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 15.5,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot",
+            "ms": 9.2,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS c FROM nodes WHERE entity_name IS NOT NUL",
+            "ms": 0.5,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' A",
+            "ms": 0.2,
+            "rows": 1
+          },
+          {
+            "sql": "SELECT build_id, algorithm, algorithm_version, graph_revisio",
+            "ms": 0.2,
+            "rows": 0
+          }
+        ],
+        "sql_total_ms": 378.6,
+        "top_sql": [
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, ",
+            "ms": 189.7,
+            "rows": 2000
+          },
+          {
+            "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, ",
+            "ms": 67.3,
+            "rows": 151
+          },
+          {
+            "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid F",
+            "ms": 61.1,
+            "rows": 201
+          },
+          {
+            "sql": "SELECT id, chat_id, source_id, target_id, relation_type, wei",
+            "ms": 15.5,
+            "rows": 108
+          },
+          {
+            "sql": "SELECT source_id, target_id, relation_type, weight FROM edge",
+            "ms": 14.7,
+            "rows": 108
+          }
+        ]
+      }
+    ]
+  }
+}
