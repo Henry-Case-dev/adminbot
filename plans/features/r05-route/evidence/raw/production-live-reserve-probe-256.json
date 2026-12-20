@@ -1,0 +1,22 @@
+{
+  "probe": "minimal_chat_reserve_diagnostic_256",
+  "request_type": "POST /chat/completions",
+  "endpoint": "https://apinet.cloud/v1",
+  "model": "deepseek-v4.1-flash",
+  "credential_present": true,
+  "content_sent": "ping",
+  "at_utc": "2026-12-20T16:29:11Z",
+  "http_status": 200,
+  "latency_ms": 2007,
+  "returned_model": "deepseek-v4.1-flash-1017",
+  "finish_reason": "stop",
+  "message_keys": [
+    "content",
+    "reasoning_content",
+    "role"
+  ],
+  "content_received": true,
+  "content_chars": 4,
+  "reasoning_chars": 178,
+  "ok": true
+}

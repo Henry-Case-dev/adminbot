@@ -296,11 +296,19 @@ def _finish_reason(first_choice) -> str:
     return str(value or "").strip().lower()
 
 
-def _chat_capability_denial(base_url: str) -> str | None:
+def _chat_capability_denial(base_url: str, *, model: str = "",
+                            purpose: str = "chat", slot: str = "",
+                            role: str = "", task_id: str = "",
+                            inheritance: str = "",
+                            connection_id: str = "",
+                            purpose_evidence: str | None = None) -> str | None:
     """Configured-purpose chat capability denial for any chat probe path.
 
-    Centralized for probe_openai/status/health so an embeddings-only endpoint
-    (legacy LLM fallback) never receives /chat/completions from diagnostics.
+    Centralized for probe_openai/status/health and manual probes so a
+    genuinely embedding-only endpoint never receives /chat/completions from
+    diagnostics. Purpose/role/task/model travel with the check; an explicit
+    saved chat reserve on a shared address is accepted by the same resolution
+    used by runtime routing.
     """
     try:
         from services import provider_routing as _routing
@@ -308,14 +316,21 @@ def _chat_capability_denial(base_url: str) -> str | None:
         return _routing.chat_capability_denial(
             base_url, hot_get=None,
             extra_chat_urls=_slots._chat_extra_endpoint_urls(
-                _slots._make_reader()))
+                _slots._make_reader()),
+            model=model, purpose=purpose, slot=slot, role=role,
+            task_id=task_id, inheritance=inheritance,
+            connection_id=connection_id, purpose_evidence=purpose_evidence)
     except Exception:
         return None
 
 
 async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                        kind: str = "chat",
-                       timeout: float = _TIMEOUT_SECONDS) -> dict:
+                       timeout: float = _TIMEOUT_SECONDS,
+                       *, purpose: str | None = None, slot: str = "",
+                       role: str = "", task_id: str = "",
+                       inheritance: str = "", connection_id: str = "",
+                       purpose_evidence: str | None = None) -> dict:
     """Единый минимальный probe провайдера (ADR-109-3).
 
     ``kind``:
@@ -355,7 +370,11 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
     if not (model or "").strip():
         return _res(False, "not_configured", None, "модель не задана")
     if kind == "chat":
-        deny_reason = _chat_capability_denial(base)
+        deny_reason = _chat_capability_denial(
+            base, model=model, purpose=purpose or "chat", slot=slot,
+            role=role, task_id=task_id, inheritance=inheritance,
+            connection_id=connection_id,
+            purpose_evidence=purpose_evidence)
         if deny_reason:
             return _res(
                 False, "unsupported_capability", None,
@@ -363,7 +382,11 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                 "chat-запрос не отправлен",
                 error_category="unsupported_capability",
                 error_code=deny_reason,
-                capability_reason=deny_reason)
+                capability_reason=deny_reason,
+                capability_denied=True,
+                synthetic=True,
+                result_source="config_denial",
+                probe_skipped=True)
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -542,11 +565,12 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             model = profile.model
 
     # Добираем недостающие base/model legacy-блока из резолвера (direct_*,
-    # intel_*), не трогая уже переданные поля.
-    if legacy and (not (base_url or "").strip()
-                   or not (model or "").strip()):
-        resolved = _resolve_reference_profile(block)
+    # intel_*), не трогая уже переданные поля. Профиль также несёт
+    # назначение/роль/подключение для единой проверки возможности чата.
+    if legacy:
+        resolved = profile or _resolve_reference_profile(block)
         if resolved is not None:
+            profile = resolved
             if not (base_url or "").strip():
                 base_url = resolved.base_url
             if not (model or "").strip():
@@ -598,12 +622,36 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         kind = "embeddings"
     else:
         kind = "chat"
-    result = await probe_openai(base_url, api_key, model, kind=kind,
-                                timeout=_TIMEOUT_SECONDS)
+    meta = {
+        "purpose": (profile.purpose if profile is not None else None),
+        "slot": (profile.slot or profile.name if profile is not None else block),
+        "role": (profile.role if profile is not None else ""),
+        "task_id": (profile.task_id if profile is not None else ""),
+        "inheritance": (profile.inherited_from or "" if profile is not None
+                        else ""),
+        "connection_id": (profile.connection_id if profile is not None else ""),
+        "purpose_evidence": (profile.evidence or None if profile is not None
+                             else None),
+    }
+    # Compatibility with narrow test doubles / legacy wrappers that accept
+    # only the original probe_openai signature.
+    try:
+        import inspect
+        params = inspect.signature(probe_openai).parameters
+        has_var = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                      for p in params.values())
+        call_meta = ({k: v for k, v in meta.items() if has_var or k in params})
+    except Exception:
+        call_meta = {}
+    result = await probe_openai(
+        base_url, api_key, model, kind=kind,
+        timeout=_TIMEOUT_SECONDS, **call_meta)
     extra = {}
     for field in ("status", "requested_model", "returned_model", "dims",
                   "note", "error_category", "error_code",
-                  "retry_after_seconds", "capability_reason"):
+                  "retry_after_seconds", "capability_reason",
+                  "capability_denied", "synthetic", "result_source",
+                  "probe_skipped"):
         if field in result:
             extra[field] = result[field]
     return _result(result["ok"], result["http_status"],

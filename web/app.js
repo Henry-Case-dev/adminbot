@@ -1510,7 +1510,7 @@
             { key: 'keys.llm_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'direct_fallback', title: 'Запасная модель',
-          modules: 'Прямые ответы (фолбэк)',
+          modules: 'Прямые ответы (резерв ответов)',
           fields: [
             { key: 'models.llm_fallback_display_name', label: 'Название модели', role: '' },
             { key: 'models.llm_fallback_base_url', label: 'Адрес сервера', role: 'base_url' },
@@ -1529,7 +1529,7 @@
             { key: 'keys.groq_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'transcribe_openrouter', title: 'Запасная модель транскрибации',
-          modules: 'Транскрибация (фолбэк)',
+          modules: 'Транскрибация (резерв ответов)',
           note: 'Адрес и ключ общие с блоком «Саммаризация видео» — один аккаунт OpenRouter',
           fields: [
             { key: 'models.openrouter_transcribe_display_name', label: 'Название модели', role: '' },
@@ -1551,7 +1551,7 @@
             { key: 'keys.openrouter_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'video_fallback', title: 'Запасная модель саммаризации видео',
-          modules: 'Саммаризация видео (фолбэк)',
+          modules: 'Саммаризация видео (резерв ответов)',
           fields: [
             { key: 'models.openrouter_display_name', label: 'Название модели', role: '' },
             { key: 'models.openrouter_base_url', label: 'Адрес сервера', role: 'base_url' },
@@ -8285,6 +8285,8 @@
       providerBlocks: PROVIDER_BLOCKS,
       textRouting: null,
       textTasks: [],
+      effectiveSlots: null,
+      neuralLlmExpanded: {},
       textRoutingLoading: false,
       textRoutingError: false,
       textRoutingRequestId: 0,
@@ -16879,21 +16881,40 @@
       neuralLlmRows: function () {
         var cards = (this.statusData && this.statusData.llm) || [];
         var self = this;
+        var expanded = this.neuralLlmExpanded || {};
         return cards.map(function (c, i) {
+          var h = c.health || {};
           var provider = c.provider || '';
           var model = c.model || '';
-          var code = self.healthTechnicalCode ? self.healthTechnicalCode(c.health) : '';
-          var reason = c.health && (c.health.capability_reason || c.health.error_code) || '';
+          var code = self.healthTechnicalCode ? self.healthTechnicalCode(h) : '';
+          var key = (c.module_id || c.provider || 'm') + ':' + i;
+          var checkedAt = (h.checked_at && typeof self.fmtTs === 'function')
+            ? self.fmtTs(h.checked_at) : '—';
+          var needsAssignment = !!(c.capability_denied || h.capability_denied
+            || h.error_code === 'embedding_only_endpoint'
+            || (h.status === 'unsupported_capability' && h.synthetic));
           return {
-            key: (c.module_id || c.provider || 'm') + ':' + i,
+            key: key,
+            detailId: 'nc-llm-detail-' + key.replace(/[^A-Za-z0-9_-]/g, '-'),
             role: c.module_title || c.module_id || provider || 'роль',
-            model: (provider ? provider + ' ' : '') + model,
-            ok: !!(c.health && c.health.ok),
-            healthText: self.healthLabel ? self.healthLabel(c.health) : '—',
-            healthBadge: self.healthBadge ? self.healthBadge(c.health) : 'badge-muted',
+            provider: provider,
+            providerClass: c.provider || '',
+            model: model,
+            purpose: c.purpose || '',
+            ok: h.ok === true,
+            result: self.healthLabel ? self.healthLabel(h) : '—',
+            healthText: self.healthLabel ? self.healthLabel(h) : '—',
+            healthBadge: self.healthBadge ? self.healthBadge(h) : 'badge-muted',
             healthCode: code,
+            checkedAt: checkedAt,
+            checkedAtRaw: h.checked_at || '',
+            reasonText: self.healthReasonText ? self.healthReasonText(c) : '',
+            expanded: !!expanded[key],
+            needsAssignmentCheck: needsAssignment,
             healthTitle: (code ? 'Код: ' + code : '') +
-              (reason ? (code ? ' · ' : '') + 'Причина: ' + reason : '')
+              ((h.capability_reason || h.error_code)
+                ? ((code ? ' · ' : '') + 'Причина: '
+                   + (h.capability_reason || h.error_code)) : '')
           };
         });
       },
@@ -17705,6 +17726,77 @@
     },
 
     methods: {
+      toggleNeuralLlmRow: function (key) {
+        if (!key) return;
+        var next = Object.assign({}, this.neuralLlmExpanded || {});
+        next[key] = !next[key];
+        this.neuralLlmExpanded = next;
+      },
+      healthReasonText: function (card) {
+        var h = (card && card.health) || {};
+        if (!card || !h || !h.status) return 'Проверка ещё не выполнялась.';
+        if (card.capability_denied || h.capability_denied
+            || h.error_code === 'embedding_only_endpoint'
+            || h.error_code === 'purpose_not_chat'
+            || (h.status === 'unsupported_capability' && h.synthetic)) {
+          return 'Адрес назначен для эмбеддингов, а для ответов его назначение не подтверждено. '
+            + 'Измените назначение или укажите отдельное подключение для ответов.';
+        }
+        var cat = String(h.error_category || '');
+        if (cat === 'auth') {
+          return 'Провайдер не принял ключ или доступ к подключению.';
+        }
+        if (['insufficient_balance', 'insufficient_user_quota',
+             'quota_exhausted', 'rate_limit'].indexOf(cat) >= 0) {
+          return 'Лимит или баланс подключения не позволяют выполнить запрос.';
+        }
+        if (['server_error', 'timeout', 'transient_transport',
+             'unreachable'].indexOf(cat) >= 0) {
+          return 'Сервис подключения временно недоступен.';
+        }
+        if (['unsupported_capability', 'incompatible_request', 'bad_request',
+             'bad_response', 'context_overflow', 'config_defect'].indexOf(cat) >= 0) {
+          return 'API подключения не принял этот запрос или модель не поддерживает эту задачу.';
+        }
+        if (h.status === 'pending' || h.status === 'checking') {
+          return 'Проверка ещё не выполнялась.';
+        }
+        if (h.status === 'not_configured') {
+          return 'Подключение не настроено: не хватает адреса, модели или ключа.';
+        }
+        if (h.error) return String(h.error);
+        if (h.ok) return 'Провайдер ответил на минимальную проверку.';
+        return '';
+      },
+      goToModelAssignment: function (row) {
+        if (typeof this.navigateTo === 'function') {
+          this.navigateTo('#/ai/llm');
+        }
+        if (typeof this.selectModelSection === 'function') {
+          this.selectModelSection('text');
+        }
+        var self = this;
+        var slot = (row && row.purpose === 'embeddings') ? 'embed' : 'text';
+        if (slot === 'embed' && typeof this.selectModelSection === 'function') {
+          this.selectModelSection('embed');
+        }
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            try {
+              var root = document.querySelector(
+                '[data-model-role-grid], .model-role-grid');
+              if (root && typeof root.scrollIntoView === 'function') {
+                root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+              if (row && row.needsAssignmentCheck && self.modelCenterSection === 'text') {
+                self.connectionSettingsOpen = Object.assign(
+                  {}, self.connectionSettingsOpen || {},
+                  { direct: true });
+              }
+            } catch (e) { /* focus/scroll optional */ }
+          });
+        }
+      },
       _watchHeartbeatFonts: function () {
         if (typeof document === 'undefined' || !document.fonts) return;
         var self = this;
@@ -17939,6 +18031,10 @@
             healthText: this.healthLabel(c.health),
             healthBadge: this.healthBadge(c.health),
             healthCode: this.healthTechnicalCode(c.health),
+            checkedAt: (c.health && c.health.checked_at
+                        && typeof this.fmtTs === 'function')
+              ? this.fmtTs(c.health.checked_at) : '—',
+            reasonText: this.healthReasonText ? this.healthReasonText(c) : '',
             healthTitle: (this.healthTechnicalCode(c.health)
               ? ('Код: ' + this.healthTechnicalCode(c.health)) : '') +
               ((c.health && (c.health.capability_reason || c.health.error_code))
@@ -21332,6 +21428,19 @@
         });
         this.modelCenterSection = known ? id : 'text';
       },
+      effectiveSlotPurposeLabel: function (purpose) {
+        return purpose === 'embeddings' ? 'Память' : 'Ответы';
+      },
+      effectiveSlotSourceLabel: function (source) {
+        return ({
+          config: 'настройки',
+          config_empty: 'выключено в настройках',
+          env: 'env',
+          connection: 'подключение',
+          unset: 'не задано',
+          inherited: 'наследовано',
+        })[source] || source || 'не задано';
+      },
       // Группы-контейнеры одной секции. Именно МЕТОД: шаблон вызывает его с
       // аргументом (`providerGroupsFor('media')`). В computed Vue вызвал бы
       // getter без аргументов, и страница упала бы (`TypeError` при рендере).
@@ -21423,6 +21532,9 @@
         this.textTasks = (data && data.text_tasks) || [];
         if (data && Object.prototype.hasOwnProperty.call(data, 'connections')) {
           this.modelConnections = data.connections || [];
+        }
+        if (data && Object.prototype.hasOwnProperty.call(data, 'effective_slots')) {
+          this.effectiveSlots = data.effective_slots || null;
         }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
           this.modelTaskId = '';
@@ -35233,7 +35345,11 @@
             ok: !!res.ok,
             text: res.ok
               ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (res.error || 'ошибка'),
+              : (this.probeFailureLabel ? this.probeFailureLabel(res)
+                                        : (res.error || 'ошибка')),
+            category: res.error_category || '',
+            errorCode: res.error_code || '',
+            capabilityReason: res.capability_reason || '',
           };
         } catch (e) {
           // F12 (10.24): серверный detail различается (llm/test 5с, images/test
@@ -35267,7 +35383,11 @@
             ok: !!res.ok,
             text: res.ok
               ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (res.error || 'ошибка'),
+              : (this.probeFailureLabel ? this.probeFailureLabel(res)
+                                        : (res.error || 'ошибка')),
+            category: res.error_category || '',
+            errorCode: res.error_code || '',
+            capabilityReason: res.capability_reason || '',
           };
         } catch (e) {
           var msg = (e && e.status === 429) ? 'Слишком часто — подождите 5 секунд'
@@ -51538,7 +51658,15 @@
         return (bytes / 1024).toFixed(0) + ' КБ';
       },
       healthBadge: function (health) {
-        if (!health || health.status === 'not_configured' ||
+        if (!health) return 'badge-muted';
+        if (health.capability_denied || health.synthetic
+            || health.result_source === 'config_denial') {
+          return 'badge-warn';
+        }
+        if (health.status === 'pending' || health.status === 'checking') {
+          return 'badge-muted';
+        }
+        if (health.status === 'not_configured' ||
             health.status === 'unsupported_capability' ||
             health.status === 'pending' || health.status === 'checking') {
           return 'badge-muted';
@@ -51550,24 +51678,71 @@
         }
         return 'badge-muted';
       },
-      // 10.9 (п.7.1): человеческий статус реального health-probe.
-      // U07: unsupported_capability is a product capability fact, not a
-      // network error; unknown codes get an honest neutral label while the
-      // raw code stays in technical diagnostics/details.
+      // Человеческий статус реального health-probe. Локальный конфликт
+      // назначения отличается от ответа провайдера; причина отказа
+      // (доступ/лимит/недоступность/несовместимость API) видна без раскрытия
+      // технических кодов в основной строке.
       healthLabel: function (health) {
         if (!health) return '—';
         var st = health.status;
+        if (health.capability_denied
+            || (st === 'unsupported_capability' && health.capability_reason
+                && health.synthetic !== false)
+            || health.error_code === 'embedding_only_endpoint') {
+          return 'Проверьте назначение подключения';
+        }
+        var cat = String(health.error_category || '');
+        if (cat === 'auth') return 'Нет доступа';
+        if (cat === 'insufficient_balance' || cat === 'insufficient_user_quota'
+            || cat === 'quota_exhausted' || cat === 'rate_limit') {
+          return 'Лимит';
+        }
+        if (cat === 'server_error' || cat === 'transient_transport'
+            || cat === 'unreachable' || cat === 'timeout') {
+          return 'Сервис недоступен';
+        }
+        if (cat === 'unsupported_capability' || cat === 'incompatible_request'
+            || cat === 'bad_request' || cat === 'bad_response'
+            || cat === 'context_overflow' || cat === 'config_defect') {
+          return 'Несовместимость API';
+        }
         return {
           ok: 'OK', timeout: 'Таймаут', error: 'Ошибка',
-          unreachable: 'Недоступен', not_configured: 'Не настроен',
+          unreachable: 'Недоступен', not_configured: 'Не настроено',
           unsupported_capability: 'Модель не поддерживает эту задачу',
-          pending: 'Проверка ещё не выполнена',
+          pending: 'Не проверено',
           checking: 'Проверка…',
           degraded: 'Пониженная доступность'
         }[st] || (st ? 'Состояние не распознано' : '—');
       },
       healthTechnicalCode: function (health) {
         return (health && health.status) ? String(health.status) : '';
+      },
+      probeFailureLabel: function (res) {
+        if (!res) return 'ошибка';
+        if (res.ok) return '';
+        if (res.error_code === 'embedding_only_endpoint'
+            || res.capability_denied
+            || (res.status === 'unsupported_capability'
+                && res.capability_reason && res.synthetic !== false)) {
+          return 'Проверьте назначение подключения';
+        }
+        var cat = String(res.error_category || '');
+        if (cat === 'auth') return 'Нет доступа';
+        if (cat === 'insufficient_balance' || cat === 'insufficient_user_quota'
+            || cat === 'quota_exhausted' || cat === 'rate_limit') {
+          return 'Лимит';
+        }
+        if (cat === 'server_error' || cat === 'transient_transport'
+            || cat === 'unreachable' || cat === 'timeout') {
+          return 'Сервис недоступен';
+        }
+        if (cat === 'unsupported_capability' || cat === 'incompatible_request'
+            || cat === 'bad_request' || cat === 'bad_response'
+            || cat === 'context_overflow' || cat === 'config_defect') {
+          return 'Несовместимость API';
+        }
+        return res.error || 'ошибка';
       },
 
       // ═══ Wave 2 UX: компактный strip «Доступность ключей» (Статус) ═══

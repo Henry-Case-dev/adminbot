@@ -65,28 +65,78 @@ def _env_int_min(name: str, default: int, minimum: int) -> int:
 
 # ── Endpoint capability validation ─────────────────────────────────────────
 
-#: Settings/hot slots whose configured endpoint explicitly means "chat".
-#: The fallback pair is represented separately on purpose: a legacy fallback
-#: is still a chat request when used, but it must not override a provider's
-#: embedding-only purpose just by being present in old configuration.
-_CHAT_ENDPOINT_KEYS: tuple[tuple[str, str | None], ...] = (
-    ("models.llm_base_url", "LLM_BASE_URL"),
-    ("models.service_primary_base_url", None),
-    ("models.service_reserve_base_url", None),
-    ("models.summary_l1_base_url", "SUMMARY_L1_BASE_URL"),
-    ("models.summary_l2_base_url", "SUMMARY_L2_BASE_URL"),
-    ("models.intel_history_base_url", "INTEL_HISTORY_BASE_URL"),
-    ("models.intel_bg_base_url", "INTEL_BG_BASE_URL"),
-    ("models.intel_reflection_base_url", "INTEL_REFLECTION_BASE_URL"),
-    ("models.direct_l1_base_url", None),
+#: Effective slot specifications: every configured endpoint slot is resolved
+#: to its *effective* value before purposes are derived. ``(config_key,
+#: settings_attr, model_key, model_attr, credential_key, credential_attr)``.
+_CHAT_SLOT_SPECS: tuple[tuple[str, str | None, str, str, str, str, str, str], ...] = (
+    ("answers.primary", "models.llm_base_url", "LLM_BASE_URL",
+     "models.llm_model_name", "LLM_MODEL_NAME",
+     "keys.llm_api_key", "LLM_API_KEY", "chat"),
+    ("answers.reserve", "models.llm_fallback_base_url", "LLM_FALLBACK_BASE_URL",
+     "models.llm_fallback_model", "LLM_FALLBACK_MODEL",
+     "keys.llm_fallback_api_key", "LLM_FALLBACK_API_KEY", "legacy_reserve"),
+    ("service.primary", "models.service_primary_base_url", None,
+     "models.service_primary_model_name", None,
+     "keys.service_primary_api_key", None, "chat"),
+    ("service.reserve", "models.service_reserve_base_url", None,
+     "models.service_reserve_model_name", None,
+     "keys.service_reserve_api_key", None, "chat"),
+    ("summary.l1", "models.summary_l1_base_url", "SUMMARY_L1_BASE_URL",
+     "models.summary_l1_model_name", "SUMMARY_L1_MODEL_NAME",
+     "keys.summary_l1_api_key", "SUMMARY_L1_API_KEY", "chat"),
+    ("summary.l2", "models.summary_l2_base_url", "SUMMARY_L2_BASE_URL",
+     "models.summary_l2_model_name", "SUMMARY_L2_MODEL_NAME",
+     "keys.summary_l2_api_key", "SUMMARY_L2_API_KEY", "chat"),
+    ("summary.review", "models.summary_l2_reviewer_base_url",
+     "SUMMARY_L2_REVIEWER_BASE_URL",
+     "models.summary_l2_reviewer_model_name", "SUMMARY_L2_REVIEWER_MODEL_NAME",
+     "keys.summary_l2_reviewer_api_key", "SUMMARY_L2_REVIEWER_API_KEY", "chat"),
+    ("intel.history", "models.intel_history_base_url", "INTEL_HISTORY_BASE_URL",
+     "models.intel_history_model_name", "INTEL_HISTORY_MODEL_NAME",
+     "keys.intel_history_api_key", "INTEL_HISTORY_API_KEY", "chat"),
+    ("intel.background", "models.intel_bg_base_url", "INTEL_BG_BASE_URL",
+     "models.intel_bg_model_name", "INTEL_BG_MODEL_NAME",
+     "keys.intel_bg_api_key", "INTEL_BG_API_KEY", "chat"),
+    ("intel.reflection", "models.intel_reflection_base_url",
+     "INTEL_REFLECTION_BASE_URL",
+     "models.intel_reflection_model_name", "INTEL_REFLECTION_MODEL_NAME",
+     "keys.intel_reflection_api_key", "INTEL_REFLECTION_API_KEY", "chat"),
+    ("direct.l1", "models.direct_l1_base_url", "DIRECT_L1_BASE_URL",
+     "models.direct_l1_model_name", "DIRECT_L1_MODEL_NAME",
+     "keys.direct_l1_api_key", "DIRECT_L1_API_KEY", "chat"),
 )
-_EMBEDDING_ENDPOINT_KEYS: tuple[tuple[str, str | None], ...] = (
-    ("models.embedding_base_url", "EMBEDDING_BASE_URL"),
-    ("models.embedding_fallback_base_url", "EMBEDDING_FALLBACK_BASE_URL"),
-    ("models.embedding_fallback1_base_url", None),
-    ("models.embedding_fallback2_base_url", None),
+
+_EMBEDDING_SLOT_SPECS: tuple[tuple[str, str | None, str, str, str, str, str | None], ...] = (
+    ("embeddings.primary", "models.embedding_base_url", "EMBEDDING_BASE_URL",
+     "models.embedding_model_name", "EMBEDDING_MODEL_NAME",
+     "keys.embedding_api_key", "EMBEDDING_API_KEY"),
+    ("embeddings.fallback", "models.embedding_fallback_base_url",
+     "EMBEDDING_FALLBACK_BASE_URL",
+     "models.embedding_fallback_model", "EMBEDDING_FALLBACK_MODEL",
+     "keys.embedding_fallback_api_key", "EMBEDDING_FALLBACK_API_KEY"),
+    ("embeddings.fallback1", "models.embedding_fallback1_base_url", None,
+     "models.embedding_fallback1_model", None,
+     "keys.embedding_fallback_api_key", "EMBEDDING_FALLBACK_API_KEY"),
+    ("embeddings.fallback2", "models.embedding_fallback2_base_url", None,
+     "models.embedding_fallback2_model", None,
+     "keys.embedding_fallback_api_key_2", "EMBEDDING_FALLBACK_API_KEY_2"),
 )
+
 _CHAT_CONNECTIONS_KEY = "models.text_connections"
+_CHAT_ROUTES_KEY = "models.text_task_routes"
+
+#: Compatibility mapping kept for callers/tests that read the old slot lists.
+_CHAT_ENDPOINT_KEYS: tuple[tuple[str, str | None], ...] = tuple(
+    (spec[1], spec[2]) for spec in _CHAT_SLOT_SPECS if spec[7] == "chat")
+_EMBEDDING_ENDPOINT_KEYS: tuple[tuple[str, str | None], ...] = tuple(
+    (spec[1], spec[2]) for spec in _EMBEDDING_SLOT_SPECS)
+
+_MISSING = object()
+
+#: Compatible read: text-connection records saved before the ``purpose``
+#: field existed live in the text registry and are chat connections by the
+#: registry's own contract (not by URL heuristics).
+_CHAT_CONNECTION_DEFAULT_PURPOSE = "chat"
 
 
 def endpoint_key(base_url: str) -> str:
@@ -102,7 +152,10 @@ def endpoint_key(base_url: str) -> str:
     if not host:
         return raw.lower()
     scheme = (parts.scheme or "").lower()
-    port = parts.port
+    try:
+        port = parts.port
+    except ValueError:
+        port = None
     default_port = (scheme == "http" and port == 80) or (
         scheme == "https" and port == 443)
     port_part = "" if (port is None or default_port) else f":{port}"
@@ -110,16 +163,51 @@ def endpoint_key(base_url: str) -> str:
     return f"{scheme}://{host}{port_part}{path}"
 
 
-def _hot_value(key: str, *, hot_get=None) -> str:
-    try:
-        fn = hot_get or hot.get
-        value = fn(key, "")
-        return str(value or "").strip()
-    except Exception:
+def safe_endpoint_url(base_url: str) -> str:
+    """Normalized credential-free endpoint URL for snapshots/UI.
+
+    Scheme/host/port + substantial path are kept (different paths on one host
+    stay distinct); userinfo, query, fragment and any embedded authorization
+    are dropped.
+    """
+    raw = str(base_url or "").strip().rstrip("/")
+    if not raw:
         return ""
+    try:
+        parts = urlsplit(raw)
+    except Exception:  # pragma: no cover - malformed URL
+        return ""
+    host = (parts.hostname or "").lower()
+    if not host:
+        return ""
+    scheme = (parts.scheme or "").lower()
+    try:
+        port = parts.port
+    except ValueError:
+        port = None
+    default_port = (scheme == "http" and port == 80) or (
+        scheme == "https" and port == 443)
+    port_part = "" if (port is None or default_port) else f":{port}"
+    path = (parts.path or "").rstrip("/").lower()
+    return f"{scheme}://{host}{port_part}{path}"
 
 
-def _setting_value(attr: str, settings_obj=None) -> str:
+def _hot_lookup(hot_get, key: str):
+    fn = hot_get or hot.get
+    try:
+        return fn(key, _MISSING)
+    except TypeError:
+        # Narrow legacy test doubles may accept only one argument; still
+        # distinguish absent key from explicitly empty value where possible.
+        try:
+            return fn(key)
+        except Exception:
+            return _MISSING
+    except Exception:
+        return _MISSING
+
+
+def _setting_value(attr: str | None, settings_obj=None) -> str:
     if not attr:
         return ""
     try:
@@ -129,92 +217,499 @@ def _setting_value(attr: str, settings_obj=None) -> str:
         return ""
 
 
-def _connection_base_urls(*, hot_get=None) -> list[str]:
+def effective_value(key: str, attr: str | None = None, *,
+                    hot_get=None, settings_obj=None) -> tuple[str, str, str]:
+    """Resolve the effective value of one configuration slot.
+
+    Returns ``(value, source, shadowed_settings_value)``. A configured hot
+    (PG) value always wins, including an explicit empty string that disables
+    the slot; only absence of the hot key falls back to the process/settings
+    layer. The inactive settings value is returned separately so it can be
+    reported in diagnostics rather than silently participating in capability
+    decisions.
+    """
+    env_value = _setting_value(attr, settings_obj)
+    raw = _hot_lookup(hot_get, key)
+    if raw is not _MISSING:
+        if raw is None:
+            return "", "config_empty", env_value
+        value = str(raw).strip()
+        if value:
+            return value, "config", env_value
+        return "", "config_empty", env_value
+    if env_value:
+        return env_value, "env", ""
+    return "", "unset", ""
+
+
+def _hot_value(key: str, *, hot_get=None) -> str:
+    value, _source, _shadow = effective_value(
+        key, None, hot_get=hot_get, settings_obj=None)
+    return value
+
+
+def normalize_connection_purpose(raw) -> tuple[str, str]:
+    """(purpose, purpose_source) with compatible read for old records.
+
+    Old ``models.text_connections`` entries have no purpose field; they were
+    created by the text-connection editor, whose registry itself defines a
+    chat/text purpose. That registry membership is the saved configuration
+    evidence (never a URL heuristic). Explicit stored purposes win.
+    """
+    text = str(raw or "").strip().lower()
+    if not text:
+        return _CHAT_CONNECTION_DEFAULT_PURPOSE, "legacy_registry"
+    return text, "stored"
+
+
+def connection_records(*, hot_get=None) -> list[dict]:
+    """Tolerant read of reusable connection metadata (never raises)."""
     raw = _hot_value(_CHAT_CONNECTIONS_KEY, hot_get=hot_get)
     if not raw:
         return []
     try:
-        data = json.loads(raw)
+        data = json.loads(raw) if isinstance(raw, str) else raw
     except (TypeError, ValueError):
         return []
     if isinstance(data, dict):
         data = data.get("connections")
     if not isinstance(data, list):
         return []
-    out: list[str] = []
+    out: list[dict] = []
     for item in data:
-        if isinstance(item, dict):
-            url = str(item.get("base_url") or "").strip()
-            if url:
-                out.append(url)
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("base_url") or "").strip()
+        cid = str(item.get("id") or "").strip()
+        if not url:
+            continue
+        purpose, purpose_source = normalize_connection_purpose(
+            item.get("purpose"))
+        out.append({
+            "id": cid,
+            "name": str(item.get("name") or "").strip(),
+            "base_url": url,
+            "model": str(item.get("model") or "").strip(),
+            "purpose": purpose,
+            "purpose_source": purpose_source,
+        })
     return out
+
+
+def _connection_base_urls(*, hot_get=None) -> list[str]:
+    return [record["base_url"] for record in connection_records(hot_get=hot_get)
+            if record.get("purpose") == "chat"]
+
+
+def _credential_fingerprint(value: str) -> str:
+    raw = str(value or "")
+    if not raw:
+        return ""
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+
+
+def _slot_state(spec, *, hot_get=None, settings_obj=None) -> dict:
+    if len(spec) == 8:
+        slot, base_key, base_attr, model_key, model_attr, key_key, key_attr, kind = spec
+        api = "chat_completions"
+    else:
+        slot, base_key, base_attr, model_key, model_attr, key_key, key_attr = spec
+        kind = "embedding"
+        api = "embeddings"
+    base, base_source, base_shadow = effective_value(
+        base_key, base_attr, hot_get=hot_get, settings_obj=settings_obj)
+    model, model_source, model_shadow = effective_value(
+        model_key, model_attr, hot_get=hot_get, settings_obj=settings_obj)
+    credential, credential_source, credential_shadow = effective_value(
+        key_key, key_attr, hot_get=hot_get, settings_obj=settings_obj)
+    return {
+        "slot": slot,
+        "role": ("embeddings" if kind == "embedding"
+                 else ("answers" if slot.startswith("answers.")
+                       else ("service" if slot.startswith("service.")
+                             else slot.split(".", 1)[0]))),
+        "key": base_key,
+        "base_url": base,
+        "base_source": base_source,
+        "base_shadow": base_shadow,
+        "model": model,
+        "model_key": model_key,
+        "model_source": model_source,
+        "model_shadow": model_shadow,
+        "credential": credential,
+        "credential_key": key_key,
+        "credential_source": credential_source,
+        "credential_shadow": credential_shadow,
+        "kind": kind,
+        "purpose": ("embeddings" if kind == "embedding" else "chat"),
+        "api": api,
+        "enabled": bool(base and model and credential),
+    }
+
+
+def _legacy_reserve_evidence(state: dict) -> str:
+    """Provenance proof for the old-editor chat reserve pair.
+
+    An explicitly saved reserve lives in the runtime configuration (PG):
+    base AND model are saved values (not only a legacy env/default slot) and a
+    credential is available. A reserve inherited solely from the legacy env
+    layer is not explicit chat-purpose proof. No host/brand/model heuristic is
+    used here; the model comparison against active embedding models happens
+    in ``chat_capability_denial`` when the address is genuinely shared.
+    """
+    proof = (state.get("base_source") == "config"
+             and state.get("model_source") == "config"
+             and bool(str(state.get("base_url") or "").strip())
+             and bool(str(state.get("model") or "").strip())
+             and bool(str(state.get("credential") or "").strip()))
+    return "explicit_saved_reserve" if proof else "inherited_legacy"
+
+
+def legacy_reserve_purpose_evidence(*, hot_get=None, settings_obj=None) -> str:
+    """Evidence label for the answers.reserve legacy-reserve slot."""
+    spec = next(s for s in _CHAT_SLOT_SPECS if s[0] == "answers.reserve")
+    return _legacy_reserve_evidence(
+        _slot_state(spec, hot_get=hot_get, settings_obj=settings_obj))
+
+
+def _resolution_context(*, hot_get=None, settings_obj=None,
+                        extra_chat_urls: tuple[str, ...] = ()) -> dict:
+    chat_slots: list[dict] = []
+    emb_slots: list[dict] = []
+    chat_explicit: set[str] = set()
+    embedding: set[str] = set()
+    embedding_models: dict[str, set[str]] = {}
+    legacy_fallback: set[str] = set()
+    legacy_fallback_explicit: dict[str, set[str]] = {}
+    legacy_models: dict[str, set[str]] = {}
+    inactive: list[dict] = []
+
+    def _record_shadow(state: dict) -> None:
+        shadow = str(state.get("base_shadow") or "").strip()
+        if shadow and state.get("base_source") in ("config", "config_empty"):
+            inactive.append({
+                "slot": state["slot"],
+                "key": state["key"],
+                "source": "env",
+                "endpoint": safe_endpoint_url(shadow),
+                "model": state.get("model_shadow") or "",
+                "reason": ("overridden_by_config"
+                           if state.get("base_source") == "config"
+                           else "disabled_by_config"),
+            })
+
+    for spec in _CHAT_SLOT_SPECS:
+        state = _slot_state(spec, hot_get=hot_get, settings_obj=settings_obj)
+        if spec[7] == "legacy_reserve":
+            state["purpose_evidence"] = _legacy_reserve_evidence(state)
+        else:
+            state["purpose_evidence"] = "explicit_chat_slot"
+        ep = endpoint_key(state["base_url"])
+        state["endpoint"] = ep
+        if ep:
+            if spec[7] == "legacy_reserve":
+                legacy_fallback.add(ep)
+                legacy_models.setdefault(ep, set())
+                if state["model"]:
+                    legacy_models[ep].add(state["model"])
+                if state["purpose_evidence"] == "explicit_saved_reserve":
+                    legacy_fallback_explicit.setdefault(ep, set())
+                    if state["model"]:
+                        legacy_fallback_explicit[ep].add(state["model"])
+            else:
+                chat_explicit.add(ep)
+        _record_shadow(state)
+        chat_slots.append(state)
+
+    # Active embedding slots mirror the runtime inheritance of embedding
+    # profiles (fallback1 inherits legacy fallback; fallback2 inherits
+    # fallback1). Only effective values participate; stale env defaults that
+    # were overridden/disabled by PG do not mark their address as embedding.
+    emb_states = {
+        spec[0]: _slot_state(spec, hot_get=hot_get, settings_obj=settings_obj)
+        for spec in _EMBEDDING_SLOT_SPECS
+    }
+    primary_state = emb_states["embeddings.primary"]
+    legacy_state = emb_states["embeddings.fallback"]
+    fb1_state = emb_states["embeddings.fallback1"]
+    fb2_state = emb_states["embeddings.fallback2"]
+
+    primary_model = str(primary_state.get("model") or "").strip()
+    legacy_model = (str(legacy_state.get("model") or "").strip()
+                    or primary_model)
+    fb1_model = str(fb1_state.get("model") or "").strip() or legacy_model
+    fb2_model = str(fb2_state.get("model") or "").strip() or fb1_model
+
+    effective_emb = [
+        ("embeddings.primary", primary_state.get("base_url") or "",
+         primary_model, "", False),
+        ("embeddings.fallback", legacy_state.get("base_url") or "",
+         legacy_model, "", False),
+        ("embeddings.fallback1",
+         fb1_state.get("base_url") or legacy_state.get("base_url") or "",
+         fb1_model,
+         ("" if (fb1_state.get("base_url") or "").strip()
+          else ("embeddings.fallback"
+                if (legacy_state.get("base_url") or "").strip()
+                else "embeddings.primary")),
+         not bool((fb1_state.get("base_url") or "").strip())),
+        ("embeddings.fallback2",
+         fb2_state.get("base_url") or fb1_state.get("base_url")
+         or legacy_state.get("base_url") or "", fb2_model,
+         ("" if (fb2_state.get("base_url") or "").strip()
+          else ("embeddings.fallback1"
+                if (fb1_state.get("base_url") or "").strip()
+                   or (legacy_state.get("base_url") or "").strip()
+                else "embeddings.primary")),
+         not bool((fb2_state.get("base_url") or "").strip())),
+    ]
+    effective_by_slot: dict[str, tuple[str, str, str, bool]] = {}
+    for slot, base, model, parent, inherited in effective_emb:
+        ep = endpoint_key(base)
+        if ep:
+            embedding.add(ep)
+            effective_by_slot[slot] = (base, model, parent, inherited)
+            if model:
+                embedding_models.setdefault(ep, set()).add(model)
+    for slot, state in emb_states.items():
+        state["endpoint"] = endpoint_key(state.get("base_url") or "")
+        if slot in effective_by_slot:
+            base, model, parent, inherited = effective_by_slot[slot]
+            state["effective_base_url"] = base
+            state["effective_endpoint"] = endpoint_key(base)
+            state["effective_model"] = model
+            state["effective_inherited"] = bool(inherited)
+            state["inherited_from"] = parent
+            state["enabled"] = bool(base and model and
+                                    state.get("credential"))
+        else:
+            state["effective_base_url"] = ""
+            state["effective_endpoint"] = ""
+            state["effective_model"] = ""
+            state["effective_inherited"] = False
+            state["inherited_from"] = ""
+        state["purpose_evidence"] = ("embedding_inherited_slot"
+                                     if state.get("effective_inherited")
+                                     else "embedding_slot")
+        _record_shadow(state)
+        emb_slots.append(state)
+
+    # Reusable text connections: each record is a separate connection with its
+    # own purpose (compatible read for pre-purpose records). Only chat-purpose
+    # connections establish chat capability.
+    for record in connection_records(hot_get=hot_get):
+        purpose = record.get("purpose") or _CHAT_CONNECTION_DEFAULT_PURPOSE
+        ep = endpoint_key(record["base_url"])
+        if ep and purpose == "chat":
+            chat_explicit.add(ep)
+        _ = ep
+
+    for url in extra_chat_urls or ():
+        ep = endpoint_key(url)
+        if ep:
+            chat_explicit.add(ep)
+
+    # Revision covers every input that can change a candidate route/probe
+    # result (effective endpoints/models/sources, connection registry, task
+    # assignments and credential identity) without ever exposing secret data.
+    revision_payload = {
+        "chat": [
+            [s["slot"], s["endpoint"], s["model"], s["base_source"],
+             s["model_source"], s["purpose_evidence"],
+             _credential_fingerprint(s.get("credential", ""))]
+            for s in chat_slots
+        ],
+        "embedding": [
+            [s["slot"], s.get("effective_endpoint", ""),
+             s.get("effective_model", ""), s.get("base_source", ""),
+             s.get("model_source", ""),
+             _credential_fingerprint(s.get("credential", ""))]
+            for s in emb_slots
+        ],
+        "connections": [
+            [r["id"], r["base_url"], r["model"], r["purpose"],
+             _credential_fingerprint(_hot_value(
+                 f"keys.text_connection_{r['id']}_api_key",
+                 hot_get=hot_get))]
+            for r in connection_records(hot_get=hot_get)
+        ],
+        "extra_chat_urls": sorted(endpoint_key(u) for u in (extra_chat_urls or ()))
+        ,
+        "routes": _hot_value(_CHAT_ROUTES_KEY, hot_get=hot_get),
+    }
+    revision = hashlib.sha256(
+        json.dumps(revision_payload, ensure_ascii=False, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")).hexdigest()[:12]
+    return {
+        "chat_slots": chat_slots,
+        "embedding_slots": emb_slots,
+        "connections": connection_records(hot_get=hot_get),
+        "chat_explicit": chat_explicit,
+        "embedding": embedding,
+        "embedding_models": embedding_models,
+        "legacy_fallback": legacy_fallback,
+        "legacy_fallback_explicit": legacy_fallback_explicit,
+        "legacy_fallback_models": legacy_models,
+        "inactive": inactive,
+        "revision": revision,
+    }
+
+
+def config_revision(*, hot_get=None, settings_obj=None,
+                    extra_chat_urls: tuple[str, ...] = ()) -> str:
+    """Safe configuration revision for probe caches and snapshots."""
+    return _resolution_context(
+        hot_get=hot_get, settings_obj=settings_obj,
+        extra_chat_urls=extra_chat_urls)["revision"]
 
 
 def configured_endpoint_capabilities(*, hot_get=None,
                                      settings_obj=None,
                                      extra_chat_urls: tuple[str, ...] = ()
                                      ) -> dict[str, set[str]]:
-    """Purpose sets derived from every configured endpoint slot.
+    """Purpose sets derived from effective endpoint slots.
 
-    Both hot (PG) and process/default (settings/env) values are considered for
-    the embedding side: a stale environment default is still evidence that an
-    endpoint belongs to the embedding provider role, while a hot override may
-    already point elsewhere. For chat, explicit primary/role/task/connection
-    slots are authoritative; the legacy fallback slot is recorded separately.
+    Compatibility view of the richer resolution context. Only effective
+    values are included; stale overridden settings/env values are reported by
+    ``collect_effective_slots`` as inactive rather than marking an endpoint.
     """
-    chat_explicit: set[str] = set()
-    embedding: set[str] = set()
-    legacy_fallback: set[str] = set()
-    for key, attr in _CHAT_ENDPOINT_KEYS:
-        for raw in (_hot_value(key, hot_get=hot_get),
-                    _setting_value(attr, settings_obj)):
-            ep = endpoint_key(raw)
-            if ep:
-                chat_explicit.add(ep)
-    for url in _connection_base_urls(hot_get=hot_get):
-        ep = endpoint_key(url)
-        if ep:
-            chat_explicit.add(ep)
-    for url in extra_chat_urls or ():
-        ep = endpoint_key(url)
-        if ep:
-            chat_explicit.add(ep)
-    for key, attr in _EMBEDDING_ENDPOINT_KEYS:
-        for raw in (_hot_value(key, hot_get=hot_get),
-                    _setting_value(attr, settings_obj)):
-            ep = endpoint_key(raw)
-            if ep:
-                embedding.add(ep)
-    for raw in (_hot_value("models.llm_fallback_base_url",
-                           hot_get=hot_get),
-                _setting_value("LLM_FALLBACK_BASE_URL", settings_obj)):
-        ep = endpoint_key(raw)
-        if ep:
-            legacy_fallback.add(ep)
-    return {"chat_explicit": chat_explicit, "embedding": embedding,
-            "legacy_fallback": legacy_fallback}
+    ctx = _resolution_context(
+        hot_get=hot_get, settings_obj=settings_obj,
+        extra_chat_urls=extra_chat_urls)
+    return {"chat_explicit": set(ctx["chat_explicit"]),
+            "embedding": set(ctx["embedding"]),
+            "legacy_fallback": set(ctx["legacy_fallback"])}
 
 
 def chat_capability_denial(base_url: str, *, hot_get=None,
                            settings_obj=None,
-                           extra_chat_urls: tuple[str, ...] = ()) -> str | None:
+                           extra_chat_urls: tuple[str, ...] = (),
+                           model: str = "", purpose: str = "chat",
+                           slot: str = "", role: str = "", task_id: str = "",
+                           inheritance: str = "", connection_id: str = "",
+                           purpose_evidence: str | None = None) -> str | None:
     """Why an endpoint must not be used for chat (None = allowed).
 
-    Rule: an endpoint configured as an embedding endpoint has an embedding
-    purpose. It may also serve chat only when it is *explicitly* configured
-    as a primary/role/task/connection chat endpoint. A legacy fallback slot
-    alone does not make it chat-capable — this is exactly how an old
-    embeddings-only provider was inherited by role chains and fallback.
+    A genuinely embedding-purpose endpoint requires explicit chat-purpose
+    evidence: an effective primary/role/task/connection chat slot, or an
+    explicitly saved old-editor chat reserve whose configured chat model is
+    distinct from the embedding model(s) active on that shared address. A
+    legacy reserve inherited only from the environment settings layer is not
+    sufficient evidence. Candidate purpose/role/task/inheritance/model travel
+    with the check, so the URL alone never grants chat use.
     """
+    purpose_text = str(purpose or "chat").strip().lower()
+    if purpose_text != "chat":
+        # A candidate explicitly carrying a non-chat purpose is not a chat
+        # route even when its URL is not otherwise registered for embeddings.
+        return ("embedding_only_endpoint" if purpose_text == "embeddings"
+                else "purpose_not_chat")
     ep = endpoint_key(base_url)
     if not ep:
         return None
-    caps = configured_endpoint_capabilities(
+    ctx = _resolution_context(
         hot_get=hot_get, settings_obj=settings_obj,
         extra_chat_urls=extra_chat_urls)
-    if ep in caps["embedding"] and ep not in caps["chat_explicit"]:
-        return "embedding_only_endpoint"
-    return None
+    if ep not in ctx["embedding"]:
+        return None
+    if ep in ctx["chat_explicit"]:
+        return None
+    if ep in ctx["legacy_fallback_explicit"]:
+        embedding_models = ctx["embedding_models"].get(ep, set())
+        proof_models = ctx["legacy_fallback_explicit"].get(ep, set())
+        candidate = str(model or "").strip()
+        if candidate:
+            if candidate in embedding_models:
+                return "embedding_only_endpoint"
+            return None
+        if proof_models - embedding_models:
+            return None
+    return "embedding_only_endpoint"
+
+
+def collect_effective_slots(*, hot_get=None, settings_obj=None,
+                            extra_chat_urls: tuple[str, ...] = ()
+                            ) -> dict:
+    """Credential-free snapshot of effective endpoint slots and purposes.
+
+    Every entry reports source, enabled state, purpose, API kind, normalized
+    endpoint URL (substantial path kept), model, safe connection id, purpose
+    evidence and the configuration revision. No token, authorization header
+    or secret URL component is included.
+    """
+    ctx = _resolution_context(
+        hot_get=hot_get, settings_obj=settings_obj,
+        extra_chat_urls=extra_chat_urls)
+    revision = ctx["revision"]
+
+    def _slot_view(state: dict) -> dict:
+        base = state.get("effective_base_url", state.get("base_url", ""))             if state.get("kind") == "embedding" else state.get("base_url", "")
+        model = state.get("effective_model", state.get("model", ""))             if state.get("kind") == "embedding" else state.get("model", "")
+        cred = state.get("credential")
+        cred_configured = (bool(str(cred or "").strip())
+                           if isinstance(cred, str)
+                           else bool(state.get("credential_configured")))
+        source = state.get("base_source", "unset")
+        if state.get("effective_inherited"):
+            source = "inherited"
+        return {
+            "slot": state["slot"],
+            "role": state.get("role", ""),
+            "purpose": state.get("purpose", "chat"),
+            "api": state.get("api", "chat_completions"),
+            "enabled": bool(state.get("enabled")),
+            "source": source,
+            "endpoint": safe_endpoint_url(base),
+            "model": model,
+            "model_source": state.get("model_source", "unset"),
+            "connection_id": state.get("connection_id", ""),
+            "credential_configured": cred_configured,
+            "purpose_evidence": state.get("purpose_evidence", ""),
+            "inherited_from": state.get("inherited_from", ""),
+            "revision": revision,
+        }
+
+    slots = [_slot_view(s) for s in ctx["chat_slots"]]
+    slots.extend(_slot_view(s) for s in ctx["embedding_slots"])
+    for record in ctx["connections"]:
+        credential = _hot_value(
+            f"keys.text_connection_{record['id']}_api_key",
+            hot_get=hot_get)
+        slots.append({
+            "slot": f"connection:{record['id']}",
+            "role": "connection",
+            "purpose": record.get("purpose") or _CHAT_CONNECTION_DEFAULT_PURPOSE,
+            "api": "chat_completions",
+            "enabled": bool(record.get("base_url") and record.get("model")
+                            and credential),
+            "source": "connection",
+            "endpoint": safe_endpoint_url(record.get("base_url", "")),
+            "model": record.get("model", ""),
+            "model_source": "connection",
+            "connection_id": record.get("id", ""),
+            "credential_configured": bool(credential),
+            "purpose_evidence": ("connection_" + str(
+                record.get("purpose_source") or "legacy_registry")),
+            "revision": revision,
+        })
+    endpoints = {}
+    for ep in sorted(set(ctx["chat_explicit"]) | set(ctx["embedding"])
+                     | set(ctx["legacy_fallback"])):
+        endpoints[ep] = {
+            "embedding": ep in ctx["embedding"],
+            "embedding_models": sorted(ctx["embedding_models"].get(ep, set())),
+            "chat_explicit": ep in ctx["chat_explicit"],
+            "legacy_fallback": ep in ctx["legacy_fallback"],
+            "legacy_fallback_explicit": ep in ctx["legacy_fallback_explicit"],
+            "legacy_fallback_models": sorted(
+                ctx["legacy_fallback_models"].get(ep, set())),
+        }
+    return {
+        "revision": revision,
+        "slots": slots,
+        "inactive": ctx["inactive"],
+        "endpoints": endpoints,
+    }
 
 
 # ── Provider error taxonomy ─────────────────────────────────────────────────
@@ -791,8 +1286,10 @@ def circuit_clock_default() -> float:
 
 
 __all__ = [
-    "endpoint_key", "configured_endpoint_capabilities",
-    "chat_capability_denial",
+    "endpoint_key", "safe_endpoint_url", "effective_value",
+    "configured_endpoint_capabilities", "chat_capability_denial",
+    "collect_effective_slots", "config_revision", "connection_records",
+    "normalize_connection_purpose", "legacy_reserve_purpose_evidence",
     "ProviderErrorInfo", "classify_provider_error", "parse_retry_after",
     "request_priority", "RouteCircuitRegistry", "RouteDecision", "RouteLease",
     "CATEGORY_INSUFFICIENT_BALANCE", "CATEGORY_INSUFFICIENT_QUOTA",

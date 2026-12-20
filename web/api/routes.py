@@ -952,9 +952,11 @@ async def get_model_routing(
                                       collect_text_routing,
                                       collect_text_task_routing)
 
+    from services import provider_routing as provider_routing
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
-            "connections": collect_text_connections()}
+            "connections": collect_text_connections(),
+            "effective_slots": provider_routing.collect_effective_slots()}
 
 
 class TextTaskAssignmentRequest(BaseModel):
@@ -980,9 +982,11 @@ def _routing_snapshot() -> dict:
                                       collect_text_routing,
                                       collect_text_task_routing)
 
+    from services import provider_routing as provider_routing
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
-            "connections": collect_text_connections()}
+            "connections": collect_text_connections(),
+            "effective_slots": provider_routing.collect_effective_slots()}
 
 
 async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
@@ -991,6 +995,7 @@ async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
     if not cache.pg_available:
         raise HTTPException(status_code=503,
                             detail="PostgreSQL недоступен (R6)")
+    keys = [entry["key"] for entry in entries]
     try:
         await cache.set_many([
             (entry["key"], entry["value"], entry["category"])
@@ -1000,6 +1005,7 @@ async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
         raise HTTPException(
             status_code=503,
             detail="не удалось сохранить назначение модели") from exc
+    _invalidate_provider_health(keys)
 
 
 @api_router.put("/model-routing/tasks/{task_id}")
@@ -1066,6 +1072,7 @@ class TextConnectionCreateRequest(BaseModel):
     base_url: str
     model: str
     api_key: str | None = None
+    purpose: str | None = None
 
 
 class TextConnectionUpdateRequest(BaseModel):
@@ -1075,6 +1082,7 @@ class TextConnectionUpdateRequest(BaseModel):
     base_url: str | None = None
     model: str | None = None
     api_key: str | None = None
+    purpose: str | None = None
 
 
 @api_router.post("/model-routing/connections", status_code=201)

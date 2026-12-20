@@ -1,0 +1,50 @@
+{
+  "caps": {
+    "chat_explicit": [
+      "https://nano-gpt.com/api/v1",
+      "https://openrouter.ai/api/v1"
+    ],
+    "embedding": [
+      "https://api.nano-gpt.com/api/v1",
+      "https://apinet.cloud/v1",
+      "https://generativelanguage.googleapis.com/v1beta/openai"
+    ],
+    "legacy_fallback": [
+      "https://api.deepseek.com",
+      "https://apinet.cloud/v1"
+    ]
+  },
+  "reserve_denial": "embedding_only_endpoint",
+  "answers_chain": [
+    {
+      "name": "answers.primary",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "base_url": "https://nano-gpt.com/api/v1"
+    }
+  ],
+  "service_chain": [
+    {
+      "name": "service.primary",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "base_url": "https://openrouter.ai/api/v1"
+    },
+    {
+      "name": "answers.primary",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "base_url": "https://nano-gpt.com/api/v1"
+    }
+  ],
+  "probe_block_direct_fallback": {
+    "ok": false,
+    "http_status": null,
+    "latency_ms": 0,
+    "model": "deepseek-v4.1-flash",
+    "error": "эндпоинт настроен только для эмбеддингов (embedding_only_endpoint) — chat-запрос не отправлен",
+    "status": "unsupported_capability",
+    "error_category": "unsupported_capability",
+    "error_code": "embedding_only_endpoint",
+    "capability_reason": "embedding_only_endpoint"
+  },
+  "probe_http_calls": [],
+  "verdict": "FAIL_REPRODUCED"
+}

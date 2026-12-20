@@ -28,7 +28,7 @@ import json
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from config.settings import settings
 from services import hot_config as hot
@@ -40,13 +40,25 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class TextModelProfile:
-    """Атомарный text-профиль: адрес, модель и credential одного провайдера."""
+    """Атомарный text-профиль: адрес, модель и credential одного провайдера.
+
+    Capability metadata travels with the candidate from the point where it was
+    resolved (slot/role/task/connection/inheritance) instead of being lost
+    when only ``base_url``/``model`` are passed to the transport/probe.
+    """
 
     name: str
     base_url: str
     model: str
     api_key: str
     source: str = "configured"
+    purpose: str = "chat"
+    role: str = ""
+    task_id: str = ""
+    inherited_from: str | None = None
+    connection_id: str = ""
+    slot: str = ""
+    evidence: str = ""
 
     @property
     def configured(self) -> bool:
@@ -57,12 +69,17 @@ class TextModelProfile:
         return (self.base_url.rstrip("/"), self.model, self.api_key)
 
 
-def _profile(name: str, base_url, model, api_key, *, source="configured"):
+def _profile(name: str, base_url, model, api_key, *, source="configured",
+             purpose="chat", role="", task_id="", inherited_from=None,
+             connection_id="", slot="", evidence=""):
     """Собрать только целостный профиль; частичное заполнение не активируется."""
     return TextModelProfile(name=name, base_url=str(base_url or "").strip(),
                             model=str(model or "").strip(),
                             api_key=str(api_key or "").strip(),
-                            source=source)
+                            source=source, purpose=purpose, role=role,
+                            task_id=task_id, inherited_from=inherited_from,
+                            connection_id=connection_id, slot=slot,
+                            evidence=evidence)
 
 
 def _profile_view(profile: TextModelProfile, *, inherited_from=None) -> dict:
@@ -74,6 +91,8 @@ def _profile_view(profile: TextModelProfile, *, inherited_from=None) -> dict:
         "configured": profile.configured,
         "source": profile.source,
         "inherited_from": inherited_from,
+        "purpose": profile.purpose,
+        "connection_id": profile.connection_id,
     }
 
 
@@ -136,35 +155,57 @@ def _connection_records(read) -> list[dict]:
         if not cid or cid in seen or not _CONNECTION_ID_RE.fullmatch(cid):
             continue
         seen.add(cid)
+        purpose, purpose_source = _routing.normalize_connection_purpose(
+            item.get("purpose"))
         records.append({
             "id": cid,
             "name": str(item.get("name") or "").strip(),
             "base_url": str(item.get("base_url") or "").strip(),
             "model": str(item.get("model") or "").strip(),
+            "purpose": purpose,
+            "purpose_source": purpose_source,
         })
     return records
 
 
 def _dump_connection_records(records: list[dict]) -> str:
-    return (json.dumps(records, ensure_ascii=False, sort_keys=True)
-            if records else "")
+    clean = []
+    for item in records:
+        record = {
+            "id": item.get("id", ""),
+            "name": item.get("name", ""),
+            "base_url": item.get("base_url", ""),
+            "model": item.get("model", ""),
+        }
+        purpose = item.get("purpose")
+        if purpose is None:
+            purpose = _routing._CHAT_CONNECTION_DEFAULT_PURPOSE
+        record["purpose"] = purpose
+        clean.append(record)
+    return (json.dumps(clean, ensure_ascii=False, sort_keys=True)
+            if clean else "")
 
 
 def _connection_profile(record: dict, read) -> TextModelProfile:
     """Real TextModelProfile of one connection (own endpoint/model/credential)."""
     secret = read(connection_secret_key(record["id"]))
+    purpose = record.get("purpose") or _routing._CHAT_CONNECTION_DEFAULT_PURPOSE
+    purpose_source = record.get("purpose_source") or "legacy_registry"
     return TextModelProfile(
         name=record["name"] or connection_ref(record["id"]),
         base_url=record["base_url"], model=record["model"],
-        api_key=secret, source="connection")
+        api_key=secret, source="connection", purpose=purpose,
+        connection_id=record["id"],
+        slot=connection_ref(record["id"]),
+        evidence=f"connection_registry:{purpose_source}")
 
 
 def _configured_connection_profiles(read) -> dict:
-    """Complete connections keyed by their ``connection:<id>`` reference."""
+    """Complete chat connections keyed by their ``connection:<id>`` reference."""
     catalog = {}
     for record in _connection_records(read):
         profile = _connection_profile(record, read)
-        if profile.configured:
+        if profile.configured and profile.purpose == "chat":
             catalog[connection_ref(record["id"])] = profile
     return catalog
 
@@ -350,26 +391,35 @@ def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict:
             return False
         return _chat_capability_allows(
             profile.base_url, hot_get=hot_get, settings_obj=settings_obj,
-            extra_chat_urls=extra_chat_urls)
+            extra_chat_urls=extra_chat_urls, profile=profile)
 
+    reserve_evidence = _routing.legacy_reserve_purpose_evidence(
+        hot_get=hot_get, settings_obj=settings_obj)
     answers_primary = _profile(
         "answers.primary", read("models.llm_base_url", "LLM_BASE_URL"),
         read("models.llm_model_name", "LLM_MODEL_NAME"),
-        read("keys.llm_api_key", "LLM_API_KEY"), source="answers")
+        read("keys.llm_api_key", "LLM_API_KEY"), source="answers",
+        role="answers", slot="answers.primary",
+        evidence="explicit_chat_slot")
     answers_reserve = _profile(
         "answers.reserve", read("models.llm_fallback_base_url",
                                 "LLM_FALLBACK_BASE_URL"),
         read("models.llm_fallback_model", "LLM_FALLBACK_MODEL"),
         read("keys.llm_fallback_api_key", "LLM_FALLBACK_API_KEY"),
-        source="answers")
+        source="answers", role="answers", slot="answers.reserve",
+        evidence=reserve_evidence)
     service_primary = _profile(
         "service.primary", read("models.service_primary_base_url"),
         read("models.service_primary_model_name"),
-        read("keys.service_primary_api_key"), source="service")
+        read("keys.service_primary_api_key"), source="service",
+        role="service", slot="service.primary",
+        evidence="explicit_chat_slot")
     service_reserve = _profile(
         "service.reserve", read("models.service_reserve_base_url"),
         read("models.service_reserve_model_name"),
-        read("keys.service_reserve_api_key"), source="service")
+        read("keys.service_reserve_api_key"), source="service",
+        role="service", slot="service.reserve",
+        evidence="explicit_chat_slot")
 
     def unique(items):
         result = []
@@ -622,8 +672,10 @@ def _chat_extra_endpoint_urls(read) -> tuple[str, ...]:
             if isinstance(data, list):
                 for item in data:
                     if isinstance(item, dict):
+                        purpose, _src = _routing.normalize_connection_purpose(
+                            item.get("purpose"))
                         url = str(item.get("base_url") or "").strip()
-                        if url:
+                        if url and purpose == "chat":
                             urls.append(url)
         except (TypeError, ValueError):
             logger.warning("invalid text connections payload — ignored")
@@ -633,12 +685,35 @@ def _chat_extra_endpoint_urls(read) -> tuple[str, ...]:
 _CAPABILITY_REJECTED_LOGGED: set = set()
 
 
+def _profile_capability_denial(profile, *, hot_get, settings_obj,
+                               extra_chat_urls) -> str | None:
+    """Single capability resolution for a candidate text profile."""
+    return _routing.chat_capability_denial(
+        profile.base_url, hot_get=hot_get, settings_obj=settings_obj,
+        extra_chat_urls=extra_chat_urls, model=profile.model,
+        purpose=profile.purpose, slot=profile.slot or profile.name,
+        role=profile.role, task_id=profile.task_id,
+        inheritance=profile.inherited_from or "",
+        connection_id=profile.connection_id,
+        purpose_evidence=profile.evidence or None)
+
+
 def _chat_capability_allows(base_url: str, *, hot_get, settings_obj,
-                            extra_chat_urls) -> bool:
+                            extra_chat_urls, profile=None,
+                            model="", purpose="chat", slot="", role="",
+                            task_id="", inheritance="", connection_id="",
+                            purpose_evidence=None) -> bool:
     """Capability-aware validation: embedding-only endpoint is not a chat route."""
-    reason = _routing.chat_capability_denial(
-        base_url, hot_get=hot_get, settings_obj=settings_obj,
-        extra_chat_urls=extra_chat_urls)
+    if profile is not None:
+        reason = _profile_capability_denial(
+            profile, hot_get=hot_get, settings_obj=settings_obj,
+            extra_chat_urls=extra_chat_urls)
+    else:
+        reason = _routing.chat_capability_denial(
+            base_url, hot_get=hot_get, settings_obj=settings_obj,
+            extra_chat_urls=extra_chat_urls, model=model, purpose=purpose,
+            slot=slot, role=role, task_id=task_id, inheritance=inheritance,
+            connection_id=connection_id, purpose_evidence=purpose_evidence)
     if reason:
         ep = _routing.endpoint_key(base_url) or "-"
         key = (ep, reason)
@@ -678,8 +753,8 @@ def log_chat_route_validation(*, hot_get=None, settings_obj=None) -> list[dict]:
         for profile in raw_items:
             if not profile.configured:
                 continue
-            reason = _routing.chat_capability_denial(
-                profile.base_url, hot_get=hot_get, settings_obj=settings_obj,
+            reason = _profile_capability_denial(
+                profile, hot_get=hot_get, settings_obj=settings_obj,
                 extra_chat_urls=extra)
             if reason:
                 rejected.append({"profile": profile.name,
@@ -698,7 +773,9 @@ def log_chat_route_validation(*, hot_get=None, settings_obj=None) -> list[dict]:
         if fb_base:
             reason = _routing.chat_capability_denial(
                 fb_base, hot_get=hot_get, settings_obj=settings_obj,
-                extra_chat_urls=extra)
+                extra_chat_urls=extra,
+                model=read("models.llm_fallback_model", "LLM_FALLBACK_MODEL"),
+                purpose="chat", slot="answers.reserve", role="answers")
             if reason:
                 item = {"profile": "legacy_fallback",
                         "provider": _routing.endpoint_key(fb_base),
@@ -752,8 +829,11 @@ def _legacy_task_profile(task_id: str, read) -> "TextModelProfile | None":
         if not secret and same_endpoint(target, main_base):
             secret = main_secret
         return _profile(prefix, target, model or main_model, secret,
-                        source="direct_l1")
-    return _profile(prefix, base, model, secret, source=prefix)
+                        source="direct_l1", role=task[4], task_id=task_id,
+                        slot=prefix, evidence="legacy_task_slot")
+    return _profile(prefix, base, model, secret, source=prefix,
+                    role=task[4], task_id=task_id, slot=prefix,
+                    evidence="legacy_task_slot")
 
 
 def _task_routes(read) -> dict:
@@ -882,7 +962,7 @@ def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
         for profile in profiles[role + "_profiles"]:
             if profile.configured and _chat_capability_allows(
                     profile.base_url, hot_get=hot_get, settings_obj=st,
-                    extra_chat_urls=extra_chat_urls):
+                    extra_chat_urls=extra_chat_urls, profile=profile):
                 catalog[profile.name] = profile
     for task in TEXT_TASKS:
         prefix = task[5]
@@ -892,7 +972,7 @@ def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
         if (profile is not None and profile.configured
                 and _chat_capability_allows(
                     profile.base_url, hot_get=hot_get, settings_obj=st,
-                    extra_chat_urls=extra_chat_urls)):
+                    extra_chat_urls=extra_chat_urls, profile=profile)):
             catalog[prefix] = profile
     # MR-COMPLETE-03: reusable connections are referenceable from any task via
     # the stable ``connection:<id>`` token. Only complete profiles appear, so
@@ -900,7 +980,7 @@ def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
     for ref, profile in _configured_connection_profiles(read).items():
         if _chat_capability_allows(
                 profile.base_url, hot_get=hot_get, settings_obj=st,
-                extra_chat_urls=extra_chat_urls):
+                extra_chat_urls=extra_chat_urls, profile=profile):
             catalog[ref] = profile
     return catalog
 
@@ -935,7 +1015,8 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
     if (legacy is not None and legacy.configured
             and _chat_capability_allows(
                 legacy.base_url, hot_get=hot_get, settings_obj=st,
-                extra_chat_urls=extra_chat_urls)):
+                extra_chat_urls=extra_chat_urls, profile=legacy)):
+        legacy = replace(legacy, task_id=task_id, role=role)
         return _append_unique((legacy,), inherited)
     assignment = _task_routes(read).get(task_id)
     if assignment is not None:
@@ -943,11 +1024,13 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
                                               settings_obj=settings_obj)
         primary = catalog.get(assignment["primary"])
         if primary is not None:
-            selected = [primary]
+            selected = [replace(primary, task_id=task_id, role=role)]
             if per_task_reserve:
                 reserve = catalog.get(assignment.get("reserve") or "")
                 if reserve is not None:
-                    selected.append(reserve)
+                    selected.append(replace(
+                        reserve, task_id=task_id, role=role,
+                        inherited_from=primary.name))
             return _append_unique(selected, inherited)
     return inherited
 
@@ -1325,6 +1408,15 @@ def _connection_record(records: list[dict], connection_id: str) -> tuple[int, di
     raise ConnectionNotFound(connection_id)
 
 
+def _validate_connection_purpose(value) -> str:
+    text = str(value or _routing._CHAT_CONNECTION_DEFAULT_PURPOSE).strip().lower()
+    if not text:
+        text = _routing._CHAT_CONNECTION_DEFAULT_PURPOSE
+    if len(text) > 32 or any(ch in text for ch in "\r\n\t "):
+        raise ValueError("некорректное назначение подключения")
+    return text
+
+
 def plan_connection_create(payload: dict):
     """Validate and build writes for one new reusable connection.
 
@@ -1341,9 +1433,12 @@ def plan_connection_create(payload: dict):
     base_url = _validate_connection_base_url(payload.get("base_url"))
     model = _validate_connection_model(payload.get("model"))
     secret = _validate_connection_secret(payload.get("api_key"))
+    purpose = _validate_connection_purpose(
+        payload.get("purpose") if isinstance(payload, dict) else None)
     connection_id = _new_connection_id(records)
     record = {"id": connection_id, "name": name,
-              "base_url": base_url, "model": model}
+              "base_url": base_url, "model": model,
+              "purpose": purpose}
     entries = [_route_write(_TEXT_CONNECTIONS_KEY,
                             _dump_connection_records([*records, record]))]
     if secret:
@@ -1374,6 +1469,8 @@ def plan_connection_update(connection_id: str, payload: dict):
             payload.get("base_url"))
     if payload.get("model") is not None:
         record["model"] = _validate_connection_model(payload.get("model"))
+    if payload.get("purpose") is not None:
+        record["purpose"] = _validate_connection_purpose(payload.get("purpose"))
     new_secret = _validate_connection_secret(payload.get("api_key"))
     entries = []
     if record != current:
