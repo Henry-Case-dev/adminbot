@@ -1,13 +1,15 @@
 == ascii-rest esbuild 0.28.2 rebuild ==
 0.28.2
-ab3e91245495ff50f637a2423835e62c34d43e86eecf83dae60c7bfbfa8f6bc8  web/static/neural/vendor/ascii-rest.js
-ab3e91245495ff50f637a2423835e62c34d43e86eecf83dae60c7bfbfa8f6bc8  /tmp/opencode/c03prov/ascii-rest.js
+4b14defea885ceeb856a55e7dab037279ddbfbe931905da0be74a21e10c43b25  web/static/neural/vendor/ascii-rest.js
+4b14defea885ceeb856a55e7dab037279ddbfbe931905da0be74a21e10c43b25  /tmp/opencode/c03prov2/ascii-rest.js
 ASCII_REST_REBUILD_IDENTICAL True
 == progress-bar patch reverse/forward ==
 reverse_ok=True
 reverse_matches_original True
 forward_ok=True
 forward_matches_src True
+== diff original->src trimmed equals patch body ==
+patch_body_eq_diff_trimmed True
 == SHA256SUMS verify ==
 web/static/neural/vendor/ascii-rest/src/pieces/digital-clock.ts: OK
 web/static/neural/vendor/ascii-rest/src/pieces/gauge.ts: OK
@@ -26,4 +28,8 @@ web/static/neural/vendor/canvas-ui/src/index.ts: OK
 web/static/neural/vendor/ascii-rest.js: OK
 web/static/neural/vendor/canvas-ui.js: OK
 == patch hash / provenance table ==
-77206e6e03c49a05e1cff311a9c7f39a112dd4f135f03815202f574c735b0d4e  plans/features/admin-ui-r2-corrective-03/evidence/provenance/ascii-rest-progress-bar.ts.c03.patch
+93eec6897d17c3501fb90fe33b0f3b1dc8dbf47d3e1c5c4e1142ecf394667ad8  plans/features/admin-ui-r2-corrective-03/evidence/provenance/ascii-rest-progress-bar.ts.c03.patch
+== product identity ==
+head=a98c721a8734c823626d06c642186d00d0e5d7fc
+product_commit=cf6f38b21d11650e0594f2d349a11aaebeb55ac4
+product_diff_status=0

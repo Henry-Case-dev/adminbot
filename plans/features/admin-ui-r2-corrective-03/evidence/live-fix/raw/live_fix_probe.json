@@ -1,8 +1,18 @@
 {
  "probe": "ADMIN-UI-R2-CORRECTIVE-03 live-fix fixture",
- "timestamp": "2026-12-20T02:28:07Z",
- "base_commit": "85ebc914b45050003f749939cee189a1589bf31e",
+ "timestamp": "2026-12-20T03:04:43Z",
+ "head_commit": "a98c721a8734c823626d06c642186d00d0e5d7fc",
+ "base_commit": "a98c721a8734c823626d06c642186d00d0e5d7fc",
+ "product_commit": "cf6f38b21d11650e0594f2d349a11aaebeb55ac4",
  "branch": "fix/admin-ui-r2-corrective-03-live",
+ "worktree_status": [],
+ "worktree_clean_at_start": true,
+ "product_code_clean_vs_product_commit": true,
+ "probe_script_path": "plans/features/admin-ui-r2-corrective-03/evidence/live-fix/scripts/probe_live_fix.py",
+ "probe_script_sha256": "5775327e0c64659bf6498d8b1c625ca72469fb5d8d5327b24db28d2859fda3ea",
+ "fixture_server_path": "plans/features/admin-ui-r2-corrective-03/evidence/scripts/fixture_server.py",
+ "fixture_server_sha256": "95efb74e250dc5df60b11a904cbb16d3554a71991507cc45640d5db208ce5edc",
+ "worktree_status_note": "captured before probe writes raw/shots/frames evidence outputs",
  "checks": [
   {
    "ok": true,
@@ -715,6 +725,150 @@
   },
   {
    "ok": true,
+   "msg": "Status context bar full Контекст label at 480x640",
+   "detail": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar fits at 480x640",
+   "detail": {
+    "sw": 390,
+    "cw": 390
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context lines fit width at 480x640",
+   "detail": {
+    "lines": [
+     [
+      "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+      42
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar aria/12px/no legacy at 480x640",
+   "detail": {
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "font": 12,
+    "legacy": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar full Контекст label at 390x844",
+   "detail": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar fits at 390x844",
+   "detail": {
+    "sw": 316,
+    "cw": 316
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context lines fit width at 390x844",
+   "detail": {
+    "lines": [
+     [
+      "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+      42
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar aria/12px/no legacy at 390x844",
+   "detail": {
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "font": 12,
+    "legacy": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar full Контекст label at 320x700",
+   "detail": "Контекст █ █ ░ ░ ░ ░ ░ ░ ░    28%"
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar fits at 320x700",
+   "detail": {
+    "sw": 246,
+    "cw": 246
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context lines fit width at 320x700",
+   "detail": {
+    "lines": [
+     [
+      "Контекст █ █ ░ ░ ░ ░ ░ ░ ░    28%",
+      33
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar aria/12px/no legacy at 320x700",
+   "detail": {
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "font": 12,
+    "legacy": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar full Контекст label at 1440x900",
+   "detail": "Контекст      █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░    28%"
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar fits at 1440x900",
+   "detail": {
+    "sw": 708,
+    "cw": 708
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context lines fit width at 1440x900",
+   "detail": {
+    "lines": [
+     [
+      "Контекст      █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░    28%",
+      48
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Status context bar aria/12px/no legacy at 1440x900",
+   "detail": {
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "font": 12,
+    "legacy": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
    "msg": "Oversight tokens full value at 480x640",
    "detail": [
     "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
@@ -724,6 +878,14 @@
   {
    "ok": true,
    "msg": "Oversight calls full value at 480x640",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight full labels visible at 480x640",
    "detail": [
     "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
     "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
@@ -799,6 +961,14 @@
   },
   {
    "ok": true,
+   "msg": "Oversight full labels visible at 390x844",
+   "detail": [
+    "Фон    █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
    "msg": "Oversight bars fit container at 390x844",
    "detail": {
     "barsOver": 0,
@@ -860,6 +1030,14 @@
   {
    "ok": true,
    "msg": "Oversight calls full value at 320x700",
+   "detail": [
+    "Фон    █ █ ░ ░ ░ ░ ░  75/200",
+    "Токены ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight full labels visible at 320x700",
    "detail": [
     "Фон    █ █ ░ ░ ░ ░ ░  75/200",
     "Токены ░ ░ ░ ░  45105/500000"
@@ -987,6 +1165,674 @@
   },
   {
    "ok": true,
+   "msg": "Oversight tokens full value at 1440x900",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight calls full value at 1440x900",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight full labels visible at 1440x900",
+   "detail": [
+    "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+    "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight bars fit container at 1440x900",
+   "detail": {
+    "barsOver": 0,
+    "bars": [
+     [
+      "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+      1058,
+      1058
+     ],
+     [
+      "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+      1058,
+      1058
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no legacy CSS bar/gauge at 1440x900",
+   "detail": {
+    "legacyDom": 0,
+    "gauges": 0
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight no page/main overflow at 1440x900",
+   "detail": [
+    1216,
+    1216
+   ]
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar present at 1440x900"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token aria intact at 1440x900",
+   "detail": {
+    "role": "progressbar",
+    "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight token bar >=12px at 1440x900",
+   "detail": 12
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: context38 Контекст",
+   "detail": {
+    "key": "context38",
+    "label": "Контекст",
+    "text": "28%",
+    "width": 38,
+    "labelWidth": 6,
+    "out": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "lineLens": [
+     38
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: context38 28%",
+   "detail": {
+    "key": "context38",
+    "label": "Контекст",
+    "text": "28%",
+    "width": 38,
+    "labelWidth": 6,
+    "out": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "lineLens": [
+     38
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: context38",
+   "detail": {
+    "key": "context38",
+    "label": "Контекст",
+    "text": "28%",
+    "width": 38,
+    "labelWidth": 6,
+    "out": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "lineLens": [
+     38
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: context26 Контекст",
+   "detail": {
+    "key": "context26",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Контекст █ ░   18240/64000",
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: context26 18240/64000",
+   "detail": {
+    "key": "context26",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Контекст █ ░   18240/64000",
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: context26",
+   "detail": {
+    "key": "context26",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Контекст █ ░   18240/64000",
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: context20 Контекст",
+   "detail": {
+    "key": "context20",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Контекст 18240/64000\n█ █ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Контекст 18240/64000",
+     "█ █ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: context20 18240/64000",
+   "detail": {
+    "key": "context20",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Контекст 18240/64000\n█ █ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Контекст 18240/64000",
+     "█ █ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: context20",
+   "detail": {
+    "key": "context20",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Контекст 18240/64000\n█ █ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Контекст 18240/64000",
+     "█ █ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: tokens26 Токены",
+   "detail": {
+    "key": "tokens26",
+    "label": "Токены",
+    "text": "45105/500000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Токены ░ ░ ░  45105/500000",
+    "lines": [
+     "Токены ░ ░ ░  45105/500000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: tokens26 45105/500000",
+   "detail": {
+    "key": "tokens26",
+    "label": "Токены",
+    "text": "45105/500000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Токены ░ ░ ░  45105/500000",
+    "lines": [
+     "Токены ░ ░ ░  45105/500000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: tokens26",
+   "detail": {
+    "key": "tokens26",
+    "label": "Токены",
+    "text": "45105/500000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Токены ░ ░ ░  45105/500000",
+    "lines": [
+     "Токены ░ ░ ░  45105/500000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: calls26 Фон",
+   "detail": {
+    "key": "calls26",
+    "label": "Фон",
+    "text": "75/200",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Фон    █ █ ░ ░ ░ ░  75/200",
+    "lines": [
+     "Фон    █ █ ░ ░ ░ ░  75/200"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: calls26 75/200",
+   "detail": {
+    "key": "calls26",
+    "label": "Фон",
+    "text": "75/200",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Фон    █ █ ░ ░ ░ ░  75/200",
+    "lines": [
+     "Фон    █ █ ░ ░ ░ ░  75/200"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: calls26",
+   "detail": {
+    "key": "calls26",
+    "label": "Фон",
+    "text": "75/200",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Фон    █ █ ░ ░ ░ ░  75/200",
+    "lines": [
+     "Фон    █ █ ░ ░ ░ ░  75/200"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: longlabel26 Очень длинная метка",
+   "detail": {
+    "key": "longlabel26",
+    "label": "Очень длинная метка",
+    "text": "1234567890/9876543210",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Очень длинная метка       \n1234567890/9876543210     \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка       ",
+     "1234567890/9876543210     ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     26,
+     26,
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: longlabel26 1234567890/9876543210",
+   "detail": {
+    "key": "longlabel26",
+    "label": "Очень длинная метка",
+    "text": "1234567890/9876543210",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Очень длинная метка       \n1234567890/9876543210     \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка       ",
+     "1234567890/9876543210     ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     26,
+     26,
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: longlabel26",
+   "detail": {
+    "key": "longlabel26",
+    "label": "Очень длинная метка",
+    "text": "1234567890/9876543210",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Очень длинная метка       \n1234567890/9876543210     \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка       ",
+     "1234567890/9876543210     ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     26,
+     26,
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full label preserved: longlabel20 Очень длинная метка",
+   "detail": {
+    "key": "longlabel20",
+    "label": "Очень длинная метка",
+    "text": "1234567890123/9876543210987",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Очень длинная метка \n1234567890123/987654\n3210987             \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка ",
+     "1234567890123/987654",
+     "3210987             ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "full value preserved: longlabel20 1234567890123/9876543210987",
+   "detail": {
+    "key": "longlabel20",
+    "label": "Очень длинная метка",
+    "text": "1234567890123/9876543210987",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Очень длинная метка \n1234567890123/987654\n3210987             \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка ",
+     "1234567890123/987654",
+     "3210987             ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "label/value lines fit and not abbreviated: longlabel20",
+   "detail": {
+    "key": "longlabel20",
+    "label": "Очень длинная метка",
+    "text": "1234567890123/9876543210987",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Очень длинная метка \n1234567890123/987654\n3210987             \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка ",
+     "1234567890123/987654",
+     "3210987             ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar full Контекст label at 320x700",
+   "detail": "Контекст █ ░ ░   18240/64000"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar fits at 320x700",
+   "detail": {
+    "sw": 236,
+    "cw": 236,
+    "lines": [
+     28
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar aria/12px/no legacy at 320x700",
+   "detail": {
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar",
+    "font": 12
+   }
+  },
+  {
+   "ok": true,
+   "msg": "rendered ctlContextBar keeps full Контекст at 195px/26 cols",
+   "detail": {
+    "text": "Контекст █ ░   18240/64000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "rendered ctlContextBar fits 195px/26 cols with full value",
+   "detail": {
+    "text": "Контекст █ ░   18240/64000",
+    "sw": 195,
+    "cw": 195,
+    "fits": true,
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "widthOpt": 26,
+    "labelWidth": 6,
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar"
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar full Контекст label at 1440x900",
+   "detail": "Контекст   █ █ █ ░ ░ ░ ░ ░ ░ ░ ░   18240/64000"
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar fits at 1440x900",
+   "detail": {
+    "sw": 1084,
+    "cw": 1084,
+    "lines": [
+     46
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "msg": "Oversight memory context bar aria/12px/no legacy at 1440x900",
+   "detail": {
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar",
+    "font": 12
+   }
+  },
+  {
+   "ok": true,
    "msg": "Status was scrolled before Help click",
    "detail": {
     "top": 900,
@@ -1002,12 +1848,12 @@
    "ok": true,
    "msg": "Scrolled Status->Help Decrypt survives full duration (not ~5ms cancelled)",
    "detail": {
-    "span": 506,
-    "samples": 45,
+    "span": 418,
+    "samples": 47,
     "clears": [],
     "resets": [
      {
-      "t": 4259,
+      "t": 4212,
       "target": 0
      }
     ]
@@ -1147,8 +1993,8 @@
    "msg": "Injected-reset transition still runs full duration and clears cleanly",
    "detail": {
     "clears": [],
-    "overlaySpanMs": 515,
-    "overlaySamples": 88,
+    "overlaySpanMs": 513,
+    "overlaySamples": 89,
     "final": {
      "overlays": 0,
      "items": 0
@@ -1180,7 +2026,7 @@
    "ok": true,
    "msg": "Scrolled Status->Shop Decrypt survives full duration",
    "detail": {
-    "span": 507,
+    "span": 510,
     "clears": [],
     "targets": 5
    }
@@ -1313,7 +2159,7 @@
    "ok": true,
    "msg": "heartbeat trace/block digits/% present at 860x640",
    "detail": {
-    "waveInk": 88,
+    "waveInk": 87,
     "digitBlocks": 54,
     "peaks": 2
    }
@@ -1348,13 +2194,13 @@
     "colsOpt": 72,
     "hbPx": 733,
     "hbCh": 7.225,
-    "waveInk": 88,
+    "waveInk": 87,
     "digitBlocks": 54,
     "peaks": 2,
-    "baseline": 23,
+    "baseline": 24,
     "hasValue": false,
     "hasPercent": true,
-    "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                          ╷                    ╷ │                      \n         ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████    \n                          │                    │ │        ██      ██    \n                          │                    │ │    ██████  ██████    \n         ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██    \n            ╭─╮           │     ╭─╮            │ │    ██████  ██████    \n           ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                      \n  ╭    ╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄        \n  ╯    ╯                 ╰┴╯                  ╰┴ │       ▀█████▀        \n                                                 │         ▀█▀          \n         ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        "
+    "text": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n                          ╷                    ╷ │                      \n    ·         ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████    \n                          │                    │ │        ██      ██    \n                          │                    │ │    ██████  ██████    \n    ·         ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██    \n            ╭─╮           │     ╭─╮            │ │    ██████  ██████    \n           ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                      \n  ╭───    ─╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄        \n  ╯                      ╰┴╯                  ╰┴ │       ▀█████▀        \n                                                 │         ▀█▀          \n    ·         ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        "
    }
   },
   {
@@ -1390,7 +2236,7 @@
    "ok": true,
    "msg": "heartbeat trace/block digits/% present at 480x640",
    "detail": {
-    "waveInk": 106,
+    "waveInk": 104,
     "digitBlocks": 54,
     "peaks": 2
    }
@@ -1436,7 +2282,7 @@
    "ok": true,
    "msg": "heartbeat trace/block digits/% present at 390x844",
    "detail": {
-    "waveInk": 106,
+    "waveInk": 104,
     "digitBlocks": 54,
     "peaks": 2
    }
@@ -1482,7 +2328,7 @@
    "ok": true,
    "msg": "heartbeat trace/block digits/% present at 320x700",
    "detail": {
-    "waveInk": 82,
+    "waveInk": 81,
     "digitBlocks": 54,
     "peaks": 2
    }
@@ -2206,6 +3052,112 @@
   }
  },
  "bars": {
+  "statusContext": {
+   "480x640": {
+    "text": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "sw": 390,
+    "cw": 390,
+    "fits": true,
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "fontSize": 12,
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "barsTexts": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+     "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "Сон        █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  8500/40000"
+    ],
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     480,
+     480
+    ]
+   },
+   "390x844": {
+    "text": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "sw": 316,
+    "cw": 316,
+    "fits": true,
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "fontSize": 12,
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "barsTexts": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+     "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "Фон        █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "Сон        █ █ ░ ░ ░ ░ ░ ░ ░ ░  8500/40000"
+    ],
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     390,
+     390
+    ]
+   },
+   "320x700": {
+    "text": "Контекст █ █ ░ ░ ░ ░ ░ ░ ░    28%",
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "sw": 246,
+    "cw": 246,
+    "fits": true,
+    "lines": [
+     "Контекст █ █ ░ ░ ░ ░ ░ ░ ░    28%"
+    ],
+    "fontSize": 12,
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "barsTexts": [
+     "Контекст █ █ ░ ░ ░ ░ ░ ░ ░    28%",
+     "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "Фон    █ █ █ ░ ░ ░ ░ ░ ░  75/200",
+     "Сон    █ ░ ░ ░ ░ ░ ░  8500/40000"
+    ],
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     320,
+     320
+    ]
+   },
+   "1440x900": {
+    "text": "Контекст      █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░    28%",
+    "aria": "Заполнение контекста",
+    "role": "progressbar",
+    "sw": 708,
+    "cw": 708,
+    "fits": true,
+    "lines": [
+     "Контекст      █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░    28%"
+    ],
+    "fontSize": 12,
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "barsTexts": [
+     "Контекст      █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░    28%",
+     "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+     "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "Сон        █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  8500/40000"
+    ],
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     1216,
+     1216
+    ]
+   }
+  },
   "480x640": {
    "view": [
     480,
@@ -2473,6 +3425,288 @@
      26
     ]
    }
+  },
+  "1440x900": {
+   "view": [
+    1440,
+    900
+   ],
+   "hash": "#/oversight",
+   "tab": "oversight",
+   "bars": [
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200",
+     "lines": [
+      "Фон        █ █ █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░  75/200"
+     ],
+     "lineLens": [
+      46
+     ],
+     "aria": "Дневной фон, 75 вызовов из 200 вызовов, за сутки",
+     "role": "progressbar",
+     "sw": 1058,
+     "cw": 1058,
+     "fits": true,
+     "rect": [
+      314,
+      410,
+      1058,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    },
+    {
+     "cls": "nc-ascii nc-progress",
+     "text": "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000",
+     "lines": [
+      "Токены     ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  45105/500000"
+     ],
+     "lineLens": [
+      46
+     ],
+     "aria": "Бюджет токенов, 45105 токенов из 500000 токенов, за сутки",
+     "role": "progressbar",
+     "sw": 1058,
+     "cw": 1058,
+     "fits": true,
+     "rect": [
+      314,
+      424,
+      1058,
+      15
+     ],
+     "fontSize": 12,
+     "whiteSpace": "pre"
+    }
+   ],
+   "barsOver": 0,
+   "legacyDom": 0,
+   "gauges": 0,
+   "docOverflow": false,
+   "bodyOverflow": false,
+   "mainOverflow": false,
+   "mainW": [
+    1216,
+    1216
+   ],
+   "budget": {
+    "calls": {
+     "used": 75,
+     "limit": 200,
+     "unlimited": false
+    },
+    "tokens": {
+     "used": 45105,
+     "limit": 500000,
+     "unlimited": false
+    }
+   },
+   "fit": {
+    "main": 1058,
+    "ch": 7.225
+   }
+  },
+  "directLabels": [
+   {
+    "key": "context38",
+    "label": "Контекст",
+    "text": "28%",
+    "width": 38,
+    "labelWidth": 6,
+    "out": "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%",
+    "lines": [
+     "Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░   28%"
+    ],
+    "lineLens": [
+     38
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "context26",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Контекст █ ░   18240/64000",
+    "lines": [
+     "Контекст █ ░   18240/64000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "context20",
+    "label": "Контекст",
+    "text": "18240/64000",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Контекст 18240/64000\n█ █ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Контекст 18240/64000",
+     "█ █ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "tokens26",
+    "label": "Токены",
+    "text": "45105/500000",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Токены ░ ░ ░  45105/500000",
+    "lines": [
+     "Токены ░ ░ ░  45105/500000"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "calls26",
+    "label": "Фон",
+    "text": "75/200",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Фон    █ █ ░ ░ ░ ░  75/200",
+    "lines": [
+     "Фон    █ █ ░ ░ ░ ░  75/200"
+    ],
+    "lineLens": [
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "longlabel26",
+    "label": "Очень длинная метка",
+    "text": "1234567890/9876543210",
+    "width": 26,
+    "labelWidth": 6,
+    "out": "Очень длинная метка       \n1234567890/9876543210     \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка       ",
+     "1234567890/9876543210     ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     26,
+     26,
+     26
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   },
+   {
+    "key": "longlabel20",
+    "label": "Очень длинная метка",
+    "text": "1234567890123/9876543210987",
+    "width": 20,
+    "labelWidth": 6,
+    "out": "Очень длинная метка \n1234567890123/987654\n3210987             \n░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ",
+    "lines": [
+     "Очень длинная метка ",
+     "1234567890123/987654",
+     "3210987             ",
+     "░ ░ ░ ░ ░ ░ ░ ░ ░ ░ "
+    ],
+    "lineLens": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "labelFull": true,
+    "valueFull": true,
+    "ellipsis": false,
+    "glyphs": true
+   }
+  ],
+  "memoryContextNarrow195": {
+   "text": "Контекст █ ░   18240/64000",
+   "sw": 195,
+   "cw": 195,
+   "fits": true,
+   "lines": [
+    "Контекст █ ░   18240/64000"
+   ],
+   "lineLens": [
+    26
+   ],
+   "hasFullLabel": true,
+   "hasAbbrev": false,
+   "widthOpt": 26,
+   "labelWidth": 6,
+   "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+   "role": "progressbar"
+  },
+  "memoryTabContext": {
+   "320x700": {
+    "text": "Контекст █ ░ ░   18240/64000",
+    "sw": 236,
+    "cw": 236,
+    "fits": true,
+    "lines": [
+     28
+    ],
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar",
+    "fontSize": 12,
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     320,
+     320
+    ]
+   },
+   "1440x900": {
+    "text": "Контекст   █ █ █ ░ ░ ░ ░ ░ ░ ░ ░   18240/64000",
+    "sw": 1084,
+    "cw": 1084,
+    "fits": true,
+    "lines": [
+     46
+    ],
+    "hasFullLabel": true,
+    "hasAbbrev": false,
+    "aria": "Бюджет контекста, 18240 токенов из 64000 токенов, на текущий запрос",
+    "role": "progressbar",
+    "fontSize": 12,
+    "legacyDom": 0,
+    "gauges": 0,
+    "mainW": [
+     1216,
+     1216
+    ]
+   }
   }
  },
  "navigation": {
@@ -2484,13 +3718,13 @@
    "clears": [],
    "resets": [
     {
-     "t": 4259,
+     "t": 4212,
      "target": 0
     }
    ],
    "scrolls": [
     {
-     "t": 4346,
+     "t": 4263,
      "top": 0
     }
    ],
@@ -2529,10 +3763,10 @@
      ]
     }
    ],
-   "firstOverlayT": 4349,
-   "lastOverlayT": 4847,
-   "overlaySpanMs": 506,
-   "overlaySamples": 45,
+   "firstOverlayT": 4266,
+   "lastOverlayT": 4676,
+   "overlaySpanMs": 418,
+   "overlaySamples": 47,
    "maxOverlays": 1,
    "maxItems": 1,
    "maxTargets": 3,
@@ -2566,8 +3800,8 @@
    },
    "final": {
     "clears": [],
-    "overlaySpanMs": 515,
-    "overlaySamples": 88,
+    "overlaySpanMs": 513,
+    "overlaySamples": 89,
     "final": {
      "overlays": 0,
      "items": 0
@@ -2579,29 +3813,29 @@
    "clears": [],
    "resets": [
     {
-     "t": 10905,
+     "t": 10825,
      "target": 0
     },
     {
-     "t": 10905,
+     "t": 10825,
      "target": 0
     },
     {
-     "t": 10905,
+     "t": 10825,
      "target": 0
     }
    ],
    "scrolls": [
     {
-     "t": 10907,
+     "t": 10836,
      "top": 0
     },
     {
-     "t": 10907,
+     "t": 10836,
      "top": 0
     },
     {
-     "t": 10907,
+     "t": 10836,
      "top": 0
     }
    ],
@@ -2637,8 +3871,8 @@
      ]
     }
    ],
-   "overlaySpanMs": 507,
-   "overlaySamples": 190,
+   "overlaySpanMs": 510,
+   "overlaySamples": 191,
    "maxOverlays": 1,
    "maxItems": 1,
    "maxTargets": 5,
@@ -2717,10 +3951,10 @@
    "colsOpt": 72,
    "hbPx": 733,
    "hbCh": 7.225,
-   "waveInk": 88,
+   "waveInk": 87,
    "digitBlocks": 54,
    "peaks": 2,
-   "baseline": 23,
+   "baseline": 24,
    "hasValue": false,
    "hasPercent": true
   },
@@ -2751,10 +3985,10 @@
    "colsOpt": 42,
    "hbPx": 390,
    "hbCh": 7.225,
-   "waveInk": 106,
+   "waveInk": 104,
    "digitBlocks": 54,
    "peaks": 2,
-   "baseline": 60,
+   "baseline": 62,
    "hasValue": false,
    "hasPercent": true
   },
@@ -2785,10 +4019,10 @@
    "colsOpt": 42,
    "hbPx": 308,
    "hbCh": 7.225,
-   "waveInk": 106,
+   "waveInk": 104,
    "digitBlocks": 54,
    "peaks": 2,
-   "baseline": 60,
+   "baseline": 62,
    "hasValue": false,
    "hasPercent": true
   },
@@ -2819,10 +4053,10 @@
    "colsOpt": 32,
    "hbPx": 238,
    "hbCh": 7.225,
-   "waveInk": 82,
+   "waveInk": 81,
    "digitBlocks": 54,
    "peaks": 2,
-   "baseline": 44,
+   "baseline": 45,
    "hasValue": false,
    "hasPercent": true
   }
@@ -2852,6 +4086,6 @@
   }
  },
  "pageErrors": [],
- "checksTotal": 125,
+ "checksTotal": 182,
  "checksFailed": 0
 }

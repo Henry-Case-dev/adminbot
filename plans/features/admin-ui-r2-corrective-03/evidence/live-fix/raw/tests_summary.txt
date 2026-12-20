@@ -1,7 +1,9 @@
-== ADMIN-UI-R2-CORRECTIVE-03 live-fix targeted tests ==
-date: 2026-12-20T02:29:12Z
-base: 85ebc914b45050003f749939cee189a1589bf31e
-product_commit: 6d2193c1376ee059e1beca53e6fcc9c31b294c47 (tests executed on identical worktree before evidence commit; evidence commit changes only evidence/tooling)
+== ADMIN-UI-R2-CORRECTIVE-03 live-fix round-2 targeted tests ==
+date: 2026-12-20T03:05:52Z
+probe_head_commit: a98c721a8734c823626d06c642186d00d0e5d7fc
+product_commit: cf6f38b21d11650e0594f2d349a11aaebeb55ac4
+base: 85ebc914b45050003f749939cee189a1589bf31e (parent lineage)
+product_files_status: 0 changed
 
 tests/js/admin_ui_r2_corrective_test.js rc=0 :: ADMIN-UI-R2-CORRECTIVE-OK
 tests/js/admin_ui_r2_ascii_addendum_test.js rc=0 :: ADMIN-UI-R2-ASCII-ADDENDUM-OK
@@ -14,16 +16,17 @@ tests/js/admin_ui_r2_full_migration_test.js rc=0 :: ADMIN-UI-R2-FULL-MIGRATION-O
 tests/js/p0_disk_status_thresholds_test.js rc=0 :: P0-DISK-STATUS-OK
 tests/js/evol_glass_seam_test.js rc=0 :: EVOL-GLASS-SEAM-OK
 tests/js/round1022_help_test.js rc=0 :: round1022 help-ui JS gate: OK
+tests/js/round1025_f11_status_grid_test.js rc=0 :: F11-HEARTBEAT-OK
+tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js rc=0 :: HOTFIX6-LENS-HEARTBEAT-SHELL-OK
 
 == Python targeted ==
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
 FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
 FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
 FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
-3 failed, 123 passed, 2 warnings in 26.82s
+3 failed, 123 passed, 2 warnings in 26.62s
 
-== Known base failure (unrelated stale version literal, not modified) ==
-tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js rc=1 (expected pre-existing hotfix7 stale version literal)
+== Known base failures (not modified; same as base 85ebc914b) ==
+tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js rc=1 (stale APP_VERSION literal)
 AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
-  actual: false,
-  expected: true,
