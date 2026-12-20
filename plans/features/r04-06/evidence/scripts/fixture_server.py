@@ -10,6 +10,7 @@ import argparse
 import base64
 import copy
 import datetime as _dt
+import hashlib
 import json
 import os
 import posixpath
@@ -24,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 WEB = ROOT / "web"
 STATIC = WEB / "static"
-VERSION = "2.58.373"
+VERSION = "2.58.374"
 
 TEXT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -372,6 +373,8 @@ def reset_state():
             "r04_lfdr_state": "unverified",
             "r04_lfdr_check": None,
             "requests": [],
+            "vis_log": [],
+            "status_full_started_at": 0.0,
             "fault": {
                 "status_problem": False,
                 "status_http": 0,
@@ -389,6 +392,9 @@ def reset_state():
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
+                "status_full_started_at": 0.0,
+                "vis_delay_after_status_ms": 0,
+                "vis_http": 0,
                 "shared_db_blocked": False,
                 "vitality_quantum": False,
                 "field_unavailable": False,
@@ -1548,6 +1554,8 @@ def api_get(path, query, headers):
         return 200, summary
     if path == "/api/status":
         with LOCK:
+            if not STATE.get("status_full_started_at"):
+                STATE["status_full_started_at"] = time.time()
             code = int(STATE["fault"].get("status_http") or 0)
             delay = float(STATE["fault"].get("status_delay_ms") or 0)
             if STATE["fault"].get("shared_db_blocked"):
@@ -1904,6 +1912,37 @@ def api_post(path, query, headers, body, raw_len):
         return 200, {"ok": True}
     return 404, {"detail": "not found"}
 
+def _fixture_asset_hash(fs_path: pathlib.Path, path_part: str) -> str:
+    try:
+        if path_part == "/static/app.css":
+            text = fs_path.read_text(encoding="utf-8").replace(
+                "__APP_VERSION__", VERSION)
+            return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+        return hashlib.sha256(fs_path.read_bytes()).hexdigest()[:12]
+    except OSError:
+        return ""
+
+
+def _fixture_fingerprint_html(text: str) -> str:
+    """Mirror web.app._fingerprint_html for local rendered probes."""
+    def repl(match):
+        quote, url = match.group(1), match.group(2)
+        path_part = url.split("?", 1)[0]
+        if path_part.startswith("/web/"):
+            fs = WEB / path_part[len("/web/"):]
+        elif path_part.startswith("/static/"):
+            fs = STATIC / path_part[len("/static/"):]
+        else:
+            return quote + url + quote
+        digest = _fixture_asset_hash(fs, path_part)
+        if digest:
+            return f"{quote}{path_part}?v={VERSION}&h={digest}{quote}"
+        return f"{quote}{path_part}?v={VERSION}{quote}"
+    pattern = re.compile(
+        r"""(["'"])(/(?:web|static)/[^"'?]+)\?v=__APP_VERSION__\1""")
+    return pattern.sub(repl, text)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ReviewerFixture/1.0"
 
@@ -1911,10 +1950,11 @@ class Handler(BaseHTTPRequestHandler):
         if os.environ.get("FIXTURE_VERBOSE"):
             sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
-    def _send(self, code, payload, ctype, extra=None, head=False, ranges=None):
+    def _send(self, code, payload, ctype, extra=None, head=False, ranges=None,
+              cache_control="no-store"):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.send_header("Access-Control-Allow-Origin", "*")
         if extra:
             for k, v in extra.items():
@@ -1938,17 +1978,34 @@ class Handler(BaseHTTPRequestHandler):
         data = json.dumps(obj, ensure_ascii=False).encode()
         self._send(code, data, "application/json; charset=utf-8", head=head)
 
-    def _file(self, fs_path, head=False):
+    def _file(self, fs_path, head=False, query=None, path_part=None):
         try:
-            data = fs_path.read_bytes()
+            raw = fs_path.read_bytes()
         except OSError:
             self._send(404, b"not found", "text/plain; charset=utf-8", head=head)
             return
-        ctype = TEXT_TYPES.get(fs_path.suffix.lower(), "application/octet-stream")
-        if fs_path.suffix.lower() == ".html":
-            text = data.decode("utf-8").replace("__APP_VERSION__", VERSION)
+        suffix = fs_path.suffix.lower()
+        ctype = TEXT_TYPES.get(suffix, "application/octet-stream")
+        data = raw
+        query = query or {}
+        pp = path_part or ("/static/" + fs_path.name)
+        cache_control = "no-cache, no-store, must-revalidate"
+        if suffix in (".html", ".htm"):
+            text = _fixture_fingerprint_html(data.decode("utf-8"))
+            text = text.replace("__APP_VERSION__", VERSION)
             text = text.replace("<head>", '<head>\n  <script src="/__fixture/boot.js"></script>', 1)
             data = text.encode("utf-8")
+            cache_control = "no-cache, no-store, must-revalidate"
+        elif pp == "/static/app.css":
+            data = raw.decode("utf-8").replace(
+                "__APP_VERSION__", VERSION).encode("utf-8")
+        if suffix in (".js", ".css"):
+            supplied = (query.get("h") or [""])[0]
+            expected = _fixture_asset_hash(fs_path, pp)
+            if supplied and expected and supplied == expected:
+                cache_control = "public, max-age=31536000, immutable"
+            else:
+                cache_control = "no-cache, no-store, must-revalidate"
         rng = self.headers.get("Range")
         if rng and not head:
             m = re.match(r"bytes=(\d*)-(\d*)$", rng.strip())
@@ -1957,9 +2014,10 @@ class Handler(BaseHTTPRequestHandler):
                 start = int(m.group(1) or 0)
                 end = int(m.group(2)) if m.group(2) else total - 1
                 if start <= end < total:
-                    self._send(206, data, ctype, head=head, ranges=(start, end))
+                    self._send(206, data, ctype, head=head,
+                               ranges=(start, end), cache_control=cache_control)
                     return
-        self._send(200, data, ctype, head=head)
+        self._send(200, data, ctype, head=head, cache_control=cache_control)
 
     def do_HEAD(self):
         self.do_GET(head=True)
@@ -1980,6 +2038,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 payload = {
                     "requests": STATE["requests"][-300:],
+                    "vis_log": STATE["vis_log"][-100:],
+                    "status_full_started_at": STATE.get("status_full_started_at", 0.0),
                     "shop_posts": STATE["shop_posts"],
                     "updated_at": STATE["updated_at"],
                     "revision": STATE["revision"],
@@ -1991,15 +2051,38 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, payload, head=head)
             return
         if path == "/" or path == "/web" or path == "/web/":
-            self._file(WEB / "index.html", head=head)
+            self._file(WEB / "index.html", head=head, query=query,
+                       path_part="/web/index.html")
             return
         if path.startswith("/web/"):
             rel = posixpath.normpath(path[len("/web/"):])
-            self._file(WEB / rel, head=head)
+            self._file(WEB / rel, head=head, query=query,
+                       path_part="/web/" + rel)
             return
         if path.startswith("/static/"):
             rel = posixpath.normpath(path[len("/static/"):])
-            flt = STATE["fault"]
+            with LOCK:
+                flt = dict(STATE["fault"])
+            if "vis-network/vis-network.min.js" in rel:
+                now_t = time.time()
+                with LOCK:
+                    status_started = float(
+                        STATE.get("status_full_started_at") or 0.0)
+                    delay = (float(flt.get("vis_delay_after_status_ms") or 0)
+                             if status_started else 0.0)
+                    vcode = int(flt.get("vis_http") or 0)
+                    STATE["vis_log"].append({
+                        "path": path, "query": parsed.query,
+                        "started_at": now_t, "started_iso": iso(now_t),
+                        "status_already_started": bool(status_started),
+                        "delay_ms": delay,
+                    })
+                if delay:
+                    time.sleep(delay / 1000.0)
+                if vcode:
+                    self._send(vcode, b"fixture vis-network error",
+                               "text/plain; charset=utf-8", head=head)
+                    return
             if "prisma-atlas.png" in rel:
                 d = int(flt.get("brain_atlas_delay_ms") or 0)
                 if d: time.sleep(d / 1000.0)
@@ -2012,7 +2095,8 @@ class Handler(BaseHTTPRequestHandler):
                 if hcode:
                     self._send(hcode, b"fixture brain poster error", "text/plain; charset=utf-8", head=head)
                     return
-            self._file(STATIC / rel, head=head)
+            self._file(STATIC / rel, head=head, query=query,
+                       path_part="/static/" + rel)
             return
         if path.startswith("/api/avatar/"):
             self._send(200, FIXTURE_PNG, "image/png", head=head)
@@ -2113,6 +2197,7 @@ class Handler(BaseHTTPRequestHandler):
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",
                               "summary_delay_ms", "status_delay_ms",
+                              "vis_delay_after_status_ms", "vis_http",
                               "cog_http", "cog_delay_ms", "config_delay_ms"):
                         if k in body:
                             STATE["fault"][k] = int(body[k] or 0)

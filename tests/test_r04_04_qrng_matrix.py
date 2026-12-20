@@ -847,7 +847,7 @@ def _summary_draw(draw_id, *, chat_id=None, created_at=1000):
         "batch_id": None, "value": 0.5, "candidates_json": None,
         "pool_size": None, "probability": None, "policy_version": "mca10a-v1",
         "selected_id": None, "fallback_reason": None,
-        "config_version": "2.58.373",
+        "config_version": "2.58.374",
     }
 
 
