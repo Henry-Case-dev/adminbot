@@ -1,0 +1,4 @@
+    with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1113 passed, 7 skipped, 4 warnings in 61.74s (0:01:01)

@@ -1,0 +1,396 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F.FFFFF..FF....FFF...FFF..FF                                             [100%]
+=================================== FAILURES ===================================
+______ TestR05Renderer.test_no_generic_insufficient_headline_all_formats _______
+
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7005ae6b18b0>
+
+    def test_no_generic_insufficient_headline_all_formats(self):
+        v = _checked("Проверка показала: часть сведений не подтверждена.",
+                     factual="insufficient_evidence")
+        html = fr.render_factcheck(_presentation(), v)
+        plain = fr.render_plain(_presentation(), v)
+        generic = "Недостаточно данных для проверки"
+>       assert generic not in html.text
+E       AssertionError: assert 'Недостаточн...для проверки' not in '<b>Недостат...ст проверки.'
+E         
+E         'Недостаточно данных для проверки' is contained here:
+E           <b>Недостаточно данных для проверки</b>
+E           
+E           Текст проверки.
+
+tests/test_r05_fc_factcheck.py:268: AssertionError
+____ TestR05Renderer.test_part_bindings_keep_same_prefix_different_numbers _____
+
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7005ade2cfe0>
+
+    def test_part_bindings_keep_same_prefix_different_numbers(self):
+        prefix = ("Очень длинное начало утверждения, которое совпадает у "
+                  "двух разных тезисов подряд и содержит достаточно слов, "
+                  "чтобы старый срез в сто символов считал их одинаковыми, "
+                  "но далее идут разные числа: ")
+        parts = (
+            {"part_id": "p1", "text": prefix + "доля выросла на 12 процентов",
+             "factual_verdict": "supported", "evidence_refs": ["ev-1"]},
+            {"part_id": "p2", "text": prefix + "доля выросла на 15 процентов",
+             "factual_verdict": "refuted", "evidence_refs": []},
+        )
+        v = _checked("Вывод.", factual="mixed",
+                     refs=(_ref("ev-1"),), parts=parts)
+        html = fr.render_factcheck(_presentation(text="Вывод."), v)
+        plain = fr.render_plain(_presentation(text="Вывод."), v)
+>       assert "12 процентов" in html.text and "15 процентов" in html.text
+E       AssertionError: assert ('12 процентов' in '<b>Подтверждается частично</b>\n\nВывод.\n\n<i>Первоисточники в этот раз открыть не удалось — вывод сделан по выдержкам без проверяемых ссылок.</i>')
+E        +  where '<b>Подтверждается частично</b>\n\nВывод.\n\n<i>Первоисточники в этот раз открыть не удалось — вывод сделан по выдержкам без проверяемых ссылок.</i>' = FactcheckPresentation(text='<b>Подтверждается частично</b>\n\nВывод.\n\n<i>Первоисточники в этот раз открыть не удалос...вод сделан по выдержкам без проверяемых ссылок.</i>', links=(), reply_to_message_id=7700, parse_mode='HTML', notice='').text
+
+tests/test_r05_fc_factcheck.py:298: AssertionError
+_ TestR05Renderer.test_source_link_beside_claim_and_sources_list_only_when_useful _
+
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7005ade34680>
+
+    def test_source_link_beside_claim_and_sources_list_only_when_useful(self):
+        parts = ({"part_id": "p1", "text": "Присяжные оправдали женщину.",
+                  "factual_verdict": "supported",
+                  "evidence_refs": ["ev-1"]},)
+        v = _checked("Вывод.", factual="supported",
+                     refs=(_ref("ev-1", "https://www.interfax.ru/a"),),
+                     parts=parts)
+        html = fr.render_factcheck(_presentation(text="Вывод."), v).text
+>       part_line = next(line for line in html.splitlines()
+                         if "Присяжные оправдали женщину" in line)
+E       StopIteration
+
+tests/test_r05_fc_factcheck.py:309: StopIteration
+_________ TestR05Renderer.test_media_caveat_repeated_once_across_parts _________
+
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7005ade347d0>
+
+    def test_media_caveat_repeated_once_across_parts(self):
+        parts = (
+            {"part_id": "p1", "text": "На фото расписание.",
+             "factual_verdict": "insufficient_evidence", "evidence_refs": [],
+             "unverified_media": True, "media_note": "фото не прочитано"},
+            {"part_id": "p2", "text": "На фото номер поезда.",
+             "factual_verdict": "insufficient_evidence", "evidence_refs": [],
+             "unverified_media": True, "media_note": "фото не прочитано"},
+        )
+        v = _checked("", factual="insufficient_evidence", parts=parts)
+        text = fr.visible_text(
+            fr.render_factcheck(_presentation(text=""), v).text)
+>       assert text.count("фото не прочитано") <= 1
+E       AssertionError: assert 2 <= 1
+E        +  where 2 = <built-in method count of str object at 0x4154e180>('фото не прочитано')
+E        +    where <built-in method count of str object at 0x4154e180> = 'Недостаточно данных для проверки\n\nПо утверждениям:\n• На фото расписание. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)\n• На фото номер поезда. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)'.count
+
+tests/test_r05_fc_factcheck.py:329: AssertionError
+_ TestR05Extraction.test_boundaries_heading_paragraphs_and_non_claim_wrappers __
+
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7005ade34b90>
+
+    def test_boundaries_heading_paragraphs_and_non_claim_wrappers(self):
+        units = _units(KAMCHATKA_POST)
+        texts = [u.text for u in units]
+        joined = " ".join(texts).lower()
+        # заголовок не склеен с первым абзацем
+        assert any("оправдали мать" in t.lower() for t in texts)
+        assert any("44-летн" in t.lower() for t in texts)
+>       assert not any("оправдали мать" in t.lower()
+                       and "44-летн" in t.lower() for t in texts)
+E       assert not True
+E        +  where True = any(<generator object TestR05Extraction.test_boundaries_heading_paragraphs_and_non_claim_wrappers.<locals>.<genexpr> at 0x7005af911970>)
+
+tests/test_r05_fc_factcheck.py:343: AssertionError
+___ TestR05Extraction.test_acquittal_deduplicated_accusation_stays_separate ____
+
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7005ade34e30>
+
+    def test_acquittal_deduplicated_accusation_stays_separate(self):
+        units = _units(KAMCHATKA_POST)
+        acquittal = [u for u in units if "оправд" in u.text.lower()]
+>       assert len(acquittal) == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = len([ClaimUnit(claim_id='c1', text='😡 На Камчатке присяжные оправдали мать, заморившую девочку голодом\n44-летняя приемная...l', 'no')), assertion_kind='unknown', valid_from=None, valid_to=None, original_posted_at=None, unverified_media=False)])
+
+tests/test_r05_fc_factcheck.py:357: AssertionError
+_____ TestR05Extraction.test_media_caption_is_available_and_not_unverified _____
+
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7005ade35730>
+
+    def test_media_caption_is_available_and_not_unverified(self):
+        caption = "Присяжные оправдали женщину."
+        ocr = "Текст с изображения 1 (OCR, не слова автора):\nНа фото документ."
+        publication = types.SimpleNamespace(
+            media=types.SimpleNamespace(
+                image_unchecked=True, vision_failed=False,
+                image_not_analyzed=False, truncated=False,
+                element_segments=((1, "ocr_block", ocr),),
+                caption=caption),
+            media_unchecked=False, album_incomplete=False)
+        segments = orch._media_segments(publication)
+>       assert caption not in segments
+E       AssertionError: assert 'Присяжные оправдали женщину.' not in ('Текст с изображения 1 (OCR, не слова автора):\nНа фото документ.', 'Присяжные оправдали женщину.')
+
+tests/test_r05_fc_factcheck.py:400: AssertionError
+_ TestR05Extraction.test_unified_media_unverified_covers_all_flags[media_unchecked] _
+
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7005ade08380>
+flag = 'media_unchecked'
+
+    @pytest.mark.parametrize("flag", [
+        "media_unchecked", "image_unchecked", "vision_failed",
+        "image_not_analyzed", "truncated", "album_incomplete",
+    ])
+    def test_unified_media_unverified_covers_all_flags(self, flag):
+        media = types.SimpleNamespace(
+            image_unchecked=False, vision_failed=False,
+            image_not_analyzed=False, truncated=False)
+        publication = types.SimpleNamespace(
+            media=media, media_unchecked=False, album_incomplete=False)
+        if flag == "media_unchecked":
+            publication.media_unchecked = True
+        elif flag == "album_incomplete":
+            publication.album_incomplete = True
+        else:
+            setattr(media, flag, True)
+>       assert orch._media_unverified(publication) is True
+E       assert False is True
+E        +  where False = <function _media_unverified at 0x7005ae2de160>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=True, album_incomplete=False))
+E        +    where <function _media_unverified at 0x7005ae2de160> = orch._media_unverified
+
+tests/test_r05_fc_factcheck.py:427: AssertionError
+_ TestR05Extraction.test_unified_media_unverified_covers_all_flags[album_incomplete] _
+
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7005ade35850>
+flag = 'album_incomplete'
+
+    @pytest.mark.parametrize("flag", [
+        "media_unchecked", "image_unchecked", "vision_failed",
+        "image_not_analyzed", "truncated", "album_incomplete",
+    ])
+    def test_unified_media_unverified_covers_all_flags(self, flag):
+        media = types.SimpleNamespace(
+            image_unchecked=False, vision_failed=False,
+            image_not_analyzed=False, truncated=False)
+        publication = types.SimpleNamespace(
+            media=media, media_unchecked=False, album_incomplete=False)
+        if flag == "media_unchecked":
+            publication.media_unchecked = True
+        elif flag == "album_incomplete":
+            publication.album_incomplete = True
+        else:
+            setattr(media, flag, True)
+>       assert orch._media_unverified(publication) is True
+E       assert False is True
+E        +  where False = <function _media_unverified at 0x7005ae2de160>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=False, album_incomplete=True))
+E        +    where <function _media_unverified at 0x7005ae2de160> = orch._media_unverified
+
+tests/test_r05_fc_factcheck.py:427: AssertionError
+_ TestR05Retrieval.test_planner_queries_cover_region_age_role_court_prosecutor_basis _
+
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7005ade35340>
+
+    def test_planner_queries_cover_region_age_role_court_prosecutor_basis(self):
+        claim = (KAMCHATKA_POST.split("\n\n")[1] + "\n\n"
+                 + KAMCHATKA_POST.split("\n\n")[2])
+        plan = _plan(KAMCHATKA_POST)
+        assert plan is not None
+        joined = " ".join(q.text for q in plan.queries).lower()
+        for needle in ("камчат", "44", "опекун", "суд", "прокур",
+                       "оправд", "основан"):
+>           assert needle in joined, (needle, joined)
+E           AssertionError: ('опекун', 'камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5 али мать, заморивш присяжные месяца и...жестокостью али материалы дела женщину оправдали камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5')
+E           assert 'опекун' in 'камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5 али мать, заморивш присяжные месяца изучали мате... жестокостью али материалы дела женщину оправдали камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5'
+
+tests/test_r05_fc_factcheck.py:448: AssertionError
+____ TestR05Retrieval.test_contradiction_requires_symmetric_strong_binding _____
+
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7005ade34da0>
+
+    def test_contradiction_requires_symmetric_strong_binding(self):
+        unit = fsp.ClaimUnit(
+            claim_id="c1",
+            text="В Москве 10 мая открыли станцию метро.",
+            entities=("Москве", "мая"))
+        run = fsp._ClaimRun(unit)
+        weak = orch.EvidenceRef(
+            "ev-1", "https://example.org/other", "В Москве открыли другое "
+            "событие", source_kind="secondary")
+        run.bound["x"] = (weak, sa.EVIDENCE_ROLE_CONTRADICTS, "")
+>       assert fsp._claim_settled(run) is False
+E       assert True is False
+E        +  where True = <function _claim_settled at 0x7005ae2bdf80>(<services.factcheck_planner._ClaimRun object at 0x7005af199a90>)
+E        +    where <function _claim_settled at 0x7005ae2bdf80> = fsp._claim_settled
+
+tests/test_r05_fc_factcheck.py:461: AssertionError
+_ TestR05Retrieval.test_strong_conflict_triggers_retry_and_reports_discrepancy _
+
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7005ade3b1a0>
+
+    def test_strong_conflict_triggers_retry_and_reports_discrepancy(self):
+        claim = ("Присяжные на Камчатке оправдали 44-летнюю опекуншу.")
+        plan = _plan(claim)
+        # базовая выдача содержит сильное подтверждение и сильное
+        # опровержение; уточнение обязано получить адресный повтор
+        block = (f"Присяжные на Камчатке оправдали 44-летнюю опекуншу\n"
+                 f"https://a.example/1\n\n"
+                 f"Присяжные на Камчатке не оправдали 44-летнюю опекуншу\n"
+                 f"https://b.example/2")
+        agg = PackAgg(sequence=[block, "", ""])
+        outcome = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=agg, limits=_off_limits()))
+>       assert len(agg.calls) >= 2
+E       AssertionError: assert 1 >= 2
+E        +  where 1 = len(['присяжные камчатке оправдали 44 летнюю опекуншу'])
+E        +    where ['присяжные камчатке оправдали 44 летнюю опекуншу'] = <tests.test_r05_fc_factcheck.PackAgg object at 0x7005af37b8c0>.calls
+
+tests/test_r05_fc_factcheck.py:509: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797783260 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=a.example | duration_ms=4005 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
+ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797783264 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=b.example | duration_ms=4001 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
+_ TestR05Retrieval.test_opened_article_passage_contains_attribution_and_context _
+
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7005ade381d0>
+
+    def test_opened_article_passage_contains_attribution_and_context(self):
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "Пресс-служба судов сообщила об оправдательном вердикте.",
+            INTERFAX_URL, date="2026-12-16")
+        plan = _plan(
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу; "
+            "основание — неустановление события преступлений.")
+        outcome = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=PackAgg(default=block),
+            fetch_text=lambda url, **kw: _async_value(INTERFAX_ARTICLE),
+            limits=_off_limits(excerpt_chars=4000)))
+        assert outcome.evidence_map is not None
+        support = " ".join(r.support for r in outcome.evidence_map.refs)
+>       assert "пресс-служба судов" in support.lower()
+E       AssertionError: assert 'пресс-служба судов' in 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'
+E        +  where 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.' = <built-in method lower of str object at 0x7005aa871bb0>()
+E        +    where <built-in method lower of str object at 0x7005aa871bb0> = 'Присяжные заседатели на Камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'.lower
+
+tests/test_r05_fc_factcheck.py:529: AssertionError
+____ TestR05MergeCoverage.test_proven_part_clears_stale_no_relevant_sources ____
+
+self = <tests.test_r05_fc_factcheck.TestR05MergeCoverage object at 0x7005ade38230>
+
+    def test_proven_part_clears_stale_no_relevant_sources(self):
+        claim = _claim()
+        cov = fsp.ClaimCoverage(
+            claim=claim, search_status="source_read", status_detail="verified",
+            outcome=fsp.CLAIM_OUTCOME_CONFIRMED, reason_code=None,
+            gap_note="", evidence=(_evidence(passage="Женщину оправдали."),),
+            citation_ids=("ev-1",))
+        model = tf.TemporalVerdict(
+            factual_verdict="supported", temporal_status="unknown",
+            evaluated_period={}, assessment_mode="data_only", as_of=0,
+            parts=({"part_id": "c1", "text": "Женщину оправдали.",
+                    "factual_verdict": "supported",
+                    "evidence_refs": ["ev-1"],
+                    "evidence_quotes": {"ev-1": "Женщину оправдали"},
+                    "gap_note": "подходящих источников не нашлось",
+                    "status_detail": "no_relevant_sources"},))
+        merged = fsvc.merge_claim_coverage(model, (cov,), ())
+        part = merged.parts[0]
+        assert part["factual_verdict"] == "supported"
+>       assert part.get("gap_note", "") == ""
+E       AssertionError: assert 'подходящих и...ов не нашлось' == ''
+E         
+E         + подходящих источников не нашлось
+
+tests/test_r05_fc_factcheck.py:574: AssertionError
+___ TestR05InterfaxFixture.test_fixture_evidence_preserves_all_distinctions ____
+
+self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7005ade358b0>
+
+    def test_fixture_evidence_preserves_all_distinctions(self):
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        plan = _plan(KAMCHATKA_POST)
+        outcome = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=PackAgg(default=block),
+            fetch_text=lambda url, **kw: _async_value(INTERFAX_ARTICLE),
+            limits=_off_limits(excerpt_chars=6000)))
+        support = " ".join(
+            r.support for r in (outcome.evidence_map.refs
+                                if outcome.evidence_map else ()))
+        low = support.lower()
+        assert "44-летн" in low
+        assert "опекун" in low
+>       assert "три месяца" in low
+E       AssertionError: assert 'три месяца' in 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'
+
+tests/test_r05_fc_factcheck.py:666: AssertionError
+_ TestR05InterfaxFixture.test_sent_message_no_generic_stamp_and_uses_verified_parts _
+
+self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7005ade34c50>
+
+    def test_sent_message_no_generic_stamp_and_uses_verified_parts(self):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        coverage = fsp.ClaimCoverage(
+            claim=fsp.ClaimUnit(claim_id="c1", text=claim),
+            search_status="source_read", status_detail="verified",
+            outcome=fsp.CLAIM_OUTCOME_CONFIRMED, reason_code=None,
+            gap_note="",
+            evidence=(_evidence("c1", passage=INTERFAX_ARTICLE[:200]),),
+            citation_ids=("ev-1",))
+        merged = fsvc.merge_claim_coverage(
+            tf.TemporalVerdict(
+                factual_verdict="supported", temporal_status="unknown",
+                evaluated_period={}, assessment_mode="data_only", as_of=0,
+                parts=({"part_id": "c1", "text": claim,
+                        "factual_verdict": "supported",
+                        "evidence_refs": ["ev-1"],
+                        "evidence_quotes": {
+                            "ev-1": INTERFAX_ARTICLE[:40]}},)),
+            (coverage,), ())
+        checked = orch.CheckedVerdict(
+            verdict_text="", route="envelope_temporal",
+            factual_verdict=merged.factual_verdict,
+            temporal_status="current", evaluated_period={},
+            evidence=orch.EvidenceMap(results := None) if False else
+            orch.EvidenceMap(refs=(_ref(
+                "ev-1", INTERFAX_URL, INTERFAX_ARTICLE[:200]),),
+                allowlist=("ev-1",)),
+            parts=merged.parts, claims=(coverage,),
+            execution_status=orch.EXECUTION_COMPLETE)
+        rendered = fr.visible_text(fr.render_factcheck(
+            _presentation(text=""), checked).text)
+        assert "Недостаточно данных для проверки" not in rendered
+        assert "Присяжные на Камчатке оправдали" in rendered
+>       assert INTERFAX_URL in rendered
+E       AssertionError: assert 'https://www.interfax-russia.ru/far-east/news/prisyazhnye-na-kamchatke-opravdali-opekuna-po-delu-o-gibeli-ot-istoshcheniya-pyatiletney-podopechnoy' in 'Подтверждается\n\nПо утверждениям:\n• Присяжные на Камчатке оправдали 44-летнюю опекуншу. — подтверждается: interfax-russia.ru — пересказ\n\nПервоисточники в этот раз открыть не удалось — вывод сделан по выдержкам без проверяемых ссылок.'
+
+tests/test_r05_fc_factcheck.py:707: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05_fc_factcheck.py::TestR05Renderer::test_no_generic_insufficient_headline_all_formats
+FAILED tests/test_r05_fc_factcheck.py::TestR05Renderer::test_part_bindings_keep_same_prefix_different_numbers
+FAILED tests/test_r05_fc_factcheck.py::TestR05Renderer::test_source_link_beside_claim_and_sources_list_only_when_useful
+FAILED tests/test_r05_fc_factcheck.py::TestR05Renderer::test_media_caveat_repeated_once_across_parts
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_boundaries_heading_paragraphs_and_non_claim_wrappers
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_acquittal_deduplicated_accusation_stays_separate
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_media_caption_is_available_and_not_unverified
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_unified_media_unverified_covers_all_flags[media_unchecked]
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_unified_media_unverified_covers_all_flags[album_incomplete]
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_planner_queries_cover_region_age_role_court_prosecutor_basis
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_contradiction_requires_symmetric_strong_binding
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_strong_conflict_triggers_retry_and_reports_discrepancy
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_opened_article_passage_contains_attribution_and_context
+FAILED tests/test_r05_fc_factcheck.py::TestR05MergeCoverage::test_proven_part_clears_stale_no_relevant_sources
+FAILED tests/test_r05_fc_factcheck.py::TestR05InterfaxFixture::test_fixture_evidence_preserves_all_distinctions
+FAILED tests/test_r05_fc_factcheck.py::TestR05InterfaxFixture::test_sent_message_no_generic_stamp_and_uses_verified_parts
+16 failed, 12 passed, 1 warning in 14.82s

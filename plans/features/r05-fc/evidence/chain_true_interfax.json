@@ -1,0 +1,21 @@
+{
+  "fixture": "interfax_2026-12-16_public_fixture",
+  "claim_id": "c1",
+  "claim_text": "Присяжные на Камчатке оправдали 44-летнюю опекуншу.",
+  "coverage_outcome": "confirmed",
+  "search_status": "source_read",
+  "status_detail": "verified",
+  "evidence": [
+    {
+      "evidence_id": "ev-1",
+      "role": "supports",
+      "opened": true,
+      "source_kind": "secondary"
+    }
+  ],
+  "part_factual_verdict": "supported",
+  "relation_binding": "quote",
+  "decision": "supported",
+  "render_headline_code": "verdict:supported",
+  "internal_headline_label": "Подтверждается"
+}
