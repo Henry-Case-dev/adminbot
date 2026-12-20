@@ -1255,8 +1255,11 @@ async def post_config(
     if chat_id is None:
         # §2.4-3: «наследовать» есть только у ЧАТА (снять override). У
         # глобального слоя нет родителя — отказ, а не запись null.
+        # Исключение — явный сброс глобальных QRNG-селекторов к заводскому
+        # значению (удаление строки bot_settings) через тот же POST.
         for item in payload.items:
-            if (item.mode or "set").strip().lower() == "inherit":
+            if (item.mode or "set").strip().lower() == "inherit" \
+                    and item.key not in _GLOBAL_RANDOM_RESET_KEYS:
                 raise HTTPException(
                     status_code=422,
                     detail=f"{item.key}: «наследовать» доступно только для "
@@ -3672,6 +3675,11 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         if spec is None or spec.category is None:
             raise HTTPException(status_code=422,
                                 detail=f"неизвестный ключ: {item.key}")
+        mode = (item.mode or "set").strip().lower()
+        if mode not in ("set", "inherit"):
+            raise HTTPException(status_code=422,
+                                detail=f"{item.key}: неизвестный режим "
+                                       f"записи: {item.mode!r}")
         if spec.category == CATEGORY_KEYS:
             if item.key in _random_source.PROVIDER_KEY_SETTINGS:
                 if not user_is_global_admin(cache, user.id):
@@ -3687,6 +3695,15 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         if not allowed:
             raise HTTPException(status_code=403,
                                 detail=f"нет права на {item.key}")
+        if mode == "inherit":
+            if item.key not in _GLOBAL_RANDOM_RESET_KEYS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"{item.key}: сброс к наследованию недоступен")
+            prepared.append({"key": item.key, "value": None,
+                             "category": spec.category, "mode": "inherit",
+                             "token": getattr(item, "updated_at", None)})
+            continue
         try:
             value = _coerce_value(spec, item.value)
             value = _validate_canonical_config_value(item.key, value)
@@ -3755,13 +3772,16 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                     detail=f"{item.key}: промпт не может быть пустым")
         _meme_template_guard(item.key, value)
         prepared.append({"key": item.key, "value": value,
-                         "category": spec.category,
+                         "category": spec.category, "mode": "set",
                          "token": getattr(item, "updated_at", None)})
     if not prepared:
         raise HTTPException(status_code=422, detail="items пуст")
     # QRNG P3 (arch D4/D5): кросс-полевой инвариант селектора проверяется на
     # ИТОГОВОМ состоянии пакета ДО атомарной записи (primary ∉ fallback_order).
-    _random_selector_guard(cache, prepared)
+    reset_selector_keys = frozenset(
+        e["key"] for e in prepared if e.get("mode") == "inherit")
+    _random_selector_guard(cache, prepared,
+                           removed_keys=reset_selector_keys)
     # ── Проход 2: per-key optimistic + атомарная запись пакета ─────────────
     # §3.5: промптные ключи пишутся ЕДИНЫМ журнальным слоем (одна транзакция,
     # all-or-nothing по промптам) и ДО остальных настроек; непромптные —
@@ -3775,6 +3795,7 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
             block_id=spec_block.block_id, text=str(entry["value"]),
             expected_updated_at=entry["token"]))
     to_write: list[tuple[str, object, str]] = []
+    to_remove: list[str] = []
     updated: list[str] = []
     conflicting: list[dict] = []
     revalidated = False
@@ -3784,6 +3805,10 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         if _prompt_block_for_key(entry["key"]) is not None:
             tokens_used = tokens_used or entry["token"] is not None
             continue                     # промпт — ниже, единым слоем
+        if entry.get("mode") == "inherit":
+            to_remove.append(entry["key"])
+            updated.append(entry["key"])
+            continue
         token = entry["token"]
         if token is None:
             to_write.append((entry["key"], entry["value"], entry["category"]))
@@ -3831,11 +3856,14 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         for key in prompt_result["applied"] + prompt_result["skipped_same"]:
             if key not in updated:
                 updated.append(key)
-    if to_write:
+    if to_write or to_remove:
         try:
             set_many = getattr(cache, "set_many", None)
             if set_many is not None:
-                await set_many(to_write)
+                await set_many(to_write, removed=tuple(to_remove))
+            elif to_remove:
+                raise ConfigCacheUnavailableError(
+                    "кэш не поддерживает атомарный сброс к наследованию")
             else:
                 # Совместимость с лёгкими кэшами-двойниками без пакета.
                 for key, value, category in to_write:
@@ -3863,6 +3891,8 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
     # R10.9-4 (F5 round1014): смена base_url/model/key → health переспрашивается.
     _invalidate_provider_health(updated)
     out: dict = {"updated": updated}
+    if to_remove:
+        out["inherit"] = sorted(to_remove)
     if tokens_used:
         # Аддитивно (R16): поле появляется только при per-key-токенах —
         # базовая форма ответа `{"updated": [...]}` не меняется.
@@ -5932,15 +5962,19 @@ async def post_random_test(
                 if str(payload.provider or "").strip()
                 else mca_random_source.PROVIDER_ID_ANU)
     if provider not in (mca_random_source.PROVIDER_ID_ANU,
-                        mca_random_source.PROVIDER_ID_IBM):
+                        mca_random_source.PROVIDER_ID_IBM,
+                        mca_random_source.PROVIDER_ID_LFDR):
         raise HTTPException(status_code=422,
                             detail="неизвестный провайдер проверки")
     service = mca_random_source.get_service(lore_runtime.get_lore_db())
+    draft_key = (payload.key or None
+                 if provider != mca_random_source.PROVIDER_ID_LFDR
+                 else None)
+    draft_crn = (payload.crn or None
+                 if provider == mca_random_source.PROVIDER_ID_IBM
+                 else None)
     return await service.test_connection(
-        draft_key=payload.key or None, provider=provider,
-        draft_crn=(payload.crn or None
-                   if provider == mca_random_source.PROVIDER_ID_IBM
-                   else None))
+        draft_key=draft_key, provider=provider, draft_crn=draft_crn)
 
 
 @api_router.post("/random/ibm/smoke")
@@ -8351,9 +8385,17 @@ def _meme_template_guard(key: str, value: Any) -> None:
 
 _RANDOM_PRIMARY_KEY = "random.primary_provider"
 _RANDOM_ORDER_KEY = "random.fallback_order"
+# Глобальные QRNG-настройки селектора, для которых явное «сбросить к
+# наследованию» (удалить строку → заводской дефолт) — штатное действие UI.
+_GLOBAL_RANDOM_RESET_KEYS = frozenset({
+    "random.primary_provider",
+    "random.fallback_order",
+    "random.fallback_enabled",
+})
 
 
-def _random_selector_guard(cache, prepared: list[dict]) -> None:
+def _random_selector_guard(cache, prepared: list[dict], *,
+                           removed_keys=frozenset()) -> None:
     """Кросс-полевой инвариант селектора QRNG P3: primary ∉ fallback_order.
 
     Проверяется ИТОГОВОЕ состояние пакетной записи (значение из payload, иначе
@@ -8361,20 +8403,25 @@ def _random_selector_guard(cache, prepared: list[dict]) -> None:
     проверяется: он выводится относительно действующего primary и сам его
     исключает. Осознанный 422 вместо тихой правки чужого поля."""
     from services import mca_random_source as random_source
+    removed = set(removed_keys or ())
     primary = None
     order = None
     order_present = False
     for entry in prepared:
+        if entry.get("mode") == "inherit":
+            continue
         if entry["key"] == _RANDOM_PRIMARY_KEY:
             primary = entry["value"]
         elif entry["key"] == _RANDOM_ORDER_KEY:
             order = entry["value"]
             order_present = True
-    if primary is None:
+    if primary is None and _RANDOM_PRIMARY_KEY not in removed:
         try:
             primary = cache.get(_RANDOM_PRIMARY_KEY, None)
         except Exception:
             primary = None
+    if _RANDOM_ORDER_KEY in removed:
+        return                # сброс к заводскому порядку — производный
     if not order_present:
         try:
             saved = cache.get(_RANDOM_ORDER_KEY, None)

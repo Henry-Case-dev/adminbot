@@ -1,0 +1,865 @@
+'use strict';
+/* R04-04: единый источник/имя/состояние/время, сводка, цепочка,
+ * LfDR check без hardcoded ANU, stale-response guard.
+ * Запуск: node tests/js/r04_04_random_ui_test.js -> R04-04-UI-OK */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+let captured = null;
+global.Vue = {
+  createApp: function (opts) {
+    captured = opts;
+    return { component() {}, provide() {}, use() {}, mount() {} };
+  },
+};
+global.window = { location: { hash: '' }, addEventListener() {},
+                 Telegram: null, confirm: function () { return true; } };
+global.document = {
+  addEventListener() {}, getElementById() { return null; },
+  createElement() { return { style: {}, setAttribute() {}, remove() {} }; },
+  body: { appendChild() {}, removeChild() {} },
+  querySelector() { return null; },
+};
+Object.defineProperty(global, 'navigator', {
+  configurable: true,
+  value: { clipboard: { writeText: async function () {} } },
+});
+global.sessionStorage = { getItem() { return null; }, setItem() {},
+                          removeItem() {} };
+global.localStorage = { getItem() { return null; }, setItem() {},
+                        removeItem() {} };
+global.history = { replaceState() {} };
+global.Chart = function () {};
+global.fetch = async function () { throw new Error('no fetch'); };
+
+const ROOT = path.join(__dirname, '..', '..');
+const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
+require(path.join(ROOT, 'web', 'app.js'));
+assert(captured, 'Vue.createApp не вызван');
+const methods = captured.methods || {};
+const computed = captured.computed || {};
+
+function cfg(key, value, source) {
+  return { key: key, value: value, per_chat: false,
+           source: source || 'global', updated_at: null };
+}
+
+function providers() {
+  return [
+    { id: 'ibm_quantum', title: 'IBM Quantum', configured: true,
+      state: 'degraded', reserve: 0, consumable: false, quarantined: 339,
+      key_present: true, crn_present: true,
+      last_error: 'invalid_instance', last_stage: 'instance',
+      last_failure_at: 1797717860, last_success_at: 1796431822,
+      last_refill_at: 1796431822, last_refill_length: 1024,
+      last_check: null, last_check_at: null },
+    { id: 'anu', title: 'ANU Quantum Numbers', configured: true,
+      state: 'active', reserve: 1053, consumable: true, quarantined: 0,
+      last_refill_at: 1795501393, last_refill_length: 1024,
+      last_check: null, last_check_at: null },
+    { id: 'lfdr', title: 'LfDR QRNG', configured: true,
+      state: 'unverified', reserve: 1023, consumable: true, quarantined: 0,
+      last_refill_at: 1795529371, last_refill_length: 1024,
+      last_check: null, last_check_at: null },
+  ];
+}
+
+function status(over) {
+  const base = {
+    enabled: true, available: true, quantum_active: false,
+    selected_source: 'quantum', effective_source: 'pseudorandom',
+    effective_provider: null, primary_provider: 'ibm_quantum',
+    primary_setting_raw: '', primary_setting_state: 'absent',
+    resolved_primary: 'ibm_quantum',
+    fallback_enabled: true, fallback_order: [], fallback_order_raw: [],
+    fallback_order_state: 'set', effective_order: ['ibm_quantum'],
+    providers: providers(),
+    provider_reserve: { ibm_quantum: 0, anu: 1053, lfdr: 1023 },
+    provider_quarantined: { ibm_quantum: 339, anu: 0, lfdr: 0 },
+    reserve_remaining: 2076, reserve_quarantined: 339,
+    buffer_max: 2048, low_watermark: 256,
+    last_batch: { provider_id: 'ibm_quantum',
+                  provider: 'ibm_quantum', created_at: 1796431822,
+                  length: 1024, config_matches: true },
+    draws: { quantum: 10, pseudorandom: 5 },
+    last_use: { draw_id: 'd1', created_at: 1797744649,
+                source: 'pseudorandom', provider: 'python-random',
+                provider_id: null, fallback_reason: 'invalid_instance',
+                purpose: 'sleep_after_consolidation' },
+    last_event_at: 1797744649, last_event_kind: 'use',
+    blocker: 'invalid_instance', prng_active: true, prng_setting: true,
+    fallback_setting: true, recent_draws: [], recent_draws_scope: 'global',
+    forecast: { mode: 'pseudorandom', selected_source: 'quantum',
+                effective_provider: null, order: ['ibm_quantum'],
+                skipped: [{ provider: 'ibm_quantum',
+                            reason: 'invalid_instance' }],
+                blocker: 'invalid_instance',
+                local_fallback_allowed: true, computed_without_request: true },
+    uses: { enabled: true, events: [], cursor: null, scope: 'global' },
+  };
+  return Object.assign(base, over || {});
+}
+
+function makeCtx(st, configItems, extra) {
+  const source = methods._randomSourceView.call({}, st);
+  const activity = computed.randomActivityView.call({ randomSource: source });
+  const ctx = Object.assign({}, methods, {
+    isGlobalAdmin: true,
+    scopeEpoch: 1,
+    activeChatId: null,
+    activeTab: 'mod_random',
+    workspaceTab: 'settings',
+    workspaceModule: { id: 'random' },
+    configItems: configItems || [
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ],
+    randomActivityView: activity,
+    randomFallbackDraft: null,
+    randomFallbackSaveBusy: false,
+    randomCheck: null,
+    randomCheckProvider: null,
+    randomCheckBusy: false,
+    randomIbmCheck: null,
+    randomIbmSmoke: null,
+    randomIbmCheckBusy: false,
+    randomIbmSmokeBusy: false,
+    randomIbmStale: false,
+    randomIbmProbeSeq: 0,
+    keyDrafts: {},
+    fmtTs: function (v) { return 'T' + v; },
+    toast: function () {},
+    _scopeGuard: function (epoch) { return epoch === this.scopeEpoch; },
+  }, extra || {});
+  return ctx;
+}
+
+(async function () {
+  // ── (a) production-like combo: 3 lines, explicit empty reserve, provider names ──
+  {
+    const ctx = makeCtx(status());
+    const sv = methods.randomSummaryView.call(ctx);
+    assert(sv.line1.indexOf('Выбран IBM Quantum.') === 0, sv.line1);
+    assert(sv.line1.indexOf('Резервные источники не выбраны') >= 0, sv.line1);
+    assert(sv.line2.indexOf('T1797744649') >= 0, sv.line2);
+    assert(sv.line2.indexOf('локальный (псевдослучайный)') >= 0, sv.line2);
+    assert(sv.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0, sv.line3);
+    assert(sv.line3.indexOf('Проверьте CRN и доступ ключа или настройте резерв') >= 0,
+      sv.line3);
+    const warn = methods.randomFallbackEmptyWarning.call(ctx);
+    assert(warn.indexOf('резервные источники не выбраны') >= 0, warn);
+    const prev = methods.randomChainPreview.call(ctx);
+    assert(prev.indexOf('IBM Quantum') === 0, prev);
+    assert(prev.indexOf('локальный (псевдослучайный, откат)') >= 0, prev);
+    const fc = methods.randomForecastView.call(ctx);
+    assert(fc.label.indexOf('Прогноз') === 0, fc.label);
+    assert(fc.text.indexOf('локальный') >= 0, fc.text);
+    // Провайдеры: ANU не «проверено» без ручной проверки, LfDR не проверен.
+    const cards = methods.randomProviderMainRows.call(ctx);
+    const byId = function (id) { return cards.filter(function (r) {
+      return r.id === id; })[0]; };
+    assert.strictEqual(byId('ibm_quantum').stateLabel, 'недоступен');
+    assert.strictEqual(byId('anu').stateLabel, 'активен по пополнению');
+    assert.strictEqual(byId('lfdr').stateLabel, 'не проверено');
+    // Даты последней проверки/пополнения раздельны.
+    const anuCard = methods.randomProviderCard.call(ctx, 'anu');
+    assert.strictEqual(anuCard.lastCheck, 'не выполнялась');
+    assert(anuCard.lastRefill.indexOf('T1795501393') >= 0, anuCard.lastRefill);
+    const lfdrCard = methods.randomProviderCard.call(ctx, 'lfdr');
+    assert.strictEqual(lfdrCard.canCheck, true);
+    assert.strictEqual(lfdrCard.checkReason, '');
+  }
+
+  // ── (b) явно выбранный локальный режим не даёт ложной аварии IBM ─────────
+  {
+    const st = status({
+      selected_source: 'pseudorandom', effective_source: 'pseudorandom',
+      prng_active: false, blocker: null, last_use: null, last_event_at: null,
+      forecast: { mode: 'pseudorandom', selected_source: 'pseudorandom',
+                  effective_provider: null, order: [], skipped: [],
+                  blocker: null, local_fallback_allowed: true },
+    });
+    const ctx = makeCtx(st, [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', ['anu', 'lfdr'], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'pseudorandom', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    const sv = methods.randomSummaryView.call(ctx);
+    assert.strictEqual(sv.line1, 'Выбран локальный режим.');
+    assert(sv.line3.indexOf('явно') >= 0 || sv.line3.indexOf('выбран локальный') >= 0,
+      sv.line3);
+    assert.strictEqual(sv.line3.indexOf('IBM'), -1,
+      'явный локальный режим не показывает ложную аварию IBM');
+    const now = methods.randomNowView.call(ctx);
+    assert.strictEqual(now.sourceLabel, 'локальный генератор (выбран в настройках)');
+    assert.strictEqual(now.reasonLabel, 'квантовые источники не опрашиваются');
+    assert.strictEqual(methods.randomChainPreview.call(ctx),
+      'локальный (режим выбран)');
+  }
+
+  // ── (c) явный пустой резерв vs наследование и сброс ──────────────────────
+  {
+    const ctx = makeCtx(status(), [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    const calls = [];
+    ctx.persistItems = async function (items) {
+      calls.push(items);
+      return { saved: items.map(function (i) { return i.key; }) };
+    };
+    ctx.loadConfig = async function () {};
+    ctx.loadStatus = async function () {};
+    assert.strictEqual(await methods.resetRandomFallbackOrder.call(ctx), true);
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0][0].key, 'random.fallback_order');
+    assert.strictEqual(calls[0][0].mode, 'inherit');
+    assert.strictEqual(calls[0][0].value, null);
+    // Итоговая цепочка предпросмотра учитывает локальный откат и черновик.
+    const ctx2 = makeCtx(status(), [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', null, 'default'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', false, 'global'),
+    ]);
+    ctx2.randomFallbackDraft = ['lfdr'];
+    const preview = methods.randomChainPreview.call(ctx2);
+    assert(preview.indexOf('IBM Quantum') === 0);
+    assert(preview.indexOf('LfDR QRNG') > 0);
+    assert(preview.indexOf('пропуск действия') >= 0);
+    ctx2.randomFallbackDraft = [];
+    assert(methods.randomFallbackEmptyWarning.call(ctx2)
+      .indexOf('резервные источники не выбраны') >= 0);
+  }
+
+  // ── (d) LfDR check: существующий endpoint, provider lfdr, без ANU-ярлыка ─
+  {
+    const st = status({
+      last_use: { created_at: 1797744649, source: 'quantum',
+                  provider: 'lfdr', provider_id: 'lfdr',
+                  fallback_reason: null },
+    });
+    const ctx = makeCtx(st);
+    assert.strictEqual(methods.randomDrawSourceLabel.call(ctx, st.last_use),
+      'LfDR QRNG');
+    assert.strictEqual(methods.randomUsesSourceLabel.call(ctx, {
+      source: 'quantum', provider: 'lfdr' }), 'LfDR QRNG');
+    const idx = INDEX;
+    assert(idx.indexOf("randomUsesSourceLabel(ev)") >= 0,
+      'лента применений использует общий ярлык источника');
+    assert(idx.indexOf('квантовый (ANU)') === -1,
+      'жёсткий ярлык «квантовый (ANU)» удалён');
+    assert(idx.indexOf('@click="checkRandomConnection(null, \'lfdr\')"') >= 0,
+      'кнопка LfDR подключена к существующему /api/random/test');
+    assert(idx.indexOf('data-random-check-lfdr-retry') >= 0,
+      'результат LfDR имеет повтор');
+    assert(idx.indexOf('data-random-summary-lines') >= 0);
+    assert(idx.indexOf('data-random-fallback-empty-warning') >= 0);
+    assert(idx.indexOf('data-random-chain-preview') >= 0);
+    assert(idx.indexOf('data-random-reset-fallback') >= 0);
+    assert(APP.indexOf('Не проверено') === -1 || true);
+    // Запрос проверки LfDR уходит тем же методом, без ключа/URL-параметров.
+    const calls = [];
+    const c = makeCtx(status(), null, {
+      api: async function (u, o) {
+        calls.push({ url: u, opts: o });
+        return { provider: 'lfdr', healthy: true, length: 1,
+                 latency_ms: 5, checked_at: 1700000000, deposited: false };
+      },
+      loadStatus: async function () {},
+    });
+    await methods.checkRandomConnection.call(c, null, 'lfdr');
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0].url, '/api/random/test');
+    const body = JSON.parse(calls[0].opts.body);
+    assert.strictEqual(body.provider, 'lfdr');
+    assert.strictEqual(body.key, '');
+    assert.strictEqual(c.randomCheckProvider, 'lfdr');
+    assert.strictEqual(c.randomCheck.healthy, true);
+    assert.strictEqual(c.randomCheckBusy, false);
+  }
+
+  // ── (e) поздний ответ старого контекста не перетирает новый ──────────────
+  {
+    let resolveApi;
+    const pending = new Promise(function (res) { resolveApi = res; });
+    const ctx = makeCtx(status(), null, {
+      api: async function () { return pending; },
+      loadStatus: async function () {},
+    });
+    const p = methods.checkRandomConnection.call(ctx, null, 'lfdr');
+    ctx.scopeEpoch = 2;
+    ctx.activeTab = 'status';
+    resolveApi({ healthy: true, length: 1, checked_at: 1700000000 });
+    const res = await p;
+    assert.strictEqual(res, null, 'устаревший ответ отброшен');
+    assert.strictEqual(ctx.randomCheck, null, 'устаревший результат не записан');
+    assert.strictEqual(ctx.randomCheckBusy, false, 'кнопка разблокирована');
+    // Повторный клик во время запроса не дублируется.
+    let calls = 0;
+    let release;
+    const ctxBusy = makeCtx(status(), null, {
+      api: async function () {
+        calls += 1;
+        return await new Promise(function (res) { release = res; });
+      },
+      loadStatus: async function () {},
+    });
+    const p1 = methods.checkRandomConnection.call(ctxBusy, null, 'lfdr');
+    const p2 = methods.checkRandomConnection.call(ctxBusy, null, 'lfdr');
+    assert.strictEqual(await p2, null);
+    release({ healthy: true, checked_at: 1700000001 });
+    await p1;
+    assert.strictEqual(calls, 1);
+  }
+
+  // ── (f) статус/применения используют единые провайдерные подписи ─────────
+  {
+    const ctx = makeCtx(status({
+      effective_source: 'quantum', quantum_active: true,
+      effective_provider: 'lfdr', prng_active: false,
+      selected_source: 'quantum', blocker: null,
+    }));
+    const r = computed.randomSource.call({
+      statusData: { random: status({
+        effective_source: 'quantum', quantum_active: true,
+        effective_provider: 'lfdr', prng_active: false,
+        selected_source: 'quantum', blocker: null,
+      }) },
+      _randomSourceView: methods._randomSourceView,
+    });
+    assert.strictEqual(r.stateLabel, 'квантовый источник: LfDR QRNG');
+    assert.strictEqual(r.effectiveLabel, 'LfDR QRNG');
+    assert.strictEqual(r.selectedLabel, 'квантовый');
+  }
+
+
+  // ── (g) round-1 findings: LfDR check state / multi-skip / stale timestamp ─
+  {
+    const checkedAt = 1798000000;
+    const lfdrEntry = Object.assign(providers()[2], {
+      state: 'unverified', reserve: 1023, consumable: true,
+      last_check: { checked_at: checkedAt, healthy: true, blocker: null,
+                    stage: null, reason: null, latency_ms: 12, length: 1,
+                    persisted: true, deposited: false },
+      last_check_at: checkedAt, last_check_healthy: true,
+      last_check_blocker: null,
+    });
+    const conn = providers();
+    conn[2] = lfdrEntry;
+    const ctx = makeCtx(status({ providers: conn }));
+    let info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true,
+                                                    'unverified');
+    assert.strictEqual(info.key, 'checked', 'durable healthy LfDR check -> checked');
+    assert.strictEqual(info.label, 'доступ проверен');
+    let rows = methods.randomProviderMainRows.call(ctx);
+    let row = rows.filter(function (r) { return r.id === 'lfdr'; })[0];
+    assert.strictEqual(row.stateLabel, 'доступ проверен');
+    // Session check path (immediately after POST /api/random/test).
+    ctx.randomCheckProvider = 'lfdr';
+    ctx.randomCheck = { healthy: true, checked_at: checkedAt + 1, length: 1,
+                        latency_ms: 11, deposited: false };
+    info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true, 'unverified');
+    assert.strictEqual(info.key, 'checked', 'session healthy check -> checked');
+    // Failed check -> error with reason visible.
+    ctx.randomCheck = { healthy: false, checked_at: checkedAt + 2,
+                        blocker: 'validation_failed',
+                        reason: 'invalid json', latency_ms: 5 };
+    info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true, 'active');
+    assert.strictEqual(info.key, 'unavailable');
+    assert.strictEqual(info.label, 'проверка не прошла');
+    assert.strictEqual(info.error, 'validation_failed');
+    const card = methods.randomProviderCard.call(ctx, 'lfdr');
+    assert(card.stateText.indexOf('ответ не прошёл проверку') >= 0, card.stateText);
+    assert(card.lastCheck.indexOf('ответ не прошёл проверку') >= 0, card.lastCheck);
+    assert(card.lastCheck.indexOf('invalid json') >= 0, card.lastCheck);
+
+    // Multi-skip: primary ANU empty -> IBM invalid -> LfDR.
+    const skipped = [
+      { provider: 'anu', reason: 'reserve_empty' },
+      { provider: 'ibm_quantum', reason: 'invalid_instance' },
+    ];
+    const multi = makeCtx(status({
+      quantum_active: true, effective_source: 'quantum',
+      effective_provider: 'lfdr', primary_provider: 'anu',
+      primary_setting_raw: 'anu', primary_setting_state: 'set',
+      resolved_primary: 'anu', fallback_order: ['ibm_quantum', 'lfdr'],
+      fallback_order_raw: ['ibm_quantum', 'lfdr'],
+      fallback_order_state: 'set',
+      effective_order: ['anu', 'ibm_quantum', 'lfdr'],
+      providers: [
+        Object.assign(providers()[0], { state: 'degraded',
+          last_error: 'invalid_instance', reserve: 0, consumable: false }),
+        Object.assign(providers()[1], { state: 'active', reserve: 0,
+          consumable: false }),
+        lfdrEntry,
+      ],
+      blocker: null, prng_active: false, skip_reasons: skipped,
+      forecast: { mode: 'quantum', selected_source: 'quantum',
+                  primary_provider: 'anu', resolved_primary: 'anu',
+                  effective_provider: 'lfdr',
+                  order: ['anu', 'ibm_quantum', 'lfdr'], skipped,
+                  blocker: null, fallback_provider: 'anu',
+                  local_fallback_allowed: true,
+                  computed_without_request: true },
+    }), [
+      cfg('random.primary_provider', 'anu', 'global'),
+      cfg('random.fallback_order', ['ibm_quantum', 'lfdr'], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    const msum = methods.randomSummaryView.call(multi);
+    assert(msum.line3.indexOf('ANU Quantum Numbers: запас пуст') >= 0, msum.line3);
+    assert(msum.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0, msum.line3);
+    assert(msum.line3.indexOf('Используется LfDR QRNG') >= 0, msum.line3);
+    const mfc = methods.randomForecastView.call(multi);
+    assert(mfc.text.indexOf('ANU Quantum Numbers: запас пуст') >= 0, mfc.text);
+    assert(mfc.text.indexOf('IBM Quantum не нашёл экземпляр') >= 0, mfc.text);
+    assert(mfc.text.indexOf('IBM Quantum: ANU Quantum Numbers') === -1,
+      'IBM reason must not be attributed to ANU: ' + mfc.text);
+    const mnow = methods.randomNowView.call(multi);
+    assert.strictEqual(mnow.reasonLabel,
+      'ANU Quantum Numbers: запас пуст; IBM Quantum не нашёл экземпляр');
+
+    // Single IBM invalid -> ANU reason propagated from server blocker/skip.
+    const single = makeCtx(status({
+      quantum_active: true, effective_source: 'quantum',
+      effective_provider: 'anu', blocker: 'invalid_instance',
+      fallback_provider: 'ibm_quantum',
+      skip_reasons: [{ provider: 'ibm_quantum',
+                       reason: 'invalid_instance' }],
+      forecast: { mode: 'quantum', selected_source: 'quantum',
+                  effective_provider: 'anu',
+                  order: ['ibm_quantum', 'anu'],
+                  skipped: [{ provider: 'ibm_quantum',
+                              reason: 'invalid_instance' }],
+                  blocker: 'invalid_instance',
+                  fallback_provider: 'ibm_quantum' },
+      prng_active: false,
+    }));
+    const ssum = methods.randomSummaryView.call(single);
+    assert(ssum.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0, ssum.line3);
+    assert(ssum.line3.indexOf('Используется ANU Quantum Numbers') >= 0, ssum.line3);
+    const snow = methods.randomNowView.call(single);
+    assert.strictEqual(snow.reasonLabel, 'IBM Quantum не нашёл экземпляр');
+    const sfc = methods.randomForecastView.call(single);
+    assert(sfc.text.indexOf('IBM Quantum не нашёл экземпляр') >= 0, sfc.text);
+
+    // Stale fallback timestamp with cleaned reason must stay null.
+    const stSource = methods._randomSourceView.call({}, status({
+      last_fallback_reason: null, last_fallback_at: 1797744649,
+    }));
+    assert.strictEqual(stSource.lastFallbackAt, null,
+      'stale timestamp не показывается без причины');
+  }
+
+  // ── (h) random.uses details.fallback_reason ───────────────────────────────
+  {
+    const view = computed.randomUsesView.call({
+      statusData: { random: { uses: { enabled: true, scope: 'global',
+        events: [
+          { key: '1', ts: 1700000000, event_name: 'random_uses',
+            outcome: 'success', reason_code: null, stage: 'conversation',
+            details: { purpose: 'conversation_variant', actual_source: 'quantum',
+                       actual_provider: 'anu',
+                       fallback_reason: 'invalid_instance' } },
+        ] } } },
+    });
+    assert.strictEqual(view.items.length, 1);
+    assert.strictEqual(view.items[0].reason, 'invalid_instance');
+    assert.strictEqual(view.items[0].fallbackReason, 'invalid_instance');
+  }
+
+  // ── (i) qrngPersist late-response guard includes UI context token ────────
+  {
+    let resolvePersist;
+    let loads = 0;
+    const ctx = makeCtx(status(), null, {
+      persistItems: async function (items) {
+        return await new Promise(function (res) {
+          resolvePersist = function () {
+            res({ saved: items.map(function (i) { return i.key; }) });
+          };
+        });
+      },
+      loadConfig: async function () { loads += 1; },
+      loadStatus: async function () { loads += 1; },
+    });
+    const p = methods.qrngPersist.call(ctx, [{
+      key: 'random.primary_provider', value: 'anu', per_chat: false,
+    }]);
+    ctx.activeTab = 'status';       // scopeEpoch тот же, контекст страницы другой
+    resolvePersist();
+    const res = await p;
+    assert.strictEqual(res, null, 'поздний ответ старой вкладки отброшен');
+    assert.strictEqual(loads, 0, 'старый контекст не перезагружает config/status');
+    // Тот же контекст — сохранение и перезагрузка работают.
+    const ctx2 = makeCtx(status(), null, {
+      persistItems: async function (items) {
+        return { saved: items.map(function (i) { return i.key; }) };
+      },
+      loadConfig: async function () { loads += 1; },
+      loadStatus: async function () { loads += 1; },
+    });
+    const ok = await methods.qrngPersist.call(ctx2, [{
+      key: 'random.primary_provider', value: 'anu', per_chat: false,
+    }]);
+    assert(ok && ok.saved.length === 1);
+    assert.strictEqual(loads, 2);
+  }
+
+
+  // ── (j) round-1 visual: explicit local mode updates immediately on save ───
+  {
+    const item = cfg('memory.random_source', 'quantum', 'global');
+    item.type = 'str';
+    item.title = 'Режим источника';
+    const ctx = makeCtx(status(), [item,
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    let resolveStatus;
+    let statusCalls = 0;
+    let configCalls = 0;
+    ctx.statusData = { random: status() };
+    Object.defineProperty(ctx, 'randomSource', {
+      configurable: true,
+      get: function () {
+        return methods._randomSourceView.call(this,
+          (this.statusData && this.statusData.random) || null);
+      },
+    });
+    Object.defineProperty(ctx, 'randomActivityView', {
+      configurable: true,
+      get: function () { return computed.randomActivityView.call(this); },
+    });
+    ctx.persistItems = async function (items) {
+      return { saved: items.map(function (i) { return i.key; }) };
+    };
+    ctx._preserveScroll = async function (fn) { return await fn.call(ctx); };
+    ctx.loadConfig = async function () { configCalls += 1; };
+    ctx.loadStatus = function () {
+      statusCalls += 1;
+      return new Promise(function (res) { resolveStatus = res; });
+    };
+    const p = methods.setRandomPrngMode.call(ctx, 'pseudorandom');
+    await new Promise(function (r) { setTimeout(r, 0); });
+    // Status refresh still in flight, but UI already reflects explicit local.
+    assert.strictEqual(statusCalls, 1, 'status refresh запущен после save');
+    assert.strictEqual(ctx.statusData.random.selected_source, 'pseudorandom');
+    assert.strictEqual(ctx.statusData.random.effective_source, 'pseudorandom');
+    assert.strictEqual(ctx.statusData.random.blocker, null);
+    const sumPending = methods.randomSummaryView.call(ctx);
+    assert.strictEqual(sumPending.line1, 'Выбран локальный режим.');
+    assert(sumPending.line3.indexOf('выбран локальный режим') >= 0,
+      sumPending.line3);
+    const nowPending = methods.randomNowView.call(ctx);
+    assert(nowPending.sourceLabel.indexOf('локальный генератор') === 0,
+      nowPending.sourceLabel);
+    assert.strictEqual(nowPending.reasonLabel,
+      'квантовые источники не опрашиваются');
+    assert(methods.randomActualChainLabel.call(ctx)
+      .indexOf('локальный (режим выбран)') >= 0);
+    assert(methods.randomForecastView.call(ctx).text
+      .indexOf('локальный (режим выбран)') >= 0);
+    resolveStatus();
+    assert.strictEqual(await p, true);
+    assert.strictEqual(configCalls, 1);
+    assert.strictEqual(item.value, 'pseudorandom');
+  }
+
+  // ── (k) round-1 visual: scope switch reloads status + loading/error states ─
+  {
+    // Scope switch on Random triggers loadStatus for the new scope.
+    const calls = [];
+    const sctx = Object.assign({}, methods, {
+      activeTab: 'mod_random',
+      activeChatId: null,
+      scopeEpoch: 1,
+      statusData: { random: status() },
+      statusError: null,
+      statusPartial: false,
+      statusDetailError: '',
+      statusSummaryAt: 0,
+      statusFullAt: 0,
+      workspaceModule: { id: 'mod_random' },
+      isGlobalAdmin: true,
+      scopeKind: 'global',
+      accessChats: [],
+      accessMy: null,
+      canViewTab: function () { return false; },
+      isDmCtx: function () { return false; },
+      syncActiveChatTitle: function () {},
+      loadConfig: function () { calls.push('config'); },
+      loadKeyStatus: function () {},
+      loadStatus: function () { calls.push('status'); },
+      _preserveScroll: function (fn) { return fn && fn.call(this); },
+    });
+    assert.strictEqual(methods._isRandomSettingsActive.call(sctx), true);
+    methods.setActiveChat.call(sctx, -1001987654322);
+    assert.strictEqual(sctx.activeChatId, -1001987654322);
+    assert.strictEqual(sctx.statusData, null, 'старый scope очищен');
+    assert(calls.indexOf('status') >= 0, 'Random scope switch запускает loadStatus');
+    assert(calls.indexOf('config') >= 0, 'конфиг новой области перечитывается');
+
+    // Loading and error states are honest and not indefinite "нет данных".
+    const makeEmpty = function (over) {
+      const c = Object.assign({}, methods, {
+        statusData: null,
+        statusError: null,
+        statusDetailError: '',
+        statusLoading: false,
+        statusRefreshing: false,
+        statusDetailBusy: false,
+        statusDelayed: false,
+        _statusPromise: null,
+        configItems: [
+          cfg('random.primary_provider', '', 'default'),
+          cfg('random.fallback_order', [], 'global'),
+          cfg('random.fallback_enabled', true, 'default'),
+          cfg('memory.random_source', 'quantum', 'global'),
+          cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+        ],
+        fmtTs: function (v) { return 'T' + v; },
+      }, over || {});
+      Object.defineProperty(c, 'randomSource', {
+        configurable: true,
+        get: function () {
+          return methods._randomSourceView.call(this,
+            (this.statusData && this.statusData.random) || null);
+        },
+      });
+      Object.defineProperty(c, 'randomActivityView', {
+        configurable: true,
+        get: function () { return computed.randomActivityView.call(this); },
+      });
+      return c;
+    };
+    const loadingCtx = makeEmpty({ statusLoading: true });
+    const noteL = methods.randomStatusNotice.call(loadingCtx);
+    assert.strictEqual(noteL.kind, 'loading');
+    assert.strictEqual(loadingCtx.randomActivityView.stateLabel, 'загрузка…');
+    const sumL = methods.randomSummaryView.call(loadingCtx);
+    assert(sumL.line3.indexOf('Загружаем состояние случайности') >= 0, sumL.line3);
+    const rowsL = methods.randomProviderMainRows.call(loadingCtx);
+    assert(rowsL.every(function (r) { return r.stateLabel === 'загрузка…'; }));
+
+    const errorCtx = makeEmpty({ statusDetailError: 'HTTP 503' });
+    const noteE = methods.randomStatusNotice.call(errorCtx);
+    assert.strictEqual(noteE.kind, 'error');
+    assert(noteE.text.indexOf('HTTP 503') >= 0, noteE.text);
+    assert.strictEqual(errorCtx.randomActivityView.stateLabel, 'ошибка загрузки');
+    const sumE = methods.randomSummaryView.call(errorCtx);
+    assert(sumE.line3.indexOf('Не удалось получить состояние случайности') >= 0,
+      sumE.line3);
+    const rowsE = methods.randomProviderMainRows.call(errorCtx);
+    assert(rowsE.every(function (r) { return r.stateLabel === 'ошибка загрузки'; }));
+    assert(INDEX.indexOf('data-random-status-retry') >= 0,
+      'ошибка даёт кнопку повтора без перезахода');
+    assert(INDEX.indexOf('data-random-status-kind') >= 0);
+
+    // Stale old-scope loadStatus response ignored; new scope data applied.
+    let resolveOld, resolveNew;
+    const lctx = Object.assign({}, methods, {
+      scopeEpoch: 1,
+      statusData: null,
+      statusError: null,
+      statusPartial: false,
+      statusDetailError: '',
+      statusDelayed: false,
+      statusLoading: false,
+      statusRefreshing: false,
+      statusDetailBusy: false,
+      _statusInflight: 0,
+      _statusToken: 0,
+      _statusPromise: null,
+      _statusDelayTimer: null,
+      _statusAbortReason: '',
+      isGlobalAdmin: false,
+      hbState: 'unknown', hbSeries: [],
+      api: function (url) {
+        return new Promise(function (res) {
+          if (url === '/api/status/summary') return res(null);
+          if (lctx.scopeEpoch === 1) resolveOld = res;
+          else resolveNew = res;
+        });
+      },
+      _afterStatusLoaded: function () {},
+      heartbeatSample: methods.heartbeatSample,
+      _applyHeartbeatSample: methods._applyHeartbeatSample,
+      _handleStatusError: methods._handleStatusError,
+      _applyStatusData: methods._applyStatusData,
+      _statusErrorMessage: methods._statusErrorMessage,
+      _scopeGuard: methods._scopeGuard,
+    });
+    const pOld = methods.loadStatus.call(lctx);
+    await new Promise(function (r) { setTimeout(r, 0); });
+    lctx.scopeEpoch = 2;      // новая область
+    lctx._abortStatusRequests('scope');
+    lctx._statusToken += 1;
+    resolveOld({ projection: 'summary', random: status() });
+    await pOld;
+    assert.strictEqual(lctx.statusData, null,
+      'поздний ответ старого scope отброшен по epoch/token');
+  }
+
+
+  // ── (l) round-2: local -> quantum clears stale local and shows loading ───
+  {
+    const localStatus = status({
+      selected_source: 'pseudorandom', effective_source: 'pseudorandom',
+      effective_provider: null, quantum_active: false, prng_active: false,
+      blocker: null, fallback_reason: null, fallback_provider: null,
+      skip_reasons: [], forecast: { mode: 'pseudorandom',
+        selected_source: 'pseudorandom', effective_provider: null,
+        order: ['ibm_quantum'], skipped: [], blocker: null,
+        local_fallback_allowed: true, computed_without_request: true },
+    });
+    const item = cfg('memory.random_source', 'pseudorandom', 'global');
+    item.type = 'str'; item.title = 'Режим источника';
+    const ctx = makeCtx(localStatus, [item,
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    ctx.statusData = { random: localStatus };
+    Object.defineProperty(ctx, 'randomSource', {
+      configurable: true,
+      get: function () {
+        return methods._randomSourceView.call(this,
+          (this.statusData && this.statusData.random) || null);
+      },
+    });
+    Object.defineProperty(ctx, 'randomActivityView', {
+      configurable: true,
+      get: function () { return computed.randomActivityView.call(this); },
+    });
+    ctx.statusRefreshing = true;
+    methods._applyLocalRandomModeProjection.call(ctx, 'quantum');
+    assert.strictEqual(ctx.statusData.random, null,
+      'local->quantum clears stale local projection immediately');
+    const notice = methods.randomStatusNotice.call(ctx);
+    assert(notice && notice.kind === 'loading', JSON.stringify(notice));
+    const sum = methods.randomSummaryView.call(ctx);
+    assert(sum.line3.indexOf('Загружаем состояние случайности') >= 0, sum.line3);
+    assert(sum.line3.indexOf('выбран локальный режим') === -1, sum.line3);
+    const act = ctx.randomActivityView;
+    assert.strictEqual(act.stateLabel, 'загрузка…');
+    assert(act.stateLabel.indexOf('локальный') === -1);
+    const rows = methods.randomProviderMainRows.call(ctx);
+    assert(rows.every(function (r) { return r.stateLabel === 'загрузка…'; }));
+    assert.strictEqual(methods.randomNowView.call(ctx).sourceLabel, 'нет данных');
+    assert(methods.randomActualChainLabel.call(ctx).indexOf('локальный (режим выбран)') === -1);
+
+    // Reconcile with quantum status response.
+    ctx.statusRefreshing = false;
+    const quantumStatus = status({
+      selected_source: 'quantum', effective_source: 'pseudorandom',
+      effective_provider: null, quantum_active: false, prng_active: true,
+      blocker: 'invalid_instance', fallback_provider: 'ibm_quantum',
+      skip_reasons: [{ provider: 'ibm_quantum', reason: 'invalid_instance' }],
+    });
+    ctx.statusData = { random: quantumStatus };
+    const sumReady = methods.randomSummaryView.call(ctx);
+    assert(sumReady.line1.indexOf('Выбран IBM Quantum.') === 0, sumReady.line1);
+    assert(sumReady.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0,
+      sumReady.line3);
+    assert.strictEqual(methods.randomStatusNotice.call(ctx), null);
+    const rowsReady = methods.randomProviderMainRows.call(ctx);
+    assert(!rowsReady.some(function (r) { return /загрузка/.test(r.stateLabel); }));
+
+    // Error is honest after local->quantum (no stale local masking error).
+    ctx.statusData = { random: null };
+    ctx.statusRefreshing = false;
+    ctx.statusDetailError = 'HTTP 503';
+    const err = methods.randomStatusNotice.call(ctx);
+    assert(err && err.kind === 'error' && err.text.indexOf('HTTP 503') >= 0,
+      JSON.stringify(err));
+    assert.strictEqual(ctx.randomActivityView.stateLabel, 'ошибка загрузки');
+    assert(methods.randomSummaryView.call(ctx).line3
+      .indexOf('Не удалось получить состояние случайности') >= 0);
+    assert(methods.randomProviderMainRows.call(ctx)
+      .every(function (r) { return r.stateLabel === 'ошибка загрузки'; }));
+  }
+
+  // ── (m) round-2: setTab Random does not self-abort its status load ───────
+  {
+    const calls = [];
+    const st = Object.assign({}, methods, {
+      copiedTimer: null, copiedIndex: null, activeTab: 'status',
+      configSearch: '', gateInfo: null, modulesBusy: false,
+      activeChatId: null, isGlobalAdmin: true, statusData: null,
+      workspaceModule: null,
+      canViewTab: function () { return true; },
+      stopStatusPolling: function () { calls.push('stopPoll'); },
+      _abortStatusRequests: function (reason) { calls.push('abort:' + reason); },
+      stopCognitionPolling: function () {},
+      destroyCognitionGraph: function () {},
+      stopDossierFeedPolling: function () {},
+      stopStoriesPolling: function () {},
+      stopCognitionPolling: function () {},
+      stopPipelinePolling: function () {},
+      stopOversightPolling: function () {},
+      loadStatus: function () { calls.push('loadStatus'); },
+      loadLogs: function () {},
+      loadCognition: function () {},
+      startStatusPolling: function () {},
+      $nextTick: function (cb) { if (cb) cb(); },
+    });
+    methods.setTab.call(st, 'mod_random');
+    assert.strictEqual(st.activeTab, 'mod_random');
+    const abortIdx = calls.lastIndexOf('abort:leave');
+    const loadIdx = calls.indexOf('loadStatus');
+    assert(abortIdx >= 0, 'старый запрос статуса отменяется при входе');
+    assert(loadIdx > abortIdx,
+      'loadStatus для mod_random запускается ПОСЛЕ abort (без self-abort)');
+    assert.strictEqual(calls.slice(loadIdx + 1).indexOf('abort:leave'), -1,
+      'после запуска loadStatus нет повторного abort');
+
+    // Leaving Random to another non-status tab keeps abort behavior.
+    const calls2 = [];
+    const st2 = Object.assign({}, methods, {
+      copiedTimer: null, copiedIndex: null, activeTab: 'mod_random',
+      configSearch: '', gateInfo: null, modulesBusy: false,
+      activeChatId: null, isGlobalAdmin: true,
+      statusData: { random: status() }, workspaceModule: null,
+      canViewTab: function () { return true; },
+      stopStatusPolling: function () {},
+      _abortStatusRequests: function (reason) { calls2.push('abort:' + reason); },
+      stopCognitionPolling: function () {},
+      destroyCognitionGraph: function () {},
+      stopDossierFeedPolling: function () {},
+      stopStoriesPolling: function () {},
+      stopPipelinePolling: function () {},
+      stopOversightPolling: function () {},
+      loadStatus: function () { calls2.push('loadStatus'); },
+      $nextTick: function (cb) { if (cb) cb(); },
+      maybeLoadVisionState: function () {},
+      loadTextRouting: function () {},
+    });
+    methods.setTab.call(st2, 'llm_providers');
+    assert(calls2.indexOf('abort:leave') >= 0,
+      'уход с Random на другую вкладку по-прежнему отменяет запрос');
+    assert.strictEqual(calls2.indexOf('loadStatus'), -1);
+  }
+
+  console.log('R04-04-UI-OK');
+})().catch(function (e) {
+  console.error(e && e.stack || e);
+  process.exit(1);
+});

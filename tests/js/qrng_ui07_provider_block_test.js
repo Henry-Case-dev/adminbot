@@ -136,7 +136,7 @@ function assertNoneData(row) {
   assert.strictEqual(ibm.adapterNotImplemented, false);
 
   const anu = byId(rows, 'anu');
-  assert.strictEqual(anu.stateLabel, 'проверено');
+  assert.strictEqual(anu.stateLabel, 'активен по пополнению');
   assert.strictEqual(anu.reserveText, '5');
   assert.strictEqual(anu.consumableText, 'расходуется');
   assert.strictEqual(anu.lastSuccess.available, true);
@@ -148,7 +148,7 @@ function assertNoneData(row) {
     'нет last_fallback_reason — нет придуманной причины переключения');
 
   const lfdr = byId(rows, 'lfdr');
-  assert.strictEqual(lfdr.stateLabel, 'проверено');
+  assert.strictEqual(lfdr.stateLabel, 'активен по пополнению');
   assert.strictEqual(lfdr.reserveText, '7');
   assert.strictEqual(lfdr.lastSuccess.available, true);
   assert.strictEqual(lfdr.lastSuccess.kind, 'check',
