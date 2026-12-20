@@ -2285,7 +2285,7 @@
     '.nc-frame__content > .card', '.nc-frame__content > section',
     '.nc-frame__content > .nc-home-hero', '.card', '.module-card',
     '.status-block', '.nc-frame:not(.nc-page-frame)', '.mem-list', '.status-graph',
-    '[data-cog-map]', '.cognition-graph', '.shop-grid'
+    '[data-cog-map]', '.cognition-graph', '.shop-head', '.shop-balance', '.shop-card'
   ].join(',');
   var SCROLL_HEADING_SELECTOR = [
     'h1', 'h2', 'h3', 'h4', '.card-title', '.w10-section__title',
@@ -2412,11 +2412,11 @@
       var ae = document.activeElement;
       if (ae && ae !== document.body && el.contains(ae) && !stripOnly) continue;
       if (stripOnly) {
-        // Long Status/Memory/Analytics sections participate via visible strips
-        // and their safe children instead of being excluded wholesale.
-        var elInfo = this._styleForScroll(el);
-        var hasSurfaceBg = elInfo.bg && elInfo.bg !== 'rgba(0, 0, 0, 0)' && elInfo.bg !== 'transparent';
-        if (!hasSurfaceBg) continue;
+        // Long Status/Memory/Analytics/Shop sections participate via visible
+        // strips and their safe children instead of being excluded wholesale.
+        // Containers without their own surface background still split into
+        // real content-only transparent strips/cards (never skipped entirely);
+        // if no strips exist the block itself is captured content-only below.
         // Parent is only a logical container; real content comes from split
         // child strips (prewarmed/captured like normal blocks). Drop any stale
         // whole-parent snapshot so it cannot hide/oversize the child strip cache.
