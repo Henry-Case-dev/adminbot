@@ -1733,6 +1733,18 @@ def main():
                                barsOver: nvis.filter((e) => e.scrollWidth > e.clientWidth + 1).length,
                                legacy: [...document.querySelectorAll('.progress,.ctl-progress__track')].filter((e) => { const r=e.getBoundingClientRect(); return r.width>2&&r.height>2; }).length };
                     }""")
+                    if rn == 'oversight' and name in ('390x844', '320x700'):
+                        xp.wait_for_timeout(450)
+                        route_overflow[rn]['bars'] = xp.evaluate("""() => {
+                          const nvis = [...document.querySelectorAll('.nc-ascii.nc-progress')].filter((e) => { const r=e.getBoundingClientRect(); return r.width>2&&r.height>2; });
+                          return nvis.map((e) => ({ text: (e.innerText || '').trim(),
+                            sw: e.scrollWidth, cw: e.clientWidth,
+                            w: Math.round(e.getBoundingClientRect().width),
+                            fits: e.scrollWidth <= e.clientWidth + 1 }));
+                        }""")
+                        route_overflow[rn]['fitPx'] = xp.evaluate("() => window.__adminbotVm ? window.__adminbotVm.neuralBarFitPx : null")
+                        route_overflow[rn]['chPx'] = xp.evaluate("() => window.__adminbotVm ? window.__adminbotVm.neuralBarChPx : null")
+                        shot(xp, 'r0305_oversight_%d.jpg' % w)
                 xres['routes'] = route_overflow
                 resp[name] = xres
                 if name == '320x700':

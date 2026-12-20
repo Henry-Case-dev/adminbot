@@ -6,7 +6,7 @@
    avatar: boolean;
 +  cols?: number;
  }
- 
+
  export const meta = {
 @@ -25,10 +26,16 @@
  const PERIOD = 1.8; // seconds from one sweep to the next
@@ -14,7 +14,7 @@
  const SLANT = 0.8; // columns the band leans per row
 -const LEFT = 3, RIGHT = 48; // the content's first and last column inside the card
 +const LEFT = 3; // the content's first column inside the card
- 
+
 -export default function skeleton({ lines = 3, image = true, avatar = true }: Partial<SkeletonOptions> = {}): Frame {
 -  const { cols, rows } = meta;
 +export default function skeleton({ lines = 3, image = true, avatar = true, cols }: Partial<SkeletonOptions> = {}): Frame {
@@ -26,7 +26,7 @@
 +    ? Math.max(24, Math.min(meta.cols, req)) : meta.cols;
 +  const RIGHT = width - 4; // the content's last column inside the card
    const full = RIGHT - LEFT + 1;
- 
+
    // Each block is a list of [row, first column, last column] runs.
 @@ -39,7 +46,7 @@
      const ax = LEFT + 6, R = 3;
@@ -52,7 +52,7 @@
 +    blocks.push({ h: 3, runs: [[0, LEFT, Math.min(LEFT + 17, RIGHT)], [2, LEFT, Math.min(LEFT + 10, RIGHT)]] });
    }
    if (image) blocks.push({ h: 6, runs: [0, 1, 2, 3, 4, 5].map((r): [number, number, number] => [r, LEFT, RIGHT]) });
- 
+
 @@ -68,7 +78,7 @@
      const runs: [number, number, number][] = [];
      for (let i = 0; i < n; i++) {
@@ -74,7 +74,7 @@
 +    for (const [r, c0, c1] of b.runs) for (let c = c0; c <= c1; c++) mask[(y + r) * width + c] = 1;
      y += b.h + 1;
    }
- 
+
    // The card's rounded border never changes.
 -  const base = new Array<string>(cols * rows).fill(" ");
 +  const base = new Array<string>(width * rows).fill(" ");
@@ -91,7 +91,7 @@
 +  base[top * width + width - 1] = "╮";
 +  base[bot * width] = "╰";
 +  base[bot * width + width - 1] = "╯";
- 
+
    const mid = top + H / 2;
 -  const out: string[] = new Array(cols * rows);
 +  const out: string[] = new Array(width * rows);

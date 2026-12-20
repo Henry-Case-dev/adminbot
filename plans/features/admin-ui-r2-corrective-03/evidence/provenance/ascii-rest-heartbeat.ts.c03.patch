@@ -21,12 +21,12 @@
 +  compact?: boolean;
 +  cols?: number;
  }
- 
+
  export const meta = {
 @@ -56,11 +69,21 @@
    };
  }
- 
+
 -export default function heartbeat({ bpm = meta.options.bpm }: Partial<HeartbeatOptions> = {}): Frame {
 +export default function heartbeat({
 +  bpm = meta.options.bpm,
@@ -43,13 +43,13 @@
    const PX = X0 + W + 3; // the readout panel
    const PW = cols - PX - 1;
 +  const realMode = Array.isArray(series);
- 
+
    // Beat start times in columns, made as far as needed, left fractional so
    // the rate averages true. Breathing sways it a little.
 @@ -103,6 +126,117 @@
    const grid = Array.from({ length: rows }, () => new Array<string>(cols).fill(" "));
    const put = (r: number, c: number, s: string) => [...s].forEach((ch, i) => (grid[r][c + i] = ch));
- 
+
 +  if (realMode) {
 +    // Adminbot adaptation: the original ECG sweep, dotted grid, block digits
 +    // and pixel heart remain; only the readout is bound to real telemetry and

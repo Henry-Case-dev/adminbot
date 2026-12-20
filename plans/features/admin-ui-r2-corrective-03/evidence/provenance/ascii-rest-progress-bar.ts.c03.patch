@@ -14,10 +14,10 @@
 +  /** Adminbot adaptation: label column width (default 13). */
 +  labelWidth?: number;
  }
- 
+
  export const meta = {
 @@ -35,28 +44,29 @@
- 
+
  // Each style draws progress p (0 to 1) in exactly W cells.
  const STYLES = [
 -  (p: number) => {
@@ -61,11 +61,11 @@
 +    return "━".repeat(n) + (n < w ? (h & 1 ? "╾" : "─") + "─".repeat(w - 1 - n) : "");
    },
  ];
- 
+
 @@ -68,8 +78,40 @@
    knots: [number, number][] | null;
  }
- 
+
 -export default function progressBar({ labels = meta.options.labels }: Partial<ProgressBarOptions> = {}): Frame {
 +export default function progressBar({ labels = meta.options.labels, values, width, labelWidth }: Partial<ProgressBarOptions> = {}): Frame {
    const { cols, rows } = meta;

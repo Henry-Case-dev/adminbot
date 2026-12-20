@@ -9,19 +9,19 @@
 +  /** Adminbot adaptation: previous real reading so the original spring settles to value. */
 +  fromValue?: number;
  }
- 
+
  export const meta = {
 @@ -37,7 +41,7 @@
    };
  }
- 
+
 -export default function gauge({ label = "load", unit = "%", min = 0, max = 100 }: Partial<GaugeOptions> = {}): Frame {
 +export default function gauge({ label = "load", unit = "%", min = 0, max = 100, value: fixedValue, fromValue }: Partial<GaugeOptions> = {}): Frame {
    const { cols, rows } = meta;
    const H = rows * 2;
    const CX = 27, CY = 27; // the pivot pixel
 @@ -92,14 +96,24 @@
- 
+
    // Readings and the spring that chases them, solved exactly per reading.
    const rand = mulberry32(42);
 -  const targets = [55];

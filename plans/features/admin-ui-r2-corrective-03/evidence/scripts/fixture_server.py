@@ -1720,7 +1720,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8890)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--root", default=None,
+                    help="optional checkout root serving its web/ with this fixture")
     args = ap.parse_args()
+    if args.root:
+        global ROOT, WEB, STATIC
+        ROOT = Path(args.root).resolve()
+        WEB = ROOT / "web"
+        STATIC = WEB / "static"
     if not (WEB / "index.html").exists():
         sys.exit("web/index.html not found under %s" % ROOT)
     srv = ThreadingHTTPServer((args.host, args.port), Handler)

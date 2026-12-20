@@ -7,7 +7,7 @@
 +  /** Adminbot adapter: internal resolution scale (1 = full, lower saves GPU). */
 +  resolutionScale?: number;
  }
- 
+
  export interface VHSElements {
    source: HTMLCanvasElement;
    content: HTMLElement;
@@ -15,7 +15,7 @@
 +  /** Adminbot compatibility adapter: source canvas already contains raster snapshot pixels. */
 +  raster?: boolean;
  }
- 
+
  export interface VHSInstance {
    setOptions: (options: VHSOptions) => void;
    resize: () => void;
@@ -23,17 +23,17 @@
 +  invalidateSource?: () => void;
    destroy: () => void;
  }
- 
+
 @@ -208,6 +214,7 @@
    barrel: 0,
    saturation: 1,
    exposure: 1,
 +  resolutionScale: 1,
  };
- 
+
  type PaintableCanvas = HTMLCanvasElement & {
 @@ -407,20 +414,25 @@
- 
+
    const sourceCtx = source.getContext("2d") as ElementImageContext | null;
    const paintable = source as PaintableCanvas;
 -  const htmlInCanvas = Boolean(
@@ -49,13 +49,13 @@
 +  // `source`; the original shader/algorithm below stays unchanged.
 +  const rasterMode = !nativeHtml && Boolean(elements.raster);
 +  const htmlInCanvas = nativeHtml || rasterMode;
- 
+
 -  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
 +  if (nativeHtml) prepareHtmlInCanvas(source, content);
- 
+
    let contentDirty = false;
    let wake = () => {};
- 
+
 -  if (htmlInCanvas) {
 +  if (nativeHtml) {
      paintable.onpaint = () => {
@@ -63,7 +63,7 @@
          sourceCtx!.reset();
 @@ -511,7 +523,8 @@
    }
- 
+
    function syncCanvasSize() {
 -    const dpr = getCanvasPixelRatio(output, gl!);
 +    const baseDpr = getCanvasPixelRatio(output, gl!);
@@ -88,7 +88,7 @@
 +      contentDirty = true;
      }
    }
- 
+
 @@ -602,7 +617,7 @@
      gl!.uniform1f(uniforms.uVignette, Math.max(config.vignette, 0));
      gl!.uniform1f(

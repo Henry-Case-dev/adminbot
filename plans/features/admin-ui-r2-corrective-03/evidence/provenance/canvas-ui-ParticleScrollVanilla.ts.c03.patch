@@ -8,7 +8,7 @@
 +   * content particles so the frontier stays anchored to its own rows. */
 +  lagLimit?: number;
  }
- 
+
  export interface ParticleScrollElements {
    source: HTMLCanvasElement;
    content: HTMLElement;
@@ -26,7 +26,7 @@
 +      scroll/layout before the frame uploads it (no async capture here). */
 +  beforeFrame?: () => void;
  }
- 
+
  export interface ParticleScrollInstance {
    setOptions: (options: ParticleScrollOptions) => void;
    resize: () => void;
@@ -36,7 +36,7 @@
 +  /** Adminbot adapter: mark the raster source texture dirty before the next frame. */
 +  invalidateSource?: () => void;
  }
- 
+
  const DEFAULTS: Required<ParticleScrollOptions> = {
 @@ -199,6 +218,7 @@
    fade: 0.85,
@@ -44,7 +44,7 @@
    smoothing: 0.6,
 +  lagLimit: 400,
  };
- 
+
  type PaintableCanvas = HTMLCanvasElement & {
 @@ -236,6 +256,7 @@
  uniform float uStagger;
@@ -62,7 +62,7 @@
 +  float coverA = mix(1.0, tex.a, uAlphaMask);
 +  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
  }`;
- 
+
  const POINT_VERT = `#version 300 es
 @@ -380,16 +402,36 @@
  ): ParticleScrollInstance | null {
@@ -83,7 +83,7 @@
 +      clientHeight: Math.max(1, content.clientHeight),
 +    };
 +  };
- 
+
    const sourceCtx = source.getContext("2d") as ElementImageContext | null;
    const paintable = source as PaintableCanvas;
 -  const htmlInCanvas = Boolean(
@@ -99,19 +99,19 @@
 +  // `source`; the original shader/algorithm below stays unchanged.
 +  const rasterMode = !nativeHtml && Boolean(elements.raster);
 +  const htmlInCanvas = nativeHtml || rasterMode;
- 
+
    if (!htmlInCanvas) return null;
- 
+
 @@ -402,12 +444,12 @@
    });
    if (!gl || gl.isContextLost()) return null;
- 
+
 -  prepareHtmlInCanvas(source, content);
 +  if (nativeHtml) prepareHtmlInCanvas(source, content);
- 
+
    let contentDirty = false;
    let wake = () => {};
- 
+
 -  if (htmlInCanvas) {
 +  if (nativeHtml) {
      paintable.onpaint = () => {
@@ -137,7 +137,7 @@
 +      contentDirty = true;
      }
    }
- 
+
 @@ -554,7 +598,7 @@
    let introDone = false;
    let introWait = 0;
@@ -146,10 +146,10 @@
 +  let scrollSmooth = metrics().scrollTop;
    syncCanvasSize();
    syncBgColor();
- 
+
 @@ -576,10 +620,15 @@
    }
- 
+
    function rowTargetFor(docRowY: number) {
 +    if (typeof elements.rowTarget === "function") {
 +      try { return Math.min(Math.max(Number(elements.rowTarget(docRowY)) || 0, 0), 1); }
@@ -175,7 +175,7 @@
        for (let i = 0; i < docRows; i++) {
 @@ -649,6 +698,9 @@
    }
- 
+
    function render(dt: number) {
 +    if (typeof elements.beforeFrame === "function") {
 +      try { elements.beforeFrame(); } catch {}
@@ -230,7 +230,7 @@
 +      return false;
 +    }
 +  }
- 
+
    function frame(now: number) {
      if (destroyed) return;
 -    if (!visible) {
@@ -258,7 +258,7 @@
          if (introWait >= 1) introDone = true;
 @@ -776,7 +842,7 @@
    }
- 
+
    function start() {
 -    if (destroyed || running || !visible) return;
 +    if (destroyed || running || !visible || effectsDisabled()) return;
@@ -267,7 +267,7 @@
      raf = requestAnimationFrame(frame);
 @@ -786,7 +852,8 @@
    start();
- 
+
    function onScroll() {
 -    if (htmlInCanvas) paintable.requestPaint!();
 +    if (effectsDisabled()) return;

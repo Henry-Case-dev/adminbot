@@ -10,7 +10,7 @@
 +   * (not the raster snapshot) shows through after the cipher frontier passes. */
 +  liveReveal?: boolean;
  }
- 
+
  export interface DecryptRevealInstance {
    setOptions: (options: DecryptRevealOptions) => void;
    resize: () => void;
@@ -21,7 +21,7 @@
 +  /** Adminbot adapter: mark the raster source dirty and resume the loop. */
 +  invalidateSource?: () => void;
  }
- 
+
  const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
 @@ -270,6 +280,7 @@
    threshold: 0.005,
@@ -29,18 +29,18 @@
    smoothing: 0.2,
 +  liveReveal: false,
  };
- 
+
  const ATLAS_CELL = 64;
 @@ -475,6 +486,7 @@
  uniform float uTime;
  uniform float uMaxX;
  uniform float uCrisp;
 +uniform float uLiveReveal;
- 
+
  float hash (vec2 p) {
    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 @@ -569,8 +581,18 @@
- 
+
    vec3 base = mix(uBg, real, clamp(uPassthrough, 0.0, 1.0));
    vec3 encrypted = mix(base, glyphColor, mask);
 -  vec3 col = mix(encrypted, real, e);
@@ -59,9 +59,9 @@
 +  }
    outColor = vec4(col, alpha);
  }`;
- 
+
 @@ -693,21 +715,26 @@
- 
+
    const sourceCtx = source.getContext("2d") as ElementImageContext | null;
    const paintable = source as PaintableCanvas;
 -  const htmlInCanvas = Boolean(
@@ -77,14 +77,14 @@
 +  // `source`; the original shader/algorithm below stays unchanged.
 +  const rasterMode = !nativeHtml && Boolean(elements.raster);
 +  const htmlInCanvas = nativeHtml || rasterMode;
- 
+
 -  if (htmlInCanvas) prepareHtmlInCanvas(source, content);
 +  if (nativeHtml) prepareHtmlInCanvas(source, content);
- 
+
    let contentDirty = false;
    let cellsDirty = true;
    let wake = () => {};
- 
+
 -  if (htmlInCanvas) {
 +  if (nativeHtml) {
      paintable.onpaint = () => {

@@ -26,7 +26,7 @@
 +      in the main view (false shows it only in details/aria). */
 +  technical?: boolean;
  }
- 
+
  export const meta = {
    name: "uptime bar",
    category: "data",
@@ -39,7 +39,7 @@
 +  fps: 0,
 +  options: { label: "Сервис" },
  } satisfies Meta<UptimeBarOptions>;
- 
+
  const DAYS = 60;
 -const MAX = 3; // services shown; the frame has room for three
 -const STEP = 1.25; // seconds per day
@@ -65,7 +65,7 @@
 -}
 -const hash = (s: number, d: number, k: number) => mulberry32(s * 7919 + d * 104729 + k * 15485863)();
 +const UNKNOWN = " ";
- 
+
 -export default function uptimeBar({ services = meta.options.services }: Partial<UptimeBarOptions> = {}): Frame {
 -  const { cols, rows } = meta;
 -  const names = services.slice(0, MAX).map((n) => String(n).slice(0, 24));
@@ -96,7 +96,7 @@
 +  if (s === "down" || s === "fail" || s === "failed" || s === "error") return 0;
 +  return null;
 +}
- 
+
 -  const pad = (l: string, r = "") => (" ".repeat(left) + l + " ".repeat(Math.max(1, W - l.length - r.length)) + r).padEnd(cols);
 -  // "60 days ago ···· 99.92% uptime ···· today", dotted to the bar's width.
 -  const footer = (pct: number) => {
@@ -117,7 +117,7 @@
 +  const mi = String(d.getMinutes()).padStart(2, "0");
 +  return `${dd}.${mm} ${hh}:${mi}`;
 +}
- 
+
 -  return (t) => {
 -    const p = (t + 0.5) / STEP;
 -    const today = START + Math.floor(p);

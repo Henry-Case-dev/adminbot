@@ -7,12 +7,12 @@
 +  /** Optional visible group heading (native optgroup preserved by adapters). */
 +  group?: string;
  }
- 
+
  export type ParticleSelectSide = "bottom" | "top" | "auto";
 @@ -265,9 +267,9 @@
  const SVG_NS = "http://www.w3.org/2000/svg";
  const EASE = "cubic-bezier(.23,1,.32,1)";
- 
+
 -const CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
 +const CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;max-width:100%;min-width:0;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
  .cui-ps[data-scheme=dark]{--cui-ps-bg:#171717;--cui-ps-fg:#fafafa;--cui-ps-muted:#a3a3a3;--cui-ps-border:rgb(255 255 255/.1);--cui-ps-hover:rgb(255 255 255/.06);--cui-ps-ring:#737373;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.3),0 16px 40px -12px rgb(0 0 0/.65)}
@@ -42,19 +42,19 @@
 +.cui-ps-group{display:flex;flex-direction:column;flex:none;min-width:0}
 +.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
  .cui-ps-canvas{position:absolute;z-index:60;display:block;pointer-events:none}`;
- 
+
  const PANEL_VS = `#version 300 es
 @@ -796,7 +802,10 @@
    const input = document.createElement("input");
    input.type = "hidden";
- 
+
 -  container.append(trigger, host, output);
 +  const stage = document.createElement("div");
 +  stage.className = "cui-ps-stage";
 +  stage.append(host, output);
 +  container.append(trigger, stage);
    root.append(container);
- 
+
    let sourceCtx: ElementImageContext | null = null;
 @@ -1184,6 +1193,7 @@
    let phase: Phase = "closed";
@@ -76,7 +76,7 @@
 @@ -1300,8 +1310,21 @@
      return value === "dither" ? 1 : value === "ascii" ? 2 : 0;
    }
- 
+
 +  function effectsDisabled() {
 +    if (reducedMotion) return true;
 +    try {
@@ -94,7 +94,7 @@
 -    return rendererReady() && !reducedMotion;
 +    return !effectsDisabled() && rendererReady();
    }
- 
+
    function relRect(el: Element | Range) {
 @@ -1354,8 +1377,30 @@
    function renderItems() {
@@ -134,11 +134,11 @@
 -      popup.append(option);
 +      groupEl.append(option);
 +      optionEls.push(option);
- 
+
        const sizer = document.createElement("span");
        sizer.dataset.sizer = "";
 @@ -1399,7 +1445,7 @@
- 
+
    function syncSelection() {
      const index = indexOf(selected);
 -    const options = popup.children;
@@ -147,7 +147,7 @@
        options[i].setAttribute("aria-selected", i === index ? "true" : "false");
      }
 @@ -1438,7 +1484,7 @@
- 
+
    function setHighlight(index: number, scroll = true) {
      if (highlighted === index) return;
 -    const options = popup.children;
@@ -158,7 +158,7 @@
 @@ -1463,58 +1509,173 @@
      return -1;
    }
- 
+
 +  type ClipBounds = { left: number; top: number; right: number; bottom: number };
 +
 +  function clipBounds(): ClipBounds {
@@ -219,7 +219,7 @@
 +    const safeRight = clip.right - insetX;
 +    const safeTop = clip.top + insetY;
 +    const safeBottom = clip.bottom - insetY;
- 
+
      host.style.display = "block";
 +    stage.style.display = "block";
      hideMenu(true);
@@ -258,7 +258,7 @@
      popup.style.width = `${pw}px`;
 -    popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
 +    popup.style.maxWidth = `${pw}px`;
- 
+
 +    const naturalHeight = Math.ceil(popup.getBoundingClientRect().height);
 +    const spaceBelow = Math.max(0, safeBottom - triggerRect.bottom - gap);
 +    const spaceAbove = Math.max(0, triggerRect.top - safeTop - gap);
@@ -288,7 +288,7 @@
      }
 +    if (ph > sideSpace) ph = Math.max(0, Math.floor(sideSpace));
 +    popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
- 
+
 -    hostX = -PAD;
 -    hostY = side > 0 ? th + gap - PAD : -gap - ph - PAD;
 +    let popupTop = side > 0 ? triggerRect.bottom + gap : triggerRect.top - gap - ph;
@@ -305,7 +305,7 @@
 -    host.style.top = `${hostY}px`;
 -    host.style.width = `${hw}px`;
 -    host.style.height = `${hh}px`;
- 
+
 +    const hostLeftViewport = containerRect.left + hostX;
 +    const hostTopViewport = containerRect.top + hostY;
      const marginX = Math.max(56, pw * 0.22) + 24;
@@ -359,11 +359,11 @@
 +    output.style.top = "0px";
      output.style.width = `${outW}px`;
      output.style.height = `${outH}px`;
- 
+
 @@ -1711,9 +1872,11 @@
        ctx.stroke();
      }
- 
+
 -    const options = popup.children;
 +    const options = Array.from(
 +      popup.querySelectorAll<HTMLElement>(".cui-ps-option, .cui-ps-group-label"),
@@ -404,7 +404,7 @@
 @@ -2422,8 +2587,16 @@
      onOpenChange?.(false);
      const accent = accentFor(indexOf(selected));
- 
+
 -    if (!animated) {
 +    if (!animated || effectsDisabled()) {
        phase = "closed";
@@ -421,7 +421,7 @@
          easing: EASE,
 @@ -2573,7 +2746,7 @@
    }
- 
+
    function scrollHighlightIntoView() {
 -    const el = highlighted >= 0 ? (popup.children[highlighted] as HTMLElement) : null;
 +    const el = highlighted >= 0 ? optionEls[highlighted] : null;
@@ -431,7 +431,7 @@
 @@ -2805,6 +2978,23 @@
      closeMenu();
    }
- 
+
 +  function onDocumentKeyDown(event: KeyboardEvent) {
 +    if (event.key !== "Escape") return;
 +    if (phase !== "open" && phase !== "opening") return;
@@ -454,12 +454,12 @@
      const next = event.relatedTarget as Node | null;
 @@ -2827,7 +3017,7 @@
    }
- 
+
    function prewarm() {
 -    if (!config.disabled && !reducedMotion) rendererReady();
 +    if (!config.disabled && !effectsDisabled()) rendererReady();
    }
- 
+
    trigger.addEventListener("click", onTriggerClick);
 @@ -2839,7 +3029,9 @@
    box.addEventListener("mousedown", onPopupMouseDown);

@@ -11,15 +11,15 @@
 +  valueWidth?: number;
 +  rangeWidth?: number;
  }
- 
+
  export const meta = {
 @@ -47,7 +53,6 @@
  } satisfies Meta<SparklineOptions>;
- 
+
  const BARS = "▁▂▃▄▅▆▇█";
 -const LW = 10, VW = 7, RW = 5; // label, value and min/max widths
  const SLOTS = 5; // rows the series share
- 
+
  function mulberry32(a: number) {
 @@ -96,11 +101,20 @@
    series = meta.options.series,
