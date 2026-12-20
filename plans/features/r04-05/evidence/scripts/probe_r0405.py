@@ -275,6 +275,46 @@ def run_success(browser, base, api, out, results):
     t_counts = log_counts_ready(page)
     t_map = map_success_ready(page)
     page.wait_for_timeout(350)
+    core_metrics = map_metrics(page)
+    core_client = client_probe(page)
+    core_server = api_snapshot(api)
+    load_more = {"visible": False}
+    try:
+        lm = page.locator("[data-cog-map] [data-cog-load-more]")
+        if lm.count() > 0 and lm.first.is_visible():
+            load_more["note"] = page.locator("[data-cog-core-map]").first.inner_text()
+            load_more["label_before"] = lm.first.inner_text()
+            load_more["core_screenshot_1440"] = shots_dir_capture(
+                page, out, "success_core_1440.jpg", "[data-cog-map]")
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(160)
+            load_more["core_screenshot_390"] = shots_dir_capture(
+                page, out, "success_core_390.jpg", "[data-cog-map]")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.wait_for_timeout(160)
+            before_calls = len((client_probe(page).get("mapCalls") or []))
+            t_click = t(page)
+            lm.first.click(timeout=4000)
+            t_full = wait_for(page, """() => {
+              const vm = window.__adminbotVm;
+              const sc = document.querySelector('[data-cog-map]');
+              return !!(vm && vm.cogMapDetail === 'full'
+                && vm._cogGraphLoadedDetail === 'full'
+                && vm._cogGraphBusy === false
+                && vm.cognitionGraphLoading === false
+                && sc && sc.getAttribute('data-cog-state') === 'ready'
+                && sc.querySelector('.cognition-graph canvas'));
+            }""", timeout=60000)
+            page.wait_for_timeout(350)
+            load_more.update({
+                "visible": True, "click_to_full_ms": round(t_full - t_click, 1),
+                "calls_before": before_calls,
+                "calls_after": len((client_probe(page).get("mapCalls") or [])),
+                "map": map_metrics(page), "client": client_probe(page),
+                "server": api_snapshot(api),
+            })
+    except Exception as exc:
+        load_more["error"] = str(exc)
     m = map_metrics(page)
     s = summary_metrics(page)
     cp = client_probe(page)
@@ -315,6 +355,9 @@ def run_success(browser, base, api, out, results):
             "map_after_ready": round(t_map - t_ready, 1),
             "wall_total_ms": round((time.perf_counter() - t0) * 1000, 1),
         },
+        "core": {"map": core_metrics, "client": core_client,
+                 "server": core_server},
+        "load_more": load_more,
         "map": m, "summary": s, "client": cp, "server": srv,
         "interactions": inter,
     }

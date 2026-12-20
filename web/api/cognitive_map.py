@@ -69,12 +69,14 @@ reason-кодов не вводится). ``empty`` и ``not_loaded`` разли
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as _dt
 import json
 import logging
 import time
 from collections import OrderedDict
-from typing import Annotated, Any, Awaitable, Callable
+from pathlib import Path
+from typing import Annotated, Any, Awaitable, Callable, Literal
 
 from aiogram.utils.web_app import WebAppUser
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -111,17 +113,21 @@ PAYLOAD_VERSION = "cog-map/1"
 # без отдельной сложной инвалидации.
 _MAP_CACHE_TTL_S = 15.0
 _MAP_CACHE_MAX_ENTRIES = 16
+# Кеш и single-flight различаются по detail (core/full), области, правам и БД.
 _MAP_CACHE: "OrderedDict[tuple, tuple[float, dict]]" = OrderedDict()
+_MAP_INFLIGHT: dict[tuple, asyncio.Task] = {}
 
 
-def _map_cache_key(user: Any, chat_id: int | None, db: Any = None) -> tuple:
+def _map_cache_key(user: Any, chat_id: int | None, db: Any = None,
+                   detail: str = "full") -> tuple:
     uid = getattr(user, "id", None) if user is not None else None
     try:
         uid = int(uid) if uid is not None else None
     except (TypeError, ValueError):
         uid = None
     return (id(db) if db is not None else None, uid,
-            int(chat_id) if chat_id is not None else None)
+            int(chat_id) if chat_id is not None else None,
+            "core" if detail == "core" else "full")
 
 
 def _map_cache_get(key: tuple, now: float | None = None) -> dict | None:
@@ -147,10 +153,86 @@ def _map_cache_put(key: tuple, payload: dict,
     while len(_MAP_CACHE) > _MAP_CACHE_MAX_ENTRIES:
         _MAP_CACHE.popitem(last=False)
 
+
+async def _open_isolated_map_db(db: Any):
+    """Отдельное read-only SQLite-соединение для сборки карты.
+
+    Основное `DatabaseService.db` — одна общая aiosqlite-очередь процесса:
+    тяжёлый Status/фон/соседние запросы на 14-ГБ production-БД могут держать
+    её десятки секунд, и карта ждёт в очереди, хотя сама собирается <1 с.
+    Отдельный read-only коннект читает тот же WAL-снимок без ожидания общей
+    очереди и без права записи. Для :memory:/стабов возвращается исходный db.
+    """
+    path = getattr(db, "db_path", None)
+    if not path:
+        return db, None
+    try:
+        p = Path(str(path))
+        if str(p) in (":memory:", "") or not p.exists():
+            return db, None
+        import aiosqlite
+        from services.database import DatabaseService
+        conn = await aiosqlite.connect(p.resolve().as_uri() + "?mode=ro",
+                                       uri=True)
+        conn.row_factory = aiosqlite.Row
+        isolated = object.__new__(DatabaseService)
+        isolated.db = conn
+        isolated.db_path = str(path)
+        return isolated, conn
+    except Exception:
+        logger.warning("[cognitive_map] isolated read-only DB unavailable — "
+                       "fallback to shared DB", exc_info=True)
+        return db, None
+
+
+async def _run_map_build(db: Any, chat: int | None, detail: str,
+                         key: tuple) -> dict:
+    isolated, own_conn = await _open_isolated_map_db(db)
+    try:
+        payload = await build_cognitive_map(isolated, chat, detail=detail)
+        _map_cache_put(key, payload)
+        return payload
+    finally:
+        if own_conn is not None:
+            try:
+                await own_conn.close()
+            except Exception:
+                pass
+
+
+async def _get_or_build_map(db: Any, chat: int | None, detail: str,
+                            key: tuple) -> dict:
+    """Single-flight по области/правам/detail: параллельные/повторные запросы
+    одного ключа ждут одну сборку, а не запускают несколько одинаковых."""
+    flight_key = key
+    task = _MAP_INFLIGHT.get(flight_key)
+    if task is None or task.done():
+        task = asyncio.ensure_future(_run_map_build(db, chat, detail, key))
+        _MAP_INFLIGHT[flight_key] = task
+
+        def _done(t: asyncio.Task) -> None:
+            if _MAP_INFLIGHT.get(flight_key) is t:
+                _MAP_INFLIGHT.pop(flight_key, None)
+            try:
+                t.exception()
+            except BaseException:
+                pass
+        task.add_done_callback(_done)
+    return await asyncio.shield(task)
+
 # §5 контракта: когнитивный класс = GRAPH_SEED_NODES, классов четыре.
 COG_CLASS_LIMIT = GRAPH_SEED_NODES
 COG_CLASS_COUNT = 4
 ENTITY_MIN_NODES = GRAPH_SEED_NODES
+# R04-05: начальная («core») детализация — честная основная часть графа с
+# явным «Показать больше» (detail=full). Сначала собирается полная проекция с
+# теми же seed/caps/семантикой, затем core выводится строго как подмножество
+# уже выбранных/упорядоченных узлов и рёбер (без изменения seed/neighbor
+# selection): «Показать больше» только добавляет, не удаляет элементы.
+CORE_CLASS_LIMIT = 60
+CORE_MAX_NODES = 420
+CORE_MAX_EDGES = 900
+CORE_ENTITY_MIN_NODES = 120
 # «Эволюция характера» — реальные записи изменений (§2 контракта).
 _DREAM_CHANGE_KINDS = ("distilled", "resurrect", "decay_run", "deep_run")
 # F3-парадигмы: graph_stats ищет их по двум вариантам JSON-сериализации.
@@ -389,7 +471,8 @@ async def _node_chat_ids(db, node_ids: list[int]) -> dict[int, int]:
 
 
 async def _recorded_edges(db, chat_id: int | None,
-                          node_ids: list[int]) -> list[dict]:
+                          node_ids: list[int],
+                          limit: int = GRAPH_MAX_EDGES) -> list[dict]:
     """Рёбра внутри набора сущностей — с provenance (``fact_id``/``origin``).
 
     Набор ограничен ENTITY-кэпом (≤ ``GRAPH_MAX_NODES``), поэтому IN-список
@@ -407,7 +490,7 @@ async def _recorded_edges(db, chat_id: int | None,
         sql += " AND chat_id = ?"
         params.append(int(chat_id))
     sql += " ORDER BY weight DESC, id DESC LIMIT ?"
-    params.append(int(GRAPH_MAX_EDGES) + 1)
+    params.append(int(limit) + 1)
     return await _rows(db, sql, params)
 
 
@@ -543,17 +626,154 @@ def _dream_node(row: dict) -> dict:
     )
 
 
+def _derive_core_payload(full: dict) -> dict:
+    """Вывести ``detail=core`` строго как подмножество полной проекции.
+
+    Классы берутся префиксами (60 на класс, эволюция — 60 суммарно), сущности
+    — префиксом уже выбранного полного snapshot (seed/candidate логика не
+    меняется), рёбра — только из полного упорядоченного списка с обоими
+    концами в оставленных узлах. Поэтому любой core-узел/ребро присутствует в
+    full, а «Показать больше» лишь добавляет данные. Счётчики/truncated честно
+    пересчитываются от полных totals.
+    """
+    full_nodes = list(full.get("nodes") or [])
+    full_edges = list(full.get("edges") or [])
+    class_caps = {"fact": CORE_CLASS_LIMIT,
+                  "belief": CORE_CLASS_LIMIT,
+                  "paradigm": CORE_CLASS_LIMIT}
+    kept_classes: list[dict] = []
+    entity_pool: list[dict] = []
+    counts = {"fact": 0, "belief": 0, "paradigm": 0, "evolution": 0}
+    for node in full_nodes:
+        kind = node.get("kind")
+        if kind in class_caps:
+            if counts[kind] >= class_caps[kind]:
+                continue
+            counts[kind] += 1
+            kept_classes.append(node)
+        elif kind in ("observation", "evolution_event"):
+            if counts["evolution"] >= CORE_CLASS_LIMIT:
+                continue
+            counts["evolution"] += 1
+            kept_classes.append(node)
+        else:
+            entity_pool.append(node)
+    kept_cog = len(kept_classes)
+    entity_cap = max(CORE_ENTITY_MIN_NODES, CORE_MAX_NODES - kept_cog)
+    entity_cap = min(entity_cap, max(0, CORE_MAX_NODES - kept_cog))
+    keep_ids = {n["id"] for n in kept_classes}
+    keep_ids.update(n["id"] for n in entity_pool[:entity_cap])
+    kept_nodes: list[dict] = []
+    for node in full_nodes:
+        if node["id"] in keep_ids:
+            kept_nodes.append(dict(node))
+
+    kept_edges = [e for e in full_edges
+                  if e.get("from") in keep_ids and e.get("to") in keep_ids
+                  ][:CORE_MAX_EDGES]
+    linked: set[str] = set()
+    for edge in kept_edges:
+        linked.add(edge["from"])
+        linked.add(edge["to"])
+    for node in kept_nodes:
+        node["isolated"] = node["id"] not in linked
+
+    full_shown = full.get("shown_of") or {}
+    full_by_kind = full_shown.get("by_kind") or {}
+    actual_counts: dict[str, int] = {}
+    for node in kept_nodes:
+        kind = str(node.get("kind") or "")
+        actual_counts[kind] = actual_counts.get(kind, 0) + 1
+    by_kind: dict[str, dict] = {}
+    for kind, entry in full_by_kind.items():
+        shown = actual_counts.get(kind, 0)
+        total = int(entry.get("total") or 0)
+        updated = dict(entry)
+        updated["shown"] = shown
+        updated["truncated"] = (bool(entry.get("truncated"))
+                                or total > shown)
+        by_kind[kind] = updated
+
+    full_trunc = full.get("truncated") or {}
+    full_by_class = full_trunc.get("by_class") or {}
+    evolution_truncated = (
+        full_by_class.get("evolution", False)
+        or any(by_kind.get(k, {}).get("truncated", False)
+               for k in ("observation", "evolution_event")))
+    by_class = {
+        "fact": by_kind.get("fact", {}).get("truncated", False),
+        "belief": by_kind.get("belief", {}).get("truncated", False),
+        "paradigm": by_kind.get("paradigm", {}).get("truncated", False),
+        "evolution": bool(evolution_truncated),
+        "entity": by_kind.get("entity", {}).get("truncated", False),
+    }
+    truncated_nodes = any(bool(v) for v in by_class.values())
+    full_totals = dict(full_shown.get("totals") or {})
+    edge_total = int(full_totals.get("edges") or 0)
+    truncated_edges = bool(full_trunc.get("edges")
+                           or edge_total > len(kept_edges))
+    if full.get("state") == "degraded":
+        state = "degraded"
+    elif not kept_nodes:
+        state = "empty"
+    elif truncated_nodes or truncated_edges:
+        state = "partial"
+    else:
+        state = "ok"
+    full_available = (len(kept_nodes) < len(full_nodes)
+                      or len(kept_edges) < len(full_edges))
+    caps = dict(full.get("caps") or {})
+    caps.update({"nodes": CORE_MAX_NODES, "edges": CORE_MAX_EDGES,
+                 "per_class": CORE_CLASS_LIMIT, "classes": COG_CLASS_COUNT,
+                 "entity_nodes": entity_cap})
+    core = dict(full)
+    core.update({
+        "state": state,
+        "caps": caps,
+        "shown_of": {
+            "nodes": len(kept_nodes),
+            "edges": len(kept_edges),
+            "by_kind": by_kind,
+            "totals": full_totals,
+            "unresolved_refs": full_shown.get("unresolved_refs", 0),
+        },
+        "truncated": {
+            "nodes": truncated_nodes,
+            "edges": truncated_edges,
+            "by_class": by_class,
+        },
+        "nodes": kept_nodes,
+        "edges": kept_edges,
+        "detail": {"mode": "core", "full_available": bool(full_available)},
+    })
+    return core
+
+
 # ── основная сборка ─────────────────────────────────────────────────────────
 
 async def build_cognitive_map(db, chat_id: int | None = None, *,
-                              now: int | None = None) -> dict:
+                              now: int | None = None,
+                              detail: str = "full") -> dict:
     """Собрать payload Когнитивной карты из существующих источников.
 
     ``chat_id`` — область: конкретный чат (``scope.mode = "chat"``) либо
     ``None`` — глобальный агрегат администратора (``scope.mode = "global"``);
     узлы при этом остаются чат-квалифицированными.
+
+    ``detail="full"`` (по умолчанию) сохраняет прежний контракт и семантику;
+    ``detail="core"`` — честная начальная часть графа (меньшие лимиты классов/
+    узлов/рёбер, полные totals и `full_available`), догружаемая до full.
     """
     chat = int(chat_id) if chat_id is not None else None
+    is_core = detail == "core"
+    # Полная проекция всегда строится по каноническим лимитам; core получается
+    # строгим префиксом/подмножеством ниже. Это исключает разную seed/neighbor
+    # выборку между detail-режимами.
+    class_limit = COG_CLASS_LIMIT
+    max_nodes = GRAPH_MAX_NODES
+    max_edges = GRAPH_MAX_EDGES
+    seed_nodes = GRAPH_SEED_NODES
+    entity_min = ENTITY_MIN_NODES
     generated_at = int(now if now is not None else time.time())
     sources: dict[str, str] = {}
     unavailable: list[str] = []
@@ -575,7 +795,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     fact_rows = await _source(
         "facts",
         lambda: _fact_class_rows(db, chat, where="kind = 'fact'", params=(),
-                                 limit=COG_CLASS_LIMIT + 1),
+                                 limit=class_limit + 1),
         [])
     belief_rows = await _source(
         "beliefs",
@@ -583,7 +803,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
             db, chat,
             where=("kind = 'belief' AND (belief_meta IS NULL OR "
                    "(belief_meta NOT LIKE ? AND belief_meta NOT LIKE ?))"),
-            params=_PARADIGM_LIKE, limit=COG_CLASS_LIMIT + 1),
+            params=_PARADIGM_LIKE, limit=class_limit + 1),
         [])
     paradigm_rows = await _source(
         "paradigms",
@@ -591,7 +811,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
             db, chat,
             where=("kind = 'belief' AND (belief_meta LIKE ? OR "
                    "belief_meta LIKE ?)"),
-            params=_PARADIGM_LIKE, limit=COG_CLASS_LIMIT + 1),
+            params=_PARADIGM_LIKE, limit=class_limit + 1),
         [])
 
     def _take(rows: list[dict], limit: int) -> tuple[list[dict], int, bool]:
@@ -606,19 +826,19 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
         total = max(total, len(rows))
         return shown, total, total > len(shown)
 
-    fact_shown, fact_total, fact_cut = _take(fact_rows, COG_CLASS_LIMIT)
+    fact_shown, fact_total, fact_cut = _take(fact_rows, class_limit)
     belief_shown, belief_total, belief_cut = _take(belief_rows,
-                                                   COG_CLASS_LIMIT)
+                                                   class_limit)
     paradigm_shown, paradigm_total, paradigm_cut = _take(paradigm_rows,
-                                                         COG_CLASS_LIMIT)
+                                                         class_limit)
 
     observation_rows = await _source(
         "observations",
-        lambda: _observation_rows(db, chat, COG_CLASS_LIMIT + 1),
+        lambda: _observation_rows(db, chat, class_limit + 1),
         [])
     dream_rows = await _source(
         "memory_cycle",
-        lambda: _dream_rows(db, chat, COG_CLASS_LIMIT + 1),
+        lambda: _dream_rows(db, chat, class_limit + 1),
         [])
     obs_total = 0
     if observation_rows:
@@ -645,15 +865,15 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
                            if _ts(row.get("supersedes")) is not None)
     evolution_count = min(
         len(observation_rows) + len(dream_rows) + revisions_loaded,
-        COG_CLASS_LIMIT)
+        class_limit)
     cog_used = (len(fact_shown) + len(belief_shown) + len(paradigm_shown)
                 + evolution_count)
-    entity_cap = max(ENTITY_MIN_NODES, GRAPH_MAX_NODES - cog_used)
+    entity_cap = max(entity_min, max_nodes - cog_used)
     snapshot = await _source(
         "graph",
         lambda: db.graph_snapshot(chat_id=chat, max_nodes=entity_cap,
-                                  max_edges=GRAPH_MAX_EDGES,
-                                  seed_nodes=GRAPH_SEED_NODES),
+                                  max_edges=max_edges,
+                                  seed_nodes=seed_nodes),
         {"nodes": [], "edges": [], "truncated": False})
     snap_nodes = list(snapshot.get("nodes") or [])
 
@@ -698,7 +918,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
                 _revision_node(int(row["chat_id"]), row))
     evolution_candidates.sort(key=lambda n: (-(n["time"].get("occurred_at")
                                                or 0), n["id"]))
-    evolution_nodes = evolution_candidates[:COG_CLASS_LIMIT]
+    evolution_nodes = evolution_candidates[:class_limit]
     evolution_total = obs_total + dream_total + int(revision_total or 0)
     evolution_cut = evolution_total > len(evolution_nodes)
     nodes.extend(evolution_nodes)
@@ -735,7 +955,8 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     # (4) Рёбра: записанные (edges) + производные по реальным ссылкам.
     edge_rows = await _source(
         "edges",
-        lambda: _recorded_edges(db, chat, [int(n["id"]) for n in snap_nodes]),
+        lambda: _recorded_edges(db, chat, [int(n["id"]) for n in snap_nodes],
+                                limit=max_edges),
         [])
     edge_total = await _source(
         "totals",
@@ -758,8 +979,8 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
         seen_edges.add(key)
         edges.append(edge)
 
-    recorded_cut = len(edge_rows) > GRAPH_MAX_EDGES
-    for row in edge_rows[:GRAPH_MAX_EDGES]:
+    recorded_cut = len(edge_rows) > max_edges
+    for row in edge_rows[:max_edges]:
         edge_chat = _int_or_none(row.get("chat_id"))
         source_key = entity_index.get((edge_chat, int(row["source_id"])))
         target_key = entity_index.get((edge_chat, int(row["target_id"])))
@@ -774,9 +995,9 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
 
     derived_cut = False
     unresolved_refs = 0
-    if len(edges) < GRAPH_MAX_EDGES:
+    if len(edges) < max_edges:
         # derived_from по edges.fact_id: факт, породивший ребро.
-        for row in edge_rows[:GRAPH_MAX_EDGES]:
+        for row in edge_rows[:max_edges]:
             fact_id = _int_or_none(row.get("fact_id"))
             if fact_id is None:
                 continue
@@ -786,7 +1007,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
             if fact_node is None or source_key is None:
                 unresolved_refs += 1
                 continue
-            if len(edges) >= GRAPH_MAX_EDGES:
+            if len(edges) >= max_edges:
                 derived_cut = True
                 break
             _add_edge(_edge(
@@ -797,7 +1018,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
                             "chat_id": edge_chat, "basis": "edge_fact_id"},
                 derived=True))
 
-    if len(edges) < GRAPH_MAX_EDGES:
+    if len(edges) < max_edges:
         # revised_by по graph_facts.supersedes (обе версии должны быть в карте).
         for (fact_chat, fact_id), node_id in node_index.items():
             row = fact_row_by_key.get((fact_chat, fact_id))
@@ -810,7 +1031,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
             if old_node is None:
                 unresolved_refs += 1
                 continue
-            if len(edges) >= GRAPH_MAX_EDGES:
+            if len(edges) >= max_edges:
                 derived_cut = True
                 break
             _add_edge(_edge(
@@ -822,7 +1043,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
                             "basis": "supersedes"},
                 derived=True))
 
-    if len(edges) < GRAPH_MAX_EDGES:
+    if len(edges) < max_edges:
         # derived_from по graph_facts.source_ids: убеждение/парадигма ← факты.
         for (fact_chat, fact_id), node_id in node_index.items():
             row = fact_row_by_key.get((fact_chat, fact_id))
@@ -834,7 +1055,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
                 if source_node is None:
                     unresolved_refs += 1
                     continue
-                if len(edges) >= GRAPH_MAX_EDGES:
+                if len(edges) >= max_edges:
                     derived_cut = True
                     break
                 _add_edge(_edge(
@@ -855,7 +1076,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     for node in nodes:
         node["isolated"] = node["id"] not in linked
 
-    used_edges = edges[:GRAPH_MAX_EDGES]
+    used_edges = edges[:max_edges]
 
     entity_total = await _source(
         "node_totals",
@@ -904,7 +1125,7 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     # мнение: узлы обрезаны, если это верно хотя бы для одного класса.
     truncated_nodes = any(entry["truncated"] for entry in by_kind.values())
     truncated_edges = bool(recorded_cut or derived_cut
-                           or len(edges) > GRAPH_MAX_EDGES
+                           or len(edges) > max_edges
                            or edge_total > len(used_edges))
 
     if unavailable:
@@ -961,8 +1182,8 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
         "degraded": {"active": bool(unavailable),
                      "not_loaded": sorted(unavailable)},
         "sources": sources,
-        "caps": {"nodes": GRAPH_MAX_NODES, "edges": GRAPH_MAX_EDGES,
-                 "per_class": COG_CLASS_LIMIT, "classes": COG_CLASS_COUNT,
+        "caps": {"nodes": max_nodes, "edges": max_edges,
+                 "per_class": class_limit, "classes": COG_CLASS_COUNT,
                  "entity_nodes": entity_cap},
         "shown_of": {
             "nodes": len(nodes),
@@ -992,6 +1213,10 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     # payload S2 (никаких «выключено, но поле есть»).
     if search_enabled:
         payload["search"] = {"enabled": True}
+    # R04-05: core — строгое подмножество уже собранной full-проекции; full
+    # (по умолчанию) сохраняет прежний контракт ключей байт-в-байт.
+    if is_core:
+        payload = _derive_core_payload(payload)
     return payload
 
 
@@ -1003,26 +1228,28 @@ async def memory_cognitive_map(
     user: Annotated[WebAppUser, Depends(get_tma_user)],
     chat_id: Annotated[int | None, Query()] = None,
     fresh: Annotated[bool, Query()] = False,
+    detail: Annotated[Literal["core", "full"], Query()] = "full",
 ):
     """Когнитивная карта (W7-S1): типизированные узлы/рёбра из существующих
     источников. RBAC — как у остального Memory-API (только глобальный admin):
     изоляция чатов и глобальная область — параметром ``chat_id``.
 
     Fail-open по источникам (200 + ``degraded``); нет БД — 503.
-    Успешная проекция кратковременно кешируется по области и пользователю;
-    ``fresh=1`` пересобирает карту в обход кеша.
+    Успешная проекция кратковременно кешируется по области, пользователю,
+    праву доступа и detail; ``fresh=1`` пересобирает карту в обход кеша;
+    ``detail=core`` — начальная часть графа, ``detail=full`` — полная карта
+    (прежний контракт по умолчанию).
     """
     _require_global_admin(request, user)
     db = _db_or_503()
     chat = int(chat_id) if chat_id is not None else None
-    key = _map_cache_key(user, chat, db)
+    detail = "core" if detail == "core" else "full"
+    key = _map_cache_key(user, chat, db, detail)
     if not fresh:
         cached = _map_cache_get(key)
         if cached is not None:
             return cached
-    payload = await build_cognitive_map(db, chat)
-    _map_cache_put(key, payload)
-    return payload
+    return await _get_or_build_map(db, chat, detail, key)
 
 
 @cognitive_map_router.get("/memory/search")

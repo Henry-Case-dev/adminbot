@@ -135,16 +135,91 @@ rendered-проба — подтверждением поведения UI, со
 `summary_error_390.jpg`, `log_counts_error_1024.jpg`,
 `leave_modules_no_toast.jpg`.
 
+## Follow-up: live 2.58.371 — production-профиль и стартовая core-детализация
+
+Live-проверка развёрнутой 2.58.371 (`cc53e3ebc222`, release/2.58.371-r04)
+зафиксировала: global warm 2478 мс / UI 4982 мс, chat aborted на 8000.3 мс,
+возврат global 8011 мс, прямой `?fresh=1` > 30323 мс; payload 1 611 863 Б,
+770 узлов / 2400 рёбер. По разрешению владельца выполнен **read-only** профиль
+production через SSH alias `vanilla-dream-vps` (без записи, секретов и текста
+чатов; только counts/timings/планы/хеши; production chat id передаётся через
+env и в raw не сохраняется): `scripts/profile_production_readonly.py`,
+`benchmarks/production_before.json`, `benchmarks/production_after.json`,
+`benchmarks/production_full_equivalence.json`,
+`scripts/reproduce_full_equivalence.py` (same-time сравнение base/current на
+read-only БД).
+
+Production-объём: БД 14.5 ГБ, `user_version=65`, WAL; 50 888 узлов, 111 565
+рёбер, 71 982 `graph_facts`, 808 наблюдений, 4 645 снов, 4 887 community-build.
+Измерения текущего кода на БД (mode=ro, без конкуренции) показывают, что сама
+сборка быстрая: global full cold/warm 484.7/485.4 мс (JSON ≈10 мс,
+1 739 568 Б, 770/2400), chat 5.6/3.3 мс (136 833 Б, 155/6); fresh endpoint
+472.9 мс global / 5.0 мс chat, warm из 15-с кеша 0.01/0.0 мс. В live-момент
+2.58.371 падение совпало с production-wide stall общего DB/event-loop
+(в read-only наблюдении 20.12 виделись stall-соседи shop-vote/vision/
+goodmorning/nostalgia; эти конкретные journal-строки не архивированы в ветке —
+воспроизводимая часть доказательства это uncontended production JSON ниже и
+live-371 отчёт): карта ждала общую очередь `DatabaseService` и большой
+payload/рендер. Query plans сохранены в `production_before.json`/`after.json`
+(global score: два SCAN edges + join graph_facts PK; chat использует
+`idx_edges_chat_weight`).
+
+Что изменено в follow-up:
+- `web/api/cognitive_map.py`: сборка карты идёт через отдельное **read-only**
+  SQLite-соединение (`mode=ro`, WAL-читатель; для `:memory:`/стабов возврат
+  исходной БД), single-flight по ключу запроса (параллельные одинаковые
+  запросы ждут одну сборку), ключ 15-с кеша включает detail; при ошибке
+  изолированного соединения — штатный fallback. Добавлен аддитивный
+  `detail=core`: полная проекция всегда собирается с каноническими
+  seed/caps/семантикой, затем core выводится **строгим подмножеством** уже
+  выбранных/упорядоченных узлов и рёбер (60 на класс, ≤420 узлов, ≤900 рёбер,
+  entity — префикс полного snapshot); «Показать больше» только добавляет,
+  ничего не удаляет. Totals/truncated/`full_available` честные, в том числе
+  на малом synthetic graph. `detail=full` (по умолчанию) сохраняет прежний
+  контракт ключей и семантику: same-time read-only SHA base/current совпал для
+  global (`42a395c8…`) и chat (`43f85cc2…`); прежний chat-хеш `e3713802…`
+  отличался из-за изменения live-данных между замерами, поэтому скрипт
+  сравнивает base/current в одном прогоне.
+- `web/app.js`, `web/index.html`: стартовый запрос `detail=core`; честная
+  пометка «основная часть карты» (`data-cog-core-map`, не пересекается с
+  запрещённым старым `data-cog-detail`) и кнопка «Показать больше» (embedded
+  и fullscreen) запрашивают `detail=full`; клиентский кеш/возврат учитывает
+  detail, смена чата сбрасывает к core; поиск/фильтры/полный экран/ошибки
+  сохранены.
+- Production read-only после изменений: global core 766 416 Б / 410 узлов /
+  900 рёбер (на 55.9 % меньше полного payload), build 502.2 мс (JSON 3.7 мс;
+  внутри та же полная сборка + честный префикс); chat core 58 734 Б / 65/6,
+  build 3.2 мс; fresh endpoint global core 560.0 мс, full 502.8 мс; warm
+  0.01 мс; полная сборка/хеш не изменились.
+
+Rendered-проба на независимой синтетической БД production-объёма (50 888
+узлов / 111 565 рёбер / 71 982 факта; не production-данные):
+`scripts/build_production_like_payloads.py`, отчёт
+`production_like_after/report.json`, сырой subset-инвариант
+`benchmarks/production_like_subset.json`, скриншоты `success_core_1440.jpg`,
+`success_core_390.jpg`. Subset-инвариант: global core 420/900 ⊂ full 800/2400
+(было 4 узла/33 ребра вне full), chat -1002 420/900 ⊂ 800/2400, chat -1001
+65/6 ⊂ 155/6; missing nodes/edges = 0/0, counters/totals равны, `all_subset_ok:
+true`, load-more только добавляет. Initial core (420/900, 572 КБ ответа) готов
+через 2 879 мс от старта навигации (1 480 мс после app-ready), full 1.25 МБ
+fixture; клик «Показать больше» → full 800/2400 ready за 548.5 мс, ровно 2
+map-запроса (`detail=core`, затем `detail=full`); все 13 сценариев `ok`,
+overflowX=false на 320/390/768/1024/1440, поиск/фильтры/fullscreen работают.
+
 ## Проверки (актуальный кандидат)
 
-- Python: `tests/test_r04_05_cognitive_map.py` — 5 passed.
-  `tests/test_evol_cog_map_api.py`, `tests/test_graph_scoring_round1018.py`
-  (кроме предсуществующего `test_memorize_writes_fact_id_on_edge`: TypeError
-  `role` в старом моке, воспроизводится на базе),
-  `tests/test_webapp_round1015_graph.py`, `tests/test_smoke_round1016_graph.py`,
-  `tests/test_mem08_search_read_model.py` — 112 passed / 1 pre-existing failed.
+- Python: `tests/test_r04_05_cognitive_map.py` — 10 passed (core/full,
+  production-like subset invariant для global и chat -1002, single-flight,
+  read-only изолированное соединение).
+  `tests/test_r04_05_cognitive_map.py tests/test_evol_cog_map_api.py
+  tests/test_mem08_search_read_model.py tests/test_webapp_round1015_graph.py
+  tests/test_smoke_round1016_graph.py` — 97 passed.
+  `tests/test_graph_scoring_round1018.py` — 19 passed / 1 pre-existing failed
+  (`test_memorize_writes_fact_id_on_edge`: TypeError `role` в старом моке,
+  воспроизводится на базе).
   `tests/test_evol_cog_map_widget.py` — 34 passed / 7 pre-existing failed
-  (устаревшие строковые проверки старой разметки; тот же набор на базе).
+  (устаревшие строковые проверки старой разметки; тот же набор на базе;
+  `test_card_is_one_shared_layer` проходит после переименования маркера).
 - JS: `admin_ui_r2_corrective_04_cogmap_test.js` (новый),
   `admin_ui_r2_round2_regressions_test.js`, `evol_cmv_d_fullscreen_test.js`,
   `admin_ui_r2_full_migration_test.js`, `admin_ui_r2_corrective_03_test.js`,
@@ -158,9 +233,11 @@ rendered-проба — подтверждением поведения UI, со
 
 ## Остаточные риски / live
 
-- Реальный production-замер до/после и Telegram Android/Desktop остаются
-  NOT_VERIFIED до деплоя; чек-лист и read-only HTTP-скрипт — в
-  `POSTDEPLOY-R04-06.md` и `scripts/postdeploy_r0405_http_check.py`.
+- Production-профиль выполнен read-only на БД production без деплоя
+  кандидата; фактический deployed-замер после выката и Telegram
+  Android/Desktop остаются NOT_VERIFIED до деплоя; чек-лист и read-only
+  HTTP-скрипт (full+core, warm/cold, <8000 мс) — в `POSTDEPLOY-R04-06.md` и
+  `scripts/postdeploy_r0405_http_check.py`.
 - TTL кеша 15 с означает возможную задержку отражения самых свежих изменений
   памяти до 15 с (в пределах клиентского 30-секундного кеша и `fresh=1` на
   ручном повторе); отдельной сложной инвалидации не вводилось.
