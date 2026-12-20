@@ -142,3 +142,32 @@ Verification (run from repo root or a temp copy): `diff -u original/<f>.ts
 src/<f>.ts` equals the patch body; `patch -p0 -R -i <patch>` on a copy of
 `src/` reproduces `original/`; rebuilding with the documented esbuild command
 produces a byte-identical `canvas-ui.js` (sha256 above). Patch bodies are `diff -u original src` with trailing whitespace trimmed from blank context lines so `git diff --check` stays clean; forward/reverse `patch -p0` still reproduces exact src/original bytes.
+
+## R05-FX provenance (Particle Select surface-only scope mirror)
+
+Cumulative `original -> src` adapter patch for `ParticleSelectVanilla.ts`
+preserves the upstream trigger/menu morph, particle sampling/physics and
+native `<select>` behavior. It adds the minimal `surfaceOnly`
+(`overlay: true && passive: true`) branch used by the real `#scope-panel`
+mirror:
+
+- no own panel replica/frame/background/duplicated text is rendered
+  (`drawReplica` returns null, panel pass disabled, native HTML-in-Canvas path
+  disabled for this decorative mode);
+- particle homes are restricted to the active row `focusRect` supplied by the
+  console adapter (clamped to the panel viewport, origin/top clamp follow the
+  focus rect so particles stay on the active row);
+- `setFocusRect()`/`pulse()` expose short surface particle bursts following the
+  hovered/keyboard/selected row; close is immediate/transparent; relayout
+  recomputes geometry after panel scroll/resize/move/filter;
+- `copyScopePopupStyle` is transparent/surface-only and the real DOM menu owns
+  its opaque base, search, secondary lines, selected mark and focus.
+
+| File | SHA-256 |
+|---|---|
+| `plans/features/r05-fx/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05.patch` | `669a3e9657dc54fce4b270389237c1fdb50bc433628637a60d01375f89931bb2` |
+| `web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts` | `e9225a02a6b343923df2e6e35f65ba07926b0abcb680976be4229113394e20f5` |
+| `web/static/neural/vendor/canvas-ui.js` (R05 rebuild, includes R04-01+R04-03+R05) | `9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f` |
+| `web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts` (upstream, unchanged) | `20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682` |
+
+Rebuild command: `npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts --bundle --format=iife --legal-comments=none --outfile=web/static/neural/vendor/canvas-ui.js` (esbuild 0.28.2; byte-identical verified by `plans/features/r05-fx/evidence/scripts/verify_provenance_r05.py`). Historical R04-01/R04-03 patch files remain as round records; the R05 patch is the current cumulative `original -> src` for ParticleSelect.

@@ -1,0 +1,1051 @@
+--- web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts	2026-12-20 22:06:55.688737203 +0000
++++ web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts	2026-12-20 22:29:38.716632088 +0000
+@@ -156,6 +156,8 @@
+   color?: string;
+   /** Shows the item but skips it for selection. */
+   disabled?: boolean;
++  /** Optional visible group heading (native optgroup preserved by adapters). */
++  group?: string;
+ }
+
+ export type ParticleSelectSide = "bottom" | "top" | "auto";
+@@ -195,6 +197,10 @@
+   swatches?: boolean;
+   /** Which side the menu opens on. "auto" flips it up when there's no room below. */
+   side?: ParticleSelectSide;
++  /** Render the menu over the trigger rect (decorative mirrors of an external list surface). */
++  overlay?: boolean;
++  /** Decorative mirror mode: no own interaction, focus or accessible roles. */
++  passive?: boolean;
+   /** Accessible name when there's no visible label. */
+   ariaLabel?: string;
+   /** Called with the new value when the user picks an item. */
+@@ -212,6 +218,7 @@
+   setOptions: (options: ParticleSelectOptions) => void;
+   open: () => void;
+   close: () => void;
++  relayout: () => void;
+   focus: () => void;
+   destroy: () => void;
+ }
+@@ -237,6 +244,8 @@
+   speed: 1,
+   swatches: true,
+   side: "auto",
++  overlay: false,
++  passive: false,
+   ariaLabel: "",
+ };
+
+@@ -265,9 +274,9 @@
+ const SVG_NS = "http://www.w3.org/2000/svg";
+ const EASE = "cubic-bezier(.23,1,.32,1)";
+
+-const CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
++const CSS = `.cui-ps{--cui-ps-bg:#fff;--cui-ps-fg:#171717;--cui-ps-muted:#737373;--cui-ps-border:rgb(0 0 0/.1);--cui-ps-hover:rgb(0 0 0/.045);--cui-ps-ring:#a3a3a3;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.04),0 14px 36px -12px rgb(0 0 0/.16);position:relative;display:block;max-width:100%;min-width:0;font-family:inherit;font-size:var(--ps-font-size,14px);line-height:20px;color:var(--ps-fg,var(--cui-ps-fg));-webkit-tap-highlight-color:transparent}
+ .cui-ps[data-scheme=dark]{--cui-ps-bg:#171717;--cui-ps-fg:#fafafa;--cui-ps-muted:#a3a3a3;--cui-ps-border:rgb(255 255 255/.1);--cui-ps-hover:rgb(255 255 255/.06);--cui-ps-ring:#737373;--cui-ps-shadow:0 1px 2px rgb(0 0 0/.3),0 16px 40px -12px rgb(0 0 0/.65)}
+-.cui-ps-trigger{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:8px;width:100%;height:var(--ps-height,40px);padding:0 12px 0 14px;border-radius:var(--ps-radius,10px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:inset 0 0 0 1px var(--ps-border,var(--cui-ps-border)),0 1px 2px rgb(0 0 0/.04);color:var(--ps-fg,var(--cui-ps-fg));font:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},transform .12s ${EASE}}
++.cui-ps-trigger{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:8px;width:100%;max-width:100%;height:var(--ps-height,40px);padding:0 12px 0 14px;border-radius:var(--ps-radius,10px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:inset 0 0 0 1px var(--ps-border,var(--cui-ps-border)),0 1px 2px rgb(0 0 0/.04);color:var(--ps-fg,var(--cui-ps-fg));font:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},transform .12s ${EASE}}
+ .cui-ps-trigger:hover{background:color-mix(in oklab,var(--ps-bg,var(--cui-ps-bg)),var(--ps-fg,var(--cui-ps-fg)) 3%)}
+ .cui-ps-trigger:active{transform:scale(.98)}
+ .cui-ps-trigger:focus-visible{outline:2px solid var(--ps-ring,var(--cui-ps-ring));outline-offset:2px}
+@@ -280,16 +289,20 @@
+ .cui-ps-value[data-morph]>[data-current]{color:transparent}
+ .cui-ps-chevron{flex:none;width:14px;height:14px;margin-left:auto;color:var(--ps-muted,var(--cui-ps-muted));transition:transform .2s ${EASE}}
+ .cui-ps[data-open] .cui-ps-chevron{transform:rotate(180deg)}
++.cui-ps-stage{position:absolute;z-index:50;overflow:hidden;pointer-events:none;margin:0;padding:0;border:0}
+ .cui-ps-host{position:absolute;z-index:50;margin:0;padding:0;border:0;pointer-events:none}
+ .cui-ps-box{box-sizing:border-box;width:100%;height:100%;padding:${PAD}px;pointer-events:none}
+-.cui-ps-popup{box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:8px;max-height:var(--ps-max-height,320px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:min(calc(var(--ps-radius,10px) + 8px),22px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:var(--ps-shadow,var(--cui-ps-shadow));color:var(--ps-muted,var(--cui-ps-muted));outline:none;pointer-events:auto}
+-.cui-ps-option{box-sizing:border-box;display:flex;flex:none;align-items:center;gap:10px;padding:6px 8px 6px 10px;border-radius:min(var(--ps-radius,10px),14px);color:var(--ps-muted,var(--cui-ps-muted));cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},color .15s ${EASE}}
++.cui-ps-popup{box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:8px;max-height:var(--ps-max-height,320px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;border-radius:min(calc(var(--ps-radius,10px) + 8px),22px);background:var(--ps-bg,var(--cui-ps-bg));box-shadow:var(--ps-shadow,var(--cui-ps-shadow));color:var(--ps-muted,var(--cui-ps-muted));outline:none;pointer-events:auto}
++.cui-ps-option{box-sizing:border-box;display:flex;flex:none;align-items:center;gap:10px;min-width:0;max-width:100%;padding:6px 8px 6px 10px;border-radius:min(var(--ps-radius,10px),14px);color:var(--ps-muted,var(--cui-ps-muted));cursor:pointer;white-space:normal;user-select:none;-webkit-user-select:none;transition:background-color .15s ${EASE},color .15s ${EASE}}
++.cui-ps-text{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .cui-ps-option[data-highlighted]{background:var(--ps-hover,var(--cui-ps-hover));color:var(--ps-fg,var(--cui-ps-fg))}
+ .cui-ps-option[aria-selected=true]{color:var(--ps-fg,var(--cui-ps-fg));font-weight:500}
+ .cui-ps-option[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+ .cui-ps-swatch{flex:none;width:8px;height:8px;border-radius:999px}
+ .cui-ps-check{flex:none;width:14px;height:14px;margin-left:auto;opacity:0}
+ .cui-ps-option[aria-selected=true] .cui-ps-check{opacity:1}
++.cui-ps-group{display:flex;flex-direction:column;flex:none;min-width:0}
++.cui-ps-group-label{padding:6px 8px 2px 10px;color:var(--ps-muted,var(--cui-ps-muted));font-size:11px;line-height:16px;letter-spacing:0.04em;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
+ .cui-ps-canvas{position:absolute;z-index:60;display:block;pointer-events:none}`;
+
+ const PANEL_VS = `#version 300 es
+@@ -751,11 +764,16 @@
+   const trigger = document.createElement("button");
+   trigger.type = "button";
+   trigger.className = "cui-ps-trigger";
+-  trigger.setAttribute("role", "combobox");
+-  trigger.setAttribute("aria-haspopup", "listbox");
+-  trigger.setAttribute("aria-expanded", "false");
+-  trigger.setAttribute("aria-controls", `${uid}-list`);
+-  trigger.setAttribute("aria-autocomplete", "none");
++  if (!config.passive) {
++    trigger.setAttribute("role", "combobox");
++    trigger.setAttribute("aria-haspopup", "listbox");
++    trigger.setAttribute("aria-expanded", "false");
++    trigger.setAttribute("aria-controls", `${uid}-list`);
++    trigger.setAttribute("aria-autocomplete", "none");
++  } else {
++    trigger.tabIndex = -1;
++    trigger.setAttribute("aria-hidden", "true");
++  }
+
+   const labelEl = document.createElement("span");
+   labelEl.className = "cui-ps-label";
+@@ -770,8 +788,11 @@
+   const chevron = svgIcon(CHEVRON_PATH, "cui-ps-chevron", "1.5");
+   trigger.append(labelEl, valueEl, chevron);
+
++  // Decorative surface mirror over an external real DOM panel: never draw
++  // its own panel replica, frame, background or duplicated text.
++  const surfaceOnly = Boolean(config.overlay && config.passive);
+   const htmlInCanvasAvailable = supportsHtmlInCanvas();
+-  let native = htmlInCanvasAvailable;
++  let native = htmlInCanvasAvailable && !surfaceOnly;
+
+   let host: HTMLElement = native
+     ? document.createElement("canvas")
+@@ -783,7 +804,11 @@
+   const popup = document.createElement("div");
+   popup.className = "cui-ps-popup";
+   popup.id = `${uid}-list`;
+-  popup.setAttribute("role", "listbox");
++  if (!config.passive) popup.setAttribute("role", "listbox");
++  else {
++    popup.setAttribute("aria-hidden", "true");
++    popup.removeAttribute("role");
++  }
+   popup.tabIndex = -1;
+   box.append(popup);
+   host.append(box);
+@@ -796,7 +821,15 @@
+   const input = document.createElement("input");
+   input.type = "hidden";
+
+-  container.append(trigger, host, output);
++  const stage = document.createElement("div");
++  stage.className = "cui-ps-stage";
++  stage.append(host, output);
++  container.append(trigger, stage);
++  if (config.passive) {
++    container.setAttribute("aria-hidden", "true");
++    container.setAttribute("inert", "");
++    container.style.pointerEvents = "none";
++  }
+   root.append(container);
+
+   let sourceCtx: ElementImageContext | null = null;
+@@ -1184,6 +1217,7 @@
+   let phase: Phase = "closed";
+   let side: 1 | -1 = 1;
+   let highlighted = -1;
++  let optionEls: HTMLElement[] = [];
+   let destroyed = false;
+   let raf = 0;
+   let handoffPending = false;
+@@ -1200,6 +1234,7 @@
+   let triggerRadius = 10;
+   let pw = 0;
+   let ph = 0;
++  let focusRect: { x: number; y: number; w: number; h: number } | null = null;
+   let hostX = 0;
+   let hostY = 0;
+   let popupRadius = 18;
+@@ -1281,7 +1316,7 @@
+     return list
+       .map(
+         (item) =>
+-          `${item.value}\u0001${item.label}\u0001${item.color ?? ""}\u0001${item.disabled ? 1 : 0}`,
++          `${item.value}\u0001${item.label}\u0001${item.color ?? ""}\u0001${item.disabled ? 1 : 0}\u0001${item.group ?? ""}`,
+       )
+       .join("\u0002");
+   }
+@@ -1300,8 +1335,21 @@
+     return value === "dither" ? 1 : value === "ascii" ? 2 : 0;
+   }
+
++  function effectsDisabled() {
++    if (reducedMotion) return true;
++    try {
++      return Boolean(
++        container.closest?.('[data-quality="off"], [data-reduced="1"]') ||
++          root.closest?.('[data-quality="off"], [data-reduced="1"]') ||
++          document.querySelector?.('.app-shell[data-quality="off"], .app-shell[data-reduced="1"]'),
++      );
++    } catch {
++      return false;
++    }
++  }
++
+   function particlesOn() {
+-    return rendererReady() && !reducedMotion;
++    return !effectsDisabled() && rendererReady();
+   }
+
+   function relRect(el: Element | Range) {
+@@ -1354,12 +1402,36 @@
+   function renderItems() {
+     popup.textContent = "";
+     valueEl.textContent = "";
++    optionEls = [];
++    let currentGroup: string | null = null;
++    let groupEl: HTMLElement = popup;
+     for (let i = 0; i < items.length; i++) {
+       const item = items[i];
++      const groupName = String(item.group ?? "").replace(/\s+/g, " ").trim();
++      if (currentGroup === null || groupName !== currentGroup) {
++        currentGroup = groupName;
++        if (groupName) {
++          const group = document.createElement("div");
++          group.className = "cui-ps-group";
++          if (!config.passive) {
++            group.setAttribute("role", "group");
++            group.setAttribute("aria-label", groupName);
++          }
++          const heading = document.createElement("div");
++          heading.className = "cui-ps-group-label";
++          if (!config.passive) heading.setAttribute("role", "presentation");
++          heading.textContent = groupName;
++          group.append(heading);
++          popup.append(group);
++          groupEl = group;
++        } else {
++          groupEl = popup;
++        }
++      }
+       const option = document.createElement("div");
+       option.className = "cui-ps-option";
+       option.id = `${uid}-opt-${i}`;
+-      option.setAttribute("role", "option");
++      if (!config.passive) option.setAttribute("role", "option");
+       option.dataset.index = String(i);
+       if (item.disabled) option.setAttribute("aria-disabled", "true");
+       if (config.swatches) {
+@@ -1372,7 +1444,8 @@
+       text.className = "cui-ps-text";
+       text.textContent = item.label;
+       option.append(text, svgIcon(CHECK_PATH, "cui-ps-check", "1.75"));
+-      popup.append(option);
++      groupEl.append(option);
++      optionEls.push(option);
+
+       const sizer = document.createElement("span");
+       sizer.dataset.sizer = "";
+@@ -1399,7 +1472,7 @@
+
+   function syncSelection() {
+     const index = indexOf(selected);
+-    const options = popup.children;
++    const options = optionEls;
+     for (let i = 0; i < options.length; i++) {
+       options[i].setAttribute("aria-selected", i === index ? "true" : "false");
+     }
+@@ -1410,6 +1483,17 @@
+   }
+
+   function syncStatic() {
++    if (config.passive) {
++      trigger.tabIndex = -1;
++      trigger.setAttribute("aria-hidden", "true");
++      if (config.name) {
++        input.name = config.name;
++        if (!input.isConnected) container.append(input);
++      } else if (input.isConnected) {
++        input.remove();
++      }
++      return;
++    }
+     labelEl.textContent = config.label;
+     labelEl.style.display = config.label ? "" : "none";
+     if (config.label) {
+@@ -1438,7 +1522,7 @@
+
+   function setHighlight(index: number, scroll = true) {
+     if (highlighted === index) return;
+-    const options = popup.children;
++    const options = optionEls;
+     if (highlighted >= 0 && options[highlighted]) {
+       options[highlighted].removeAttribute("data-highlighted");
+     }
+@@ -1447,7 +1531,7 @@
+       const el = options[index] as HTMLElement;
+       el.setAttribute("data-highlighted", "");
+       trigger.setAttribute("aria-activedescendant", el.id);
+-      if (scroll && phase === "open") el.scrollIntoView({ block: "nearest" });
++      if (scroll && phase === "open" && !config.passive) el.scrollIntoView({ block: "nearest" });
+     } else {
+       trigger.removeAttribute("aria-activedescendant");
+     }
+@@ -1463,62 +1547,209 @@
+     return -1;
+   }
+
++  type ClipBounds = { left: number; top: number; right: number; bottom: number };
++
++  function clipBounds(): ClipBounds {
++    const bounds: ClipBounds = {
++      left: 0,
++      top: 0,
++      right: window.innerWidth || 0,
++      bottom: window.innerHeight || 0,
++    };
++    try {
++      let el = container.parentElement;
++      while (el && el !== document.documentElement) {
++        const cs = getComputedStyle(el);
++        const clipsX = !!cs.overflowX && cs.overflowX !== "visible";
++        const clipsY = !!cs.overflowY && cs.overflowY !== "visible";
++        if (clipsX || clipsY) {
++          const r = el.getBoundingClientRect();
++          const cw = el.clientWidth;
++          const ch = el.clientHeight;
++          if (cw > 0 && ch > 0) {
++            if (clipsX) {
++              bounds.left = Math.max(bounds.left, r.left + el.clientLeft);
++              bounds.right = Math.min(bounds.right, r.left + el.clientLeft + cw);
++            }
++            if (clipsY) {
++              bounds.top = Math.max(bounds.top, r.top + el.clientTop);
++              bounds.bottom = Math.min(bounds.bottom, r.top + el.clientTop + ch);
++            }
++          }
++        }
++        el = el.parentElement;
++      }
++    } catch {
++      // fall back to viewport bounds
++    }
++    if (!(bounds.right > bounds.left)) {
++      bounds.left = 0;
++      bounds.right = window.innerWidth || 1;
++    }
++    if (!(bounds.bottom > bounds.top)) {
++      bounds.top = 0;
++      bounds.bottom = window.innerHeight || 1;
++    }
++    return bounds;
++  }
++
++  function focusGridBounds() {
++    if (!surfaceOnly || !focusRect) return null;
++    const x = Math.max(0, Math.min(pw, focusRect.x));
++    const y = Math.max(0, Math.min(ph, focusRect.y));
++    const w = Math.max(0, Math.min(pw - x, focusRect.w));
++    const h = Math.max(0, Math.min(ph - y, focusRect.h));
++    if (w < 1 || h < 1) return null;
++    return { x, y, w, h };
++  }
++
+   function measure() {
+-    tw = trigger.offsetWidth;
+-    th = trigger.offsetHeight;
+     triggerRadius = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 0;
+-    const gap = parseFloat(getComputedStyle(container).getPropertyValue("--ps-gap")) || 8;
++    const triggerRect = trigger.getBoundingClientRect();
++    const containerRect = container.getBoundingClientRect();
++    const clip = clipBounds();
++    const insetX = Math.min(8, Math.max(0, (clip.right - clip.left) / 4));
++    const insetY = Math.min(8, Math.max(0, (clip.bottom - clip.top) / 4));
++    const safeLeft = clip.left + insetX;
++    const safeRight = clip.right - insetX;
++    const safeTop = clip.top + insetY;
++    const safeBottom = clip.bottom - insetY;
+
+     host.style.display = "block";
++    stage.style.display = "block";
+     hideMenu(true);
+-    popup.style.width = "max-content";
+-    popup.style.minWidth = `${tw}px`;
+-    const natural = popup.getBoundingClientRect();
+-    pw = Math.ceil(natural.width);
+-    ph = Math.ceil(natural.height);
+-    popup.style.width = `${pw}px`;
+-    popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
+-
+-    if (config.side === "top") side = -1;
+-    else if (config.side === "bottom") side = 1;
+-    else {
+-      const rect = trigger.getBoundingClientRect();
+-      const below = window.innerHeight - rect.bottom;
+-      const above = rect.top;
+-      side = below < ph + gap + 12 && above > below ? -1 : 1;
+-    }
++    let popupLeft: number;
++    let popupTop: number;
++    if (config.overlay) {
++      tw = Math.max(1, triggerRect.width);
++      th = Math.max(1, triggerRect.height);
++      pw = Math.max(1, triggerRect.width);
++      ph = Math.max(1, triggerRect.height);
++      popupLeft = triggerRect.left;
++      popupTop = triggerRect.top;
++      side = 1;
++      popup.style.minWidth = "0";
++      popup.style.width = `${pw}px`;
++      popup.style.maxWidth = `${pw}px`;
++      popup.style.height = `${ph}px`;
++      popup.style.maxHeight = `${ph}px`;
++      popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
++      const fg = focusGridBounds();
++      valueRect = fg
++        ? { x: fg.x, y: fg.y, w: fg.w, h: fg.h }
++        : { x: 0, y: 0, w: pw, h: ph };
++    } else {
++      tw = trigger.offsetWidth;
++      th = trigger.offsetHeight;
++      const gap = parseFloat(getComputedStyle(container).getPropertyValue("--ps-gap")) || 8;
++      popup.style.width = "max-content";
++      popup.style.maxWidth = "none";
++      popup.style.minWidth = `${Math.max(1, Math.floor(tw))}px`;
++      popup.style.maxHeight = "";
++      const popupStyle = getComputedStyle(popup);
++      const cssMaxHeight = parseFloat(popupStyle.maxHeight);
++      const maxHeightCap =
++        Number.isFinite(cssMaxHeight) && cssMaxHeight > 0 ? cssMaxHeight : 320;
++      const natural = popup.getBoundingClientRect();
++      const naturalWidth = Math.ceil(natural.width);
++
++      const anchorLeft = Math.min(Math.max(triggerRect.left, safeLeft), safeRight);
++      const minPopupWidth = Math.min(
++        Math.max(1, Math.floor(tw)),
++        Math.max(1, safeRight - safeLeft),
++      );
++      const desiredWidth = Math.max(naturalWidth, Math.max(1, Math.floor(tw)));
++      const availableWidth = Math.max(1, safeRight - safeLeft);
++      let widthCandidate = Math.min(desiredWidth, availableWidth);
++      if (widthCandidate < minPopupWidth) {
++        widthCandidate = Math.min(minPopupWidth, availableWidth);
++      }
++      pw = Math.max(1, Math.floor(widthCandidate));
++      popupLeft = Math.min(
++        Math.max(anchorLeft, safeLeft),
++        Math.max(safeLeft, safeRight - pw),
++      );
++      popup.style.width = `${pw}px`;
++      popup.style.maxWidth = `${pw}px`;
+
+-    hostX = -PAD;
+-    hostY = side > 0 ? th + gap - PAD : -gap - ph - PAD;
++      const naturalHeight = Math.ceil(popup.getBoundingClientRect().height);
++      const spaceBelow = Math.max(0, safeBottom - triggerRect.bottom - gap);
++      const spaceAbove = Math.max(0, triggerRect.top - safeTop - gap);
++      if (config.side === "top") side = -1;
++      else if (config.side === "bottom") side = 1;
++      else {
++        const fitsBelow = spaceBelow >= naturalHeight;
++        const fitsAbove = spaceAbove >= naturalHeight;
++        if (fitsBelow) side = 1;
++        else if (fitsAbove) side = -1;
++        else side = spaceAbove > spaceBelow ? -1 : 1;
++      }
++      const sideSpace = side > 0 ? spaceBelow : spaceAbove;
++      const effectiveMaxHeight = Math.max(
++        0,
++        Math.min(maxHeightCap, Math.floor(sideSpace)),
++      );
++      popup.style.maxHeight = `${effectiveMaxHeight}px`;
++      ph = Math.ceil(popup.getBoundingClientRect().height);
++      if (ph > sideSpace) {
++        popup.style.maxHeight = `${Math.max(0, Math.floor(sideSpace))}px`;
++        ph = Math.ceil(popup.getBoundingClientRect().height);
++      }
++      if (ph > sideSpace) ph = Math.max(0, Math.floor(sideSpace));
++      popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
++
++      popupTop = side > 0 ? triggerRect.bottom + gap : triggerRect.top - gap - ph;
++      const maxTop = Math.max(safeTop, safeBottom - ph);
++      popupTop = Math.min(Math.max(popupTop, safeTop), maxTop);
++    }
++
++    const popupLeftRel = popupLeft - containerRect.left;
++    const popupTopRel = popupTop - containerRect.top;
++    hostX = popupLeftRel - PAD;
++    hostY = popupTopRel - PAD;
+     const hw = pw + PAD * 2;
+     const hh = ph + PAD * 2;
+-    host.style.left = `${hostX}px`;
+-    host.style.top = `${hostY}px`;
+-    host.style.width = `${hw}px`;
+-    host.style.height = `${hh}px`;
+
++    const hostLeftViewport = containerRect.left + hostX;
++    const hostTopViewport = containerRect.top + hostY;
+     const marginX = Math.max(56, pw * 0.22) + 24;
+-    const minX = Math.min(0, hostX) - marginX;
+-    const maxX = Math.max(tw, hostX + hw) + marginX;
+-    let minY: number;
+-    let maxY: number;
+-    if (side > 0) {
+-      minY = -110;
+-      maxY = hostY + hh + 110;
+-    } else {
+-      minY = hostY - 110;
+-      maxY = th + 110;
+-    }
+-    outX = Math.floor(minX);
+-    outY = Math.floor(minY);
+-    outW = Math.ceil(maxX - outX);
+-    outH = Math.ceil(maxY - outY);
+-    output.style.left = `${outX}px`;
+-    output.style.top = `${outY}px`;
++    const desiredMinX = Math.min(hostLeftViewport, triggerRect.left) - marginX;
++    const desiredMaxX = Math.max(hostLeftViewport + hw, triggerRect.right) + marginX;
++    const desiredMinY = Math.min(hostTopViewport, triggerRect.top) - 110;
++    const desiredMaxY = Math.max(hostTopViewport + hh, triggerRect.bottom) + 110;
++    let stageLeft = Math.max(desiredMinX, clip.left);
++    let stageTop = Math.max(desiredMinY, clip.top);
++    let stageRight = Math.min(desiredMaxX, clip.right);
++    let stageBottom = Math.min(desiredMaxY, clip.bottom);
++    if (!(stageRight > stageLeft)) {
++      stageLeft = clip.left;
++      stageRight = Math.max(clip.left + 1, clip.right);
++    }
++    if (!(stageBottom > stageTop)) {
++      stageTop = clip.top;
++      stageBottom = Math.max(clip.top + 1, clip.bottom);
++    }
++    outX = stageLeft - containerRect.left;
++    outY = stageTop - containerRect.top;
++    outW = Math.max(1, stageRight - stageLeft);
++    outH = Math.max(1, stageBottom - stageTop);
++
++    stage.style.left = `${outX}px`;
++    stage.style.top = `${outY}px`;
++    stage.style.width = `${outW}px`;
++    stage.style.height = `${outH}px`;
++    host.style.left = `${hostLeftViewport - stageLeft}px`;
++    host.style.top = `${hostTopViewport - stageTop}px`;
++    host.style.width = `${hw}px`;
++    host.style.height = `${hh}px`;
++    output.style.left = "0px";
++    output.style.top = "0px";
+     output.style.width = `${outW}px`;
+     output.style.height = `${outH}px`;
+
+-    valueRect = textRect(currentEl) ?? { x: tw * 0.3, y: th * 0.5 - 6, w: tw * 0.4, h: 12 };
++    if (!config.overlay) {
++      valueRect = textRect(currentEl) ?? { x: tw * 0.3, y: th * 0.5 - 6, w: tw * 0.4, h: 12 };
++    }
+     dpr = rendererPixelRatio();
+     rendererResize(Math.max(1, Math.round(outW * dpr)), Math.max(1, Math.round(outH * dpr)));
+     if (native && host instanceof HTMLCanvasElement) {
+@@ -1545,19 +1776,26 @@
+   }
+
+   function buildGrid() {
++    const fg = focusGridBounds();
++    const gridW = fg ? fg.w : pw;
++    const gridH = fg ? fg.h : ph;
+     cell = Math.max(1, config.particleSize) * (modeIndex() === 2 ? 2 : 1);
+-    while (Math.ceil(pw / cell) * Math.ceil(ph / cell) > MAX_CELLS) cell += 0.5;
+-    cols = Math.max(1, Math.ceil(pw / cell));
+-    rows = Math.max(1, Math.ceil(ph / cell));
++    while (Math.ceil(gridW / cell) * Math.ceil(gridH / cell) > MAX_CELLS) cell += 0.5;
++    cols = Math.max(1, fg ? Math.floor(gridW / cell) : Math.ceil(gridW / cell));
++    rows = Math.max(1, fg ? Math.floor(gridH / cell) : Math.ceil(gridH / cell));
+     mask = new Uint8Array(cols * rows);
+
+-    const popupX = hostX + PAD;
+-    const popupY = hostY + PAD;
++    const popupX = hostX + PAD + (fg ? fg.x : 0);
++    const popupY = hostY + PAD + (fg ? fg.y : 0);
+     const list: number[] = [];
+     const corners: number[] = [];
+     const r = popupRadius;
+     for (let row = 0; row < rows; row++) {
+       for (let col = 0; col < cols; col++) {
++        if (fg) {
++          list.push(row * cols + col);
++          continue;
++        }
+         const cx = (col + 0.5) * cell;
+         const cy = (row + 0.5) * cell;
+         const qx = Math.max(Math.abs(cx - pw / 2) - (pw / 2 - r), 0);
+@@ -1643,6 +1881,7 @@
+   }
+
+   function drawReplica() {
++    if (surfaceOnly) return null;
+     const hw = pw + PAD * 2;
+     const hh = ph + PAD * 2;
+     if (!replica) replica = document.createElement("canvas");
+@@ -1711,9 +1950,11 @@
+       ctx.stroke();
+     }
+
+-    const options = popup.children;
++    const options = Array.from(
++      popup.querySelectorAll<HTMLElement>(".cui-ps-option, .cui-ps-group-label"),
++    );
+     for (let i = 0; i < options.length; i++) {
+-      const option = options[i] as HTMLElement;
++      const option = options[i];
+       const os = getComputedStyle(option);
+       const rect = option.getBoundingClientRect();
+       const x = rect.left - popupBox.left;
+@@ -1838,6 +2079,11 @@
+
+   function origin(i: number, out: [number, number]) {
+     out[0] = valueRect.x + rand[i * 6] * valueRect.w;
++    if (config.overlay) {
++      out[1] = (side > 0 ? valueRect.y + valueRect.h - cell * 0.8
++        : valueRect.y + cell * 0.8) + (rand[i * 6 + 1] - 0.5) * cell * 0.6;
++      return;
++    }
+     out[1] = (side > 0 ? th - cell * 0.8 : cell * 0.8) + (rand[i * 6 + 1] - 0.5) * cell * 0.6;
+   }
+
+@@ -1881,18 +2127,24 @@
+         y += wobble * 0.7 * noiseY(i, t);
+       }
+       if (wasHome[i]) {
+-        const slack = pw * 0.15 + 8;
+-        const left = hostX + PAD - slack;
+-        x = Math.min(Math.max(x, left), left + pw + slack * 2);
++        const focusMode = surfaceOnly && focusRect !== null;
++        const boundX = focusMode ? valueRect.x : hostX + PAD;
++        const boundW = focusMode ? valueRect.w : pw;
++        const slack = boundW * 0.15 + 8;
++        const left = boundX - slack;
++        x = Math.min(Math.max(x, left), left + boundW + slack * 2);
+         const loose = 1 - smooth(0.55, 1, s);
+-        const beyond = Math.max(0, -x, x - tw);
++        const beyondRight = focusMode ? boundX + boundW : tw;
++        const beyond = Math.max(0, -x, x - beyondRight);
+         const droop =
+           (beyond * 0.65 + beyond * beyond * 0.006) * loose * (0.7 + 0.6 * rand[i * 6 + 3]);
+         const rough = 1 - smooth(0.15, 0.85, s);
+         const ragged =
+           (rand[i * 6 + 1] * 3 + noiseY(i, t) * 0.8) * cell * rough;
+         y += side * (droop + ragged);
+-        const top = (side > 0 ? th - cell : cell) + side * droop;
++        const boundTop = focusMode ? valueRect.y : 0;
++        const boundH = focusMode ? valueRect.h : th;
++        const top = (side > 0 ? boundTop + boundH - cell : boundTop + cell) + side * droop;
+         const over = side > 0 ? top - y : y - top;
+         if (over > 0) y += side * over * 0.7;
+       }
+@@ -1964,7 +2216,9 @@
+   function beginOpen(t: number) {
+     const k = speed();
+     const spread = clamp01(config.spread);
+-    const centerX = hostX + PAD + pw / 2;
++    const focusMode = surfaceOnly && focusGridBounds() !== null;
++    const centerX = focusMode ? valueRect.x + valueRect.w / 2 : hostX + PAD + pw / 2;
++    const spanW = focusMode ? valueRect.w : pw;
+     const o: [number, number] = [0, 0];
+     let maxDist = 1;
+     for (let i = 0; i < count; i++) {
+@@ -1972,7 +2226,7 @@
+       maxDist = Math.max(maxDist, Math.hypot(homeX[i] - o[0], homeY[i] - o[1]));
+     }
+     const axis = (valueRect.x + valueRect.w / 2 + centerX) / 2;
+-    const reach = Math.max(axis - (hostX + PAD), hostX + PAD + pw - axis, 1);
++    const reach = Math.max(axis - (hostX + PAD), hostX + PAD + spanW - axis, 1);
+     for (let i = 0; i < count; i++) {
+       evaluate(i, t);
+       const r = i * 6;
+@@ -2007,7 +2261,7 @@
+         dur[i] = (0.4 + 0.28 * dist + 0.1 * rand[r + 5]) / k;
+         c1x[i] = (0.6 + 2.6 * spread) * (0.6 + 0.4 * rand[r + 2]);
+         c1y[i] = Math.min(0.62, 0.5 * Math.pow(across, 1.1) * (0.75 + 0.5 * rand[r + 3]));
+-        c2x[i] = ((tx - centerX) / (pw / 2)) * spread * (8 + 24 * rand[r + 5]);
++        c2x[i] = ((tx - centerX) / Math.max(1, spanW / 2)) * spread * (8 + 24 * rand[r + 5]);
+         c2y[i] = side * (rand[r + 1] - 0.5) * 10;
+         wasHome[i] = 1;
+       }
+@@ -2017,8 +2271,8 @@
+     }
+     shadowFrom = currentShadow(t);
+     shadowTo = 1;
+-    shadowStart = t + 0.42 / k;
+-    shadowDur = 0.4 / k;
++    shadowStart = t + (surfaceOnly ? 0 : 0.42 / k);
++    shadowDur = surfaceOnly ? 0.04 : 0.4 / k;
+   }
+
+   function beginClose(t: number) {
+@@ -2211,7 +2465,7 @@
+         data[o + 7] = 0;
+         data[o + 8] = 0;
+         data[o + 9] = 0;
+-        data[o + 10] = 1;
++        data[o + 10] = config.overlay ? 0 : 1;
+         data[o + 11] = 0;
+         n++;
+         continue;
+@@ -2235,7 +2489,7 @@
+       data[o + 7] = state.tex;
+       data[o + 8] = (homeX[i] - hostX) / hw;
+       data[o + 9] = (homeY[i] - hostY) / hh;
+-      data[o + 10] = 1;
++      data[o + 10] = config.overlay ? 0 : 1;
+       data[o + 11] = style;
+       n++;
+     }
+@@ -2277,7 +2531,7 @@
+     }
+
+     const shadow = currentShadow(t);
+-    const panelVisible = panelReady && (phase === "opening" || phase === "closing");
++    const panelVisible = !surfaceOnly && panelReady && (phase === "opening" || phase === "closing");
+     if (panelVisible) {
+       const corner = Math.round(shadow * 255);
+       for (let i = 0; i < cornerCells.length; i++) mask[cornerCells[i]] = corner;
+@@ -2363,15 +2617,17 @@
+       openedWithParticles = false;
+       measure();
+       hideMenu(false);
+-      popup.animate(
+-        reducedMotion
+-          ? [{ opacity: 0 }, { opacity: 1 }]
+-          : [
+-              { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
+-              { opacity: 1, transform: "none" },
+-            ],
+-        { duration: 150, easing: EASE },
+-      );
++      if (!effectsDisabled()) {
++        popup.animate(
++          reducedMotion
++            ? [{ opacity: 0 }, { opacity: 1 }]
++            : [
++                { opacity: 0, transform: `translateY(${-4 * side}px) scale(.98)` },
++                { opacity: 1, transform: "none" },
++              ],
++          { duration: 150, easing: EASE },
++        );
++      }
+       requestNativePaint();
+       scrollHighlightIntoView();
+       return;
+@@ -2380,6 +2636,14 @@
+     output.style.display = "block";
+     if (!wasClosing) {
+       measure();
++      if (surfaceOnly && !focusGridBounds()) {
++        phase = "open";
++        openedWithParticles = false;
++        output.style.display = "none";
++        rendererClear();
++        scrollHighlightIntoView();
++        return;
++      }
+       buildGrid();
+       panelReady = false;
+     } else {
+@@ -2393,7 +2657,7 @@
+     const t = performance.now() / 1000;
+     if (native) {
+       requestNativePaint();
+-    } else {
++    } else if (!surfaceOnly) {
+       const image = drawReplica();
+       if (image) {
+         rendererUploadPanel(image);
+@@ -2422,8 +2686,26 @@
+     onOpenChange?.(false);
+     const accent = accentFor(indexOf(selected));
+
+-    if (!animated) {
++    if (surfaceOnly) {
++      phase = "closed";
++      cancelClosePending();
++      if (morphActive) endMorph();
++      host.style.display = "none";
++      output.style.display = "none";
++      rendererClear();
++      return;
++    }
++
++    if (!animated || effectsDisabled()) {
+       phase = "closed";
++      cancelClosePending();
++      if (morphActive) endMorph();
++      if (effectsDisabled()) {
++        host.style.display = "none";
++        output.style.display = "none";
++        rendererClear();
++        return;
++      }
+       const animation = popup.animate([{ opacity: 1 }, { opacity: 0 }], {
+         duration: 100,
+         easing: EASE,
+@@ -2539,6 +2821,10 @@
+       hideMenu(false);
+       if (!morphActive) rendererClear();
+     }
++    if (surfaceOnly) {
++      output.style.display = "none";
++      rendererClear();
++    }
+     scrollHighlightIntoView();
+   }
+
+@@ -2573,7 +2859,8 @@
+   }
+
+   function scrollHighlightIntoView() {
+-    const el = highlighted >= 0 ? (popup.children[highlighted] as HTMLElement) : null;
++    if (config.passive) return;
++    const el = highlighted >= 0 ? optionEls[highlighted] : null;
+     if (el && popup.scrollHeight > popup.clientHeight) {
+       el.scrollIntoView({ block: "nearest" });
+     }
+@@ -2805,6 +3092,118 @@
+     closeMenu();
+   }
+
++  function onDocumentKeyDown(event: KeyboardEvent) {
++    if (event.key !== "Escape") return;
++    if (phase !== "open" && phase !== "opening") return;
++    event.preventDefault();
++    event.stopPropagation();
++    closeMenu();
++  }
++
++  let relayoutFrame = 0;
++
++  function relayout() {
++    if (destroyed) return;
++    if (surfaceOnly) {
++      if (phase === "closed") {
++        measure();
++        return;
++      }
++      const wasOpening = phase === "opening";
++      measure();
++      if (!focusGridBounds()) {
++        finishAll();
++        output.style.display = "none";
++        rendererClear();
++        return;
++      }
++      if (wasOpening) {
++        buildGrid();
++        panelReady = false;
++        uploadGlyphs();
++        shadeAll(accentFor(indexOf(selected)));
++        const t = performance.now() / 1000;
++        beginOpen(t);
++        step(t);
++        kick();
++      } else if (raf) {
++        kick();
++      }
++      return;
++    }
++    if (phase === "closed") {
++      if (config.overlay) measure();
++      return;
++    }
++    if (phase === "open") {
++      measure();
++      hideMenu(false);
++      requestNativePaint();
++      return;
++    }
++    if (phase === "opening" || phase === "closing") {
++      if (!config.overlay) {
++        finishAll();
++        return;
++      }
++      const prevW = pw;
++      const prevH = ph;
++      measure();
++      if (phase === "opening" && (Math.abs(pw - prevW) > 0.5 || Math.abs(ph - prevH) > 0.5)) {
++        finishAll();
++        return;
++      }
++      if (phase === "opening") {
++        if (native) {
++          requestNativePaint();
++        } else {
++          const image = drawReplica();
++          if (image) {
++            rendererUploadPanel(image);
++            panelReady = true;
++          }
++        }
++      }
++      if (raf) kick();
++    }
++  }
++
++  function scheduleRelayout() {
++    if (destroyed || relayoutFrame) return;
++    relayoutFrame = requestAnimationFrame(() => {
++      relayoutFrame = 0;
++      if (phase === "closed") return;
++      relayout();
++    });
++  }
++
++  function onWindowResize() {
++    if (destroyed) return;
++    if (config.overlay) {
++      scheduleRelayout();
++      return;
++    }
++    if (phase === "opening" || phase === "closing") finishAll();
++    if (phase !== "open") return;
++    measure();
++    hideMenu(false);
++    requestNativePaint();
++  }
++
++  function onDocumentScroll(event: Event) {
++    if (destroyed) return;
++    if (phase !== "open" && phase !== "opening") return;
++    const target = event.target as Node | null;
++    if (target && popup.contains(target)) return;
++    scheduleRelayout();
++  }
++
++  function onViewportChange() {
++    if (destroyed) return;
++    if (phase === "closed") return;
++    scheduleRelayout();
++  }
++
+   function onFocusOut(event: FocusEvent) {
+     if (phase !== "open" && phase !== "opening") return;
+     const next = event.relatedTarget as Node | null;
+@@ -2827,19 +3226,29 @@
+   }
+
+   function prewarm() {
+-    if (!config.disabled && !reducedMotion) rendererReady();
++    if (!config.disabled && !effectsDisabled()) rendererReady();
+   }
+
+-  trigger.addEventListener("click", onTriggerClick);
+-  trigger.addEventListener("keydown", onKeyDown);
+-  trigger.addEventListener("pointerenter", prewarm);
+-  trigger.addEventListener("focus", prewarm);
+-  popup.addEventListener("pointermove", onPopupPointerMove);
+-  popup.addEventListener("click", onPopupClick);
+-  box.addEventListener("mousedown", onPopupMouseDown);
+-  container.addEventListener("focusout", onFocusOut);
+-  document.addEventListener("pointerdown", onDocumentPointerDown, true);
++  if (!config.passive) {
++    trigger.addEventListener("click", onTriggerClick);
++    trigger.addEventListener("keydown", onKeyDown);
++    trigger.addEventListener("pointerenter", prewarm);
++    trigger.addEventListener("focus", prewarm);
++    popup.addEventListener("pointermove", onPopupPointerMove);
++    popup.addEventListener("click", onPopupClick);
++    box.addEventListener("mousedown", onPopupMouseDown);
++    container.addEventListener("focusout", onFocusOut);
++    document.addEventListener("pointerdown", onDocumentPointerDown, true);
++    document.addEventListener("keydown", onDocumentKeyDown);
++  }
+   document.addEventListener("visibilitychange", onVisibility);
++  window.addEventListener("resize", onWindowResize, { passive: true });
++  document.addEventListener("scroll", onDocumentScroll, { capture: true, passive: true });
++  window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
++  window.visualViewport?.addEventListener("scroll", onViewportChange, { passive: true });
++  window.addEventListener("orientationchange", onViewportChange, { passive: true });
++  const screenOrientation = typeof screen !== "undefined" ? screen.orientation : null;
++  screenOrientation?.addEventListener?.("change", onViewportChange);
+   motionQuery.addEventListener("change", onMotionChange);
+   schemeQuery.addEventListener("change", syncScheme);
+   const themeObserver = new MutationObserver(syncScheme);
+@@ -2854,12 +3263,16 @@
+     });
+   }
+
+-  let observedWidth = -1;
++  let observedSize = "";
+   const resizeObserver = new ResizeObserver(() => {
+     if (destroyed) return;
+-    const width = trigger.offsetWidth;
+-    if (width === observedWidth) return;
+-    observedWidth = width;
++    const size = `${trigger.offsetWidth}x${trigger.offsetHeight}`;
++    if (size === observedSize) return;
++    observedSize = size;
++    if (config.overlay) {
++      scheduleRelayout();
++      return;
++    }
+     if (phase === "opening" || phase === "closing") finishAll();
+     if (phase !== "open") return;
+     measure();
+@@ -2895,6 +3308,8 @@
+         if (phase === "opening" || phase === "closing") finishAll();
+         renderItems();
+         if (phase === "open") {
++          const idx = indexOf(selected);
++          setHighlight(idx >= 0 && !items[idx].disabled ? idx : -1, false);
+           measure();
+           hideMenu(false);
+           requestNativePaint();
+@@ -2924,11 +3339,50 @@
+     },
+     open: openMenu,
+     close: () => closeMenu(),
++    relayout,
++    setFocusRect(rect) {
++      focusRect = rect && rect.w > 0 && rect.h > 0
++        ? { x: rect.x, y: rect.y, w: rect.w, h: rect.h }
++        : null;
++      if (surfaceOnly && phase === "open") measure();
++    },
++    pulse() {
++      if (destroyed || config.disabled || !surfaceOnly || !focusRect) return;
++      if (!focusRect || focusRect.w < 1 || focusRect.h < 1) return;
++      if (effectsDisabled() || !particlesOn()) return;
++      cancelClosePending();
++      if (phase === "opening" || phase === "closing") finishAll();
++      const index = indexOf(selected);
++      setHighlight(index >= 0 && !items[index].disabled ? index : enabledFrom(0, 1), false);
++      setOpenAttr(true);
++      popup.style.pointerEvents = "";
++      output.style.display = "block";
++      host.style.display = "block";
++      hideMenu(true);
++      measure();
++      if (!focusGridBounds()) {
++        phase = "open";
++        output.style.display = "none";
++        rendererClear();
++        return;
++      }
++      buildGrid();
++      panelReady = false;
++      phase = "opening";
++      openedWithParticles = true;
++      uploadGlyphs();
++      shadeAll(accentFor(index >= 0 ? index : 0));
++      const t = performance.now() / 1000;
++      beginOpen(t);
++      step(t);
++      kick();
++    },
+     focus: () => trigger.focus(),
+     destroy() {
+       destroyed = true;
+       cancelClosePending();
+       if (raf) cancelAnimationFrame(raf);
++      if (relayoutFrame) cancelAnimationFrame(relayoutFrame);
+       window.clearTimeout(typeTimer);
+       trigger.removeEventListener("click", onTriggerClick);
+       trigger.removeEventListener("keydown", onKeyDown);
+@@ -2939,7 +3393,14 @@
+       box.removeEventListener("mousedown", onPopupMouseDown);
+       container.removeEventListener("focusout", onFocusOut);
+       document.removeEventListener("pointerdown", onDocumentPointerDown, true);
++      document.removeEventListener("keydown", onDocumentKeyDown);
+       document.removeEventListener("visibilitychange", onVisibility);
++      window.removeEventListener("resize", onWindowResize);
++      document.removeEventListener("scroll", onDocumentScroll, true);
++      window.visualViewport?.removeEventListener("resize", onViewportChange);
++      window.visualViewport?.removeEventListener("scroll", onViewportChange);
++      window.removeEventListener("orientationchange", onViewportChange);
++      screenOrientation?.removeEventListener?.("change", onViewportChange);
+       motionQuery.removeEventListener("change", onMotionChange);
+       schemeQuery.removeEventListener("change", syncScheme);
+       themeObserver.disconnect();

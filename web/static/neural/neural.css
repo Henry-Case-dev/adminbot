@@ -2225,7 +2225,7 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
   position: fixed;
   z-index: calc(var(--overlay-z, 50) + 1);
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
 }
 .nc-scope-select-effect .cui-ps { height: 100%; width: 100%; }
 .nc-scope-select-effect .cui-ps-trigger {
@@ -2248,6 +2248,9 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
   overflow: hidden !important;
   overscroll-behavior: none;
   border-style: solid;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 .nc-scope-select-effect .cui-ps-option {
   margin: 0 !important;
@@ -4073,6 +4076,22 @@ html[data-neural-ui] .card[data-status-error] {
 /* Status text stays clean over the analog layer; VHS keeps its character
    over neutral surfaces and the page background without becoming noise. */
 html[data-neural-ui] .nc-vhs-output { opacity: 0.24; }
+/* The scope menu is a real opaque working surface; the passive Particle
+   Select layer above it only carries transient particles. */
+html[data-neural-ui] #scope-panel {
+  background-color: #101216 !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* While the scroll frontier actively transforms content, lower the competing
+   background hatch/VHS intensity so dust/glyphs remain readable. */
+html[data-neural-ui] .app-shell[data-scroll-effect="1"] .nc-bg canvas {
+  opacity: calc(var(--nc-bg-opacity) * 0.62) !important;
+  filter: contrast(1.0) !important;
+}
+html[data-neural-ui] .app-shell[data-scroll-effect="1"] .nc-vhs-output {
+  opacity: 0.12;
+}
 /* Reduced motion: static composition, no effect-dependent readability. */
 @media (prefers-reduced-motion: reduce) {
   html[data-neural-ui] .nc-vhs-output { display: none !important; }

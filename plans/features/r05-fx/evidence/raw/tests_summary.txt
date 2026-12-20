@@ -1,0 +1,11 @@
+R05-FX test summary (candidate working tree)
+JS: 29/29 PASS (see raw/js_tests.txt)
+Python scope_selector_round1025: 21 passed
+Provenance: PROVENANCE_R05_FX_OK True (see raw/provenance_verify.txt)
+R04 Playwright: 5 passed (see raw/r04_pytest.txt tail)
+scope: tests/test_scope_selector_round1025.py::TestSelectorPersistent::test_selector_is_single_listbox_with_search
+scope:   /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+scope:     warnings.warn(
+scope: 
+scope: -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+scope: 21 passed, 1 warning in 2.73s

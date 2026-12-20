@@ -1,0 +1,23 @@
+patch_body_equals_trimmed_diff: PASS sha=669a3e9657dc54fce4b270389237c1fdb50bc433628637a60d01375f89931bb2
+upstream_original_unchanged: PASS 20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682
+patch_fwd_ok: PASS rc=0
+patch_rev_ok: PASS rc=0
+bundle_build_ok: PASS 
+  ...b01b46-21156271-8390caddd31e/tmp/r05-build-lrqhgnk5/canvas-ui.js  189.7kb
+
+⚡ Done in 6ms
+bundle_byte_identical: PASS sha=9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f
+sum:web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts: PASS
+sum:web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: PASS
+sum:web/static/neural/vendor/canvas-ui.js: PASS
+sum:plans/features/r05-fx/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05.patch: PASS
+provenance_doc_r05: PASS
+particle_scroll_adapter_unchanged_r05: PASS
+src_marker:const surfaceOnly = Boolean(config.ove: PASS
+src_marker:if (surfaceOnly) return null;: PASS
+src_marker:function focusGridBounds(): PASS
+src_marker:setFocusRect(rect): PASS
+src_marker:pulse(): PASS
+src_marker:if (!config.passive) {: PASS
+src_marker:group?: string;: PASS
+PROVENANCE_R05_FX_OK True

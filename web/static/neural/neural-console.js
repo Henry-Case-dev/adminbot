@@ -221,7 +221,15 @@
       '     :aria-hidden="decorative ? \'true\' : null" ref="el"></pre>'
     ].join('\n'),
     mounted: function () {
-      this._onQuality = function () { this.renderRecipe(); }.bind(this);
+      this._onQuality = function () {
+        // Only a transition to/from static mode needs an ASCII rerender.
+        // Full<->light quality adaptation must not restart one-shot recipes
+        // (e.g. the Status checked-at scramble), shift card height mid-scroll
+        // or invalidate a prepared scroll raster.
+        var st = asciiStaticMode();
+        if (this._lastAsciiStatic === st) return;
+        this.renderRecipe();
+      }.bind(this);
       if (root.addEventListener) root.addEventListener('neural-system-mode-change', this._onQuality);
       this._setupFit();
       this.renderRecipe();
@@ -302,6 +310,7 @@
           if (this._fitCols) opts = Object.assign({}, baseOpts, { cols: this._fitCols });
         }
         var staticMode = asciiStaticMode();
+        this._lastAsciiStatic = staticMode;
         if (this.once) {
           this.cleanup();
           var self = this;
@@ -964,6 +973,17 @@
       if (eff.panel && eff.onPanelScroll) {
         try { eff.panel.removeEventListener('scroll', eff.onPanelScroll); } catch (e3) {}
       }
+      if (eff.panel && eff.onPanelPointerMove) {
+        try { eff.panel.removeEventListener('pointermove', eff.onPanelPointerMove); } catch (e3b) {}
+      }
+      if (eff.panel && eff.onPanelPointerLeave) {
+        try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
+      }
+      if (eff.onAnyScroll) {
+        try { document.removeEventListener('scroll', eff.onAnyScroll, true); } catch (e3d) {}
+        try { window.removeEventListener('scroll', eff.onAnyScroll); } catch (e3e) {}
+        eff.onAnyScroll = null;
+      }
       if (eff.onViewport) {
         try { window.removeEventListener('resize', eff.onViewport); } catch (e4) {}
         try { window.removeEventListener('orientationchange', eff.onViewport); } catch (e5) {}
@@ -973,6 +993,7 @@
             window.visualViewport.removeEventListener('scroll', eff.onViewport);
           }
         } catch (e6) {}
+        eff.onViewport = null;
       }
     }
 
@@ -993,8 +1014,16 @@
       if (!eff) return;
       if (eff.mo) { try { eff.mo.disconnect(); } catch (e1) {} eff.mo = null; }
       if (eff.ro) { try { eff.ro.disconnect(); } catch (e2) {} eff.ro = null; }
-      if (eff.panel && eff.onPanelScroll) {
-        try { eff.panel.removeEventListener('scroll', eff.onPanelScroll); } catch (e3) {}
+      if (eff.panel) {
+        if (eff.onPanelScroll) {
+          try { eff.panel.removeEventListener('scroll', eff.onPanelScroll); } catch (e3) {}
+        }
+        if (eff.onPanelPointerMove) {
+          try { eff.panel.removeEventListener('pointermove', eff.onPanelPointerMove); } catch (e3b) {}
+        }
+        if (eff.onPanelPointerLeave) {
+          try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
+        }
       }
       eff.panel = null;
     }
@@ -1016,8 +1045,41 @@
       eff.readyFrames = 0;
       eff.layoutKey = null;
       eff.styleKey = null;
+      eff.focusKey = '';
+      eff.activeHoverKey = null;
+      eff.activeRowKey = null;
       eff.onPanelScroll = function () { scheduleScopeSync(eff); };
       try { panel.addEventListener('scroll', eff.onPanelScroll, { passive: true }); } catch (e0) {}
+      eff.onPanelPointerMove = function (ev) {
+        var o = null;
+        try {
+          if (ev && ev.target && ev.target.closest) o = ev.target.closest('.scope-option');
+        } catch (eP) { o = null; }
+        var key = null;
+        if (o) {
+          key = o.getAttribute('data-scope-key');
+          if (key == null || key === '') {
+            try {
+              var all = panel.querySelectorAll('.scope-option');
+              for (var oi = 0; oi < all.length; oi++) {
+                if (all[oi] === o) { key = '__row_' + oi; break; }
+              }
+            } catch (eP2) {}
+          }
+        }
+        if (key !== eff.activeHoverKey) {
+          eff.activeHoverKey = key;
+          scheduleScopeSync(eff);
+        }
+      };
+      eff.onPanelPointerLeave = function () {
+        if (eff.activeHoverKey != null) {
+          eff.activeHoverKey = null;
+          scheduleScopeSync(eff);
+        }
+      };
+      try { panel.addEventListener('pointermove', eff.onPanelPointerMove, { passive: true }); } catch (ePm) {}
+      try { panel.addEventListener('pointerleave', eff.onPanelPointerLeave, { passive: true }); } catch (ePl) {}
       if (typeof MutationObserver === 'function') {
         eff.mo = new MutationObserver(function () { scheduleScopeSync(eff); });
         try {
@@ -1045,6 +1107,11 @@
             window.visualViewport.addEventListener('scroll', eff.onViewport, { passive: true });
           }
         } catch (e5) {}
+      }
+      if (!eff.onAnyScroll) {
+        eff.onAnyScroll = function () { scheduleScopeSync(eff); };
+        try { document.addEventListener('scroll', eff.onAnyScroll, { capture: true, passive: true }); } catch (eS1) {}
+        try { window.addEventListener('scroll', eff.onAnyScroll, { passive: true }); } catch (eS2) {}
       }
     }
 
@@ -1092,9 +1159,11 @@
         trigger: rootEl.querySelector('.cui-ps-trigger'),
         open: false, closing: false, ready: false,
         itemsKey: null, valueKey: '__none__', layoutKey: null, styleKey: null,
-        geomKey: '',
+        geomKey: '', focusKey: '', activeHoverKey: null, activeRowKey: null,
         syncRaf: 0, followRaf: 0, closeCheckRaf: 0, closeTimer: 0, followUntil: 0,
-        readyFrames: 0, mo: null, ro: null, onPanelScroll: null, onViewport: null
+        readyFrames: 0, mo: null, ro: null, onPanelScroll: null,
+        onPanelPointerMove: null, onPanelPointerLeave: null,
+        onAnyScroll: null, onViewport: null
       };
       if (eff.trigger) {
         eff.trigger.setAttribute('tabindex', '-1');
@@ -1111,48 +1180,21 @@
     }
 
     function copyScopePopupStyle(eff, panel) {
+      // Surface-only mode: the real menu owns its opaque frame/background and
+      // all text; the decorative Particle Select layer must not draw a second
+      // frame/backdrop or duplicate text.
       var pop = eff.popup;
       if (!pop) return '';
-      var pcs = null;
-      try { pcs = getComputedStyle(panel); } catch (e0) {}
-      if (!pcs) return '';
-      var sig = [
-        pcs.backgroundColor, pcs.backgroundImage, pcs.backgroundClip,
-        pcs.borderTopWidth, pcs.borderRightWidth, pcs.borderBottomWidth,
-        pcs.borderLeftWidth, pcs.borderTopColor, pcs.borderRightColor,
-        pcs.borderBottomColor, pcs.borderLeftColor, pcs.borderTopStyle,
-        pcs.borderRightStyle, pcs.borderBottomStyle, pcs.borderLeftStyle,
-        pcs.borderTopLeftRadius, pcs.borderTopRightRadius,
-        pcs.borderBottomLeftRadius, pcs.borderBottomRightRadius,
-        pcs.boxShadow, pcs.color
-      ].join('|');
-      if (sig === eff.styleKey) return sig;
-      eff.styleKey = sig;
-      pop.style.backgroundColor = pcs.backgroundColor;
-      pop.style.backgroundImage = (pcs.backgroundImage && pcs.backgroundImage !== 'none')
-        ? pcs.backgroundImage : '';
-      pop.style.backgroundClip = pcs.backgroundClip || '';
-      pop.style.borderTopWidth = pcs.borderTopWidth;
-      pop.style.borderRightWidth = pcs.borderRightWidth;
-      pop.style.borderBottomWidth = pcs.borderBottomWidth;
-      pop.style.borderLeftWidth = pcs.borderLeftWidth;
-      pop.style.borderTopStyle = pcs.borderTopStyle;
-      pop.style.borderRightStyle = pcs.borderRightStyle;
-      pop.style.borderBottomStyle = pcs.borderBottomStyle;
-      pop.style.borderLeftStyle = pcs.borderLeftStyle;
-      pop.style.borderTopColor = pcs.borderTopColor;
-      pop.style.borderRightColor = pcs.borderRightColor;
-      pop.style.borderBottomColor = pcs.borderBottomColor;
-      pop.style.borderLeftColor = pcs.borderLeftColor;
-      pop.style.borderTopLeftRadius = pcs.borderTopLeftRadius;
-      pop.style.borderTopRightRadius = pcs.borderTopRightRadius;
-      pop.style.borderBottomLeftRadius = pcs.borderBottomLeftRadius;
-      pop.style.borderBottomRightRadius = pcs.borderBottomRightRadius;
-      pop.style.boxShadow = pcs.boxShadow;
-      pop.style.color = pcs.color;
-      pop.style.backdropFilter = 'none';
-      pop.style.webkitBackdropFilter = 'none';
-      return sig;
+      if (eff.styleKey !== 'surface-only') {
+        eff.styleKey = 'surface-only';
+        pop.style.background = 'transparent';
+        pop.style.backgroundColor = 'transparent';
+        pop.style.backgroundImage = 'none';
+        pop.style.border = '0';
+        pop.style.boxShadow = 'none';
+        pop.style.color = 'transparent';
+      }
+      return 'surface-only';
     }
 
     function scopePanelSnapshot(panel) {
@@ -1192,11 +1234,18 @@
           }
         }
       }
+      var bL = panel.clientLeft || 0;
+      var bT = panel.clientTop || 0;
+      var cW = panel.clientWidth || Math.max(1, rect.width - 2 * bL);
+      var cH = panel.clientHeight || Math.max(1, rect.height - 2 * bT);
       return {
         rect: rect, rows: rows,
         activeKey: activeKey == null ? null : String(activeKey),
-        borderL: panel.clientLeft || 0,
-        borderT: panel.clientTop || 0
+        borderL: bL, borderT: bT, clientW: cW, clientH: cH,
+        visibleRect: {
+          left: rect.left + bL, top: rect.top + bT,
+          right: rect.left + bL + cW, bottom: rect.top + bT + cH
+        }
       };
     }
 
@@ -1224,19 +1273,28 @@
       var decOpts = eff.root.querySelectorAll('.cui-ps-option');
       var originX = snap.rect.left + snap.borderL;
       var originY = snap.rect.top + snap.borderT;
+      var rowsByKey = {};
+      for (var rk = 0; rk < snap.rows.length; rk++) {
+        rowsByKey[snap.rows[rk].value] = snap.rows[rk];
+      }
       for (var i = 0; i < decOpts.length; i++) {
         var dec = decOpts[i];
-        var row = snap.rows[i];
+        var decKey = dec.getAttribute('data-scope-key');
+        var row = (decKey != null && rowsByKey[decKey]) ? rowsByKey[decKey] : snap.rows[i];
         if (!row) {
           dec.style.display = 'none';
           continue;
         }
+        dec.setAttribute('data-scope-key', row.value);
         var realRect = row.rect;
         var os = null;
         try { os = getComputedStyle(row.el); } catch (e0) {}
         dec.style.position = 'absolute';
-        dec.style.left = (realRect.left - originX).toFixed(2) + 'px';
-        dec.style.top = (realRect.top - originY).toFixed(2) + 'px';
+        // popup box origin is the panel border-box (root portal), while rows
+        // were measured relative to the panel content origin (clientLeft/Top);
+        // add the border offset back so decorative row boundaries match <=1px.
+        dec.style.left = (realRect.left - originX + snap.borderL).toFixed(2) + 'px';
+        dec.style.top = (realRect.top - originY + snap.borderT).toFixed(2) + 'px';
         dec.style.width = realRect.width.toFixed(2) + 'px';
         dec.style.height = realRect.height.toFixed(2) + 'px';
         dec.style.display = 'flex';
@@ -1259,9 +1317,15 @@
           textEl.style.height = Math.max(1, tr.height || realRect.height).toFixed(2) + 'px';
           textEl.style.margin = '0';
           textEl.style.padding = '0';
-          textEl.style.whiteSpace = 'nowrap';
-          textEl.style.overflow = 'hidden';
-          textEl.style.textOverflow = 'ellipsis';
+          if (tcs) {
+            textEl.style.whiteSpace = tcs.whiteSpace || 'nowrap';
+            textEl.style.overflow = tcs.overflow || 'hidden';
+            textEl.style.textOverflow = tcs.textOverflow || 'ellipsis';
+          } else {
+            textEl.style.whiteSpace = 'nowrap';
+            textEl.style.overflow = 'hidden';
+            textEl.style.textOverflow = 'ellipsis';
+          }
           if (tcs) {
             textEl.style.fontFamily = tcs.fontFamily;
             textEl.style.fontSize = tcs.fontSize;
@@ -1274,6 +1338,57 @@
           }
         }
       }
+    }
+
+    function scopeActiveRow(snap, hoverKey) {
+      var rows = snap.rows || [];
+      var i;
+      if (hoverKey != null) {
+        for (i = 0; i < rows.length; i++) {
+          if (rows[i].value === hoverKey) return rows[i];
+        }
+      }
+      // Keyboard scopeFocus adds .active to the focused row in addition to
+      // the selected row; follow the focused non-selected row first.
+      for (i = 0; i < rows.length; i++) {
+        try {
+          if (rows[i].el && rows[i].el.classList &&
+              rows[i].el.classList.contains('active') &&
+              rows[i].el.getAttribute('aria-selected') !== 'true') return rows[i];
+        } catch (eA1) {}
+      }
+      for (i = 0; i < rows.length; i++) {
+        if (rows[i].el && rows[i].el.getAttribute('aria-selected') === 'true') return rows[i];
+      }
+      for (i = 0; i < rows.length; i++) {
+        try {
+          if (rows[i].el && rows[i].el.classList &&
+              rows[i].el.classList.contains('active')) return rows[i];
+        } catch (eA) {}
+      }
+      if (snap.activeKey != null) {
+        for (i = 0; i < rows.length; i++) {
+          if (rows[i].value === snap.activeKey) return rows[i];
+        }
+      }
+      return rows.length ? rows[0] : null;
+    }
+
+    function scopeRowFocusRect(snap, row) {
+      if (!row || !row.rect) return null;
+      var clip = snap.visibleRect || {
+        left: snap.rect.left + snap.borderL, top: snap.rect.top + snap.borderT,
+        right: snap.rect.right, bottom: snap.rect.bottom
+      };
+      var l = Math.max(row.rect.left, clip.left);
+      var t = Math.max(row.rect.top, clip.top);
+      var r = Math.min(row.rect.right, clip.right);
+      var b = Math.min(row.rect.bottom, clip.bottom);
+      if (r - l < 2 || b - t < 2) return null;
+      return {
+        x: l - snap.rect.left, y: t - snap.rect.top,
+        w: r - l, h: b - t
+      };
     }
 
     function startScopeFollow(eff) {
@@ -1301,6 +1416,18 @@
       eff.readyFrames = 0;
       var geomChanged = setScopeRootGeometry(eff, snap);
       copyScopePopupStyle(eff, panel);
+      var activeRow = scopeActiveRow(snap, eff.activeHoverKey);
+      var activeRowKey = activeRow ? activeRow.value : null;
+      var focusRect = scopeRowFocusRect(snap, activeRow);
+      var focusSig = focusRect
+        ? [focusRect.x.toFixed(1), focusRect.y.toFixed(1),
+           focusRect.w.toFixed(1), focusRect.h.toFixed(1)].join(',')
+        : '';
+      var focusChanged = focusSig !== eff.focusKey;
+      if (focusChanged) {
+        eff.focusKey = focusSig;
+        try { eff.instance.setFocusRect(focusRect); } catch (eFr) {}
+      }
       var items = snap.rows.map(function (r) {
         return { value: r.value, label: r.label };
       });
@@ -1319,7 +1446,7 @@
             (t.top - snap.rect.top).toFixed(1) + ',' +
             t.width.toFixed(1) + ',' + t.height.toFixed(1);
         }).join('|');
-      var changed = false;
+      var changed = focusChanged;
       if (itemsKey !== eff.itemsKey || valueKey !== eff.valueKey) {
         eff.itemsKey = itemsKey;
         eff.valueKey = valueKey;
@@ -1339,17 +1466,26 @@
       if (!eff.open) {
         if (!items.length) return;
         try {
+          if (focusChanged) eff.instance.setFocusRect(focusRect);
           eff.instance.open();
           eff.open = true;
           scopeEffectOpen = true;
           eff.closing = false;
+          eff.activeRowKey = activeRowKey;
           var now = (typeof performance !== 'undefined' && performance.now)
             ? performance.now() : Date.now();
           eff.followUntil = now + 800;
           startScopeFollow(eff);
         } catch (e1) {}
-      } else if (geomChanged || changed) {
-        try { eff.instance.relayout(); } catch (e2) {}
+      } else {
+        var switched = activeRowKey !== eff.activeRowKey;
+        eff.activeRowKey = activeRowKey;
+        if (geomChanged || changed) {
+          try { eff.instance.relayout(); } catch (e2) {}
+        }
+        if (switched && focusRect) {
+          try { eff.instance.pulse(); } catch (ePulse) {}
+        }
       }
     }
 

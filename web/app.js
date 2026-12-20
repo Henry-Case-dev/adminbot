@@ -3500,6 +3500,7 @@
   var _boundBackApi = null;   // R10.5-1: к какому объекту уже привязан onClick
   var _routeApplied = false;
   var _onHashChange = null;
+  var _onScopeOutside = null;  // R05-FX-02: outside tap closes real scope list
   var _onResize = null;       // F1 (§6/§7): пересчёт shell-режима
   var _onVV = null;           // HOTFIX10: visualViewport → resize OGL-фона
   var _onKeydown = null;      // MODERATE-2: глобальный Esc (закрытие модалки)
@@ -17536,6 +17537,17 @@
         }
       };
       window.addEventListener('hashchange', _onHashChange);
+      _onScopeOutside = function (ev) {
+        var vm = _appVm;
+        if (!vm || !vm.scopeOpen) return;
+        var t = ev && ev.target;
+        if (!t || !t.closest) return;
+        try {
+          if (t.closest('.scope-wrap, #scope-panel, .scope-panel, .nc-scope-select-effect')) return;
+        } catch (eOut) {}
+        vm.closeScope();
+      };
+      document.addEventListener('pointerdown', _onScopeOutside, true);
       // F1 (§6/§7): пересчёт shell-режима при ресайзе (sidebar строго ≥1200).
       // F2 (T-2540): + пересчёт уровня A стекла (min-сторона ≥240).
       _onResize = function () {
@@ -62017,7 +62029,7 @@
         '[data-model-task-editor], [data-status-record-dialog], ' +
         '.speech-fullscreen, .model-task-drawer__panel, .shop-modal__panel, ' +
         '.model-connection-modal__panel, .model-connection-modal, ' +
-        '.palette-panel, #scope-panel';
+        '.palette-panel';
       var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
       var schedule = function (el) {
         if (!el || (seen && seen.has(el))) return;
@@ -62239,6 +62251,10 @@
       if (_onResize) {
         window.removeEventListener('resize', _onResize);
         _onResize = null;
+      }
+      if (_onScopeOutside) {
+        document.removeEventListener('pointerdown', _onScopeOutside, true);
+        _onScopeOutside = null;
       }
       // HOTFIX10 (ADR-1025-18 D5): снимаем visualViewport-листенер фона.
       if (_onVV) {
