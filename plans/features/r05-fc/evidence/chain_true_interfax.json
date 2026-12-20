@@ -1,21 +1,86 @@
 {
   "fixture": "interfax_2026-12-16_public_fixture",
-  "claim_id": "c1",
-  "claim_text": "Присяжные на Камчатке оправдали 44-летнюю опекуншу.",
-  "coverage_outcome": "confirmed",
-  "search_status": "source_read",
-  "status_detail": "verified",
-  "evidence": [
+  "default_excerpt_chars": 600,
+  "claims": [
     {
+      "claim_id": "c1",
+      "claim_text": "На Камчатке присяжные оправдали мать, заморившую девочку голодом",
+      "outcome": "confirmed",
+      "status_detail": "verified",
       "evidence_id": "ev-1",
       "role": "supports",
       "opened": true,
-      "source_kind": "secondary"
+      "snippet_only": false,
+      "passage_len": 1164,
+      "passage_contains": {
+        "44-летн": true,
+        "опекун": true,
+        "три месяца": true,
+        "105": true,
+        "156": true,
+        "особой жестокостью": true,
+        "неустановлении события": true,
+        "с марта 2024": true,
+        "январ": true,
+        "врожденное заболевание": true,
+        "воспаление легких": true,
+        "не вступил в законную силу": true,
+        "намерены обжаловать": true
+      }
+    },
+    {
+      "claim_id": "c2",
+      "claim_text": "44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей.",
+      "outcome": "partially_confirmed",
+      "status_detail": "partial",
+      "evidence_id": "ev-1",
+      "role": "qualifies",
+      "opened": true,
+      "snippet_only": false,
+      "passage_len": 1164,
+      "passage_contains": {
+        "44-летн": true,
+        "опекун": true,
+        "три месяца": true,
+        "105": true,
+        "156": true,
+        "особой жестокостью": true,
+        "неустановлении события": true,
+        "с марта 2024": true,
+        "январ": true,
+        "врожденное заболевание": true,
+        "воспаление легких": true,
+        "не вступил в законную силу": true,
+        "намерены обжаловать": true
+      }
+    },
+    {
+      "claim_id": "c3",
+      "claim_text": "Присяжные три месяца изучали материалы дела об убийстве с особой жестокостью и решили, что преступления не было.",
+      "outcome": "confirmed",
+      "status_detail": "verified",
+      "evidence_id": "ev-1",
+      "role": "supports",
+      "opened": true,
+      "snippet_only": false,
+      "passage_len": 1164,
+      "passage_contains": {
+        "44-летн": true,
+        "опекун": true,
+        "три месяца": true,
+        "105": true,
+        "156": true,
+        "особой жестокостью": true,
+        "неустановлении события": true,
+        "с марта 2024": true,
+        "январ": true,
+        "врожденное заболевание": true,
+        "воспаление легких": true,
+        "не вступил в законную силу": true,
+        "намерены обжаловать": true
+      }
     }
   ],
-  "part_factual_verdict": "supported",
-  "relation_binding": "quote",
-  "decision": "supported",
-  "render_headline_code": "verdict:supported",
-  "internal_headline_label": "Подтверждается"
+  "merged_factual_verdict": "insufficient_evidence",
+  "headline_code": "verdict:insufficient_evidence"
 }
