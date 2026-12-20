@@ -74,6 +74,7 @@ def test_connection_crud_round_trip_keeps_secret_out_of_views(monkeypatch):
         "name": "Быстрый провайдер",
         "model": "fast-model",
         "base_url": "https://fast.example/v1",
+        "purpose": "chat",
         "has_key": True,
         "key_last4": "9876",
         "in_use_by": [],
@@ -697,6 +698,7 @@ def test_api_connection_purpose_save_reopen_snapshot_and_cache_invalidation(
     body = got.json()
     snap = body["effective_slots"]
     assert snap["revision"]
+    assert body["connections"][0]["purpose"] == "chat"
     slot = next(s for s in snap["slots"]
                 if s.get("connection_id") == cid)
     assert slot["source"] == "connection"
@@ -719,6 +721,7 @@ def test_api_connection_purpose_save_reopen_snapshot_and_cache_invalidation(
     reopened = client.get("/api/model-routing", headers=_hdr(ADMIN_ID)).json()
     snap2 = reopened["effective_slots"]
     assert snap2["revision"] != snap["revision"]
+    assert reopened["connections"][0]["purpose"] == "embeddings"
     slot2 = next(s for s in snap2["slots"]
                  if s.get("connection_id") == cid)
     assert slot2["purpose"] == "embeddings"

@@ -8,5 +8,5 @@ ADMIN-UI-R2-FULL-MIGRATION-OK
 migration_rc=0
 WAVE2-UX-TABS-OK
 ux_tabs_rc=0
-== diff check ==
+== diff check base..HEAD ==
 diff_check_rc=0

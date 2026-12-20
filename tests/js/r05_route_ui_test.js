@@ -58,6 +58,10 @@ assert.ok(/@media \(max-width: 640px\)[\s\S]*\.nc-llm-row__field::before/.test(C
   'phone layout uses stacked labelled rows');
 assert.ok(CSS.indexOf('min-height: 44px') >= 0,
   'touch target min height present');
+assert.ok(/\.nc-llm-row__state\s*\{[^}]*min-height:\s*44px/.test(CSS),
+  'status result button is a 44px touch target at every width');
+assert.ok(/\.model-effective-slots summary\s*\{[^}]*min-height:\s*44px/.test(CSS),
+  'effective-slots summary is a 44px touch target at every width');
 
 // Business logic via real methods.
 const healthLabel = methods.healthLabel;
@@ -112,9 +116,17 @@ assert.strictEqual(vm.neuralLlmExpanded[rows[1].key], true,
   'click/keyboard toggle expands technical reason');
 vm.navigateTo = function (route) { vm._route = route; };
 vm.selectModelSection = function (s) { vm._section = s; };
+vm.$nextTick = function (fn) { fn(); };
+vm.connectionSettingsOpen = {};
 methods.goToModelAssignment.call(vm, rows[1]);
 assert.strictEqual(vm._route, '#/ai/llm');
 assert.strictEqual(vm._section, 'text');
+assert.strictEqual(vm.connectionSettingsOpen.direct, true,
+  'assignment link opens the answers/direct reserve editor');
+methods.goToModelAssignment.call(vm, { purpose: 'embeddings', slot: 'embeddings.primary' });
+assert.strictEqual(vm._section, 'embed');
+assert.strictEqual(vm.connectionSettingsOpen.embeddings, true,
+  'embedding conflict link opens the embeddings settings');
 assert.strictEqual(methods.effectiveSlotPurposeLabel('embeddings'), 'Память');
 assert.strictEqual(methods.effectiveSlotPurposeLabel('chat'), 'Ответы');
 assert.strictEqual(methods.effectiveSlotSourceLabel('config'), 'настройки');
@@ -122,6 +134,13 @@ assert.strictEqual(methods.probeFailureLabel({ ok: false,
   error_code: 'embedding_only_endpoint' }), 'Проверьте назначение подключения');
 assert.strictEqual(methods.probeFailureLabel({ ok: false,
   error_category: 'auth' }), 'Нет доступа');
+assert.strictEqual(methods.effectiveSlotInactiveReasonLabel('overridden_by_config'),
+  'заменено настройкой');
+assert.strictEqual(methods.effectiveSlotInactiveReasonLabel('disabled_by_config'),
+  'отключено в настройках');
+assert.strictEqual(methods.connectionPurposeLabel('chat'), 'Ответы в чате');
+assert.strictEqual(methods.connectionPurposeLabel('embeddings'),
+  'Память (эмбеддинги)');
 assert.ok(methods.healthReasonText({
   capability_denied: false,
   health: { status: 'not_configured', synthetic: true,

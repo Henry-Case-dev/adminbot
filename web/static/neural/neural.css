@@ -1078,7 +1078,7 @@ html[data-neural-ui] .app-shell[data-quality="off"] .nc-brain canvas {
 .nc-llm-row__model { color: var(--ui-muted); overflow-wrap: anywhere; font-size: 12px; }
 .nc-llm-row__state {
   text-align: right;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
   border: 1px solid transparent;
   background: transparent;
@@ -1106,7 +1106,15 @@ html[data-neural-ui] .app-shell[data-quality="off"] .nc-brain canvas {
 .nc-llm-row__tech { overflow-wrap: anywhere; }
 .nc-llm-row__link { justify-self: start; min-height: 44px; }
 .model-effective-slots { padding: 10px 12px; }
-.model-effective-slots summary { cursor: pointer; color: var(--ui-text); font: 12px/1.4 var(--nc-sans); }
+.model-effective-slots summary {
+  cursor: pointer;
+  color: var(--ui-text);
+  font: 12px/1.4 var(--nc-sans);
+  min-height: 44px;
+  padding: 12px 0;
+  box-sizing: border-box;
+}
+.model-connection-purpose { min-height: 44px; }
 .model-effective-slots__list { display: grid; gap: 6px; margin-top: 8px; }
 .model-effective-slots__row { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px solid rgba(45,49,56,.45); }
 .model-effective-slots__title { color: var(--ui-text); font: 12px/1.35 var(--nc-sans); overflow-wrap: anywhere; }

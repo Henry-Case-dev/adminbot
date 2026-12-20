@@ -435,16 +435,44 @@ def _resolution_context(*, hot_get=None, settings_obj=None,
     fb2_state = emb_states["embeddings.fallback2"]
 
     primary_model = str(primary_state.get("model") or "").strip()
-    legacy_model = (str(legacy_state.get("model") or "").strip()
-                    or primary_model)
-    fb1_model = str(fb1_state.get("model") or "").strip() or legacy_model
-    fb2_model = str(fb2_state.get("model") or "").strip() or fb1_model
+    legacy_own = str(legacy_state.get("model") or "").strip()
+    legacy_model = legacy_own or primary_model
+    fb1_own = str(fb1_state.get("model") or "").strip()
+    fb1_model = fb1_own or legacy_model
+    fb2_own = str(fb2_state.get("model") or "").strip()
+    fb2_model = fb2_own or fb1_model
+
+    def _model_origin(own_model, own_state, chain):
+        if own_model:
+            return own_state.get("model_source", "unset"), ""
+        for model, slot in chain:
+            if model:
+                return "inherited", slot
+        return "unset", ""
+
+    primary_model_origin = _model_origin(
+        primary_model, primary_state, ())
+    legacy_model_origin = _model_origin(
+        legacy_own, legacy_state,
+        ((primary_model, "embeddings.primary"),))
+    fb1_chain = []
+    if legacy_own:
+        fb1_chain.append((legacy_model, "embeddings.fallback"))
+    fb1_chain.append((primary_model, "embeddings.primary"))
+    fb1_model_origin = _model_origin(fb1_own, fb1_state, tuple(fb1_chain))
+    fb2_chain = []
+    if fb1_own:
+        fb2_chain.append((fb1_model, "embeddings.fallback1"))
+    if legacy_own:
+        fb2_chain.append((legacy_model, "embeddings.fallback"))
+    fb2_chain.append((primary_model, "embeddings.primary"))
+    fb2_model_origin = _model_origin(fb2_own, fb2_state, tuple(fb2_chain))
 
     effective_emb = [
         ("embeddings.primary", primary_state.get("base_url") or "",
-         primary_model, "", False),
+         primary_model, "", False, *primary_model_origin),
         ("embeddings.fallback", legacy_state.get("base_url") or "",
-         legacy_model, "", False),
+         legacy_model, "", False, *legacy_model_origin),
         ("embeddings.fallback1",
          fb1_state.get("base_url") or legacy_state.get("base_url") or "",
          fb1_model,
@@ -452,7 +480,8 @@ def _resolution_context(*, hot_get=None, settings_obj=None,
           else ("embeddings.fallback"
                 if (legacy_state.get("base_url") or "").strip()
                 else "embeddings.primary")),
-         not bool((fb1_state.get("base_url") or "").strip())),
+         not bool((fb1_state.get("base_url") or "").strip()),
+         *fb1_model_origin),
         ("embeddings.fallback2",
          fb2_state.get("base_url") or fb1_state.get("base_url")
          or legacy_state.get("base_url") or "", fb2_model,
@@ -461,23 +490,28 @@ def _resolution_context(*, hot_get=None, settings_obj=None,
                 if (fb1_state.get("base_url") or "").strip()
                    or (legacy_state.get("base_url") or "").strip()
                 else "embeddings.primary")),
-         not bool((fb2_state.get("base_url") or "").strip())),
+         not bool((fb2_state.get("base_url") or "").strip()),
+         *fb2_model_origin),
     ]
-    effective_by_slot: dict[str, tuple[str, str, str, bool]] = {}
-    for slot, base, model, parent, inherited in effective_emb:
+    effective_by_slot: dict[str, tuple] = {}
+    for slot, base, model, parent, inherited, model_src, model_parent in effective_emb:
         ep = endpoint_key(base)
         if ep:
             embedding.add(ep)
-            effective_by_slot[slot] = (base, model, parent, inherited)
+            effective_by_slot[slot] = (
+                base, model, parent, inherited, model_src, model_parent)
             if model:
                 embedding_models.setdefault(ep, set()).add(model)
     for slot, state in emb_states.items():
         state["endpoint"] = endpoint_key(state.get("base_url") or "")
         if slot in effective_by_slot:
-            base, model, parent, inherited = effective_by_slot[slot]
+            (base, model, parent, inherited,
+             model_src, model_parent) = effective_by_slot[slot]
             state["effective_base_url"] = base
             state["effective_endpoint"] = endpoint_key(base)
             state["effective_model"] = model
+            state["effective_model_source"] = model_src
+            state["model_inherited_from"] = model_parent
             state["effective_inherited"] = bool(inherited)
             state["inherited_from"] = parent
             state["enabled"] = bool(base and model and
@@ -486,6 +520,8 @@ def _resolution_context(*, hot_get=None, settings_obj=None,
             state["effective_base_url"] = ""
             state["effective_endpoint"] = ""
             state["effective_model"] = ""
+            state["effective_model_source"] = "unset"
+            state["model_inherited_from"] = ""
             state["effective_inherited"] = False
             state["inherited_from"] = ""
         state["purpose_evidence"] = ("embedding_inherited_slot"
@@ -661,7 +697,9 @@ def collect_effective_slots(*, hot_get=None, settings_obj=None,
             "source": source,
             "endpoint": safe_endpoint_url(base),
             "model": model,
-            "model_source": state.get("model_source", "unset"),
+            "model_source": state.get(
+                "effective_model_source", state.get("model_source", "unset")),
+            "model_inherited_from": state.get("model_inherited_from", ""),
             "connection_id": state.get("connection_id", ""),
             "credential_configured": cred_configured,
             "purpose_evidence": state.get("purpose_evidence", ""),
@@ -686,6 +724,7 @@ def collect_effective_slots(*, hot_get=None, settings_obj=None,
             "endpoint": safe_endpoint_url(record.get("base_url", "")),
             "model": record.get("model", ""),
             "model_source": "connection",
+            "model_inherited_from": "",
             "connection_id": record.get("id", ""),
             "credential_configured": bool(credential),
             "purpose_evidence": ("connection_" + str(

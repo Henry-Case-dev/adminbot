@@ -1775,7 +1775,7 @@ async def test_r05_purpose_change_and_inflight_stale_probe_do_not_overwrite(
     old_health = await old_task
     assert old_health["ok"] is False
     # The current configuration lookup (new revision) still returns the new
-    # result; the late old result lives only under its own revision key.
+    # result; the late old result is discarded and cannot overwrite it.
     keys = list(svc._health_cache)
     assert any(("|rev=" + new_rev + "|") in k for k in keys)
     assert not any(svc._health_cache[k][1].get("status") == "error"
@@ -1796,6 +1796,57 @@ async def test_r05_purpose_change_and_inflight_stale_probe_do_not_overwrite(
     svc._store_health_result(key, seq_old,
                              {"ok": False, "status": "error"})
     assert svc._health_cache[key][1]["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_r05_invalidation_between_probes_same_key_discards_late_old_result():
+    """Save invalidates cache (same key, same config revision); an old probe
+    in flight finishes after the new probe. The late old result must not
+    overwrite the newer cached result."""
+    from services.status_service import StatusService
+
+    svc = StatusService()
+    started_old = asyncio.Event()
+    release_old = asyncio.Event()
+    ping_calls = []
+
+    async def fake_ping(base_url, key, model="", kind="chat"):
+        ping_calls.append((base_url, model))
+        if len(ping_calls) == 1:
+            started_old.set()
+            await release_old.wait()
+            return {"ok": False, "status": "error", "http_status": 500,
+                    "latency_ms": 1.0, "checked_at": "old",
+                    "result_source": "provider"}
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 2.0, "checked_at": "new",
+                "result_source": "provider"}
+    svc._ping_provider = staticmethod(fake_ping)
+    key_args = dict(
+        base_url="https://same.example/v1", key="same-key",
+        model="same-model", kind="chat", purpose="chat",
+        connection_id="c1", config_revision="rev-same")
+    old_task = asyncio.create_task(svc._check_health("m", **key_args))
+    await started_old.wait()
+    # Display-name save invalidates provider health although the effective
+    # route revision stays identical; the in-flight probe has no cache entry.
+    assert svc.invalidate_health_cache(["models.llm_display_name"]) == 0
+    new_result = await svc._check_health("m", **key_args)
+    release_old.set()
+    old_result = await old_task
+    assert new_result["ok"] is True
+    assert old_result["ok"] is False
+    key = svc._health_cache_key(
+        "m", "https://same.example/v1", "same-key", "same-model", "chat",
+        purpose="chat", connection_id="c1", config_revision="rev-same")
+    assert svc._health_cache[key][1]["ok"] is True
+    cached = await svc._check_health("m", **key_args)
+    assert cached["ok"] is True
+    assert len(ping_calls) == 2
+    # The discarded late result is not retained under any other cache key.
+    assert not any(
+        entry[1].get("checked_at") == "old"
+        for entry in svc._health_cache.values())
 
 
 @pytest.mark.asyncio

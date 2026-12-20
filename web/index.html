@@ -6201,7 +6201,7 @@
                              class="model-effective-slots__meta">
                           {{ x.slot }} · {{ effectiveSlotSourceLabel(x.source) }}
                           · {{ x.endpoint || '—' }}
-                          <template v-if="x.reason"> · {{ x.reason }}</template>
+                          <template v-if="x.reason"> · {{ effectiveSlotInactiveReasonLabel(x.reason) }}</template>
                         </div>
                       </div>
                     </div>
@@ -6244,6 +6244,10 @@
                           <div class="model-connection-row__meta">
                             <div>{{ c.model }}<span v-if="c.provider"> · {{ c.provider }}</span></div>
                             <div class="model-connection-row__endpoint">{{ c.base_url }}</div>
+                            <div class="model-connection-row__purpose"
+                                 :data-model-connection-purpose-label="c.id">
+                              Назначение: {{ connectionPurposeLabel(c.purpose) }}
+                            </div>
                             <div class="model-connection-row__key">
                               {{ connectionKeyState(c) }}
                             </div>
@@ -6318,6 +6322,16 @@
                                  v-model="connectionDraft.model"
                                  placeholder="Название модели у провайдера"
                                  @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Назначение</span>
+                          <select class="field model-connection-purpose"
+                                  data-model-connection-purpose
+                                  v-model="connectionDraft.purpose"
+                                  @change="connectionError = ''">
+                            <option value="chat">Ответы в чате</option>
+                            <option value="embeddings">Память (эмбеддинги)</option>
+                          </select>
                         </label>
                         <label class="model-task-drawer__field">
                           <span>API-ключ</span>

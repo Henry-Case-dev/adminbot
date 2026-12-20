@@ -10911,7 +10911,10 @@
         var existing = {};
         (task.choices || []).forEach(function (c) { existing[c.id] = true; });
         return (this.modelConnections || [])
-          .filter(function (conn) { return conn && conn.has_key; })
+          .filter(function (conn) {
+            return conn && conn.has_key
+              && (conn.purpose || 'chat') === 'chat';
+          })
           .map(function (conn) {
             return self.connectionChoice(conn);
           }).filter(function (c) { return !existing[c.id]; });
@@ -16901,6 +16904,7 @@
             providerClass: c.provider || '',
             model: model,
             purpose: c.purpose || '',
+            slot: c.slot || '',
             ok: h.ok === true,
             result: self.healthLabel ? self.healthLabel(h) : '—',
             healthText: self.healthLabel ? self.healthLabel(h) : '—',
@@ -17772,26 +17776,25 @@
         if (typeof this.navigateTo === 'function') {
           this.navigateTo('#/ai/llm');
         }
+        var isEmbed = !!(row && row.purpose === 'embeddings');
+        var section = isEmbed ? 'embed' : 'text';
         if (typeof this.selectModelSection === 'function') {
-          this.selectModelSection('text');
+          this.selectModelSection(section);
+        }
+        var blockId = isEmbed ? 'embeddings' : 'direct';
+        if (!isEmbed && row && String(row.slot || '').indexOf('service.') === 0) {
+          blockId = 'service_models';
         }
         var self = this;
-        var slot = (row && row.purpose === 'embeddings') ? 'embed' : 'text';
-        if (slot === 'embed' && typeof this.selectModelSection === 'function') {
-          this.selectModelSection('embed');
-        }
         if (typeof this.$nextTick === 'function') {
           this.$nextTick(function () {
             try {
+              self.connectionSettingsOpen = Object.assign(
+                {}, self.connectionSettingsOpen || {}, { [blockId]: true });
               var root = document.querySelector(
-                '[data-model-role-grid], .model-role-grid');
+                '[data-model-role-grid], .model-role-grid, [data-block="' + blockId + '"]');
               if (root && typeof root.scrollIntoView === 'function') {
                 root.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-              if (row && row.needsAssignmentCheck && self.modelCenterSection === 'text') {
-                self.connectionSettingsOpen = Object.assign(
-                  {}, self.connectionSettingsOpen || {},
-                  { direct: true });
               }
             } catch (e) { /* focus/scroll optional */ }
           });
@@ -21441,6 +21444,16 @@
           inherited: 'наследовано',
         })[source] || source || 'не задано';
       },
+      effectiveSlotInactiveReasonLabel: function (reason) {
+        return ({
+          overridden_by_config: 'заменено настройкой',
+          disabled_by_config: 'отключено в настройках',
+        })[reason] || reason || '';
+      },
+      connectionPurposeLabel: function (purpose) {
+        return purpose === 'embeddings'
+          ? 'Память (эмбеддинги)' : 'Ответы в чате';
+      },
       // Группы-контейнеры одной секции. Именно МЕТОД: шаблон вызывает его с
       // аргументом (`providerGroupsFor('media')`). В computed Vue вызвал бы
       // getter без аргументов, и страница упала бы (`TypeError` при рендере).
@@ -21596,6 +21609,7 @@
           name: conn ? (conn.name || '') : '',
           base_url: conn ? (conn.base_url || '') : '',
           model: conn ? (conn.model || '') : '',
+          purpose: conn ? (conn.purpose || 'chat') : 'chat',
           api_key: '',
         };
         this.connectionError = '';
@@ -21625,6 +21639,7 @@
           name: String(draft.name || '').trim(),
           base_url: String(draft.base_url || '').trim(),
           model: String(draft.model || '').trim(),
+          purpose: String(draft.purpose || 'chat').trim() || 'chat',
         };
         var key = String(draft.api_key || '').trim();
         if (key) body.api_key = key;

@@ -113,6 +113,10 @@ class StatusService:
         self._llm_latency: dict[str, float | None] = {}
         self._health_cache: dict[str, tuple[float, dict]] = {}
         self._health_seq: dict[str, int] = {}
+        # Monotonic invalidation epoch: never reset on invalidation so an
+        # in-flight probe started before a save can never win against a newer
+        # probe for the same cache key (even when the revision is unchanged).
+        self._health_epoch: int = 0
         self._health_lock = asyncio.Lock()
 
     def mark_started(self) -> None:
@@ -446,9 +450,13 @@ class StatusService:
         return seq
 
     def _store_health_result(self, key: str, seq: int,
-                             result: dict) -> None:
-        # A late result from an older same-key probe must not overwrite a
-        # newer probe result that already completed.
+                             result: dict, *,
+                             generation: int | None = None) -> None:
+        # A late result from an older probe must not overwrite a newer
+        # result. Both the per-key sequence and the monotonic invalidation
+        # epoch must still match; invalidation never resets either counter.
+        if generation is not None and int(generation) != int(self._health_epoch):
+            return
         if int(self._health_seq.get(key, 0)) != int(seq):
             return
         self._health_cache[key] = (time.monotonic(), result)
@@ -479,6 +487,7 @@ class StatusService:
                 if now - cached[0] < ttl:
                     return cached[1]
             seq = self._bump_health_seq(cache_key)
+            generation = self._health_epoch
         if not (base_url and key):
             result = {"ok": False, "status": "not_configured",
                       "http_status": None, "latency_ms": None,
@@ -487,7 +496,8 @@ class StatusService:
         else:
             result = await self._ping_provider(base_url, key, model, kind)
         async with self._health_lock:
-            self._store_health_result(cache_key, seq, result)
+            self._store_health_result(cache_key, seq, result,
+                                      generation=generation)
         return result
 
     def invalidate_health_cache(self, keys=None) -> int:
@@ -508,8 +518,11 @@ class StatusService:
             if not affected:
                 return 0
         dropped = len(self._health_cache)
+        # Advance the epoch even when the cache is currently empty: an
+        # in-flight probe may exist without a cached entry yet and must still
+        # be discarded after this save invalidation.
+        self._health_epoch = int(getattr(self, "_health_epoch", 0)) + 1
         self._health_cache.clear()
-        self._health_seq.clear()
         if dropped:
             logger.info("[status] health cache invalidated | entries=%d",
                         dropped)

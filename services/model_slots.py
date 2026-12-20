@@ -234,6 +234,8 @@ def _connection_view(record: dict, read, in_use_by=(), *,
         "provider": capacity.detect_provider_class(record["base_url"]),
         "model": record["model"],
         "base_url": record["base_url"],
+        "purpose": (record.get("purpose")
+                    or _routing._CHAT_CONNECTION_DEFAULT_PURPOSE),
         "has_key": bool(secret),
         "key_last4": (str(secret)[-4:] if secret else ""),
         "in_use_by": list(in_use_by),

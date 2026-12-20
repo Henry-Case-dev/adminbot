@@ -24,7 +24,7 @@ self = <tests.test_settings_persistence_round1014.TestCatalogInvariant object at
         +13 REGISTRY / +2 GROUPS / +2 tab-маппинга / +13 Settings →
         502/107/105/439; categorized 464→477."""
         import dataclasses
-    
+
         from config.settings import Settings
         assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
@@ -46,24 +46,24 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8f410>
         (R10.9-4). Роут-уровень: helper вызывается после успешного cache.set."""
         from web.api import routes
         from services.status_service import status
-    
+
         status._health_cache.clear()
         status._health_cache["llm_main"] = (time.monotonic(), {"ok": True})
-    
+
         class _Cache:
             pg_available = True
-    
+
             def __init__(self):
                 self.saved = {}
-    
+
             async def set(self, key, value, category):
                 self.saved[key] = value
-    
+
         cache = _Cache()
         monkeypatch.setattr(routes, "get_cache", lambda request: cache)
         monkeypatch.setattr(routes, "can_edit_param",
                             lambda c, uid, key: True)
-    
+
         payload = types.SimpleNamespace(
             items=[types.SimpleNamespace(key="models.llm_timeout", value=42)],
             updated_at=None)
@@ -71,8 +71,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8f410>
 >       out = await routes._post_config_global(object(), payload, user)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_settings_persistence_round1014.py:205: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_settings_persistence_round1014.py:205:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 request = <object object at 0x77e778eea090>
 payload = namespace(items=[namespace(key='models.llm_timeout', value=42)], updated_at=None)
@@ -81,7 +81,7 @@ user = namespace(id=1)
     async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                                   user: WebAppUser) -> dict:
         """Глобальный путь (no X-Chat-Id).
-    
+
         F0.1 (ADR-1025-2 D-409-3): ДВА прохода — сперва ПОЛНАЯ валидация всего
         пакета (права/типизация/опции/промпты), затем per-key optimistic-проверка
         (если клиент прислал `updated_at` для ключа) и АТОМАРНАЯ запись через
@@ -125,23 +125,23 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8d550>
         """Запись limits.* health-кэш не трогает (нет ложных probe)."""
         from web.api import routes
         from services.status_service import status
-    
+
         status._health_cache.clear()
         status._health_cache["llm_main"] = (time.monotonic(), {"ok": True})
-    
+
         class _Cache:
             pg_available = True
-    
+
             def __init__(self):
                 self.saved = {}
-    
+
             async def set(self, key, value, category):
                 self.saved[key] = value
-    
+
         cache = _Cache()
         monkeypatch.setattr(routes, "get_cache", lambda request: cache)
         monkeypatch.setattr(routes, "can_edit_param", lambda c, uid, key: True)
-    
+
         payload = types.SimpleNamespace(
             items=[types.SimpleNamespace(key="limits.search_max_symbols",
                                          value=9000)],
@@ -149,8 +149,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8d550>
         user = types.SimpleNamespace(id=1)
 >       await routes._post_config_global(object(), payload, user)
 
-tests/test_settings_persistence_round1014.py:240: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_settings_persistence_round1014.py:240:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 request = <object object at 0x77e778eeb890>
 payload = namespace(items=[namespace(key='limits.search_max_symbols', value=9000)], updated_at=None)
@@ -159,7 +159,7 @@ user = namespace(id=1)
     async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                                   user: WebAppUser) -> dict:
         """Глобальный путь (no X-Chat-Id).
-    
+
         F0.1 (ADR-1025-2 D-409-3): ДВА прохода — сперва ПОЛНАЯ валидация всего
         пакета (права/типизация/опции/промпты), затем per-key optimistic-проверка
         (если клиент прислал `updated_at` для ключа) и АТОМАРНАЯ запись через
@@ -203,28 +203,28 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8c980>
         """`_build_rag_block` берёт cap из get_chat_param(chat_id, ...), а не из
         глобального hot.get — сохранённое для чата значение реально режет RAG."""
         from services import direct_chat_service as dcs
-    
+
         captured = {}
-    
+
         async def fake_cp_g(chat_id, key, default=None):
             captured["chat_id"] = chat_id
             captured["key"] = key
             captured["default"] = default
             return 8
-    
+
         class _Mem:
             async def get_rag_facts(self, chat_id, query, **kwargs):
                 return [("chat_history", "abcdefghijklmnop")]   # 16 символов
-    
+
         class _Self:
             memory = _Mem()
-    
+
             async def _rag_unified_rows(self, chat_id, query, message):
                 # Двойник без каналов единого retrieval (MEMORY-06): реальный
                 # `_rag_unified_rows` возвращает None, когда каналы недоступны, и
                 # direct-RAG остаётся на прежнем чтении того же слоя.
                 return None
-    
+
         class _Hot:
             @staticmethod
             def get(key, default=None):
@@ -235,18 +235,18 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77e771d8c980>
                 if key == "limits.graph_rag_context_max_chars":
                     return 99999          # глобальный дефолт — НЕ должен победить
                 return default
-    
+
         monkeypatch.setattr(dcs, "hot", _Hot)
         monkeypatch.setattr(dcs, "_cp_g", fake_cp_g)
-    
+
         class _Msg:
             text = "query"
-    
+
 >       block, _hint = await dcs.DirectChatService._build_rag_block(
             _Self(), -100, _Msg(), "")
 
-tests/test_settings_persistence_round1014.py:292: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_settings_persistence_round1014.py:292:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <tests.test_settings_persistence_round1014.test_rag_block_cap_is_per_chat.<locals>._Self object at 0x77e771d8e1e0>
 chat_id = -100

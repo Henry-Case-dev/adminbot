@@ -1,0 +1,141 @@
+{
+  "source": "local Chromium 156 rendered candidate with synthetic /api/*; real web/index.html, web/app.js, CSS",
+  "candidate": "feature/r05-route-fallback follow-up commit on f11a64f42",
+  "viewports": {
+    "360": {
+      "status": {
+        "button_heights": [
+          44,
+          44
+        ],
+        "assignment_link_height": 44,
+        "overflow": false,
+        "fonts_min": 12
+      },
+      "effective_slots": {
+        "summary_height": 58,
+        "overflow": false,
+        "summary_font": 12
+      }
+    },
+    "390": {
+      "status": {
+        "button_heights": [
+          44,
+          44
+        ],
+        "assignment_link_height": 44,
+        "overflow": false,
+        "fonts_min": 12
+      },
+      "effective_slots": {
+        "summary_height": 58,
+        "overflow": false,
+        "summary_font": 12
+      },
+      "connection_purpose": {
+        "row_before": "Назначение: Ответы в чате",
+        "row_after": "Назначение: Память (эмбеддинги)",
+        "row_after_reload": "Назначение: Память (эмбеддинги)",
+        "control_height": 44,
+        "control_options": [
+          [
+            "chat",
+            "Ответы в чате"
+          ],
+          [
+            "embeddings",
+            "Память (эмбеддинги)"
+          ]
+        ],
+        "overflow": false,
+        "assignment_link_hash": "#/ai/llm",
+        "assignment_link_opened_models": true
+      }
+    },
+    "768": {
+      "status": {
+        "button_heights": [
+          44,
+          44
+        ],
+        "assignment_link_height": 44,
+        "overflow": false,
+        "fonts_min": 12
+      },
+      "effective_slots": {
+        "summary_height": 44,
+        "overflow": false,
+        "summary_font": 12
+      }
+    },
+    "1280": {
+      "status": {
+        "button_heights": [
+          44,
+          44
+        ],
+        "assignment_link_height": 44,
+        "overflow": false,
+        "fonts_min": 12
+      },
+      "effective_slots": {
+        "summary_height": 44,
+        "overflow": false,
+        "summary_font": 12
+      },
+      "connection_purpose": {
+        "row_before": "Назначение: Память (эмбеддинги)",
+        "row_after": "Назначение: Память (эмбеддинги)",
+        "row_after_reload": "Назначение: Память (эмбеддинги)",
+        "control_height": 44,
+        "control_options": [
+          [
+            "chat",
+            "Ответы в чате"
+          ],
+          [
+            "embeddings",
+            "Память (эмбеддинги)"
+          ]
+        ],
+        "overflow": false,
+        "assignment_link_hash": "#/ai/llm",
+        "assignment_link_opened_models": true
+      }
+    },
+    "1920": {
+      "status": {
+        "button_heights": [
+          44,
+          44
+        ],
+        "assignment_link_height": 44,
+        "overflow": false,
+        "fonts_min": 12
+      },
+      "effective_slots": {
+        "summary_height": 44,
+        "overflow": false,
+        "summary_font": 12
+      }
+    }
+  },
+  "observations": {
+    "ui_save_reopen": {
+      "old_revision": "8dad17a61b34",
+      "old_connection_model": "deepseek-v4.1-flash",
+      "after_save": {
+        "summary": "Фактические слоты подключений · ревизия dceffa0bbc14",
+        "hasNewModel": true
+      },
+      "after_reload": {
+        "summary": "Фактические слоты подключений · ревизия dceffa0bbc14",
+        "hasNewModel": true,
+        "overflow": false
+      },
+      "errors": []
+    }
+  },
+  "errors": []
+}
