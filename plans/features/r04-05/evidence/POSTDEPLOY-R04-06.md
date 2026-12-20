@@ -33,13 +33,14 @@ Expected: `pass: true`; both `global` and `chat` return HTTP 200 with states in
 and warm times are **< 8000 ms** (existing client budget; request timeout was
 not increased); cold times reflect the real large-volume server build, warm
 confirms the 15 s scope/rights/detail cache. `detail=core` must return
-`detail.mode="core"` + boolean `full_available` and be no larger than full on
-the same scope; default full must have no `detail` field and unchanged
-nodes/edges semantics. Production read-only baseline: global full
-484.7 ms / 1 739 568 B / 770 nodes / 2400 edges; global core 446.3 ms /
-738 432 B / 355 / 900; chat full 5.6 ms / 136 833 B / 155 / 6; chat core
-3.1 ms / 58 734 B / 65 / 6. Full payload SHA read-only before/after equal
-(global `42a395c8…`, chat `e3713802…`).
+`detail.mode="core"` + boolean `full_available`; every core node/edge id must
+exist in full (strict subset, load-more adds only), totals must match full, and
+core must be no larger than full on the same scope. Default full must have no
+`detail` field and unchanged nodes/edges semantics. Production read-only
+baseline: global full 496.7 ms / 1 739 568 B / 770 nodes / 2400 edges; global
+core 502.2 ms / 766 416 B / 410 / 900; chat full 7.2 ms / 136 833 B / 155 / 6;
+chat core 3.2 ms / 58 734 B / 65 / 6. Same-time full payload SHA base/current
+equal (`reproduce_full_equivalence.py`): global `42a395c8…`, chat `43f85cc2…`.
 
 ## Live UI/Telegram check (admin, canonical «Тестовая» or current prod test)
 1. Open «Статус» in «Весь бот» and one chat:

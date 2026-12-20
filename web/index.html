@@ -20726,7 +20726,7 @@
                   <!-- R04-05: стартовая core-детализация честно помечена и
                        догружается полной картой по действию пользователя. -->
                   <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
-                        class="text-xs text-gray-500" data-cog-detail-core>основная часть карты</span>
+                        class="text-xs text-gray-500" data-cog-core-map>основная часть карты</span>
                   <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
                           type="button" class="btn-ghost text-xs" data-cog-load-more
                           :disabled="cognitionGraphLoading"
@@ -23163,7 +23163,7 @@
                           class="text-xs text-gray-500 cog-completeness"
                           data-cog-completeness>{{ cogCompleteness.text }}</span>
                     <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
-                          class="text-xs text-gray-500" data-cog-detail-core>основная часть карты</span>
+                          class="text-xs text-gray-500" data-cog-core-map>основная часть карты</span>
                     <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
                             type="button" class="btn-ghost text-xs" data-cog-load-more
                             :disabled="cognitionGraphLoading"

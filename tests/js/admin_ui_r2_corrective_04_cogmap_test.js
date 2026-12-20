@@ -177,7 +177,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     INDEX.indexOf(":hidden=\"cogEmpty || cogStatus.kind === 'error'\"") >= 0,
     'map error is red and collapses the empty canvas in embedded+full layouts');
   assert.ok((INDEX.match(/data-cog-load-more/g) || []).length >= 2 &&
-    (INDEX.match(/data-cog-detail-core/g) || []).length >= 2 &&
+    (INDEX.match(/data-cog-core-map/g) || []).length >= 2 &&
     INDEX.indexOf('loadCognitionGraph({detail:\'full\'})') >= 0,
     'core detail exposes honest load-more action in embedded + fullscreen');
   assert.ok(CSS.indexOf('.cog-state--error') >= 0 &&

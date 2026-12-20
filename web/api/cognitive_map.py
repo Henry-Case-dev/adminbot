@@ -225,13 +225,13 @@ COG_CLASS_LIMIT = GRAPH_SEED_NODES
 COG_CLASS_COUNT = 4
 ENTITY_MIN_NODES = GRAPH_SEED_NODES
 # R04-05: начальная («core») детализация — честная основная часть графа с
-# явным «Показать больше» (detail=full). Полный режим не меняется: те же
-# лимиты 800/2400/150/150 и та же семантика; core лишь уменьшает стартовый
-# объём payload/рендера и время сборки на production-объёме.
+# явным «Показать больше» (detail=full). Сначала собирается полная проекция с
+# теми же seed/caps/семантикой, затем core выводится строго как подмножество
+# уже выбранных/упорядоченных узлов и рёбер (без изменения seed/neighbor
+# selection): «Показать больше» только добавляет, не удаляет элементы.
 CORE_CLASS_LIMIT = 60
 CORE_MAX_NODES = 420
 CORE_MAX_EDGES = 900
-CORE_SEED_NODES = 90
 CORE_ENTITY_MIN_NODES = 120
 # «Эволюция характера» — реальные записи изменений (§2 контракта).
 _DREAM_CHANGE_KINDS = ("distilled", "resurrect", "decay_run", "deep_run")
@@ -626,6 +626,129 @@ def _dream_node(row: dict) -> dict:
     )
 
 
+def _derive_core_payload(full: dict) -> dict:
+    """Вывести ``detail=core`` строго как подмножество полной проекции.
+
+    Классы берутся префиксами (60 на класс, эволюция — 60 суммарно), сущности
+    — префиксом уже выбранного полного snapshot (seed/candidate логика не
+    меняется), рёбра — только из полного упорядоченного списка с обоими
+    концами в оставленных узлах. Поэтому любой core-узел/ребро присутствует в
+    full, а «Показать больше» лишь добавляет данные. Счётчики/truncated честно
+    пересчитываются от полных totals.
+    """
+    full_nodes = list(full.get("nodes") or [])
+    full_edges = list(full.get("edges") or [])
+    class_caps = {"fact": CORE_CLASS_LIMIT,
+                  "belief": CORE_CLASS_LIMIT,
+                  "paradigm": CORE_CLASS_LIMIT}
+    kept_classes: list[dict] = []
+    entity_pool: list[dict] = []
+    counts = {"fact": 0, "belief": 0, "paradigm": 0, "evolution": 0}
+    for node in full_nodes:
+        kind = node.get("kind")
+        if kind in class_caps:
+            if counts[kind] >= class_caps[kind]:
+                continue
+            counts[kind] += 1
+            kept_classes.append(node)
+        elif kind in ("observation", "evolution_event"):
+            if counts["evolution"] >= CORE_CLASS_LIMIT:
+                continue
+            counts["evolution"] += 1
+            kept_classes.append(node)
+        else:
+            entity_pool.append(node)
+    kept_cog = len(kept_classes)
+    entity_cap = max(CORE_ENTITY_MIN_NODES, CORE_MAX_NODES - kept_cog)
+    entity_cap = min(entity_cap, max(0, CORE_MAX_NODES - kept_cog))
+    keep_ids = {n["id"] for n in kept_classes}
+    keep_ids.update(n["id"] for n in entity_pool[:entity_cap])
+    kept_nodes: list[dict] = []
+    for node in full_nodes:
+        if node["id"] in keep_ids:
+            kept_nodes.append(dict(node))
+
+    kept_edges = [e for e in full_edges
+                  if e.get("from") in keep_ids and e.get("to") in keep_ids
+                  ][:CORE_MAX_EDGES]
+    linked: set[str] = set()
+    for edge in kept_edges:
+        linked.add(edge["from"])
+        linked.add(edge["to"])
+    for node in kept_nodes:
+        node["isolated"] = node["id"] not in linked
+
+    full_shown = full.get("shown_of") or {}
+    full_by_kind = full_shown.get("by_kind") or {}
+    actual_counts: dict[str, int] = {}
+    for node in kept_nodes:
+        kind = str(node.get("kind") or "")
+        actual_counts[kind] = actual_counts.get(kind, 0) + 1
+    by_kind: dict[str, dict] = {}
+    for kind, entry in full_by_kind.items():
+        shown = actual_counts.get(kind, 0)
+        total = int(entry.get("total") or 0)
+        updated = dict(entry)
+        updated["shown"] = shown
+        updated["truncated"] = (bool(entry.get("truncated"))
+                                or total > shown)
+        by_kind[kind] = updated
+
+    full_trunc = full.get("truncated") or {}
+    full_by_class = full_trunc.get("by_class") or {}
+    evolution_truncated = (
+        full_by_class.get("evolution", False)
+        or any(by_kind.get(k, {}).get("truncated", False)
+               for k in ("observation", "evolution_event")))
+    by_class = {
+        "fact": by_kind.get("fact", {}).get("truncated", False),
+        "belief": by_kind.get("belief", {}).get("truncated", False),
+        "paradigm": by_kind.get("paradigm", {}).get("truncated", False),
+        "evolution": bool(evolution_truncated),
+        "entity": by_kind.get("entity", {}).get("truncated", False),
+    }
+    truncated_nodes = any(bool(v) for v in by_class.values())
+    full_totals = dict(full_shown.get("totals") or {})
+    edge_total = int(full_totals.get("edges") or 0)
+    truncated_edges = bool(full_trunc.get("edges")
+                           or edge_total > len(kept_edges))
+    if full.get("state") == "degraded":
+        state = "degraded"
+    elif not kept_nodes:
+        state = "empty"
+    elif truncated_nodes or truncated_edges:
+        state = "partial"
+    else:
+        state = "ok"
+    full_available = (len(kept_nodes) < len(full_nodes)
+                      or len(kept_edges) < len(full_edges))
+    caps = dict(full.get("caps") or {})
+    caps.update({"nodes": CORE_MAX_NODES, "edges": CORE_MAX_EDGES,
+                 "per_class": CORE_CLASS_LIMIT, "classes": COG_CLASS_COUNT,
+                 "entity_nodes": entity_cap})
+    core = dict(full)
+    core.update({
+        "state": state,
+        "caps": caps,
+        "shown_of": {
+            "nodes": len(kept_nodes),
+            "edges": len(kept_edges),
+            "by_kind": by_kind,
+            "totals": full_totals,
+            "unresolved_refs": full_shown.get("unresolved_refs", 0),
+        },
+        "truncated": {
+            "nodes": truncated_nodes,
+            "edges": truncated_edges,
+            "by_class": by_class,
+        },
+        "nodes": kept_nodes,
+        "edges": kept_edges,
+        "detail": {"mode": "core", "full_available": bool(full_available)},
+    })
+    return core
+
+
 # ── основная сборка ─────────────────────────────────────────────────────────
 
 async def build_cognitive_map(db, chat_id: int | None = None, *,
@@ -643,11 +766,14 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
     """
     chat = int(chat_id) if chat_id is not None else None
     is_core = detail == "core"
-    class_limit = CORE_CLASS_LIMIT if is_core else COG_CLASS_LIMIT
-    max_nodes = CORE_MAX_NODES if is_core else GRAPH_MAX_NODES
-    max_edges = CORE_MAX_EDGES if is_core else GRAPH_MAX_EDGES
-    seed_nodes = CORE_SEED_NODES if is_core else GRAPH_SEED_NODES
-    entity_min = CORE_ENTITY_MIN_NODES if is_core else ENTITY_MIN_NODES
+    # Полная проекция всегда строится по каноническим лимитам; core получается
+    # строгим префиксом/подмножеством ниже. Это исключает разную seed/neighbor
+    # выборку между detail-режимами.
+    class_limit = COG_CLASS_LIMIT
+    max_nodes = GRAPH_MAX_NODES
+    max_edges = GRAPH_MAX_EDGES
+    seed_nodes = GRAPH_SEED_NODES
+    entity_min = ENTITY_MIN_NODES
     generated_at = int(now if now is not None else time.time())
     sources: dict[str, str] = {}
     unavailable: list[str] = []
@@ -1083,17 +1209,14 @@ async def build_cognitive_map(db, chat_id: int | None = None, *,
         "edges": used_edges,
         "communities": communities,
     }
-    # R04-05: маркер начальной детализации добавляется ТОЛЬКО для core;
-    # full (по умолчанию) сохраняет прежний контракт ключей байт-в-байт.
-    if is_core:
-        payload["detail"] = {
-            "mode": "core",
-            "full_available": bool(truncated_nodes or truncated_edges),
-        }
     # Аддитивное поле ТОЛЬКО при включённом гейте: OFF обязан совпадать с
     # payload S2 (никаких «выключено, но поле есть»).
     if search_enabled:
         payload["search"] = {"enabled": True}
+    # R04-05: core — строгое подмножество уже собранной full-проекции; full
+    # (по умолчанию) сохраняет прежний контракт ключей байт-в-байт.
+    if is_core:
+        payload = _derive_core_payload(payload)
     return payload
 
 

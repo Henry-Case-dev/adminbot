@@ -282,7 +282,7 @@ def run_success(browser, base, api, out, results):
     try:
         lm = page.locator("[data-cog-map] [data-cog-load-more]")
         if lm.count() > 0 and lm.first.is_visible():
-            load_more["note"] = page.locator("[data-cog-detail-core]").first.inner_text()
+            load_more["note"] = page.locator("[data-cog-core-map]").first.inner_text()
             load_more["label_before"] = lm.first.inner_text()
             load_more["core_screenshot_1440"] = shots_dir_capture(
                 page, out, "success_core_1440.jpg", "[data-cog-map]")

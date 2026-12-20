@@ -1,6 +1,6 @@
 {
   "db": "/var/www/admin_bot/local_database.db",
-  "chat_id": -1005778012842,
+  "chat_id": "redacted",
   "checked_at": "2026-12-20T11:59:32Z",
   "volume": {
     "db_bytes": 14513328128,
@@ -474,5 +474,6 @@
       "bytes": 136833,
       "detail": null
     }
-  }
+  },
+  "chat_id_redacted": true
 }

@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import inspect
 import json
+import os
 import sqlite3
 import time
 import types
@@ -19,7 +20,10 @@ from pathlib import Path
 import aiosqlite
 
 DB_PATH = "/var/www/admin_bot/local_database.db"
-CHAT = -1005778012842
+# Production chat id is supplied by the executor via env and never committed;
+# only counts/timings/hashes/plans are printed.
+_CHAT_RAW = os.environ.get("R0405_PROFILE_CHAT_ID", "").strip()
+CHAT = int(_CHAT_RAW) if _CHAT_RAW else None
 
 
 def _ro_uri() -> str:
@@ -135,11 +139,16 @@ def _sync_volume_and_plans():
         " SELECT n.id AS id, n.entity_name AS label, d.degree AS degree, d.s AS score"
         " FROM deg d JOIN nodes n ON n.id = d.nid WHERE n.entity_name IS NOT NULL AND n.entity_name != ''"
         " ORDER BY d.s DESC, d.degree DESC, n.id ASC LIMIT ?")
-    for label, sql, params in [
+    plan_cases = [
         ("score_global", score, (2000,)),
         ("facts_global", "SELECT id, chat_id, fact, kind, status, origin, importance, weight, created_at, message_timestamp, last_confirmed_at, tg_message_id, forward_from, supersedes, source_ids, belief_meta, COUNT(*) OVER() AS total_all FROM graph_facts WHERE kind = 'fact' ORDER BY importance DESC, created_at DESC, id DESC LIMIT ?", (151,)),
-        ("classes_chat_fact", "SELECT id, chat_id, fact, kind, status, origin, importance, weight, created_at, message_timestamp, last_confirmed_at, tg_message_id, forward_from, supersedes, source_ids, belief_meta, COUNT(*) OVER() AS total_all FROM graph_facts WHERE kind = 'fact' AND chat_id = ? ORDER BY importance DESC, created_at DESC, id DESC LIMIT ?", (CHAT, 151)),
-    ]:
+    ]
+    if CHAT is not None:
+        plan_cases.append((
+            "classes_chat_fact",
+            "SELECT id, chat_id, fact, kind, status, origin, importance, weight, created_at, message_timestamp, last_confirmed_at, tg_message_id, forward_from, supersedes, source_ids, belief_meta, COUNT(*) OVER() AS total_all FROM graph_facts WHERE kind = 'fact' AND chat_id = ? ORDER BY importance DESC, created_at DESC, id DESC LIMIT ?",
+            (CHAT, 151)))
+    for label, sql, params in plan_cases:
         plans[label] = [tuple(r) for r in con.execute("EXPLAIN QUERY PLAN " + sql, params)]
     out["plans"] = plans
     con.close()
@@ -147,11 +156,15 @@ def _sync_volume_and_plans():
 
 
 async def main():
-    result = {"db": str(DB_PATH), "chat_id": CHAT,
+    result = {"db": str(DB_PATH),
+              "chat_scope": "redacted" if CHAT is not None else "none",
               "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     result["volume"] = _sync_volume_and_plans()
     result["builds"] = {}
-    for scope, chat in (("global", None), ("chat", CHAT)):
+    scopes = [("global", None)]
+    if CHAT is not None:
+        scopes.append(("chat", CHAT))
+    for scope, chat in scopes:
         db, conn = await _clone_db()
         try:
             result["builds"][f"{scope}_full_cold"] = await _build_timed(db, chat, "full")
@@ -168,7 +181,7 @@ async def main():
         cm._MAP_CACHE.clear()
     if hasattr(cm, "_MAP_INFLIGHT"):
         cm._MAP_INFLIGHT.clear()
-    for scope, chat in (("global", None), ("chat", CHAT)):
+    for scope, chat in scopes:
         db, conn = await _clone_db()
         try:
             result["endpoint"][f"{scope}_full_fresh"] = await _endpoint_call(db, chat, "full", True)

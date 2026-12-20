@@ -1,94 +1,48 @@
 {
-  "before": {
+  "checked_at": "2026-12-20T12:25:04Z",
+  "script": "plans/features/r04-05/evidence/scripts/reproduce_full_equivalence.py",
+  "db": "/var/www/admin_bot/local_database.db",
+  "chat_scope": "redacted",
+  "base_ref": "a93e29ecc123f7a3f92d21eadfc74debe1092e66",
+  "base_source": "/var/www/admin_bot/web/api/cognitive_map.py",
+  "normalization": "generated_at=0; sort_keys=True; compact JSON",
+  "scopes": {
     "global": {
-      "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
-      "nodes": 770,
-      "edges": 2400,
-      "state": "partial",
-      "keys": [
-        "caps",
-        "communities",
-        "degraded",
-        "edges",
-        "generated_at",
-        "nodes",
-        "scope",
-        "search",
-        "shown_of",
-        "sources",
-        "state",
-        "truncated",
-        "version"
-      ]
+      "base": {
+        "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
+        "nodes": 770,
+        "edges": 2400,
+        "state": "partial"
+      },
+      "current": {
+        "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
+        "nodes": 770,
+        "edges": 2400,
+        "state": "partial",
+        "has_detail": false,
+        "bytes": 1739568
+      }
     },
     "chat": {
-      "sha256": "e3713802b32dd8ad572f6925b19e4b83676cf69721ee3026ab7d37f6e685ab6b",
-      "nodes": 155,
-      "edges": 6,
-      "state": "partial",
-      "keys": [
-        "caps",
-        "communities",
-        "degraded",
-        "edges",
-        "generated_at",
-        "nodes",
-        "scope",
-        "search",
-        "shown_of",
-        "sources",
-        "state",
-        "truncated",
-        "version"
-      ]
-    }
-  },
-  "after": {
-    "global": {
-      "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
-      "nodes": 770,
-      "edges": 2400,
-      "state": "partial",
-      "keys": [
-        "caps",
-        "communities",
-        "degraded",
-        "edges",
-        "generated_at",
-        "nodes",
-        "scope",
-        "search",
-        "shown_of",
-        "sources",
-        "state",
-        "truncated",
-        "version"
-      ]
-    },
-    "chat": {
-      "sha256": "e3713802b32dd8ad572f6925b19e4b83676cf69721ee3026ab7d37f6e685ab6b",
-      "nodes": 155,
-      "edges": 6,
-      "state": "partial",
-      "keys": [
-        "caps",
-        "communities",
-        "degraded",
-        "edges",
-        "generated_at",
-        "nodes",
-        "scope",
-        "search",
-        "shown_of",
-        "sources",
-        "state",
-        "truncated",
-        "version"
-      ]
+      "base": {
+        "sha256": "43f85cc204693bb9ed8c281af4d0d399714e2327168a2208204a2d1054f88e0f",
+        "nodes": 155,
+        "edges": 6,
+        "state": "partial"
+      },
+      "current": {
+        "sha256": "43f85cc204693bb9ed8c281af4d0d399714e2327168a2208204a2d1054f88e0f",
+        "nodes": 155,
+        "edges": 6,
+        "state": "partial",
+        "has_detail": false,
+        "bytes": 136833
+      }
     }
   },
   "equal": {
     "global": true,
     "chat": true
-  }
+  },
+  "all_equal": true
 }

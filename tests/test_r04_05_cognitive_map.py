@@ -7,7 +7,9 @@ production data or chat contents.
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import types
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -134,6 +136,55 @@ class TestCoreDetail:
         assert {n["id"] for n in core["nodes"]} <= full_ids
         full_edge_ids = {e["id"] for e in full["edges"]}
         assert {e["id"] for e in core["edges"]} <= full_edge_ids
+
+    @pytest.mark.asyncio
+    async def test_core_strict_subset_on_production_like_volume(self, tmp_path):
+        """Production-like volume: core is strictly derived from full selection.
+
+        Regression for the old differing seed/entity-cap selection that produced
+        core entity nodes/edges absent from full (global and big chat).
+        """
+        script = (Path(__file__).resolve().parents[1] / "plans" / "features" /
+                  "r04-05" / "evidence" / "scripts" /
+                  "build_production_like_payloads.py")
+        spec = importlib.util.spec_from_file_location(
+            "r0405_prodlike_builder", script)
+        mod = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(mod)
+        db_path = tmp_path / "prodlike_subset.db"
+        volume = await asyncio.to_thread(mod.build_db, db_path)
+        assert volume["nodes"] == 50888
+        assert volume["edges"] > 111000
+        from services.database import DatabaseService
+        service = DatabaseService(str(db_path))
+        await service.initialize()
+        try:
+            for chat in (None, mod.CHAT_BIG):
+                full = await cm.build_cognitive_map(service, chat)
+                core = await cm.build_cognitive_map(service, chat, detail="core")
+                assert core["detail"]["mode"] == "core"
+                assert core["detail"]["full_available"] is True
+                assert core["caps"] == {
+                    "nodes": cm.CORE_MAX_NODES,
+                    "edges": cm.CORE_MAX_EDGES,
+                    "per_class": cm.CORE_CLASS_LIMIT,
+                    "classes": cm.COG_CLASS_COUNT,
+                    "entity_nodes": core["caps"]["entity_nodes"],
+                }
+                full_nodes = {n["id"] for n in full["nodes"]}
+                full_edges = {e["id"] for e in full["edges"]}
+                core_nodes = {n["id"] for n in core["nodes"]}
+                core_edges = {e["id"] for e in core["edges"]}
+                assert core_nodes <= full_nodes
+                assert core_edges <= full_edges
+                assert len(core_nodes) < len(full_nodes)
+                assert core["shown_of"]["totals"] == full["shown_of"]["totals"]
+                assert core["shown_of"]["totals"]["nodes"] == full["shown_of"]["totals"]["nodes"]
+                # load-more only adds: full is strict superset
+                assert len(full_nodes - core_nodes) + len(full_edges - core_edges) > 0
+        finally:
+            await service.close()
 
     @pytest.mark.asyncio
     async def test_small_core_has_no_fake_more(self, db):

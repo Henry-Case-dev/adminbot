@@ -151,7 +151,9 @@ async def main():
     from web.api import cognitive_map as cm
     db = DatabaseService(str(db_path))
     await db.initialize()
-    summary = {"volume": volume, "payloads": {}}
+    summary = {"volume": volume, "payloads": {}, "subset_invariant": {},
+               "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    built = {}
     try:
         for name, chat in (("global", None), ("chat_-1001", CHAT_SMALL),
                            ("chat_-1002", CHAT_BIG)):
@@ -163,16 +165,65 @@ async def main():
                                   separators=(",", ":")).encode()
                 suffix = "_core" if detail == "core" else ""
                 (out_dir / f"{name}{suffix}.json").write_bytes(body)
+                built[(name, detail)] = p
                 summary["payloads"][f"{name}_{detail}"] = {
                     "build_ms": dt, "bytes": len(body),
                     "nodes": len(p["nodes"]), "edges": len(p["edges"]),
                     "state": p.get("state"),
                     "detail": p.get("detail"),
                     "caps": p.get("caps"),
+                    "shown_of": p.get("shown_of"),
+                    "truncated": p.get("truncated"),
                 }
     finally:
         await db.close()
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    for name in ("global", "chat_-1001", "chat_-1002"):
+        core = built[(name, "core")]
+        full = built[(name, "full")]
+        core_nodes = {n["id"]: n for n in core["nodes"]}
+        full_nodes = {n["id"]: n for n in full["nodes"]}
+        core_edges = {e["id"]: e for e in core["edges"]}
+        full_edges = {e["id"]: e for e in full["edges"]}
+        missing_nodes = sorted(set(core_nodes) - set(full_nodes))
+        missing_edges = sorted(set(core_edges) - set(full_edges))
+        missing_by_kind = {}
+        for nid in missing_nodes:
+            kind = str(core_nodes[nid].get("kind") or "unknown")
+            missing_by_kind[kind] = missing_by_kind.get(kind, 0) + 1
+        core_totals = (core.get("shown_of") or {}).get("totals") or {}
+        full_totals = (full.get("shown_of") or {}).get("totals") or {}
+        detail = core.get("detail") or {}
+        adds_only = (not missing_nodes and not missing_edges
+                     and len(core["nodes"]) <= len(full["nodes"])
+                     and len(core["edges"]) <= len(full["edges"]))
+        honest_more = bool(detail.get("full_available")) == (
+            len(core["nodes"]) < len(full["nodes"])
+            or len(core["edges"]) < len(full["edges"]))
+        summary["subset_invariant"][name] = {
+            "core_nodes": len(core["nodes"]),
+            "core_edges": len(core["edges"]),
+            "full_nodes": len(full["nodes"]),
+            "full_edges": len(full["edges"]),
+            "core_nodes_missing_from_full": len(missing_nodes),
+            "core_nodes_missing_by_kind": missing_by_kind,
+            "core_edges_missing_from_full": len(missing_edges),
+            "core_counters": core_totals,
+            "full_counters": full_totals,
+            "counters_equal": core_totals == full_totals,
+            "core_detail": detail,
+            "core_truncated_nodes": (core.get("truncated") or {}).get("nodes"),
+            "core_truncated_edges": (core.get("truncated") or {}).get("edges"),
+            "full_available_honest": honest_more,
+            "load_more_adds_only": bool(adds_only),
+            "subset_ok": bool(adds_only and honest_more),
+        }
+    summary["all_subset_ok"] = all(
+        v.get("subset_ok") for v in summary["subset_invariant"].values())
+    out_text = json.dumps(summary, ensure_ascii=False, indent=2)
+    summary_file = os.environ.get("R0405_PRODLIKE_SUMMARY", "").strip()
+    if summary_file:
+        Path(summary_file).write_text(out_text + "\n", encoding="utf-8")
+    print(out_text)
 
 
 if __name__ == "__main__":

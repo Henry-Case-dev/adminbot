@@ -19,7 +19,8 @@ PASS criteria:
   * repeated request (no fresh) HTTP 200, no slower than 8000 ms (normally
     served from 15 s server cache);
   * detail=core returns honest detail.mode="core" + boolean full_available,
-    no larger than full on the same scope;
+    every core node/edge id is present in full (strict subset/load-more adds
+    only), counters/totals match full, no larger than full on the same scope;
   * default full response is unchanged (no detail marker; same nodes/edges as
     before the core rollout);
   * payload nodes/edges serializable, scope matches request;
@@ -94,10 +95,21 @@ def main():
         code3, raw3, ms3, body3 = _map_call(dict(core_params, fresh=1))
         code4, raw4, ms4, body4 = _map_call(core_params)
         d3 = body3.get("detail") or {}
+        full_node_ids = {n.get("id") for n in (body1.get("nodes") or [])}
+        full_edge_ids = {e.get("id") for e in (body1.get("edges") or [])}
+        core_node_ids = {n.get("id") for n in (body3.get("nodes") or [])}
+        core_edge_ids = {e.get("id") for e in (body3.get("edges") or [])}
         full_nodes = len(body1.get("nodes") or [])
         full_edges = len(body1.get("edges") or [])
         core_nodes = len(body3.get("nodes") or [])
         core_edges = len(body3.get("edges") or [])
+        core_subset_nodes = core_node_ids <= full_node_ids
+        core_subset_edges = core_edge_ids <= full_edge_ids
+        core_totals = (body3.get("shown_of") or {}).get("totals") or {}
+        full_totals = (body1.get("shown_of") or {}).get("totals") or {}
+        core_totals_equal = bool(core_totals) and core_totals == full_totals
+        core_more_honest = bool(d3.get("full_available")) == (
+            core_nodes < full_nodes or core_edges < full_edges)
         info = {
             "cold_http": code1, "cold_ms": round(ms1, 1),
             "cold_bytes": len(raw1),
@@ -117,6 +129,10 @@ def main():
             "core_cold_edges": core_edges,
             "core_cold_scope": body3.get("scope"),
             "core_cold_detail": d3,
+            "core_nodes_subset_full": core_subset_nodes,
+            "core_edges_subset_full": core_subset_edges,
+            "core_totals_equal_full": core_totals_equal,
+            "core_more_honest": core_more_honest,
             "core_warm_http": code4, "core_warm_ms": round(ms4, 1),
             "core_warm_bytes": len(raw4),
             "core_warm_state": body4.get("state"),
@@ -132,6 +148,8 @@ def main():
             and d3.get("mode") == "core" \
             and isinstance(d3.get("full_available"), bool) \
             and core_nodes <= full_nodes and core_edges <= full_edges \
+            and core_subset_nodes and core_subset_edges \
+            and core_totals_equal and core_more_honest \
             and (not d3.get("full_available")
                  or len(raw3) <= len(raw1))
     out["pass"] = bool(ok)

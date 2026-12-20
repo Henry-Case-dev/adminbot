@@ -1,0 +1,509 @@
+{
+  "volume": {
+    "nodes": 50888,
+    "graph_facts": 71982,
+    "edges": 111565,
+    "observations": 808,
+    "dreams": 4645,
+    "db_bytes": 46010368,
+    "build_seconds": 1.318
+  },
+  "payloads": {
+    "global_core": {
+      "build_ms": 535.6,
+      "bytes": 522394,
+      "nodes": 420,
+      "edges": 900,
+      "state": "partial",
+      "detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "caps": {
+        "nodes": 420,
+        "edges": 900,
+        "per_class": 60,
+        "classes": 4,
+        "entity_nodes": 180
+      },
+      "shown_of": {
+        "nodes": 420,
+        "edges": 900,
+        "by_kind": {
+          "fact": {
+            "shown": 60,
+            "total": 69200,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 60,
+            "total": 2282,
+            "truncated": true
+          },
+          "paradigm": {
+            "shown": 60,
+            "total": 500,
+            "truncated": true
+          },
+          "observation": {
+            "shown": 0,
+            "total": 808,
+            "truncated": true
+          },
+          "evolution_event": {
+            "shown": 60,
+            "total": 4645,
+            "truncated": true
+          },
+          "entity": {
+            "shown": 180,
+            "total": 50888,
+            "truncated": true
+          }
+        },
+        "totals": {
+          "nodes": 128323,
+          "edges": 111565
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      }
+    },
+    "global_full": {
+      "build_ms": 512.5,
+      "bytes": 1253540,
+      "nodes": 800,
+      "edges": 2400,
+      "state": "partial",
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 200
+      },
+      "shown_of": {
+        "nodes": 800,
+        "edges": 2400,
+        "by_kind": {
+          "fact": {
+            "shown": 150,
+            "total": 69200,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 150,
+            "total": 2282,
+            "truncated": true
+          },
+          "paradigm": {
+            "shown": 150,
+            "total": 500,
+            "truncated": true
+          },
+          "observation": {
+            "shown": 0,
+            "total": 808,
+            "truncated": true
+          },
+          "evolution_event": {
+            "shown": 150,
+            "total": 4645,
+            "truncated": true
+          },
+          "entity": {
+            "shown": 200,
+            "total": 50888,
+            "truncated": true
+          }
+        },
+        "totals": {
+          "nodes": 128323,
+          "edges": 111565
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      }
+    },
+    "chat_-1001_core": {
+      "build_ms": 10.2,
+      "bytes": 46412,
+      "nodes": 65,
+      "edges": 6,
+      "state": "partial",
+      "detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "caps": {
+        "nodes": 420,
+        "edges": 900,
+        "per_class": 60,
+        "classes": 4,
+        "entity_nodes": 360
+      },
+      "shown_of": {
+        "nodes": 65,
+        "edges": 6,
+        "by_kind": {
+          "fact": {
+            "shown": 60,
+            "total": 200,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "paradigm": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "observation": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "evolution_event": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "entity": {
+            "shown": 5,
+            "total": 5,
+            "truncated": false
+          }
+        },
+        "totals": {
+          "nodes": 205,
+          "edges": 6
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": false,
+        "by_class": {
+          "fact": true,
+          "belief": false,
+          "paradigm": false,
+          "evolution": false,
+          "entity": false
+        }
+      }
+    },
+    "chat_-1001_full": {
+      "build_ms": 6.0,
+      "bytes": 108159,
+      "nodes": 155,
+      "edges": 6,
+      "state": "partial",
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 650
+      },
+      "shown_of": {
+        "nodes": 155,
+        "edges": 6,
+        "by_kind": {
+          "fact": {
+            "shown": 150,
+            "total": 200,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "paradigm": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "observation": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "evolution_event": {
+            "shown": 0,
+            "total": 0,
+            "truncated": false
+          },
+          "entity": {
+            "shown": 5,
+            "total": 5,
+            "truncated": false
+          }
+        },
+        "totals": {
+          "nodes": 205,
+          "edges": 6
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": false,
+        "by_class": {
+          "fact": true,
+          "belief": false,
+          "paradigm": false,
+          "evolution": false,
+          "entity": false
+        }
+      }
+    },
+    "chat_-1002_core": {
+      "build_ms": 543.3,
+      "bytes": 522337,
+      "nodes": 420,
+      "edges": 900,
+      "state": "partial",
+      "detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "caps": {
+        "nodes": 420,
+        "edges": 900,
+        "per_class": 60,
+        "classes": 4,
+        "entity_nodes": 180
+      },
+      "shown_of": {
+        "nodes": 420,
+        "edges": 900,
+        "by_kind": {
+          "fact": {
+            "shown": 60,
+            "total": 69000,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 60,
+            "total": 2282,
+            "truncated": true
+          },
+          "paradigm": {
+            "shown": 60,
+            "total": 500,
+            "truncated": true
+          },
+          "observation": {
+            "shown": 0,
+            "total": 808,
+            "truncated": true
+          },
+          "evolution_event": {
+            "shown": 60,
+            "total": 4645,
+            "truncated": true
+          },
+          "entity": {
+            "shown": 180,
+            "total": 50883,
+            "truncated": true
+          }
+        },
+        "totals": {
+          "nodes": 128118,
+          "edges": 111559
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      }
+    },
+    "chat_-1002_full": {
+      "build_ms": 539.3,
+      "bytes": 1253563,
+      "nodes": 800,
+      "edges": 2400,
+      "state": "partial",
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 200
+      },
+      "shown_of": {
+        "nodes": 800,
+        "edges": 2400,
+        "by_kind": {
+          "fact": {
+            "shown": 150,
+            "total": 69000,
+            "truncated": true
+          },
+          "belief": {
+            "shown": 150,
+            "total": 2282,
+            "truncated": true
+          },
+          "paradigm": {
+            "shown": 150,
+            "total": 500,
+            "truncated": true
+          },
+          "observation": {
+            "shown": 0,
+            "total": 808,
+            "truncated": true
+          },
+          "evolution_event": {
+            "shown": 150,
+            "total": 4645,
+            "truncated": true
+          },
+          "entity": {
+            "shown": 200,
+            "total": 50883,
+            "truncated": true
+          }
+        },
+        "totals": {
+          "nodes": 128118,
+          "edges": 111559
+        },
+        "unresolved_refs": 0
+      },
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      }
+    }
+  },
+  "subset_invariant": {
+    "global": {
+      "core_nodes": 420,
+      "core_edges": 900,
+      "full_nodes": 800,
+      "full_edges": 2400,
+      "core_nodes_missing_from_full": 0,
+      "core_nodes_missing_by_kind": {},
+      "core_edges_missing_from_full": 0,
+      "core_counters": {
+        "nodes": 128323,
+        "edges": 111565
+      },
+      "full_counters": {
+        "nodes": 128323,
+        "edges": 111565
+      },
+      "counters_equal": true,
+      "core_detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "core_truncated_nodes": true,
+      "core_truncated_edges": true,
+      "full_available_honest": true,
+      "load_more_adds_only": true,
+      "subset_ok": true
+    },
+    "chat_-1001": {
+      "core_nodes": 65,
+      "core_edges": 6,
+      "full_nodes": 155,
+      "full_edges": 6,
+      "core_nodes_missing_from_full": 0,
+      "core_nodes_missing_by_kind": {},
+      "core_edges_missing_from_full": 0,
+      "core_counters": {
+        "nodes": 205,
+        "edges": 6
+      },
+      "full_counters": {
+        "nodes": 205,
+        "edges": 6
+      },
+      "counters_equal": true,
+      "core_detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "core_truncated_nodes": true,
+      "core_truncated_edges": false,
+      "full_available_honest": true,
+      "load_more_adds_only": true,
+      "subset_ok": true
+    },
+    "chat_-1002": {
+      "core_nodes": 420,
+      "core_edges": 900,
+      "full_nodes": 800,
+      "full_edges": 2400,
+      "core_nodes_missing_from_full": 0,
+      "core_nodes_missing_by_kind": {},
+      "core_edges_missing_from_full": 0,
+      "core_counters": {
+        "nodes": 128118,
+        "edges": 111559
+      },
+      "full_counters": {
+        "nodes": 128118,
+        "edges": 111559
+      },
+      "counters_equal": true,
+      "core_detail": {
+        "mode": "core",
+        "full_available": true
+      },
+      "core_truncated_nodes": true,
+      "core_truncated_edges": true,
+      "full_available_honest": true,
+      "load_more_adds_only": true,
+      "subset_ok": true
+    }
+  },
+  "checked_at": "2026-12-20T12:23:24Z",
+  "all_subset_ok": true
+}
