@@ -1331,6 +1331,20 @@
       title: 'Direct: финальный ответ (Writer)',
       description: 'Преобразует план и данные в готовый ответ; характер задаётся отдельно.',
     },
+    // R05-UX: human names instead of internal «circuit breaker» terms.
+    // Original technical labels remain available in details/search.
+    'flags.llm_cb_enabled': {
+      title: 'Пауза после ошибок',
+      description: 'Временно не обращаться к модели после серии ошибок. Техническое имя: circuit breaker.',
+    },
+    'models.llm_cb_failure_threshold': {
+      title: 'Ошибок подряд до паузы',
+      description: 'Сколько сбоев подряд включают паузу после ошибок. Техническое имя: LLM_CB_FAILURE_THRESHOLD.',
+    },
+    'models.llm_cb_cooldown_seconds': {
+      title: 'Длительность паузы после ошибок, сек',
+      description: 'Сколько времени модель не опрашивается после серии сбоев. Техническое имя: LLM_CB_COOLDOWN_SECONDS.',
+    },
   };
   var MODULE_PROMPT_GROUPS = {
     mod_factcheck: 'prompts_factcheck',
@@ -1396,15 +1410,30 @@
   // группа. Поля/значения/транспорт не меняются (180/360 сохранены).
   // MODEL-ROUTING-UX-01 §0.4: four internal sections of the rebuilt page.
   var MODEL_CENTER_SECTIONS = [
-    { id: 'text', label: 'Текстовые модели',
-      hint: 'Ответы, служебные задачи и индивидуальные назначения' },
+    { id: 'text', label: 'Ответы',
+      hint: 'Основная модель, внутренние задачи и отдельные назначения' },
     { id: 'media', label: 'Медиа',
-      hint: 'Распознавание изображений, транскрибация, видео и генерация' },
-    { id: 'embed', label: 'Эмбеддинги',
-      hint: 'Модель памяти, резервные профили и квоты' },
-    { id: 'reliability', label: 'Надёжность',
-      hint: 'Таймауты, повторы, circuit breaker и технические подключения' },
+      hint: 'Распознавание, расшифровка, видео и изображения' },
+    { id: 'embed', label: 'Память',
+      hint: 'Модели эмбеддингов, резервные профили и квоты' },
+    { id: 'reliability', label: 'Сбои и повторы',
+      hint: 'Таймауты, повторы и пауза после ошибок' },
   ];
+  // R05-UX: human primary names for internal model stages. Raw technical
+  // names stay searchable and visible in expandable details.
+  var MODEL_TASK_UI_LABELS = {
+    'direct.l1': 'Когда отвечать',
+    'direct.writer': 'Текст ответа',
+    'Планировщик ответа (L1)': 'Когда отвечать',
+    'Финальный ответ (Writer)': 'Текст ответа',
+  };
+  // R05-UX: technical terms stay searchable/detail-visible even when the
+  // primary UI label is human-friendly.
+  var CONFIG_ITEM_SEARCH_ALIASES = {
+    'flags.llm_cb_enabled': ['circuit breaker', 'предохранитель', 'llm_cb_enabled'],
+    'models.llm_cb_failure_threshold': ['circuit breaker', 'предохранитель', 'llm_cb_failure_threshold'],
+    'models.llm_cb_cooldown_seconds': ['circuit breaker', 'предохранитель', 'llm_cb_cooldown_seconds'],
+  };
   // Блоки-подключения, которые редактируются прямо в двух базовых карточках
   // («Основная модель» / «Служебная модель»), а не в отдельной секции.
   var MODEL_ROLE_HOSTED_BLOCKS = ['direct', 'service_models'];
@@ -1422,11 +1451,11 @@
   var PROVIDER_GROUPS = [
     { id: 'prov_text', title: 'Ответы', section: 'text',
       blocks: ['direct'] },
-    { id: 'prov_service', title: 'Служебные задачи', section: 'text',
+    { id: 'prov_service', title: 'Внутренние задачи', section: 'text',
       blocks: ['service_models'] },
     { id: 'prov_background', title: 'Фоновые задачи', section: 'text',
       blocks: ['intel_history', 'intel_background', 'intel_reflection'] },
-    { id: 'prov_stt', title: 'Распознавание речи', section: 'media',
+    { id: 'prov_stt', title: 'Расшифровка речи', section: 'media',
       blocks: ['transcription'] },
     { id: 'prov_video', title: 'Видео', section: 'media',
       blocks: ['video_summary'] },
@@ -1434,9 +1463,9 @@
       blocks: ['vision'] },
     { id: 'prov_images', title: 'Генерация изображений', section: 'media',
       blocks: ['image_generation'] },
-    { id: 'prov_embeddings', title: 'Эмбеддинги', section: 'embed',
+    { id: 'prov_embeddings', title: 'Модели эмбеддингов', section: 'embed',
       blocks: ['embeddings'] },
-    { id: 'prov_policy', title: 'Время ответа и защита', section: 'reliability',
+    { id: 'prov_policy', title: 'Сбои и повторы', section: 'reliability',
       blocks: ['llm_guard'] },
   ];
   // Модуль → блоки-подключения для его вкладки «Модели» (§46/§49).
@@ -1718,13 +1747,14 @@
     // глобальные для всего бота и применяются к следующему вызову без
     // перезапуска (hot-apply LLMClient). Предел попытки НЕ является дедлайном
     // всего исследования. Backoff/CB остаются в расширенных настройках.
-    { id: 'llm_guard', title: 'Таймауты и защита',
+    { id: 'llm_guard', title: 'Таймауты, повторы и пауза после ошибок',
       // MAJOR-1: не сетевой провайдер — тест-кнопки нет; значения не
       // отправляются как `model` (role '').
       testable: false,
       note: 'Весь бот: применяется к следующему вызову без перезапуска. '
         + 'Таймаут — ожидание одного ответа; предел попытки — все повторы '
-        + 'одной основной попытки, он не ограничивает всё исследование.',
+        + 'одной основной попытки, он не ограничивает всё исследование. '
+        + 'Технические настройки защитного переключателя: circuit breaker.',
       fields: [
         { key: 'models.llm_timeout', label: 'Таймаут одного запроса, сек', role: '' },
         { key: 'models.llm_max_retries', label: 'Повторов при сбое', role: '' },
@@ -2183,6 +2213,10 @@
   // B07: человекочитаемое имя группы «Временной фактчек» внутри Фактчека —
   // название раздела ТЗ «Время/источники» (кривой слэш — только в ТЗ).
   var CONFIG_GROUP_DISPLAY = {
+    models_llm_guard: {
+      title: 'Пауза после ошибок и защита',
+      description: 'Таймауты, повторы и временная пауза после серии ошибок провайдера.',
+    },
     temporal_factcheck: {
       title: 'Время и источники',
       description: ('Как фактчек относится ко времени утверждений: режим '
@@ -8304,6 +8338,7 @@
         // подключения («Настроить»). Значение — только UI-состояние раскрытия;
         // сохранение идёт существующим F0 write-path (`saveBlock`).
         connectionSettingsOpen: {},
+        roleEditorReturnFocus: {},
         // MODEL-ROUTING-UX-01 §0.4: internal sections of the rebuilt Models &
         // Connections page, the per-task registry and its shared editor.
         modelCenterSection: 'text',
@@ -9309,6 +9344,7 @@
         cogMapDetail: 'core',
         cogMapCoreActive: false,
         cogMapFullAvailable: false,
+        cogLoadMoreNoResult: false,
         // F2 (graph-frontend-physics-search-round1015, ТЗ §1 frontend):
         // «Поиск по графу» — центрирование камеры на узле по имени.
         graphSearchQuery: '',          // строка поиска (v-model.trim)
@@ -9581,6 +9617,7 @@
         logWarnCount: null,
         logCountsError: '',
         logCountsBusy: false,
+        logPeriod: null,
         // ── mca-17a (10.27, carry-over §94.5/SC-14): аддитивные фильтры
         // связанных событий trace в СУЩЕСТВУЮЩЕМ log viewer (без новых
         // панелей/маршрутов/endpoint; переход из карточки — по ID).
@@ -10950,7 +10987,9 @@
         (this.textTasks || []).forEach(function (t) {
           if (onlyOwn && t.source === 'inherited') return;
           if (q) {
-            var hay = [t.label, t.description, t.group, t.id,
+            var hay = [t.label, self.modelTaskDisplayLabel(t),
+                       self.modelTaskTechnicalLabel(t),
+                       t.description, t.group, t.id,
                        self.modelTaskModelLabel(t),
                        self.modelTaskChainLine(t)].join(' ').toLowerCase();
             if (hay.indexOf(q) < 0) return;
@@ -11218,13 +11257,13 @@
           return 'Нет доступа к разделу «Модули»';
         }
         var f = this.moduleFilter || 'all';
-        if (this.moduleSearch) return 'Ничего не найдено. Очистить поиск.';
+        if (this.moduleSearch) return 'Ничего не найдено.';
         if (f === 'on') return 'В этой области нет включённых модулей';
         if (f === 'off') return 'В этой области нет выключенных модулей';
         if (f === 'issues') {
           return 'В этой области нет модулей, требующих внимания';
         }
-        return 'Ничего не найдено. Очистить поиск.';
+        return 'В этой области нет доступных модулей';
       },
       // 3.5.1: активная вкладка — конфиг (generic-рендер по sources)
       currentTabIsConfig: function () {
@@ -12960,6 +12999,15 @@
         return 'Сердцебиение сервера: ' + this.heartbeat.label +
           (this.hbReason ? ' — ' + this.hbReason : '') +
           '; ЭКГ декоративна';
+      },
+      heartbeatLoadNote: function () {
+        var tip = this.heartbeatTip || {};
+        var stale = this.neuralStatusFreshness && (this.neuralStatusFreshness.stale
+          || this.neuralStatusFreshness.error);
+        var cpu = tip.cpu || '—';
+        var when = stale ? 'данные устарели' : ('замер ' + (tip.updated || '—'));
+        return 'CPU, ' + cpu + ' · реальная нагрузка · ' + when +
+          ' · ритм ЭКГ условный';
       },
       // ASCII-01/02: real received CPU series adapter for original ascii.rest
       // heartbeat renderer (no synthetic BPM/PQRST). Big number uses the same
@@ -15920,18 +15968,15 @@
           var dbBits = [];
           if (db.nodes != null) dbBits.push(db.nodes + ' узлов');
           if (db.edges != null) dbBits.push(db.edges + ' связей');
-          if (dbBits.length) {
-            out.push({ key: 'db', text: 'в базе ' + dbBits.join(' · ') });
-          }
+          out.push({ key: 'db', text: 'в базе ' + dbBits.join(' · ') });
+        } else {
+          out.push({ key: 'db', text: 'объём базы не сообщён' });
         }
         out.push({
           key: 'api',
-          text: 'из API ' + (api.nodes || 0) + ' узлов · '
+          text: 'загружено ' + (api.nodes || 0) + ' узлов · '
             + (api.edges || 0) + ' связей',
         });
-        // «На экране» отличается от «в фильтре» только когда на экране реально
-        // что-то свёрнуто в районы (LOD 0) — иначе это одно и то же число и
-        // второй строкой оно было бы шумом, а не различием.
         var aggregated = screen.aggregated || 0;
         if (aggregated > 0) {
           out.push({
@@ -15940,11 +15985,18 @@
               + ' · ' + (screen.aggregates || 0) + ' районов ('
               + aggregated + ' записей)',
           });
-        } else if (filter.nodes != null && filter.nodes !== api.nodes) {
+        } else {
           out.push({
             key: 'screen',
             text: 'на экране ' + (screen.nodes || 0) + ' узлов · '
               + (screen.edges || 0) + ' связей',
+          });
+        }
+        if (filter.nodes != null && filter.ofNodes != null
+            && (filter.nodes !== filter.ofNodes || filter.edges !== filter.ofEdges)) {
+          out.push({
+            key: 'filter',
+            text: 'после фильтра ' + filter.nodes + ' из ' + filter.ofNodes + ' узлов',
           });
         }
         return out;
@@ -16030,6 +16082,12 @@
       // иначе «нет фактов» скрывало бы непрочитанный источник (§9.1).
       cogEmpty: function () {
         return this._cogClientState().notice.kind === 'empty';
+      },
+      cogCanLoadMore: function () {
+        return !!(this.cognitionGraphData && this.cogMapCoreActive
+          && this.cogMapFullAvailable && !this.cogLoadMoreNoResult
+          && !this.cogEmpty && !this.cogFilterEmpty
+          && (this.cognitionGraphData.nodes || []).length > 0);
       },
       // Пусто ПО ФИЛЬТРУ — другое: данные есть, но выбор их скрыл. Считается
       // от реактивного счётчика витрины; не показывается, когда видимый
@@ -16547,6 +16605,21 @@
         };
         return labels[this.confirmAction] || '';
       },
+      botControlActions: function () {
+        var st = this.statusData && this.statusData.bot
+          ? String(this.statusData.bot.state || '') : '';
+        if (st === 'stopped' || st === 'disabled') {
+          return [{ id: 'start', perm: 'action.control.start',
+                    icon: 'play_arrow', label: 'Запустить' }];
+        }
+        if (st === 'starting' || st === 'stopping') return [];
+        return [
+          { id: 'restart', perm: 'action.control.restart',
+            icon: 'restart_alt', label: 'Перезапустить' },
+          { id: 'stop', perm: 'action.control.stop',
+            icon: 'stop', label: 'Остановить' },
+        ];
+      },
       // 10.7 (1a): scope-производные — именно computed, иначе шаблонные
       // привязки без вызова (`{{ scopeLabel }}`) печатают
       // `function () { [native code] }` (Vue биндит методы).
@@ -16567,7 +16640,7 @@
         if (this.isGlobalAdmin) {
           opts.push({ key: 'global', kind: 'global', chat_id: null,
                       title: 'Весь бот', subtitle: 'Глобальные настройки',
-                      badge: 'GLOBAL', initial: 'В' });
+                      badge: '', initial: 'В' });
         }
         var chats = [];
         var dms = [];
@@ -16670,6 +16743,22 @@
       // Конечное состояние краткой сводки: success / partial / error /
       // loading. Ошибка деталей или счётчиков журнала — partial, а не
       // бесконечная загрузка; ошибка самой сводки — error с повтором.
+      logPeriodLabel: function () {
+        var p = this.logPeriod;
+        if (!p || !p.oldest_ts || !p.newest_ts) return 'период журнала не сообщён';
+        var a = _tsNormalizeMs(p.oldest_ts);
+        var b = _tsNormalizeMs(p.newest_ts);
+        if (a == null || b == null) return 'период журнала не сообщён';
+        var fmt = function (ms) {
+          try {
+            var d = new Date(ms);
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' '
+              + pad(d.getHours()) + ':' + pad(d.getMinutes());
+          } catch (e) { return '—'; }
+        };
+        return 'журнал: ' + fmt(a) + ' — ' + fmt(b);
+      },
       statusSummaryState: function () {
         if (this.statusError) return 'error';
         if (!this.statusData) return 'loading';
@@ -16815,20 +16904,29 @@
         })[st] || 'Состояние неизвестно';
       },
       neuralBotVersion: function () {
-        return (this.statusData && this.statusData.bot && this.statusData.bot.version) || '—';
+        return (this.statusData && this.statusData.bot && this.statusData.bot.version) || 'версия не сообщена';
       },
       neuralUptime: function () {
         var b = this.statusData && this.statusData.bot;
-        return b ? this.humanizeUptime(b.uptime_seconds) : '—';
+        if (!b || b.uptime_seconds == null) return 'нет данных';
+        return this.humanizeUptime(b.uptime_seconds);
       },
       neuralStartedAt: function () {
         var b = this.statusData && this.statusData.bot;
         if (!b || !b.started_at) return '—';
         try { return this.fmtTs(b.started_at); } catch (e) { return '—'; }
       },
+      neuralStartedAtLabel: function () {
+        var b = this.statusData && this.statusData.bot;
+        if (!b || !b.started_at) return 'время запуска неизвестно';
+        try {
+          var t = this.fmtTs(b.started_at);
+          return t && t !== '—' ? ('запуск ' + t) : 'время запуска неизвестно';
+        } catch (e) { return 'время запуска неизвестно'; }
+      },
       neuralErrorsLabel: function () {
         var b = this.statusData && this.statusData.bot;
-        if (!b || b.errors_total == null) return 'ошибок нет данных';
+        if (!b || b.errors_total == null) return 'ошибки с запуска: нет данных';
         var n = Number(b.errors_total) || 0;
         var forms = ['ошибка', 'ошибки', 'ошибок'];
         var a = Math.abs(n) % 100, d = a % 10;
@@ -16882,12 +16980,26 @@
         return cards.map(function (c, i) {
           var provider = c.provider || '';
           var model = c.model || '';
+          var baseUrl = c.base_url || '';
+          // Provider address is separated from the model ID; never include
+          // credentials in the visible address.
+          var providerAddress = '';
+          if (baseUrl) {
+            providerAddress = String(baseUrl)
+              .replace(/^(https?:\/\/)[^/@]+@/i, '$1')
+              .split('#')[0].split('?')[0];
+            if (providerAddress.length > 96) providerAddress = providerAddress.slice(0, 93) + '…';
+          } else {
+            providerAddress = provider || '—';
+          }
           var code = self.healthTechnicalCode ? self.healthTechnicalCode(c.health) : '';
           var reason = c.health && (c.health.capability_reason || c.health.error_code) || '';
           return {
             key: (c.module_id || c.provider || 'm') + ':' + i,
-            role: c.module_title || c.module_id || provider || 'роль',
-            model: (provider ? provider + ' ' : '') + model,
+            role: c.module_title || c.module_id || provider || 'роль не указана',
+            provider: provider,
+            providerAddress: providerAddress,
+            model: model || 'модель не указана',
             ok: !!(c.health && c.health.ok),
             healthText: self.healthLabel ? self.healthLabel(c.health) : '—',
             healthBadge: self.healthBadge ? self.healthBadge(c.health) : 'badge-muted',
@@ -16908,11 +17020,17 @@
         };
         return map[la.event] || 'состояние обновлено';
       },
+      neuralLastActionVisible: function () {
+        return !!(this.statusData && this.neuralLastAction && this.neuralLastAction !== '—');
+      },
       neuralContextText: function () {
         var c = (this.statusData && this.statusData.context) || null;
         if (!c || c.used == null) return '—';
         if (c.unlimited) return c.used + ' токенов, без лимита';
         return c.used + ' / ' + (c.limit == null ? '—' : c.limit) + ' токенов';
+      },
+      neuralContextTextVisible: function () {
+        return !!(this.statusData && this.neuralContextText && this.neuralContextText !== '—');
       },
       neuralContextPercent: function () {
         var c = (this.statusData && this.statusData.context) || null;
@@ -17082,6 +17200,159 @@
             ' · всего ' + okAll + ' из ' + all.length;
         }
         return title + okShown + ' из ' + shown.length + span;
+      },
+      // R05-UX: human-readable availability summary (object + period + % from
+      // raw samples). Step/coverage/point volume/aggregation stay in details.
+      keyAvailabilityView: function () {
+        var kh = this.keyHistory;
+        var p = kh && kh.providers && kh.providers[0];
+        if (!p) {
+          return { ready: false, reason: this.statusLoading ? 'История доступности загружается…' : 'Нет данных об истории доступности ключа/провайдера.',
+                   title: '', percentText: '—', bars: '', details: '', ariaLabel: '' };
+        }
+        var all = (p.samples || []).filter(function (s) { return s && typeof s === 'object'; });
+        if (!all.length) {
+          return { ready: false, reason: 'Проверок доступности ещё не было.',
+                   title: '', percentText: '—', bars: '', details: '', ariaLabel: '' };
+        }
+        var known = 0, okCount = 0, failCount = 0, gapCount = 0;
+        all.forEach(function (s) {
+          if (s.ok === true) { known += 1; okCount += 1; }
+          else if (s.ok === false) { known += 1; failCount += 1; }
+          else gapCount += 1;
+        });
+        var pct = known ? Math.round((okCount / known) * 1000) / 10 : null;
+        var pctText = pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%';
+        var axis = this._neuralKeyHistoryAxis(all) || { slotSeconds: 300, spanSeconds: 0 };
+        var slot = axis.slotSeconds > 0 ? axis.slotSeconds : 300;
+        var span = axis.spanSeconds > 0 ? axis.spanSeconds : 0;
+        // Cover the full requested slot count when the series is contiguous.
+        var periodSecs = span > 0 ? span + slot : 0;
+        var periodText = periodSecs > 0 ? this._neuralDurationRu(periodSecs) : '—';
+        var object = p.module_title || p.display_name || p.module_id || 'Провайдер';
+        var w = Number(this.viewportWidth) || 1024;
+        var cols = w >= 520 ? 72 : Math.max(24, Math.min(48, Math.floor((w - 70) / 7.3)));
+        cols = Math.max(1, Math.min(all.length, cols));
+        var chars = [];
+        for (var col = 0; col < cols; col += 1) {
+          var from = Math.floor((col * all.length) / cols);
+          var to = Math.max(from + 1, Math.floor(((col + 1) * all.length) / cols));
+          var anyOk = false, anyFail = false, anyGap = false;
+          for (var i = from; i < to && i < all.length; i += 1) {
+            var s = all[i];
+            if (s.ok === true) anyOk = true;
+            else if (s.ok === false) anyFail = true;
+            else anyGap = true;
+          }
+          if (anyFail) chars.push('▁');
+          else if (anyGap && anyOk) chars.push('▄');
+          else if (anyOk) chars.push('█');
+          else chars.push(' ');
+        }
+        var bars = chars.join('');
+        var aggText = all.length > cols
+          ? ('все ' + all.length + ' интервалов в ' + cols + ' столбцов, худший статус в столбце')
+          : ('все ' + all.length + ' интервалов по одному');
+        var details = 'Точек: ' + all.length + ' · шаг ' + this._neuralDurationRu(slot) +
+          ' · покрытие: ' + known + ' из ' + all.length +
+          (gapCount ? ' (пропусков ' + gapCount + ')' : '') +
+          ' · успешно: ' + okCount + ' из ' + known +
+          ' · сбоев: ' + failCount +
+          ' · агрегация: ' + aggText + '; пропуски не считаются успехом.';
+        var title = object + ' · доступность за ' + periodText;
+        return {
+          ready: true,
+          reason: '',
+          object: object,
+          periodText: periodText,
+          percent: pct,
+          percentText: pctText,
+          title: title,
+          bars: bars,
+          details: details,
+          ariaLabel: title + ', ' + pctText + '. ' + details,
+          known: known, total: all.length, okCount: okCount,
+          failCount: failCount, gapCount: gapCount, slotSeconds: slot,
+          spanSeconds: span, columns: cols,
+        };
+      },
+      statusUptimeView: function () {
+        var list = this.statusUptimeBuckets;
+        var u = (this.statusData && this.statusData.uptime) || null;
+        if (!list.length) {
+          return { ready: false, reason: 'История доступности бота недоступна: интервалы не получены.',
+                   title: '', percentText: '—', details: '' };
+        }
+        var up = 0, down = 0, degraded = 0, unknown = 0;
+        list.forEach(function (b) {
+          if (b.status === 'up') up++;
+          else if (b.status === 'down') down++;
+          else if (b.status === 'degraded') degraded++;
+          else unknown++;
+        });
+        var known = up + down + degraded;
+        var pct = known ? Math.round(((up + degraded * 0.5) / known) * 1000) / 10 : null;
+        var pctText = pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%';
+        var parsed = [];
+        list.forEach(function (b) {
+          var ms = _tsNormalizeMs(b.ts);
+          if (ms != null) parsed.push(ms);
+        });
+        parsed.sort(function (a, b) { return a - b; });
+        var spanSec = 0, stepSec = 300;
+        if (parsed.length > 1) {
+          spanSec = Math.round((parsed[parsed.length - 1] - parsed[0]) / 1000);
+          var diffs = [];
+          for (var i = 1; i < parsed.length; i += 1) {
+            var d = Math.round((parsed[i] - parsed[i - 1]) / 1000);
+            if (d > 0) diffs.push(d);
+          }
+          diffs.sort(function (a, b) { return a - b; });
+          if (diffs.length) stepSec = diffs[Math.floor(diffs.length / 2)];
+        }
+        var periodSec = spanSec > 0 ? spanSec + stepSec : (known ? list.length * stepSec : 0);
+        var periodText = periodSec > 0 ? this._neuralDurationRu(periodSec) : '—';
+        var title = 'Доступность бота за ' + periodText;
+        var vw = Number(this.viewportWidth) || 1024;
+        var cols = vw >= 520 ? 60 : Math.max(24, Math.min(48, Math.floor((vw - 70) / 7.3)));
+        cols = Math.max(1, Math.min(list.length, cols));
+        var chars = [];
+        for (var ci = 0; ci < cols; ci += 1) {
+          var from = Math.floor((ci * list.length) / cols);
+          var to = Math.max(from + 1, Math.floor(((ci + 1) * list.length) / cols));
+          var anyUp = false, anyDown = false, anyDeg = false, anyUnknown = false;
+          for (var k = from; k < to && k < list.length; k += 1) {
+            var st = list[k].status;
+            if (st === 'up') anyUp = true;
+            else if (st === 'down') anyDown = true;
+            else if (st === 'degraded') anyDeg = true;
+            else anyUnknown = true;
+          }
+          if (anyDown) chars.push('▁');
+          else if (anyDeg || (anyUnknown && (anyUp || anyDeg))) chars.push('▄');
+          else if (anyUp) chars.push('█');
+          else chars.push(' ');
+        }
+        var bars = chars.join('');
+        var aggText = list.length > cols
+          ? ('все ' + list.length + ' интервалов в ' + cols + ' столбцов, худший статус в столбце')
+          : ('все ' + list.length + ' интервалов по одному');
+        var details = 'Шаг ' + this._neuralDurationRu(stepSec) +
+          ' · покрытие: ' + known + ' из ' + list.length +
+          ' (пропусков ' + unknown + ')' +
+          ' · доступно ' + up + ', деградация ' + degraded + ', недоступно ' + down +
+          ' · агрегация: ' + aggText + '; пропуски не считаются успехом.';
+        return {
+          ready: true,
+          title: title,
+          percent: pct,
+          percentText: pctText,
+          bars: bars,
+          details: details,
+          ariaLabel: title + ', ' + pctText + '. ' + details,
+          periodText: periodText,
+          up: up, down: down, degraded: degraded, unknown: unknown,
+        };
       },
       neuralFrameVariant: function () {
         if (this.activeTab === 'oversight') return 'diagnostic';
@@ -21313,17 +21584,103 @@
           ? 'Основное подключение и резерв настроены'
           : 'Основное подключение настроено · резервная не задана';
       },
-      openTextRoleSettings: function (roleId) {
+      roleEditorRoleId: function (blockId) {
+        return blockId === 'service_models' ? 'service' : 'answers';
+      },
+      roleEditorTitleForBlock: function (b) {
+        if (!this.isRoleHostedBlock(b)) return b && b.title ? b.title : '';
+        return 'Настройка · ' + this.modelRoleTitle(this.roleEditorRoleId(b.id));
+      },
+      modelRoleTitle: function (roleId) {
+        return roleId === 'service' ? 'Внутренние задачи' : 'Ответы в чате';
+      },
+      roleEditorReturnButton: function (roleId) {
+        try {
+          if (typeof document === 'undefined' || !document.querySelector) return null;
+          return document.querySelector(
+            '[data-model-role-settings="' + roleId + '"]');
+        } catch (e) { return null; }
+      },
+      restoreRoleEditorFocus: function (roleId) {
+        var back = this.roleEditorReturnFocus && this.roleEditorReturnFocus[roleId];
+        var old = this.roleEditorReturnFocus || {};
+        delete old[roleId];
+        this.roleEditorReturnFocus = old;
+        var target = back || this.roleEditorReturnButton(roleId);
+        if (target && typeof target.focus === 'function') {
+          try { target.focus({ preventScroll: true }); }
+          catch (e) { try { target.focus(); } catch (e2) {} }
+        }
+      },
+      focusRoleEditor: function (blockId) {
+        this.$nextTick(function () {
+          var scope = null;
+          var block = null;
+          try {
+            scope = document.querySelector('[data-model-editors]');
+            block = (scope && scope.querySelector('[data-block="' + blockId + '"]'))
+              || document.querySelector('[data-model-editors] [data-block="' + blockId + '"]')
+              || document.querySelector('[data-block="' + blockId + '"]');
+          } catch (e) { block = null; }
+          if (!block) return;
+          if (typeof block.scrollIntoView === 'function') {
+            try { block.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            catch (e2) { block.scrollIntoView(); }
+          }
+          // The editor header has a Cancel button before the fields: focus
+          // must land on the first editable field, never on Cancel.
+          var focusable = null;
+          try {
+            focusable = block.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])')
+              || block.querySelector('button:not([disabled])');
+          } catch (e3) { focusable = null; }
+          var target = focusable || block;
+          if (target && typeof target.focus === 'function') {
+            try { target.focus({ preventScroll: true }); }
+            catch (e4) { try { target.focus(); } catch (e5) {} }
+          }
+        });
+      },
+      openTextRoleSettings: function (roleId, ev) {
         var blockId = roleId === 'service' ? 'service_models' : 'direct';
         var opening = !this.connectionSettingsOpen[blockId];
         this.connectionSettingsOpen[blockId] = opening;
-        if (!opening) return;
-        this.$nextTick(function () {
-          var block = document.querySelector('[data-block="' + blockId + '"]');
-          if (block && typeof block.scrollIntoView === 'function') {
-            block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!opening) {
+          this.restoreRoleEditorFocus(roleId);
+          return;
+        }
+        var back = null;
+        try {
+          if (ev && ev.currentTarget && typeof ev.currentTarget.focus === 'function') {
+            back = ev.currentTarget;
           }
-        });
+          if (!back && typeof document !== 'undefined' && document
+              && document.activeElement && document.activeElement !== document.body) {
+            back = document.activeElement;
+          }
+        } catch (eBack) { back = null; }
+        var map = Object.assign({}, this.roleEditorReturnFocus || {});
+        map[roleId] = back || null;
+        this.roleEditorReturnFocus = map;
+        this.focusRoleEditor(blockId);
+      },
+      closeRoleSettings: function (roleId) {
+        var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        this.connectionSettingsOpen[blockId] = false;
+        this.restoreRoleEditorFocus(roleId);
+      },
+      toggleProviderBlockEditor: function (b) {
+        if (!b || !b.id) return;
+        if (this.isRoleHostedBlock(b)) {
+          var roleId = this.roleEditorRoleId(b.id);
+          if (this.connectionSettingsOpen[b.id]) {
+            this.closeRoleSettings(roleId);
+          } else {
+            this.openTextRoleSettings(roleId);
+          }
+          return;
+        }
+        this.connectionSettingsOpen[b.id] = !this.connectionSettingsOpen[b.id];
       },
       // ── MODEL-ROUTING-UX-01: секции и группы страницы ───────────────────
       selectModelSection: function (id) {
@@ -21355,12 +21712,35 @@
         }
         if (roleId === 'service') {
           return this.modelRoleConfigured('service')
-            ? { cls: 'badge-ok', text: 'настроена' }
-            : { cls: 'badge-muted', text: 'наследует основную' };
+            ? { cls: 'badge-ok', text: 'Настроено' }
+            : { cls: 'badge-muted', text: 'Наследует основную' };
         }
         return this.modelRoleConfigured('answers')
-          ? { cls: 'badge-ok', text: 'настроена' }
-          : { cls: 'badge-warn', text: 'не настроена' };
+          ? { cls: 'badge-ok', text: 'Настроено' }
+          : { cls: 'badge-warn', text: 'Не настроено' };
+      },
+      modelRoleCheckStatus: function (roleId) {
+        var target = roleId === 'service' ? 'service_primary' : 'direct_main';
+        var testing = !!(this.blockTesting && this.blockTesting[target]);
+        if (testing) {
+          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '' };
+        }
+        var results = this.blockResults || {};
+        var meta = (this.blockTestMeta && this.blockTestMeta[target]) || null;
+        var res = results[target] ||
+          (this.blockTestMeta && this.blockTestMeta[target]
+            ? { ok: this.blockTestMeta[target].ok, text: this.blockTestMeta[target].text }
+            : null);
+        if (res) {
+          return {
+            state: res.ok ? 'ok' : 'error',
+            cls: res.ok ? 'badge-ok' : 'badge-err',
+            text: res.ok ? 'Проверено' : 'Ошибка проверки',
+            detail: res.text || '',
+            at: meta && meta.at ? meta.at : null,
+          };
+        }
+        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '' };
       },
       modelRolePrimary: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -21370,6 +21750,14 @@
         }
         return roleId === 'service' ? 'Наследует основную модель'
                                     : 'Модель не задана';
+      },
+      modelRoleReserveValue: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        if (!role) return 'Маршрут загружается…';
+        var p = (role.profiles || [])[1];
+        return (p && p.configured)
+          ? (p.model + (p.provider ? ' · ' + p.provider : ''))
+          : 'Не задана';
       },
       modelRoleChainLine: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -21572,6 +21960,19 @@
         }
       },
       // ── Реестр задач: читаемые подписи ─────────────────────────────────
+      modelTaskDisplayLabel: function (t) {
+        if (!t) return '';
+        if (t.id && MODEL_TASK_UI_LABELS[t.id]) return MODEL_TASK_UI_LABELS[t.id];
+        if (t.label && MODEL_TASK_UI_LABELS[t.label]) return MODEL_TASK_UI_LABELS[t.label];
+        return t.label || t.id || '';
+      },
+      modelTaskTechnicalLabel: function (t) {
+        if (!t) return '';
+        var parts = [];
+        if (t.label) parts.push(String(t.label));
+        if (t.id && String(t.id) !== String(t.label)) parts.push(String(t.id));
+        return parts.join(' · ');
+      },
       modelTaskModelLabel: function (t) {
         var first = t && t.chain && t.chain[0];
         if (!first) return 'Модель не задана';
@@ -21641,7 +22042,8 @@
           var task = (self.textTasks || []).filter(function (t) {
             return t.id === id;
           })[0];
-          return task ? task.label : id;
+          return task ? (self.modelTaskDisplayLabel
+            ? self.modelTaskDisplayLabel(task) : task.label) : id;
         });
         return 'Используют: ' + labels.join(', ');
       },
@@ -21763,7 +22165,7 @@
       resetModelTask: async function () {
         var task = this.modelTaskEditorTask;
         if (!task || this.modelTaskSaving) return;
-        if (!window.confirm('Сбросить «' + task.label
+        if (!window.confirm('Сбросить «' + this.modelTaskDisplayLabel(task)
             + '» к наследованию? Сохранённое индивидуальное подключение '
             + 'будет очищено.')) {
           return;
@@ -21806,6 +22208,9 @@
       modelCenterItemVisible: function (item) {
         if (!item || !item.key) return false;
         if (this.activeTab !== 'llm_providers') return true;
+        // Non-empty search spans all model-center sections so technical names
+        // and human labels are always discoverable from the page search.
+        if (String(this.configSearch || '').trim()) return true;
         return this.modelCenterKeySection(item.key) === this.modelCenterSection;
       },
       modelCenterItems: function (grp) {
@@ -30441,6 +30846,85 @@
         }
         return st.effective_runtime === false ? 'Не исполняется' : 'Работает';
       },
+      // R05-UX: on module cards enabled state and actual work are shown
+      // separately. Absence of runs is only claimed when the server measured
+      // `observed=false`; a failed readiness check says «Не удалось проверить»,
+      // and unknown data never turns into «Пока нет запусков».
+      moduleCardEnabled: function (m) {
+        if (!m) return { state: 'unknown', text: 'Состояние неизвестно' };
+        if (!this.moduleCanRead(m)) return { state: 'denied', text: 'Нет права смотреть' };
+        var st = this.moduleStateAxes(m) || m.state || null;
+        if (m.noToggle) {
+          return { state: 'static',
+                   text: m.id === 'mod_time' ? 'Без тумблера' : 'Общий сервис' };
+        }
+        if (!st || st.desired === null || st.desired === undefined) {
+          return { state: 'unknown', text: 'Состояние неизвестно' };
+        }
+        if (st.emergency_block) {
+          return { state: 'blocked', text: 'Заблокировано аварийным переключателем' };
+        }
+        if (st.desired === false) return { state: 'off', text: 'Выключено' };
+        if (st.pending_restart) return { state: 'pending', text: 'Включено · применится после перезапуска' };
+        if (st.conflict) return { state: 'conflict', text: 'Конфликт настроек' };
+        return { state: 'on', text: 'Включено' };
+      },
+      moduleCardWork: function (m) {
+        if (!m) return { state: 'unknown', text: 'Нет данных о работе', title: '' };
+        if (!this.moduleCanRead(m)) return null;
+        var st = this.moduleStateAxes(m) || m.state || null;
+        if (!st) {
+          return { state: 'unknown', text: 'Нет данных о работе',
+                   title: 'Сервер не прислал состояние модуля' };
+        }
+        if (st.desired === false) {
+          return { state: 'off', text: 'Не выполняется', title: 'Модуль выключен' };
+        }
+        if (st.ready === false || st.check_error || st.observed_error
+            || st.observed === 'error') {
+          return { state: 'error', text: 'Не удалось проверить',
+                   title: this.moduleReasonText(st.reason_code || st.reason) };
+        }
+        if (st.observed === true || st.last_activity_at) {
+          var act = st.last_activity_at
+            ? ('Последняя активность: ' + this.fmtLogTs(st.last_activity_at)) : '';
+          return { state: 'working', text: 'Работает', title: act };
+        }
+        if (st.observed === false) {
+          return { state: 'idle', text: 'Пока нет запусков',
+                   title: 'Проверено: событий запуска нет' };
+        }
+        if (m.noToggle) {
+          return { state: 'unknown', text: 'Нет данных о запусках',
+                   title: 'Измерение не подтверждено' };
+        }
+        return { state: 'unknown', text: 'Измерение не подтверждено',
+                 title: 'Нет данных о запусках' };
+      },
+      moduleGroupCheckedShort: function (g) {
+        var items = (g && g.items) || [];
+        var vals = [];
+        for (var i = 0; i < items.length; i += 1) {
+          var f = this.moduleFreshness(items[i]);
+          if (f && f.checkedShort) vals.push(f.checkedShort);
+        }
+        if (!vals.length) return '';
+        var first = vals[0];
+        for (var j = 1; j < vals.length; j += 1) {
+          if (vals[j] !== first) return '';
+        }
+        return first;
+      },
+      moduleGroupCheckedLabel: function (g) {
+        var common = this.moduleGroupCheckedShort(g);
+        return common ? ('проверено ' + common) : '';
+      },
+      moduleCardShowsChecked: function (m, g) {
+        var f = this.moduleFreshness(m);
+        if (!f || !f.checked) return false;
+        var common = this.moduleGroupCheckedShort(g);
+        return !common || f.checkedShort !== common;
+      },
       // 5 подписанных чипов осей (design §5.1/И-7): у каждого И иконка, и
       // текст (WCAG 1.4.1 — состояние не только цветом).
       moduleStateChips: function (m) {
@@ -35060,6 +35544,110 @@
       // Раунд 10.12 (ADR-1012-1 §2.3): маленькая надпись у header каждого
       // подключения = значение первого поля с role === '' («Название модели»).
       // Пусто → прежний текст модуля (x.modules), не пусто/не хардкод.
+      providerBlockPurpose: function (b) {
+        if (!b) return '';
+        if (b.modules && b.modules !== b.title) return b.modules;
+        var map = {
+          direct: 'Ответы в чате',
+          service_models: 'Внутренние задачи',
+          transcription: 'Расшифровка речи',
+          video_summary: 'Пересказ видео',
+          vision: 'Распознавание изображений',
+          image_generation: 'Генерация изображений',
+          embeddings: 'Модели эмбеддингов',
+          llm_guard: 'Защита от сбоев и повторов',
+          search_keys: 'Ключи интернет-поиска',
+          media_share: 'Доступ к закрытым медиа',
+        };
+        return map[b.id] || 'Подключение модели';
+      },
+      providerBlockConfigured: function (b) {
+        if (!b) return false;
+        var self = this;
+        var anyConfigured = false;
+        function scanFields(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key) return;
+            if (f.secret) {
+              if (self.blockFieldConfigured(f)) anyConfigured = true;
+              return;
+            }
+            var val = self.blockFieldValue ? self.blockFieldValue(f) : '';
+            if (String(val == null ? '' : val).trim() !== '') anyConfigured = true;
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { scanFields(sb.fields); });
+        } else {
+          scanFields(b.fields);
+        }
+        return anyConfigured;
+      },
+      providerBlockState: function (b) {
+        if (!b) return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+        var targetIds = [b.id];
+        (b.subBlocks || []).forEach(function (sb) { if (sb && sb.id) targetIds.push(sb.id); });
+        var meta = null;
+        if (this.blockTestMeta) {
+          targetIds.forEach(function (id) {
+            if (!meta && this.blockTestMeta[id]) meta = this.blockTestMeta[id];
+          }, this);
+        }
+        var results = this.blockResults || {};
+        var res = null;
+        targetIds.forEach(function (id) {
+          if (!res && results[id]) res = results[id];
+        });
+        if (!res && meta) res = { ok: meta.ok, text: meta.text };
+        if (res) {
+          return {
+            state: res.ok ? 'verified' : 'error',
+            cls: res.ok ? 'badge-ok' : 'badge-err',
+            text: res.ok ? 'Проверено' : 'Ошибка проверки',
+            detail: res.text || '',
+            at: meta && meta.at ? meta.at : null,
+          };
+        }
+        if (this.providerBlockConfigured(b)) {
+          return { state: 'configured', text: 'Настроено', cls: 'badge-muted' };
+        }
+        return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+      },
+      blockHasDraft: function (b) {
+        if (!b) return false;
+        var drafts = this.blockDrafts || {};
+        var found = false;
+        function scan(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key) return;
+            if (Object.prototype.hasOwnProperty.call(drafts, f.key)
+                && drafts[f.key] !== null && drafts[f.key] !== undefined) {
+              found = true;
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { scan(sb.fields); });
+        }
+        scan(b.fields);
+        return found;
+      },
+      _clearBlockDrafts: function (b) {
+        if (!b) return;
+        var self = this;
+        function clearFields(fields) {
+          (fields || []).forEach(function (f) {
+            if (f && f.key && self.blockDrafts
+                && Object.prototype.hasOwnProperty.call(self.blockDrafts, f.key)) {
+              delete self.blockDrafts[f.key];
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { clearFields(sb.fields); });
+        }
+        clearFields(b.fields);
+      },
       blockDisplayName: function (x) {
         if (!x) return '';
         var fields = x.fields || [];
@@ -35732,6 +36320,7 @@
             var allOk = (persistResult.state === 'saved'
                          && !failedKeys.length && !skippedKeys.length);
             if (allOk) {
+              this._clearBlockDrafts(b);
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
             } else {
@@ -35748,6 +36337,7 @@
               await this._preserveScroll(this.loadConfig);
             }
           } else {
+            this._clearBlockDrafts(b);
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
           }
@@ -45046,7 +45636,8 @@
             item.widget = 'list';
           }
           // W3-MODULES-UI: display-оверрайды (title/description/виджет).
-          var ov = CONFIG_ITEM_DISPLAY_OVERRIDES[item.key];
+          var ov = CONFIG_ITEM_DISPLAY_OVERRIDES[item.key]
+            || CONFIG_ITEM_UI_OVERRIDE[item.key];
           if (ov) {
             if (ov.title) item.title = ov.title;
             if (ov.description) item.description = ov.description;
@@ -45297,9 +45888,18 @@
           if (!self.tabSourceForItem(tab, it)) return false;
           if (covered && covered[it.key]) return false;
           if (!q) return true;
-          return (it.title || '').toLowerCase().indexOf(q) >= 0
-            || (it.description || '').toLowerCase().indexOf(q) >= 0
-            || (it.key || '').toLowerCase().indexOf(q) >= 0;
+          if ((it.title || '').toLowerCase().indexOf(q) >= 0
+              || (it.description || '').toLowerCase().indexOf(q) >= 0
+              || (it.key || '').toLowerCase().indexOf(q) >= 0) return true;
+          var ov = CONFIG_ITEM_UI_OVERRIDE[it.key];
+          if (ov && ((ov.title || '').toLowerCase().indexOf(q) >= 0
+              || (ov.description || '').toLowerCase().indexOf(q) >= 0)) return true;
+          var aliases = CONFIG_ITEM_SEARCH_ALIASES[it.key] || [];
+          for (var ai = 0; ai < aliases.length; ai += 1) {
+            if (String(aliases[ai]).toLowerCase().indexOf(q) >= 0
+                || q.indexOf(String(aliases[ai]).toLowerCase()) >= 0) return true;
+          }
+          return false;
         });
         var byId = {};
         this.configGroups.forEach(function (g) { byId[g.id] = g; });
@@ -52039,12 +52639,15 @@
             var counts = (res && res.counts) || null;
             self.logErrorCount = counts ? (counts.ERROR || 0) : null;
             self.logWarnCount = counts ? (counts.WARNING || 0) : null;
+            self.logPeriod = (res && res.period && typeof res.period === 'object')
+              ? res.period : null;
             self.logCountsError = counts
               ? '' : 'счётчики журнала не получены';
           } catch (e) {
             if (!inScope()) return;
             self.logErrorCount = null;
             self.logWarnCount = null;
+            self.logPeriod = null;
             var msg = 'не удалось получить счётчики журнала';
             if (e && e.timeout) {
               msg = 'журнал не ответил вовремя';
@@ -52072,6 +52675,15 @@
           return;
         }
         this._scrollToLogsAnchor();
+      },
+      openLogsWithLevel: function (level) {
+        if (level) this.logLevel = level;
+        if (this.logSummaryOnly) this.logSummaryOnly = false;
+        this.scrollToLogs();
+      },
+      explainAnalyticsAccess: function () {
+        this.toast('Аналитика доступна только глобальному администратору: '
+          + 'расходы и лимиты по чатам', 'warn');
       },
       // U04.2: consumer raw-hash для «Логи → Статус». Возвращает true, если
       // hash несёт scroll=logs / tab=logs (легаси-вкладка) на '#/' или
@@ -56655,14 +57267,27 @@
           }
           var detailMeta = (payload && typeof payload.detail === 'object')
             ? payload.detail : null;
+          var prevModel = this.cognitionGraphData;
+          var prevNodesN = prevModel && prevModel.nodes ? prevModel.nodes.length : 0;
+          var prevEdgesN = prevModel && prevModel.edges ? prevModel.edges.length : 0;
           this.cogMapCoreActive = !!(detailMeta
             && detailMeta.mode === 'core');
           this.cogMapFullAvailable = !!(this.cogMapCoreActive
             && detailMeta.full_available === true);
           var aliases = (typeof this.summaryAliasesMap === 'function')
             ? this.summaryAliasesMap() : {};
-          this.cognitionGraphData = C.normalizePayload(payload,
+          var nextModel = C.normalizePayload(payload,
             { aliases: aliases });
+          var nextNodesN = nextModel && nextModel.nodes ? nextModel.nodes.length : 0;
+          var nextEdgesN = nextModel && nextModel.edges ? nextModel.edges.length : 0;
+          if (detail === 'full' && prevModel && !this.cogMapCoreActive
+              && nextNodesN <= prevNodesN && nextEdgesN <= prevEdgesN) {
+            this.cogLoadMoreNoResult = true;
+            this.cogMapFullAvailable = false;
+          } else {
+            this.cogLoadMoreNoResult = false;
+          }
+          this.cognitionGraphData = nextModel;
           // MEM-08-S3 (§4.10): effective-гейт поиска приходит ИЗ PAYLOAD
           // (env AND каталог на сервере); OFF → прежний toolbar, а набранный
           // запрос сбрасывается (результаты прежней области не живут).
@@ -59391,6 +60016,7 @@
         this.cogMapDetail = 'core';
         this.cogMapCoreActive = false;
         this.cogMapFullAvailable = false;
+        this.cogLoadMoreNoResult = false;
         this.cogLoadError = null;
         this.cogCounts = null;
         this._cogCountsSig = null;
@@ -62161,6 +62787,10 @@
           var rNow = Date.now();
           if (self._neuralLastRouteKey === rKey &&
               rNow - (self._neuralLastRouteAt || 0) < 450) return;
+          // A duplicate route notification for the same key must not cancel a
+          // pending reveal retry from the first notification (otherwise a
+          // cold load that started before content mounted loses Decrypt).
+          if (_neuralRouteHook) { clearTimeout(_neuralRouteHook); _neuralRouteHook = 0; }
           self._neuralLastRouteKey = rKey;
           self._neuralLastRouteAt = rNow;
           _neuralScene.attachBrain();
@@ -62183,7 +62813,6 @@
           }
         } catch (e) { /* decorative scene never blocks product UI */ }
       };
-      if (_neuralRouteHook) { clearTimeout(_neuralRouteHook); _neuralRouteHook = 0; }
       run();
     },
     },

@@ -205,7 +205,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
-          <p v-if="sidebarGroups.local.length" class="nc-nav__label">Доступ</p>
+          <p v-if="sidebarGroups.local.length" class="nc-nav__label">В чате</p>
           <div v-if="sidebarGroups.local.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.local" :key="'sb-' + n.id"
                   type="button" class="sidebar-link"
@@ -306,13 +306,13 @@
                     aria-haspopup="listbox" aria-controls="scope-panel"
                     :title="scopeTriggerTitle"
                     aria-label="Выбор контекста"
+                    :data-scope-kind="scopeKind"
                     @click="toggleScope()">
               <img v-if="scopeTriggerAvatar" :src="scopeTriggerAvatar" alt=""
                    class="w-5 h-5 rounded-full object-cover shrink-0">
-              <span v-else class="scope-initial">{{ scopeTriggerInitial }}</span>
+              <span v-else-if="scopeKind !== 'global'" class="scope-initial">{{ scopeTriggerInitial }}</span>
               <span class="scope-name truncate">{{ scopeTriggerTitle }}</span>
-              <span class="badge"
-                    :class="scopeKind === 'global' ? 'badge-muted' : 'badge-info'">
+              <span v-if="scopeKind !== 'global'" class="badge badge-info">
                 {{ scopeLabel }}
               </span>
               <span aria-hidden="true">▾</span>
@@ -6054,23 +6054,10 @@
                    ниже, в «Дополнительных параметрах раздела». -->
               <div v-if="activeTab === 'llm_providers'" class="col-span-full model-center"
                    data-model-center>
-                <header class="model-center__head">
-                  <div class="model-center__head-text">
-                    <div class="hub-title">Модели и подключения</div>
-                    <div class="hub-sub">Выберите модели для ответов, внутренних задач и медиа</div>
-                  </div>
-                  <button v-if="isGlobalAdmin" type="button"
-                          class="btn-ghost text-xs shrink-0"
-                          data-model-center-refresh
-                          :disabled="textRoutingLoading"
-                          @click="loadTextRouting()">
-                    {{ textRoutingLoading ? 'Обновление…' : 'Обновить диагностику' }}
-                  </button>
-                </header>
                 <div class="model-center__search card" data-model-center-search>
                   <input class="field flex-1" type="search"
-                         placeholder="Поиск по назначениям и настройкам…"
-                         aria-label="Поиск по назначениям и настройкам"
+                         placeholder="Поиск по назначениям, моделям и техническим именам…"
+                         aria-label="Поиск по назначениям, моделям и техническим именам"
                          v-model="configSearch">
                   <button v-if="configSearch" type="button"
                           class="btn-ghost text-xs shrink-0"
@@ -6079,6 +6066,13 @@
                   <span v-if="isGlobalAdmin" class="model-center__own-count">
                     {{ modelOwnTasksCount }} из {{ textTasks.length }} задач — свои модели
                   </span>
+                  <button v-if="isGlobalAdmin" type="button"
+                          class="btn-ghost text-xs shrink-0"
+                          data-model-center-refresh
+                          :disabled="textRoutingLoading"
+                          @click="loadTextRouting()">
+                    {{ textRoutingLoading ? 'Обновление…' : 'Обновить диагностику' }}
+                  </button>
                 </div>
                 <nav class="model-center__tabs" role="tablist"
                      aria-label="Разделы моделей" data-model-center-tabs>
@@ -6093,11 +6087,14 @@
                     <span class="model-center__tab-hint">{{ s.hint }}</span>
                   </button>
                 </nav>
-
-                <!-- 1. Текстовые модели — вкладка по умолчанию. -->
-                <section v-show="modelCenterSection === 'text'"
-                         class="model-center__pane" data-model-section="text">
-                  <div class="model-role-grid">
+                <!-- Единый runtime-хост подключений: заголовки групп и сами
+                     карточки активной секции. НЕ Teleport: цели живут внутри
+                     страницы, которая монтируется по условию вкладки, поэтому
+                     на первом рендере их ещё нет в DOM и Teleport молча
+                     рендерил пустоту (review-r2 R2-UI-01). Одна разметка
+                     карточки, один владелец состояния. -->
+                <!-- 1a. Ответы в чате и внутренние задачи: компактные карточки. -->
+                <div v-show="modelCenterSection === 'text'" class="model-role-grid">
                     <article v-for="roleId in ['answers', 'service']"
                              :key="'role-' + roleId"
                              class="model-role-card card"
@@ -6105,7 +6102,7 @@
                       <header class="model-role-card__head">
                         <div class="model-role-card__head-text">
                           <div class="model-role-card__title">
-                            {{ roleId === 'answers' ? 'Основная модель' : 'Служебная модель' }}
+                            {{ modelRoleTitle(roleId) }}
                           </div>
                           <div class="model-role-card__purpose">
                             {{ roleId === 'answers'
@@ -6116,20 +6113,33 @@
                         <span v-if="isGlobalAdmin" class="badge shrink-0"
                               :class="modelRoleBadge(roleId).cls"
                               :data-model-role-state="roleId">{{ modelRoleBadge(roleId).text }}</span>
+                        <span v-if="isGlobalAdmin" class="badge shrink-0"
+                              :class="modelRoleCheckStatus(roleId).cls"
+                              :data-model-role-check="roleId"
+                              :title="modelRoleCheckStatus(roleId).detail || null">{{ modelRoleCheckStatus(roleId).text }}</span>
                       </header>
-                      <div v-if="isGlobalAdmin" class="model-role-card__model" :data-role-primary="roleId">
-                        {{ modelRolePrimary(roleId) }}
+                      <div v-if="isGlobalAdmin" class="model-role-card__model model-role-card__line"
+                           :data-role-primary="roleId">
+                        <span class="model-role-card__line-label">Основная</span>
+                        <span class="model-role-card__line-value">{{ modelRolePrimary(roleId) }}</span>
                       </div>
                       <div v-if="isGlobalAdmin" class="model-role-card__meta" :data-role="roleId">
-                        <div class="model-role-card__chain">{{ modelRoleChainLine(roleId) }}</div>
-                        <div class="model-role-card__reserve">{{ modelRoleReserveLine(roleId) }}</div>
+                        <div class="model-role-card__line" :data-role-reserve="roleId">
+                          <span class="model-role-card__line-label">Резерв</span>
+                          <span class="model-role-card__line-value">{{ modelRoleReserveValue(roleId) }}</span>
+                        </div>
+                        <details class="model-role-card__details" :data-role-chain="roleId">
+                          <summary>Цепочка и наследование</summary>
+                          <div class="model-role-card__chain">{{ modelRoleChainLine(roleId) }}</div>
+                          <div class="model-role-card__reserve">{{ modelRoleReserveLine(roleId) }}</div>
+                        </details>
                       </div>
                       <div class="model-role-card__actions">
                         <button type="button" class="btn-ghost text-xs"
                                 :data-model-role-settings="roleId"
-                                @click="openTextRoleSettings(roleId)">
-                          {{ connectionSettingsOpen[roleId === 'service' ? 'service_models' : 'direct']
-                            ? 'Скрыть редактор' : 'Настроить' }}
+                                :aria-expanded="connectionSettingsOpen[roleId === 'service' ? 'service_models' : 'direct'] ? 'true' : 'false'"
+                                @click="openTextRoleSettings(roleId, $event)">
+                          Настроить
                         </button>
                         <button type="button" class="btn-accent text-xs"
                                 :data-model-role-test="roleId"
@@ -6146,404 +6156,74 @@
                                 title="Сбросить служебные профили: задачи снова наследуют основную модель"
                                 @click="resetServiceRole()">Использовать основную модель</button>
                       </div>
-                      <div v-if="isGlobalAdmin && blockResults[roleId === 'service' ? 'service_primary' : 'direct_main']"
+                      <div v-if="isGlobalAdmin && modelRoleCheckStatus(roleId).detail"
                            class="prov-test-status text-xs"
-                           :class="blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].ok
-                             ? 'text-green-400' : 'text-red-400'">
-                        {{ blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].text }}
+                           :class="modelRoleCheckStatus(roleId).state === 'ok'
+                             ? 'text-green-400' : 'text-red-400'"
+                           :data-model-role-check-detail="roleId">
+                        {{ modelRoleCheckStatus(roleId).detail }}
                       </div>
                     </article>
                   </div>
-                  <div v-if="textRoutingLoading && !textRouting"
+                  <div v-show="modelCenterSection === 'text'" v-if="textRoutingLoading && !textRouting"
                        class="text-xs text-gray-400" role="status">
                     Загружается фактическая цепочка моделей.
                   </div>
-                  <div v-if="textRoutingError" class="text-xs text-amber-300" role="alert">
+                  <div v-show="modelCenterSection === 'text'" v-if="textRoutingError" class="text-xs text-amber-300" role="alert">
                     Эффективная цепочка временно недоступна — показаны сохранённые значения.
                   </div>
-                  <div v-if="!isGlobalAdmin" class="text-xs text-gray-500"
+                  <div v-show="modelCenterSection === 'text'" v-if="!isGlobalAdmin" class="text-xs text-gray-500"
                        data-model-routing-admin-only>
                     Фактический маршрут моделей и индивидуальные назначения
                     настраивает глобальный администратор.
                   </div>
 
-                  <!-- MR-COMPLETE-03: произвольные переиспользуемые подключения.
-                       Их можно выбрать основной или резервной моделью задачи;
-                       ключ показывается только последними 4 символами. -->
-                  <div v-if="isGlobalAdmin" class="model-connections card"
-                       data-model-connections>
-                    <header class="model-connections__head">
-                      <div class="model-connections__head-text">
-                        <div class="model-connections__title">Подключения</div>
-                        <div class="model-connections__hint">
-                          Дополнительные подключения к моделям. Назначьте их
-                          основной или резервной моделью конкретной задачи ниже.
-                          Ключ хранится на сервере — показываются только
-                          последние четыре символа.
-                        </div>
-                      </div>
-                      <button v-if="!connectionEditorOpen" type="button"
-                              class="btn-accent text-xs shrink-0"
-                              data-model-connection-create
-                              @click="openConnectionEditor(null, $event)">
-                        Добавить подключение
-                      </button>
-                    </header>
-                    <div v-if="!modelConnections.length"
-                         class="text-xs text-gray-500"
-                         data-model-connections-empty>
-                      Дополнительных подключений пока нет. Базовые модели
-                      настраиваются карточками выше.
-                    </div>
-                    <div v-else class="model-connections__list">
-                      <article v-for="c in modelConnections" :key="'conn-' + c.id"
-                               class="model-connection-row"
-                               :data-model-connection="c.id">
-                        <div class="model-connection-row__body">
-                          <div class="model-connection-row__name">{{ c.name }}</div>
-                          <div class="model-connection-row__meta">
-                            <div>{{ c.model }}<span v-if="c.provider"> · {{ c.provider }}</span></div>
-                            <div class="model-connection-row__endpoint">{{ c.base_url }}</div>
-                            <div class="model-connection-row__key">
-                              {{ connectionKeyState(c) }}
-                            </div>
-                            <div class="model-connection-row__usage"
-                                 :data-model-connection-usage="c.id">
-                              {{ connectionUsageLabel(c) }}
-                            </div>
-                          </div>
-                        </div>
-                        <div class="model-connection-row__actions">
-                          <button type="button" class="btn-ghost text-xs"
-                                  :data-model-connection-edit="c.id"
-                                  :disabled="connectionSaving"
-                                  @click="openConnectionEditor(c, $event)">Изменить</button>
-                          <button type="button" class="btn-ghost text-xs"
-                                  :data-model-connection-delete="c.id"
-                                  :disabled="connectionSaving"
-                                  @click="deleteConnection(c)">Удалить</button>
-                        </div>
-                      </article>
-                    </div>
-                    <div v-if="connectionError && !connectionEditorOpen"
-                         class="text-xs text-red-300" role="alert"
-                         data-model-connections-error>{{ connectionError }}</div>
-                  </div>
-
-                  <!-- Форма создания/редактирования подключения. -->
-                  <div v-if="connectionEditorOpen" class="model-connection-modal"
-                       data-model-connection-editor>
-                    <div class="model-connection-modal__backdrop"
-                         @click="closeConnectionEditor()"></div>
-                    <div class="model-connection-modal__panel card" role="dialog"
-                         aria-modal="true"
-                         :aria-label="connectionEditingId
-                           ? 'Изменить подключение' : 'Новое подключение'">
-                      <header class="model-connection-modal__head">
-                        <div class="model-connection-modal__head-text">
-                          <div class="model-connection-modal__title">
-                            {{ connectionEditingId ? 'Изменить подключение' : 'Новое подключение' }}
-                          </div>
-                          <div class="model-connection-modal__desc">
-                            Подключение переиспользуется в назначениях задач.
-                            Пустой ключ при редактировании сохраняет прежний.
-                          </div>
-                        </div>
-                        <button type="button" class="btn-ghost text-xs shrink-0"
-                                aria-label="Закрыть"
-                                data-model-connection-close
-                                @click="closeConnectionEditor()">✕</button>
-                      </header>
-                      <div class="model-connection-modal__body">
-                        <label class="model-task-drawer__field">
-                          <span>Название</span>
-                          <input class="field" type="text" autocomplete="off"
-                                 data-model-connection-name
-                                 v-model="connectionDraft.name"
-                                 placeholder="Например, «Быстрый провайдер»"
-                                 @input="connectionError = ''">
-                        </label>
-                        <label class="model-task-drawer__field">
-                          <span>Адрес сервера (base_url)</span>
-                          <input class="field" type="text" autocomplete="off"
-                                 data-model-connection-base-url
-                                 v-model="connectionDraft.base_url"
-                                 placeholder="https://provider.example/v1"
-                                 @input="connectionError = ''">
-                        </label>
-                        <label class="model-task-drawer__field">
-                          <span>Модель</span>
-                          <input class="field" type="text" autocomplete="off"
-                                 data-model-connection-model
-                                 v-model="connectionDraft.model"
-                                 placeholder="Название модели у провайдера"
-                                 @input="connectionError = ''">
-                        </label>
-                        <label class="model-task-drawer__field">
-                          <span>API-ключ</span>
-                          <input class="field" type="password" autocomplete="new-password"
-                                 data-model-connection-key
-                                 v-model="connectionDraft.api_key"
-                                 :placeholder="connectionEditingId
-                                   ? 'Оставьте пустым, чтобы не менять'
-                                   : 'Ключ доступа к модели'"
-                                 @input="connectionError = ''">
-                        </label>
-                        <div class="model-task-drawer__note">
-                          После сохранения ключ не показывается — только
-                          последние четыре символа.
-                        </div>
-                        <div v-if="connectionError" class="text-xs text-red-300"
-                             role="alert" data-model-connection-error>
-                          {{ connectionError }}
-                        </div>
-                      </div>
-                      <footer class="model-task-drawer__actions">
-                        <button type="button" class="btn-accent text-xs"
-                                data-model-connection-save
-                                :disabled="connectionSaving"
-                                @click="saveConnection()">
-                          {{ connectionSaving ? 'Сохранение…'
-                            : (connectionEditingId ? 'Сохранить' : 'Добавить') }}
-                        </button>
-                        <button type="button" class="btn-ghost text-xs"
-                                data-model-connection-cancel
-                                :disabled="connectionSaving"
-                                @click="closeConnectionEditor()">Отмена</button>
-                      </footer>
-                    </div>
-                  </div>
-
-                  <div v-if="isGlobalAdmin" class="model-tasks card" data-model-tasks>
-                    <header class="model-tasks__head">
-                      <div class="model-tasks__head-text">
-                        <div class="model-tasks__title">Индивидуальные настройки задач</div>
-                        <div class="model-tasks__hint">
-                          Своя модель у задачи имеет приоритет над группой. Сброс
-                          возвращает наследование и не меняет другие назначения.
-                        </div>
-                      </div>
-                      <div class="model-tasks__filter" role="group"
-                           aria-label="Фильтр индивидуальных настроек">
-                        <button type="button" class="btn-ghost text-xs"
-                                :class="{ 'btn-accent': modelTaskFilter === 'all' }"
-                                :aria-pressed="modelTaskFilter === 'all'"
-                                data-model-task-filter="all"
-                                @click="modelTaskFilter = 'all'">Все</button>
-                        <button type="button" class="btn-ghost text-xs"
-                                :class="{ 'btn-accent': modelTaskFilter === 'own' }"
-                                :aria-pressed="modelTaskFilter === 'own'"
-                                data-model-task-filter="own"
-                                @click="modelTaskFilter = 'own'">Только свои модели</button>
-                      </div>
-                    </header>
-                    <div v-if="!modelTaskGroups.length"
-                         class="text-xs text-gray-500" data-model-tasks-empty>
-                      Нет назначений по выбранному фильтру.
-                    </div>
-                    <div v-for="grp in modelTaskGroups" :key="'mtg-' + grp.title"
-                         class="model-task-group" :data-model-task-group="grp.title">
-                      <div class="model-task-group__title">{{ grp.title }}</div>
-                      <div v-for="t in grp.tasks" :key="'mt-' + t.id"
-                           class="model-task-row" :data-model-task="t.id">
-                        <div class="model-task-row__name">
-                          <div class="model-task-row__label">{{ t.label }}</div>
-                          <div class="model-task-row__desc">{{ t.description }}</div>
-                        </div>
-                        <div class="model-task-row__model">
-                          <div class="model-task-row__model-name">{{ modelTaskModelLabel(t) }}</div>
-                          <div class="model-task-row__model-chain">{{ modelTaskChainLine(t) }}</div>
-                        </div>
-                        <div class="model-task-row__source">
-                          <span class="badge" :class="modelTaskSourceBadge(t).cls"
-                                :data-task-source="t.source">{{ modelTaskSourceBadge(t).text }}</span>
-                        </div>
-                        <div class="model-task-row__action">
-                          <button type="button" class="btn-ghost text-xs"
-                                  :data-model-task-edit="t.id"
-                                  @click="openModelTaskEditor(t.id, $event)">Настроить</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                <!-- 2. Медиа: распознавание, транскрибация, видео, генерация.
-                     Содержимое групп рендерит единый хост ниже: одна разметка
-                     карточки подключения без Teleport (см. комментарий там). -->
+                <!-- 2. Медиа: распознавание, транскрибация, видео, генерация. -->
                 <section v-show="modelCenterSection === 'media'"
                          class="model-center__pane" data-model-section="media"></section>
 
-                <!-- 3. Эмбеддинги: отдельно от текстовых моделей. -->
+                <!-- 3. Память: только модели эмбеддингов, не сохранённые воспоминания. -->
                 <section v-show="modelCenterSection === 'embed'"
-                         class="model-center__pane" data-model-section="embed"></section>
+                         class="model-center__pane" data-model-section="embed">
+                  <div class="model-center__pane-note" data-model-pane-note="embed">
+                    Модели эмбеддингов: векторное представление сохранённой памяти для поиска.
+                    Это настройки моделей, а не содержимое сохранённой памяти.
+                  </div>
+                </section>
 
-                <!-- 4. Надёжность: общие таймауты/повторы/CB и технические
-                     подключения (поисковые ключи остаются своим домом). -->
-                <section v-show="modelCenterSection === 'reliability'"
-                         class="model-center__pane" data-model-section="reliability"></section>
-
-                <!-- Общий редактор индивидуального назначения (drawer). -->
-                <div v-if="modelTaskEditorTask" class="model-task-drawer"
-                     data-model-task-editor>
-                  <div class="model-task-drawer__backdrop"
-                       @click="closeModelTaskEditor()"></div>
-                  <aside class="model-task-drawer__panel card" role="dialog"
-                         aria-modal="true"
-                         :aria-label="'Настройка: ' + modelTaskEditorTask.label">
-                    <header class="model-task-drawer__head">
-                      <div class="model-task-drawer__head-text">
-                        <div class="model-task-drawer__title">{{ modelTaskEditorTask.label }}</div>
-                        <div class="model-task-drawer__desc">{{ modelTaskEditorTask.description }}</div>
-                        <div class="model-task-drawer__id">
-                          {{ modelTaskEditorTask.group }} · <code>{{ modelTaskEditorTask.id }}</code>
-                          · наследует {{ modelTaskEditorTask.inherited_label }}
-                        </div>
-                      </div>
-                      <button type="button" class="btn-ghost text-xs shrink-0"
-                              aria-label="Закрыть" @click="closeModelTaskEditor()">✕</button>
-                    </header>
-                    <div class="model-task-drawer__body">
-                      <div class="model-task-drawer__modes">
-                        <label class="model-task-drawer__mode">
-                          <input type="radio" value="inherit" v-model="modelTaskDraft.mode"
-                                 @change="modelTaskDraftChanged()">
-                          <span>Наследовать {{ modelTaskEditorTask.inherited_label }}</span>
-                        </label>
-                        <label class="model-task-drawer__mode">
-                          <input type="radio" value="own" v-model="modelTaskDraft.mode"
-                                 @change="modelTaskDraftChanged()">
-                          <span>Своя модель</span>
-                        </label>
-                      </div>
-                      <div v-if="modelTaskDraft.mode === 'inherit'"
-                           class="model-task-drawer__note" data-model-task-inherit-preview>
-                        Будет действовать: {{ modelTaskInheritLine }}
-                      </div>
-                      <template v-else>
-                        <template v-if="modelTaskEditorTask.legacy">
-                          <label class="model-task-drawer__field">
-                            <span>Название (необязательно)</span>
-                            <input class="field" type="text" autocomplete="off"
-                                   v-model="modelTaskDraft.display_name"
-                                   placeholder="Например, «Быстрая модель памяти»"
-                                   @input="modelTaskDraftChanged()">
-                          </label>
-                          <label class="model-task-drawer__field">
-                            <span>Адрес сервера</span>
-                            <input class="field" type="text" autocomplete="off"
-                                   v-model="modelTaskDraft.base_url"
-                                   @input="modelTaskDraftChanged()">
-                          </label>
-                          <label class="model-task-drawer__field">
-                            <span>Модель</span>
-                            <input class="field" type="text" autocomplete="off"
-                                   v-model="modelTaskDraft.model"
-                                   @input="modelTaskDraftChanged()">
-                          </label>
-                          <div class="model-task-drawer__field">
-                            <span>Ключ</span>
-                            <secret-field
-                              :configured="modelTaskEditorTask.legacy.secret_configured"
-                              :last4="modelTaskEditorTask.legacy.secret_last4"
-                              :draft="modelTaskDraft.secret"
-                              :disabled="modelTaskSaving"
-                              placeholder="Новый ключ (заменить)…"
-                              @update:draft="modelTaskDraft.secret = $event; modelTaskDraftChanged()"></secret-field>
-                            <div v-if="modelTaskEditorTask.legacy.secret_inherited"
-                                 class="model-task-drawer__hint">
-                              Ключ берётся у основной модели — совпадает адрес сервера.
-                            </div>
-                          </div>
-                        </template>
-                        <template v-else>
-                          <label class="model-task-drawer__field">
-                            <span>Основное подключение</span>
-                            <select class="field" v-model="modelTaskDraft.primary"
-                                    data-model-task-primary
-                                    @change="modelTaskDraftChanged()">
-                              <option value="">Выберите настроенное подключение…</option>
-                              <optgroup v-for="grp in modelTaskChoiceGroups"
-                                        :key="'mcg-' + grp.label" :label="grp.label">
-                                <option v-for="c in grp.options"
-                                        :key="'mc-' + c.id" :value="c.id">
-                                  {{ modelTaskChoiceLabel(c) }}
-                                </option>
-                              </optgroup>
-                            </select>
-                          </label>
-                          <label v-if="modelTaskEditorTask.supports_reserve"
-                                 class="model-task-drawer__field">
-                            <span>Индивидуальная резервная (необязательно)</span>
-                            <select class="field" v-model="modelTaskDraft.reserve"
-                                    data-model-task-reserve
-                                    @change="modelTaskDraftChanged()">
-                              <option value="">Резервная не задана</option>
-                              <optgroup v-for="grp in modelTaskReserveChoiceGroups"
-                                        :key="'mrg-' + grp.label" :label="grp.label">
-                                <option v-for="c in grp.options"
-                                        :key="'mr-' + c.id" :value="c.id">
-                                  {{ modelTaskChoiceLabel(c) }}
-                                </option>
-                              </optgroup>
-                            </select>
-                          </label>
-                          <div v-if="modelTaskConnectionChoices.length"
-                               class="model-task-drawer__hint">
-                            Дополнительные подключения берутся из раздела
-                            «Подключения» и доступны в обоих списках.
-                          </div>
-                        </template>
-                        <div v-if="!modelTaskEditorTask.supports_reserve && modelTaskEditorTask.reserve_reason"
-                             class="model-task-drawer__note text-xs"
-                             data-model-task-reserve-note>
-                          {{ modelTaskEditorTask.reserve_reason }}
-                        </div>
-                        <div class="model-task-drawer__note" data-model-task-own-preview>
-                          Цепочка: {{ modelTaskOwnLine }}
-                        </div>
-                      </template>
-                      <div v-if="modelTaskError" class="text-xs text-red-300"
-                           role="alert" data-model-task-error>{{ modelTaskError }}</div>
-                    </div>
-                    <footer class="model-task-drawer__actions">
-                      <button type="button" class="btn-accent text-xs"
-                              data-model-task-save
-                              :disabled="modelTaskSaving || !modelTaskDirty"
-                              @click="saveModelTask()">
-                        {{ modelTaskSaving ? 'Сохранение…' : 'Сохранить' }}
-                      </button>
-                      <button type="button" class="btn-ghost text-xs"
-                              data-model-task-cancel
-                              :disabled="modelTaskSaving"
-                              @click="closeModelTaskEditor()">Отмена</button>
-                      <button v-if="modelTaskEditorTask.source !== 'inherited'"
-                              type="button" class="btn-ghost text-xs ml-auto"
-                              data-model-task-reset
-                              :disabled="modelTaskSaving"
-                              @click="resetModelTask()">Сбросить к наследованию</button>
-                    </footer>
-                  </aside>
-                </div>
-
-                <!-- Единый runtime-хост подключений: заголовки групп и сами
-                     карточки активной секции. НЕ Teleport: цели живут внутри
-                     страницы, которая монтируется по условию вкладки, поэтому
-                     на первом рендере их ещё нет в DOM и Teleport молча
-                     рендерил пустоту (review-r2 R2-UI-01). Одна разметка
-                     карточки, один владелец состояния. -->
                 <div class="model-center__editors" data-model-editors>
                   <template v-for="g in modelCenterVisibleGroups" :key="'cg-' + g.id">
-                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
+                    <div v-if="g.id !== 'role_editors'" class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
                     <div class="model-center__group">
                       <section v-for="b in g.blocks" :key="b.id"
                                class="prov-block card p-4 w-full"
                                :data-block="b.id"
                                v-show="!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]">
-                  <header class="prov-head flex items-center gap-2 mb-2">
-                    <span class="prov-title text-sm font-bold">{{ b.title }}</span>
-                    <span v-if="blockDisplayName(b)" class="prov-modules text-xs text-gray-500">{{ blockDisplayName(b) }}</span>
+                  <header class="prov-head flex items-center gap-2 mb-2 flex-wrap">
+                    <template v-if="isRoleHostedBlock(b)">
+                      <span class="prov-title text-sm font-bold">{{ roleEditorTitleForBlock(b) }}</span>
+                      <span class="badge" :class="providerBlockState(b).cls" data-provider-state>{{ providerBlockState(b).text }}</span>
+                      <span v-if="blockHasDraft(b)" class="badge badge-warn" data-role-editor-dirty>Есть несохранённые правки</span>
+                      <button type="button" class="btn-ghost text-xs ml-auto"
+                              data-role-editor-close
+                              @click="closeRoleSettings(roleEditorRoleId(b.id))">Отмена</button>
+                    </template>
+                    <template v-else>
+                      <div class="prov-compact-row" data-provider-row>
+                        <span class="prov-title text-sm font-bold">{{ b.title }}</span>
+                        <span class="prov-purpose text-xs text-gray-500">{{ providerBlockPurpose(b) }}</span>
+                        <span class="badge" :class="providerBlockState(b).cls"
+                              data-provider-state :title="providerBlockState(b).detail || null">{{ providerBlockState(b).text }}</span>
+                        <button type="button" class="btn-ghost text-xs shrink-0"
+                                data-provider-edit
+                                :aria-expanded="connectionSettingsOpen[b.id] ? 'true' : 'false'"
+                                @click="toggleProviderBlockEditor(b)">
+                          {{ connectionSettingsOpen[b.id] ? 'Свернуть' : 'Изменить' }}
+                        </button>
+                      </div>
+                    </template>
                   </header>
+                  <div class="prov-body" v-if="connectionSettingsOpen[b.id]">
                   <div v-if="b.note" class="text-xs text-gray-500 mb-2">{{ b.note }}</div>
                   <!-- MODEL-SWAP-01..05: предупреждение и прогресс смены
                        модели — в самом разделе «Модели и подключения». -->
@@ -6791,11 +6471,388 @@
                     </div>
                     </div>
                   </template>
+                  </div>
                 </section>
                     </div>
                   </template>
                 </div>
+
+
+                <!-- 1b. Ответы в чате и внутренние задачи: подключения и назначения. -->
+                <section v-show="modelCenterSection === 'text'"
+                         class="model-center__pane" data-model-section="text">
+                  <!-- MR-COMPLETE-03: произвольные переиспользуемые подключения.
+                       Их можно выбрать основной или резервной моделью задачи;
+                       ключ показывается только последними 4 символами. -->
+                  <div v-if="isGlobalAdmin" class="model-connections card"
+                       data-model-connections>
+                    <header class="model-connections__head">
+                      <div class="model-connections__head-text">
+                        <div class="model-connections__title">Подключения</div>
+                        <div class="model-connections__hint">
+                          Дополнительные подключения к моделям. Назначьте их
+                          основной или резервной моделью конкретной задачи ниже.
+                          Ключ хранится на сервере — показываются только
+                          последние четыре символа.
+                        </div>
+                      </div>
+                      <button v-if="!connectionEditorOpen" type="button"
+                              class="btn-accent text-xs shrink-0"
+                              data-model-connection-create
+                              @click="openConnectionEditor(null, $event)">
+                        Добавить подключение
+                      </button>
+                    </header>
+                    <div v-if="!modelConnections.length"
+                         class="text-xs text-gray-500"
+                         data-model-connections-empty>
+                      Дополнительных подключений пока нет. Базовые модели
+                      настраиваются карточками выше.
+                    </div>
+                    <div v-else class="model-connections__list">
+                      <article v-for="c in modelConnections" :key="'conn-' + c.id"
+                               class="model-connection-row"
+                               :data-model-connection="c.id">
+                        <div class="model-connection-row__service">
+                          <div class="model-connection-row__name">{{ c.name }}</div>
+                          <div class="model-connection-row__meta">
+                            <div>{{ c.model }}<span v-if="c.provider"> · {{ c.provider }}</span></div>
+                          </div>
+                        </div>
+                        <div class="model-connection-row__purpose"
+                             :data-model-connection-usage="c.id">
+                          {{ connectionUsageLabel(c) }}
+                        </div>
+                        <div class="model-connection-row__state">
+                          <span class="badge" :class="c.has_key ? 'badge-ok' : 'badge-warn'">
+                            {{ c.has_key ? 'Ключ настроен' : 'Ключ не задан' }}
+                          </span>
+                        </div>
+                        <div class="model-connection-row__actions">
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-connection-edit="c.id"
+                                  :disabled="connectionSaving"
+                                  @click="openConnectionEditor(c, $event)">Изменить</button>
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-connection-delete="c.id"
+                                  :disabled="connectionSaving"
+                                  @click="deleteConnection(c)">Удалить</button>
+                        </div>
+                        <details class="model-connection-row__details">
+                          <summary>Адрес и ключ</summary>
+                          <div class="model-connection-row__endpoint">{{ c.base_url }}</div>
+                          <div class="model-connection-row__key">{{ connectionKeyState(c) }}</div>
+                        </details>
+                      </article>
+                    </div>
+                    <div v-if="connectionError && !connectionEditorOpen"
+                         class="text-xs text-red-300" role="alert"
+                         data-model-connections-error>{{ connectionError }}</div>
+                  </div>
+
+                  <!-- Форма создания/редактирования подключения. -->
+                  <div v-if="connectionEditorOpen" class="model-connection-modal"
+                       data-model-connection-editor>
+                    <div class="model-connection-modal__backdrop"
+                         @click="closeConnectionEditor()"></div>
+                    <div class="model-connection-modal__panel card" role="dialog"
+                         aria-modal="true"
+                         :aria-label="connectionEditingId
+                           ? 'Изменить подключение' : 'Новое подключение'">
+                      <header class="model-connection-modal__head">
+                        <div class="model-connection-modal__head-text">
+                          <div class="model-connection-modal__title">
+                            {{ connectionEditingId ? 'Изменить подключение' : 'Новое подключение' }}
+                          </div>
+                          <div class="model-connection-modal__desc">
+                            Подключение переиспользуется в назначениях задач.
+                            Пустой ключ при редактировании сохраняет прежний.
+                          </div>
+                        </div>
+                        <button type="button" class="btn-ghost text-xs shrink-0"
+                                aria-label="Закрыть"
+                                data-model-connection-close
+                                @click="closeConnectionEditor()">✕</button>
+                      </header>
+                      <div class="model-connection-modal__body">
+                        <label class="model-task-drawer__field">
+                          <span>Название</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-name
+                                 v-model="connectionDraft.name"
+                                 placeholder="Например, «Быстрый провайдер»"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Адрес сервера (base_url)</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-base-url
+                                 v-model="connectionDraft.base_url"
+                                 placeholder="https://provider.example/v1"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Модель</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-model
+                                 v-model="connectionDraft.model"
+                                 placeholder="Название модели у провайдера"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>API-ключ</span>
+                          <input class="field" type="password" autocomplete="new-password"
+                                 data-model-connection-key
+                                 v-model="connectionDraft.api_key"
+                                 :placeholder="connectionEditingId
+                                   ? 'Оставьте пустым, чтобы не менять'
+                                   : 'Ключ доступа к модели'"
+                                 @input="connectionError = ''">
+                        </label>
+                        <div class="model-task-drawer__note">
+                          После сохранения ключ не показывается — только
+                          последние четыре символа.
+                        </div>
+                        <div v-if="connectionError" class="text-xs text-red-300"
+                             role="alert" data-model-connection-error>
+                          {{ connectionError }}
+                        </div>
+                      </div>
+                      <footer class="model-task-drawer__actions">
+                        <button type="button" class="btn-accent text-xs"
+                                data-model-connection-save
+                                :disabled="connectionSaving"
+                                @click="saveConnection()">
+                          {{ connectionSaving ? 'Сохранение…'
+                            : (connectionEditingId ? 'Сохранить' : 'Добавить') }}
+                        </button>
+                        <button type="button" class="btn-ghost text-xs"
+                                data-model-connection-cancel
+                                :disabled="connectionSaving"
+                                @click="closeConnectionEditor()">Отмена</button>
+                      </footer>
+                    </div>
+                  </div>
+
+                  <div v-if="isGlobalAdmin" class="model-tasks card" data-model-tasks>
+                    <header class="model-tasks__head">
+                      <div class="model-tasks__head-text">
+                        <div class="model-tasks__title">Индивидуальные настройки задач</div>
+                        <div class="model-tasks__hint">
+                          Своя модель у задачи имеет приоритет над группой. Сброс
+                          возвращает наследование и не меняет другие назначения.
+                        </div>
+                      </div>
+                      <div class="model-tasks__filter" role="group"
+                           aria-label="Фильтр индивидуальных настроек">
+                        <button type="button" class="btn-ghost text-xs"
+                                :class="{ 'btn-accent': modelTaskFilter === 'all' }"
+                                :aria-pressed="modelTaskFilter === 'all'"
+                                data-model-task-filter="all"
+                                @click="modelTaskFilter = 'all'">Все</button>
+                        <button type="button" class="btn-ghost text-xs"
+                                :class="{ 'btn-accent': modelTaskFilter === 'own' }"
+                                :aria-pressed="modelTaskFilter === 'own'"
+                                data-model-task-filter="own"
+                                @click="modelTaskFilter = 'own'">Только свои модели</button>
+                      </div>
+                    </header>
+                    <div v-if="!modelTaskGroups.length"
+                         class="text-xs text-gray-500" data-model-tasks-empty>
+                      Нет назначений по выбранному фильтру.
+                    </div>
+                    <div v-for="grp in modelTaskGroups" :key="'mtg-' + grp.title"
+                         class="model-task-group" :data-model-task-group="grp.title">
+                      <div class="model-task-group__title">{{ grp.title }}</div>
+                      <div v-for="t in grp.tasks" :key="'mt-' + t.id"
+                           class="model-task-row" :data-model-task="t.id">
+                        <div class="model-task-row__name">
+                          <div class="model-task-row__label">{{ modelTaskDisplayLabel(t) }}</div>
+                          <div class="model-task-row__desc">{{ t.description }}</div>
+                          <details class="model-task-row__technical"
+                                   :data-model-task-technical="t.id">
+                            <summary>Техническое название</summary>
+                            <div>{{ modelTaskTechnicalLabel(t) }}</div>
+                          </details>
+                        </div>
+                        <div class="model-task-row__model">
+                          <div class="model-task-row__model-name">{{ modelTaskModelLabel(t) }}</div>
+                          <div class="model-task-row__model-chain">{{ modelTaskChainLine(t) }}</div>
+                        </div>
+                        <div class="model-task-row__source">
+                          <span class="badge" :class="modelTaskSourceBadge(t).cls"
+                                :data-task-source="t.source">{{ modelTaskSourceBadge(t).text }}</span>
+                        </div>
+                        <div class="model-task-row__action">
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-task-edit="t.id"
+                                  @click="openModelTaskEditor(t.id, $event)">Настроить</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 4. Сбои и повторы: таймауты/повторы/пауза после ошибок и
+                     технические подключения. -->
+                <section v-show="modelCenterSection === 'reliability'"
+                         class="model-center__pane" data-model-section="reliability">
+                  <details class="model-center__tech-details" data-model-tech-details>
+                    <summary>Технические названия</summary>
+                    <div>
+                      circuit breaker · LLM_CB_ENABLED · LLM_CB_FAILURE_THRESHOLD · LLM_CB_COOLDOWN_SECONDS ·
+                      планировщик ответа (L1) · финальный ответ (Writer). Эти имена доступны также через поиск.
+                    </div>
+                  </details>
+                </section>
+
+                <!-- Общий редактор индивидуального назначения (drawer). -->
+                <div v-if="modelTaskEditorTask" class="model-task-drawer"
+                     data-model-task-editor>
+                  <div class="model-task-drawer__backdrop"
+                       @click="closeModelTaskEditor()"></div>
+                  <aside class="model-task-drawer__panel card" role="dialog"
+                         aria-modal="true"
+                         :aria-label="'Настройка: ' + modelTaskDisplayLabel(modelTaskEditorTask)">
+                    <header class="model-task-drawer__head">
+                      <div class="model-task-drawer__head-text">
+                        <div class="model-task-drawer__title">{{ modelTaskDisplayLabel(modelTaskEditorTask) }}</div>
+                        <div class="model-task-drawer__desc">{{ modelTaskEditorTask.description }}</div>
+                        <div class="model-task-drawer__id">
+                          {{ modelTaskEditorTask.group }} · <code>{{ modelTaskEditorTask.id }}</code>
+                          <template v-if="modelTaskTechnicalLabel(modelTaskEditorTask) && modelTaskTechnicalLabel(modelTaskEditorTask) !== modelTaskDisplayLabel(modelTaskEditorTask)">
+                            · техническое имя: {{ modelTaskTechnicalLabel(modelTaskEditorTask) }}
+                          </template>
+                          · наследует {{ modelTaskEditorTask.inherited_label }}
+                        </div>
+                      </div>
+                      <button type="button" class="btn-ghost text-xs shrink-0"
+                              aria-label="Закрыть" @click="closeModelTaskEditor()">✕</button>
+                    </header>
+                    <div class="model-task-drawer__body">
+                      <div class="model-task-drawer__modes">
+                        <label class="model-task-drawer__mode">
+                          <input type="radio" value="inherit" v-model="modelTaskDraft.mode"
+                                 @change="modelTaskDraftChanged()">
+                          <span>Наследовать {{ modelTaskEditorTask.inherited_label }}</span>
+                        </label>
+                        <label class="model-task-drawer__mode">
+                          <input type="radio" value="own" v-model="modelTaskDraft.mode"
+                                 @change="modelTaskDraftChanged()">
+                          <span>Своя модель</span>
+                        </label>
+                      </div>
+                      <div v-if="modelTaskDraft.mode === 'inherit'"
+                           class="model-task-drawer__note" data-model-task-inherit-preview>
+                        Будет действовать: {{ modelTaskInheritLine }}
+                      </div>
+                      <template v-else>
+                        <template v-if="modelTaskEditorTask.legacy">
+                          <label class="model-task-drawer__field">
+                            <span>Название (необязательно)</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.display_name"
+                                   placeholder="Например, «Быстрая модель памяти»"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <label class="model-task-drawer__field">
+                            <span>Адрес сервера</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.base_url"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <label class="model-task-drawer__field">
+                            <span>Модель</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.model"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <div class="model-task-drawer__field">
+                            <span>Ключ</span>
+                            <secret-field
+                              :configured="modelTaskEditorTask.legacy.secret_configured"
+                              :last4="modelTaskEditorTask.legacy.secret_last4"
+                              :draft="modelTaskDraft.secret"
+                              :disabled="modelTaskSaving"
+                              placeholder="Новый ключ (заменить)…"
+                              @update:draft="modelTaskDraft.secret = $event; modelTaskDraftChanged()"></secret-field>
+                            <div v-if="modelTaskEditorTask.legacy.secret_inherited"
+                                 class="model-task-drawer__hint">
+                              Ключ берётся у основной модели — совпадает адрес сервера.
+                            </div>
+                          </div>
+                        </template>
+                        <template v-else>
+                          <label class="model-task-drawer__field">
+                            <span>Основное подключение</span>
+                            <select class="field" v-model="modelTaskDraft.primary"
+                                    data-model-task-primary
+                                    @change="modelTaskDraftChanged()">
+                              <option value="">Выберите настроенное подключение…</option>
+                              <optgroup v-for="grp in modelTaskChoiceGroups"
+                                        :key="'mcg-' + grp.label" :label="grp.label">
+                                <option v-for="c in grp.options"
+                                        :key="'mc-' + c.id" :value="c.id">
+                                  {{ modelTaskChoiceLabel(c) }}
+                                </option>
+                              </optgroup>
+                            </select>
+                          </label>
+                          <label v-if="modelTaskEditorTask.supports_reserve"
+                                 class="model-task-drawer__field">
+                            <span>Индивидуальная резервная (необязательно)</span>
+                            <select class="field" v-model="modelTaskDraft.reserve"
+                                    data-model-task-reserve
+                                    @change="modelTaskDraftChanged()">
+                              <option value="">Резервная не задана</option>
+                              <optgroup v-for="grp in modelTaskReserveChoiceGroups"
+                                        :key="'mrg-' + grp.label" :label="grp.label">
+                                <option v-for="c in grp.options"
+                                        :key="'mr-' + c.id" :value="c.id">
+                                  {{ modelTaskChoiceLabel(c) }}
+                                </option>
+                              </optgroup>
+                            </select>
+                          </label>
+                          <div v-if="modelTaskConnectionChoices.length"
+                               class="model-task-drawer__hint">
+                            Дополнительные подключения берутся из раздела
+                            «Подключения» и доступны в обоих списках.
+                          </div>
+                        </template>
+                        <div v-if="!modelTaskEditorTask.supports_reserve && modelTaskEditorTask.reserve_reason"
+                             class="model-task-drawer__note text-xs"
+                             data-model-task-reserve-note>
+                          {{ modelTaskEditorTask.reserve_reason }}
+                        </div>
+                        <div class="model-task-drawer__note" data-model-task-own-preview>
+                          Цепочка: {{ modelTaskOwnLine }}
+                        </div>
+                      </template>
+                      <div v-if="modelTaskError" class="text-xs text-red-300"
+                           role="alert" data-model-task-error>{{ modelTaskError }}</div>
+                    </div>
+                    <footer class="model-task-drawer__actions">
+                      <button type="button" class="btn-accent text-xs"
+                              data-model-task-save
+                              :disabled="modelTaskSaving || !modelTaskDirty"
+                              @click="saveModelTask()">
+                        {{ modelTaskSaving ? 'Сохранение…' : 'Сохранить' }}
+                      </button>
+                      <button type="button" class="btn-ghost text-xs"
+                              data-model-task-cancel
+                              :disabled="modelTaskSaving"
+                              @click="closeModelTaskEditor()">Отмена</button>
+                      <button v-if="modelTaskEditorTask.source !== 'inherited'"
+                              type="button" class="btn-ghost text-xs ml-auto"
+                              data-model-task-reset
+                              :disabled="modelTaskSaving"
+                              @click="resetModelTask()">Сбросить к наследованию</button>
+                    </footer>
+                  </aside>
+                </div>
               </div>
+
               <!-- 10.9 (п.1) → 10.25 (F7): отдельная мастер-карта удалена —
                    мастер выведен в ОТДЕЛЬНЫЙ уровень §61, а персоны/ID/
                    рубильники — в 6 collapsible owner-блоках PERMsoc
@@ -7335,7 +7392,7 @@
               </details>
               <component :is="activeTab === 'llm_providers' ? 'details' : 'div'"
                    class="col-span-full grid gap-4 advanced"
-                   :open="activeTab === 'llm_providers' ? provAdvancedOpen : null"
+                   :open="activeTab === 'llm_providers' ? (provAdvancedOpen || !!String(configSearch || '').trim()) : null"
                    @toggle="activeTab === 'llm_providers' && toggleExpand(activeTab, 'prov-advanced', $event)">
                 <summary v-if="activeTab === 'llm_providers'"
                          class="select-none text-sm font-bold text-violet-300 uppercase tracking-wide col-span-full">
@@ -9979,7 +10036,12 @@
               <section v-for="g in moduleGroups" :key="'mg-' + g.id"
                        class="module-group" :data-module-group="g.id">
                 <h2 class="module-group-title">
-                  {{ g.title }}<span class="module-group-count">{{ g.items.length }}</span>
+                  <span>{{ g.title }}</span><span class="module-group-count">{{ g.items.length }}</span>
+                  <span class="module-group-meta">
+                    <span class="module-group-scope" data-module-group-scope>{{ moduleScopeLabel() }}</span>
+                    <span v-if="moduleGroupCheckedLabel(g)" class="module-group-checked"
+                          data-module-group-checked>{{ moduleGroupCheckedLabel(g) }}</span>
+                  </span>
                 </h2>
                 <div class="module-list" role="list">
                   <article class="module-card card" v-for="m in g.items" :key="m.id"
@@ -10026,7 +10088,7 @@
                                слой (И-1); switch есть только у master-оси. -->
                           <template v-if="moduleScopeIsGlobal()">
                             <template v-if="m.toggleKey">
-                              <span class="module-control-row__label">Весь бот</span>
+                              <span class="module-control-row__label sr-only">Весь бот</span>
                               <label class="ctl-toggle module-toggle relative inline-flex items-center shrink-0"
                                      :class="{ 'is-saving': moduleGlobalPendingFor(m),
                                                'is-readonly': !moduleGlobalCanEdit(m) }">
@@ -10088,7 +10150,14 @@
                              data-module-state
                              :title="moduleStateText(m)"
                              :aria-label="moduleStateText(m)">
-                          <span class="module-state-value">{{ moduleStateText(m) }}</span>
+                          <span class="module-state-value module-state-enabled"
+                                data-module-enabled
+                                :data-state="moduleCardEnabled(m).state">{{ moduleCardEnabled(m).text }}</span>
+                          <span v-if="moduleCardWork(m)"
+                                class="module-state-value module-state-work"
+                                data-module-work
+                                :data-state="moduleCardWork(m).state"
+                                :title="moduleCardWork(m).title || null">{{ moduleCardWork(m).text }}</span>
                           <span v-if="moduleEffectiveBadge(m)"
                                 class="badge module-effective-inline"
                                 :class="moduleEffectiveBadge(m).cls"
@@ -10119,7 +10188,7 @@
                       <!-- W2a (К-7): свежесть из `state.checked_at` (helper —
                            один источник с шапкой страницы). Компактно, 10 px,
                            ellipsis + title; высоту карточки не меняет. -->
-                      <span v-if="moduleFreshness(m).checked"
+                      <span v-if="moduleCardShowsChecked(m, g) && moduleFreshness(m).checked"
                             class="module-card-checked"
                             tabindex="0"
                             :data-module-checked="m.id"
@@ -20390,22 +20459,12 @@
                   <div class="nc-kpi">
                     <div class="nc-kpi__label">Версия</div>
                     <div class="nc-kpi__value">{{ neuralBotVersion }}</div>
-                    <div class="nc-kpi__meta">запуск {{ neuralStartedAt }}</div>
+                    <div class="nc-kpi__meta">{{ neuralStartedAtLabel }}</div>
                   </div>
                   <div class="nc-kpi">
                     <div class="nc-kpi__label">Аптайм</div>
                     <div class="nc-kpi__value">{{ neuralUptime }}</div>
                     <div class="nc-kpi__meta">{{ neuralErrorsLabel }}</div>
-                  </div>
-                  <div class="nc-kpi" :data-state="logErrorCount ? 'problem' : null">
-                    <div class="nc-kpi__label">Ошибки в журнале</div>
-                    <div class="nc-kpi__value" data-log-errors-count>{{ logErrorCount == null ? '—' : logErrorCount }}</div>
-                    <div class="nc-kpi__meta">{{ logCountsBusy && logErrorCount == null ? 'загружается…' : (logCountsError ? 'не получено' : 'за период журнала') }}</div>
-                  </div>
-                  <div class="nc-kpi" :data-state="logWarnCount ? 'warning' : null">
-                    <div class="nc-kpi__label">Предупреждения в журнале</div>
-                    <div class="nc-kpi__value" data-log-warnings-count>{{ logWarnCount == null ? '—' : logWarnCount }}</div>
-                    <div class="nc-kpi__meta">{{ logCountsBusy && logWarnCount == null ? 'загружается…' : (logCountsError ? 'не получено' : 'за период журнала') }}</div>
                   </div>
                 </div>
                 <div v-if="statusData && logCountsError" class="nc-detail-note" role="status"
@@ -20415,9 +20474,9 @@
                           data-log-counts-retry :disabled="logCountsBusy"
                           @click="loadLogCounts()">Повторить</button>
                 </div>
-                <div class="nc-row nc-row--compact">
+                <div v-if="neuralLastActionVisible" class="nc-row nc-row--compact">
                   <span class="nc-row__label">Последнее действие</span>
-                  <span class="nc-row__value">{{ statusData ? neuralLastAction : '—' }}</span>
+                  <span class="nc-row__value">{{ neuralLastAction }}</span>
                 </div>
                 <div v-if="neuralContextProgress" class="nc-metric-group">
                   <pre class="nc-ascii nc-progress" data-neural-bar-fit="context" role="progressbar"
@@ -20425,38 +20484,32 @@
                        aria-valuemin="0" aria-valuemax="100"
                        :aria-valuenow="neuralContextPercent">{{ neuralContextProgress }}</pre>
                 </div>
-                <div v-else-if="statusData" class="nc-row nc-row--compact">
+                <div v-else-if="statusData && neuralContextTextVisible" class="nc-row nc-row--compact">
                   <span class="nc-row__label">Контекст</span>
                   <span class="nc-row__value">{{ neuralContextText }}</span>
                 </div>
-                <div v-if="neuralKeySpark" class="nc-spark-wrap">
-                  <div class="nc-mono-small">{{ neuralKeySparkLabel }}</div>
-                  <pre class="nc-ascii" aria-hidden="true">{{ neuralKeySpark }}</pre>
+                <div v-if="keyAvailabilityView.ready" class="nc-availability" data-key-availability>
+                  <div class="nc-availability__head">
+                    <span class="nc-availability__title" data-key-availability-title>{{ keyAvailabilityView.title }}</span>
+                    <span class="nc-availability__pct" data-key-availability-percent>{{ keyAvailabilityView.percentText }}</span>
+                  </div>
+                  <pre class="nc-ascii nc-availability__bars" role="img"
+                       :aria-label="keyAvailabilityView.ariaLabel">{{ keyAvailabilityView.bars }}</pre>
+                  <div class="nc-availability__legend" aria-hidden="true">
+                    <span>доступно</span><span>частично / пропуск</span><span>сбой</span><span>нет данных</span>
+                  </div>
+                  <details class="nc-availability__details" data-key-availability-details>
+                    <summary>Шаг, покрытие и агрегация</summary>
+                    <div class="nc-availability__meta">{{ keyAvailabilityView.details }}</div>
+                  </details>
                 </div>
-                <div v-if="statusData || statusError" class="nc-models">
-                  <h3 class="nc-h3">Модели</h3>
-                  <div v-if="!neuralLlmRows.length" class="nc-empty">
-                    <template v-if="!statusData">{{ statusError ? 'Состояние моделей недоступно' : 'Нет данных о моделях.' }}</template>
-                    <template v-else>Провайдеры не настроены.</template>
-                  </div>
-                  <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row"
-                       :data-health-code="m.healthCode || null">
-                    <span class="nc-llm-row__role">{{ m.role }}</span>
-                    <span class="nc-llm-row__model">{{ m.model }}</span>
-                    <span class="nc-llm-row__state" :data-ok="m.ok ? '1' : '0'"
-                          :class="m.healthBadge" :title="m.healthTitle || null">
-                      {{ m.healthText }}</span>
-                  </div>
-                  <div v-if="statusDetailError" class="nc-detail-note" role="status">
-                    Подробности статуса обновятся позже: {{ statusDetailError }}
-                    <button type="button" class="nc-btn nc-btn--quiet" @click="refreshNeuralStatus()">Повторить</button>
-                  </div>
-                  <div v-if="statusPartial && statusData && statusDetailBusy && !statusDetailError" class="nc-detail-note" role="status">
-                    Краткая сводка получена; подробности моделей ещё загружаются.
-                  </div>
+                <div v-else-if="statusData || statusError" class="nc-availability nc-availability--empty"
+                     data-key-availability-empty>
+                  <span class="nc-availability__title">Доступность ключа/провайдера</span>
+                  <span class="nc-availability__reason">{{ keyAvailabilityView.reason }}</span>
                 </div>
               </div>
-              <neural-frame class="nc-home-brain-frame" variant="vertical" title="Мозг">
+              <neural-frame class="nc-home-brain-frame" variant="vertical-flat">
                 <div class="nc-brain">
                   <img class="nc-brain__poster"
                        src="/static/neural/brain/prisma-static.png?v=8"
@@ -20470,35 +20523,82 @@
                   <canvas data-neural-brain aria-hidden="true"></canvas>
                 </div>
               </neural-frame>
+              <!-- Быстрые переходы под рамкой; область и модель не смешиваются. -->
+              <div class="nc-quick-links">
+              <div class="hub-card"
+                   :class="{ 'hub-card--locked': !isGlobalAdmin }"
+                   :role="isGlobalAdmin ? 'button' : null"
+                   :tabindex="isGlobalAdmin ? 0 : null"
+                   :aria-disabled="!isGlobalAdmin ? 'true' : null"
+                   data-analytics-entry
+                   @click="isGlobalAdmin ? navTo('#/oversight') : explainAnalyticsAccess()"
+                   @keydown.enter="isGlobalAdmin ? navTo('#/oversight') : explainAnalyticsAccess()"
+                   @keydown.space.prevent="isGlobalAdmin ? navTo('#/oversight') : explainAnalyticsAccess()">
+                <span class="msr" aria-hidden="true">{{ iconGlyph('radar') }}</span>
+                <span class="min-w-0">
+                  <span class="hub-card-title block">Аналитика</span>
+                  <span class="hub-card-sub block">Расходы и лимиты по чатам</span>
+                  <span v-if="!isGlobalAdmin" class="hub-card-state block" data-analytics-denied>
+                    Доступ закрыт: нужны права глобального администратора
+                  </span>
+                </span>
+              </div>
+              <!-- v0.6 §3: постоянная дверь в магазин (витрина за Stars, тарифы,
+                   покупки и возвраты) — доступна любому авторизованному
+                   пользователю, отдельных прав не вводит. -->
+              <div class="hub-card" role="button" tabindex="0" data-shop-entry
+                   @click="navTo('#/shop')"
+                   @keydown.enter="navTo('#/shop')"
+                   @keydown.space.prevent="navTo('#/shop')">
+                <span class="msr" aria-hidden="true">{{ iconGlyph('receipt_long') }}</span>
+                <span class="min-w-0">
+                  <span class="hub-card-title block">Магазин</span>
+                  <span class="hub-card-sub block">Товары за Telegram Stars, тарифы, статус покупок и возвратов</span>
+                </span>
+              </div>
+              </div>
+              <!-- Таблица моделей вынесена на общую ширину под сводку и мозг. -->
+              <div v-if="statusData || statusError" class="nc-models card" data-status-models>
+                <div class="nc-models__head">
+                  <h3 class="nc-h3">Модели</h3>
+                  <span class="nc-models__legend">Назначение · адрес провайдера · модель · состояние</span>
+                </div>
+                <div v-if="!neuralLlmRows.length" class="nc-empty" data-models-empty>
+                  <template v-if="!statusData">{{ statusError ? 'Состояние моделей недоступно: ' + statusError : 'Нет данных о моделях.' }}</template>
+                  <template v-else>Провайдеры не настроены — нет назначенных моделей.</template>
+                </div>
+                <div v-else class="nc-models__table" role="table" aria-label="Модели и состояние подключений">
+                  <div class="nc-llm-row nc-llm-row--head" aria-hidden="true">
+                    <span>Назначение</span><span>Адрес провайдера</span><span>Модель</span><span>Состояние</span>
+                  </div>
+                  <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row"
+                       role="row" :data-health-code="m.healthCode || null">
+                    <span class="nc-llm-row__role" role="cell" data-label="Назначение">{{ m.role }}</span>
+                    <span class="nc-llm-row__provider" role="cell" data-label="Адрес провайдера"
+                          :title="m.providerAddress || null">{{ m.providerAddress || '—' }}</span>
+                    <span class="nc-llm-row__model" role="cell" data-label="Модель">
+                      <span class="nc-llm-row__model-text" :title="m.model">{{ m.model || '—' }}</span>
+                      <button v-if="m.model && m.model !== '—'" type="button"
+                              class="nc-copy-btn" data-copy-model
+                              :aria-label="'Копировать ID модели: ' + m.model"
+                              title="Копировать полный ID модели"
+                              @click="copyText(m.model)">Копировать</button>
+                    </span>
+                    <span class="nc-llm-row__state" role="cell" data-label="Состояние"
+                          :data-ok="m.ok ? '1' : '0'"
+                          :class="m.healthBadge" :title="m.healthTitle || null">
+                      {{ m.healthText }}</span>
+                  </div>
+                </div>
+                <div v-if="statusDetailError" class="nc-detail-note" role="status">
+                  Подробности статуса обновятся позже: {{ statusDetailError }}
+                  <button type="button" class="nc-btn nc-btn--quiet" @click="refreshNeuralStatus()">Повторить</button>
+                </div>
+                <div v-if="statusPartial && statusData && statusDetailBusy && !statusDetailError" class="nc-detail-note" role="status">
+                  Краткая сводка получена; подробности моделей ещё загружаются.
+                </div>
+              </div>
             </section>
-            <!-- ═══ Статус ═══ -->
-            <!-- T-1101: Oversight — добавочный экран (global-only), карточка
-                 на дашборде (в эталоне нет, НЕ удалять). -->
-            <div class="nc-quick-links col-span-full">
-            <div v-if="isGlobalAdmin" class="hub-card" style="grid-column: 1 / -1;"
-                 role="button" tabindex="0" @click="navTo('#/oversight')"
-                 @keydown.enter="navTo('#/oversight')"
-                 @keydown.space.prevent="navTo('#/oversight')">
-              <span class="msr" aria-hidden="true">{{ iconGlyph('radar') }}</span>
-              <span class="min-w-0">
-                <span class="hub-card-title block">Аналитика</span>
-                <span class="hub-card-sub block">Сводка ключей/гейтов/бюджетов по всем чатам (только global admin)</span>
-              </span>
-            </div>
-            <!-- v0.6 §3: постоянная дверь в магазин (витрина за Stars, тарифы,
-                 покупки и возвраты) — доступна любому авторизованному
-                 пользователю, отдельных прав не вводит. -->
-            <div class="hub-card" style="grid-column: 1 / -1;"
-                 role="button" tabindex="0" data-shop-entry
-                 @click="navTo('#/shop')"
-                 @keydown.enter="navTo('#/shop')"
-                 @keydown.space.prevent="navTo('#/shop')">
-              <span class="msr" aria-hidden="true">{{ iconGlyph('receipt_long') }}</span>
-              <span class="min-w-0">
-                <span class="hub-card-title block">Магазин</span>
-                <span class="hub-card-sub block">Товары за Telegram Stars, тарифы, статус покупок и возвратов</span>
-              </span>
-            </div>            </div>
             <!-- F15: 401 — заглушка «сессия устарела» вместо вечного спиннера.
                  M4B B3 (MAC-S15-11): 503 — это «неизвестно», а не «нулевой
                  опыт»/«нет последнего вызова»; время последнего УСПЕШНОГО
@@ -20563,11 +20663,22 @@
                    aria-label="Сводка ошибок и предупреждений"
                    data-status-counts>
                 <button type="button" class="btn-ghost text-xs"
-                        @click="scrollToLogs()" title="Прокрутить к логам">
-                  <span class="badge badge-err mr-1">Ошибки: {{ logErrorCount == null ? '—' : logErrorCount }}</span>
-                  <span class="badge badge-warn">Предупреждения: {{ logWarnCount == null ? '—' : logWarnCount }}</span>
-                  <span class="text-xs text-gray-500 ml-1">↓ к логам</span>
+                        data-logs-filter="ERROR"
+                        @click="logLevel = 'ERROR'; logSummaryOnly = false; scrollToLogs()"
+                        title="Открыть журнал с фильтром ошибок">
+                  <span class="badge badge-err mr-1">Ошибки: <span data-log-errors-count>{{ logErrorCount == null ? '—' : logErrorCount }}</span></span>
+                  <span class="text-xs text-gray-500">за период ↓</span>
                 </button>
+                <button type="button" class="btn-ghost text-xs"
+                        data-logs-filter="WARNING"
+                        @click="logLevel = 'WARNING'; logSummaryOnly = false; scrollToLogs()"
+                        title="Открыть журнал с фильтром предупреждений">
+                  <span class="badge badge-warn mr-1">Предупреждения: <span data-log-warnings-count>{{ logWarnCount == null ? '—' : logWarnCount }}</span></span>
+                  <span class="text-xs text-gray-500">за период ↓</span>
+                </button>
+                <span class="text-xs text-gray-500" data-log-period>
+                  {{ logCountsBusy && logErrorCount == null ? 'загружается…' : (logCountsError ? 'счётчики не получены' : logPeriodLabel) }}
+                </span>
                 <a v-if="statusProblemsCount" class="text-xs text-amber-300 underline"
                    href="#/oversight?tab=overview"
                    data-status-health-analytics>Проблемы: {{ statusProblemsCount }} · Открыть в Аналитике →</a>
@@ -20593,12 +20704,6 @@
                   </template>
                   <template v-else>{{ statusCheckedAt }}</template>
                 </b>
-                <details v-if="statusGeneratedEpoch" class="nc-clock-details">
-                  <summary>Время проверки на часах</summary>
-                  <neural-ascii decorative recipe="digital-clock"
-                                :options="{ hour12: false, seconds: true, date: false,
-                                            time: statusGeneratedEpoch, locale: 'ru' }"></neural-ascii>
-                </details>
               </div>
 
               <div class="status-block__grid status-health__segs"
@@ -20630,26 +20735,19 @@
                   <div>Аптайм: <b>{{ humanizeUptime(statusData.bot.uptime_seconds) }}</b></div>
                   <div v-if="statusData.bot.errors_total > 0" class="text-red-300"
                        data-bot-errors-total>
-                    ⚠ Ошибок с момента старта: {{ statusData.bot.errors_total }}
+                    ⚠ Ошибки с запуска: {{ statusData.bot.errors_total }}
                   </div>
-                  <div v-else class="text-gray-500" data-bot-errors-total>Ошибок с момента старта: {{ statusData.bot.errors_total }}</div>
+                  <div v-else class="text-gray-500" data-bot-errors-total>Ошибки с запуска: {{ statusData.bot.errors_total }}</div>
                 </div>
                 <div class="flex gap-2 pt-3 flex-wrap status-health__bot-actions">
-                  <button v-if="hasPerm('action.control.restart')"
-                          class="btn-ghost status-health__bot-btn"
-                          :disabled="controlLocked" @click="requestControl('restart')">
-                    <span class="msr" aria-hidden="true">{{ iconGlyph('restart_alt') }}</span> {{ controlLocked ? controlLockSeconds + 'с' : 'Рестарт' }}
+                  <template v-for="act in botControlActions" :key="'bot-ctl-' + act.id">
+                  <button v-if="hasPerm(act.perm)"
+                          type="button" class="btn-ghost status-health__bot-btn"
+                          :data-bot-control="act.id"
+                          :disabled="controlLocked" @click="requestControl(act.id)">
+                    <span class="msr" aria-hidden="true">{{ iconGlyph(act.icon) }}</span> {{ controlLocked ? controlLockSeconds + 'с' : act.label }}
                   </button>
-                  <button v-if="hasPerm('action.control.stop')"
-                          class="btn-ghost status-health__bot-btn"
-                          :disabled="controlLocked" @click="requestControl('stop')">
-                    <span class="msr" aria-hidden="true">{{ iconGlyph('stop') }}</span> {{ controlLocked ? controlLockSeconds + 'с' : 'Стоп' }}
-                  </button>
-                  <button v-if="hasPerm('action.control.start')"
-                          class="btn-ghost status-health__bot-btn"
-                          :disabled="controlLocked" @click="requestControl('start')">
-                    <span class="msr" aria-hidden="true">{{ iconGlyph('play_arrow') }}</span> {{ controlLocked ? controlLockSeconds + 'с' : 'Старт' }}
-                  </button>
+                  </template>
                 </div>
               </template>
             </health-glass-surface>
@@ -20717,6 +20815,9 @@
                       <div class="hb-tip__note">ЭКГ декоративна · не история CPU</div>
                     </div>
                   </div>
+                  <div class="hb-load-note text-xs text-gray-500" data-heartbeat-load-note>
+                    {{ heartbeatLoadNote }}
+                  </div>
                   </health-glass-surface>
 
                 <section class="status-block__server status-health__seg"
@@ -20739,6 +20840,9 @@
                          with "—" instead of a fake 0 %. -->
                     <pre class="nc-ascii nc-progress status-server__bars" data-neural-bar-fit="server" role="img"
                          :aria-label="statusServerAria">{{ statusServerProgress }}</pre>
+                    <div class="text-xs text-gray-500 status-server__sample" data-server-sample-time>
+                      Замер: {{ statusCheckedAt }}
+                    </div>
                     <div v-if="statusServerDetail" class="text-xs text-gray-500 status-server__detail">
                       {{ statusServerDetail }}
                     </div>
@@ -20755,11 +20859,29 @@
                     <div class="text-xs text-gray-400">Аптайм: {{ statusData && statusData.bot ? humanizeUptime(statusData.bot.uptime_seconds) : '—' }}</div>
                     <div class="text-xs text-gray-400">Load: {{ statusSys.loadavg ? statusSys.loadavg.map(x => Number(x).toFixed(2)).join(' / ') : '—' }}</div>
                     <div class="text-xs text-gray-400" v-if="statusSys.process">PID {{ statusSys.process.pid }} · RSS {{ statusSys.process.rss_mb }} МБ · потоков {{ statusSys.process.threads }}</div>
-                    <div v-if="statusUptimeBuckets.length" class="status-uptime nc-ascii-block"
-                         data-status-uptime role="img" :aria-label="statusUptimeAria">
-                      <neural-ascii decorative recipe="uptime-bar" :fps="0" fit trim
-                                    :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота', technical: false }"
-                                    :label="statusUptimeAria"></neural-ascii>
+                    <div v-if="statusUptimeView.ready" class="status-uptime-wrap" data-uptime-summary>
+                      <div class="status-uptime-head">
+                        <span class="status-uptime-title" data-uptime-title>{{ statusUptimeView.title }}</span>
+                        <span class="status-uptime-percent" data-uptime-percent>{{ statusUptimeView.percentText }}</span>
+                      </div>
+                      <pre class="nc-ascii status-uptime__bars" data-uptime-bars
+                           role="img" :aria-label="statusUptimeAria">{{ statusUptimeView.bars }}</pre>
+                      <div class="status-uptime-legend" aria-hidden="true">
+                        <span>доступно</span><span>частично / пропуск</span><span>сбой</span><span>нет данных</span>
+                      </div>
+                      <details class="status-uptime-details" data-uptime-details>
+                        <summary>Шаг, покрытие и агрегация</summary>
+                        <div class="text-xs text-gray-500">{{ statusUptimeView.details }}</div>
+                        <div class="status-uptime nc-ascii-block"
+                             data-status-uptime>
+                          <neural-ascii decorative recipe="uptime-bar" :fps="0" fit trim
+                                        :options="{ buckets: statusUptimeBuckets, label: 'Доступность бота', technical: false }"
+                                        :label="statusUptimeAria"></neural-ascii>
+                        </div>
+                      </details>
+                    </div>
+                    <div v-else-if="statusData" class="text-xs text-gray-500" data-uptime-empty>
+                      {{ statusUptimeView.reason }}
                     </div>
                   </div>
                 </section>
@@ -20816,10 +20938,12 @@
                        догружается полной картой по действию пользователя. -->
                   <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
                         class="text-xs text-gray-500" data-cog-core-map>основная часть карты</span>
-                  <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                  <button v-if="cogCanLoadMore"
                           type="button" class="btn-ghost text-xs" data-cog-load-more
                           :disabled="cognitionGraphLoading"
                           @click="loadCognitionGraph({detail:'full'})">{{ cognitionGraphLoading ? 'Загружаем полную…' : 'Показать больше' }}</button>
+                  <span v-if="cogLoadMoreNoResult" class="text-xs text-gray-500"
+                        data-cog-load-more-empty>Полная карта не добавила новых узлов.</span>
                   <!-- §2.2 спеки: усечённый ответ помечается ЯВНО и объясняется
                        по hover/клику (числа — в подсказке, не выдуманные). -->
                   <span v-if="cogTruncated.active && !cogEmpty"
@@ -23263,10 +23387,12 @@
                           data-cog-completeness>{{ cogCompleteness.text }}</span>
                     <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
                           class="text-xs text-gray-500" data-cog-core-map>основная часть карты</span>
-                    <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                    <button v-if="cogCanLoadMore"
                             type="button" class="btn-ghost text-xs" data-cog-load-more
                             :disabled="cognitionGraphLoading"
                             @click="loadCognitionGraph({detail:'full'})">{{ cognitionGraphLoading ? 'Загружаем полную…' : 'Показать больше' }}</button>
+                    <span v-if="cogLoadMoreNoResult" class="text-xs text-gray-500"
+                          data-cog-load-more-empty>Полная карта не добавила новых узлов.</span>
                     <span v-if="cogStaleLabel" class="text-xs text-gray-500"
                           data-cog-stale>{{ cogStaleLabel }}</span>
                     <span v-if="cogLoadErrorLabel && cognitionGraphData"
@@ -23764,7 +23890,7 @@
             <span class="msr" aria-hidden="true">{{ iconGlyph(n.icon) }}</span>
             <span class="sidebar-label">{{ n.label }}</span>
           </button>
-          <p v-if="sidebarGroups.local.length" class="nc-nav__label">Доступ</p>
+          <p v-if="sidebarGroups.local.length" class="nc-nav__label">В чате</p>
           <div v-if="sidebarGroups.local.length" class="sidebar-sep" role="presentation"></div>
           <button v-for="n in sidebarGroups.local" :key="'dr-' + n.id"
                   type="button" class="sidebar-link"

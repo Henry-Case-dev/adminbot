@@ -211,6 +211,25 @@ class LogRingHandler(logging.Handler):
             counts[lvl] = counts.get(lvl, 0) + 1
         return counts
 
+    def period_snapshot(self) -> dict:
+        """R05-UX (additive, R17-safe): time coverage of the current ring
+        buffer so the UI can state the concrete journal period instead of a
+        vague «за период журнала». No message bodies or secrets."""
+        with self._lock:
+            entries = list(self._buffer)
+            capacity = self.maxlen or 0
+            total = self.records_total
+        if not entries:
+            return {"capacity": capacity, "entries": 0, "records_total": total,
+                    "oldest_ts": None, "newest_ts": None}
+        return {
+            "capacity": capacity,
+            "entries": len(entries),
+            "records_total": total,
+            "oldest_ts": entries[0].get("ts"),
+            "newest_ts": entries[-1].get("ts"),
+        }
+
     def get_errors_total(self) -> int:
         return self.errors_total
 

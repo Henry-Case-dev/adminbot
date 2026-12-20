@@ -237,6 +237,9 @@ const ALLOWED = [
   // заменяет оптику в admin UI; старые glass-файлы остаются байт-в-байт
   // (PROTECTED выше), меняются только фронтенд-точки входа и новые модули.
   'web/static/neural/neural.css',
+  // R05-UX (20.12.2026): titleless flat brain frame variant (`vertical-flat`)
+  // removes the title cap/gap without touching other frames or legacy optics.
+  'web/static/neural/neural-frame.js',
   'web/static/neural/neural-scene.js',
   'web/static/neural/neural-console.js',
   'web/static/neural/neural-ascii.js',
