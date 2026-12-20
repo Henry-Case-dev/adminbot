@@ -1064,7 +1064,8 @@ _AGE_RE = re.compile(
     r"\b\d{1,2}\s*[- ]?\s*летн\w*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,2}",
     re.IGNORECASE)
 _PERIOD_PHRASE_RE = re.compile(
-    r"\bс\s+[^\s,;.]+\s+\d{4}(?:\s*года?)?\s+по\s+[^\s,;.]+"
+    r"\b(?:с|со)\s+(?:\d{1,2}\s+)?[^\s,;.]+\s+\d{4}"
+    r"(?:\s*года?)?\s+по\s+(?:\d{1,2}\s+)?[^\s,;.]+"
     r"\s+\d{4}(?:\s*года?)?", re.IGNORECASE)
 _QUALIFIER_RE = re.compile(
     r"(?<!\w)(?:с|со|без|при)\s+([А-ЯЁа-яёA-Za-z-]+"
@@ -1452,13 +1453,12 @@ def _adverb_like_token(token: str) -> bool:
 
 def _dedupe_args_compatible(text: str, old_text: str,
                             kind_text: str, kind_old: str) -> bool:
-    # Заголовок и короткая финальная строка об одном событии: факт
-    # оправдания в заголовке и последнем предложении проверяется один раз.
+    # Заголовок и короткая финальная строка об одном событии могут быть
+    # пересказом одного тезиса, но НЕ обходят проверку субъекта/объекта:
+    # «Иванов/Петров», «инженера/врача», «мужчину/женщину» остаются разными.
     heading_pair = (
         (kind_text == "heading") != (kind_old == "heading")
         and min(len(str(text or "")), len(str(old_text or ""))) <= 35)
-    if heading_pair:
-        return True
     left = _dedupe_args(text)
     right = _dedupe_args(old_text)
     if left is None or right is None:
@@ -1471,17 +1471,27 @@ def _dedupe_args_compatible(text: str, old_text: str,
         only_l = obj_l - obj_r
         only_r = obj_r - obj_l
         if not shared:
-            return False
-        raw_l = [w for w in re.findall(r"[0-9a-zа-я]+",
-                                       str(text or "").lower().replace("ё", "е"))]
-        raw_r = [w for w in re.findall(r"[0-9a-zа-я]+",
-                                       str(old_text or "").lower().replace("ё", "е"))]
-        if only_l and not all(any(k == term_key(w) and _adverb_like_token(w)
-                                  for w in raw_l) for k in only_l):
-            return False
-        if only_r and not all(any(k == term_key(w) and _adverb_like_token(w)
-                                  for w in raw_r) for k in only_r):
-            return False
+            # Заголовок + короткая бессубъектная финальная строка могут
+            # перефразировать объект («мать» → «Женщину оправдали»), но
+            # только при отсутствии явного конфликтующего субъекта.
+            short_summary = (
+                heading_pair
+                and not (subj_l and subj_r)
+                and min(len(set(_content_keys(text))),
+                        len(set(_content_keys(old_text)))) <= 2)
+            if not short_summary:
+                return False
+        else:
+            raw_l = [w for w in re.findall(r"[0-9a-zа-я]+",
+                                          str(text or "").lower().replace("ё", "е"))]
+            raw_r = [w for w in re.findall(r"[0-9a-zа-я]+",
+                                          str(old_text or "").lower().replace("ё", "е"))]
+            if only_l and not all(any(k == term_key(w) and _adverb_like_token(w)
+                                      for w in raw_l) for k in only_l):
+                return False
+            if only_r and not all(any(k == term_key(w) and _adverb_like_token(w)
+                                      for w in raw_r) for k in only_r):
+                return False
     # Подлежащее: одно может быть опущено/уточнено, но не заменено.
     if subj_l and subj_r and subj_l != subj_r:
         if not (subj_l <= subj_r or subj_r <= subj_l):
@@ -1728,8 +1738,9 @@ _RU_MONTH_FORMS = {
 _RU_MONTH_ALT = "|".join(sorted(_RU_MONTH_FORMS, key=len, reverse=True))
 _RU_DATE_RE = re.compile(
     r"(?:(?<![0-9a-zа-яё])(?P<prep>в|во|с|со|на|к|ко|от|до|по)\s+)?"
-    r"(?:(?P<day>\d{1,2})\s+)?"
-    r"(?P<month>" + _RU_MONTH_ALT + r")"
+    r"(?:(?<!\d)(?P<day>\d{1,2})\s+)?"
+    r"(?<![0-9a-zа-яё])(?P<month>" + _RU_MONTH_ALT + r")"
+    r"(?![0-9a-zа-яё])"
     r"(?:\s+(?P<year>(?:19|20)\d{2})"
     r"(?:\s*(?:года?|г\.?))?)?"
     r"(?P<dot>\.(?=\s|$))?",

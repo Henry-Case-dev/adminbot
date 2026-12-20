@@ -639,6 +639,16 @@ _SENTENCE_ABBREV_TOKENS = frozenset({
 })
 _RELATION_CHUNK_RE = re.compile(r"[;:,]|\s+(?:и|а|но|или)\s+",
                                 re.IGNORECASE)
+# Причинно-следственные/относительные связки между клаузами: нельзя
+# подтверждать вывод только потому, что отдельные слова встретились в разных
+# предложениях/клаузах источника.
+_CAUSAL_WORD_RE = re.compile(
+    r"(?i)(?<!\w)(?:вызв\w*|привел\w*|привед\w*|привод\w*|"
+    r"причин\w*|повлек\w*|спровок\w*|спровоц\w*|обуслов\w*|"
+    r"влеч\w*)(?!\w)")
+_CAUSAL_PHRASE_RE = re.compile(
+    r"(?i)(?<!\w)(?:из-за|вследствие|в\s+результате|потому\s+что|"
+    r"так\s+как|оттого\s+что|отчего)(?!\w)")
 
 
 def _ground_terms(text: str) -> set[str]:
@@ -796,6 +806,38 @@ def _relation_bad_pairs(sentence: str, units: list[set],
     return bad
 
 
+def _causal_relation_bad(sentence: str, units: list[set],
+                         vocabulary: set[str]) -> bool:
+    """Есть ли в предложении неподтверждённая причинная связь.
+
+    Запятая/относительное «которое» раньше делили фразу на независимые
+    клаузы, и «заболевание, которое вызвало воспаление легких» проходило,
+    хотя источник лишь отдельно упоминал заболевание и воспаление. Для
+    причинного маркера требуем, чтобы связка и все проверенные аргументы
+    предложения присутствовали в ОДНОЙ проверенной единице источника.
+    """
+    text = str(sentence or "")
+    word_markers = [m.group(0) for m in _CAUSAL_WORD_RE.finditer(text)]
+    phrase_markers = [m.group(0) for m in _CAUSAL_PHRASE_RE.finditer(text)]
+    if not word_markers and not phrase_markers:
+        return False
+    projected = {k for k in _semantic_tokens(text) if k in vocabulary}
+    for raw in word_markers:
+        keys = _semantic_tokens(raw)
+        if not keys:
+            continue
+        key = keys[0]
+        if not any(key in unit for unit in units):
+            return True
+        required = projected | {key}
+        if not any(required <= unit for unit in units):
+            return True
+    for _raw in phrase_markers:
+        if projected and not any(projected <= unit for unit in units):
+            return True
+    return False
+
+
 def _split_sentences_preserve(text: str) -> list[tuple[str, str]]:
     """Разбить на предложения, СОХРАНЯЯ разделители и сокращения.
 
@@ -823,18 +865,15 @@ def _split_sentences_preserve(text: str) -> list[tuple[str, str]]:
                 while nxt < n and value[nxt].isspace():
                     nxt += 1
                 next_char = value[nxt] if nxt < n else ""
-                if next_char and (next_char.isdigit()
-                                  or next_char.islower()):
+                if next_char and next_char.islower():
                     boundary = False
                 else:
                     before = value[start:end].rstrip("»\"')] ")
-                    match = re.search(r"([A-Za-zА-Яа-яЁё0-9-]+)$", before)
+                    before_word = before.rstrip(".")
+                    match = re.search(
+                        r"([A-Za-zА-Яа-яЁё0-9-]+)$", before_word)
                     token = match.group(1).lower() if match else ""
-                    is_abbrev = (
-                        token in _SENTENCE_ABBREV_TOKENS
-                        or bool(re.fullmatch(r"[А-ЯЁA-Z]", before[-2:]
-                                             if before.endswith(".")
-                                             else "")))
+                    is_abbrev = token in _SENTENCE_ABBREV_TOKENS
                     if match and re.fullmatch(r"[А-ЯЁA-Z]",
                                               match.group(1)):
                         is_abbrev = True
@@ -904,9 +943,11 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         projected = [k for k in _semantic_tokens(trimmed)
                      if k in vocabulary]
         bad_pairs = _relation_bad_pairs(trimmed, units, vocabulary)
+        causal_bad = _causal_relation_bad(trimmed, units, vocabulary)
         relation_ok = bool(projected) and len(projected) >= 2 \
-            and not bad_pairs
-        if attributed and len(projected) >= 2 and len(bad_pairs) <= 1:
+            and not bad_pairs and not causal_bad
+        if attributed and len(projected) >= 2 and len(bad_pairs) <= 1 \
+                and not causal_bad:
             relation_ok = True
         verdict_keys = ("подтве", "подтвер", "опрове", "прове")
         verdict_only_bad = bool(bad_pairs) and all(
@@ -922,6 +963,8 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
                 aligned_voice = True
         author_critique = author_voice and (
             top in ("refuted", "mixed") or critique_heading)
+        if causal_bad and not author_critique:
+            continue
         if speculation and novel and not author_critique:
             continue
         if len(novel) >= 4 and not author_critique and not lead_in \
@@ -1082,8 +1125,13 @@ def _serialize(presentation: FactcheckPresentation,
                         fresh_refs, pub_by_url, esc=esc,
                         esc_attr=esc_attr, html_mode=html_mode)
                     if cites_text:
+                        base_sentence = rendered_sentence.rstrip()
+                        tail_punct = ""
+                        if base_sentence and base_sentence[-1] in ".!?…":
+                            tail_punct = base_sentence[-1]
+                            base_sentence = base_sentence[:-1]
                         rendered_sentence = (
-                            f"{rendered_sentence} — {cites_text}")
+                            f"{base_sentence} — {cites_text}{tail_punct}")
                         linked_bindings.add(bidx)
                         attached_urls.update(
                             ref.url for ref in fresh_refs if ref.url)

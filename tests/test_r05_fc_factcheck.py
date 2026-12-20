@@ -546,6 +546,34 @@ class TestR05Extraction:
                       "компанию виновной полностью.")
         assert len(full) == 1 and len(full[0].source_fragments) == 2
 
+    def test_heading_paragraph_dedupe_checks_subjects_objects_polarity(self):
+        """Заголовок + абзац не обходят проверку субъекта/объекта/полярности."""
+        for text, first, second in (
+                ("Иванов оправдал компанию.\n\nПетров оправдал компанию.",
+                 "Иванов", "Петров"),
+                ("Суд оправдал инженера.\n\nСуд оправдал врача.",
+                 "инженера", "врача"),
+                ("Женщина оправдала мужчину.\n\nЖенщина оправдала женщину.",
+                 "мужчину", "женщину"),
+                ("Суд признал компанию виновной.\n\nСуд признал компанию "
+                 "невиновной.", "виновной", "невиновной")):
+            units = _units(text)
+            assert len(units) == 2, (text, [u.text for u in units])
+            assert all(len(u.source_fragments) == 1 for u in units)
+            joined = " ".join(u.text for u in units)
+            assert first in joined and second in joined
+        # одинаковый по смыслу заголовок + пересказ объединяются, источники
+        # обоих фрагментов сохранены
+        same = _units("Присяжные на Камчатке оправдали мать.\n\n"
+                      "Женщину оправдали.")
+        assert len(same) == 1 and len(same[0].source_fragments) >= 2
+        kam = _units(KAMCHATKA_POST)
+        acquittal = [u for u in kam if "оправд" in u.text.lower()]
+        assert len(acquittal) == 1
+        assert len(acquittal[0].source_fragments) >= 2
+        assert any("Женщину оправдали" in f
+                   for f in acquittal[0].source_fragments)
+
     def test_explicit_signature_question_includes_signature(self):
         units = _units(KAMCHATKA_POST,
                        request_text="Кто автор подписи канала?")
@@ -1748,6 +1776,87 @@ class TestR05FinalWriterAndInterfaxAcceptance:
         assert "оправдали 44-летнюю опекуншу" in result.visible
         assert result.text.count(INTERFAX_URL) == 1
 
+    def test_causal_medical_inference_variants_not_confirmed(
+            self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        for writer in (
+                "У девочки было врожденное заболевание, которое вызвало "
+                "воспаление легких.",
+                "Врожденное заболевание привело к воспалению легких.",
+                "У девочки было врожденное заболевание, что привело к "
+                "воспалению легких.",
+                "Врожденное заболевание стало причиной воспаления легких.",
+                "По версии медиков, врожденное заболевание вызвало "
+                "воспаление легких."):
+            result = _run_orch(
+                monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+                pages={INTERFAX_URL: INTERFAX_ARTICLE},
+                writer_text=writer,
+                model_parts=_supported_parts_quote([
+                    ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+                ]))
+            assert result.outcome == orch.OUTCOME_VERDICT
+            low = result.visible.lower()
+            assert "вызвало" not in low, (writer, result.visible)
+            assert "привело" not in low, (writer, result.visible)
+            assert "стало причиной" not in low, (writer, result.visible)
+            assert "оправдали 44-летнюю опекуншу" in low
+            assert "Подтверждается" in result.visible
+
+    def test_source_stated_causal_relation_is_preserved(self):
+        claim = ("У девочки было врожденное заболевание, которое привело "
+                 "к воспалению легких.")
+        support = ("У девочки было врожденное заболевание, которое привело "
+                   "к воспалению легких.")
+        verdict = _checked(
+            "Вывод.", factual="supported",
+            refs=(_ref("ev-1", "https://example.org/med", support),),
+            parts=({"part_id": "c1", "text": claim,
+                    "factual_verdict": "supported",
+                    "evidence_refs": ["ev-1"]},))
+        presentation = orch.FactcheckPresentation(
+            text=claim, links=("https://example.org/med",),
+            reply_to_message_id=TARGET_TG)
+        from services import factcheck_renderer as frr
+        rendered = frr.render_factcheck(presentation, verdict)
+        visible = frr.visible_text(rendered.text)
+        assert claim.rstrip(".") in visible
+        assert "привело к воспалению легких" in visible
+
+    def test_digit_start_sentence_split_preserves_adversarial_filtering(
+            self, monkeypatch):
+        from services import factcheck_renderer as frr
+        split = frr._split_sentences_preserve(
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
+            "44-летняя мать намеренно лишала девочку еды.")
+        assert len(split) == 2
+        assert split[0][0].startswith("Присяжные")
+        assert split[1][0].startswith("44-летняя")
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=(
+                "Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
+                "44-летняя мать намеренно лишала девочку еды."),
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+            ]))
+        low = result.visible.lower()
+        assert "оправдали 44-летнюю опекуншу" in low
+        assert "лишала девочку еды" not in low
+        assert "Подтверждается" in result.visible
+
     def test_accusation_variants_not_sent_as_proven(self, monkeypatch):
         claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
         block = _pack(
@@ -1868,15 +1977,27 @@ class TestR05FinalWriterAndInterfaxAcceptance:
             assert "ия «май»" not in joined
         for text in ("Компания «Май» выпустила отчёт.",
                      "Материалы дела поступили в суд.",
-                     "Мартышка убежала из зоопарка."):
+                     "Мартышка убежала из зоопарка.",
+                     "На мартышку смотрели дети.",
+                     "В мартышке нашли ошибку.",
+                     "С мартышками играли дети.",
+                     "В мартовском отчёте выросли продажи.",
+                     "К майским праздникам всё готово."):
             units = _units(text)
-            assert units[0].timeframe == ""
+            assert units[0].timeframe == "", (text, units[0].timeframe)
             plan = _plan(text)
             joined = " ".join(q.text.lower() for q in plan.queries)
             assert "ия «май»" not in joined
+            assert not __import__("re").search(
+                r"(?<!\w)(?:на|в|с|к)\s+(?:март|май|марта|мая)(?!\w)",
+                joined), (text, joined)
             assert len(plan.queries) <= max(len(plan.claims), 3)
             if "мартыш" in text.lower():
                 assert "мартыш" in joined
+        numeric_range = ("С 1 марта 2024 года по 31 декабря 2024 года "
+                         "длился проект.")
+        assert _units(numeric_range)[0].timeframe == \
+            "С 1 марта 2024 года по 31 декабря 2024 года"
 
     def test_album_incomplete_sent_message_is_honest(self, monkeypatch):
         from services import mca_vision
