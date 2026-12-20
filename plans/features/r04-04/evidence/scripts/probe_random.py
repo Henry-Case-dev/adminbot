@@ -185,6 +185,100 @@ def run_interactions(browser, base, api_base, shots, label):
     out["explicit_local"] = snap
     ctx.close()
 
+    # 1b) local -> quantum: honest loading, no stale local projection, then
+    # ready; and error/retry remains honest (round-2 regression).
+    _post_json(api_base + "/__test/reset")
+    ctx, page, errors = new_page()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    _wait_ready(page)
+    page.locator("[data-random-advanced] > summary").first.click()
+    page.locator("[data-random-prng-mode]").select_option("pseudorandom")
+    page.wait_for_function(
+        "() => { const l=document.querySelector('[data-random-summary-line=\"1\"]');"
+        " return !!(l && (l.innerText||'').indexOf('Выбран локальный режим') >= 0); }",
+        timeout=8000)
+    page.wait_for_function(
+        "() => { const vm=window.__adminbotVm||{}; return !!(vm."
+        "randomActivityView && vm.randomActivityView.explicitLocal &&"
+        " !vm.statusRefreshing && !vm.statusDetailBusy); }", timeout=8000)
+    _post_json(api_base + "/__test/fault", {"status_delay_ms": 1500,
+                                             "status_http": 0})
+    page.locator("[data-random-prng-mode]").select_option("quantum")
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='loading'); }",
+        timeout=5000)
+    q_loading = _snapshot(page)
+    q_loading["errors"] = errors
+    assert q_loading["statusKind"] == "loading", q_loading
+    assert "Загружаем состояние случайности" in q_loading["lines"][2], q_loading
+    assert "Выбран локальный режим" not in q_loading["lines"][0], q_loading
+    assert "локальный" not in q_loading["badge"], q_loading
+    assert "локальный" not in q_loading["now"], q_loading
+    assert all("загрузка…" in r for r in q_loading["rows"]), q_loading
+    assert q_loading["errors"] == [], q_loading
+    page.screenshot(path=str(shots / f"{label}_return_quantum_loading_1440.jpg"),
+                    type="jpeg", quality=80)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=9000)
+    page.wait_for_timeout(250)
+    q_ready = _snapshot(page)
+    q_ready["errors"] = list(errors)
+    assert q_ready["lines"][0].startswith("Выбран IBM Quantum."), q_ready
+    assert q_ready["badge"] != "выбран локальный режим", q_ready
+    assert "Фактическая цепочка: IBM Quantum" in q_ready["chain"], q_ready
+    assert "локальный (режим выбран)" not in q_ready["forecast"], q_ready
+    assert all("нет данных" not in r for r in q_ready["rows"]), q_ready
+    assert q_ready["errors"] == [], q_ready
+    page.screenshot(path=str(shots / f"{label}_return_quantum_ready_1440.jpg"),
+                    type="jpeg", quality=80)
+    # Error path after local->quantum: no stale local masking error; retry works.
+    _post_json(api_base + "/__test/fault", {"status_delay_ms": 0,
+                                             "status_http": 0})
+    page.locator("[data-random-prng-mode]").select_option("pseudorandom")
+    page.wait_for_function(
+        "() => { const vm=window.__adminbotVm||{}; const l="
+        "document.querySelector('[data-random-summary-line=\"1\"]');"
+        " return !!(l && (l.innerText||'').indexOf('Выбран локальный режим')>=0"
+        " && vm.randomActivityView && vm.randomActivityView.explicitLocal"
+        " && !vm.statusRefreshing && !vm.statusDetailBusy); }", timeout=8000)
+    _post_json(api_base + "/__test/fault", {"status_http": 503,
+                                             "status_delay_ms": 0})
+    page.locator("[data-random-prng-mode]").select_option("quantum")
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='error'); }",
+        timeout=8000)
+    q_error = _snapshot(page)
+    q_error["errors"] = list(errors)
+    assert q_error["retry"] is True, q_error
+    assert "Не удалось получить состояние случайности" in q_error["lines"][2], q_error
+    assert "Выбран локальный режим" not in q_error["lines"][0], q_error
+    assert q_error["badge"] != "выбран локальный режим", q_error
+    assert "локальный генератор" not in q_error["now"], q_error
+    assert all("ошибка загрузки" in r for r in q_error["rows"]), q_error
+    page.screenshot(path=str(shots / f"{label}_return_quantum_error_1440.jpg"),
+                    type="jpeg", quality=78)
+    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    page.locator("[data-random-status-retry]").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    q_retry = _snapshot(page)
+    q_retry["errors"] = list(errors)
+    assert q_retry["lines"][0].startswith("Выбран IBM Quantum."), q_retry
+    assert q_retry["errors"] == [], q_retry
+    page.screenshot(path=str(shots / f"{label}_return_quantum_retry_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["return_quantum"] = {"loading": q_loading, "ready": q_ready,
+                              "error": q_error, "retry": q_retry}
+    ctx.close()
+
     # 2) Successful LfDR check coherent across card/main row, session + reload.
     _post_json(api_base + "/__test/reset")
     ctx, page, errors = new_page()
@@ -331,6 +425,76 @@ def run_interactions(browser, base, api_base, shots, label):
     out["scope"] = {"global_before": global_before, "loading": loading,
                     "chat_data": chat_data, "chat_local": chat_local,
                     "error": error_state, "retry": retry_data}
+    ctx.close()
+
+    # 4) Slow full-status reload on Random must stay loading (not self-abort),
+    # then ready; error reload must be retryable.
+    _post_json(api_base + "/__test/reset")
+    ctx, page, errors = new_page()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    _wait_ready(page)
+    _post_json(api_base + "/__test/fault",
+               {"status_delay_ms": 1500, "status_http": 0,
+                "summary_http": 0, "summary_delay_ms": 0})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => document.body && document.body.classList.contains('app-ready')",
+        timeout=25000)
+    page.wait_for_function(
+        "() => !!document.querySelector('[data-random-summary]')", timeout=10000)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='loading'); }",
+        timeout=5000)
+    slow_loading = _snapshot(page)
+    assert slow_loading["statusKind"] == "loading", slow_loading
+    assert "Загружаем состояние случайности" in slow_loading["lines"][2], slow_loading
+    assert all("загрузка…" in r for r in slow_loading["rows"]), slow_loading
+    page.screenshot(path=str(shots / f"{label}_reload_slow_loading_1440.jpg"),
+                    type="jpeg", quality=78)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=9000)
+    page.wait_for_timeout(250)
+    slow_ready = _snapshot(page)
+    slow_ready["errors"] = errors
+    assert slow_ready["lines"][0].startswith("Выбран IBM Quantum."), slow_ready
+    assert all("нет данных" not in r for r in slow_ready["rows"]), slow_ready
+    page.screenshot(path=str(shots / f"{label}_reload_slow_ready_1440.jpg"),
+                    type="jpeg", quality=80)
+    _post_json(api_base + "/__test/fault",
+               {"status_delay_ms": 0, "status_http": 503,
+                "summary_http": 0})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => document.body && document.body.classList.contains('app-ready')",
+        timeout=25000)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='error'); }",
+        timeout=8000)
+    reload_error = _snapshot(page)
+    assert reload_error["retry"] is True, reload_error
+    assert "Не удалось получить состояние случайности" in reload_error["lines"][2], reload_error
+    assert all("ошибка загрузки" in r for r in reload_error["rows"]), reload_error
+    page.screenshot(path=str(shots / f"{label}_reload_error_1440.jpg"),
+                    type="jpeg", quality=78)
+    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    page.locator("[data-random-status-retry]").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=8000)
+    page.wait_for_timeout(250)
+    reload_retry = _snapshot(page)
+    reload_retry["errors"] = errors
+    assert reload_retry["lines"][0].startswith("Выбран IBM Quantum."), reload_retry
+    page.screenshot(path=str(shots / f"{label}_reload_retry_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["slow_reload"] = {"loading": slow_loading, "ready": slow_ready,
+                           "error": reload_error, "retry": reload_retry}
     ctx.close()
     return out
 

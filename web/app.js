@@ -35910,13 +35910,9 @@
           this.loadYoutubeProxyHealth();
         }
         // QRNG P4 (17.11.2026): блок «Активность» читает существующий
-        // /api/status (новых endpoint'ов нет). Один запрос при входе в
-        // глобальном scope; раскрытие карточек сети НЕ делает.
-        if ((id === 'mod_random' || (this.workspaceModule
-              && this.workspaceModule.id === 'mod_random'))
-            && typeof this.loadStatus === 'function' && !this.statusData) {
-          this.loadStatus();
-        }
+        // /api/status. Запуск перенесён в else-ветку ниже ПОСЛЕ
+        // _abortStatusRequests('leave'), иначе вход на mod_random сразу
+        // отменял собственный запрос статуса (stuck idle при медленном full).
         // M4B B3 (MAC-S7-FEED-04): аналитика «Опыта» несёт ПОЛНУЮ
         // 8-стадийную цепочку — та же проекция /api/experience/pipeline
         // (второго API нет). Загрузка ленивая при входе в модуль.
@@ -35990,6 +35986,14 @@
           this.stopStatusPolling();
           if (typeof this._abortStatusRequests === 'function') {
             this._abortStatusRequests('leave');
+          }
+          // Random читает общий /api/status: запускаем ПОСЛЕ abort, чтобы
+          // не отменить только что начатую загрузку при входе/перезагрузке.
+          if ((id === 'mod_random' || (this.workspaceModule
+                && this.workspaceModule.id === 'mod_random'))
+              && typeof this.loadStatus === 'function'
+              && (!this.statusData || !this.statusData.random)) {
+            this.loadStatus();
           }
           this.stopCognitionPolling();   // F5-Q3: вне «Статуса» — стоп
           this.destroyCognitionGraph();  // R10.11-5: нет stale-инстанса
@@ -46016,13 +46020,14 @@
       _applyLocalRandomModeProjection: function (mode) {
         if (!this.statusData || !this.statusData.random) return;
         var r = Object.assign({}, this.statusData.random);
+        var wasLocal = String(r.selected_source || '') === 'pseudorandom';
         var selected = (mode === 'pseudorandom')
           ? 'pseudorandom' : 'quantum';
-        r.selected_source = selected;
         if (selected === 'pseudorandom') {
           // Явный локальный режим в серверном контракте не опрашивает
           // квантовые источники: обновляем проекцию сразу, затем сверяемся
           // с /api/status (без ожидания перезахода).
+          r.selected_source = 'pseudorandom';
           r.effective_source = 'pseudorandom';
           r.effective_provider = null;
           r.quantum_active = false;
@@ -46042,10 +46047,16 @@
             r.forecast = f;
           }
           this.statusData = Object.assign({}, this.statusData, {random: r});
-        } else if (r.selected_source === 'pseudorandom') {
+        } else if (wasLocal) {
           // Возврат из локального режима: до ответа статуса показываем
-          // честную загрузку, а не старую локальную выдачу.
+          // честную загрузку, а не старую локальную выдачу. Проверка
+          // wasLocal выполняется ДО изменения selected_source.
           this.statusData = Object.assign({}, this.statusData, {random: null});
+          this.statusError = '';
+          this.statusDetailError = '';
+        } else {
+          r.selected_source = 'quantum';
+          this.statusData = Object.assign({}, this.statusData, {random: r});
         }
       },
       _applyRandomConfigSideEffects: async function (key, value) {

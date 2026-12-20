@@ -717,6 +717,147 @@ function makeCtx(st, configItems, extra) {
       'поздний ответ старого scope отброшен по epoch/token');
   }
 
+
+  // ── (l) round-2: local -> quantum clears stale local and shows loading ───
+  {
+    const localStatus = status({
+      selected_source: 'pseudorandom', effective_source: 'pseudorandom',
+      effective_provider: null, quantum_active: false, prng_active: false,
+      blocker: null, fallback_reason: null, fallback_provider: null,
+      skip_reasons: [], forecast: { mode: 'pseudorandom',
+        selected_source: 'pseudorandom', effective_provider: null,
+        order: ['ibm_quantum'], skipped: [], blocker: null,
+        local_fallback_allowed: true, computed_without_request: true },
+    });
+    const item = cfg('memory.random_source', 'pseudorandom', 'global');
+    item.type = 'str'; item.title = 'Режим источника';
+    const ctx = makeCtx(localStatus, [item,
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', [], 'global'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    ctx.statusData = { random: localStatus };
+    Object.defineProperty(ctx, 'randomSource', {
+      configurable: true,
+      get: function () {
+        return methods._randomSourceView.call(this,
+          (this.statusData && this.statusData.random) || null);
+      },
+    });
+    Object.defineProperty(ctx, 'randomActivityView', {
+      configurable: true,
+      get: function () { return computed.randomActivityView.call(this); },
+    });
+    ctx.statusRefreshing = true;
+    methods._applyLocalRandomModeProjection.call(ctx, 'quantum');
+    assert.strictEqual(ctx.statusData.random, null,
+      'local->quantum clears stale local projection immediately');
+    const notice = methods.randomStatusNotice.call(ctx);
+    assert(notice && notice.kind === 'loading', JSON.stringify(notice));
+    const sum = methods.randomSummaryView.call(ctx);
+    assert(sum.line3.indexOf('Загружаем состояние случайности') >= 0, sum.line3);
+    assert(sum.line3.indexOf('выбран локальный режим') === -1, sum.line3);
+    const act = ctx.randomActivityView;
+    assert.strictEqual(act.stateLabel, 'загрузка…');
+    assert(act.stateLabel.indexOf('локальный') === -1);
+    const rows = methods.randomProviderMainRows.call(ctx);
+    assert(rows.every(function (r) { return r.stateLabel === 'загрузка…'; }));
+    assert.strictEqual(methods.randomNowView.call(ctx).sourceLabel, 'нет данных');
+    assert(methods.randomActualChainLabel.call(ctx).indexOf('локальный (режим выбран)') === -1);
+
+    // Reconcile with quantum status response.
+    ctx.statusRefreshing = false;
+    const quantumStatus = status({
+      selected_source: 'quantum', effective_source: 'pseudorandom',
+      effective_provider: null, quantum_active: false, prng_active: true,
+      blocker: 'invalid_instance', fallback_provider: 'ibm_quantum',
+      skip_reasons: [{ provider: 'ibm_quantum', reason: 'invalid_instance' }],
+    });
+    ctx.statusData = { random: quantumStatus };
+    const sumReady = methods.randomSummaryView.call(ctx);
+    assert(sumReady.line1.indexOf('Выбран IBM Quantum.') === 0, sumReady.line1);
+    assert(sumReady.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0,
+      sumReady.line3);
+    assert.strictEqual(methods.randomStatusNotice.call(ctx), null);
+    const rowsReady = methods.randomProviderMainRows.call(ctx);
+    assert(!rowsReady.some(function (r) { return /загрузка/.test(r.stateLabel); }));
+
+    // Error is honest after local->quantum (no stale local masking error).
+    ctx.statusData = { random: null };
+    ctx.statusRefreshing = false;
+    ctx.statusDetailError = 'HTTP 503';
+    const err = methods.randomStatusNotice.call(ctx);
+    assert(err && err.kind === 'error' && err.text.indexOf('HTTP 503') >= 0,
+      JSON.stringify(err));
+    assert.strictEqual(ctx.randomActivityView.stateLabel, 'ошибка загрузки');
+    assert(methods.randomSummaryView.call(ctx).line3
+      .indexOf('Не удалось получить состояние случайности') >= 0);
+    assert(methods.randomProviderMainRows.call(ctx)
+      .every(function (r) { return r.stateLabel === 'ошибка загрузки'; }));
+  }
+
+  // ── (m) round-2: setTab Random does not self-abort its status load ───────
+  {
+    const calls = [];
+    const st = Object.assign({}, methods, {
+      copiedTimer: null, copiedIndex: null, activeTab: 'status',
+      configSearch: '', gateInfo: null, modulesBusy: false,
+      activeChatId: null, isGlobalAdmin: true, statusData: null,
+      workspaceModule: null,
+      canViewTab: function () { return true; },
+      stopStatusPolling: function () { calls.push('stopPoll'); },
+      _abortStatusRequests: function (reason) { calls.push('abort:' + reason); },
+      stopCognitionPolling: function () {},
+      destroyCognitionGraph: function () {},
+      stopDossierFeedPolling: function () {},
+      stopStoriesPolling: function () {},
+      stopCognitionPolling: function () {},
+      stopPipelinePolling: function () {},
+      stopOversightPolling: function () {},
+      loadStatus: function () { calls.push('loadStatus'); },
+      loadLogs: function () {},
+      loadCognition: function () {},
+      startStatusPolling: function () {},
+      $nextTick: function (cb) { if (cb) cb(); },
+    });
+    methods.setTab.call(st, 'mod_random');
+    assert.strictEqual(st.activeTab, 'mod_random');
+    const abortIdx = calls.lastIndexOf('abort:leave');
+    const loadIdx = calls.indexOf('loadStatus');
+    assert(abortIdx >= 0, 'старый запрос статуса отменяется при входе');
+    assert(loadIdx > abortIdx,
+      'loadStatus для mod_random запускается ПОСЛЕ abort (без self-abort)');
+    assert.strictEqual(calls.slice(loadIdx + 1).indexOf('abort:leave'), -1,
+      'после запуска loadStatus нет повторного abort');
+
+    // Leaving Random to another non-status tab keeps abort behavior.
+    const calls2 = [];
+    const st2 = Object.assign({}, methods, {
+      copiedTimer: null, copiedIndex: null, activeTab: 'mod_random',
+      configSearch: '', gateInfo: null, modulesBusy: false,
+      activeChatId: null, isGlobalAdmin: true,
+      statusData: { random: status() }, workspaceModule: null,
+      canViewTab: function () { return true; },
+      stopStatusPolling: function () {},
+      _abortStatusRequests: function (reason) { calls2.push('abort:' + reason); },
+      stopCognitionPolling: function () {},
+      destroyCognitionGraph: function () {},
+      stopDossierFeedPolling: function () {},
+      stopStoriesPolling: function () {},
+      stopPipelinePolling: function () {},
+      stopOversightPolling: function () {},
+      loadStatus: function () { calls2.push('loadStatus'); },
+      $nextTick: function (cb) { if (cb) cb(); },
+      maybeLoadVisionState: function () {},
+      loadTextRouting: function () {},
+    });
+    methods.setTab.call(st2, 'llm_providers');
+    assert(calls2.indexOf('abort:leave') >= 0,
+      'уход с Random на другую вкладку по-прежнему отменяет запрос');
+    assert.strictEqual(calls2.indexOf('loadStatus'), -1);
+  }
+
   console.log('R04-04-UI-OK');
 })().catch(function (e) {
   console.error(e && e.stack || e);
