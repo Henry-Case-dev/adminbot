@@ -18,6 +18,7 @@ const CONSOLE = read('web/static/neural/neural-console.js');
 const CSS = read('web/static/neural/neural.css');
 const SELECT_SRC = read('web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts');
 const SELECT_BUNDLE = read('web/static/neural/vendor/canvas-ui.js');
+const PROVENANCE = read('web/static/neural/vendor/canvas-ui/PROVENANCE.md');
 
 // ── Single interactive scope list with stable IDs and active selection ────
 assert.strictEqual((INDEX.match(/id="scope-panel"/g) || []).length, 1,
@@ -45,10 +46,11 @@ assert.ok(CONSOLE.indexOf("trig.offsetLeft") < 0 &&
   'R04-03 old trigger-anchored fixed-value effect removed');
 assert.ok(CONSOLE.indexOf('onChange: function () { /* animation never mutates model */ }') >= 0,
   'R04-03 decorative effect never mutates the scope model');
-assert.ok(/setScopeRootGeometry[\s\S]{0,1600}getBoundingClientRect\(\)/.test(CONSOLE) &&
-  /originX = wrapRect\.left \+ \(eff\.wrap\.clientLeft \|\| 0\)/.test(CONSOLE) &&
+assert.ok(/scopePanelSnapshot[\s\S]{0,500}panel\.getBoundingClientRect\(\)/.test(CONSOLE) &&
+  /function setScopeRootGeometry[\s\S]{0,700}var left = rect\.left;/.test(CONSOLE) &&
+  /applyScopeRowLayout[\s\S]{0,300}originX = snap\.rect\.left \+ snap\.borderL/.test(CONSOLE) &&
   CONSOLE.indexOf('panel.clientLeft') >= 0,
-  'R04-03 panel rect and rows measured in one coordinate system');
+  'R04-03 panel rect and rows measured in one fixed viewport coordinate system');
 
 // Row geometry source: real row/title rects applied to decorative rows.
 const layoutStart = CONSOLE.indexOf('function applyScopeRowLayout');
@@ -88,8 +90,8 @@ assert.ok(APP.indexOf('_appVm.scopeOpen = false;') >= 0 &&
   'R04-03 section change closes the scope panel and effect');
 
 // ── CSS: panel-layer overlay, no pointer capture, stacking above panel ───
-assert.ok(/\.nc-scope-select-effect \{\s*\n\s*position: absolute;\s*\n\s*z-index: calc\(var\(--overlay-z, 50\) \+ 1\);[\s\S]{0,120}pointer-events: none;/.test(CSS),
-  'R04-03 effect layer sits above panel and ignores pointers');
+assert.ok(/\.nc-scope-select-effect \{\s*\n\s*position: fixed;\s*\n\s*z-index: calc\(var\(--overlay-z, 50\) \+ 1\);[\s\S]{0,120}pointer-events: none;/.test(CSS),
+  'R04-03 effect layer is a fixed portal above panel and ignores pointers');
 assert.ok(/\.nc-scope-select-effect \.cui-ps-popup \{[\s\S]{0,160}position: relative !important;/.test(CSS) &&
   /\.nc-scope-select-effect \.cui-ps-popup,[\s\S]{0,700}pointer-events: none !important;/.test(CSS),
   'R04-03 decorative popup rows share panel coordinate box and never capture events');
@@ -131,5 +133,30 @@ assert.ok(SELECT_BUNDLE.indexOf('function relayout()') >= 0 &&
 assert.ok(/relayout|scroll|visualViewport/.test(CONSOLE.slice(CONSOLE.indexOf('function syncContent'), CONSOLE.indexOf('function syncAllContent'))) === false &&
   CONSOLE.indexOf('attributeFilter:') >= 0 && CONSOLE.indexOf("'label'") >= 0,
   'R04-03 native-select adapter syncs dynamic label/option updates');
+
+
+// ── Pick/close anchor: label reflow must not move the closing effect ──────
+const createStart = CONSOLE.indexOf('function createScopeEffect');
+const createBlock = CONSOLE.slice(createStart, createStart + 1400);
+assert.ok(createBlock.indexOf('var portal = document.body || wrap;') >= 0 &&
+  createBlock.indexOf('portal.appendChild(rootEl);') >= 0 &&
+  createBlock.indexOf('wrap.appendChild(rootEl)') < 0,
+  'R04-03 effect root is portaled outside the reflowing header wrap');
+const geomStart = CONSOLE.indexOf('function setScopeRootGeometry');
+const geomBlock = CONSOLE.slice(geomStart, geomStart + 1400);
+assert.ok(geomBlock.indexOf('var left = rect.left;') >= 0 &&
+  geomBlock.indexOf('var top = rect.top;') >= 0 &&
+  geomBlock.indexOf('wrapRect') < 0 &&
+  geomBlock.indexOf('offsetLeft') < 0,
+  'R04-03 fixed viewport geometry uses panel rect directly (no wrap reflow dependency)');
+assert.ok(CONSOLE.indexOf('eff.lastGeometry') < 0 &&
+  /closeScopeEffect[\s\S]{0,900}eff\.instance\.close\(\)/.test(CONSOLE) &&
+  /setScopeRootGeometry[\s\S]{0,700}last geometry is intentionally kept/.test(CONSOLE),
+  'R04-03 closing keeps last panel geometry while trigger label reflows');
+assert.ok(CONSOLE.indexOf('eff.ro.observe(eff.wrap)') >= 0 &&
+  CONSOLE.indexOf('eff.ro.observe(eff.trig)') >= 0,
+  'R04-03 label-reflow re-open/relayout is observed without moving closing root');
+assert.ok(PROVENANCE.indexOf('90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8') < 0,
+  'R04-03 stale corrective-03 bundle hash removed from PROVENANCE');
 
 console.log('ADMIN-UI-R2-CORRECTIVE-04-R0403-OK');

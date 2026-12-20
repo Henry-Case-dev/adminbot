@@ -1032,6 +1032,8 @@
       if (typeof ResizeObserver === 'function') {
         eff.ro = new ResizeObserver(function () { scheduleScopeSync(eff); });
         try { eff.ro.observe(panel); } catch (e2) {}
+        try { if (eff.wrap) eff.ro.observe(eff.wrap); } catch (e2b) {}
+        try { if (eff.trig) eff.ro.observe(eff.trig); } catch (e2c) {}
       }
       if (!eff.onViewport) {
         eff.onViewport = function () { scheduleScopeSync(eff); };
@@ -1052,7 +1054,10 @@
       rootEl.setAttribute('aria-hidden', 'true');
       rootEl.setAttribute('inert', '');
       rootEl.setAttribute('data-neural-scope-effect', '');
-      wrap.appendChild(rootEl);
+      // Portal outside the reflowing header wrap: fixed viewport coordinates
+      // keep opening/closing geometry independent of trigger label width.
+      var portal = document.body || wrap;
+      portal.appendChild(rootEl);
       var inst = null;
       try {
         inst = window.NeuralVendor.createParticleSelect({ root: rootEl }, {
@@ -1197,11 +1202,12 @@
 
     function setScopeRootGeometry(eff, snap) {
       var rect = snap.rect;
-      var wrapRect = eff.wrap.getBoundingClientRect();
-      var originX = wrapRect.left + (eff.wrap.clientLeft || 0);
-      var originY = wrapRect.top + (eff.wrap.clientTop || 0);
-      var left = rect.left - originX;
-      var top = rect.top - originY;
+      // Root is a fixed portal on document.body; rect and fixed coordinates
+      // are both viewport CSS pixels (no wrap offset and no visualViewport/DPR
+      // re-application). The last geometry is intentionally kept when the
+      // panel disappears so the closing animation stays on the panel surface.
+      var left = rect.left;
+      var top = rect.top;
       var w = Math.max(1, rect.width);
       var h = Math.max(1, rect.height);
       var sig = [left.toFixed(2), top.toFixed(2), w.toFixed(2), h.toFixed(2)].join(',');

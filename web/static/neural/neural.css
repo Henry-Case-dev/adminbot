@@ -2209,7 +2209,7 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
    ParticleSelect engine drives the trigger's particle opening/closing while
    its own duplicate menu is visually suppressed behind the real panel. */
 .nc-scope-select-effect {
-  position: absolute;
+  position: fixed;
   z-index: calc(var(--overlay-z, 50) + 1);
   pointer-events: none;
   overflow: visible;
