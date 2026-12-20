@@ -3475,6 +3475,7 @@ class RandomStore:
                 "length": details.get("length"),
                 "persisted": True,
                 "deposited": bool(details.get("deposited")),
+                "config_fp": str(details.get("config_fp") or ""),
             }
         return out
 
@@ -4668,13 +4669,16 @@ class RandomSourceService:
     def _provider_fingerprint(self, provider_id: str) -> str:
         """Fingerprint конфигурации конкретного провайдера (изоляция партий).
 
-        ANU — ключ ANU; LfDR — пусто (партии NULL); IBM — key+CRN+instance+
-        region+channel. Значения секретов наружу не попадают."""
+        ANU — ключ ANU; LfDR — стабильный публичный fingerprint (партии NULL);
+        IBM — key+CRN+instance+region+channel. Значения секретов наружу не
+        попадают."""
         pid = str(provider_id or "")
         if pid == PROVIDER_ID_ANU:
             return self._current_fingerprint()
         if pid == PROVIDER_ID_IBM:
             return self._ibm_config_fingerprint()
+        if pid == PROVIDER_ID_LFDR:
+            return "lfdr-public-v1"
         return ""
 
     async def _no_stock_skip_reason(self, pid: str, *, configured: bool,
@@ -5437,7 +5441,8 @@ class RandomSourceService:
             self._recent_checks.pop(oldest[0], None)
 
     def _record_check_result(self, provider: str, result: dict, *,
-                             persisted: bool = False) -> None:
+                             persisted: bool = False,
+                             config_fp: str | None = None) -> None:
         """Зафиксировать ручную проверку доступа отдельно от пополнения.
 
         In-memory (для текущего процесса) и notable-событие `random_check`
@@ -5451,6 +5456,8 @@ class RandomSourceService:
         stage = result.get("stage")
         reason = result.get("reason")
         reason_text = (str(reason)[:200] if reason else None)
+        fp_text = (str(config_fp) if config_fp is not None
+                   else self._provider_fingerprint(pid))
         info = {
             "checked_at": checked_at,
             "healthy": bool(result.get("healthy")),
@@ -5462,6 +5469,7 @@ class RandomSourceService:
             "length": int(length) if isinstance(length, (int, float)) else None,
             "persisted": bool(persisted),
             "deposited": bool(result.get("deposited")),
+            "config_fp": fp_text,
         }
         if persisted:
             self._last_checks[pid] = dict(info)
@@ -5482,7 +5490,33 @@ class RandomSourceService:
                 "length": info["length"],
                 "latency_ms": info["latency_ms"],
                 "reason": reason_text,
+                "config_fp": fp_text,
             })
+
+    def _apply_lfdr_check_health(self, result: dict) -> None:
+        """Обновить состояние доступа LfDR по ручной проверке, НЕ подменяя
+        `last_success_at` (последнее реальное пополнение) и историю ошибок."""
+        prev = dict(self._lfdr_health or {})
+        if result.get("healthy"):
+            self._lfdr_health = {
+                "state": ANU_STATE_ACTIVE,
+                "last_error": None,
+                "last_reason": None,
+                "last_success_at": prev.get("last_success_at"),
+                "last_failure_at": prev.get("last_failure_at"),
+                "latency_ms": prev.get("latency_ms"),
+            }
+            return
+        blocker = str(result.get("blocker") or "provider_unavailable")[:80]
+        reason = result.get("reason")
+        self._lfdr_health = {
+            "state": ANU_STATE_DEGRADED,
+            "last_error": blocker,
+            "last_reason": (str(reason)[:200] if reason else None),
+            "last_success_at": prev.get("last_success_at"),
+            "last_failure_at": int(time.time()),
+            "latency_ms": prev.get("latency_ms"),
+        }
 
     async def _run_lfdr_check(self) -> dict:
         """Одна живая проверка LfDR (без ключа; без зачисления/квоты)."""
@@ -5493,8 +5527,11 @@ class RandomSourceService:
                       "requires_key": False, "deposited": False,
                       "persisted": True, "checked_at": int(time.time()),
                       "latency_ms": None, "length": None}
+            self._apply_lfdr_check_health(result)
             self._record_check_result(PROVIDER_ID_LFDR, result,
-                                      persisted=True)
+                                      persisted=True,
+                                      config_fp=self._provider_fingerprint(
+                                          PROVIDER_ID_LFDR))
             return result
         started = self._clock()
         try:
@@ -5519,7 +5556,10 @@ class RandomSourceService:
                     0, int((self._clock() - started) * 1000))
             except Exception:
                 pass
-        self._record_check_result(PROVIDER_ID_LFDR, result, persisted=True)
+        self._apply_lfdr_check_health(result)
+        self._record_check_result(
+            PROVIDER_ID_LFDR, result, persisted=True,
+            config_fp=self._provider_fingerprint(PROVIDER_ID_LFDR))
         return result
 
     async def lfdr_check_connection(self) -> dict:
@@ -5610,7 +5650,8 @@ class RandomSourceService:
                 try:
                     self._record_check_result(
                         PROVIDER_ID_ANU, res,
-                        persisted=bool(res.get("persisted")))
+                        persisted=bool(res.get("persisted")),
+                        config_fp=key_fingerprint(key))
                 except Exception:
                     logger.debug("[random_source] check record failed",
                                  exc_info=True)
@@ -5689,7 +5730,7 @@ class RandomSourceService:
                 "checked_at": int(time.time())}
 
     async def _run_ibm_access(self, *, key: str, crn: str,
-                              persisted: bool) -> dict:
+                              persisted: bool, fp_material: str = "") -> dict:
         client = self._ibm_client if self._ibm_client_pinned else \
             IbmQuantumRuntimeClient()
         result = await client.check_access(
@@ -5712,8 +5753,11 @@ class RandomSourceService:
                     stage=result.get("stage"),
                     reason=result.get("reason"))
         try:
+            fp = key_fingerprint(fp_material) if persisted else \
+                self._ibm_config_fingerprint()
             self._record_check_result(PROVIDER_ID_IBM, result,
-                                      persisted=persisted)
+                                      persisted=persisted,
+                                      config_fp=fp)
         except Exception:
             logger.debug("[random_source] ibm check record failed",
                          exc_info=True)
@@ -5755,7 +5799,8 @@ class RandomSourceService:
             else:
                 task = asyncio.create_task(
                     self._run_ibm_access(key=key, crn=crn,
-                                         persisted=persisted))
+                                         persisted=persisted,
+                                         fp_material=fp_material))
                 self._ibm_access_task = task
                 self._ibm_access_key = fingerprint
         try:
@@ -7131,11 +7176,20 @@ class RandomSourceService:
             provider_state = ANU_STATE_UNCONFIGURED
             extra: dict = {}
             # Последняя ручная проверка доступа: in-memory/durable событие;
-            # НЕ подменяется последним пополнением/расходом.
+            # НЕ подменяется последним пополнением/расходом и НЕ переносится
+            # на другую конфигурацию (fingerprint). История остаётся в
+            # mca_events.
+            current_provider_fp = self._provider_fingerprint(pid)
             check = self._last_checks.get(pid)
+            if check and str(check.get("config_fp") or "") != \
+                    current_provider_fp:
+                check = None
             ev_check = check_events.get(pid)
+            if ev_check and str(ev_check.get("config_fp") or "") != \
+                    current_provider_fp:
+                ev_check = None
             if ev_check and (not check or int(ev_check.get("checked_at") or 0)
-                             >= int(check.get("checked_at") or 0)):
+                             > int(check.get("checked_at") or 0)):
                 check = ev_check
             refill = last_refills.get(pid) or {}
             extra.update({
@@ -7193,6 +7247,12 @@ class RandomSourceService:
                     "max_qpu_seconds_per_day":
                         self._ibm_max_qpu_seconds_per_day(),
                 })
+            # Свежая (совпадающая с текущим fingerprint) ручная проверка
+            # доступа даёт согласованное состояние провайдера после reload;
+            # устаревшая отсечена выше и в история остаётся только в events.
+            if provider_state == ANU_STATE_UNVERIFIED and check:
+                provider_state = (ANU_STATE_ACTIVE if check.get("healthy")
+                                  else ANU_STATE_DEGRADED)
             providers.append({
                 "id": spec.id,
                 "title": spec.title,
@@ -7221,6 +7281,11 @@ class RandomSourceService:
             # Устаревший/чужой код (напр. IBM invalid_instance в ANU-scoped
             # state) не выдаётся за текущее состояние; история — в событиях.
             state_reason = None
+        current_blocker = blocker
+        if current_blocker is None and selection.mode == MODE_QUANTUM:
+            current_blocker = selection.fallback_reason
+        fallback_provider = (selection.skip_reasons[0]["provider"]
+                             if selection.skip_reasons else None)
         forecast = {
             "mode": selection.mode,
             "selected_source": selection.selected_mode,
@@ -7229,14 +7294,17 @@ class RandomSourceService:
             "effective_provider": selection.effective_provider,
             "order": list(selection.effective_order),
             "skipped": list(selection.skip_reasons),
-            "blocker": selection.blocker,
+            "blocker": current_blocker,
+            "fallback_provider": fallback_provider,
             "local_fallback_allowed": bool(prng_setting),
             "computed_without_request": True,
         }
         return {
             "selected_source": selection.selected_mode,
             "effective_source": effective,
-            "fallback_reason": blocker,
+            "fallback_reason": current_blocker,
+            "fallback_provider": fallback_provider,
+            "blocker": current_blocker,
             # T-5261 (asap5-final-fixes, §14): настройка fallback — проверяемое
             # поле config-state (владелец видит, что PRNG-откаты разрешены).
             # QRNG P1 (arch D6/FALL-02): значение НЕ перезаписывается, но
@@ -7285,7 +7353,8 @@ class RandomSourceService:
             "draws": stats,
             "quota": quota,
             "last_fallback_reason": state_reason,
-            "last_fallback_at": state.get("last_fallback_at"),
+            "last_fallback_at": (state.get("last_fallback_at")
+                                 if state_reason else None),
             "forecast": forecast,
             "skip_reasons": list(selection.skip_reasons),
             "activated_at": state.get("activated_at"),

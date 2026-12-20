@@ -699,6 +699,7 @@ class StatusService:
                 "quantum_active": effective == "quantum",
                 "anu_state": snap.get("anu_state"),
                 "blocker": snap.get("fallback_reason"),
+                "fallback_provider": snap.get("fallback_provider"),
                 "key_present": bool(snap.get("key_present")),
                 # QRNG P1 (arch D1/G4/D6): канонический провайдер, класс
                 # энтропии (только при фактическом quantum), реестр трёх

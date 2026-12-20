@@ -344,6 +344,182 @@ function makeCtx(st, configItems, extra) {
     assert.strictEqual(r.selectedLabel, 'квантовый');
   }
 
+
+  // ── (g) round-1 findings: LfDR check state / multi-skip / stale timestamp ─
+  {
+    const checkedAt = 1798000000;
+    const lfdrEntry = Object.assign(providers()[2], {
+      state: 'unverified', reserve: 1023, consumable: true,
+      last_check: { checked_at: checkedAt, healthy: true, blocker: null,
+                    stage: null, reason: null, latency_ms: 12, length: 1,
+                    persisted: true, deposited: false },
+      last_check_at: checkedAt, last_check_healthy: true,
+      last_check_blocker: null,
+    });
+    const conn = providers();
+    conn[2] = lfdrEntry;
+    const ctx = makeCtx(status({ providers: conn }));
+    let info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true,
+                                                    'unverified');
+    assert.strictEqual(info.key, 'checked', 'durable healthy LfDR check -> checked');
+    assert.strictEqual(info.label, 'доступ проверен');
+    let rows = methods.randomProviderMainRows.call(ctx);
+    let row = rows.filter(function (r) { return r.id === 'lfdr'; })[0];
+    assert.strictEqual(row.stateLabel, 'доступ проверен');
+    // Session check path (immediately after POST /api/random/test).
+    ctx.randomCheckProvider = 'lfdr';
+    ctx.randomCheck = { healthy: true, checked_at: checkedAt + 1, length: 1,
+                        latency_ms: 11, deposited: false };
+    info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true, 'unverified');
+    assert.strictEqual(info.key, 'checked', 'session healthy check -> checked');
+    // Failed check -> error with reason visible.
+    ctx.randomCheck = { healthy: false, checked_at: checkedAt + 2,
+                        blocker: 'validation_failed',
+                        reason: 'invalid json', latency_ms: 5 };
+    info = methods.randomProviderStateInfo.call(ctx, 'lfdr', true, 'active');
+    assert.strictEqual(info.key, 'unavailable');
+    assert.strictEqual(info.label, 'проверка не прошла');
+    assert.strictEqual(info.error, 'validation_failed');
+    const card = methods.randomProviderCard.call(ctx, 'lfdr');
+    assert(card.stateText.indexOf('ответ не прошёл проверку') >= 0, card.stateText);
+    assert(card.lastCheck.indexOf('ответ не прошёл проверку') >= 0, card.lastCheck);
+    assert(card.lastCheck.indexOf('invalid json') >= 0, card.lastCheck);
+
+    // Multi-skip: primary ANU empty -> IBM invalid -> LfDR.
+    const skipped = [
+      { provider: 'anu', reason: 'reserve_empty' },
+      { provider: 'ibm_quantum', reason: 'invalid_instance' },
+    ];
+    const multi = makeCtx(status({
+      quantum_active: true, effective_source: 'quantum',
+      effective_provider: 'lfdr', primary_provider: 'anu',
+      primary_setting_raw: 'anu', primary_setting_state: 'set',
+      resolved_primary: 'anu', fallback_order: ['ibm_quantum', 'lfdr'],
+      fallback_order_raw: ['ibm_quantum', 'lfdr'],
+      fallback_order_state: 'set',
+      effective_order: ['anu', 'ibm_quantum', 'lfdr'],
+      providers: [
+        Object.assign(providers()[0], { state: 'degraded',
+          last_error: 'invalid_instance', reserve: 0, consumable: false }),
+        Object.assign(providers()[1], { state: 'active', reserve: 0,
+          consumable: false }),
+        lfdrEntry,
+      ],
+      blocker: null, prng_active: false, skip_reasons: skipped,
+      forecast: { mode: 'quantum', selected_source: 'quantum',
+                  primary_provider: 'anu', resolved_primary: 'anu',
+                  effective_provider: 'lfdr',
+                  order: ['anu', 'ibm_quantum', 'lfdr'], skipped,
+                  blocker: null, fallback_provider: 'anu',
+                  local_fallback_allowed: true,
+                  computed_without_request: true },
+    }), [
+      cfg('random.primary_provider', 'anu', 'global'),
+      cfg('random.fallback_order', ['ibm_quantum', 'lfdr'], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('memory.random_fallback_to_pseudorandom', true, 'global'),
+    ]);
+    const msum = methods.randomSummaryView.call(multi);
+    assert(msum.line3.indexOf('ANU Quantum Numbers: запас пуст') >= 0, msum.line3);
+    assert(msum.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0, msum.line3);
+    assert(msum.line3.indexOf('Используется LfDR QRNG') >= 0, msum.line3);
+    const mfc = methods.randomForecastView.call(multi);
+    assert(mfc.text.indexOf('ANU Quantum Numbers: запас пуст') >= 0, mfc.text);
+    assert(mfc.text.indexOf('IBM Quantum не нашёл экземпляр') >= 0, mfc.text);
+    assert(mfc.text.indexOf('IBM Quantum: ANU Quantum Numbers') === -1,
+      'IBM reason must not be attributed to ANU: ' + mfc.text);
+    const mnow = methods.randomNowView.call(multi);
+    assert.strictEqual(mnow.reasonLabel,
+      'ANU Quantum Numbers: запас пуст; IBM Quantum не нашёл экземпляр');
+
+    // Single IBM invalid -> ANU reason propagated from server blocker/skip.
+    const single = makeCtx(status({
+      quantum_active: true, effective_source: 'quantum',
+      effective_provider: 'anu', blocker: 'invalid_instance',
+      fallback_provider: 'ibm_quantum',
+      skip_reasons: [{ provider: 'ibm_quantum',
+                       reason: 'invalid_instance' }],
+      forecast: { mode: 'quantum', selected_source: 'quantum',
+                  effective_provider: 'anu',
+                  order: ['ibm_quantum', 'anu'],
+                  skipped: [{ provider: 'ibm_quantum',
+                              reason: 'invalid_instance' }],
+                  blocker: 'invalid_instance',
+                  fallback_provider: 'ibm_quantum' },
+      prng_active: false,
+    }));
+    const ssum = methods.randomSummaryView.call(single);
+    assert(ssum.line3.indexOf('IBM Quantum не нашёл экземпляр') >= 0, ssum.line3);
+    assert(ssum.line3.indexOf('Используется ANU Quantum Numbers') >= 0, ssum.line3);
+    const snow = methods.randomNowView.call(single);
+    assert.strictEqual(snow.reasonLabel, 'IBM Quantum не нашёл экземпляр');
+    const sfc = methods.randomForecastView.call(single);
+    assert(sfc.text.indexOf('IBM Quantum не нашёл экземпляр') >= 0, sfc.text);
+
+    // Stale fallback timestamp with cleaned reason must stay null.
+    const stSource = methods._randomSourceView.call({}, status({
+      last_fallback_reason: null, last_fallback_at: 1797744649,
+    }));
+    assert.strictEqual(stSource.lastFallbackAt, null,
+      'stale timestamp не показывается без причины');
+  }
+
+  // ── (h) random.uses details.fallback_reason ───────────────────────────────
+  {
+    const view = computed.randomUsesView.call({
+      statusData: { random: { uses: { enabled: true, scope: 'global',
+        events: [
+          { key: '1', ts: 1700000000, event_name: 'random_uses',
+            outcome: 'success', reason_code: null, stage: 'conversation',
+            details: { purpose: 'conversation_variant', actual_source: 'quantum',
+                       actual_provider: 'anu',
+                       fallback_reason: 'invalid_instance' } },
+        ] } } },
+    });
+    assert.strictEqual(view.items.length, 1);
+    assert.strictEqual(view.items[0].reason, 'invalid_instance');
+    assert.strictEqual(view.items[0].fallbackReason, 'invalid_instance');
+  }
+
+  // ── (i) qrngPersist late-response guard includes UI context token ────────
+  {
+    let resolvePersist;
+    let loads = 0;
+    const ctx = makeCtx(status(), null, {
+      persistItems: async function (items) {
+        return await new Promise(function (res) {
+          resolvePersist = function () {
+            res({ saved: items.map(function (i) { return i.key; }) });
+          };
+        });
+      },
+      loadConfig: async function () { loads += 1; },
+      loadStatus: async function () { loads += 1; },
+    });
+    const p = methods.qrngPersist.call(ctx, [{
+      key: 'random.primary_provider', value: 'anu', per_chat: false,
+    }]);
+    ctx.activeTab = 'status';       // scopeEpoch тот же, контекст страницы другой
+    resolvePersist();
+    const res = await p;
+    assert.strictEqual(res, null, 'поздний ответ старой вкладки отброшен');
+    assert.strictEqual(loads, 0, 'старый контекст не перезагружает config/status');
+    // Тот же контекст — сохранение и перезагрузка работают.
+    const ctx2 = makeCtx(status(), null, {
+      persistItems: async function (items) {
+        return { saved: items.map(function (i) { return i.key; }) };
+      },
+      loadConfig: async function () { loads += 1; },
+      loadStatus: async function () { loads += 1; },
+    });
+    const ok = await methods.qrngPersist.call(ctx2, [{
+      key: 'random.primary_provider', value: 'anu', per_chat: false,
+    }]);
+    assert(ok && ok.saved.length === 1);
+    assert.strictEqual(loads, 2);
+  }
+
   console.log('R04-04-UI-OK');
 })().catch(function (e) {
   console.error(e && e.stack || e);

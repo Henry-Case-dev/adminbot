@@ -147,6 +147,22 @@ async def test_matrix2_ibm_failure_falls_to_anu_with_reason(tmp_path, cfg, mem):
         assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 2
         assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
         assert snap["effective_provider"] == mrs.PROVIDER_ID_ANU
+        assert snap["fallback_reason"] == "invalid_instance"
+        assert snap["fallback_provider"] == mrs.PROVIDER_ID_IBM
+        assert snap["blocker"] == "invalid_instance"
+        assert snap["forecast"]["skipped"] == [
+            {"provider": "ibm_quantum", "reason": "invalid_instance"}]
+        from services.status_service import StatusService
+        orig = mrs.get_service
+        mrs.get_service = lambda db=None: svc
+        try:
+            block = await StatusService().random_source_snapshot(
+                chat_id=1, chat_scope_allowed=True)
+        finally:
+            mrs.get_service = orig
+        assert block["blocker"] == "invalid_instance"
+        assert block["skip_reasons"] == [
+            {"provider": "ibm_quantum", "reason": "invalid_instance"}]
     finally:
         await db.close()
 
@@ -533,5 +549,181 @@ async def test_stale_ibm_error_not_current_after_config_change(tmp_path,
                                          "old-anu-key"))
         snap2 = await svc.status_snapshot(1)
         assert snap2["last_fallback_reason"] is None
+    finally:
+        await db.close()
+
+
+# ── LfDR check state coherence + reload ─────────────────────────────────────
+@pytest.mark.asyncio
+async def test_lfdr_check_state_coherent_after_reload_and_failure(tmp_path):
+    from services import mca_events
+    db = await fresh_db(tmp_path / "lfdr_state.db")
+    orig_hot, orig_mem = mrs._hot_setting, mrs._read_memory_setting
+    cfg, mem = {}, {}
+    mrs._hot_setting = lambda key, default: cfg.get(key, default)
+
+    async def _mem(key, chat_id, default):
+        return mem.get(key, default)
+
+    mrs._read_memory_setting = _mem
+    try:
+        clock = FakeClock()
+        calls = []
+
+        async def ok():
+            calls.append("ok")
+            return mrs._HttpResponse(
+                200, {}, json.dumps({"length": 1, "qrn": "5e"}))
+
+        async def fail():
+            calls.append("fail")
+            return mrs._HttpResponse(500, {}, '{"error":"boom"}')
+
+        client = mrs.LfdrClient(
+            http_get=_lfdr_http([ok, fail], calls), min_interval=0.0,
+            circuit_fails=10, circuit_cooldown=1.0, clock=clock)
+        svc = mrs.RandomSourceService(db, auto_refill=False, clock=clock)
+        svc.set_lfdr_client(client)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [1, 2, 3])
+        res = await svc.lfdr_check_connection()
+        assert res["healthy"] is True
+        snap = await svc.status_snapshot(1)
+        lfdr = [p for p in snap["providers"] if p["id"] == "lfdr"][0]
+        assert lfdr["state"] == "active"
+        assert lfdr["last_check"]["healthy"] is True
+        assert lfdr["last_check"]["config_fp"] == "lfdr-public-v1"
+        await mca_events.flush_events(db)
+        # «Перезапуск» процесса: новый сервис, без in-memory health; durable
+        # свежая проверка даёт то же согласованное состояние.
+        svc2 = mrs.RandomSourceService(db, auto_refill=False, clock=clock)
+        snap2 = await svc2.status_snapshot(1)
+        lfdr2 = [p for p in snap2["providers"] if p["id"] == "lfdr"][0]
+        assert lfdr2["state"] == "active"
+        assert lfdr2["last_check"]["healthy"] is True
+        assert lfdr2["last_check_at"] is not None
+        # Ошибка проверки после cooldown -> degraded, причина сохранена.
+        clock.advance(20.0)
+        bad = await svc.lfdr_check_connection()
+        assert bad["healthy"] is False
+        assert bad["blocker"] == "provider_unavailable"
+        snap3 = await svc.status_snapshot(1)
+        lfdr3 = [p for p in snap3["providers"] if p["id"] == "lfdr"][0]
+        assert lfdr3["state"] == "degraded"
+        assert lfdr3["last_error"] == "provider_unavailable"
+        assert lfdr3["last_check"]["healthy"] is False
+        assert lfdr3["last_check"]["blocker"] == "provider_unavailable"
+        await mca_events.flush_events(db)
+        svc3 = mrs.RandomSourceService(db, auto_refill=False, clock=clock)
+        snap4 = await svc3.status_snapshot(1)
+        lfdr4 = [p for p in snap4["providers"] if p["id"] == "lfdr"][0]
+        assert lfdr4["state"] == "degraded"
+        assert lfdr4["last_check"]["healthy"] is False
+    finally:
+        mrs._hot_setting, mrs._read_memory_setting = orig_hot, orig_mem
+        await db.close()
+
+
+# ── Multi-skip chain ANU(empty) -> IBM(invalid) -> LfDR ────────────────────
+@pytest.mark.asyncio
+async def test_multi_skip_transition_reasons_ordered(tmp_path, cfg, mem,
+                                                       monkeypatch):
+    db = await fresh_db(tmp_path / "multiskip.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[PRIMARY] = "anu"
+        cfg[ORDER] = ["ibm_quantum", "lfdr"]
+        # ANU пуст (партия есть, но весь запас израсходован).
+        anu_batch = await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6],
+                                 fp=anu_fp)
+        await db.db.execute(
+            "UPDATE mca_random_batches SET reserved_upto = length "
+            "WHERE batch_id = ?", (anu_batch,))
+        await db.db.commit()
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        svc._note_ibm_failure("invalid_instance", stage="instance")
+        snap = await svc.status_snapshot(1)
+        assert snap["effective_provider"] == mrs.PROVIDER_ID_LFDR
+        assert snap["skip_reasons"] == [
+            {"provider": "anu", "reason": "reserve_empty"},
+            {"provider": "ibm_quantum", "reason": "invalid_instance"},
+        ]
+        assert snap["forecast"]["skipped"] == snap["skip_reasons"]
+        assert snap["fallback_reason"] == "reserve_empty"
+        assert snap["fallback_provider"] == "anu"
+        draw = await svc.draw_index(2, chat_id=1, purpose="p")
+        assert draw.provider_id == mrs.PROVIDER_ID_LFDR
+        assert draw.fallback_reason == "reserve_empty"
+        from services.status_service import StatusService
+        orig = mrs.get_service
+        mrs.get_service = lambda db=None: svc
+        try:
+            block = await StatusService().random_source_snapshot(
+                chat_id=1, chat_scope_allowed=True)
+        finally:
+            mrs.get_service = orig
+        assert block["skip_reasons"] == snap["skip_reasons"]
+        assert block["blocker"] == "reserve_empty"
+        assert block["fallback_provider"] == "anu"
+    finally:
+        await db.close()
+
+
+# ── Durable check bound to config fingerprint; stale check filtered ─────────
+@pytest.mark.asyncio
+async def test_ibm_check_fingerprint_bound_and_stale_filtered(tmp_path, cfg,
+                                                               mem):
+    from services import mca_events
+    db = await fresh_db(tmp_path / "fpcheck.db")
+    try:
+        ibm_ready(cfg)
+        result = {
+            "provider": "ibm_quantum", "healthy": True, "blocker": None,
+            "stage": None, "reason": "", "checked_at": int(time.time()),
+            "selected_backend": "ibm_hw", "plan": "Open", "usage": {},
+            "instance": "open-instance", "region": "us-east",
+        }
+        fake = _FakeIbm(result)
+        svc = mrs.RandomSourceService(db, auto_refill=False,
+                                      clock=FakeClock())
+        svc.set_ibm_client(fake)
+        checked = await svc.ibm_check_access()
+        assert checked["healthy"] is True and checked["persisted"] is True
+        old_fp = svc._ibm_config_fingerprint()
+        await mca_events.flush_events(db)
+        # Новый сервис (рестарт) при той же конфигурации видит свежую проверку.
+        svc2 = mrs.RandomSourceService(db, auto_refill=False,
+                                       clock=FakeClock())
+        snap_same = await svc2.status_snapshot(1)
+        ibm_same = [p for p in snap_same["providers"]
+                    if p["id"] == "ibm_quantum"][0]
+        assert ibm_same["last_check"]["healthy"] is True
+        assert ibm_same["last_check"]["config_fp"] == old_fp
+        assert ibm_same["state"] == "active"
+        # Черновик key/CRN: persisted=false, сохранённую проверку не перетирает.
+        draft = await svc2.ibm_check_access(
+            draft_key="draft-other-0123456789abcdef")
+        assert draft["persisted"] is False
+        await mca_events.flush_events(db)
+        snap_after_draft = await svc2.status_snapshot(1)
+        ibm_draft = [p for p in snap_after_draft["providers"]
+                     if p["id"] == "ibm_quantum"][0]
+        assert ibm_draft["last_check"]["healthy"] is True
+        assert ibm_draft["last_check"]["config_fp"] == old_fp
+        # Меняем сохранённый ключ: старая проверка больше не текущая,
+        # но историческое событие остаётся в mca_events.
+        cfg[mrs.SETTING_IBM_KEY] = "new-ibm-key-0123456789abcdef"
+        snap_changed = await svc2.status_snapshot(1)
+        ibm_changed = [p for p in snap_changed["providers"]
+                       if p["id"] == "ibm_quantum"][0]
+        assert ibm_changed["last_check"] is None
+        assert ibm_changed["last_check_at"] is None
+        assert ibm_changed["state"] == "unverified"
+        cur = await db.db.execute(
+            "SELECT COUNT(*) FROM mca_events WHERE event_name = 'random_check' "
+            "AND provider = 'ibm_quantum'")
+        row = await cur.fetchone()
+        assert int(row[0]) >= 2     # persisted check + draft check history
     finally:
         await db.close()

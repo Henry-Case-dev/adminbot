@@ -15233,6 +15233,9 @@
           fallbackOrderState: v.fallbackOrderState || '',
           effectiveOrder: Array.isArray(v.effectiveOrder)
             ? v.effectiveOrder.slice() : [],
+          skipReasons: Array.isArray(v.skipReasons)
+            ? v.skipReasons.slice() : [],
+          fallbackProvider: v.fallbackProvider || null,
           fallbackReason: v.fallbackReason || null,
           fallbackReasonLabel: v.blockerLabel || v.fallbackReason || null,
           fallbackAt: v.lastFallbackAt || null,
@@ -15322,12 +15325,14 @@
             stage: ev.stage || ev.reason_code || '—',
             purpose: d.purpose || ev.stage || '',
             outcome: ev.outcome || '',
-            reason: ev.reason_code || '',
+            reason: d.fallback_reason || ev.reason_code || '',
+            reasonCode: ev.reason_code || '',
             selected: d.selected || null,
             form: d.form || null,
             source: d.actual_source || null,
             provider: d.actual_provider || null,
             providerId: d.actual_provider || null,
+            fallbackReason: d.fallback_reason || null,
             candidates: Array.isArray(d.candidates) ? d.candidates : [],
             eligible: Array.isArray(d.eligible) ? d.eligible : [],
             excluded: Array.isArray(d.excluded) ? d.excluded : [],
@@ -20125,7 +20130,8 @@
                    fallbackOrderState: '', effectiveOrder: [],
                    entropyClass: null,
                    prngActive: false, prngSetting: null,
-                   fallbackReason: null, reserveQuarantined: 0 };
+                   fallbackReason: null, skipReasons: [],
+                   fallbackProvider: null, reserveQuarantined: 0 };
         }
         var blockerRu = {
           provider_unavailable: 'провайдер недоступен',
@@ -20215,7 +20221,8 @@
           lastBatch: r.last_batch || null,
           draws: r.draws || null,
           lastFallback: r.last_fallback_reason || null,
-          lastFallbackAt: r.last_fallback_at || null,
+          lastFallbackAt: (r.last_fallback_reason
+            ? (r.last_fallback_at || null) : null),
           plan: r.plan || null,
           recent: r.recent_draws || [],
           scope: r.recent_draws_scope || '',
@@ -20247,6 +20254,16 @@
           reserveQuarantined: r.reserve_quarantined || 0,
           // `/api/status.random.blocker` — текущий blocker выборки (код);
           // `fallback_reason` оставлен совместимым для старых DTO.
+          skipReasons: Array.isArray(r.skip_reasons)
+            ? r.skip_reasons.slice()
+            : ((r.forecast && Array.isArray(r.forecast.skipped))
+              ? r.forecast.skipped.slice() : []),
+          fallbackProvider: r.fallback_provider
+            || (Array.isArray(r.skip_reasons) && r.skip_reasons.length
+              ? r.skip_reasons[0].provider : null)
+            || ((r.forecast && r.forecast.fallback_provider)
+              ? r.forecast.fallback_provider : null)
+            || null,
           fallbackReason: r.blocker || r.fallback_reason || null,
           blockerCode: r.blocker || r.fallback_reason || null,
         };
@@ -46401,10 +46418,12 @@
       },
       // R04-04: понятная причина/действие для основного экрана. Сырые коды
       // остаются в диагностике; здесь — человеческая формулировка.
-      randomReasonSummaryText: function (code) {
+      randomReasonSummaryText: function (code, provider) {
         var key = String(code == null ? '' : code).trim();
         if (!key) return '';
-        var prov = qrngProviderLabel(this.randomPrimaryValue());
+        var prov = provider
+          ? (QRNG_PROVIDER_LABELS[provider] || provider)
+          : qrngProviderLabel(this.randomPrimaryValue());
         var map = {
           invalid_instance: prov + ' не нашёл экземпляр',
           permission_denied: 'у ключа ' + prov + ' нет доступа к экземпляру',
@@ -46412,7 +46431,7 @@
           invalid_region: 'регион ' + prov + ' не совпадает с экземпляром',
           invalid_channel: 'канал ' + prov + ' не разрешён',
           provider_unconfigured: prov + ' не настроен',
-          reserve_empty: 'запас ' + prov + ' пуст',
+          reserve_empty: prov + ': запас пуст',
           provider_unavailable: prov + ' недоступен',
           auth_failed: 'ключ ' + prov + ' отклонён',
           quota_exhausted: 'квота ' + prov + ' исчерпана',
@@ -46424,6 +46443,65 @@
           circuit_open: 'временная пауза после ошибок ' + prov,
         };
         return map[key] || this.randomSwitchReasonLabel(key);
+      },
+      randomReasonGenericText: function (code) {
+        var key = String(code == null ? '' : code).trim();
+        if (!key) return '';
+        var map = {
+          invalid_instance: 'экземпляр не найден или недоступен',
+          permission_denied: 'нет доступа у ключа',
+          instance_access_denied: 'нет доступа у ключа',
+          invalid_region: 'регион не совпадает с экземпляром',
+          invalid_channel: 'канал не разрешён',
+          provider_unconfigured: 'источник не настроен',
+          reserve_empty: 'запас выбранного источника пуст',
+          provider_unavailable: 'источник недоступен',
+          auth_failed: 'ключ отклонён',
+          quota_exhausted: 'квота исчерпана',
+          timeout: 'таймаут запроса',
+          rate_limit: 'слишком частые запросы',
+          disabled: 'квантовый режим выключен',
+          no_backend: 'нет доступного QPU',
+          dependency_missing: 'пакет SDK не установлен',
+          circuit_open: 'временная пауза после ошибок',
+        };
+        return map[key] || this.randomSwitchReasonLabel(key);
+      },
+      randomSkipReasonsList: function (src) {
+        var s = src || this.randomActivityView || {};
+        var list = Array.isArray(s.skipReasons) ? s.skipReasons : [];
+        if (!list.length && s.forecast
+            && Array.isArray(s.forecast.skipped)) {
+          list = s.forecast.skipped;
+        }
+        if (!list.length && Array.isArray(s.skipped)) list = s.skipped;
+        return (list || []).filter(function (item) {
+          return item && item.reason;
+        }).map(function (item) {
+          return { provider: item.provider || null, reason: item.reason };
+        });
+      },
+      randomTransitionText: function (skips, fallbackProvider, blockerCode) {
+        if (skips && skips.length) {
+          return skips.map(function (s) {
+            return this.randomReasonSummaryText(s.reason, s.provider);
+          }, this).join('; ');
+        }
+        if (!blockerCode) return '';
+        return this.randomReasonSummaryText(
+          blockerCode, fallbackProvider || this.randomPrimaryValue());
+      },
+      randomActionsText: function (codes) {
+        var seen = {};
+        var out = [];
+        (codes || []).forEach(function (code) {
+          var action = this.randomReasonAction(code);
+          if (action && !seen[action]) {
+            seen[action] = true;
+            out.push(action);
+          }
+        }, this);
+        return out.join(' ');
       },
       randomReasonAction: function (code) {
         var key = String(code == null ? '' : code).trim();
@@ -46497,14 +46575,27 @@
             if (typeof this.fmtTs === 'function') when = this.fmtTs(lastUse.created_at);
           } catch (e) { /* keep raw */ }
           var src = this.randomDrawSourceLabel(lastUse);
-          line2 = 'Последний запрос ' + when + ': ' + src + '.';
+          var useReason = lastUse.fallback_reason
+            ? (' (' + this.randomReasonGenericText(lastUse.fallback_reason) + ')')
+            : '';
+          line2 = 'Последний запрос ' + when + ': ' + src + useReason + '.';
         } else {
           line2 = 'Событий использования ещё нет.';
         }
         var effectiveId = this.randomMainEffectiveProvider();
-        var blocker = act.fallbackReason || act.blockerCode || null;
-        var blockerHuman = this.randomReasonSummaryText(blocker);
-        var action = this.randomReasonAction(blocker);
+        var skips = this.randomSkipReasonsList(act);
+        var blocker = act.fallbackReason || act.blockerCode
+          || (skips[0] && skips[0].reason) || null;
+        var blockerProvider = act.fallbackProvider
+          || (skips[0] && skips[0].provider) || primaryId;
+        var transition = this.randomTransitionText(
+          skips, blockerProvider, blocker);
+        var blockerHuman = transition
+          || this.randomReasonSummaryText(blocker, blockerProvider);
+        var actionCodes = skips.length
+          ? skips.map(function (x) { return x.reason; })
+          : (blocker ? [blocker] : []);
+        var action = this.randomActionsText(actionCodes);
         var line3;
         if (!act.ready) {
           line3 = 'Данные о состоянии ещё не получены.';
@@ -46560,26 +46651,28 @@
         var provider = (forecast && forecast.effective_provider)
           || act.effectiveProvider;
         if (mode === 'quantum' && provider) {
-          var skipped = (forecast && Array.isArray(forecast.skipped))
-            ? forecast.skipped : [];
+          var skipped = this.randomSkipReasonsList(forecast || {});
+          if (!skipped.length) skipped = this.randomSkipReasonsList(act);
           var text = qrngProviderLabel(provider);
           if (skipped.length) {
             text += ' (пропущен ' + skipped.map(function (s) {
-              return qrngProviderLabel(s.provider) + ': '
-                + this.randomReasonSummaryText(s.reason);
+              return this.randomReasonSummaryText(s.reason, s.provider);
             }, this).join('; ') + ')';
           }
           return { label: label, text: text };
         }
-        if (mode === 'pseudorandom') {
+        if (mode === 'pseudorandom' || mode === 'deferred') {
           var reason = (forecast && forecast.blocker) || act.fallbackReason;
-          return { label: label, text: 'локальный (псевдослучайный)'
-            + (reason ? (' — ' + this.randomReasonSummaryText(reason)) : '') };
-        }
-        if (mode === 'deferred') {
-          var reason2 = (forecast && forecast.blocker) || act.fallbackReason;
-          return { label: label, text: 'действие будет пропущено'
-            + (reason2 ? (' — ' + this.randomReasonSummaryText(reason2)) : '') };
+          var fp = (forecast && forecast.fallback_provider)
+            || act.fallbackProvider || null;
+          var fSkips = this.randomSkipReasonsList(forecast || {});
+          if (!fSkips.length) fSkips = this.randomSkipReasonsList(act);
+          var reasonText = this.randomTransitionText(fSkips, fp, reason);
+          var prefix = mode === 'pseudorandom'
+            ? 'локальный (псевдослучайный)'
+            : 'действие будет пропущено';
+          return { label: label, text: prefix
+            + (reasonText ? (' — ' + reasonText) : '') };
         }
         return { label: label, text: 'нет данных' };
       },
@@ -46728,6 +46821,11 @@
         var primaryId = this.randomPrimaryValue();
         var primaryLabel = qrngProviderLabel(primaryId);
         var effectiveId = this.randomMainEffectiveProvider();
+        var skips = this.randomSkipReasonsList(act);
+        var skipText = skips.length
+          ? this.randomTransitionText(skips, act.fallbackProvider,
+                                      act.fallbackReason)
+          : '';
         var rawReason = act.fallbackReason
           ? this.randomSwitchReasonLabel(act.fallbackReason) : lastLabel;
         var reasonLabel = rawReason || '';
@@ -46744,23 +46842,25 @@
                      reasonCls: 'badge-ok', timeLabel: '—' };
           }
           return { sourceLabel: qrngProviderLabel(effectiveId),
-                   reasonLabel: reasonLabel || 'резервный источник',
+                   reasonLabel: skipText || reasonLabel || 'резервный источник',
                    reasonCls: 'badge-warn', timeLabel: lastTime };
         }
         if (act.effectiveProvider) {
           return { sourceLabel: 'нет подтверждённого источника',
-                   reasonLabel: reasonLabel
+                   reasonLabel: skipText || reasonLabel
                      || 'состояние источника противоречиво',
                    reasonCls: 'badge-err', timeLabel: lastTime };
         }
         if (act.effectiveSource === 'deferred') {
           return { sourceLabel: 'нет доступного источника — действие пропускается',
-                   reasonLabel: reasonLabel || 'нет разрешённого источника',
+                   reasonLabel: skipText || reasonLabel
+                     || 'нет разрешённого источника',
                    reasonCls: 'badge-err', timeLabel: lastTime };
         }
         if (act.prngActive || act.effectiveSource === 'pseudorandom') {
           return { sourceLabel: 'псевдослучайный (локальный)',
-                   reasonLabel: reasonLabel || 'квантовый источник недоступен',
+                   reasonLabel: skipText || reasonLabel
+                     || 'квантовый источник недоступен',
                    reasonCls: 'badge-warn', timeLabel: lastTime };
         }
         return { sourceLabel: 'нет доступного источника',
@@ -46864,9 +46964,14 @@
       qrngPersist: async function (items) {
         if (typeof this.persistItems !== 'function') return null;
         var epoch = this.scopeEpoch;
+        var uiToken = (typeof this.randomUiToken === 'function')
+          ? this.randomUiToken() : '';
         var self = this;
-        var sameScope = function () {
-          if (typeof self._scopeGuard === 'function') return self._scopeGuard(epoch);
+        var sameContext = function () {
+          if (typeof self._scopeGuard === 'function'
+              && !self._scopeGuard(epoch)) return false;
+          if (typeof self.randomUiToken === 'function'
+              && self.randomUiToken() !== uiToken) return false;
           return true;
         };
         var res = await this.persistItems(items.map(function (it) {
@@ -46875,7 +46980,7 @@
           if (it.mode) mapped.mode = it.mode;
           return mapped;
         }));
-        if (!sameScope()) return null;   // поздний ответ старого контекста
+        if (!sameContext()) return null;   // поздний ответ старого контекста
         if (res && (res.saved || []).length) {
           if (typeof this.loadConfig === 'function') await this.loadConfig();
           if (typeof this.loadStatus === 'function') await this.loadStatus();
@@ -47038,6 +47143,20 @@
         if (this.randomIbmCheck && this.randomIbmCheck.healthy) {
           return { key: 'checked', label: 'доступ подтверждён',
                    cls: 'badge-ok', configured: configured };
+        }
+        // Durable проверка доступа (после reload) согласована с состоянием;
+        // устаревшая для нового key/CRN уже отфильтрована сервером.
+        var durableCheck = entry && entry.last_check;
+        if (configured && durableCheck && durableCheck.healthy === true
+            && (state === 'unverified' || !state)) {
+          return { key: 'checked', label: 'доступ проверен',
+                   cls: 'badge-ok', configured: true };
+        }
+        if (configured && durableCheck && durableCheck.healthy === false
+            && state !== 'active') {
+          return { key: 'unavailable', label: 'проверка не прошла',
+                   cls: 'badge-err', configured: true,
+                   error: String(durableCheck.blocker || '') };
         }
         if (!configured) {
           return { key: 'unconfigured', label: 'не настроен',
@@ -47334,18 +47453,28 @@
             checked: false,
           };
         }
-        if (check && check.checked_at && check.healthy === false
-            && st !== 'active') {
+        var checkHealthy = !!(check && check.checked_at
+                              && check.healthy === true);
+        var checkFailed = !!(check && check.checked_at
+                             && check.healthy === false);
+        var refillNewer = !!(entry && entry.last_refill_at != null
+                             && check && check.checked_at != null
+                             && entry.last_refill_at > check.checked_at);
+        if (checkFailed && !(st === 'active' && refillNewer)) {
           return {
             key: 'unavailable',
             label: 'проверка не прошла',
             cls: 'badge-err',
             keyPresent: true,
             checked: false,
+            error: String(check.blocker || ''),
           };
         }
-        if (st === 'active') {
-          if (check && check.healthy === true) {
+        if (checkHealthy) {
+          var failureNewer = !!(entry && entry.last_failure_at != null
+                                && check.checked_at != null
+                                && entry.last_failure_at > check.checked_at);
+          if (!failureNewer && st !== 'disabled') {
             return {
               key: 'checked',
               label: 'доступ проверен',
@@ -47354,6 +47483,8 @@
               checked: true,
             };
           }
+        }
+        if (st === 'active') {
           return {
             key: 'refill_only',
             label: 'активен по пополнению',
@@ -47423,6 +47554,7 @@
         }
         if (chk.healthy === false) {
           return 'ошибка: ' + this.randomSwitchReasonLabel(chk.blocker)
+            + (chk.reason ? (' · ' + chk.reason) : '')
             + ' · ' + ts;
         }
         return ts;
@@ -47459,10 +47591,12 @@
           stateText = this.randomIbmStatusText();
         } else if (id === 'anu') {
           stateText = configured
-            ? ('ключ сохранён · ' + info.label)
+            ? ('ключ сохранён · ' + info.label
+               + (info.error ? (': ' + this.randomSwitchReasonLabel(info.error)) : ''))
             : 'ключ не настроен';
         } else {
-          stateText = 'ключ не требуется · ' + info.label;
+          stateText = 'ключ не требуется · ' + info.label
+            + (info.error ? (': ' + this.randomSwitchReasonLabel(info.error)) : '');
         }
         var lastCheck = this.randomProviderCheckLine(id, entry);
         var lastRefill = this.randomProviderRefillLine(id, entry);

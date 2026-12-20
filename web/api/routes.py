@@ -3778,10 +3778,10 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         raise HTTPException(status_code=422, detail="items пуст")
     # QRNG P3 (arch D4/D5): кросс-полевой инвариант селектора проверяется на
     # ИТОГОВОМ состоянии пакета ДО атомарной записи (primary ∉ fallback_order).
-    removed_keys_for_guard = frozenset(
+    reset_selector_keys = frozenset(
         e["key"] for e in prepared if e.get("mode") == "inherit")
     _random_selector_guard(cache, prepared,
-                           removed_keys=removed_keys_for_guard)
+                           removed_keys=reset_selector_keys)
     # ── Проход 2: per-key optimistic + атомарная запись пакета ─────────────
     # §3.5: промптные ключи пишутся ЕДИНЫМ журнальным слоем (одна транзакция,
     # all-or-nothing по промптам) и ДО остальных настроек; непромптные —
