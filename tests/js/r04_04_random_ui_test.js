@@ -894,7 +894,7 @@ function makeCtx(st, configItems, extra) {
     }
     const summaryOk = {
       projection: 'summary',
-      bot: { state: 'polling', version: '2.58.371' },
+      bot: { state: 'polling', version: '2.58.372' },
       server: { cpu_percent: 1 },
       llm: [], llm_stats: {}, permsoc: { pending: true, modules: {} },
       context: { source: 'global' }, uptime: { buckets: [] },
@@ -974,7 +974,7 @@ function makeCtx(st, configItems, extra) {
             return Promise.resolve(summaryOk);
           }
           return Promise.resolve({
-            bot: { state: 'polling', version: '2.58.371' },
+            bot: { state: 'polling', version: '2.58.372' },
             server: {}, llm: [], random: status(),
             quantum: null, experience: null, intents: null,
             uptime: { buckets: [] },
