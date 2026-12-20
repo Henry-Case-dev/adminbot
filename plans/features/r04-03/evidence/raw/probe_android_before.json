@@ -1,0 +1,2043 @@
+{
+  "root": "/tmp/opencode/r0403-baseline",
+  "tag": "before",
+  "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0 Mobile Safari/537.36",
+  "dpr": 2.625,
+  "html_in_canvas_available": true,
+  "initial": {
+    "route": "#/",
+    "trigger": [
+      214.84,
+      7.39,
+      93.38,
+      44
+    ],
+    "triggerName": "Весь бот",
+    "activeKey": null,
+    "focus": "app-ready",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": false,
+      "visible": false
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        214.84,
+        7.39,
+        93,
+        44
+      ],
+      "canvasRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "canvasDisplay": "none",
+      "canvasPixels": [
+        300,
+        150
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": false,
+      "decRoleCount": 3,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "rows": null,
+    "oneInteractiveList": 0
+  },
+  "open_frame": {
+    "pixels": {
+      "any": 328,
+      "bright": 320,
+      "sampled": 67600,
+      "inPanel": {
+        "any": 0,
+        "bright": 0,
+        "total": 0
+      },
+      "inTrigger": {
+        "any": 41,
+        "bright": 40,
+        "total": 2573
+      }
+    },
+    "canvas_frame": "frames/android_before_390_open_canvas.png",
+    "visibleFrames": 1,
+    "maxAny": 328,
+    "firstAnyAt": 1317,
+    "got_frame": true
+  },
+  "effect_visible": true,
+  "open_mid": {
+    "route": "#/",
+    "trigger": [
+      214.84,
+      7.39,
+      93.38,
+      44
+    ],
+    "triggerName": "Весь бот",
+    "activeKey": null,
+    "focus": "app-ready",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": true,
+      "visible": true,
+      "rect": [
+        8,
+        581.66,
+        374,
+        254.34
+      ],
+      "placement": "sheet",
+      "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+      "position": "fixed",
+      "options": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            643.44,
+            245.86,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            700.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            744.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            783.22,
+            274.77,
+            21
+          ]
+        }
+      ],
+      "searchPresent": true,
+      "searchValue": ""
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        214.84,
+        7.39,
+        93,
+        44
+      ],
+      "canvasRect": [
+        94.84,
+        0,
+        295.16,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        590,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        214.84,
+        59.39,
+        167,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": true,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            223.84,
+            68.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            100.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            132.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            164.39,
+            149,
+            52
+          ],
+          "textRect": [
+            233.84,
+            170.39,
+            107,
+            40
+          ]
+        }
+      ],
+      "pixels": {
+        "any": 328,
+        "bright": 320,
+        "sampled": 67600,
+        "inPanel": {
+          "any": 0,
+          "bright": 0,
+          "total": 0
+        },
+        "inTrigger": {
+          "any": 41,
+          "bright": 40,
+          "total": 2573
+        }
+      }
+    },
+    "rows": {
+      "count": 4,
+      "decCount": 4,
+      "maxAbsDiff": 612.83,
+      "rows": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "realSelected": true,
+          "realRect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "decSelected": true,
+          "decText": "Весь бот",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -568.66,
+            "width": -210.22,
+            "height": -19.78
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -569.05,
+            "width": -186.45,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Тестовая",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -588.44,
+            "width": -210.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -593.94,
+            "width": -253.16,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Мастерская",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -600.44,
+            "width": -210.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -605.94,
+            "width": -234.27,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "decSelected": false,
+          "decText": "Личные сообщения",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -612.44,
+            "width": -210.22,
+            "height": 0.22
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -612.83,
+            "width": -167.77,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "oneInteractiveList": 2,
+    "panelEffectDiff": {
+      "left": 206.84,
+      "top": -574.27,
+      "width": -281,
+      "height": -210.34,
+      "maxAbs": 574.27
+    }
+  },
+  "host_tag": "DIV",
+  "open_settled": {
+    "route": "#/",
+    "trigger": [
+      214.84,
+      7.39,
+      93.38,
+      44
+    ],
+    "triggerName": "Весь бот",
+    "activeKey": null,
+    "focus": "app-ready",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": true,
+      "visible": true,
+      "rect": [
+        8,
+        581.66,
+        374,
+        254.34
+      ],
+      "placement": "sheet",
+      "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+      "position": "fixed",
+      "options": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            643.44,
+            245.86,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            700.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            744.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            783.22,
+            274.77,
+            21
+          ]
+        }
+      ],
+      "searchPresent": true,
+      "searchValue": ""
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        214.84,
+        7.39,
+        93,
+        44
+      ],
+      "canvasRect": [
+        94.84,
+        0,
+        295.16,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        590,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        214.84,
+        59.39,
+        167,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": true,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            223.84,
+            68.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            100.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            132.39,
+            149,
+            32
+          ],
+          "textRect": [
+            233.84,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            223.84,
+            164.39,
+            149,
+            52
+          ],
+          "textRect": [
+            233.84,
+            170.39,
+            107,
+            40
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "count": 4,
+      "decCount": 4,
+      "maxAbsDiff": 612.83,
+      "rows": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "realSelected": true,
+          "realRect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "decSelected": true,
+          "decText": "Весь бот",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -568.66,
+            "width": -210.22,
+            "height": -19.78
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -569.05,
+            "width": -186.45,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Тестовая",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -588.44,
+            "width": -210.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -593.94,
+            "width": -253.16,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Мастерская",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -600.44,
+            "width": -210.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -605.94,
+            "width": -234.27,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "decSelected": false,
+          "decText": "Личные сообщения",
+          "rowDiff": {
+            "left": 208.45,
+            "top": -612.44,
+            "width": -210.22,
+            "height": 0.22
+          },
+          "titleDiff": {
+            "left": 182.45,
+            "top": -612.83,
+            "width": -167.77,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "oneInteractiveList": 2,
+    "panelEffectDiff": {
+      "left": 206.84,
+      "top": -574.27,
+      "width": -281,
+      "height": -210.34,
+      "maxAbs": 574.27
+    }
+  },
+  "after_tap": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "app-ready",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": false,
+      "visible": false
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "canvasDisplay": "none",
+      "canvasPixels": [
+        590,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": false,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "rows": null,
+    "oneInteractiveList": 0
+  },
+  "reopened": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "app-ready",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": true,
+      "visible": true,
+      "rect": [
+        8,
+        581.66,
+        374,
+        254.34
+      ],
+      "placement": "sheet",
+      "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+      "position": "fixed",
+      "options": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            643.44,
+            245.86,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            700.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            744.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            783.22,
+            274.77,
+            21
+          ]
+        }
+      ],
+      "searchPresent": true,
+      "searchValue": ""
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        78.06,
+        0,
+        311.94,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        624,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        198.06,
+        59.39,
+        183,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": true,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            207.06,
+            68.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            100.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            132.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            164.39,
+            165,
+            52
+          ],
+          "textRect": [
+            217.06,
+            170.39,
+            123,
+            40
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "count": 4,
+      "decCount": 4,
+      "maxAbsDiff": 612.83,
+      "rows": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "decSelected": true,
+          "decText": "Весь бот",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -568.66,
+            "width": -194.22,
+            "height": -19.78
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -569.05,
+            "width": -186.45,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Тестовая",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -588.44,
+            "width": -194.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -593.94,
+            "width": -253.16,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "realSelected": true,
+          "realRect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Мастерская",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -600.44,
+            "width": -194.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -605.94,
+            "width": -234.27,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "decSelected": false,
+          "decText": "Личные сообщения",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -612.44,
+            "width": -194.22,
+            "height": 0.22
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -612.83,
+            "width": -151.77,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "oneInteractiveList": 2,
+    "panelEffectDiff": {
+      "left": 190.06,
+      "top": -574.27,
+      "width": -236,
+      "height": -210.34,
+      "maxAbs": 574.27
+    }
+  },
+  "filtered": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "field text-xs mb-1",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": true,
+      "visible": true,
+      "rect": [
+        8,
+        677.44,
+        374,
+        158.56
+      ],
+      "placement": "sheet",
+      "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+      "position": "fixed",
+      "options": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            732.83,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            739.22,
+            245.86,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            784.61,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            796.11,
+            315.22,
+            21
+          ]
+        }
+      ],
+      "searchPresent": true,
+      "searchValue": "Тест"
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        78.06,
+        0,
+        311.94,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        624,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        198.06,
+        59.39,
+        183,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": true,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            207.06,
+            68.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            100.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            132.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            164.39,
+            165,
+            52
+          ],
+          "textRect": [
+            217.06,
+            170.39,
+            123,
+            40
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "count": 2,
+      "decCount": 4,
+      "maxAbsDiff": 689.72,
+      "rows": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            732.83,
+            359.22,
+            51.78
+          ],
+          "decSelected": true,
+          "decText": "Весь бот",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -664.44,
+            "width": -194.22,
+            "height": -19.78
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -664.83,
+            "width": -186.45,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            784.61,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Тестовая",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -684.22,
+            "width": -194.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -689.72,
+            "width": -253.16,
+            "height": -1
+          }
+        }
+      ]
+    },
+    "oneInteractiveList": 2,
+    "panelEffectDiff": {
+      "left": 190.06,
+      "top": -670.05,
+      "width": -236,
+      "height": -114.56,
+      "maxAbs": 670.05
+    }
+  },
+  "cleared": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "field text-xs mb-1",
+    "focusIsTrigger": false,
+    "panel": {
+      "present": true,
+      "visible": true,
+      "rect": [
+        8,
+        581.66,
+        374,
+        254.34
+      ],
+      "placement": "sheet",
+      "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+      "position": "fixed",
+      "options": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            643.44,
+            245.86,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            700.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "titleRect": [
+            51.39,
+            744.33,
+            315.22,
+            21
+          ]
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "titleRect": [
+            51.39,
+            783.22,
+            274.77,
+            21
+          ]
+        }
+      ],
+      "searchPresent": true,
+      "searchValue": ""
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        78.06,
+        0,
+        311.94,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        624,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        198.06,
+        59.39,
+        183,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": true,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            207.06,
+            68.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            100.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            132.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            164.39,
+            165,
+            52
+          ],
+          "textRect": [
+            217.06,
+            170.39,
+            123,
+            40
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "count": 4,
+      "decCount": 4,
+      "maxAbsDiff": 612.83,
+      "rows": [
+        {
+          "key": null,
+          "title": "Весь бот",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            637.05,
+            359.22,
+            51.78
+          ],
+          "decSelected": true,
+          "decText": "Весь бот",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -568.66,
+            "width": -194.22,
+            "height": -19.78
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -569.05,
+            "width": -186.45,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Тестовая",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            688.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Тестовая",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -588.44,
+            "width": -194.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -593.94,
+            "width": -253.16,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Мастерская",
+          "realSelected": true,
+          "realRect": [
+            15.39,
+            732.83,
+            359.22,
+            44
+          ],
+          "decSelected": false,
+          "decText": "Мастерская",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -600.44,
+            "width": -194.22,
+            "height": -12
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -605.94,
+            "width": -234.27,
+            "height": -1
+          }
+        },
+        {
+          "key": null,
+          "title": "Личные сообщения",
+          "realSelected": false,
+          "realRect": [
+            15.39,
+            776.83,
+            359.22,
+            51.78
+          ],
+          "decSelected": false,
+          "decText": "Личные сообщения",
+          "rowDiff": {
+            "left": 191.67,
+            "top": -612.44,
+            "width": -194.22,
+            "height": 0.22
+          },
+          "titleDiff": {
+            "left": 165.67,
+            "top": -612.83,
+            "width": -151.77,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "oneInteractiveList": 2,
+    "panelEffectDiff": {
+      "left": 190.06,
+      "top": -574.27,
+      "width": -236,
+      "height": -210.34,
+      "maxAbs": 574.27
+    }
+  },
+  "escape": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "scope-trigger field text-xs",
+    "focusIsTrigger": true,
+    "panel": {
+      "present": false,
+      "visible": false
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        78.06,
+        0,
+        311.94,
+        375.39
+      ],
+      "canvasDisplay": "block",
+      "canvasPixels": [
+        624,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        198.06,
+        59.39,
+        183,
+        166
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": false,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            207.06,
+            68.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            74.39,
+            59.41,
+            20
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            100.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            106.39,
+            62.06,
+            20
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            132.39,
+            165,
+            32
+          ],
+          "textRect": [
+            217.06,
+            138.39,
+            80.95,
+            20
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            207.06,
+            164.39,
+            165,
+            52
+          ],
+          "textRect": [
+            217.06,
+            170.39,
+            123,
+            40
+          ]
+        }
+      ]
+    },
+    "rows": null,
+    "oneInteractiveList": 1
+  },
+  "escape_after_animation": {
+    "route": "#/",
+    "trigger": [
+      198.06,
+      7.39,
+      138.16,
+      44
+    ],
+    "triggerName": "Мастерская",
+    "activeKey": null,
+    "focus": "scope-trigger field text-xs",
+    "focusIsTrigger": true,
+    "panel": {
+      "present": false,
+      "visible": false
+    },
+    "effect": {
+      "present": true,
+      "rootCount": 1,
+      "rect": [
+        198.06,
+        7.39,
+        138,
+        44
+      ],
+      "canvasRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "canvasDisplay": "none",
+      "canvasPixels": [
+        624,
+        751
+      ],
+      "hostTag": "DIV",
+      "popupRect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "popupRole": "listbox",
+      "popupAriaHidden": null,
+      "rootAriaHidden": "true",
+      "rootInert": false,
+      "triggerRole": "combobox",
+      "triggerTabindex": -1,
+      "triggerPointerEvents": "none",
+      "openAttr": false,
+      "decRoleCount": 6,
+      "decInputs": 0,
+      "decOptions": [
+        {
+          "text": "Весь бот",
+          "selected": true,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Тестовая",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Мастерская",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Личные сообщения",
+          "selected": false,
+          "role": "option",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "textRect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "rows": null,
+    "oneInteractiveList": 0
+  },
+  "page_errors": []
+}

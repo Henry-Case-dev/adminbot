@@ -1,0 +1,1749 @@
+{
+  "after_checks": {
+    "total": 227,
+    "passed": 227,
+    "failed": 0,
+    "failures": []
+  },
+  "after": {
+    "widths": {
+      "320": {
+        "effect_visible": true,
+        "panel_effect_diff": 0.02,
+        "row_alignment_max": 0.03,
+        "header_trigger_pixels": {
+          "any": 0,
+          "bright": 0,
+          "total": 0
+        },
+        "panel_region_pixels": {
+          "any": 1824,
+          "bright": 1824,
+          "total": 77824
+        },
+        "one_interactive_list": 1,
+        "dec_roles": 0,
+        "rapid_max_roots": 1,
+        "route_closes": true
+      },
+      "390": {
+        "effect_visible": true,
+        "panel_effect_diff": 0.02,
+        "row_alignment_max": 0.03,
+        "header_trigger_pixels": {
+          "any": 0,
+          "bright": 0,
+          "total": 0
+        },
+        "panel_region_pixels": {
+          "any": 2244,
+          "bright": 2244,
+          "total": 95744
+        },
+        "one_interactive_list": 1,
+        "dec_roles": 0,
+        "rapid_max_roots": 1,
+        "route_closes": true
+      },
+      "768": {
+        "effect_visible": true,
+        "panel_effect_diff": 0.01,
+        "row_alignment_max": 0.05,
+        "header_trigger_pixels": {
+          "any": 0,
+          "bright": 0,
+          "total": 8358
+        },
+        "panel_region_pixels": {
+          "any": 1656,
+          "bright": 1656,
+          "total": 62100
+        },
+        "one_interactive_list": 1,
+        "dec_roles": 0,
+        "rapid_max_roots": 1,
+        "route_closes": true
+      },
+      "1024": {
+        "effect_visible": true,
+        "panel_effect_diff": 0.01,
+        "row_alignment_max": 0.05,
+        "header_trigger_pixels": {
+          "any": 0,
+          "bright": 0,
+          "total": 8358
+        },
+        "panel_region_pixels": {
+          "any": 1656,
+          "bright": 1656,
+          "total": 62100
+        },
+        "one_interactive_list": 1,
+        "dec_roles": 0,
+        "rapid_max_roots": 1,
+        "route_closes": true
+      },
+      "1440": {
+        "effect_visible": true,
+        "panel_effect_diff": 0.01,
+        "row_alignment_max": 0.05,
+        "header_trigger_pixels": {
+          "any": 0,
+          "bright": 0,
+          "total": 8358
+        },
+        "panel_region_pixels": {
+          "any": 1104,
+          "bright": 1104,
+          "total": 62100
+        },
+        "one_interactive_list": 1,
+        "dec_roles": 0,
+        "rapid_max_roots": 1,
+        "route_closes": true
+      }
+    },
+    "reduced_motion": {
+      "390": {
+        "state": {
+          "route": "#/",
+          "trigger": [
+            214.84,
+            7.39,
+            93.38,
+            44
+          ],
+          "triggerName": "Весь бот",
+          "activeKey": "global",
+          "focus": "app-ready",
+          "focusIsTrigger": false,
+          "panel": {
+            "present": true,
+            "visible": true,
+            "rect": [
+              8,
+              581.66,
+              374,
+              254.34
+            ],
+            "placement": "sheet",
+            "style": "position: fixed; inset: auto auto 8px 8px; width: 374px; max-height: 828px;",
+            "position": "fixed",
+            "options": [
+              {
+                "key": "global",
+                "title": "Весь бот",
+                "selected": true,
+                "role": "option",
+                "rect": [
+                  15.39,
+                  637.05,
+                  359.22,
+                  51.78
+                ],
+                "titleRect": [
+                  51.39,
+                  643.44,
+                  245.86,
+                  21
+                ]
+              },
+              {
+                "key": "-1001987654321",
+                "title": "Тестовая",
+                "selected": false,
+                "role": "option",
+                "rect": [
+                  15.39,
+                  688.83,
+                  359.22,
+                  44
+                ],
+                "titleRect": [
+                  51.39,
+                  700.33,
+                  315.22,
+                  21
+                ]
+              },
+              {
+                "key": "-1001987654322",
+                "title": "Мастерская",
+                "selected": false,
+                "role": "option",
+                "rect": [
+                  15.39,
+                  732.83,
+                  359.22,
+                  44
+                ],
+                "titleRect": [
+                  51.39,
+                  744.33,
+                  315.22,
+                  21
+                ]
+              },
+              {
+                "key": "5885953495",
+                "title": "Личные сообщения",
+                "selected": false,
+                "role": "option",
+                "rect": [
+                  15.39,
+                  776.83,
+                  359.22,
+                  51.78
+                ],
+                "titleRect": [
+                  51.39,
+                  783.22,
+                  274.77,
+                  21
+                ]
+              }
+            ],
+            "searchPresent": true,
+            "searchValue": ""
+          },
+          "effect": {
+            "present": false,
+            "rootCount": 0
+          },
+          "rows": {
+            "count": 4,
+            "decCount": 0,
+            "maxAbsDiff": 0,
+            "rows": [
+              {
+                "key": "global",
+                "title": "Весь бот",
+                "realSelected": true,
+                "realRect": [
+                  15.39,
+                  637.05,
+                  359.22,
+                  51.78
+                ],
+                "decSelected": null,
+                "decText": null,
+                "rowDiff": null,
+                "titleDiff": null
+              },
+              {
+                "key": "-1001987654321",
+                "title": "Тестовая",
+                "realSelected": false,
+                "realRect": [
+                  15.39,
+                  688.83,
+                  359.22,
+                  44
+                ],
+                "decSelected": null,
+                "decText": null,
+                "rowDiff": null,
+                "titleDiff": null
+              },
+              {
+                "key": "-1001987654322",
+                "title": "Мастерская",
+                "realSelected": false,
+                "realRect": [
+                  15.39,
+                  732.83,
+                  359.22,
+                  44
+                ],
+                "decSelected": null,
+                "decText": null,
+                "rowDiff": null,
+                "titleDiff": null
+              },
+              {
+                "key": "5885953495",
+                "title": "Личные сообщения",
+                "realSelected": false,
+                "realRect": [
+                  15.39,
+                  776.83,
+                  359.22,
+                  51.78
+                ],
+                "decSelected": null,
+                "decText": null,
+                "rowDiff": null,
+                "titleDiff": null
+              }
+            ]
+          },
+          "oneInteractiveList": 1
+        },
+        "option_count": 4
+      }
+    },
+    "android_after": {
+      "host_tag": "DIV",
+      "html_in_canvas_available": true,
+      "effect_visible": true,
+      "dpr": 2.625,
+      "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0 Mobile Safari/537.36"
+    },
+    "android_checks": [
+      {
+        "name": "android.non_native_host",
+        "pass": true,
+        "detail": "('DIV', True)"
+      },
+      {
+        "name": "android.effect_visible",
+        "pass": true,
+        "detail": "{'any': 2000, 'bright': 1500, 'sampled': 67600, 'inPanel': {'any': 750, 'bright': 500, 'total': 40250}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+      },
+      {
+        "name": "android.panel_effect_le2",
+        "pass": true,
+        "detail": "0.02"
+      },
+      {
+        "name": "android.rows_le2",
+        "pass": true,
+        "detail": "0.03"
+      },
+      {
+        "name": "android.in_panel_no_header_pixels",
+        "pass": true,
+        "detail": "{'any': 2000, 'bright': 1500, 'sampled': 67600, 'inPanel': {'any': 750, 'bright': 500, 'total': 40250}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+      },
+      {
+        "name": "android.tap_second_chat",
+        "pass": true,
+        "detail": "Мастерская"
+      },
+      {
+        "name": "android.reopen_selected",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "android.filter_clear",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "android.escape_cleanup",
+        "pass": true,
+        "detail": "(True, 0)"
+      },
+      {
+        "name": "android.no_page_errors",
+        "pass": true,
+        "detail": "[]"
+      }
+    ]
+  },
+  "before": {
+    "320": {
+      "effect_visible": true,
+      "open_frame": {
+        "visibleFrames": 10,
+        "maxAny": 22681,
+        "firstAnyAt": 239,
+        "got_frame": true
+      },
+      "panel_rect": [
+        8,
+        437.66,
+        304,
+        254.34
+      ],
+      "effect_rect": [
+        190.45,
+        7.39,
+        77,
+        44
+      ],
+      "panel_effect_diff": 430.27,
+      "row_alignment_max": 449.94,
+      "header_trigger_pixels": {
+        "any": 33,
+        "bright": 33,
+        "total": 3465
+      },
+      "panel_region_pixels": {
+        "any": 0,
+        "bright": 0,
+        "total": 0
+      },
+      "one_interactive_list": 2,
+      "dec_roles": 6,
+      "after_pick_trigger_name": "Мастерская",
+      "reopened_selected_real": [
+        [
+          null,
+          "Мастерская"
+        ]
+      ],
+      "reopened_selected_dec": [
+        [
+          "Весь бот",
+          true
+        ]
+      ],
+      "filtered_real_count": 2,
+      "filtered_dec_count": 4,
+      "route_panel_present": true,
+      "route_effect_roots": 1,
+      "reduced_effect_roots": 1
+    },
+    "390": {
+      "effect_visible": true,
+      "open_frame": {
+        "visibleFrames": 10,
+        "maxAny": 23280,
+        "firstAnyAt": 513,
+        "got_frame": true
+      },
+      "panel_rect": [
+        8,
+        581.66,
+        374,
+        254.34
+      ],
+      "effect_rect": [
+        214.84,
+        7.39,
+        93,
+        44
+      ],
+      "panel_effect_diff": 574.27,
+      "row_alignment_max": 612.83,
+      "header_trigger_pixels": {
+        "any": 48,
+        "bright": 48,
+        "total": 4275
+      },
+      "panel_region_pixels": {
+        "any": 0,
+        "bright": 0,
+        "total": 0
+      },
+      "one_interactive_list": 2,
+      "dec_roles": 6,
+      "after_pick_trigger_name": "Мастерская",
+      "reopened_selected_real": [
+        [
+          null,
+          "Мастерская"
+        ]
+      ],
+      "reopened_selected_dec": [
+        [
+          "Весь бот",
+          true
+        ]
+      ],
+      "filtered_real_count": 2,
+      "filtered_dec_count": 4,
+      "route_panel_present": true,
+      "route_effect_roots": 1,
+      "reduced_effect_roots": 1
+    },
+    "768": {
+      "effect_visible": true,
+      "open_frame": {
+        "visibleFrames": 1,
+        "maxAny": 416,
+        "firstAnyAt": 1451,
+        "got_frame": true
+      },
+      "panel_rect": [
+        15,
+        102.17,
+        275.08,
+        223.91
+      ],
+      "effect_rect": [
+        15,
+        57.39,
+        198,
+        41
+      ],
+      "panel_effect_diff": 182.91,
+      "row_alignment_max": 55.91,
+      "header_trigger_pixels": {
+        "any": 66,
+        "bright": 66,
+        "total": 8316
+      },
+      "panel_region_pixels": {
+        "any": 462,
+        "bright": 462,
+        "total": 61824
+      },
+      "one_interactive_list": 2,
+      "dec_roles": 6,
+      "after_pick_trigger_name": "Мастерская",
+      "reopened_selected_real": [
+        [
+          null,
+          "Мастерская"
+        ]
+      ],
+      "reopened_selected_dec": [
+        [
+          "Весь бот",
+          true
+        ]
+      ],
+      "filtered_real_count": 2,
+      "filtered_dec_count": 4,
+      "route_panel_present": true,
+      "route_effect_roots": 1,
+      "reduced_effect_roots": 1
+    },
+    "1024": {
+      "effect_visible": true,
+      "open_frame": {
+        "visibleFrames": 3,
+        "maxAny": 20671,
+        "firstAnyAt": 1076,
+        "got_frame": true
+      },
+      "panel_rect": [
+        15,
+        102.17,
+        275.08,
+        223.91
+      ],
+      "effect_rect": [
+        15,
+        57.39,
+        198,
+        41
+      ],
+      "panel_effect_diff": 182.91,
+      "row_alignment_max": 55.91,
+      "header_trigger_pixels": {
+        "any": 66,
+        "bright": 66,
+        "total": 8316
+      },
+      "panel_region_pixels": {
+        "any": 462,
+        "bright": 462,
+        "total": 61824
+      },
+      "one_interactive_list": 2,
+      "dec_roles": 6,
+      "after_pick_trigger_name": "Мастерская",
+      "reopened_selected_real": [
+        [
+          null,
+          "Мастерская"
+        ]
+      ],
+      "reopened_selected_dec": [
+        [
+          "Весь бот",
+          true
+        ]
+      ],
+      "filtered_real_count": 2,
+      "filtered_dec_count": 4,
+      "route_panel_present": true,
+      "route_effect_roots": 1,
+      "reduced_effect_roots": 1
+    },
+    "1440": {
+      "effect_visible": true,
+      "open_frame": {
+        "visibleFrames": 4,
+        "maxAny": 18143,
+        "firstAnyAt": 461,
+        "got_frame": true
+      },
+      "panel_rect": [
+        937.92,
+        53.39,
+        275.08,
+        223.91
+      ],
+      "effect_rect": [
+        937.92,
+        8.61,
+        198,
+        41
+      ],
+      "panel_effect_diff": 182.91,
+      "row_alignment_max": 55.91,
+      "header_trigger_pixels": {
+        "any": 66,
+        "bright": 66,
+        "total": 8316
+      },
+      "panel_region_pixels": {
+        "any": 528,
+        "bright": 528,
+        "total": 62100
+      },
+      "one_interactive_list": 2,
+      "dec_roles": 6,
+      "after_pick_trigger_name": "Мастерская",
+      "reopened_selected_real": [
+        [
+          null,
+          "Мастерская"
+        ]
+      ],
+      "reopened_selected_dec": [
+        [
+          "Весь бот",
+          true
+        ]
+      ],
+      "filtered_real_count": 2,
+      "filtered_dec_count": 4,
+      "route_panel_present": true,
+      "route_effect_roots": 1,
+      "reduced_effect_roots": 1
+    }
+  },
+  "checks": [
+    {
+      "name": "w320.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "w320.effect_visible",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w320.effect_mounted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w320.effect_pixels_visible",
+      "pass": true,
+      "detail": "{'source': 'open_frame_png', 'any': 3978, 'bright': 3978, 'sampled': 131840, 'pixelSize': [320, 412], 'inPanel': {'any': 1824, 'bright': 1824, 'total': 77824}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+    },
+    {
+      "name": "w320.open_frame_visible",
+      "pass": true,
+      "detail": "{'visibleFrames': 7, 'maxAny': 39928, 'firstAnyAt': 269, 'got_frame': True, 'canvas_frame': 'frames/after_320_open_canvas.png'}"
+    },
+    {
+      "name": "w320.open_frame_saved",
+      "pass": true,
+      "detail": "frames/after_320_open_canvas.png"
+    },
+    {
+      "name": "w320.effect_in_panel_region",
+      "pass": true,
+      "detail": "{'any': 1824, 'bright': 1824, 'total': 77824}"
+    },
+    {
+      "name": "w320.panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w320.settled_panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w320.row_alignment_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.settled_row_alignment_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.one_interactive_list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w320.decorative_no_roles",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w320.decorative_no_inputs",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w320.decorative_inert_aria",
+      "pass": true,
+      "detail": "{'rootAriaHidden': 'true', 'rootInert': True, 'popupRole': None, 'triggerRole': None, 'triggerTabindex': -1}"
+    },
+    {
+      "name": "w320.mobile_no_header_flash",
+      "pass": true,
+      "detail": "{'any': 0, 'bright': 0, 'total': 0}"
+    },
+    {
+      "name": "w320.pick_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "w320.pick_updates_active_key",
+      "pass": true,
+      "detail": "-1001987654322"
+    },
+    {
+      "name": "w320.reopen_selected_reflected",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w320.reopen_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w320.reopen_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.filter_updates_rows",
+      "pass": true,
+      "detail": "{'real': 2, 'dec': 2}"
+    },
+    {
+      "name": "w320.filter_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w320.filter_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w320.filter_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.filter_hidden_selection_not_wrong",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w320.clear_restores_selection",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w320.clear_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w320.clear_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w320.clear_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.keyboard_height_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w320.keyboard_height_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.orientation_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w320.orientation_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w320.keyboard_focus_preserved",
+      "pass": true,
+      "detail": "field text-xs mb-1"
+    },
+    {
+      "name": "w320.escape_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w320.escape_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w320.escape_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w320.back_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w320.back_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w320.back_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w320.enter_picks_chat",
+      "pass": true,
+      "detail": "Тестовая"
+    },
+    {
+      "name": "w320.rapid_one_effect_root",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w320.rapid_cleanup",
+      "pass": true,
+      "detail": "(0, False)"
+    },
+    {
+      "name": "w320.route_change_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w320.route_change_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w390.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "w390.effect_visible",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w390.effect_mounted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w390.effect_pixels_visible",
+      "pass": true,
+      "detail": "{'source': 'open_frame_png', 'any': 4875, 'bright': 4875, 'sampled': 160680, 'pixelSize': [390, 412], 'inPanel': {'any': 2244, 'bright': 2244, 'total': 95744}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+    },
+    {
+      "name": "w390.open_frame_visible",
+      "pass": true,
+      "detail": "{'visibleFrames': 5, 'maxAny': 40250, 'firstAnyAt': 416, 'got_frame': True, 'canvas_frame': 'frames/after_390_open_canvas.png'}"
+    },
+    {
+      "name": "w390.open_frame_saved",
+      "pass": true,
+      "detail": "frames/after_390_open_canvas.png"
+    },
+    {
+      "name": "w390.effect_in_panel_region",
+      "pass": true,
+      "detail": "{'any': 2244, 'bright': 2244, 'total': 95744}"
+    },
+    {
+      "name": "w390.panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.settled_panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.row_alignment_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.settled_row_alignment_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.one_interactive_list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w390.decorative_no_roles",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w390.decorative_no_inputs",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w390.decorative_inert_aria",
+      "pass": true,
+      "detail": "{'rootAriaHidden': 'true', 'rootInert': True, 'popupRole': None, 'triggerRole': None, 'triggerTabindex': -1}"
+    },
+    {
+      "name": "w390.mobile_no_header_flash",
+      "pass": true,
+      "detail": "{'any': 0, 'bright': 0, 'total': 0}"
+    },
+    {
+      "name": "w390.pick_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "w390.pick_updates_active_key",
+      "pass": true,
+      "detail": "-1001987654322"
+    },
+    {
+      "name": "w390.reopen_selected_reflected",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w390.reopen_geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.reopen_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.filter_updates_rows",
+      "pass": true,
+      "detail": "{'real': 2, 'dec': 2}"
+    },
+    {
+      "name": "w390.filter_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w390.filter_geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.filter_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.filter_hidden_selection_not_wrong",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w390.clear_restores_selection",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w390.clear_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w390.clear_geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.clear_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.keyboard_height_geometry_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "w390.keyboard_height_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.orientation_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w390.orientation_rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "w390.keyboard_focus_preserved",
+      "pass": true,
+      "detail": "field text-xs mb-1"
+    },
+    {
+      "name": "w390.escape_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w390.escape_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w390.escape_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w390.back_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w390.back_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w390.back_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w390.enter_picks_chat",
+      "pass": true,
+      "detail": "Тестовая"
+    },
+    {
+      "name": "w390.rapid_one_effect_root",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w390.rapid_cleanup",
+      "pass": true,
+      "detail": "(0, False)"
+    },
+    {
+      "name": "w390.route_change_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w390.route_change_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w768.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "w768.effect_visible",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w768.effect_mounted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w768.effect_pixels_visible",
+      "pass": true,
+      "detail": "{'source': 'open_frame_png', 'any': 4122, 'bright': 4122, 'sampled': 197540, 'pixelSize': [415, 476], 'inPanel': {'any': 1656, 'bright': 1656, 'total': 62100}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 8358}}"
+    },
+    {
+      "name": "w768.open_frame_visible",
+      "pass": true,
+      "detail": "{'visibleFrames': 3, 'maxAny': 21401, 'firstAnyAt': 536, 'got_frame': True, 'canvas_frame': 'frames/after_768_open_canvas.png'}"
+    },
+    {
+      "name": "w768.open_frame_saved",
+      "pass": true,
+      "detail": "frames/after_768_open_canvas.png"
+    },
+    {
+      "name": "w768.effect_in_panel_region",
+      "pass": true,
+      "detail": "{'any': 1656, 'bright': 1656, 'total': 62100}"
+    },
+    {
+      "name": "w768.panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.settled_panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.settled_row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.one_interactive_list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w768.decorative_no_roles",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w768.decorative_no_inputs",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w768.decorative_inert_aria",
+      "pass": true,
+      "detail": "{'rootAriaHidden': 'true', 'rootInert': True, 'popupRole': None, 'triggerRole': None, 'triggerTabindex': -1}"
+    },
+    {
+      "name": "w768.pick_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "w768.pick_updates_active_key",
+      "pass": true,
+      "detail": "-1001987654322"
+    },
+    {
+      "name": "w768.reopen_selected_reflected",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w768.reopen_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.reopen_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.filter_updates_rows",
+      "pass": true,
+      "detail": "{'real': 2, 'dec': 2}"
+    },
+    {
+      "name": "w768.filter_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w768.filter_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.filter_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.filter_hidden_selection_not_wrong",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w768.clear_restores_selection",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w768.clear_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w768.clear_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.clear_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.short_viewport_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w768.short_viewport_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w768.escape_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w768.escape_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w768.escape_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w768.back_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w768.back_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w768.back_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w768.rapid_one_effect_root",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w768.rapid_cleanup",
+      "pass": true,
+      "detail": "(0, False)"
+    },
+    {
+      "name": "w768.route_change_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w768.route_change_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1024.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "w1024.effect_visible",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1024.effect_mounted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w1024.effect_pixels_visible",
+      "pass": true,
+      "detail": "{'source': 'open_frame_png', 'any': 4131, 'bright': 4131, 'sampled': 197540, 'pixelSize': [415, 476], 'inPanel': {'any': 1656, 'bright': 1656, 'total': 62100}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 8358}}"
+    },
+    {
+      "name": "w1024.open_frame_visible",
+      "pass": true,
+      "detail": "{'visibleFrames': 4, 'maxAny': 21401, 'firstAnyAt': 383, 'got_frame': True, 'canvas_frame': 'frames/after_1024_open_canvas.png'}"
+    },
+    {
+      "name": "w1024.open_frame_saved",
+      "pass": true,
+      "detail": "frames/after_1024_open_canvas.png"
+    },
+    {
+      "name": "w1024.effect_in_panel_region",
+      "pass": true,
+      "detail": "{'any': 1656, 'bright': 1656, 'total': 62100}"
+    },
+    {
+      "name": "w1024.panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.settled_panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.settled_row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.one_interactive_list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w1024.decorative_no_roles",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1024.decorative_no_inputs",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1024.decorative_inert_aria",
+      "pass": true,
+      "detail": "{'rootAriaHidden': 'true', 'rootInert': True, 'popupRole': None, 'triggerRole': None, 'triggerTabindex': -1}"
+    },
+    {
+      "name": "w1024.pick_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "w1024.pick_updates_active_key",
+      "pass": true,
+      "detail": "-1001987654322"
+    },
+    {
+      "name": "w1024.reopen_selected_reflected",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w1024.reopen_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.reopen_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.filter_updates_rows",
+      "pass": true,
+      "detail": "{'real': 2, 'dec': 2}"
+    },
+    {
+      "name": "w1024.filter_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1024.filter_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.filter_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.filter_hidden_selection_not_wrong",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w1024.clear_restores_selection",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w1024.clear_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1024.clear_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.clear_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.short_viewport_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1024.short_viewport_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1024.escape_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1024.escape_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w1024.escape_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1024.back_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1024.back_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w1024.back_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1024.rapid_one_effect_root",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w1024.rapid_cleanup",
+      "pass": true,
+      "detail": "(0, False)"
+    },
+    {
+      "name": "w1024.route_change_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1024.route_change_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1440.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "w1440.effect_visible",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1440.effect_mounted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w1440.effect_pixels_visible",
+      "pass": true,
+      "detail": "{'source': 'open_frame_png', 'any': 2754, 'bright': 2754, 'sampled': 223748, 'pixelSize': [524, 427], 'inPanel': {'any': 1104, 'bright': 1104, 'total': 62100}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 8358}}"
+    },
+    {
+      "name": "w1440.open_frame_visible",
+      "pass": true,
+      "detail": "{'visibleFrames': 3, 'maxAny': 18906, 'firstAnyAt': 617, 'got_frame': True, 'canvas_frame': 'frames/after_1440_open_canvas.png'}"
+    },
+    {
+      "name": "w1440.open_frame_saved",
+      "pass": true,
+      "detail": "frames/after_1440_open_canvas.png"
+    },
+    {
+      "name": "w1440.effect_in_panel_region",
+      "pass": true,
+      "detail": "{'any': 1104, 'bright': 1104, 'total': 62100}"
+    },
+    {
+      "name": "w1440.panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.settled_panel_effect_rect_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.settled_row_alignment_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.one_interactive_list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w1440.decorative_no_roles",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1440.decorative_no_inputs",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1440.decorative_inert_aria",
+      "pass": true,
+      "detail": "{'rootAriaHidden': 'true', 'rootInert': True, 'popupRole': None, 'triggerRole': None, 'triggerTabindex': -1}"
+    },
+    {
+      "name": "w1440.pick_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "w1440.pick_updates_active_key",
+      "pass": true,
+      "detail": "-1001987654322"
+    },
+    {
+      "name": "w1440.reopen_selected_reflected",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w1440.reopen_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.reopen_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.filter_updates_rows",
+      "pass": true,
+      "detail": "{'real': 2, 'dec': 2}"
+    },
+    {
+      "name": "w1440.filter_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1440.filter_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.filter_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.filter_hidden_selection_not_wrong",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "w1440.clear_restores_selection",
+      "pass": true,
+      "detail": "{'real': [('-1001987654322', 'Мастерская')], 'dec': [('Мастерская', True)]}"
+    },
+    {
+      "name": "w1440.clear_no_reopen_restart",
+      "pass": true,
+      "detail": "True"
+    },
+    {
+      "name": "w1440.clear_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.clear_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.short_viewport_geometry_le2",
+      "pass": true,
+      "detail": "0.01"
+    },
+    {
+      "name": "w1440.short_viewport_rows_le2",
+      "pass": true,
+      "detail": "0.05"
+    },
+    {
+      "name": "w1440.escape_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1440.escape_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w1440.escape_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1440.back_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1440.back_focus_returns",
+      "pass": true,
+      "detail": "scope-trigger field text-xs"
+    },
+    {
+      "name": "w1440.back_effect_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "w1440.rapid_one_effect_root",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "w1440.rapid_cleanup",
+      "pass": true,
+      "detail": "(0, False)"
+    },
+    {
+      "name": "w1440.route_change_closes",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "w1440.route_change_cleanup",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "reduced.no_effect",
+      "pass": true,
+      "detail": "{'present': False, 'rootCount': 0}"
+    },
+    {
+      "name": "reduced.real_list_works",
+      "pass": true,
+      "detail": "4"
+    },
+    {
+      "name": "android.non_native_host",
+      "pass": true,
+      "detail": "('DIV', True)"
+    },
+    {
+      "name": "android.effect_visible",
+      "pass": true,
+      "detail": "{'any': 2000, 'bright': 1500, 'sampled': 67600, 'inPanel': {'any': 750, 'bright': 500, 'total': 40250}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+    },
+    {
+      "name": "android.panel_effect_le2",
+      "pass": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "android.rows_le2",
+      "pass": true,
+      "detail": "0.03"
+    },
+    {
+      "name": "android.in_panel_no_header_pixels",
+      "pass": true,
+      "detail": "{'any': 2000, 'bright': 1500, 'sampled': 67600, 'inPanel': {'any': 750, 'bright': 500, 'total': 40250}, 'inTrigger': {'any': 0, 'bright': 0, 'total': 0}}"
+    },
+    {
+      "name": "android.tap_second_chat",
+      "pass": true,
+      "detail": "Мастерская"
+    },
+    {
+      "name": "android.reopen_selected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "android.filter_clear",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "android.escape_cleanup",
+      "pass": true,
+      "detail": "(True, 0)"
+    },
+    {
+      "name": "android.no_page_errors",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}
