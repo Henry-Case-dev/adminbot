@@ -9,4 +9,4 @@ ss                                                                       [100%]
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-2 skipped, 1 warning in 1.39s
+2 skipped, 1 warning in 1.70s
