@@ -155,14 +155,17 @@ def run_interactions(browser, base, api_base, shots, label):
         page = ctx.new_page()
         errors = []
         reqs = []
+        writes = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("request", lambda r: reqs.append(
-            urllib.parse.urlsplit(r.url).path))
-        return ctx, page, errors, reqs
+        page.on("request", lambda r: (
+            reqs.append(urllib.parse.urlsplit(r.url).path),
+            writes.append(r.method + " " + urllib.parse.urlsplit(r.url).path)
+            if r.method != "GET" else None))
+        return ctx, page, errors, reqs, writes
 
     # 1) Explicit local mode updates summary/chain/cards immediately (no reload).
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -193,7 +196,7 @@ def run_interactions(browser, base, api_base, shots, label):
     # ready from fast summary while full /api/status is delayed >20s; and
     # summary error/retry remains honest.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -212,6 +215,7 @@ def run_interactions(browser, base, api_base, shots, label):
         "status_delay_ms": 25000, "status_http": 0,
         "summary_delay_ms": 900, "summary_http": 0})
     reqs.clear()
+    writes.clear()
     page.locator("[data-random-prng-mode]").select_option("quantum")
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
@@ -294,6 +298,7 @@ def run_interactions(browser, base, api_base, shots, label):
                               "ready_ms": q_ready_ms,
                               "error": q_error, "retry": q_retry,
                               "request_paths": sorted(set(reqs)),
+                              "non_get_requests": [w for w in writes if w],
                               "full_status_requested": "/api/status" in reqs}
     ctx.close()
 
@@ -303,7 +308,7 @@ def run_interactions(browser, base, api_base, shots, label):
     _post_json(api_base + "/__test/fault", {
         "status_delay_ms": 25000, "status_http": 0,
         "summary_delay_ms": 0, "summary_http": 0})
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     t_goto = time.time()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
@@ -326,12 +331,16 @@ def run_interactions(browser, base, api_base, shots, label):
     assert cold_ready["errors"] == [], cold_ready
     assert "/api/status/summary" in reqs, reqs
     assert "/api/status" not in reqs, ("полный статус не запрашивался", reqs)
+    assert "POST /api/config" not in writes, writes
+    assert "POST /api/random/ibm/smoke" not in writes, writes
+    assert "POST /api/random/test" not in writes, writes
     page.screenshot(path=str(shots / f"{label}_cold_slow_full_ready_1440.jpg"),
                     type="jpeg", quality=80)
     out["cold_slow_full"] = {
         "ready_ms": cold_ready_ms, "ready": cold_ready,
         "full_status_requested": "/api/status" in reqs,
         "request_paths": sorted(set(reqs)),
+        "non_get_requests": [w for w in writes if w],
     }
     ctx.close()
 
@@ -341,7 +350,7 @@ def run_interactions(browser, base, api_base, shots, label):
         "status_delay_ms": 0, "status_http": 0,
         "summary_delay_ms": 0, "summary_http": 0,
         "lfdr_test_fail": False})
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/", wait_until="domcontentloaded")
     page.wait_for_function(
         "() => { const vm=window.__adminbotVm||{};"
@@ -366,7 +375,7 @@ def run_interactions(browser, base, api_base, shots, label):
         "status_delay_ms": 25000, "status_http": 0,
         "summary_delay_ms": 0, "summary_http": 0,
         "lfdr_test_fail": False})
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -499,16 +508,21 @@ def run_interactions(browser, base, api_base, shots, label):
     assert failure_reloaded["errors"] == [], failure_reloaded
     page.screenshot(path=str(shots / f"{label}_lfdr_failure_reload_1440.jpg"),
                     type="jpeg", quality=78)
+    assert writes.count("POST /api/random/test") == 2, writes
+    assert "POST /api/config" not in writes, writes
+    assert "POST /api/random/ibm/smoke" not in writes, writes
+    assert "/api/status" not in reqs, ("LfDR/Random не ждёт полный статус", reqs)
     out["lfdr_immediate"] = after_immediate
     out["lfdr_success"] = after
     out["lfdr_reload"] = reloaded
     out["lfdr_failure_immediate"] = failure_immediate
     out["lfdr_failure_reload"] = failure_reloaded
+    out["lfdr_non_get_requests"] = [w for w in writes if w]
     ctx.close()
 
     # 3) Scope switch loads chat status with honest loading, data, error/retry.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -595,6 +609,7 @@ def run_interactions(browser, base, api_base, shots, label):
                     "chat_data": chat_data, "chat_local": chat_local,
                     "error": error_state, "retry": retry_data,
                     "request_paths": sorted(set(reqs)),
+                    "non_get_requests": [w for w in writes if w],
                     "full_status_requested": "/api/status" in reqs}
     ctx.close()
 
@@ -602,9 +617,9 @@ def run_interactions(browser, base, api_base, shots, label):
     # delayed >20s); summary failure -> retryable error.
     _post_json(api_base + "/__test/reset")
     _post_json(api_base + "/__test/fault", {
-        "summary_delay_ms": 1500, "summary_http": 0,
+        "summary_delay_ms": 4000, "summary_http": 0,
         "status_delay_ms": 25000, "status_http": 0})
-    ctx, page, errors, reqs = new_page()
+    ctx, page, errors, reqs, writes = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     page.wait_for_function(
@@ -615,7 +630,7 @@ def run_interactions(browser, base, api_base, shots, label):
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
         " return !!(e && e.getAttribute('data-random-status-kind')==='loading'); }",
-        timeout=5000)
+        timeout=6000)
     slow_loading = _snapshot(page)
     assert slow_loading["statusKind"] == "loading", slow_loading
     assert "Загружаем состояние случайности" in slow_loading["lines"][2], slow_loading
@@ -625,7 +640,7 @@ def run_interactions(browser, base, api_base, shots, label):
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
         " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
-        timeout=9000)
+        timeout=12000)
     page.wait_for_timeout(250)
     slow_ready = _snapshot(page)
     slow_ready["errors"] = list(errors)
@@ -666,6 +681,7 @@ def run_interactions(browser, base, api_base, shots, label):
     out["slow_reload"] = {"loading": slow_loading, "ready": slow_ready,
                            "error": reload_error, "retry": reload_retry,
                            "request_paths": sorted(set(reqs)),
+                           "non_get_requests": [w for w in writes if w],
                            "full_status_requested": "/api/status" in reqs}
     ctx.close()
     return out

@@ -92,6 +92,15 @@ def _mask_key_for_role(key: str | None, is_global_admin: bool) -> dict:
     return {"configured": value}
 
 
+class _ReadOnlyDbView:
+    """Минимальный DatabaseService-совместимый view для summary-снимка.
+
+    Даёт RandomStore/_ibm_task_rows только `.db` (aiosqlite connection);
+    write_transaction здесь не используется — режим mode=ro/query_only."""
+    def __init__(self, conn):
+        self.db = conn
+
+
 class StatusService:
     """Сводка здоровья бота/сервера/LLM/аптайма."""
 
@@ -621,7 +630,8 @@ class StatusService:
 
     async def random_source_snapshot(self, *, chat_id: int | None = None,
                                      is_global_admin: bool = False,
-                                     chat_scope_allowed: bool = True) -> dict:
+                                     chat_scope_allowed: bool = True,
+                                     lightweight: bool = False) -> dict:
         """Read-only снимок источника случайности для «Статуса» (D9).
 
         Инварианты: НИКАКИХ QRNG/LLM-вызовов и изменений поведения (A35) —
@@ -645,29 +655,88 @@ class StatusService:
         try:
             from services import mca_random_source
             service = mca_random_source.get_service()
-            snap = await service.status_snapshot(chat_id)
-            recent: list = []
-            scope = "restricted"
+            ro_conn = None
+            ro_store = None
+            ro_view = None
+            # R04-04 live 2.58.372: summary не должен стоять в очереди общего
+            # aiosqlite-соединения production-процесса (там периодические
+            # 30–45s блокировки). Для лёгкого summary читаем БД отдельным
+            # read-only WAL-соединением (mode=ro, query_only), не разделяя
+            # очередь с main DatabaseService.db. Ошибка/отсутствие пути —
+            # прежний путь через service_store (тесты/legacy).
+            if lightweight:
+                try:
+                    import aiosqlite
+                    from services import lore_runtime
+                    live_db = getattr(service, "db", None) or \
+                        lore_runtime.get_lore_db()
+                    db_path = getattr(live_db, "db_path", None)
+                    if db_path is not None:
+                        ro_conn = await aiosqlite.connect(
+                            db_path.resolve().as_uri() + "?mode=ro",
+                            uri=True, timeout=2.0)
+                        ro_conn.row_factory = aiosqlite.Row
+                        await ro_conn.execute("PRAGMA query_only = ON")
+                        await ro_conn.execute("PRAGMA busy_timeout = 1500")
+                        ro_view = _ReadOnlyDbView(ro_conn)
+                        ro_store = mca_random_source.RandomStore(ro_view)
+                except Exception:
+                    logger.warning("[status] summary readonly read unavailable "
+                                   "— fallback shared store", exc_info=True)
+                    if ro_conn is not None:
+                        try:
+                            await ro_conn.close()
+                        except Exception:
+                            pass
+                    ro_conn = None
+                    ro_view = None
+                    ro_store = None
             try:
-                if chat_id is not None and chat_scope_allowed:
-                    recent = await service.recent_draws(
-                        limit=self._RECENT_DRAWS_LIMIT, chat_id=chat_id)
-                    scope = "chat"
-                elif chat_id is None and is_global_admin:
-                    recent = await service.recent_draws(
-                        limit=self._RECENT_DRAWS_LIMIT)
-                    scope = "global"
-            except Exception:
-                recent = []
-            effective = snap.get("effective_source")
-            last_use = None
-            try:
-                if chat_id is not None and chat_scope_allowed:
-                    last_use = await service.last_use(chat_id=chat_id)
-                elif chat_id is None and is_global_admin:
-                    last_use = await service.last_use()
-            except Exception:
+                snap = await service.status_snapshot(
+                    chat_id, store=ro_store, db=ro_view,
+                    include_ibm_jobs=True)
+                recent: list = []
+                scope = "restricted"
+                try:
+                    if chat_id is not None and chat_scope_allowed:
+                        recent = (await service.recent_draws(
+                            limit=self._RECENT_DRAWS_LIMIT,
+                            chat_id=chat_id, store=ro_store)
+                            if ro_store is not None else
+                            await service.recent_draws(
+                                limit=self._RECENT_DRAWS_LIMIT,
+                                chat_id=chat_id))
+                        scope = "chat"
+                    elif chat_id is None and is_global_admin:
+                        recent = (await service.recent_draws(
+                            limit=self._RECENT_DRAWS_LIMIT,
+                            store=ro_store)
+                            if ro_store is not None else
+                            await service.recent_draws(
+                                limit=self._RECENT_DRAWS_LIMIT))
+                        scope = "global"
+                except Exception:
+                    recent = []
+                effective = snap.get("effective_source")
                 last_use = None
+                try:
+                    if chat_id is not None and chat_scope_allowed:
+                        last_use = (await service.last_use(
+                            chat_id=chat_id, store=ro_store)
+                            if ro_store is not None else
+                            await service.last_use(chat_id=chat_id))
+                    elif chat_id is None and is_global_admin:
+                        last_use = (await service.last_use(store=ro_store)
+                                    if ro_store is not None else
+                                    await service.last_use())
+                except Exception:
+                    last_use = None
+            finally:
+                if ro_conn is not None:
+                    try:
+                        await ro_conn.close()
+                    except Exception:
+                        pass
             # Отдельная дата последнего события: использование/пополнение/
             # проверка доступа — без права выдавать историю за текущее
             # состояние.
@@ -770,17 +839,29 @@ class StatusService:
                 "recent_draws": [self._public_draw(r) for r in recent],
                 "recent_draws_scope": scope,
                 # Q-07 (VMQ-Q0): производная карта поля допустимых фокусов —
-                # один bounded SELECT по журналу; при ошибке `unavailable`,
-                # остальной статус не меняется.
-                "field": await self._field_block(
-                    service, chat_id=chat_id,
-                    is_global_admin=is_global_admin,
-                    chat_scope_allowed=chat_scope_allowed),
+                # тяжёлая диагностика полного /api/status; в лёгком summary
+                # честно отложена до полной сводки.
+                "field": (
+                    {"ready": False, "state": "deferred",
+                     "deferred": True,
+                     "policy_version": getattr(
+                         mca_random_source, "FIELD_POLICY", ""),
+                     "window_days": self._FIELD_WINDOW_DAYS,
+                     "generated_at": int(time.time()), "scope": scope}
+                    if lightweight else await self._field_block(
+                        service, chat_id=chat_id,
+                        is_global_admin=is_global_admin,
+                        chat_scope_allowed=chat_scope_allowed)),
                 # Раунд 10.41 (MCA-10b, D11/T-5060): живая лента применений —
-                # расширение ЭТОГО блока (второго виджета/маршрута нет).
-                "uses": await self.random_uses_snapshot(
-                    chat_id=chat_id, is_global_admin=is_global_admin,
-                    chat_scope_allowed=chat_scope_allowed),
+                # тяжёлая диагностика полного статуса; в summary отложена,
+                # чтобы не сканировать mca_events в запросе Random.
+                "uses": (
+                    {"enabled": None, "deferred": True, "events": [],
+                     "cursor": None, "scope": scope}
+                    if lightweight else await self.random_uses_snapshot(
+                        chat_id=chat_id, is_global_admin=is_global_admin,
+                        chat_scope_allowed=chat_scope_allowed)),
+                **({"diagnostics_deferred": True} if lightweight else {}),
             }
         except Exception:
             logger.warning("[status] random source snapshot failed — "
@@ -1398,7 +1479,8 @@ class StatusService:
             if include_random:
                 random_snap = await self.random_source_snapshot(
                     chat_id=chat_id, is_global_admin=is_global_admin,
-                    chat_scope_allowed=chat_scope_allowed)
+                    chat_scope_allowed=chat_scope_allowed,
+                    lightweight=True)
             else:
                 random_snap = None
             quantum_snap = None

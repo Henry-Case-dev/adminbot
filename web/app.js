@@ -15341,8 +15341,13 @@
       randomUsesView: function () {
         var r = (this.statusData && this.statusData.random) || null;
         var uses = (r && r.uses) || null;
+        if (uses && uses.deferred === true) {
+          return { ready: !!r, enabled: false, pending: true, items: [],
+                   scope: uses.scope || '' };
+        }
         if (!uses || !uses.enabled) {
-          return { ready: !!r, enabled: false, items: [], scope: '' };
+          return { ready: !!r, enabled: false, pending: false, items: [],
+                   scope: (uses && uses.scope) || '' };
         }
         var seen = {};
         var items = [];
@@ -15370,7 +15375,7 @@
             operationId: d.operation_id || ev.operation_id || null,
           });
         });
-        return { ready: true, enabled: true, items: items,
+        return { ready: true, enabled: true, pending: false, items: items,
                  scope: uses.scope || '' };
       },
       // Подсветка этапа воспроизведения (кандидаты → выбор): только
@@ -20225,6 +20230,10 @@
       // `ok_blind`, `ok_anomaly`, `unavailable`); без процентов без
       // знаменателя и без «силы»: счётчики, z-порог и ярлык вида.
       _quantumFieldView: function (f) {
+        if (f && f.state === 'deferred') {
+          return { uiState: 'deferred', windowDays: f.window_days || 30,
+                   lines: ['Поле загрузится вместе с полной сводкой статуса'] };
+        }
         if (!f || !f.ready) {
           return { uiState: 'unavailable', windowDays: 30,
                    lines: ['Поле недоступно — данные журнала не прочитаны'] };
@@ -51220,6 +51229,30 @@
                   merged[k] = prev[k];
                 }
               });
+            // Lightweight summary random defers field/uses diagnostics; a
+            // same-scope summary refresh must not erase already confirmed full
+            // values from the previous full snapshot.
+            if (st.random && prev.random && st.random.diagnostics_deferred) {
+              var mergedRnd = Object.assign({}, st.random);
+              var nextFieldScope = (st.random.field && st.random.field.scope) || '';
+              var prevFieldScope = (prev.random.field && prev.random.field.scope) || '';
+              if (prev.random.field && prev.random.field.ready === true
+                  && !(st.random.field && st.random.field.ready === true)
+                  && nextFieldScope && prevFieldScope === nextFieldScope) {
+                mergedRnd.field = prev.random.field;
+              }
+              var nextUsesScope = (st.random.uses && st.random.uses.scope) || '';
+              var prevUsesScope = (prev.random.uses && prev.random.uses.scope) || '';
+              if (prev.random.uses
+                  && typeof prev.random.uses.enabled === 'boolean'
+                  && !(st.random.uses
+                       && typeof st.random.uses.enabled === 'boolean')
+                  && nextUsesScope && prevUsesScope === nextUsesScope) {
+                mergedRnd.uses = prev.random.uses;
+                delete mergedRnd.diagnostics_deferred;
+              }
+              merged.random = mergedRnd;
+            }
             if (st.llm_stats === undefined || st.llm_stats === null) {
               merged.llm_stats = prev.llm_stats;
             }

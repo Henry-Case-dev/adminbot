@@ -803,3 +803,133 @@ async def test_ibm_check_fingerprint_bound_and_stale_filtered(tmp_path, cfg,
         assert int(row[0]) >= 2     # persisted check + draft check history
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_last_check_events_query_uses_component_index(tmp_path):
+    """R04-04 live 2.58.372: случайные check-события редки; запрос обязан
+    идти по существующему индексу (chat_id, component), а не сканировать
+    весь mca_events по idx_ts."""
+    db = await fresh_db(tmp_path / "check_plan.db")
+    try:
+        cur = await db.db.execute(
+            "EXPLAIN QUERY PLAN SELECT ts, provider, event_name, outcome, "
+            "reason_code, stage, entity_ids FROM mca_events "
+            "WHERE chat_id IS NULL AND component = 'random' "
+            "AND event_name = 'random_check' "
+            "ORDER BY ts DESC, id DESC LIMIT 40")
+        rows = await cur.fetchall()
+        plan = " ".join(str(tuple(r)) for r in rows)
+        assert "idx_mca_events_chat_component" in plan, plan
+        assert "SCAN mca_events USING INDEX idx_mca_events_ts" not in plan
+        # Реальный durable check читается тем же путём (компонент random,
+        # chat_id NULL) и не зависит от полного сканирования.
+        from services import mca_events
+        mca_events.emit_mca_event(
+            "random_check", outcome="success", level="INFO", component="random",
+            provider="lfdr", stage="access",
+            entity_ids={"healthy": True, "persisted": True,
+                        "deposited": False, "length": 1,
+                        "latency_ms": 5, "reason": None,
+                        "config_fp": "lfdr-public-v1"})
+        await mca_events.flush_events(db)
+        events = await mrs.RandomStore(db).last_check_events()
+        assert events["lfdr"]["healthy"] is True
+        assert events["lfdr"]["latency_ms"] == 5
+    finally:
+        await db.close()
+
+
+def _summary_draw(draw_id, *, chat_id=None, created_at=1000):
+    return {
+        "draw_id": draw_id, "created_at": created_at, "chat_id": chat_id,
+        "purpose": "p", "source": "pseudorandom", "provider": "python-random",
+        "batch_id": None, "value": 0.5, "candidates_json": None,
+        "pool_size": None, "probability": None, "policy_version": "mca10a-v1",
+        "selected_id": None, "fallback_reason": None,
+        "config_version": "2.58.372",
+    }
+
+
+@pytest.mark.asyncio
+async def test_summary_lightweight_isolated_and_defers_heavy(
+        tmp_path, cfg, mem, monkeypatch):
+    """Summary random: отдельное read-only соединение (не общая очередь
+    main db), тяжёлые field/uses отложены, права/scope сохранены."""
+    from services.status_service import StatusService
+    db = await fresh_db(tmp_path / "summary_isolated.db")
+    try:
+        svc = mrs.RandomSourceService(db, auto_refill=False, clock=FakeClock())
+        await insert(db, mrs.PROVIDER_ID_LFDR, [1, 2, 3])
+        await db.close()
+        # Переоткрываем реальный DatabaseService (с db_path) для summary.
+        db = await fresh_db(tmp_path / "summary_isolated.db")
+        monkeypatch.setattr(mrs, "_service", svc)
+        svc.bind_db(db)
+        await svc._store.journal_draw(_summary_draw("d-chat-1", chat_id=1))
+        await svc._store.journal_draw(_summary_draw("d-chat-2", chat_id=2))
+        st = StatusService()
+        st.llm_registry = lambda: []
+
+        async def boom_field(*a, **k):
+            raise AssertionError("summary must not run heavy field block")
+
+        async def boom_uses(*a, **k):
+            raise AssertionError("summary must not run heavy uses snapshot")
+
+        st._field_block = boom_field
+        st.random_uses_snapshot = boom_uses
+
+        # Любое обращение к общему aiosqlite-соединению = провал: summary
+        # обязан читать отдельным mode=ro соединением.
+        original_execute = db.db.execute
+
+        async def no_shared(*a, **k):
+            raise AssertionError("summary touched shared main db queue")
+
+        monkeypatch.setattr(db.db, "execute", no_shared)
+
+        out = await st.build_snapshot(
+            None, ctx=types.SimpleNamespace(is_global_admin=True),
+            quick=True, include_random=True, chat_scope_allowed=True)
+        rnd = out["random"]
+        assert rnd["enabled"] is True and rnd["available"] is True
+        assert rnd["diagnostics_deferred"] is True
+        assert rnd["field"]["ready"] is False
+        assert rnd["field"]["state"] == "deferred"
+        assert rnd["uses"]["deferred"] is True
+        assert rnd["uses"]["enabled"] is None
+        assert len(rnd["providers"]) == 3
+        assert rnd["provider_reserve"]["lfdr"] == 3
+        assert rnd["forecast"] is not None
+        assert rnd["recent_draws_scope"] == "global"
+        # Права/scope: чат без доступа не получает чужой журнал.
+        chat_ok = await st.random_source_snapshot(
+            chat_id=2, chat_scope_allowed=True, lightweight=True)
+        assert chat_ok["recent_draws_scope"] == "chat"
+        assert [d["draw_id"] for d in chat_ok["recent_draws"]] == ["d-chat-2"]
+        assert chat_ok["field"]["scope"] == "chat"
+        assert chat_ok["uses"]["scope"] == "chat"
+        restricted = await st.random_source_snapshot(
+            chat_id=2, chat_scope_allowed=False, lightweight=True)
+        assert restricted["recent_draws_scope"] == "restricted"
+        assert restricted["recent_draws"] == []
+        assert restricted["field"]["scope"] == "restricted"
+        non_admin = await st.random_source_snapshot(
+            chat_id=None, is_global_admin=False, lightweight=True)
+        assert non_admin["recent_draws_scope"] == "restricted"
+        assert non_admin["recent_draws"] == []
+        # Non-lightweight путь по-прежнему отдаёт тяжёлые блоки (полный
+        # /api/status) и не ломается (возвращаем обычный shared execute).
+        monkeypatch.setattr(db.db, "execute", original_execute)
+        st_full = StatusService()
+        st_full.llm_registry = lambda: []
+        full = await st_full.random_source_snapshot(
+            chat_id=None, is_global_admin=True, lightweight=False)
+        assert full["field"]["ready"] is True
+        assert "enabled" in full["uses"]
+    finally:
+        try:
+            await db.close()
+        except Exception:
+            pass
