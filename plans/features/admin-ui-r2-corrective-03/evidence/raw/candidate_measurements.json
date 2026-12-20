@@ -1,49 +1,13 @@
 {
  "probe": "ADMIN-UI-R2-CORRECTIVE-03 candidate",
- "timestamp": "2026-12-19T22:54:31Z",
+ "timestamp": "2026-12-20T00:17:11Z",
  "viewport": {
   "width": 1440,
   "height": 900
  },
- "base_commit": "2b57e7ce49e4857afa56bb7cb4cf229c1ca2bfb6",
- "worktree_status": [
-  " M plans/features/evol/audit/evidence/w10-sec-access-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-access-390x844.png",
-  " M plans/features/evol/audit/evidence/w10-sec-ai-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-ai-390x844.png",
-  " M plans/features/evol/audit/evidence/w10-sec-memory-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-memory-390x844.png",
-  " M plans/features/evol/audit/evidence/w10-sec-modules-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-modules-390x844.png",
-  " M plans/features/evol/audit/evidence/w10-sec-oversight-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-oversight-390x844.png",
-  " M plans/features/evol/audit/evidence/w10-sec-probe.json",
-  " M plans/features/evol/audit/evidence/w10-sec-status-1280x900.png",
-  " M plans/features/evol/audit/evidence/w10-sec-status-390x844.png",
-  " M tests/js/admin_ui_r2_ascii_addendum_test.js",
-  " M tests/js/admin_ui_r2_corrective_test.js",
-  " M tests/js/admin_ui_r2_effect_fidelity_test.js",
-  " M tests/js/admin_ui_r2_full_migration_test.js",
-  " M tests/js/admin_ui_r2_round2_regressions_test.js",
-  " M tests/js/p0_disk_status_thresholds_test.js",
-  " M tests/test_webapp_evol_w11_controls.py",
-  " M web/app.js",
-  " M web/index.html",
-  " M web/static/neural/neural-ascii.js",
-  " M web/static/neural/neural-scene.js",
-  " M web/static/neural/neural-vendor.js",
-  " M web/static/neural/neural.css",
-  " M web/static/neural/vendor/ascii-rest.js",
-  " M web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
-  " M web/static/neural/vendor/ascii-rest/src/pieces/progress-bar.ts",
-  " M web/static/neural/vendor/ascii-rest/src/pieces/uptime-bar.ts",
-  " M web/static/neural/vendor/canvas-ui.js",
-  " M web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts",
-  " M web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
-  " M web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts",
-  "?? plans/features/admin-ui-r2-corrective-03/",
-  "?? tests/js/admin_ui_r2_corrective_03_test.js"
- ],
+ "base_commit": "62f8c7a594403a314d45517a46e2f3c87549fff5",
+ "product_commit": "a9355e6d80bd70667731cd47cd9ed4e788d7b960",
+ "worktree_status": [],
  "environment": {
   "browser": "156.0.8078.129",
   "gl": {
@@ -56,68 +20,68 @@
  "r0301": {
   "frames": [
    {
-    "t": 2.419300000017881,
-    "rows": 15,
-    "cols": 72,
-    "leftInk": 72,
-    "waveInk": 72,
-    "rightInk": 71,
-    "digitBlocks": 47,
-    "textHash": -3642257399553191853
-   },
-   {
-    "t": 2.736000000017881,
+    "t": 2.4511999999940395,
     "rows": 15,
     "cols": 72,
     "leftInk": 71,
     "waveInk": 71,
     "rightInk": 71,
     "digitBlocks": 47,
-    "textHash": -7721162195037009439
+    "textHash": 9123050288126206852
    },
    {
-    "t": 3.119300000017881,
+    "t": 2.8744999999940397,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 71,
+    "waveInk": 71,
+    "rightInk": 80,
+    "digitBlocks": 54,
+    "textHash": -3946125899646445424
+   },
+   {
+    "t": 3.1778999999940405,
     "rows": 15,
     "cols": 72,
     "leftInk": 72,
     "waveInk": 72,
     "rightInk": 76,
     "digitBlocks": 51,
-    "textHash": 3031545294948677328
+    "textHash": 1292584077339110875
    },
    {
-    "t": 3.355800000017881,
+    "t": 3.6478999999940402,
     "rows": 15,
     "cols": 72,
-    "leftInk": 64,
-    "waveInk": 64,
-    "rightInk": 71,
-    "digitBlocks": 47,
-    "textHash": -5404485845720971762
-   },
-   {
-    "t": 3.7724000000178814,
-    "rows": 15,
-    "cols": 72,
-    "leftInk": 71,
-    "waveInk": 71,
+    "leftInk": 70,
+    "waveInk": 70,
     "rightInk": 72,
     "digitBlocks": 47,
-    "textHash": -5714192880304013621
+    "textHash": 794513919289746074
    },
    {
-    "t": 4.155800000017881,
+    "t": 3.9978999999940394,
     "rows": 15,
     "cols": 72,
     "leftInk": 72,
     "waveInk": 72,
     "rightInk": 72,
     "digitBlocks": 47,
-    "textHash": -5037420530735878590
+    "textHash": -7458057843115508644
+   },
+   {
+    "t": 4.331199999994039,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 71,
+    "waveInk": 71,
+    "rightInk": 81,
+    "digitBlocks": 54,
+    "textHash": 5356422103864658320
    }
   ],
   "initial": {
-   "t": 5.245800000017884,
+   "t": 5.501199999994042,
    "rows": 15,
    "cols": 72,
    "leftInk": 72,
@@ -130,39 +94,39 @@
    "wrapW": 527,
    "segW": 552,
    "state": "hb-wrap hb-wrap--ascii hb-healthy",
-   "preText": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n              ╷                   ╷              │                      \n    ·    ·    │    ·    ·    ·    │    ·         │    ██████  ██████    \n              │                   │              │        ██      ██    \n              │                   │              │    ██████  ██████    \n    ·    ·    │    ·    ·    ·    │    ·         │    ██          ██    \n  ╮           │     ╭─╮           │     ╭─    ╭─ │    ██████  ██████    \n  ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯     ╯  │                      \n   ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯         │        ▄█▄█▄         \n             ╰┴╯                 ╰┴╯             │         ▀█▀          \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·         │                      \n                                                                        ",
+   "preText": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n              ╷                   ╷              │                      \n         ·    │    ·    ·    ·    │    ·    ·    │    ██████  ██████    \n              │                   │              │        ██      ██    \n              │                   │              │    ██████  ██████    \n         ·    │    ·    ·    ·    │    ·    ·    │    ██          ██    \n              │     ╭─╮           │     ╭─╮      │    ██████  ██████    \n       ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭ │                      \n      ─╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰───╯ │        ▄█▄█▄         \n             ╰┴╯                 ╰┴╯             │         ▀█▀          \n                                                 │                      \n         ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
    "coord": {
     "name": "heartbeat",
     "fps": 25,
-    "t": 5.245800000017884,
+    "t": 5.501199999994042,
     "visible": true
    }
   },
   "poll_phase": {
-   "before": 5.245800000017884,
-   "after": 5.479200000017884,
-   "delta": 0.2333999999999996,
-   "leftInk": 73,
+   "before": 5.501199999994042,
+   "after": 5.8511999999940425,
+   "delta": 0.35000000000000053,
+   "leftInk": 72,
    "value": 23.4
   },
   "scroll_return": {
-   "t": 6.644200000041728,
-   "deltaFromAfterRefresh": 1.165000000023844,
-   "leftInk": 72,
-   "waveInk": 72,
+   "t": 6.517799999994043,
+   "deltaFromAfterRefresh": 0.6666000000000007,
+   "leftInk": 71,
+   "waveInk": 71,
    "fits": true
   },
   "resize": {
-   "before": 6.644200000041728,
+   "before": 6.517799999994043,
    "at1280": {
-    "t": 7.327500000041731,
+    "t": 7.217799999994047,
     "compact": true,
     "cols": 42,
     "fits": true,
     "leftInk": 159
    },
    "back1440": {
-    "t": 8.227500000041733,
+    "t": 8.06779999999405,
     "compact": false,
     "cols": 72,
     "fits": true,
@@ -178,20 +142,20 @@
     "Л\nЛичные сообщения\nЛичные сообщения\nЛС"
    ],
    "picked": "Т\nТестовая",
-   "beforeT": 8.584200000041731,
-   "afterT": 9.904100000041728,
-   "delta": 1.319899999999997,
-   "leftInk": 63,
+   "beforeT": 8.524499999994045,
+   "afterT": 10.19449999999404,
+   "delta": 1.6699999999999946,
+   "leftInk": 62,
    "activeChatId": -1001987654321
   },
   "tooltip": {
    "open": {
     "open": true,
-    "text": "норма — нагрузка в норме 61% CPU: 23% · RAM: 61% · Диск: 51% Статус: polling · Обновлено: 10:54:51 PM",
+    "text": "норма — нагрузка в норме 61% CPU: 23% · RAM: 61% · Диск: 51% Статус: polling · Обновлено: 12:17:32 AM",
     "overlapTrace": false,
     "belowWrap": true,
-    "tipTop": 588,
-    "preBottom": 584,
+    "tipTop": 538,
+    "preBottom": 534,
     "ariaRole": "tooltip",
     "z": "55"
    },
@@ -208,7 +172,7 @@
    "recoveredState": "hb-wrap hb-wrap--ascii hb-healthy",
    "recoveredWaveInk": 71,
    "recoveredLeftInk": 71,
-   "phaseDelta": 0.40009999999999835
+   "phaseDelta": 0.31659999999999755
   },
   "disabled": {
    "state": "disabled",
@@ -314,7 +278,7 @@
    "gauges": [
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "19.12.2026, 22:54:55"
+     "text": "20.12.2026, 00:17:45"
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
@@ -326,13 +290,13 @@
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "Доступность бота: 96.5%         \n18.12 22:54 — 19.12 22:49  "
+     "text": "Доступность бота: 96.5%         \n19.12 00:17 — 20.12 00:12  "
     }
    ],
    "overflowX": false
   },
   "server_block": {
-   "text": " Сервер CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51% Память: 2.4 ГБ из 4.0 ГБ · Диск: 41.0 ГБ из 80.0 ГБ Аптайм: 3д 7ч Load: 0.42 / 0.38 / 0.31 PID 1917 · RSS 318.4 МБ · потоков 41 Доступность бота: 96.5% 18.12 22:54 — 19.12 22:49 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌",
+   "text": " Сервер CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51% Память: 2.4 ГБ из 4.0 ГБ · Диск: 41.0 ГБ из 80.0 ГБ Аптайм: 3д 7ч Load: 0.42 / 0.38 / 0.31 PID 1917 · RSS 318.4 МБ · потоков 41 Доступность бота: 96.5% 19.12 00:17 — 20.12 00:12 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌",
    "preText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
    "preRows": 3,
    "preFits": true,
@@ -340,7 +304,7 @@
    "preCW": 237,
    "legacy": 0,
    "gauge": 0,
-   "uptimeText": "Доступность бота: 96.5% 18.12 22:54 — 19.12 22:49 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌ известно: 288 · неизвестно: 0"
+   "uptimeText": "Доступность бота: 96.5% 19.12 00:17 — 20.12 00:12 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌ известно: 288 · неизвестно: 0"
   },
   "status_budgets": {
    "bars": [
@@ -394,7 +358,7 @@
    "gauges": [
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "19.12.2026, 22:54:55"
+     "text": "20.12.2026, 00:17:51"
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
@@ -406,10 +370,54 @@
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "Доступность бота: 96.5%         \n18.12 22:54 — 19.12 22:49  "
+     "text": "Доступность бота: 96.5%         \n19.12 00:17 — 20.12 00:12  "
     }
    ],
    "overflowX": false
+  },
+  "overlimit": {
+   "preText": "CPU    █ █ █ █ █ █   123.4% >100\nRAM    █ █ █ █ █ █     130% >100\nДиск   █ █ █ █ █ █     120% >100",
+   "rows": [
+    "CPU    █ █ █ █ █ █   123.4% >100",
+    "RAM    █ █ █ █ █ █     130% >100",
+    "Диск   █ █ █ █ █ █     120% >100"
+   ],
+   "aria": "CPU, 123.4 % из 100 %, (больше лимита: 123.4 > 100), RAM, 130 % из 100 %, (больше лимита: 130 > 100), Диск, 120 % из 100 %, (больше лимита: 120 > 100). Диск заполнен на 120% — освободите место",
+   "diskLevel": "crit",
+   "diskText": "⚠ Критично: диск заполнен на 120% — освободите место",
+   "rowValues": [
+    [
+     "123.4%"
+    ],
+    [
+     "130%"
+    ],
+    [
+     "120%"
+    ]
+   ],
+   "preFits": true,
+   "statusSys": {
+    "cpu": 123.4,
+    "mem": {
+     "used": 2576980377.6,
+     "total": 4294967296,
+     "percent": 130
+    },
+    "disk": {
+     "used": 44023414784,
+     "total": 85899345920,
+     "percent": 120
+    }
+   }
+  },
+  "missing": {
+   "preText": "CPU    ░ ░ ░ ░ ░ ░ ░ ░ ░ ░     —\nRAM    ░ ░ ░ ░ ░ ░ ░ ░ ░ ░     —\nДиск   ░ ░ ░ ░ ░ ░ ░ ░ ░ ░     —",
+   "aria": "CPU: нет данных, RAM: нет данных, Диск: нет данных",
+   "diskText": "",
+   "hasCpu": true,
+   "hasRam": true,
+   "hasDisk": true
   },
   "loading": {
    "initial": {
@@ -422,6 +430,12 @@
      "—"
     ],
     "spinners": 1,
+    "asciiSpinners": 0,
+    "waitSpinner": 1,
+    "statusCardSpinners": 0,
+    "keyRows": 0,
+    "randomAbsent": "",
+    "quantumAbsent": "",
     "refreshMarker": false,
     "skeleton": 0,
     "waitText": "Получаем состояние…"
@@ -429,6 +443,9 @@
    "delayed": {
     "waitText": "Ответ задерживается — остальные разделы продолжают работать.",
     "spinners": 1,
+    "asciiSpinners": 0,
+    "waitSpinner": 1,
+    "statusCardSpinners": 0,
     "summary": false,
     "error": false,
     "detailError": ""
@@ -584,19 +601,139 @@
    "headerZ": "45",
    "overlay": true,
    "cache": 5,
-   "blocks": 5,
+   "blocks": 11,
    "overlayParent": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 s",
    "style": {
     "pointer": "none",
     "position": "fixed"
    }
   },
-  "mid": {
-   "top": 1430,
+  "initialState": {
+   "top": 0,
+   "scrollHeight": 5989,
+   "clientHeight": 816,
+   "vis": "hidden",
+   "clip": "inset(620px 0px 0px)",
+   "cacheSize": 5,
+   "cachePixels": 1820484,
+   "realCount": 5,
+   "cache": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "w": 1140,
+     "h": 434,
+     "real": true
+    },
+    {
+     "cls": "hub-card",
+     "w": 564,
+     "h": 103,
+     "real": true
+    },
+    {
+     "cls": "hub-card",
+     "w": 564,
+     "h": 103,
+     "real": true
+    },
+    {
+     "cls": "card p-4 status-block status-health sg-1",
+     "w": 1140,
+     "h": 422,
+     "real": true
+    },
+    {
+     "cls": "card p-4 status-graph sg-12",
+     "w": 1140,
+     "h": 639,
+     "real": true
+    }
+   ],
+   "blocks": [
+    "nc-home-hero col-span-full",
+    "hub-card",
+    "hub-card",
+    "card p-4 status-block status-health sg-1",
+    "card p-4 status-graph sg-12",
+    "card p-4 sg-12 intel-card",
+    "intel-header mb-2",
+    "cognition-ribbons",
+    "mt-3 pt-2 border-t border-white/10",
+    "mt-3 pt-2 border-t border-white/10",
+    "mt-3 pt-2 border-t border-white/10"
+   ],
+   "pendingPrewarm": false,
+   "snapshotBusy": true,
+   "settling": true
+  },
+  "initialRealSnapshots": true,
+  "midState": {
+   "top": 1540,
+   "scrollHeight": 5989,
+   "clientHeight": 816,
    "vis": "visible",
    "clip": "inset(620px 0px 0px)",
-   "cache": 9,
-   "blocks": 10
+   "cacheSize": 4,
+   "cachePixels": 1523500,
+   "realCount": 0,
+   "cache": [
+    {
+     "cls": "card p-4 status-graph sg-12",
+     "w": 1100,
+     "h": 616,
+     "real": false
+    },
+    {
+     "cls": "intel-header mb-2",
+     "w": 1100,
+     "h": 40,
+     "real": false
+    },
+    {
+     "cls": "cognition-ribbons",
+     "w": 1100,
+     "h": 433,
+     "real": false
+    },
+    {
+     "cls": "mt-3 pt-2 border-t border-white/10",
+     "w": 1100,
+     "h": 296,
+     "real": false
+    }
+   ],
+   "blocks": [
+    "hub-card",
+    "hub-card",
+    "card p-4 status-block status-health sg-1",
+    "card p-4 status-graph sg-12",
+    "card p-4 sg-12 intel-card",
+    "intel-header mb-2",
+    "cognition-ribbons",
+    "mt-3 pt-2 border-t border-white/10",
+    "mt-3 pt-2 border-t border-white/10",
+    "mt-3 pt-2 border-t border-white/10"
+   ],
+   "pendingPrewarm": false,
+   "snapshotBusy": false,
+   "settling": false
+  },
+  "midBand": {
+   "vis": "visible",
+   "clip": "inset(620px 0px 0px)",
+   "rect": [
+    224,
+    58,
+    1216,
+    816
+   ],
+   "stats": {
+    "anyPct": 73.81,
+    "brightPct": 72.14,
+    "regionPct": null,
+    "regionBrightPct": null,
+    "regionPixels": 0
+   }
   },
   "reverseTop": 890,
   "reverseOverlay": {
@@ -604,73 +741,74 @@
    "clip": "inset(620px 0px 0px)"
   },
   "screencast_frames": {
-   "downCount": 28,
-   "reverseCount": 14,
+   "downCount": 40,
+   "reverseCount": 13,
    "downSizes": [
-    119034,
-    121119,
-    121113,
-    121116,
-    166584,
-    168303,
-    158579,
-    157694,
-    128525,
-    128311,
-    118786,
-    118635
+    118788,
+    118913,
+    121244,
+    121056,
+    121107,
+    131069,
+    130956,
+    131370,
+    132611,
+    133498,
+    129949,
+    130903
    ],
    "reverseSizes": [
-    114685,
-    103869,
-    113073,
-    91870,
-    94945
+    119146,
+    105099,
+    111295,
+    89498,
+    94016
    ]
   },
   "settled": {
    "top": 890,
    "visible": "hidden",
    "settling": true,
-   "cache": 9
+   "cache": 3,
+   "cachePixels": 1220400
   },
   "perf": {
-   "n": 50,
-   "avg": 47.3,
+   "n": 51,
+   "avg": 46.7,
    "p50": 50,
-   "p95": 66.7,
-   "max": 66.7,
+   "p95": 66.6,
+   "max": 83.3,
    "longTasks": [],
    "autoMode": "light",
    "effective": "light",
    "reasons": [
     {
-     "at": 1797720945465,
+     "at": 1797725913260,
      "layer": "thread",
      "level": 2,
-     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
-     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
+     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
     },
     {
-     "at": 1797720945469,
+     "at": 1797725913263,
      "layer": "vhs",
      "level": 2,
-     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
-     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
+     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
     },
     {
-     "at": 1797720945624,
+     "at": 1797725913489,
      "layer": "scroll",
      "level": 2,
-     "reason": "sustained p75 99.9ms, p95 116.6ms / effect 0.1ms",
-     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 116.6ms / effect 0.1ms"
+     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
+     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
     },
     {
-     "at": 1797720948708,
+     "at": 1797725916517,
      "layer": "decrypt",
      "level": 2,
-     "reason": "sustained p75 50.0ms, p95 66.7ms / effect 0.1ms",
-     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 66.7ms / effect 0.1ms"
+     "reason": "sustained p75 50.1ms, p95 100.0ms / effect 0.1ms",
+     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 50.1ms, p95 100.0ms / effect 0.1ms"
     }
    ],
    "budget": {
@@ -679,28 +817,102 @@
     "scroll": 2,
     "decrypt": 2
    },
-   "avgMs": 46.96,
+   "avgMs": 46.87,
    "p95Ms": 66.6,
-   "cache": 9,
-   "cachePixels": 2893664
+   "cache": 6,
+   "cachePixels": 1829764,
+   "cacheMax": {
+    "pixels": 2345834,
+    "size": 7,
+    "hits": 22
+   }
   },
-  "modulesframe": {
-   "count": 43,
-   "bytes": 70521,
+  "statusGraphBand": {
    "state": {
-    "top": 328,
-    "vis": "visible"
+    "top": 480,
+    "scrollHeight": 5989,
+    "clientHeight": 816,
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "cacheSize": 6,
+    "cachePixels": 1864724,
+    "realCount": 5,
+    "cache": [
+     {
+      "cls": "card p-4 status-graph sg-12",
+      "w": 1140,
+      "h": 639,
+      "real": true
+     },
+     {
+      "cls": "intel-header mb-2",
+      "w": 1106,
+      "h": 40,
+      "real": true
+     },
+     {
+      "cls": "hub-card",
+      "w": 564,
+      "h": 103,
+      "real": false
+     },
+     {
+      "cls": "card p-4 status-block status-health sg-1",
+      "w": 1140,
+      "h": 422,
+      "real": true
+     },
+     {
+      "cls": "nc-home-hero col-span-full",
+      "w": 1140,
+      "h": 434,
+      "real": true
+     },
+     {
+      "cls": "hub-card",
+      "w": 564,
+      "h": 103,
+      "real": true
+     }
+    ],
+    "blocks": [
+     "nc-home-hero col-span-full",
+     "hub-card",
+     "hub-card",
+     "card p-4 status-block status-health sg-1",
+     "card p-4 status-graph sg-12",
+     "card p-4 sg-12 intel-card",
+     "intel-header mb-2",
+     "cognition-ribbons",
+     "mt-3 pt-2 border-t border-white/10",
+     "mt-3 pt-2 border-t border-white/10",
+     "mt-3 pt-2 border-t border-white/10"
+    ],
+    "pendingPrewarm": false,
+    "snapshotBusy": false,
+    "settling": false
    },
-   "scroll": {
-    "x": 8,
-    "y": 349.5859375,
-    "sh": 817,
-    "ch": 489
+   "band": {
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "rect": [
+     224,
+     58,
+     1216,
+     816
+    ],
+    "stats": {
+     "anyPct": 57.78,
+     "brightPct": 55.43,
+     "regionPct": 69.12,
+     "regionBrightPct": 65.66,
+     "regionPixels": 46453
+    }
    }
   },
   "memoryframe": {
    "count": 29,
-   "bytes": 139874,
+   "bytes": 139029,
    "state": {
     "top": 923,
     "vis": "visible"
@@ -712,13 +924,326 @@
     "ch": 816
    }
   },
-  "errors": []
+  "memoryBand": {
+   "state": {
+    "top": 320,
+    "scrollHeight": 1739,
+    "clientHeight": 816,
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "cacheSize": 3,
+    "cachePixels": 1509868,
+    "realCount": 3,
+    "cache": [
+     {
+      "cls": "card p-4 mem-search-card",
+      "w": 1140,
+      "h": 221,
+      "real": true
+     },
+     {
+      "cls": "mem-list",
+      "w": 1028,
+      "h": 1166,
+      "real": true
+     },
+     {
+      "cls": "card p-4 mem-tech",
+      "w": 1140,
+      "h": 52,
+      "real": true
+     }
+    ],
+    "blocks": [
+     "card p-4 mem-search-card",
+     "card p-4 mem-results-card",
+     "mem-list",
+     "card p-4 mem-tech"
+    ],
+    "pendingPrewarm": false,
+    "snapshotBusy": false,
+    "settling": false
+   },
+   "band": {
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "rect": [
+     224,
+     58,
+     1216,
+     816
+    ],
+    "stats": {
+     "anyPct": 88.48,
+     "brightPct": 87.86,
+     "regionPct": 99.78,
+     "regionBrightPct": 99.09,
+     "regionPixels": 153211
+    }
+   }
+  },
+  "analyticsframe": {
+   "count": 30,
+   "bytes": 133026,
+   "state": {
+    "top": 763,
+    "vis": "visible"
+   },
+   "scroll": {
+    "x": 232,
+    "y": 466,
+    "sh": 1579,
+    "ch": 816
+   }
+  },
+  "analyticsBand": {
+   "state": {
+    "top": 420,
+    "scrollHeight": 1579,
+    "clientHeight": 816,
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "cacheSize": 8,
+    "cachePixels": 1423214,
+    "realCount": 8,
+    "cache": [
+     {
+      "cls": "card glass-panel p-2 col-span-full overs",
+      "w": 1118,
+      "h": 54,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 395,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 203,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 94,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 98,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 98,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 230,
+      "real": true
+     },
+     {
+      "cls": "card p-4 col-span-full mb-3",
+      "w": 1118,
+      "h": 101,
+      "real": true
+     }
+    ],
+    "blocks": [
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3",
+     "card p-4 col-span-full mb-3"
+    ],
+    "pendingPrewarm": false,
+    "snapshotBusy": false,
+    "settling": false
+   },
+   "band": {
+    "vis": "visible",
+    "clip": "inset(620px 0px 0px)",
+    "rect": [
+     224,
+     58,
+     1216,
+     816
+    ],
+    "stats": {
+     "anyPct": 79.07,
+     "brightPct": 76.7,
+     "regionPct": null,
+     "regionBrightPct": null,
+     "regionPixels": 0
+    }
+   }
+  },
+  "modulesframe": {
+   "count": 41,
+   "bytes": 74026,
+   "state": {
+    "top": 328,
+    "vis": "visible"
+   },
+   "scroll": {
+    "x": 8,
+    "y": 349.5859375,
+    "sh": 817,
+    "ch": 489
+   }
+  },
+  "modulesBand": {
+   "state": {
+    "top": 200,
+    "scrollHeight": 817,
+    "clientHeight": 489,
+    "vis": "visible",
+    "clip": "inset(372px 0px 0px)",
+    "cacheSize": 3,
+    "cachePixels": 568320,
+    "realCount": 1,
+    "cache": [
+     {
+      "cls": "module-group",
+      "w": 1024,
+      "h": 217,
+      "real": false
+     },
+     {
+      "cls": "module-group",
+      "w": 1024,
+      "h": 154,
+      "real": false
+     },
+     {
+      "cls": "module-group",
+      "w": 1024,
+      "h": 184,
+      "real": true
+     }
+    ],
+    "blocks": [
+     "module-group",
+     "module-group",
+     "module-group"
+    ],
+    "pendingPrewarm": false,
+    "snapshotBusy": false,
+    "settling": false
+   },
+   "band": {
+    "vis": "visible",
+    "clip": "inset(372px 0px 0px)",
+    "rect": [
+     0,
+     105,
+     1100,
+     489
+    ],
+    "stats": {
+     "anyPct": 87.16,
+     "brightPct": 85.8,
+     "regionPct": null,
+     "regionBrightPct": null,
+     "regionPixels": 0
+    }
+   }
+  },
+  "cacheMaxFinal": {
+   "pixels": 2675422,
+   "size": 8,
+   "hits": 77
+  },
+  "errors": [],
+  "mobile": {
+   "state": {
+    "top": 260,
+    "scrollHeight": 10108,
+    "clientHeight": 759,
+    "vis": "visible",
+    "clip": "inset(592px 0px 0px)",
+    "cacheSize": 5,
+    "cachePixels": 735480,
+    "realCount": 5,
+    "cache": [
+     {
+      "cls": "nc-home-hero col-span-full",
+      "w": 342,
+      "h": 980,
+      "real": true
+     },
+     {
+      "cls": "hub-card",
+      "w": 342,
+      "h": 103,
+      "real": true
+     },
+     {
+      "cls": "hub-card",
+      "w": 342,
+      "h": 103,
+      "real": true
+     },
+     {
+      "cls": "status-health__line status-counts",
+      "w": 308,
+      "h": 90,
+      "real": true
+     },
+     {
+      "cls": "status-block__grid status-health__segs",
+      "w": 308,
+      "h": 981,
+      "real": true
+     }
+    ],
+    "blocks": [
+     "nc-home-hero col-span-full",
+     "hub-card",
+     "hub-card",
+     "card p-4 status-block status-health sg-1",
+     "status-health__line status-counts",
+     "status-block__grid status-health__segs"
+    ],
+    "pendingPrewarm": false,
+    "snapshotBusy": false,
+    "settling": false
+   },
+   "band": {
+    "vis": "visible",
+    "clip": "inset(592px 0px 0px)",
+    "rect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "stats": {
+     "anyPct": 52.07,
+     "brightPct": 51.49,
+     "regionPct": null,
+     "regionBrightPct": null,
+     "regionPixels": 0
+    }
+   },
+   "coarse": true,
+   "errors": []
+  }
  },
  "r0304": {
   "aiDecrypt": [
    {
     "id": 2,
-    "t": 5758,
+    "t": 5799,
     "live": true,
     "w": 1140,
     "h": 663,
@@ -730,16 +1255,22 @@
       "meanA": 1
      },
      {
-      "p": 0.48,
-      "full": 0.54,
-      "zero": 0.2,
-      "meanA": 0.67
+      "p": 0.47,
+      "full": 0.49,
+      "zero": 0.23,
+      "meanA": 0.63
      },
      {
-      "p": 0.77,
-      "full": 0.09,
-      "zero": 0.43,
-      "meanA": 0.31
+      "p": 0.72,
+      "full": 0.08,
+      "zero": 0.44,
+      "meanA": 0.3
+     },
+     {
+      "p": 0.8,
+      "full": 0,
+      "zero": 0.62,
+      "meanA": 0.11
      },
      {
       "p": 1,
@@ -752,51 +1283,83 @@
   ],
   "aiComps": [
    {
-    "t": 5599,
+    "t": 5623,
     "n": 5,
     "root": "nc-frame nc-page-frame",
-    "liveNow": 0
+    "liveNow": 0,
+    "targets": [
+     {
+      "cls": "hub-head col-span-full",
+      "top": 118,
+      "h": 21,
+      "w": 1140
+     },
+     {
+      "cls": "card p-4 w10-section",
+      "top": 155,
+      "h": 330,
+      "w": 658
+     },
+     {
+      "cls": "card p-4 w10-section",
+      "top": 155,
+      "h": 284,
+      "w": 470
+     },
+     {
+      "cls": "card p-4 w10-section",
+      "top": 451,
+      "h": 116,
+      "w": 470
+     },
+     {
+      "cls": "card p-4 w10-section",
+      "top": 579,
+      "h": 202,
+      "w": 470
+     }
+    ]
    }
   ],
   "aiFrameSizes": [
-   124449,
-   124535,
-   121114,
-   158892,
-   158970,
-   148641,
-   147587,
-   138548,
-   123229,
-   122891,
-   122860,
-   122925,
-   122921,
-   122871,
-   122903,
-   122839
+   123205,
+   123194,
+   121288,
+   159345,
+   159539,
+   149315,
+   146854,
+   140629,
+   136865,
+   122969,
+   122988,
+   122756,
+   122812,
+   122798,
+   122750,
+   122759
   ],
   "framePicks": {
    "sizes": [
-    124449,
-    124535,
-    121114,
-    158892,
-    158970,
-    148641,
-    147587,
-    138548,
-    123229,
-    122891,
-    122860,
-    122925,
-    122921,
-    122871,
-    122903,
-    122839,
-    122953,
-    122802,
-    122765
+    123205,
+    123194,
+    121288,
+    159345,
+    159539,
+    149315,
+    146854,
+    140629,
+    136865,
+    122969,
+    122988,
+    122756,
+    122812,
+    122798,
+    122750,
+    122759,
+    122850,
+    122629,
+    122507
    ],
    "picks": [
     3,
@@ -810,7 +1373,33 @@
      {
       "n": 4,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "module-toolbar col-span-full",
+        "top": 118,
+        "h": 88,
+        "w": 1140
+       },
+       {
+        "cls": "module-group",
+        "top": 222,
+        "h": 201,
+        "w": 1140
+       },
+       {
+        "cls": "module-group",
+        "top": 443,
+        "h": 183,
+        "w": 1140
+       },
+       {
+        "cls": "module-group",
+        "top": 646,
+        "h": 154,
+        "w": 1140
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -822,7 +1411,39 @@
      {
       "n": 5,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "hub-head col-span-full",
+        "top": 118,
+        "h": 21,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 w10-section",
+        "top": 155,
+        "h": 330,
+        "w": 658
+       },
+       {
+        "cls": "card p-4 w10-section",
+        "top": 155,
+        "h": 284,
+        "w": 470
+       },
+       {
+        "cls": "card p-4 w10-section",
+        "top": 451,
+        "h": 116,
+        "w": 470
+       },
+       {
+        "cls": "card p-4 w10-section",
+        "top": 579,
+        "h": 202,
+        "w": 470
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -834,7 +1455,27 @@
      {
       "n": 3,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "hub-head col-span-full",
+        "top": 118,
+        "h": 21,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 mem-search-card",
+        "top": 155,
+        "h": 221,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 mem-results-card",
+        "top": 388,
+        "h": 1288,
+        "w": 1140
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -846,7 +1487,27 @@
      {
       "n": 3,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "card glass-panel p-2 col-span-full overs",
+        "top": 118,
+        "h": 54,
+        "w": 1118
+       },
+       {
+        "cls": "card glass-panel p-4 col-span-full",
+        "top": 188,
+        "h": 289,
+        "w": 1118
+       },
+       {
+        "cls": "card glass-panel p-4 col-span-full",
+        "top": 493,
+        "h": 126,
+        "w": 1118
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -858,7 +1519,33 @@
      {
       "n": 4,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "hub-head col-span-full",
+        "top": 118,
+        "h": 21,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4",
+        "top": 155,
+        "h": 221,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 access-sections",
+        "top": 384,
+        "h": 252,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 mt-2",
+        "top": 652,
+        "h": 73,
+        "w": 1140
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -868,9 +1555,23 @@
    "permsoc": {
     "comps": [
      {
-      "n": 1,
+      "n": 2,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "permsoc-nochat card text-gray-400 col-sp",
+        "top": 154,
+        "h": 70,
+        "w": 1140
+       },
+       {
+        "cls": "col-span-full flex items-center gap-2 fl",
+        "top": 118,
+        "h": 20,
+        "w": 1140
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -882,7 +1583,101 @@
      {
       "n": 3,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "help-toc card p-4",
+        "top": 130,
+        "h": 120,
+        "w": 240
+       },
+       {
+        "cls": "card p-5",
+        "top": 118,
+        "h": 157,
+        "w": 884
+       },
+       {
+        "cls": "card p-5 mt-4",
+        "top": 291,
+        "h": 157,
+        "w": 884
+       }
+      ]
+     }
+    ],
+    "decryptCreated": 1,
+    "liveOverlays": 0,
+    "revealItems": 0
+   },
+   "shop": {
+    "comps": [
+     {
+      "n": 10,
+      "root": "nc-frame nc-page-frame",
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "shop-head",
+        "top": 118,
+        "h": 52,
+        "w": 1140
+       },
+       {
+        "cls": "shop-balance",
+        "top": 186,
+        "h": 85,
+        "w": 1140
+       },
+       {
+        "cls": "shop-tabs",
+        "top": 287,
+        "h": 54,
+        "w": 1140
+       },
+       {
+        "cls": "shop-note shop-note--muted",
+        "top": 357,
+        "h": 54,
+        "w": 1140
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -894,7 +1689,33 @@
      {
       "n": 4,
       "root": "nc-frame nc-page-frame",
-      "liveNow": 0
+      "liveNow": 0,
+      "targets": [
+       {
+        "cls": "nc-home-hero col-span-full",
+        "top": 118,
+        "h": 433,
+        "w": 1140
+       },
+       {
+        "cls": "hub-card",
+        "top": 567,
+        "h": 103,
+        "w": 564
+       },
+       {
+        "cls": "hub-card",
+        "top": 567,
+        "h": 103,
+        "w": 564
+       },
+       {
+        "cls": "card p-4 status-block status-health sg-1",
+        "top": 686,
+        "h": 447,
+        "w": 1140
+       }
+      ]
      }
     ],
     "decryptCreated": 1,
@@ -950,8 +1771,559 @@
    },
    "closed": true
   },
-  "snapshotCalls": 0,
-  "errors": []
+  "shop": {
+   "settledFirst": {
+    "cards": 6,
+    "skeleton": 0,
+    "comps": [
+     {
+      "n": 10,
+      "targets": [
+       {
+        "cls": "shop-head",
+        "top": 118,
+        "h": 52,
+        "w": 1140
+       },
+       {
+        "cls": "shop-balance",
+        "top": 186,
+        "h": 85,
+        "w": 1140
+       },
+       {
+        "cls": "shop-tabs",
+        "top": 287,
+        "h": 54,
+        "w": 1140
+       },
+       {
+        "cls": "shop-note shop-note--muted",
+        "top": 357,
+        "h": 54,
+        "w": 1140
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 410,
+        "h": 143,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       },
+       {
+        "cls": "shop-card is-unavailable",
+        "top": 566,
+        "h": 225,
+        "w": 372
+       }
+      ]
+     }
+    ],
+    "overlays": 0,
+    "items": 0
+   },
+   "comps": [
+    {
+     "n": 10,
+     "targets": [
+      {
+       "cls": "shop-head",
+       "top": 118,
+       "h": 52,
+       "w": 1140
+      },
+      {
+       "cls": "shop-balance",
+       "top": 186,
+       "h": 85,
+       "w": 1140
+      },
+      {
+       "cls": "shop-tabs",
+       "top": 287,
+       "h": 54,
+       "w": 1140
+      },
+      {
+       "cls": "shop-note shop-note--muted",
+       "top": 357,
+       "h": 54,
+       "w": 1140
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 410,
+       "h": 143,
+       "w": 372
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 410,
+       "h": 143,
+       "w": 372
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 410,
+       "h": 143,
+       "w": 372
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 566,
+       "h": 225,
+       "w": 372
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 566,
+       "h": 225,
+       "w": 372
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "top": 566,
+       "h": 225,
+       "w": 372
+      }
+     ]
+    }
+   ],
+   "decryptCreated": 1,
+   "overlays": 0,
+   "items": 0,
+   "framePicks": [
+    {
+     "index": 4,
+     "bytes": 231066
+    },
+    {
+     "index": 6,
+     "bytes": 213678
+    },
+    {
+     "index": 28,
+     "bytes": 141656
+    }
+   ],
+   "frameSizes": [
+    119045,
+    119284,
+    141862,
+    230909,
+    231066,
+    214015,
+    213678,
+    196264,
+    188668,
+    170694,
+    141496,
+    141576,
+    141522,
+    141522,
+    141517,
+    141550
+   ]
+  },
+  "connectionModal": {
+   "state": {
+    "modal": true,
+    "modalZ": "80",
+    "overlay": {
+     "parent": "app-ready",
+     "z": "20000",
+     "cls": "nc-vendor-overlay nc-decrypt-overlay nc-decrypt-overlay--top"
+    },
+    "comps": [
+     {
+      "n": 3,
+      "targets": [
+       {
+        "cls": "model-connection-modal__head",
+        "top": 221,
+        "h": 63,
+        "w": 486
+       },
+       {
+        "cls": "model-connection-modal__body",
+        "top": 295,
+        "h": 321,
+        "w": 486
+       },
+       {
+        "cls": "model-task-drawer__actions",
+        "top": 629,
+        "h": 51,
+        "w": 486
+       }
+      ]
+     }
+    ],
+    "items": [
+     {
+      "inputSafe": true,
+      "cls": "[object HTMLElement],[object HTMLDivElement],[object HTMLElement]"
+     }
+    ],
+    "holeAlpha": 0,
+    "solidAlpha": 255,
+    "typed": "Проверка",
+    "afterSettle": {
+     "overlays": 0,
+     "items": 0,
+     "value": "Проверка"
+    },
+    "closed": true
+   },
+   "framePicks": [
+    {
+     "index": 5,
+     "bytes": 123728
+    },
+    {
+     "index": 7,
+     "bytes": 121583
+    },
+    {
+     "index": 35,
+     "bytes": 95225
+    }
+   ],
+   "frameSizes": [
+    133464,
+    133466,
+    133367,
+    133404,
+    95221,
+    123728,
+    121876,
+    121583,
+    118601,
+    118795,
+    116166,
+    113376,
+    110843,
+    110731,
+    110278,
+    108158
+   ],
+   "errors": []
+  },
+  "scrollDuringReveal": {
+   "before": {
+    "top": 0,
+    "decryptOverlays": 1,
+    "decryptRect": [
+     262,
+     118,
+     1140,
+     782
+    ],
+    "items": 1,
+    "scrollVis": "hidden",
+    "owner": "decrypt"
+   },
+   "during": {
+    "top": 420,
+    "decryptOverlays": 0,
+    "items": 0,
+    "scrollVis": "visible",
+    "scrollClip": "inset(620px 0px 0px)",
+    "owner": null
+   },
+   "mid": {
+    "top": 420,
+    "decryptOverlays": 0,
+    "items": 0,
+    "scrollVis": "visible"
+   },
+   "after": {
+    "top": 520,
+    "decryptOverlays": 0,
+    "scrollVis": "visible",
+    "scrollWorks": true
+   },
+   "errors": []
+  },
+  "snapshotCalls": 57,
+  "snapshotEls": [
+   "card p-4 mem-search-card",
+   "mem-list",
+   "card p-4 mem-tech",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "module-group",
+   "module-group",
+   "module-group",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 w10-section",
+   "card p-4 mem-search-card",
+   "mem-list",
+   "card p-4 mem-tech",
+   "card glass-panel p-4 col-span-full",
+   "card glass-panel p-4 col-span-full",
+   "card glass-panel p-2 col-span-full oversight",
+   "card p-4 access-sections",
+   "card p-4",
+   "card p-4 mt-2",
+   "permsoc-nochat card text-gray-400 col-span-f",
+   "card p-5 mt-4",
+   "help-toc card p-4",
+   "card p-5",
+   "shop-grid",
+   "card p-4 mem-search-card",
+   "mem-list",
+   "card p-4 mem-tech",
+   "card p-4 mem-results-card",
+   "card p-4 mem-tech",
+   "card p-4 mem-search-card",
+   "shop-grid",
+   "card p-4 mem-results-card",
+   "card p-4 mem-tech",
+   "card p-4 mem-search-card",
+   "shop-grid"
+  ],
+  "errors": [],
+  "longForm": {
+   "comps": [
+    {
+     "t": 7234,
+     "n": 2,
+     "targets": [
+      {
+       "cls": "card p-3 col-span-full flex items-center",
+       "top": 118,
+       "h": 66,
+       "w": 1140
+      },
+      {
+       "cls": "card p-4 col-span-full",
+       "top": 200,
+       "h": 7050,
+       "w": 1140
+      }
+     ]
+    }
+   ],
+   "tallCard": {
+    "cls": "card p-4 col-span-full",
+    "top": 200,
+    "h": 7050,
+    "inputs": 60
+   },
+   "overlays": 0,
+   "items": 0,
+   "overlayRect": null,
+   "mid": {
+    "comps": [
+     {
+      "t": 13172,
+      "n": 2,
+      "targets": [
+       {
+        "cls": "card p-3 col-span-full flex items-center",
+        "top": 118,
+        "h": 66,
+        "w": 1140
+       },
+       {
+        "cls": "card p-4 col-span-full",
+        "top": 200,
+        "h": 7050,
+        "w": 1140
+       }
+      ]
+     }
+    ],
+    "overlays": 1,
+    "items": 1,
+    "overlayRect": [
+     262,
+     118,
+     1140,
+     782
+    ],
+    "tallTop": 200,
+    "tallH": 7050,
+    "viewportH": 900,
+    "afterOverlays": 0
+   },
+   "framePicks": [
+    {
+     "index": 4,
+     "bytes": 206197
+    },
+    {
+     "index": 6,
+     "bytes": 197926
+    },
+    {
+     "index": 22,
+     "bytes": 116490
+    }
+   ],
+   "frameSizes": [
+    116437,
+    118361,
+    117900,
+    206153,
+    206197,
+    205978,
+    197926,
+    190899,
+    175179,
+    161500,
+    152627,
+    116742,
+    116528,
+    116494,
+    116365,
+    116428
+   ]
+  },
+  "longTable": {
+   "pre": {
+    "rows": 64,
+    "tableH": 2858,
+    "cardH": 3001,
+    "cardTop": 260,
+    "inputs": 0
+   },
+   "comps": [
+    {
+     "t": 10426,
+     "n": 3,
+     "targets": [
+      {
+       "cls": "card p-3 col-span-full flex items-center",
+       "top": 118,
+       "h": 66,
+       "w": 1140
+      },
+      {
+       "cls": "col-span-full card p-4",
+       "top": 260,
+       "h": 3001,
+       "w": 1140
+      },
+      {
+       "cls": "col-span-full flex flex-wrap items-cente",
+       "top": 200,
+       "h": 40,
+       "w": 1140
+      }
+     ]
+    }
+   ],
+   "rows": 64,
+   "tableH": 2858,
+   "cardH": 3001,
+   "cardTop": 260,
+   "overlays": 0,
+   "items": 0,
+   "overlayRect": null,
+   "mid": {
+    "comps": [
+     {
+      "t": 15737,
+      "n": 3,
+      "targets": [
+       {
+        "cls": "card p-3 col-span-full flex items-center",
+        "top": 118,
+        "h": 66,
+        "w": 1140
+       },
+       {
+        "cls": "col-span-full card p-4",
+        "top": 260,
+        "h": 3001,
+        "w": 1140
+       },
+       {
+        "cls": "col-span-full flex flex-wrap items-cente",
+        "top": 200,
+        "h": 40,
+        "w": 1140
+       }
+      ]
+     }
+    ],
+    "overlays": 1,
+    "items": 1,
+    "overlayRect": [
+     262,
+     118,
+     1140,
+     782
+    ],
+    "cardTop": 260,
+    "cardH": 3001,
+    "viewportH": 900,
+    "afterOverlays": 0
+   },
+   "framePicks": [
+    {
+     "index": 3,
+     "bytes": 262767
+    },
+    {
+     "index": 5,
+     "bytes": 262313
+    },
+    {
+     "index": 26,
+     "bytes": 120717
+    }
+   ],
+   "frameSizes": [
+    124347,
+    124170,
+    119770,
+    262767,
+    262645,
+    262313,
+    252412,
+    237629,
+    219875,
+    202949,
+    182730,
+    120175,
+    120370,
+    120322,
+    120290,
+    120441
+   ]
+  },
+  "longErrors": []
  },
  "r0305": {
   "composition": {
@@ -982,22 +2354,198 @@
   },
   "lifecycle": {
    "initial": {
+    "listeners": {
+     "window": {
+      "resize": 10,
+      "adminbot-app-ready": 2,
+      "adminbot-boot-error": 0,
+      "error": 1,
+      "unhandledrejection": 1,
+      "neural-system-mode-change": 5,
+      "beforeunload": 1,
+      "hashchange": 1,
+      "keydown": 1,
+      "__playwright_global_listeners_check__": 1,
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 3,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1,
+      "neural-modules-ready": 2,
+      "scroll": 2,
+      "orientationchange": 1,
+      "pagehide": 1,
+      "pageshow": 1,
+      "pointermove": 2,
+      "pointercancel": 2
+     },
+     "document": {
+      "visibilitychange": 8,
+      "focusin": 1,
+      "input": 1,
+      "copy": 1,
+      "keydown": 5,
+      "animationend": 0,
+      "transitionend": 0,
+      "click": 1,
+      "reset": 1,
+      "pointerdown": 4
+     }
+    },
+    "rafPending": 5,
     "glCreated": 7,
     "glLost": 4,
-    "canvases": 10,
-    "overlays": 1
-   },
-   "afterRoutes": {
-    "glCreated": 31,
-    "glLost": 28,
     "glActive": 3,
-    "canvases": 9,
+    "canvases": 10,
     "overlays": 1,
-    "items": 0,
+    "revealItems": 0,
     "scrollEngine": true,
     "vhs": true,
-    "watchObserver": true
-   }
+    "autoMode": "full",
+    "effective": "full",
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "after14": {
+    "listeners": {
+     "window": {
+      "resize": 8,
+      "adminbot-app-ready": 2,
+      "adminbot-boot-error": 0,
+      "error": 1,
+      "unhandledrejection": 1,
+      "neural-system-mode-change": 1,
+      "beforeunload": 1,
+      "hashchange": 1,
+      "keydown": 1,
+      "__playwright_global_listeners_check__": 1,
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 1,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1,
+      "neural-modules-ready": 2,
+      "scroll": 2,
+      "orientationchange": 1,
+      "pagehide": 1,
+      "pageshow": 1,
+      "pointermove": 0,
+      "pointercancel": 0
+     },
+     "document": {
+      "visibilitychange": 5,
+      "focusin": 1,
+      "input": 1,
+      "copy": 1,
+      "keydown": 3,
+      "animationend": 0,
+      "transitionend": 0,
+      "click": 1,
+      "reset": 1,
+      "pointerdown": 2
+     }
+    },
+    "rafPending": 2,
+    "glCreated": 21,
+    "glLost": 18,
+    "glActive": 3,
+    "canvases": 4,
+    "overlays": 1,
+    "revealItems": 0,
+    "scrollEngine": true,
+    "vhs": true,
+    "autoMode": "light",
+    "effective": "light",
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    }
+   },
+   "after28": {
+    "listeners": {
+     "window": {
+      "resize": 8,
+      "adminbot-app-ready": 2,
+      "adminbot-boot-error": 0,
+      "error": 1,
+      "unhandledrejection": 1,
+      "neural-system-mode-change": 1,
+      "beforeunload": 1,
+      "hashchange": 1,
+      "keydown": 1,
+      "__playwright_global_listeners_check__": 1,
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 1,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1,
+      "neural-modules-ready": 2,
+      "scroll": 2,
+      "orientationchange": 1,
+      "pagehide": 1,
+      "pageshow": 1,
+      "pointermove": 0,
+      "pointercancel": 0
+     },
+     "document": {
+      "visibilitychange": 5,
+      "focusin": 1,
+      "input": 1,
+      "copy": 1,
+      "keydown": 3,
+      "animationend": 0,
+      "transitionend": 0,
+      "click": 1,
+      "reset": 1,
+      "pointerdown": 2
+     }
+    },
+    "rafPending": 2,
+    "glCreated": 34,
+    "glLost": 31,
+    "glActive": 3,
+    "canvases": 4,
+    "overlays": 1,
+    "revealItems": 0,
+    "scrollEngine": true,
+    "vhs": true,
+    "autoMode": "light",
+    "effective": "light",
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 2
+    }
+   },
+   "switches": 28
   },
   "errors": [],
   "boot": {

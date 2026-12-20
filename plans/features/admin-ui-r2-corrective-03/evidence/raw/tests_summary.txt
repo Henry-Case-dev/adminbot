@@ -26,13 +26,19 @@ HOTFIX6-LENS-HEARTBEAT-SHELL-OK
 AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
 
 == Python targeted ==
-    from starlette.testclient import TestClient as TestClient  # noqa
+E             return await func()
+E                    ^^^^^^^^^^^^
+E         playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 20000ms exceeded.
+E         Call log:
+E           - waiting for locator(".ctl-progress__track") to be visible
+E         
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/home/node/.venvs/adminbot/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRE...for_selector: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator(".ctl-progress__track") to be visible\n\n').returncode
+=========================== short test summary info ============================
+FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
+FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
+FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
+3 failed, 82 passed, 2 warnings in 25.34s
 
-tests/test_webapp_design_tokens_round1025.py::TestInventory::test_expected_tokens_present
-  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
-    warnings.warn(
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-82 passed, 3 deselected, 2 warnings in 3.26s
-
-Note: round1025_hotfix7_shell_glass_heartbeat_test D fails on baseline APP_VERSION 2.58.368 vs stale test literal 2.58.255 (pre-existing); full w11 file has 2 pre-existing CSS audit failures and obsolete live e2e waiting .ctl-progress__track removed by R03-02.
+Note: round1025_hotfix7 fails only pre-existing stale APP_VERSION literal (2.58.255 vs settings 2.58.368). Python 3 failures are pre-existing CSS audits test_one_role_one_component/test_no_100vh_for_keyboard_layout and obsolete live e2e waiting removed .ctl-progress__track; candidate/base targeted baseline in reviewer evidence was same 3 failed/82 passed.
