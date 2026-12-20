@@ -93,17 +93,17 @@ and no longer match current src; the corrective-03 patches are full diffs
 
 | Patch | SHA-256 |
 |---|---|
-| `ascii-rest-digital-clock.ts.c03.patch` | `6215ddb072a56a7a22fb3e875e5b8440613bece8b5471536a93f3b09c0038686` |
-| `ascii-rest-gauge.ts.c03.patch` | `f6f868654e7f12f138b196a378476cbcb5cc5fca9a5d517e9057e41cddc8d309` |
-| `ascii-rest-heartbeat.ts.c03.patch` | `57d261d0e587a63b56c31cb35bc00276211ab381f5f25e57140524a3488d8a8a` |
-| `ascii-rest-progress-bar.ts.c03.patch` | `3edc5eb6677473a946c9c858f679ea6eaa0f667d0ac01440102660930f1f7978` |
-| `ascii-rest-skeleton.ts.c03.patch` | `39168147fe6e24cf8133ce432de16990c7b51040d7622a14ccc42de447424a3a` |
-| `ascii-rest-sparkline.ts.c03.patch` | `5a006b105f87e37aab5c687e78c612ca4c925eca76862fa2848fda1006e8e7b3` |
-| `ascii-rest-uptime-bar.ts.c03.patch` | `ded63245b0c34270e556b0e5d952199d3a219db5aa84c2583d4afc6ae07389f1` |
+| `ascii-rest-digital-clock.ts.c03.patch` | `3e2f48393d0db0e70c731a7a2457440b5717416ea68789e1d0118ade74ca2c12` |
+| `ascii-rest-gauge.ts.c03.patch` | `6feeb8c201533cee5d64352b7fb248ee14a92ee05997854d5662d6ac2edfdc86` |
+| `ascii-rest-heartbeat.ts.c03.patch` | `16feaaaf68b1421c1d1df3639ec80a28dc24d94f7a6df65217b6d045f5c76795` |
+| `ascii-rest-progress-bar.ts.c03.patch` | `1cb8d86acf5a91ddd84fb93f9760cef3d06b5b089642c6259cefde1c8193196f` |
+| `ascii-rest-skeleton.ts.c03.patch` | `8ca689fe7c7c4d109d1bf1f98a264643c86f4502839ec452b68a392f0f394a4d` |
+| `ascii-rest-sparkline.ts.c03.patch` | `ba175903d08fb00d3ad1e5da23490e1dab2f9917d5c8b0e3abcd3c4247144f1c` |
+| `ascii-rest-uptime-bar.ts.c03.patch` | `ed46a4ea614ac42d656750384a278725a9774b36eab21fd716d6d0e7681a65a1` |
 | `ascii-rest.js` (build output) | `099bb76d5bcb7ca8efa7c340663d49d9885a7de30ea031e9344bcb135180d442` |
 
 Verification: `diff -u original/<f>.ts src/pieces/<f>.ts` equals each patch
 body; `patch -p0 -R -i <patch>` on a copy of `src/` reproduces `original/`;
 rebuilding with the documented esbuild command produces a byte-identical
-`ascii-rest.js` (sha256 above). Full src/bundle hashes are in
+`ascii-rest.js` (sha256 above). Patch bodies are `diff -u original src` with trailing whitespace trimmed from blank context lines so `git diff --check` stays clean; forward/reverse `patch -p0` still reproduces exact src/original bytes. Full src/bundle hashes are in
 `plans/features/admin-ui-r2-corrective-03/evidence/provenance/SHA256SUMS.txt`.

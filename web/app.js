@@ -3765,8 +3765,11 @@
     if (out.anomaly === null || out.anomaly === 'done>total') {
       // percent is the REAL ratio (may exceed 100 for over-limit values);
       // ratio/ariaNow stay clamped for bar fill and ARIA progressbar range.
+      // A zero denominator with positive work has no finite ratio; keep the
+      // clamped fill (100) and the explicit over-limit anomaly instead of
+      // producing Infinity/NaN in labels or ARIA.
       out.percent = out.anomaly === 'done>total'
-        ? Math.round(out.done / out.total * 100)
+        ? (out.total > 0 ? Math.round(out.done / out.total * 100) : 100)
         : Math.round(out.ratio * 100);
       out.ariaNow = out.anomaly === 'done>total' ? 100 : out.percent;
     }
@@ -9368,6 +9371,13 @@
         statusSummaryAt: 0,
         statusFullAt: 0,
         viewportWidth: (typeof window !== 'undefined' && window.innerWidth) || 1024,
+        // Measured content width of the real progress-bar containers and the
+        // actual monospace cell width (filled after mount/route render/resize)
+        // so ASCII bars fit their parent instead of guessing from viewport.
+        neuralBarFitPx: null,
+        neuralBarContextPx: null,
+        neuralBarServerPx: null,
+        neuralBarChPx: null,
         // SELF-DIAG-01 D6 (`SD1-D6-12/16`): блок «Самодиагностика» на
         // существующей странице «Статус» — снимок фактического состояния +
         // аналитика существующего события `inspect_runtime_called`.
@@ -15636,9 +15646,23 @@
       // done/total values are printed verbatim, over-limit keeps the real
       // pair and clamps only the bar fill. Legacy CSS bars are removed. ──
       _neuralBarOpts: function () {
+        var px = Number(this.neuralBarFitPx) || 0;
+        var ch = Number(this.neuralBarChPx) || 0;
+        if (px > 0) {
+          if (!(ch > 0)) ch = 7.3;
+          // One pixel of slack absorbs sub-pixel glyph rounding so
+          // scrollWidth never exceeds clientWidth in narrow cards.
+          var fit = Math.floor((px - 1) / ch);
+          if (!isFinite(fit) || fit < 20) fit = 20;
+          var measuredCols = Math.min(46, fit);
+          return { width: measuredCols,
+                   labelWidth: measuredCols >= 40 ? 10 : 6 };
+        }
+        // Pre-measurement fallback (first frame / unit tests): conservative
+        // viewport estimate, replaced by real container width after mount.
         var w = Number(this.viewportWidth) || 1024;
         if (w >= 520) return { width: 46, labelWidth: 10 };
-        var cols = Math.max(26, Math.min(40, Math.floor((w - 96) / 7.3)));
+        var cols = Math.max(20, Math.min(40, Math.floor((w - 112) / 7.5)));
         return { width: cols, labelWidth: 6 };
       },
       ctlContextBar: function () {
@@ -16795,10 +16819,24 @@
         return Math.round(c.used / c.limit * 100);
       },
       _neuralProgressOpts: function () {
+        var px = Number(this.neuralBarContextPx) || Number(this.neuralBarFitPx) || 0;
+        if (px > 0) {
+          var ch = Number(this.neuralBarChPx) || 7.3;
+          var fit = Math.floor((px - 1) / ch);
+          if (!isFinite(fit) || fit < 20) fit = 20;
+          var narrow = px < 430;
+          var maxCols = narrow ? 42 : 48;
+          var cols = Math.min(maxCols, fit);
+          if (!narrow && cols >= maxCols) {
+            return { narrow: false, opts: {} };
+          }
+          return { narrow: narrow,
+                   opts: { width: cols, labelWidth: narrow ? 7 : 10 } };
+        }
         var w = Number(this.viewportWidth) || 1024;
         if (w >= 430) return { narrow: false, opts: {} };
-        var cols = Math.max(28, Math.min(42, Math.floor((w - 96) / 7)));
-        return { narrow: true, opts: { width: cols, labelWidth: 7 } };
+        var fallbackCols = Math.max(20, Math.min(42, Math.floor((w - 112) / 7.5)));
+        return { narrow: true, opts: { width: fallbackCols, labelWidth: 7 } };
       },
       neuralContextProgress: function () {
         var p = this.neuralContextPercent;
@@ -16837,7 +16875,16 @@
         rows.push({ label: 'Диск',
                     value: diskPct != null && isFinite(Number(diskPct)) ? Number(diskPct) : null,
                     text: pctText(diskPct, false) });
-        return window.NeuralASCII.valuesProgress(rows, { width: 32, labelWidth: 6 });
+        var barOpts = { width: 32, labelWidth: 6 };
+        var barPx = Number(this.neuralBarServerPx) || Number(this.neuralBarFitPx) || 0;
+        if (barPx > 0) {
+          var barCh = Number(this.neuralBarChPx) || 7.3;
+          var fit = Math.floor((barPx - 1) / barCh);
+          if (!isFinite(fit) || fit < 26) fit = 26;
+          barOpts.width = Math.min(32, fit);
+          if (barOpts.width < 30) barOpts.labelWidth = 4;
+        }
+        return window.NeuralASCII.valuesProgress(rows, barOpts);
       },
       statusServerAria: function () {
         var parts = [];
@@ -17354,6 +17401,9 @@
           norm = '#/';
         }
         _appVm.applyRoute(norm || '#/');
+        if (typeof _appVm._scheduleNeuralBarFitSync === 'function') {
+          _appVm._scheduleNeuralBarFitSync();
+        }
         // Wave 2 UX: суб-вкладки/представления «Аналитики» парсим из RAW
         // hash (?tab=…&view=…): normalizeRoute отбрасывает query (T-1099),
         // а клик по deep-link внутри #/oversight не меняет нормализованный
@@ -17374,6 +17424,9 @@
       _onResize = function () {
         if (_appVm) {
           _appVm.viewportWidth = window.innerWidth || _appVm.viewportWidth;
+          if (typeof _appVm._scheduleNeuralBarFitSync === 'function') {
+            _appVm._scheduleNeuralBarFitSync();
+          }
           _appVm._preserveOnViewportChange();
           _appVm.reconcileLiquidGlass();
           if (typeof _appVm._syncHeaderFit === 'function') _appVm._syncHeaderFit();
@@ -17526,9 +17579,87 @@
           self.retryInitData();
         });
       }
+      this._scheduleNeuralBarFitSync();
+    },
+
+    updated: function () {
+      this._scheduleNeuralBarFitSync();
     },
 
     methods: {
+      _scheduleNeuralBarFitSync: function () {
+        if (this._barFitSyncQueued) return;
+        this._barFitSyncQueued = true;
+        var self = this;
+        var defer = (typeof this.$nextTick === 'function')
+          ? function (fn) { self.$nextTick(fn); }
+          : function (fn) { setTimeout(fn, 0); };
+        defer(function () {
+          self._barFitSyncQueued = false;
+          if (typeof self._syncNeuralBarFitPx === 'function') {
+            self._syncNeuralBarFitPx();
+          }
+        });
+      },
+      _syncNeuralBarFitPx: function () {
+        if (typeof document === 'undefined' || !document.querySelectorAll) return;
+        var els = [];
+        try {
+          els = document.querySelectorAll(
+            '.nc-ascii.nc-progress[data-neural-bar-fit]');
+        } catch (e) { els = []; }
+        var mins = { main: 0, context: 0, server: 0 };
+        var el0 = null;
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (!el || !el.getBoundingClientRect) continue;
+          var r = null;
+          try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
+          if (!r || r.width < 2 || r.height < 2) continue;
+          if (!el0) el0 = el;
+          var kind = 'main';
+          try {
+            kind = el.getAttribute('data-neural-bar-fit') || 'main';
+          } catch (eK) { kind = 'main'; }
+          if (!Object.prototype.hasOwnProperty.call(mins, kind)) kind = 'main';
+          var cw = Number(el.clientWidth) || 0;
+          if (cw > 0 && (!mins[kind] || cw < mins[kind])) mins[kind] = cw;
+        }
+        var applyMin = function (vm, prop, value) {
+          if (value > 0 && Math.abs((Number(vm[prop]) || 0) - value) > 0.5) {
+            vm[prop] = value;
+          }
+        };
+        applyMin(this, 'neuralBarFitPx', mins.main);
+        applyMin(this, 'neuralBarContextPx', mins.context);
+        applyMin(this, 'neuralBarServerPx', mins.server);
+        if (Number(this.neuralBarChPx) > 0) return;
+        var chPx = 0;
+        if (el0 && typeof document.createElement === 'function'
+            && document.body && typeof window !== 'undefined'
+            && typeof window.getComputedStyle === 'function') {
+          try {
+            var cs = window.getComputedStyle(el0);
+            if (cs && cs.fontSize && cs.fontFamily) {
+              var span = document.createElement('span');
+              span.textContent = '0000000000';
+              span.style.cssText = 'position:absolute;left:-9999px;top:0;'
+                + 'visibility:hidden;white-space:pre;padding:0;margin:0;border:0;'
+                + 'font-style:' + (cs.fontStyle || 'normal') + ';'
+                + 'font-weight:' + (cs.fontWeight || 'normal') + ';'
+                + 'font-size:' + cs.fontSize + ';'
+                + 'font-family:' + cs.fontFamily + ';'
+                + 'letter-spacing:' + (cs.letterSpacing || 'normal') + ';';
+              document.body.appendChild(span);
+              var sw = span.getBoundingClientRect
+                ? span.getBoundingClientRect().width : 0;
+              if (span.parentNode) span.parentNode.removeChild(span);
+              if (isFinite(sw) && sw > 0) chPx = sw / 10;
+            }
+          } catch (eM) { chPx = 0; }
+        }
+        if (isFinite(chPx) && chPx > 0) this.neuralBarChPx = chPx;
+      },
       aiModelGroups: function () {
         var cards = (this.statusData && this.statusData.llm) || [];
         var byGroup = {};

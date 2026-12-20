@@ -253,6 +253,8 @@
     this._scrollSourceDirty = true;
     this._scrollPrewarmQueue = [];
     this._scrollCapturing = false;
+    this._scrollLastInputAt = 0;
+    this._scrollIdleHandle = 0;
     this.vendor = this.vendor || {};
     this._revealItems = [];
     this.gl = null;
@@ -2386,13 +2388,7 @@
         // Parent is only a logical container; real content comes from split
         // child strips (prewarmed/captured like normal blocks). Drop any stale
         // whole-parent snapshot so it cannot hide/oversize the child strip cache.
-        if (this._scrollCache && this._scrollCache.has(el)) {
-          var staleSnap = this._scrollCache.get(el);
-          if (staleSnap && staleSnap.width && staleSnap.height) {
-            this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) - staleSnap.width * staleSnap.height);
-          }
-          this._scrollCache.delete(el);
-        }
+        this._scrollCacheRemove(el);
         var parentEntry = { el: el, stripOnly: true, surfaceOnly: true, headings: [] };
         this._scrollBlocks.push(parentEntry);
         var addedStrips = 0;
@@ -2528,11 +2524,41 @@
     return out.map(function (x) { return x.el; });
   };
 
+  Scene.prototype._cancelScrollPrewarm = function () {
+    if (this._scrollCaptureTimer) {
+      clearTimeout(this._scrollCaptureTimer);
+      this._scrollCaptureTimer = 0;
+    }
+    if (this._scrollIdleHandle) {
+      try {
+        if (typeof window !== 'undefined'
+            && typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(this._scrollIdleHandle);
+        } else if (typeof cancelIdleCallback === 'function') {
+          cancelIdleCallback(this._scrollIdleHandle);
+        }
+      } catch (eIdle) {}
+      this._scrollIdleHandle = 0;
+    }
+  };
+
   Scene.prototype._scheduleScrollPrewarm = function (delay) {
     var self = this;
-    if (this._scrollCaptureTimer) clearTimeout(this._scrollCaptureTimer);
+    this._cancelScrollPrewarm();
     this._scrollCaptureTimer = setTimeout(function () {
       self._scrollCaptureTimer = 0;
+      if (self._scrollSettling !== true) return;
+      // Defer the html2canvas capture to an idle window so it does not
+      // compete with active scrolling or urgent first-content work.
+      if (typeof window !== 'undefined'
+          && typeof window.requestIdleCallback === 'function') {
+        self._scrollIdleHandle = window.requestIdleCallback(function () {
+          self._scrollIdleHandle = 0;
+          if (!self.vendor.scrollHost || self._scrollSettling !== true) return;
+          self._prewarmScrollNext();
+        }, { timeout: 600 });
+        return;
+      }
       self._prewarmScrollNext();
     }, delay == null ? 60 : delay);
   };
@@ -2544,6 +2570,14 @@
     if (snapInfo && snapInfo.width && snapInfo.height) {
       this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
         snapInfo.width * snapInfo.height);
+    }
+    // Evicted blocks must be eligible for immediate fallback and a later
+    // prewarm again once they return near the viewport.
+    if (this._scrollSnapshotEls && typeof this._scrollSnapshotEls.delete === 'function') {
+      this._scrollSnapshotEls.delete(el);
+    }
+    if (this._scrollSnapshotFailed && typeof this._scrollSnapshotFailed.delete === 'function') {
+      this._scrollSnapshotFailed.delete(el);
     }
     this._scrollSourceDirty = true;
     return true;
@@ -2582,6 +2616,10 @@
     var pix = snap.width * snap.height;
     if (!isFinite(pix) || pix <= 0 || pix > 3600000) return false;
     var existing = this._scrollCache.get(el) || null;
+    var existingSnap = !!(existing && this._scrollSnapshotEls
+      && this._scrollSnapshotEls.has(el));
+    var existingFailed = !!(existing && this._scrollSnapshotFailed
+      && this._scrollSnapshotFailed.has(el));
     if (existing) this._scrollCacheRemove(el);
     this._evictScrollCache(pix);
     if (this._scrollCache.size >= 14 ||
@@ -2590,6 +2628,8 @@
         this._scrollCache.set(el, existing);
         this._scrollCachePixels = (this._scrollCachePixels || 0) +
           existing.width * existing.height;
+        if (existingSnap && this._scrollSnapshotEls) this._scrollSnapshotEls.add(el);
+        if (existingFailed && this._scrollSnapshotFailed) this._scrollSnapshotFailed.add(el);
         this._scrollSourceDirty = true;
       }
       return false;
@@ -2812,7 +2852,7 @@
     this._scrollBlocks = [];
     this._scrollHeadings = [];
     this._scrollSourceDirty = true;
-    if (this._scrollCaptureTimer) { clearTimeout(this._scrollCaptureTimer); this._scrollCaptureTimer = 0; }
+    this._cancelScrollPrewarm();
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
   };
 
@@ -3154,7 +3194,7 @@
   };
 
   Scene.prototype.detachScroll = function () {
-    if (this._scrollCaptureTimer) { clearTimeout(this._scrollCaptureTimer); this._scrollCaptureTimer = 0; }
+    this._cancelScrollPrewarm();
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
     if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = 0; }
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
@@ -3285,10 +3325,13 @@
       if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
       this._scrollSourceDirty = true;
     }
-    // Cancel pending settle/hide timers synchronously on any real scroll so a
-    // previously scheduled hand-off cannot hide/reset the frontier mid-wheel.
+    // Cancel pending settle/hide/prewarm timers synchronously on any real
+    // scroll so a previously scheduled hand-off or html2canvas snapshot cannot
+    // overlap the active scroll.
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    this._cancelScrollPrewarm();
+    this._scrollLastInputAt = nowMs();
     this._scrollSettling = false;
     this._showScrollOverlay();
     if (this.vendor.scrollEngine.poke) {
@@ -4447,10 +4490,10 @@
     item._raf = requestAnimationFrame(sweep);
     removePending();
     var moveListener2 = function () {
-      if (!target.isConnected) { cleanup(); return; }
+      if (!target.isConnected) { finish(); return; }
       var r = target.getBoundingClientRect();
       if (item.rect && (Math.abs(r.left - item.rect.left) > 2 ||
-          Math.abs(r.top - item.rect.top) > 2)) cleanup();
+          Math.abs(r.top - item.rect.top) > 2)) finish();
     };
     item._moveListener = moveListener2;
     window.addEventListener('scroll', moveListener2, true);

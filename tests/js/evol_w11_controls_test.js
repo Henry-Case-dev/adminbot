@@ -272,6 +272,46 @@ function resetViewport() {
   assert.strictEqual(p.ratio, 1, 'полоса не уезжает за 100 %');
   assert.ok(p.ariaText.indexOf('больше лимита') >= 0, 'аномалия видна в тексте');
 
+  // R03-02-EDGE: done>0 при total=0 — без Infinity/NaN, аномалия сохранена.
+  p = methods.ctlProgress.call({}, 5, 0, { unit: 'шагов' });
+  assert.strictEqual(p.anomaly, 'done>total', 'total=0, done>0 остаётся аномалией');
+  assert.ok(Number.isFinite(p.percent), 'percent конечный (не Infinity)');
+  assert.strictEqual(p.percent, 100, 'заливка клампится к 100');
+  assert.strictEqual(p.ariaNow, 100);
+  assert.ok(p.ariaText.indexOf('больше лимита') >= 0);
+
+  // R03-02-MOB: opts полос берут фактическую ширину контейнера и шрифта.
+  let o = computed._neuralBarOpts.call({
+    viewportWidth: 390, neuralBarFitPx: 280, neuralBarChPx: 7.25,
+  });
+  assert.ok(o.width * 7.25 <= 280, '390: полоса помещается в 280px контейнер');
+  assert.strictEqual(o.labelWidth, 6);
+  o = computed._neuralBarOpts.call({
+    viewportWidth: 320, neuralBarFitPx: 238, neuralBarChPx: 7.25,
+  });
+  assert.ok(o.width * 7.25 <= 238, '320: полоса помещается в 238px контейнер');
+  o = computed._neuralBarOpts.call({
+    viewportWidth: 1440, neuralBarFitPx: 1000, neuralBarChPx: 7.25,
+  });
+  assert.strictEqual(o.width, 46, 'desktop сохраняет широкую полосу');
+  assert.strictEqual(o.labelWidth, 10);
+  const np = computed._neuralProgressOpts.call({
+    viewportWidth: 320, neuralBarFitPx: 238, neuralBarChPx: 7.25,
+  });
+  assert.ok(np.narrow && np.opts.width * 7.25 <= 238,
+    'context bar также размеряется по контейнеру');
+  const sp = computed.statusServerProgress.call({
+    neuralBarFitPx: 238, neuralBarChPx: 7.25,
+    statusSys: { cpu: 23.4, mem: { percent: 61 }, disk: { percent: 51 } },
+    ctlMemProg: null, ctlDiskProg: null,
+  });
+  if (sp) {
+    for (const line of sp.split('\n')) {
+      if (line.trim()) assert.ok(line.length <= 32,
+        'server bars fit measured narrow container');
+    }
+  }
+
   // Отрицательные значения — ошибка, а не «0 %».
   p = methods.ctlProgress.call({}, -5, 10, {});
   assert.strictEqual(p.anomaly, 'negative');

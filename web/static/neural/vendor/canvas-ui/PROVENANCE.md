@@ -96,13 +96,13 @@ full diffs `original -> src`.
 
 | Patch | SHA-256 |
 |---|---|
-| `canvas-ui-DecryptRevealVanilla.ts.c03.patch` | `3f6f883bcb39746822606e9a665f9c23eb057fc1dba5815d2f21c7c1f09b488d` |
-| `canvas-ui-ParticleScrollVanilla.ts.c03.patch` | `a220bb8d353f43b9cbec30e3e94167f3b236f6b817b9741ac90137dafda106f3` |
-| `canvas-ui-ParticleSelectVanilla.ts.c03.patch` | `116f74d1bcd4cfb541a205547f48f785987bb3b9f41ed7ba5b3055beef21095a` |
-| `canvas-ui-VHSVanilla.ts.c03.patch` | `4b1f53964704a086f10ec7e93a593d838932457df9e94470e4fc2ed2f13d1266` |
+| `canvas-ui-DecryptRevealVanilla.ts.c03.patch` | `bcdd9c8f9ec345898ca9af7b9884b355464fcd96a93b2ec00bb6b3f73958051e` |
+| `canvas-ui-ParticleScrollVanilla.ts.c03.patch` | `b8e5e32ba6e46aaf8ef79c1f73d336a4d8f390419f9c6e105c0f8d813ce56a96` |
+| `canvas-ui-ParticleSelectVanilla.ts.c03.patch` | `1d5970c5ff10680933a2bd84b33dcb5afa12ebf3b6923325906779f3ef286134` |
+| `canvas-ui-VHSVanilla.ts.c03.patch` | `8c2d202c95c3a6f5d58ab668d6064502e907566ab5152852784ece08678e5aa2` |
 | `canvas-ui.js` (build output) | `90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8` |
 
 Verification (run from repo root or a temp copy): `diff -u original/<f>.ts
 src/<f>.ts` equals the patch body; `patch -p0 -R -i <patch>` on a copy of
 `src/` reproduces `original/`; rebuilding with the documented esbuild command
-produces a byte-identical `canvas-ui.js` (sha256 above).
+produces a byte-identical `canvas-ui.js` (sha256 above). Patch bodies are `diff -u original src` with trailing whitespace trimmed from blank context lines so `git diff --check` stays clean; forward/reverse `patch -p0` still reproduces exact src/original bytes.

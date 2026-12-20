@@ -6605,7 +6605,7 @@
                       (<b>{{ embedModelSwap.old_model }}</b>) до готовности
                       нового (<b>{{ embedModelSwap.new_model }}</b>).
                     </div>
-                    <pre class="nc-ascii nc-progress mb-2" role="progressbar"
+                    <pre class="nc-ascii nc-progress mb-2" data-neural-bar-fit="main" role="progressbar"
                          :aria-valuenow="embedSwapPercent()" aria-valuemin="0"
                          aria-valuemax="100" data-embed-swap-bar data-embed-swap-counts
                          :aria-label="'Обработано ' + embedModelSwap.processed + ' из ' + embedModelSwap.total">{{ embedSwapBar }}</pre>
@@ -7413,7 +7413,7 @@
                       (<b>{{ embedModelSwap.old_model }}</b>) до готовности
                       нового (<b>{{ embedModelSwap.new_model }}</b>).
                     </div>
-                    <pre class="nc-ascii nc-progress mb-2" role="progressbar"
+                    <pre class="nc-ascii nc-progress mb-2" data-neural-bar-fit="main" role="progressbar"
                          :aria-valuenow="embedSwapPercent()" aria-valuemin="0"
                          aria-valuemax="100" data-embed-swap-bar data-embed-swap-counts
                          :aria-label="'Обработано ' + embedModelSwap.processed + ' из ' + embedModelSwap.total">{{ embedSwapBar }}</pre>
@@ -10736,12 +10736,12 @@
                 <neural-ascii v-if="budgetBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
                 <div v-else-if="budgetInfo && budgetInfo.global">
                   <template v-if="budgetInfo.global.calls.used || budgetInfo.global.tokens.used">
-                    <pre class="nc-ascii nc-progress" role="progressbar"
+                    <pre class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlCallsProg.state"
                          :aria-valuenow="ctlCallsProg.ariaNow"
                          :aria-label="ctlCallsProg.ariaText">{{ ctlCallsBar }}</pre>
-                    <pre class="nc-ascii nc-progress" role="progressbar"
+                    <pre class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlTokensProg.state"
                          :aria-valuenow="ctlTokensProg.ariaNow"
@@ -12738,7 +12738,7 @@
                     <a href="#/oversight" class="text-xs underline text-violet-300">Полная аналитика →</a>
                   </div>
                   <div class="mb-2">
-                    <pre v-if="ctlContextBar" class="nc-ascii nc-progress" role="progressbar"
+                    <pre v-if="ctlContextBar" class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlContextProg.state"
                          :aria-valuenow="ctlContextProg.ariaNow"
@@ -12749,14 +12749,14 @@
                     </div>
                   </div>
                   <div class="mb-2" v-if="budgetInfo && budgetInfo.global">
-                    <pre class="nc-ascii nc-progress" role="progressbar"
+                    <pre class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlCallsProg.state"
                          :aria-valuenow="ctlCallsProg.ariaNow"
                          :aria-label="ctlCallsProg.ariaText">{{ ctlCallsBar }}</pre>
                   </div>
                   <div class="mb-2" v-if="cognition && cognition.dream && cognition.dream.budget">
-                    <pre class="nc-ascii nc-progress" role="progressbar"
+                    <pre class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                          aria-valuemin="0" aria-valuemax="100"
                          :data-state="ctlDreamProg.state"
                          :aria-valuenow="ctlDreamProg.ariaNow"
@@ -20326,7 +20326,7 @@
                   <span class="nc-row__value">{{ statusData ? neuralLastAction : '—' }}</span>
                 </div>
                 <div v-if="neuralContextProgress" class="nc-metric-group">
-                  <pre class="nc-ascii nc-progress" role="progressbar"
+                  <pre class="nc-ascii nc-progress" data-neural-bar-fit="context" role="progressbar"
                        aria-label="Заполнение контекста"
                        aria-valuemin="0" aria-valuemax="100"
                        :aria-valuenow="neuralContextPercent">{{ neuralContextProgress }}</pre>
@@ -20640,7 +20640,7 @@
                          (unified segmented style). No legacy CSS bars and no
                          duplicate CPU gauge; unknown/stale/error render empty bars
                          with "—" instead of a fake 0 %. -->
-                    <pre class="nc-ascii nc-progress status-server__bars" role="img"
+                    <pre class="nc-ascii nc-progress status-server__bars" data-neural-bar-fit="server" role="img"
                          :aria-label="statusServerAria">{{ statusServerProgress }}</pre>
                     <div v-if="statusServerDetail" class="text-xs text-gray-500 status-server__detail">
                       {{ statusServerDetail }}
@@ -22150,7 +22150,7 @@
                         @click="loadBudgetInfo()" aria-label="Обновить" title="Обновить">⟳</button>
               </div>
               <div class="budget-row" v-if="budgetInfo && budgetInfo.global">
-                <pre v-if="budgetInfo.global.calls && budgetInfo.global.calls.limit" class="nc-ascii nc-progress" role="progressbar"
+                <pre v-if="budgetInfo.global.calls && budgetInfo.global.calls.limit" class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                      aria-valuemin="0" aria-valuemax="100"
                      :data-state="ctlCallsProg.state"
                      :aria-valuenow="ctlCallsProg.ariaNow"
@@ -22160,7 +22160,7 @@
                      data-progress-anomaly>{{ ctlCallsProg.ariaText }}</div>
               </div>
               <div class="budget-row" v-if="cognition && cognition.dream && cognition.dream.budget">
-                <pre v-if="cognition.dream.budget.tokens_limit" class="nc-ascii nc-progress" role="progressbar"
+                <pre v-if="cognition.dream.budget.tokens_limit" class="nc-ascii nc-progress" data-neural-bar-fit="main" role="progressbar"
                      aria-valuemin="0" aria-valuemax="100"
                      :data-state="ctlDreamProg.state"
                      :aria-valuenow="ctlDreamProg.ariaNow"
@@ -23990,7 +23990,7 @@
                 <div class="flex items-center justify-between mb-1">
                   <span>{{ dossierRebuildStageText(dossierRebuildJob) }}</span>
                 </div>
-                <pre v-if="dossierRebuildIsActive(dossierRebuildJob)" class="nc-ascii nc-progress mb-2"
+                <pre v-if="dossierRebuildIsActive(dossierRebuildJob)" class="nc-ascii nc-progress mb-2" data-neural-bar-fit="main"
                      role="progressbar" aria-valuemin="0" aria-valuemax="100"
                      :aria-valuenow="dossierRebuildJob.percent"
                      :aria-label="dossierRebuildStageText(dossierRebuildJob) + ': ' + dossierRebuildJob.processed + ' из ' + dossierRebuildJob.total + ' чанков'">{{ dossierRebuildBar }}</pre>

@@ -366,10 +366,51 @@ function loadAscii() {
     'R03-03 synthetic skeleton bars removed from scroll capture');
   assert.ok(/if \(this\._scrollSettling === false\) return;/.test(SCENE),
     'R03-03 html2canvas prewarm never runs inside active scroll');
+  assert.ok(/_scrollCacheRemove = function[\s\S]{0,900}_scrollSnapshotEls\.delete\(el\)[\s\S]{0,200}_scrollSnapshotFailed\.delete\(el\)/
+    .test(SCENE),
+    'R03-03 cache eviction clears snapshot/failed marks so evicted blocks fallback/reprewarm');
+  assert.ok(/moveListener2 = function[\s\S]{0,320}finish\(\);[\s\S]{0,320}finish\(\);/
+    .test(SCENE),
+    'R03-04 scroll move listener uses wrapped cleanup (no listener residue on cancel)');
+  assert.ok(/requestIdleCallback/.test(SCENE) && /_cancelScrollPrewarm/.test(SCENE),
+    'R03-03 prewarm is deferred to idle/cancelled on active scroll');
   const sbs = SCENE.slice(SCENE.indexOf('var SCROLL_BLOCK_SELECTOR = ['), SCENE.indexOf('var SCROLL_HEADING_SELECTOR = ['));
   assert.ok(sbs.indexOf("'.nc-page-frame'") < 0 && sbs.indexOf("'.nc-frame'") < 0 &&
     sbs.indexOf(".nc-frame:not(.nc-page-frame)") >= 0,
     'R03-03 whole page frame is never captured as a scroll block/snapshot');
+
+  // R03-02-MOB: bars sized from the real container fit 320/390 with full
+  // numeric values (no clipped `24000/120000` / `18/100`).
+  {
+    const ctx = loadAscii();
+    const NA = ctx.NeuralASCII;
+    for (const width of [38, 32]) {
+      const lw = width >= 40 ? 10 : 6;
+      const tokens = NA.valuesProgress([
+        { label: 'Токены', value: 20, text: '24000/120000' }
+      ], { width: width, labelWidth: lw });
+      const calls = NA.valuesProgress([
+        { label: 'Фон', value: 18, text: '18/100' }
+      ], { width: width, labelWidth: lw });
+      for (const out of [tokens, calls]) {
+        for (const line of out.split('\n')) {
+          if (line.trim()) assert.ok(line.length <= width,
+            'R03-02-MOB bar line fits measured container cols=' + width);
+        }
+      }
+      assert.ok(tokens.indexOf('24000/120000') >= 0,
+        'R03-02-MOB full token budget value stays readable at cols=' + width);
+      assert.ok(calls.indexOf('18/100') >= 0,
+        'R03-02-MOB full calls budget value stays readable at cols=' + width);
+    }
+    assert.ok(APP.indexOf('_syncNeuralBarFitPx') >= 0 &&
+      APP.indexOf('neuralBarFitPx') >= 0 &&
+      APP.indexOf('neuralBarChPx') >= 0 &&
+      APP.indexOf('_scheduleNeuralBarFitSync') >= 0,
+      'R03-02-MOB bar options derive from measured container/font width');
+    assert.ok((INDEX.match(/data-neural-bar-fit/g) || []).length >= 12,
+      'R03-02-MOB progress-bar containers marked for real width measurement');
+  }
 
   // R03-04 Shop/connection modal/long blocks/scroll ownership.
   const secStart = SCENE.indexOf('var REVEAL_SECTION_SELECTOR = [');
