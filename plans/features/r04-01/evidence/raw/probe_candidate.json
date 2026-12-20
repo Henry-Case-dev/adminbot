@@ -8,14 +8,71 @@
  "emulation": "headless Chromium/SwiftShader software WebGL; no hardware GPU/Telegram",
  "scenarios": {
   "fixedPhase": {
+   "controls": {
+    "button": {
+     "rect": [
+      309,
+      668.484,
+      387.656,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать"
+    },
+    "after": {
+     "rect": [
+      399.656,
+      674.484,
+      482.188,
+      690.484
+     ],
+     "fill": "rgba(0, 0, 0, 0)",
+     "color": "rgb(233, 235, 239)",
+     "text": "после поля"
+    },
+    "secret": {
+     "rect": [
+      51,
+      668.484,
+      309,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": ""
+    },
+    "log": {
+     "rect": [
+      51,
+      1220.078,
+      1285,
+      1250.875
+     ],
+     "fill": "rgb(240, 128, 136)",
+     "color": "rgb(240, 128, 136)",
+     "text": "private log row · не захватывать"
+    },
+    "link": {
+     "rect": [
+      51,
+      1770.469,
+      245.016,
+      1786.469
+     ],
+     "fill": "rgb(169, 198, 255)",
+     "color": "rgb(169, 198, 255)",
+     "text": "ссылка с подчёркиванием"
+    }
+   },
    "top": 585,
    "clientH": 726,
    "scrollH": 3148,
-   "cache": 7,
+   "cache": 6,
    "cacheShapes": {
-    "snapshot": 7
+    "snapshot": 6
    },
-   "cachePixels": 1555200,
+   "cachePixels": 1299200,
    "blocks": 9,
    "masked": [
     {
@@ -213,7 +270,7 @@
     ],
     "overlayVisible": "visible",
     "cacheShapes": {
-     "snapshot": 7
+     "snapshot": 6
     },
     "sourceSize": [
      1280,
@@ -232,7 +289,7 @@
     ],
     "overlayVisible": "visible",
     "cacheShapes": {
-     "snapshot": 7
+     "snapshot": 6
     },
     "sourceSize": [
      1280,
@@ -251,7 +308,7 @@
     ],
     "overlayVisible": "visible",
     "cacheShapes": {
-     "snapshot": 7
+     "snapshot": 6
     },
     "sourceSize": [
      1280,
@@ -275,7 +332,7 @@
     ],
     "overlayVisible": "visible",
     "cacheShapes": {
-     "snapshot": 7
+     "snapshot": 6
     },
     "sourceSize": [
      1280,
@@ -294,7 +351,7 @@
     ],
     "overlayVisible": "visible",
     "cacheShapes": {
-     "snapshot": 7
+     "snapshot": 6
     },
     "sourceSize": [
      1280,
@@ -325,10 +382,32 @@
    },
    "textFill": "rgb(255, 212, 121)",
    "text": "CPU 99.9%",
-   "beforeSnapshotTail": "AAmQAAmQAAmQAAmQAAmMfgKjZYb/DwAA//++lD1OAAAABklEQVQDANORJENgb15SAAAAAElFTkSuQmCC",
-   "afterSnapshotTail": "IAESIAESIAESIAESGP4EhssM/x8AAP//Zg+w4QAAAAZJREFUAwArUI1DzBWbzQAAAABJRU5ErkJggg==",
+   "beforeSnapshotTail": "gARIgARIgARIgARIgARGPoGRMsP/BwAA///z3qolAAAABklEQVQDAACiemGD+yLSAAAAAElFTkSuQmCC",
+   "afterSnapshotTail": "AAmQAAmQAAmQAAmQAAkMfQJDZYb/DwAA//+ndVppAAAABklEQVQDAFhS42GYBUccAAAAAElFTkSuQmCC",
    "snapshotChanged": true,
    "masksAfterUpdate": 0
+  },
+  "inFlightMutation": {
+   "genInvalidated": 2,
+   "mid": {
+    "liveText": "CPU 77.7%",
+    "oldText": "CPU 99.9%",
+    "mutated": true,
+    "cacheIsOldRef": false,
+    "inSnapshotEls": false,
+    "cacheShape": "fallback",
+    "gen": 3
+   },
+   "after": {
+    "liveText": "CPU 77.7%",
+    "cacheShape": "snapshot",
+    "cacheIsOldRef": false,
+    "cacheIsNewRef": true,
+    "inSnapshotEls": true,
+    "gen": 3,
+    "calls": 2,
+    "newSnapAvailable": true
+   }
   },
   "interactions": {
    "preMasks": 1,
@@ -370,6 +449,33 @@
   },
   "structural": {
    "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
     "top": 585,
     "clientH": 726,
     "scrollH": 3090,
@@ -1419,6 +1525,8 @@
    },
    "drawModes": [
     5,
+    0,
+    5,
     0
    ]
   },
@@ -1436,6 +1544,33 @@
   },
   "cold": {
    "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
     "top": 585,
     "clientH": 726,
     "scrollH": 3090,
@@ -1647,12 +1782,12 @@
     "w": 1280,
     "h": 726,
     "ch": 4,
-    "nonzeroPct": 1.178,
-    "opaquePct": 0.535,
+    "nonzeroPct": 1.224,
+    "opaquePct": 0.548,
     "maxAlphaRunPx": 22,
     "maxAlphaRunY": 577,
     "fullWidthOpaqueRowsPct": 0.0,
-    "meanAlpha": 0.00744
+    "meanAlpha": 0.00768
    },
    "base": {
     "w": 1280,
@@ -1669,18 +1804,18 @@
     "w": 1280,
     "h": 726,
     "ch": 4,
-    "nonzeroPct": 1.047,
+    "nonzeroPct": 1.077,
     "opaquePct": 0.374,
     "maxAlphaRunPx": 20,
     "maxAlphaRunY": 563,
     "fullWidthOpaqueRowsPct": 0.0,
-    "meanAlpha": 0.00578
+    "meanAlpha": 0.00584
    },
    "finalVsDom": {
     "pixels": 1024000,
-    "mean": 0.505,
-    "max": 616,
-    "changedPct": 0.742
+    "mean": 0.525,
+    "max": 654,
+    "changedPct": 0.758
    },
    "rowProfile": {
     "maxRowChangedPct": 28.83,
@@ -1751,8 +1886,8 @@
     }
    ],
    "pointsNearGlyphs": {
-    "sampledParticlePixels": 2427,
-    "nearGlyphPct": 100.0
+    "sampledParticlePixels": 2489,
+    "nearGlyphPct": 99.24
    },
    "overlayRect": [
     0,
@@ -1818,8 +1953,8 @@
    "activeSourceAlpha": [
     {
      "pixels": 254720,
-     "nonzeroPct": 4.297,
-     "meanAlpha": 6.922
+     "nonzeroPct": 4.464,
+     "meanAlpha": 7.149
     }
    ],
    "activeBaseAlpha": [
@@ -1829,6 +1964,72 @@
      "meanAlpha": 4.152
     }
    ],
+   "controls": {
+    "button": {
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать",
+     "activeBright": {
+      "brightPx": 127,
+      "pixels": 2291
+     },
+     "domBright": {
+      "brightPx": 127,
+      "pixels": 2291
+     },
+     "activeVsDom": {
+      "pixels": 2291,
+      "mean": 0.007,
+      "max": 21,
+      "changedPct": 0.0
+     },
+     "sourceAlpha": {
+      "pixels": 2291,
+      "nonzeroPct": 0.0,
+      "meanAlpha": 0.0
+     }
+    },
+    "after": {
+     "fill": "rgba(0, 0, 0, 0)",
+     "sourceAlpha": {
+      "pixels": 1312,
+      "nonzeroPct": 32.317,
+      "meanAlpha": 44.026
+     },
+     "activeBright": {
+      "brightPx": 0,
+      "pixels": 1312
+     },
+     "domBright": {
+      "brightPx": 202,
+      "pixels": 1312
+     },
+     "alignment": {
+      "sourcePx": 424,
+      "domPx": 202,
+      "sourceCentroidScreen": [
+       440.04,
+       682.84
+      ],
+      "domCentroidScreen": [
+       439.76,
+       682.19
+      ],
+      "deltaPx": [
+       0.28,
+       0.65
+      ]
+     }
+    },
+    "secret": {
+     "fill": "rgb(233, 235, 239)",
+     "sourceAlpha": {
+      "pixels": 7482,
+      "nonzeroPct": 0.0,
+      "meanAlpha": 0.0
+     }
+    }
+   },
    "drawsAvailable": true,
    "overlayClip": "none",
    "overlayVisible": "visible",

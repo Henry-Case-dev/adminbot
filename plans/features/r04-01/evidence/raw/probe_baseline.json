@@ -8,6 +8,63 @@
  "emulation": "headless Chromium/SwiftShader software WebGL; no hardware GPU/Telegram",
  "scenarios": {
   "fixedPhase": {
+   "controls": {
+    "button": {
+     "rect": [
+      309,
+      668.484,
+      387.656,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать"
+    },
+    "after": {
+     "rect": [
+      399.656,
+      674.484,
+      482.188,
+      690.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "после поля"
+    },
+    "secret": {
+     "rect": [
+      51,
+      668.484,
+      309,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": ""
+    },
+    "log": {
+     "rect": [
+      51,
+      1220.078,
+      1285,
+      1250.875
+     ],
+     "fill": "rgb(240, 128, 136)",
+     "color": "rgb(240, 128, 136)",
+     "text": "private log row · не захватывать"
+    },
+    "link": {
+     "rect": [
+      51,
+      1770.469,
+      245.016,
+      1786.469
+     ],
+     "fill": "rgb(169, 198, 255)",
+     "color": "rgb(169, 198, 255)",
+     "text": "ссылка с подчёркиванием"
+    }
+   },
    "top": 585,
    "clientH": 726,
    "scrollH": 3148,
@@ -283,6 +340,9 @@
    "snapshotChanged": true,
    "masksAfterUpdate": 0
   },
+  "inFlightMutation": {
+   "error": "skipped: baseline has no _invalidateScrollBlock"
+  },
   "interactions": {
    "preMasks": 0,
    "preMaskedCards": [],
@@ -317,6 +377,33 @@
   },
   "structural": {
    "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
     "top": 585,
     "clientH": 726,
     "scrollH": 3090,
@@ -1290,6 +1377,33 @@
   },
   "cold": {
    "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
     "top": 585,
     "clientH": 726,
     "scrollH": 3090,
@@ -1518,16 +1632,16 @@
     "w": 1280,
     "h": 726,
     "ch": 4,
-    "nonzeroPct": 64.997,
-    "opaquePct": 63.201,
+    "nonzeroPct": 65.01,
+    "opaquePct": 63.204,
     "maxAlphaRunPx": 1256,
     "maxAlphaRunY": 654,
     "fullWidthOpaqueRowsPct": 62.81,
-    "meanAlpha": 0.63891
+    "meanAlpha": 0.63897
    },
    "finalVsDom": {
     "pixels": 1024000,
-    "mean": 2.434,
+    "mean": 2.479,
     "max": 707,
     "changedPct": 11.495
    },
@@ -1653,7 +1767,7 @@
      {
       "y": 620,
       "changedPct": 65.62,
-      "meanDiff": 9.9
+      "meanDiff": 9.88
      }
     ],
     "commonLineCount": 120
@@ -1707,9 +1821,9 @@
     },
     {
      "pixels": 107520,
-     "mean": 2.274,
+     "mean": 2.264,
      "max": 669,
-     "changedPct": 3.278
+     "changedPct": 3.246
     }
    ],
    "allGapDiff": [
@@ -1727,13 +1841,13 @@
     },
     {
      "pixels": 107520,
-     "mean": 2.274,
+     "mean": 2.264,
      "max": 669,
-     "changedPct": 3.278
+     "changedPct": 3.246
     }
    ],
    "pointsNearGlyphs": {
-    "sampledParticlePixels": 150810,
+    "sampledParticlePixels": 150874,
     "nearGlyphPct": 100.0
    },
    "overlayRect": [
@@ -1793,6 +1907,72 @@
    ],
    "activeSourceAlpha": [],
    "activeBaseAlpha": [],
+   "controls": {
+    "button": {
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать",
+     "activeBright": {
+      "brightPx": 0,
+      "pixels": 2291
+     },
+     "domBright": {
+      "brightPx": 127,
+      "pixels": 2291
+     },
+     "activeVsDom": {
+      "pixels": 2291,
+      "mean": 39.893,
+      "max": 707,
+      "changedPct": 99.04
+     },
+     "sourceAlpha": {
+      "pixels": 1298,
+      "nonzeroPct": 100.0,
+      "meanAlpha": 251.22
+     }
+    },
+    "after": {
+     "fill": "rgb(233, 235, 239)",
+     "sourceAlpha": {
+      "pixels": 744,
+      "nonzeroPct": 100.0,
+      "meanAlpha": 255.0
+     },
+     "activeBright": {
+      "brightPx": 0,
+      "pixels": 1312
+     },
+     "domBright": {
+      "brightPx": 202,
+      "pixels": 1312
+     },
+     "alignment": {
+      "sourcePx": 744,
+      "domPx": 202,
+      "sourceCentroidScreen": [
+       440.67,
+       682.41
+      ],
+      "domCentroidScreen": [
+       439.76,
+       682.19
+      ],
+      "deltaPx": [
+       0.9,
+       0.23
+      ]
+     }
+    },
+    "secret": {
+     "fill": "rgb(233, 235, 239)",
+     "sourceAlpha": {
+      "pixels": 4268,
+      "nonzeroPct": 0.0,
+      "meanAlpha": 0.0
+     }
+    }
+   },
    "drawsAvailable": true,
    "overlayClip": "inset(552px 0px 0px)",
    "overlayVisible": "visible",
@@ -1806,6 +1986,8 @@
     726
    ],
    "drawModes": [
+    5,
+    0,
     5,
     0
    ]

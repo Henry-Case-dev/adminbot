@@ -1,3 +1,5 @@
+== product commit ==
+793a1f9a69f5936a35b6819fbdec52fc32b7919c
 == node --check ==
 OK web/static/neural/neural-scene.js
 OK web/static/neural/neural-vendor.js
@@ -17,3 +19,7 @@ admin_ui_r2_live_fix_03_test.js: ADMIN-UI-R2-LIVE-FIX-03-OK
 evol_glass_seam_test.js: EVOL-GLASS-SEAM-OK
 p0_disk_status_thresholds_test.js: P0-DISK-STATUS-OK
 evol_w11_controls_test.js: EVOL-W11-CONTROLS-OK
+== browser regression test ==
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 8.28s

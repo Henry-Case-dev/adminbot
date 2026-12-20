@@ -181,6 +181,48 @@ def map_box(box, rect, im):
     sx = im['w'] / max(1, w); sy = im['h'] / max(1, h)
     return [(box[0]-l)*sx, (box[1]-t)*sy, (box[2]-l)*sx, (box[3]-t)*sy]
 
+def bright_in(im, box, threshold=150):
+    w, h, ch, d = im['w'], im['h'], im['ch'], im['data']
+    x0, y0, x1, y1 = [int(round(v)) for v in box]
+    x0 = max(0, x0); y0 = max(0, y0); x1 = min(w, x1); y1 = min(h, y1)
+    n = 0; total = 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            i = (y * w + x) * ch
+            total += 1
+            if d[i] > threshold and d[i+1] > threshold and d[i+2] > threshold:
+                n += 1
+    return {'brightPx': n, 'pixels': total}
+
+def centroid_compare(dom_im, source_im, box, rect):
+    mp = map_box(box, rect, source_im)
+    w, h, d = source_im['w'], source_im['h'], source_im['data']
+    x0, y0, x1, y1 = [int(round(v)) for v in mp]
+    x0 = max(0, x0); y0 = max(0, y0); x1 = min(w, x1); y1 = min(h, y1)
+    scx = scy = sn = 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if d[(y * w + x) * 4 + 3] > 8:
+                scx += x; scy += y; sn += 1
+    dw, dh, dc, dd = dom_im['w'], dom_im['h'], dom_im['ch'], dom_im['data']
+    dx0, dy0, dx1, dy1 = [int(round(v)) for v in box]
+    dx0 = max(0, dx0); dy0 = max(0, dy0); dx1 = min(dw, dx1); dy1 = min(dh, dy1)
+    dcx = dcy = dn = 0
+    for y in range(dy0, dy1):
+        for x in range(dx0, dx1):
+            i = (y * dw + x) * dc
+            if dd[i] > 150 and dd[i+1] > 150 and dd[i+2] > 150:
+                dcx += x; dcy += y; dn += 1
+    if not sn or not dn:
+        return {'sourcePx': sn, 'domPx': dn, 'deltaPx': None}
+    fx = source_im['w'] / max(1, rect[2]); fy = source_im['h'] / max(1, rect[3])
+    scx_s = rect[0] + (scx / sn) / fx; scy_s = rect[1] + (scy / sn) / fy
+    dcx_s = dcx / dn; dcy_s = dcy / dn
+    return {'sourcePx': sn, 'domPx': dn,
+            'sourceCentroidScreen': [round(scx_s, 2), round(scy_s, 2)],
+            'domCentroidScreen': [round(dcx_s, 2), round(dcy_s, 2)],
+            'deltaPx': [round(scx_s - dcx_s, 2), round(scy_s - dcy_s, 2)]}
+
 def analyze_frame(dom_im, final_im, base_im, points_im, source_im, state, label, out_dir):
     rect = state['overlayRect'] or [0, 0, dom_im['w'], dom_im['h']]
     cards = state['cards']; gaps = state['gaps']; h = dom_im['h']; w = dom_im['w']
@@ -223,6 +265,30 @@ def analyze_frame(dom_im, final_im, base_im, points_im, source_im, state, label,
             active_boxes.append(map_box((0, y0, w, y1), rect, source_im))
     res['activeSourceAlpha'] = [alpha_region(source_im, b) for b in active_boxes[:3]]
     res['activeBaseAlpha'] = [alpha_region(base_im, b) for b in active_boxes[:3]]
+    ctrl = state.get('controls') or {}
+    btn = ctrl.get('button'); after = ctrl.get('after'); secret = ctrl.get('secret')
+    if btn and btn.get('rect'):
+        box = btn['rect']
+        res['controls'] = {
+            'button': {
+                'fill': btn.get('fill'), 'color': btn.get('color'), 'text': btn.get('text'),
+                'activeBright': bright_in(final_im, box), 'domBright': bright_in(dom_im, box),
+                'activeVsDom': diff_region(dom_im, final_im, box),
+                'sourceAlpha': alpha_region(source_im, map_box(box, rect, source_im)),
+            }
+        }
+        if after and after.get('rect'):
+            res['controls']['after'] = {
+                'fill': after.get('fill'),
+                'sourceAlpha': alpha_region(source_im, map_box(after['rect'], rect, source_im)),
+                'activeBright': bright_in(final_im, after['rect']), 'domBright': bright_in(dom_im, after['rect']),
+                'alignment': centroid_compare(dom_im, source_im, after['rect'], rect),
+            }
+        if secret and secret.get('rect'):
+            res['controls']['secret'] = {
+                'fill': secret.get('fill'),
+                'sourceAlpha': alpha_region(source_im, map_box(secret['rect'], rect, source_im)),
+            }
     return res
 
 def run_probe(args):
@@ -374,6 +440,75 @@ def run_probe(args):
                 'beforeSnapshotTail': before_hash, 'afterSnapshotTail': after_hash,
                 'snapshotChanged': before_hash != after_hash,
                 'masksAfterUpdate': len(cpu_state.get('masked') or [])}
+            # deterministic in-flight capture race (old promise resolves after data mutation)
+            race_installed = page.evaluate("""() => {
+              const sc=window.__r04.scene; const card=document.querySelector('[data-card="4"]');
+              if (typeof sc._invalidateScrollBlock !== 'function') return false;
+              window.__race={card, calls:0, pending:false, resolved:false, oldRef:null, newRef:null,
+                oldText:card.querySelector('.test-big').textContent};
+              const orig=window.NeuralVendor.snapshot;
+              window.__race.prevSnapshot=orig;
+              window.NeuralVendor.snapshot=function(el, opts){
+                if (el === card && window.__race.calls === 0) {
+                  window.__race.calls++;
+                  return orig.call(this, el, opts).then(function(c){
+                    window.__race.pending=true; window.__race.oldRef=c;
+                    return new Promise(function(res){
+                      window.__race.resolve=function(){
+                        card.querySelector('.test-big').textContent='CPU 77.7%';
+                        window.__race.mutated=true;
+                        setTimeout(function(){ window.__race.resolved=true; res(c); }, 120);
+                      };
+                    });
+                  });
+                }
+                if (el === card) window.__race.calls++;
+                const p = orig.apply(this, arguments);
+                if (el === card) p.then(function(c){ window.__race.newRef=c; });
+                return p;
+              };
+              sc._scrollSettling=true;
+              sc._invalidateScrollBlock(card);
+              window.__race.genInvalidated = typeof sc._scrollBlockGeneration === 'function' ? sc._scrollBlockGeneration(card) : null;
+              sc._scheduleScrollPrewarm(0);
+              return true;
+            }""")
+            try:
+                if not race_installed:
+                    raise RuntimeError('skipped: baseline has no _invalidateScrollBlock')
+                page.wait_for_function("() => window.__race && window.__race.pending", timeout=20000)
+                page.evaluate("() => window.__race.resolve()")
+                page.wait_for_timeout(180)
+                race_mid = page.evaluate("""() => { const sc=window.__r04.scene; const card=window.__race.card;
+                  const cached=sc._scrollCache.get(card);
+                  return {liveText:card.querySelector('.test-big').textContent, oldText:window.__race.oldText,
+                    mutated:!!window.__race.mutated, cacheIsOldRef:cached===window.__race.oldRef,
+                    inSnapshotEls:!!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(card)),
+                    cacheShape:cached&&cached.__ncContentShape, gen:(typeof sc._scrollBlockGeneration === 'function' ? sc._scrollBlockGeneration(card) : null)}; }""")
+                try:
+                    page.wait_for_function("""() => { const sc=window.__r04.scene; const card=window.__race.card;
+                      const c=sc._scrollCache.get(card);
+                      return !!(c && c.__ncContentShape==='snapshot' && window.__race.newRef && c===window.__race.newRef); }""", timeout=12000)
+                except Exception:
+                    pass
+                race_after = page.evaluate("""() => { const sc=window.__r04.scene; const card=window.__race.card;
+                  const cached=sc._scrollCache.get(card);
+                  return {liveText:card.querySelector('.test-big').textContent,
+                    cacheShape:cached&&cached.__ncContentShape,
+                    cacheIsOldRef:cached===window.__race.oldRef,
+                    cacheIsNewRef:cached===window.__race.newRef,
+                    inSnapshotEls:!!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(card)),
+                    gen:(typeof sc._scrollBlockGeneration === 'function' ? sc._scrollBlockGeneration(card) : null), calls:window.__race.calls,
+                    newSnapAvailable:!!window.__race.newRef}; }""")
+                report['scenarios']['inFlightMutation'] = {
+                    'genInvalidated': page.evaluate("() => window.__race.genInvalidated"),
+                    'mid': race_mid, 'after': race_after}
+            except Exception as eRace:
+                report['scenarios']['inFlightMutation'] = {'error': str(eRace)}
+            try:
+                page.evaluate("() => { if (window.__race && window.__race.prevSnapshot) window.NeuralVendor.snapshot = window.__race.prevSnapshot; }")
+            except Exception:
+                pass
             # interactions: click button / secret input / selection while overlay active, header/footer untouched
             page.evaluate("() => window.__r04.restoreSettle()")
             page.evaluate("(t) => window.__r04.holdPhase(t)", fixed_top)

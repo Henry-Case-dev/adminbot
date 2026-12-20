@@ -217,12 +217,12 @@
    "w": 390,
    "h": 759,
    "ch": 4,
-   "nonzeroPct": 5.208,
-   "opaquePct": 1.128,
-   "maxAlphaRunPx": 30,
-   "maxAlphaRunY": 90,
+   "nonzeroPct": 5.345,
+   "opaquePct": 1.163,
+   "maxAlphaRunPx": 35,
+   "maxAlphaRunY": 490,
    "fullWidthOpaqueRowsPct": 0.0,
-   "meanAlpha": 0.02664
+   "meanAlpha": 0.02742
   },
   "wheel": [
    {

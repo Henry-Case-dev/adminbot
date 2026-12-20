@@ -62,6 +62,7 @@
       '<div class="test-mono" data-mono="' + i + '">MEM 61% · DISK 51% · UPTIME 96.5%</div>' +
       (i === 4 ? '<input class="test-secret" data-secret type="text" value="секретное поле">' : '') +
       (i === 4 ? '<button class="test-btn" type="button" data-test-btn>Нажать</button>' : '') +
+      (i === 4 ? '<span class="test-after" data-after style="margin-left:12px;color:#e9ebef;font:14px system-ui,sans-serif;">после поля</span>' : '') +
       (i === 6 ? '<div class="log-panel" data-log>private log row · не захватывать</div>' : '') +
       (i === 8 ? '<div><a class="test-link" href="#link" data-test-link>ссылка с подчёркиванием</a></div>' : '') +
       '</div></div>' +
@@ -202,7 +203,22 @@
         var k = s.__ncContentShape || 'legacy';
         cacheShapes[k] = (cacheShapes[k] || 0) + 1;
       });
+      function controlInfo(sel) {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return { rect: [+r.left.toFixed(3), +r.top.toFixed(3), +r.right.toFixed(3), +r.bottom.toFixed(3)],
+          fill: getComputedStyle(el).webkitTextFillColor, color: getComputedStyle(el).color,
+          text: (el.textContent || '').trim() };
+      }
       return {
+        controls: {
+          button: controlInfo('[data-test-btn]'),
+          after: controlInfo('[data-after]'),
+          secret: controlInfo('[data-secret]'),
+          log: controlInfo('[data-log]'),
+          link: controlInfo('[data-test-link]')
+        },
         top: main ? main.scrollTop : null,
         clientH: main ? main.clientHeight : null,
         scrollH: main ? main.scrollHeight : null,
