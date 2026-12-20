@@ -1,0 +1,20 @@
+{
+ "baseline": {
+  "status_1440": "compare/baseline_status_1440.jpg",
+  "status_lower_1440": "compare/baseline_status_lower_1440.jpg",
+  "loading_1440": "compare/baseline_loading_1440.jpg",
+  "decrypt_ai_settled": "compare/baseline_decrypt_ai_settled.jpg",
+  "scroll_1440": "compare/baseline_scroll_1440.jpg",
+  "memory_320": "compare/baseline_memory_320.jpg",
+  "heartbeat_320": "compare/baseline_heartbeat_320.jpg"
+ },
+ "candidate": {
+  "status_1440": "compare/candidate_status_1440.jpg",
+  "status_lower_1440": "compare/candidate_status_lower_1440.jpg",
+  "loading_1440": "compare/candidate_loading_1440.jpg",
+  "decrypt_ai_settled": "compare/candidate_decrypt_ai_settled.jpg",
+  "scroll_1440": "compare/candidate_scroll_1440.jpg",
+  "memory_320": "compare/candidate_memory_320.jpg",
+  "heartbeat_320": "compare/candidate_heartbeat_320.jpg"
+ }
+}

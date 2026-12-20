@@ -1,12 +1,12 @@
 {
  "probe": "ADMIN-UI-R2-CORRECTIVE-03 candidate",
- "timestamp": "2026-12-20T00:17:11Z",
+ "timestamp": "2026-12-20T00:56:17Z",
  "viewport": {
   "width": 1440,
   "height": 900
  },
- "base_commit": "62f8c7a594403a314d45517a46e2f3c87549fff5",
- "product_commit": "a9355e6d80bd70667731cd47cd9ed4e788d7b960",
+ "base_commit": "7c3066e17a528d17ed1e38ccb010adee9d50ac13",
+ "product_commit": "79ba04253d7319d88764e32c6b67cfaa89349b9c",
  "worktree_status": [],
  "environment": {
   "browser": "156.0.8078.129",
@@ -20,73 +20,73 @@
  "r0301": {
   "frames": [
    {
-    "t": 2.4511999999940395,
+    "t": 2.14349999999404,
     "rows": 15,
     "cols": 72,
-    "leftInk": 71,
-    "waveInk": 71,
+    "leftInk": 72,
+    "waveInk": 72,
     "rightInk": 71,
     "digitBlocks": 47,
-    "textHash": 9123050288126206852
+    "textHash": 9044477307992296408
    },
    {
-    "t": 2.8744999999940397,
+    "t": 2.48019999999404,
     "rows": 15,
     "cols": 72,
-    "leftInk": 71,
-    "waveInk": 71,
-    "rightInk": 80,
-    "digitBlocks": 54,
-    "textHash": -3946125899646445424
+    "leftInk": 64,
+    "waveInk": 64,
+    "rightInk": 71,
+    "digitBlocks": 47,
+    "textHash": -269537300982989760
    },
    {
-    "t": 3.1778999999940405,
+    "t": 2.9300999999940402,
+    "rows": 15,
+    "cols": 72,
+    "leftInk": 72,
+    "waveInk": 72,
+    "rightInk": 80,
+    "digitBlocks": 54,
+    "textHash": -642047091476610785
+   },
+   {
+    "t": 3.186799999994041,
     "rows": 15,
     "cols": 72,
     "leftInk": 72,
     "waveInk": 72,
     "rightInk": 76,
     "digitBlocks": 51,
-    "textHash": 1292584077339110875
+    "textHash": 5015779763810325760
    },
    {
-    "t": 3.6478999999940402,
+    "t": 3.4866999999940407,
     "rows": 15,
     "cols": 72,
-    "leftInk": 70,
-    "waveInk": 70,
-    "rightInk": 72,
+    "leftInk": 74,
+    "waveInk": 74,
+    "rightInk": 69,
     "digitBlocks": 47,
-    "textHash": 794513919289746074
+    "textHash": 3803611784292142642
    },
    {
-    "t": 3.9978999999940394,
-    "rows": 15,
-    "cols": 72,
-    "leftInk": 72,
-    "waveInk": 72,
-    "rightInk": 72,
-    "digitBlocks": 47,
-    "textHash": -7458057843115508644
-   },
-   {
-    "t": 4.331199999994039,
+    "t": 3.953499999994041,
     "rows": 15,
     "cols": 72,
     "leftInk": 71,
     "waveInk": 71,
-    "rightInk": 81,
-    "digitBlocks": 54,
-    "textHash": 5356422103864658320
+    "rightInk": 72,
+    "digitBlocks": 47,
+    "textHash": -2992353967883596841
    }
   ],
   "initial": {
-   "t": 5.501199999994042,
+   "t": 5.343199999994043,
    "rows": 15,
    "cols": 72,
-   "leftInk": 72,
-   "waveInk": 72,
-   "rightInk": 72,
+   "leftInk": 76,
+   "waveInk": 76,
+   "rightInk": 69,
    "digitBlocks": 47,
    "compact": false,
    "fits": true,
@@ -94,39 +94,39 @@
    "wrapW": 527,
    "segW": 552,
    "state": "hb-wrap hb-wrap--ascii hb-healthy",
-   "preText": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n              ╷                   ╷              │                      \n         ·    │    ·    ·    ·    │    ·    ·    │    ██████  ██████    \n              │                   │              │        ██      ██    \n              │                   │              │    ██████  ██████    \n         ·    │    ·    ·    ·    │    ·    ·    │    ██          ██    \n              │     ╭─╮           │     ╭─╮      │    ██████  ██████    \n       ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭ │                      \n      ─╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰───╯ │        ▄█▄█▄         \n             ╰┴╯                 ╰┴╯             │         ▀█▀          \n                                                 │                      \n         ·    ·    ·    ·    ·    ·    ·    ·    │                      \n                                                                        ",
+   "preText": "                                                                        \n                                                 │                      \n                                                 │ CPU                % \n              ╷                   ╷              │                      \n    ·    ·    │    ·    ·    ·    │    ·         │    ██████  ██████    \n              │                   │              │        ██      ██    \n              │                   │              │    ██████  ██████    \n    ·    ·    │    ·    ·    ·    │    ·         │    ██          ██    \n  ╮           │     ╭─╮           │     ╭─╮      │    ██████  ██████    \n  ╰╮   ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮     │                      \n   ╰───╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰     │        ▄█▄█▄         \n             ╰┴╯                 ╰┴╯             │         ▀█▀          \n                                                 │                      \n    ·    ·    ·    ·    ·    ·    ·    ·         │                      \n                                                                        ",
    "coord": {
     "name": "heartbeat",
     "fps": 25,
-    "t": 5.501199999994042,
+    "t": 5.343199999994043,
     "visible": true
    }
   },
   "poll_phase": {
-   "before": 5.501199999994042,
-   "after": 5.8511999999940425,
-   "delta": 0.35000000000000053,
+   "before": 5.359899999994044,
+   "after": 5.759799999994044,
+   "delta": 0.3998999999999997,
    "leftInk": 72,
    "value": 23.4
   },
   "scroll_return": {
-   "t": 6.517799999994043,
-   "deltaFromAfterRefresh": 0.6666000000000007,
+   "t": 6.5280999999880835,
+   "deltaFromAfterRefresh": 0.7682999999940394,
    "leftInk": 71,
    "waveInk": 71,
    "fits": true
   },
   "resize": {
-   "before": 6.517799999994043,
+   "before": 6.5280999999880835,
    "at1280": {
-    "t": 7.217799999994047,
+    "t": 7.278199999988085,
     "compact": true,
     "cols": 42,
     "fits": true,
     "leftInk": 159
    },
    "back1440": {
-    "t": 8.06779999999405,
+    "t": 8.144799999988088,
     "compact": false,
     "cols": 72,
     "fits": true,
@@ -142,16 +142,16 @@
     "Л\nЛичные сообщения\nЛичные сообщения\nЛС"
    ],
    "picked": "Т\nТестовая",
-   "beforeT": 8.524499999994045,
-   "afterT": 10.19449999999404,
-   "delta": 1.6699999999999946,
-   "leftInk": 62,
+   "beforeT": 8.534799999988083,
+   "afterT": 10.138199999988082,
+   "delta": 1.6033999999999988,
+   "leftInk": 63,
    "activeChatId": -1001987654321
   },
   "tooltip": {
    "open": {
     "open": true,
-    "text": "норма — нагрузка в норме 61% CPU: 23% · RAM: 61% · Диск: 51% Статус: polling · Обновлено: 12:17:32 AM",
+    "text": "норма — нагрузка в норме 61% CPU: 23% · RAM: 61% · Диск: 51% Статус: polling · Обновлено: 12:56:37 AM",
     "overlapTrace": false,
     "belowWrap": true,
     "tipTop": 538,
@@ -172,7 +172,7 @@
    "recoveredState": "hb-wrap hb-wrap--ascii hb-healthy",
    "recoveredWaveInk": 71,
    "recoveredLeftInk": 71,
-   "phaseDelta": 0.31659999999999755
+   "phaseDelta": 0.5165999999999986
   },
   "disabled": {
    "state": "disabled",
@@ -278,7 +278,7 @@
    "gauges": [
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "20.12.2026, 00:17:45"
+     "text": "20.12.2026, 00:56:42"
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
@@ -290,13 +290,13 @@
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "Доступность бота: 96.5%         \n19.12 00:17 — 20.12 00:12  "
+     "text": "Доступность бота: 96.5%         \n19.12 00:56 — 20.12 00:51  "
     }
    ],
    "overflowX": false
   },
   "server_block": {
-   "text": " Сервер CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51% Память: 2.4 ГБ из 4.0 ГБ · Диск: 41.0 ГБ из 80.0 ГБ Аптайм: 3д 7ч Load: 0.42 / 0.38 / 0.31 PID 1917 · RSS 318.4 МБ · потоков 41 Доступность бота: 96.5% 19.12 00:17 — 20.12 00:12 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌",
+   "text": " Сервер CPU █ █ ░ ░ ░ ░ ░ ░ ░ 23.4% RAM █ █ █ █ █ ░ ░ ░ ░ 61% Диск █ █ █ █ ░ ░ ░ ░ ░ 51% Память: 2.4 ГБ из 4.0 ГБ · Диск: 41.0 ГБ из 80.0 ГБ Аптайм: 3д 7ч Load: 0.42 / 0.38 / 0.31 PID 1917 · RSS 318.4 МБ · потоков 41 Доступность бота: 96.5% 19.12 00:56 — 20.12 00:51 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌",
    "preText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
    "preRows": 3,
    "preFits": true,
@@ -304,7 +304,7 @@
    "preCW": 237,
    "legacy": 0,
    "gauge": 0,
-   "uptimeText": "Доступность бота: 96.5% 19.12 00:17 — 20.12 00:12 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌ известно: 288 · неизвестно: 0"
+   "uptimeText": "Доступность бота: 96.5% 19.12 00:56 — 20.12 00:51 ▁▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌▁▌▌▁▌▌▁▌▌▌▁▌▌ известно: 288 · неизвестно: 0"
   },
   "status_budgets": {
    "bars": [
@@ -358,7 +358,7 @@
    "gauges": [
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "20.12.2026, 00:17:51"
+     "text": "20.12.2026, 00:56:55"
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
@@ -370,7 +370,7 @@
     },
     {
      "cls": "nc-ascii nc-ascii-recipe",
-     "text": "Доступность бота: 96.5%         \n19.12 00:17 — 20.12 00:12  "
+     "text": "Доступность бота: 96.5%         \n19.12 00:56 — 20.12 00:51  "
     }
    ],
    "overflowX": false
@@ -600,7 +600,7 @@
    "sidebarZ": "45",
    "headerZ": "45",
    "overlay": true,
-   "cache": 5,
+   "cache": 7,
    "blocks": 11,
    "overlayParent": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-glass-v2 s",
    "style": {
@@ -614,9 +614,9 @@
    "clientHeight": 816,
    "vis": "hidden",
    "clip": "inset(620px 0px 0px)",
-   "cacheSize": 5,
-   "cachePixels": 1820484,
-   "realCount": 5,
+   "cacheSize": 7,
+   "cachePixels": 2345834,
+   "realCount": 7,
    "cache": [
     {
      "cls": "nc-home-hero col-span-full",
@@ -647,6 +647,18 @@
      "w": 1140,
      "h": 639,
      "real": true
+    },
+    {
+     "cls": "intel-header mb-2",
+     "w": 1106,
+     "h": 40,
+     "real": true
+    },
+    {
+     "cls": "cognition-ribbons",
+     "w": 1106,
+     "h": 435,
+     "real": true
     }
    ],
    "blocks": [
@@ -663,7 +675,7 @@
     "mt-3 pt-2 border-t border-white/10"
    ],
    "pendingPrewarm": false,
-   "snapshotBusy": true,
+   "snapshotBusy": false,
    "settling": true
   },
   "initialRealSnapshots": true,
@@ -728,8 +740,8 @@
     816
    ],
    "stats": {
-    "anyPct": 73.81,
-    "brightPct": 72.14,
+    "anyPct": 73.77,
+    "brightPct": 71.69,
     "regionPct": null,
     "regionBrightPct": null,
     "regionPixels": 0
@@ -741,74 +753,79 @@
    "clip": "inset(620px 0px 0px)"
   },
   "screencast_frames": {
-   "downCount": 40,
+   "downCount": 32,
    "reverseCount": 13,
    "downSizes": [
-    118788,
-    118913,
-    121244,
-    121056,
-    121107,
-    131069,
-    130956,
-    131370,
-    132611,
-    133498,
-    129949,
-    130903
+    119105,
+    121197,
+    121207,
+    120981,
+    120843,
+    130175,
+    131166,
+    132441,
+    133673,
+    134181,
+    116949,
+    116602
    ],
    "reverseSizes": [
-    119146,
-    105099,
-    111295,
-    89498,
-    94016
+    117586,
+    103862,
+    108710,
+    90335,
+    94723
    ]
   },
   "settled": {
    "top": 890,
    "visible": "hidden",
    "settling": true,
-   "cache": 3,
-   "cachePixels": 1220400
+   "cache": 4,
+   "cachePixels": 1574600
   },
   "perf": {
    "n": 51,
-   "avg": 46.7,
+   "avg": 46.1,
    "p50": 50,
-   "p95": 66.6,
-   "max": 83.3,
-   "longTasks": [],
+   "p95": 66.7,
+   "max": 83.4,
+   "longTasks": [
+    {
+     "start": 10290,
+     "dur": 50
+    }
+   ],
    "autoMode": "light",
    "effective": "light",
    "reasons": [
     {
-     "at": 1797725913260,
+     "at": 1797728257577,
      "layer": "thread",
      "level": 2,
-     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
-     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
+     "reason": "sustained p75 99.9ms, p95 100.1ms / effect 0.1ms",
+     "text": "thread: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 100.1ms / effect 0.1ms"
     },
     {
-     "at": 1797725913263,
+     "at": 1797728257581,
      "layer": "vhs",
      "level": 2,
-     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
-     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
+     "reason": "sustained p75 99.9ms, p95 100.1ms / effect 0.1ms",
+     "text": "vhs: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 100.1ms / effect 0.1ms"
     },
     {
-     "at": 1797725913489,
+     "at": 1797728257789,
      "layer": "scroll",
      "level": 2,
-     "reason": "sustained p75 83.4ms, p95 150.0ms / effect 0.1ms",
-     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 83.4ms, p95 150.0ms / effect 0.1ms"
+     "reason": "sustained p75 99.9ms, p95 100.1ms / effect 0.1ms",
+     "text": "scroll: reduced resolution/cadence (level 2) — sustained p75 99.9ms, p95 100.1ms / effect 0.1ms"
     },
     {
-     "at": 1797725916517,
+     "at": 1797728260812,
      "layer": "decrypt",
      "level": 2,
-     "reason": "sustained p75 50.1ms, p95 100.0ms / effect 0.1ms",
-     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 50.1ms, p95 100.0ms / effect 0.1ms"
+     "reason": "sustained p75 50.0ms, p95 83.2ms / effect 0.1ms",
+     "text": "decrypt: reduced resolution/cadence (level 2) — sustained p75 50.0ms, p95 83.2ms / effect 0.1ms"
     }
    ],
    "budget": {
@@ -817,14 +834,14 @@
     "scroll": 2,
     "decrypt": 2
    },
-   "avgMs": 46.87,
-   "p95Ms": 66.6,
-   "cache": 6,
-   "cachePixels": 1829764,
+   "avgMs": 45.06,
+   "p95Ms": 50.1,
+   "cache": 8,
+   "cachePixels": 2636474,
    "cacheMax": {
-    "pixels": 2345834,
-    "size": 7,
-    "hits": 22
+    "pixels": 2636474,
+    "size": 8,
+    "hits": 11
    }
   },
   "statusGraphBand": {
@@ -834,10 +851,16 @@
     "clientHeight": 816,
     "vis": "visible",
     "clip": "inset(620px 0px 0px)",
-    "cacheSize": 6,
-    "cachePixels": 1864724,
-    "realCount": 5,
+    "cacheSize": 8,
+    "cachePixels": 2671434,
+    "realCount": 6,
     "cache": [
+     {
+      "cls": "mt-3 pt-2 border-t border-white/10",
+      "w": 1100,
+      "h": 296,
+      "real": false
+     },
      {
       "cls": "card p-4 status-graph sg-12",
       "w": 1140,
@@ -851,15 +874,21 @@
       "real": true
      },
      {
+      "cls": "card p-4 status-block status-health sg-1",
+      "w": 1140,
+      "h": 422,
+      "real": true
+     },
+     {
       "cls": "hub-card",
       "w": 564,
       "h": 103,
       "real": false
      },
      {
-      "cls": "card p-4 status-block status-health sg-1",
-      "w": 1140,
-      "h": 422,
+      "cls": "cognition-ribbons",
+      "w": 1106,
+      "h": 435,
       "real": true
      },
      {
@@ -902,17 +931,17 @@
      816
     ],
     "stats": {
-     "anyPct": 57.78,
-     "brightPct": 55.43,
-     "regionPct": 69.12,
-     "regionBrightPct": 65.66,
+     "anyPct": 57.82,
+     "brightPct": 55.37,
+     "regionPct": 69.28,
+     "regionBrightPct": 65.44,
      "regionPixels": 46453
     }
    }
   },
   "memoryframe": {
-   "count": 29,
-   "bytes": 139029,
+   "count": 30,
+   "bytes": 138719,
    "state": {
     "top": 923,
     "vis": "visible"
@@ -984,7 +1013,7 @@
   },
   "analyticsframe": {
    "count": 30,
-   "bytes": 133026,
+   "bytes": 133093,
    "state": {
     "top": 763,
     "vis": "visible"
@@ -1080,7 +1109,7 @@
     ],
     "stats": {
      "anyPct": 79.07,
-     "brightPct": 76.7,
+     "brightPct": 76.74,
      "regionPct": null,
      "regionBrightPct": null,
      "regionPixels": 0
@@ -1088,8 +1117,8 @@
    }
   },
   "modulesframe": {
-   "count": 41,
-   "bytes": 74026,
+   "count": 45,
+   "bytes": 73676,
    "state": {
     "top": 328,
     "vis": "visible"
@@ -1161,7 +1190,7 @@
   "cacheMaxFinal": {
    "pixels": 2675422,
    "size": 8,
-   "hits": 77
+   "hits": 70
   },
   "errors": [],
   "mobile": {
@@ -1228,8 +1257,8 @@
      759
     ],
     "stats": {
-     "anyPct": 52.07,
-     "brightPct": 51.49,
+     "anyPct": 52.06,
+     "brightPct": 51.48,
      "regionPct": null,
      "regionBrightPct": null,
      "regionPixels": 0
@@ -1243,7 +1272,7 @@
   "aiDecrypt": [
    {
     "id": 2,
-    "t": 5799,
+    "t": 5896,
     "live": true,
     "w": 1140,
     "h": 663,
@@ -1255,22 +1284,16 @@
       "meanA": 1
      },
      {
-      "p": 0.47,
-      "full": 0.49,
-      "zero": 0.23,
-      "meanA": 0.63
+      "p": 0.46,
+      "full": 0.56,
+      "zero": 0.19,
+      "meanA": 0.68
      },
      {
-      "p": 0.72,
-      "full": 0.08,
-      "zero": 0.44,
-      "meanA": 0.3
-     },
-     {
-      "p": 0.8,
-      "full": 0,
-      "zero": 0.62,
-      "meanA": 0.11
+      "p": 0.76,
+      "full": 0.12,
+      "zero": 0.42,
+      "meanA": 0.33
      },
      {
       "p": 1,
@@ -1283,7 +1306,7 @@
   ],
   "aiComps": [
    {
-    "t": 5623,
+    "t": 5792,
     "n": 5,
     "root": "nc-frame nc-page-frame",
     "liveNow": 0,
@@ -1322,49 +1345,49 @@
    }
   ],
   "aiFrameSizes": [
-   123205,
-   123194,
-   121288,
-   159345,
-   159539,
-   149315,
-   146854,
-   140629,
-   136865,
-   122969,
-   122988,
-   122756,
-   122812,
-   122798,
-   122750,
-   122759
+   124729,
+   121088,
+   158894,
+   158962,
+   149349,
+   147833,
+   139219,
+   123080,
+   123136,
+   123142,
+   122986,
+   123105,
+   123090,
+   122976,
+   122989,
+   122790
   ],
   "framePicks": {
    "sizes": [
-    123205,
-    123194,
-    121288,
-    159345,
-    159539,
-    149315,
-    146854,
-    140629,
-    136865,
-    122969,
-    122988,
-    122756,
-    122812,
-    122798,
-    122750,
-    122759,
-    122850,
-    122629,
-    122507
+    124729,
+    121088,
+    158894,
+    158962,
+    149349,
+    147833,
+    139219,
+    123080,
+    123136,
+    123142,
+    122986,
+    123105,
+    123090,
+    122976,
+    122989,
+    122790,
+    122974,
+    122839,
+    122773
    ],
    "picks": [
-    3,
-    5,
-    8
+    2,
+    4,
+    7
    ]
   },
   "routes": {
@@ -1917,35 +1940,35 @@
    "items": 0,
    "framePicks": [
     {
-     "index": 4,
-     "bytes": 231066
+     "index": 3,
+     "bytes": 231097
     },
     {
-     "index": 6,
-     "bytes": 213678
+     "index": 5,
+     "bytes": 220360
     },
     {
-     "index": 28,
-     "bytes": 141656
+     "index": 32,
+     "bytes": 141672
     }
    ],
    "frameSizes": [
-    119045,
-    119284,
-    141862,
-    230909,
-    231066,
-    214015,
-    213678,
-    196264,
-    188668,
-    170694,
-    141496,
-    141576,
-    141522,
-    141522,
-    141517,
-    141550
+    119276,
+    119406,
+    230828,
+    231097,
+    230988,
+    220360,
+    218897,
+    202583,
+    200408,
+    182143,
+    181281,
+    161816,
+    141379,
+    141447,
+    141484,
+    141488
    ]
   },
   "connectionModal": {
@@ -2001,34 +2024,34 @@
    "framePicks": [
     {
      "index": 5,
-     "bytes": 123728
+     "bytes": 123807
     },
     {
      "index": 7,
-     "bytes": 121583
+     "bytes": 122402
     },
     {
-     "index": 35,
-     "bytes": 95225
+     "index": 36,
+     "bytes": 95220
     }
    ],
    "frameSizes": [
-    133464,
-    133466,
-    133367,
-    133404,
-    95221,
-    123728,
-    121876,
-    121583,
-    118601,
-    118795,
-    116166,
-    113376,
-    110843,
-    110731,
-    110278,
-    108158
+    133481,
+    133410,
+    133422,
+    133524,
+    95336,
+    123807,
+    123762,
+    122402,
+    122170,
+    118733,
+    118899,
+    117992,
+    117917,
+    114175,
+    114076,
+    109223
    ],
    "errors": []
   },
@@ -2068,12 +2091,11 @@
    },
    "errors": []
   },
-  "snapshotCalls": 57,
+  "snapshotCalls": 55,
   "snapshotEls": [
    "card p-4 mem-search-card",
    "mem-list",
    "card p-4 mem-tech",
-   "card p-4 w10-section",
    "card p-4 w10-section",
    "card p-4 w10-section",
    "card p-4 w10-section",
@@ -2109,13 +2131,14 @@
    "card p-4 mem-results-card",
    "card p-4 mem-tech",
    "card p-4 mem-search-card",
-   "shop-grid"
+   "shop-grid",
+   "model-role-card card"
   ],
   "errors": [],
   "longForm": {
    "comps": [
     {
-     "t": 7234,
+     "t": 7039,
      "n": 2,
      "targets": [
       {
@@ -2145,7 +2168,7 @@
    "mid": {
     "comps": [
      {
-      "t": 13172,
+      "t": 12865,
       "n": 2,
       "targets": [
        {
@@ -2179,34 +2202,34 @@
    "framePicks": [
     {
      "index": 4,
-     "bytes": 206197
+     "bytes": 205845
     },
     {
      "index": 6,
-     "bytes": 197926
+     "bytes": 169818
     },
     {
-     "index": 22,
-     "bytes": 116490
+     "index": 23,
+     "bytes": 116548
     }
    ],
    "frameSizes": [
-    116437,
-    118361,
-    117900,
-    206153,
-    206197,
-    205978,
-    197926,
-    190899,
-    175179,
-    161500,
-    152627,
-    116742,
-    116528,
-    116494,
-    116365,
-    116428
+    114454,
+    114488,
+    115357,
+    205840,
+    205845,
+    205715,
+    169818,
+    169430,
+    157430,
+    151054,
+    117154,
+    117258,
+    117086,
+    117018,
+    116996,
+    116841
    ]
   },
   "longTable": {
@@ -2219,7 +2242,7 @@
    },
    "comps": [
     {
-     "t": 10426,
+     "t": 10132,
      "n": 3,
      "targets": [
       {
@@ -2253,7 +2276,7 @@
    "mid": {
     "comps": [
      {
-      "t": 15737,
+      "t": 15406,
       "n": 3,
       "targets": [
        {
@@ -2292,35 +2315,35 @@
    },
    "framePicks": [
     {
-     "index": 3,
-     "bytes": 262767
+     "index": 6,
+     "bytes": 200911
     },
     {
-     "index": 5,
-     "bytes": 262313
+     "index": 8,
+     "bytes": 184053
     },
     {
-     "index": 26,
-     "bytes": 120717
+     "index": 28,
+     "bytes": 120386
     }
    ],
    "frameSizes": [
-    124347,
-    124170,
-    119770,
-    262767,
-    262645,
-    262313,
-    252412,
-    237629,
-    219875,
-    202949,
-    182730,
-    120175,
-    120370,
-    120322,
-    120290,
-    120441
+    124116,
+    124343,
+    119589,
+    199669,
+    199644,
+    199715,
+    200911,
+    193381,
+    184053,
+    177139,
+    168249,
+    120006,
+    120196,
+    120160,
+    120017,
+    120267
    ]
   },
   "longErrors": []
@@ -2805,8 +2828,26 @@
      },
      "oversight": {
       "overflowX": false,
-      "barsOver": 2,
-      "legacy": 0
+      "barsOver": 0,
+      "legacy": 0,
+      "bars": [
+       {
+        "text": "Фон    █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░  18/100",
+        "sw": 280,
+        "cw": 280,
+        "w": 280,
+        "fits": true
+       },
+       {
+        "text": "Токены █ ░ ░ ░ ░ ░ ░ ░ ░  24000/120000",
+        "sw": 280,
+        "cw": 280,
+        "w": 280,
+        "fits": true
+       }
+      ],
+      "fitPx": 280,
+      "chPx": 7.225
      },
      "modules": {
       "overflowX": false,
@@ -2853,8 +2894,26 @@
      },
      "oversight": {
       "overflowX": false,
-      "barsOver": 2,
-      "legacy": 0
+      "barsOver": 0,
+      "legacy": 0,
+      "bars": [
+       {
+        "text": "Фон    █ ░ ░ ░ ░ ░ ░  18/100",
+        "sw": 210,
+        "cw": 210,
+        "w": 210,
+        "fits": true
+       },
+       {
+        "text": "Токены ░ ░ ░ ░  24000/120000",
+        "sw": 210,
+        "cw": 210,
+        "w": 210,
+        "fits": true
+       }
+      ],
+      "fitPx": 210,
+      "chPx": 7.225
      },
      "modules": {
       "overflowX": false,
