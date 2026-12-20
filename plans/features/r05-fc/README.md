@@ -1,14 +1,14 @@
 # R05-FC (фактчек) — рабочий пакет
 
 - База: `090e3257dab72a0fbc6dc79f376340762538ed69` (`release/2.58.373-r04`).
-- Продуктовый кандидат: `a69c4a1e792414f7990040c4f2af4f82e58909d8`.
+- Продуктовый кандидат: `98664823d016222a666622ad9502f44495265885`.
 - Ветка проверки: `feature/r05-fc-factcheck`.
 
 ## Итог
 
-- База: `tests/test_r05_fc_factcheck.py` — 32 failed / 26 passed (58 тестов).
-- Кандидат: `tests/test_r05_fc_factcheck.py` — 58 passed.
-- Смежные контракты фактчека: 1127 passed, 7 skipped.
+- База: `tests/test_r05_fc_factcheck.py` — 37 failed / 27 passed (64 теста).
+- Кандидат: `tests/test_r05_fc_factcheck.py` — 64 passed.
+- Смежные контракты фактчека: 1133 passed, 7 skipped.
 - Детали, raw-пробы, baseline/after и обезличенная цепочка:
   [`evidence/evidence.md`](evidence/evidence.md),
   `evidence/{baseline_pytest_090e3257,fixed_pytest_candidate,after_probes}.txt`,

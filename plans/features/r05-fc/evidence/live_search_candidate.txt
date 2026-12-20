@@ -18,4 +18,4 @@ tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
     with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 7 warnings in 18.15s
+1 passed, 7 warnings in 18.62s
