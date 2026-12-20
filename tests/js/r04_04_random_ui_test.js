@@ -982,8 +982,9 @@ function makeCtx(st, configItems, extra) {
         },
       });
       await methods.loadStatus.call(c);
-      assert.deepStrictEqual(calls, ['/api/status/summary', '/api/status'],
-        'полный статус сохранён для других страниц');
+      assert.deepStrictEqual(calls,
+        ['/api/status/summary', '/api/status/logs?level=ALL&limit=1', '/api/status'],
+        'полный статус сохранён для других страниц (плюс независимые счётчики журнала R04-05)');
       assert.strictEqual(c.statusDetailError, '');
     }
   }

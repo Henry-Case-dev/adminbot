@@ -51401,8 +51401,8 @@
               self._applyStatusData(summarySt, true);
               self.statusSummaryAt = Date.now();
               settleSummary();
-              requestCounts();
               if (!randomOnly) {
+                requestCounts();
                 self.statusRefreshing = true;
                 self.statusDetailBusy = true;
               }
