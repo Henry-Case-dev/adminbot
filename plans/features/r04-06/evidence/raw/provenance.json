@@ -3,7 +3,7 @@
   "task": "R04-06",
   "spec": "plans/ADMINBOT-UI-R2-CORRECTIVE-SPEC-04.md",
   "branch": "release/2.58.371-r04",
-  "generated_at": "2026-12-20T08:22:09.586998+00:00",
+  "generated_at": "2026-12-20T10:34:12.965513+00:00",
   "identity": {
     "base_canonical": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
     "deployed_2_58_370": "5916748721ed0b97a3010896b46de8d5be0dce48",
@@ -31,12 +31,13 @@
         "product": "a93e29ecc123f7a3f92d21eadfc74debe1092e66"
       }
     },
-    "product_fix_commit": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
-    "product_fix_tree": "5f9d402e27dd8bd402ed70481d063245615f6e51",
+    "heartbeat_metric_fix_commit": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
+    "product_fix_commit": "66e9ee96c1f8cbf8426107863789d7bef0270632",
+    "product_fix_tree": "cc38eecce5a0f03fdd6f6b3d4a7a20218aa7ff59",
     "release_metadata_commit": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
     "release_metadata_tree": "90c762819b02d3dc0150e96861bf34da3f3b8397",
-    "evidence_head_at_generation": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
-    "evidence_tree_at_generation": "90c762819b02d3dc0150e96861bf34da3f3b8397",
+    "evidence_head_at_generation": "66e9ee96c1f8cbf8426107863789d7bef0270632",
+    "evidence_tree_at_generation": "cc38eecce5a0f03fdd6f6b3d4a7a20218aa7ff59",
     "app_version": "2.58.371",
     "schema": {
       "global_user_version": 65,
@@ -111,7 +112,7 @@
       "bytes": 407115
     },
     "plans/docs/param-registry-round1025.meta.md": {
-      "sha256": "f775595c6c457380da8ba63be6f87ff2831763849c76d493f2b3a71c79061bb7",
+      "sha256": "4819d8781917286186e871078a827257ce656666ce4cdd77a1acc059690f2550",
       "bytes": 16081
     },
     "services/database.py": {
@@ -202,6 +203,10 @@
       "sha256": "fe0fef6df9856e30f0f2c3f20341919bdba869be930f39ca7ca2a370badf60ab",
       "bytes": 7204
     },
+    "tests/test_r04_06_shop_scroll_regression.py": {
+      "sha256": "fb3780caec515422b63f493c75b453e7df39a85477d1ba88e64de5a3eb9f59ba",
+      "bytes": 17200
+    },
     "web/api/cognitive_map.py": {
       "sha256": "dd5ebcc6aefa490f47b876e926d85e5e8fbb7d3cfa102a149648ad5354208489",
       "bytes": 49137
@@ -235,8 +240,8 @@
       "bytes": 68377
     },
     "web/static/neural/neural-scene.js": {
-      "sha256": "861b2b2c6c06786553ee6c84e92f89e48c729e84fcaa50274c4f03549b7f5bd2",
-      "bytes": 214467
+      "sha256": "10a336a95b403897f4d35e182d018634531cbb729eec8b3d43a64ac08ff69a1d",
+      "bytes": 214549
     },
     "web/static/neural/neural-vendor.js": {
       "sha256": "a49dc0cda1033f560403765408e565acf69185085b1c3d4bff4332390d80b2ba",
@@ -288,9 +293,16 @@
       "pass": true,
       "detail": "90c762819b02d3dc0150e96861bf34da3f3b8397"
     },
-    "product_fix_ancestor": {
+    "metadata_ancestor_of_product_fix": {
       "pass": true,
-      "detail": "42e705ea7b1fd86aa37060bc4a79b92d861344e6"
+      "detail": {
+        "metadata": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
+        "product_fix": "66e9ee96c1f8cbf8426107863789d7bef0270632"
+      }
+    },
+    "product_fix_ancestor_of_head": {
+      "pass": true,
+      "detail": "66e9ee96c1f8cbf8426107863789d7bef0270632"
     },
     "ref_base": {
       "pass": true,
@@ -468,9 +480,19 @@
       "pass": true,
       "detail": ""
     },
-    "runtime_matches_metadata_commit_except_provenance_doc": {
+    "runtime_matches_product_fix_commit": {
+      "pass": true,
+      "detail": []
+    },
+    "product_fix_tree": {
+      "pass": true,
+      "detail": "cc38eecce5a0f03fdd6f6b3d4a7a20218aa7ff59"
+    },
+    "runtime_delta_vs_metadata_expected": {
       "pass": true,
       "detail": [
+        "tests/test_r04_06_shop_scroll_regression.py",
+        "web/static/neural/neural-scene.js",
         "web/static/neural/vendor/canvas-ui/PROVENANCE.md"
       ]
     }

@@ -1,0 +1,1542 @@
+{
+ "probe": "R04-06 Shop Particle Scroll rendered probe",
+ "tag": "before",
+ "base_commit": "dc30846b880350656ae658676141f11f2cfc7889",
+ "root": "/tmp/opencode/r0406-shop-before",
+ "web_index_sha256": "93cf610957db5240b51b4a3a4fb759c931e839c2ff461aece2373d5f3bbfd195",
+ "neural_scene_sha256": "861b2b2c6c06786553ee6c84e92f89e48c729e84fcaa50274c4f03549b7f5bd2",
+ "timestamp": "2026-12-20T10:32:38.314408+00:00",
+ "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/; not live Telegram",
+ "fixture_sha256": "5136a367296e3af5b7a8ba8c7067fd9c6ff1dc84dab4eff9db32a0d2987664a7",
+ "widths": {
+  "320": {
+   "width": 320,
+   "height": 640,
+   "errors": [],
+   "snapshot_wait_timeout": true,
+   "initial": {
+    "w": 320,
+    "h": 555,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 0,
+    "scrollHeight": 1729,
+    "clientHeight": 555,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {},
+    "cacheCount": 0,
+    "blocks": [],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "frames": [
+    {
+     "k": 1,
+     "top": 140,
+     "masks": 0,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {}
+    },
+    {
+     "k": 2,
+     "top": 280,
+     "masks": 0,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {}
+    },
+    {
+     "k": 3,
+     "top": 420,
+     "masks": 0,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {}
+    }
+   ],
+   "active": {
+    "w": 320,
+    "h": 555,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 388,
+    "scrollHeight": 1729,
+    "clientHeight": 555,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {},
+    "cacheCount": 0,
+    "blocks": [],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "settled": {
+    "w": 320,
+    "h": 555,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 388,
+    "scrollHeight": 1729,
+    "clientHeight": 555,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {},
+    "cacheCount": 0,
+    "blocks": [],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "cold": {
+    "w": 320,
+    "h": 555,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 438,
+    "scrollHeight": 1729,
+    "clientHeight": 555,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {},
+    "cacheCount": 0,
+    "blocks": [],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "recover_wait_timeout": true,
+   "recovered": {
+    "w": 320,
+    "h": 555,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 388,
+    "scrollHeight": 1729,
+    "clientHeight": 555,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     320,
+     555
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {},
+    "cacheCount": 0,
+    "blocks": [],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "quality": [
+    {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 0,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 240,
+     "h": 416,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 0,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 1,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 176,
+     "h": 305,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 0,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 2,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 0,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    }
+   ],
+   "mutation": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  },
+  "390": {
+   "width": 390,
+   "height": 844,
+   "errors": [],
+   "snapshot_wait_timeout": true,
+   "initial": {
+    "w": 390,
+    "h": 759,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 0,
+    "scrollHeight": 1515,
+    "clientHeight": 759,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "frames": [
+    {
+     "k": 1,
+     "top": 140,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    },
+    {
+     "k": 2,
+     "top": 280,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    },
+    {
+     "k": 3,
+     "top": 420,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    }
+   ],
+   "active": {
+    "w": 390,
+    "h": 759,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 417,
+    "scrollHeight": 1515,
+    "clientHeight": 759,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 1,
+    "maskedClasses": [
+     "shop-grid"
+    ],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "settled": {
+    "w": 390,
+    "h": 759,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 417,
+    "scrollHeight": 1515,
+    "clientHeight": 759,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "cold": {
+    "w": 390,
+    "h": 759,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 467,
+    "scrollHeight": 1515,
+    "clientHeight": 759,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "fallback": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "recover_wait_timeout": true,
+   "recovered": {
+    "w": 390,
+    "h": 759,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 417,
+    "scrollHeight": 1515,
+    "clientHeight": 759,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     0,
+     59,
+     390,
+     759
+    ],
+    "masks": 1,
+    "maskedClasses": [
+     "shop-grid"
+    ],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "quality": [
+    {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 293,
+     "h": 570,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 1,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 215,
+     "h": 418,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 2,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    }
+   ],
+   "mutation": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  },
+  "1440": {
+   "width": 1440,
+   "height": 700,
+   "errors": [],
+   "snapshot_wait_timeout": true,
+   "initial": {
+    "w": 689,
+    "h": 339,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 0,
+    "scrollHeight": 790,
+    "clientHeight": 616,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     616
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 2,
+     "vhs": 2,
+     "scroll": 2,
+     "decrypt": 0
+    }
+   },
+   "frames": [
+    {
+     "k": 1,
+     "top": 160,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    },
+    {
+     "k": 2,
+     "top": 174,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    },
+    {
+     "k": 3,
+     "top": 174,
+     "masks": 1,
+     "nonzeroPct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "overlay": "visible",
+     "shapes": {
+      "snapshot": 1
+     }
+    }
+   ],
+   "active": {
+    "w": 1252,
+    "h": 616,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 85,
+    "scrollHeight": 790,
+    "clientHeight": 616,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     616
+    ],
+    "masks": 1,
+    "maskedClasses": [
+     "shop-grid"
+    ],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "settled": {
+    "w": 1252,
+    "h": 616,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 85,
+    "scrollHeight": 790,
+    "clientHeight": 616,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     616
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "cold": {
+    "w": 1252,
+    "h": 616,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 135,
+    "scrollHeight": 790,
+    "clientHeight": 616,
+    "overlayVisible": "hidden",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     616
+    ],
+    "masks": 0,
+    "maskedClasses": [],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "fallback": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "recover_wait_timeout": true,
+   "recovered": {
+    "w": 1252,
+    "h": 616,
+    "nonzeroPct": 0,
+    "opaquePct": 0,
+    "fullWidthOpaqueRowsPct": 0,
+    "maxAlphaRunPx": 0,
+    "top": 85,
+    "scrollHeight": 790,
+    "clientHeight": 616,
+    "overlayVisible": "visible",
+    "overlayClip": "none",
+    "overlayRect": [
+     188,
+     58,
+     1252,
+     616
+    ],
+    "masks": 1,
+    "maskedClasses": [
+     "shop-grid"
+    ],
+    "maskedInputs": 0,
+    "cacheShapes": {
+     "snapshot": 1
+    },
+    "cacheCount": 1,
+    "blocks": [
+     {
+      "cls": "shop-grid",
+      "stripOnly": false
+     }
+    ],
+    "cardCount": 6,
+    "cardsCached": 0,
+    "headBalanceCached": 0,
+    "titleAlpha": null,
+    "priceAlpha": null,
+    "headButtonAlpha": null,
+    "cardFill": "rgb(233, 235, 239)",
+    "cardColor": "rgb(233, 235, 239)",
+    "cardMasked": false,
+    "cardPointer": "auto",
+    "cardVisible": true,
+    "maskedCardFound": false,
+    "maskedCardFill": null,
+    "maskedCardPointer": null,
+    "maskedCardVisible": false,
+    "headBtnFill": "rgb(233, 235, 239)",
+    "headBtnColor": "rgb(233, 235, 239)",
+    "headBtnMasked": false,
+    "headBtnVisibility": "visible",
+    "headBtnPointer": "auto",
+    "docOverflow": false,
+    "mainOverflow": false,
+    "budget": {
+     "thread": 0,
+     "vhs": 0,
+     "scroll": 0,
+     "decrypt": 0
+    }
+   },
+   "quality": [
+    {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 939,
+     "h": 462,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 1,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 689,
+     "h": 339,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 2,
+      "decrypt": 0
+     }
+    },
+    {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "masks": 1,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "maskedClasses": [
+      "shop-grid"
+     ],
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    }
+   ],
+   "mutation": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  }
+ },
+ "checks": [
+  {
+   "name": "Shop 320: warm cache captures card/head/balance content",
+   "pass": false,
+   "detail": [
+    "cards not cached as snapshots",
+    "head/balance not cached",
+    "card title not in raster",
+    "card price not in raster",
+    "native header/balance button not excluded from raster"
+   ]
+  },
+  {
+   "name": "Shop 320: active content-shaped masks/source",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "Shop 320: cold cache leaves live DOM readable, no stale layer",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Shop 320: cold+settle prewarm recovers content-shaped layer",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: quality level 1 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: quality level 2 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "no masks",
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 320: mutation invalidates stale card layer, new text readable",
+   "pass": false,
+   "detail": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  },
+  {
+   "name": "Shop 320: no page/console errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Shop 390: warm cache captures card/head/balance content",
+   "pass": false,
+   "detail": [
+    "cards not cached as snapshots",
+    "head/balance not cached",
+    "card title not in raster",
+    "card price not in raster",
+    "native header/balance button not excluded from raster"
+   ]
+  },
+  {
+   "name": "Shop 390: active content-shaped masks/source",
+   "pass": false,
+   "detail": [
+    "empty source",
+    "masked card missing/opaque"
+   ]
+  },
+  {
+   "name": "Shop 390: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "Shop 390: cold cache leaves live DOM readable, no stale layer",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Shop 390: cold+settle prewarm recovers content-shaped layer",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 390: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 390: quality level 1 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 390: quality level 2 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 390: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 390: mutation invalidates stale card layer, new text readable",
+   "pass": false,
+   "detail": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  },
+  {
+   "name": "Shop 390: no page/console errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Shop 1440: warm cache captures card/head/balance content",
+   "pass": false,
+   "detail": [
+    "cards not cached as snapshots",
+    "head/balance not cached",
+    "card title not in raster",
+    "card price not in raster",
+    "native header/balance button not excluded from raster"
+   ]
+  },
+  {
+   "name": "Shop 1440: active content-shaped masks/source",
+   "pass": false,
+   "detail": [
+    "empty source",
+    "masked card missing/opaque"
+   ]
+  },
+  {
+   "name": "Shop 1440: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "Shop 1440: cold cache leaves live DOM readable, no stale layer",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Shop 1440: cold+settle prewarm recovers content-shaped layer",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 1440: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 1440: quality level 1 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 1440: quality level 2 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 1440: quality level 0 keeps visible content shape",
+   "pass": false,
+   "detail": [
+    "empty source"
+   ]
+  },
+  {
+   "name": "Shop 1440: mutation invalidates stale card layer, new text readable",
+   "pass": false,
+   "detail": {
+    "before": {
+     "found": false
+    },
+    "after": {
+     "liveText": null,
+     "masked": false,
+     "fill": null
+    }
+   }
+  },
+  {
+   "name": "Shop 1440: no page/console errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "ok": false,
+ "passed": 9,
+ "total": 33
+}

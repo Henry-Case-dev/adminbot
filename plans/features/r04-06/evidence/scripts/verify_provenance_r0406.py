@@ -24,7 +24,7 @@ BASE = "382df005505f8198b5255a1c8a0d6b2a32d0d422"
 DEPLOYED_370 = "5916748721ed0b97a3010896b46de8d5be0dce48"
 ROLLBACK_369 = "b47fe8682790d2224d04da2c8050e35205934cde"
 ROLLBACK_368 = "c908592066de96800288947552d0ad5fdc09914e"
-PRODUCT_FIX = "42e705ea7b1fd86aa37060bc4a79b92d861344e6"
+PRODUCT_FIX = "66e9ee96c1f8cbf8426107863789d7bef0270632"
 METADATA_COMMIT = "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129"
 ESBUILD_DEFAULT = "/scratch/cache/npm/_npx/beb367dfa21eb3f5/node_modules/@esbuild/linux-x64/bin/esbuild"
 
@@ -122,8 +122,11 @@ def main():
     check("metadata_commit_exists", git("cat-file", "-e", METADATA_COMMIT + "^{commit}").returncode == 0,
           METADATA_COMMIT)
     check("metadata_tree", meta_tree == "90c762819b02d3dc0150e96861bf34da3f3b8397", meta_tree)
-    check("product_fix_ancestor", git("merge-base", "--is-ancestor", PRODUCT_FIX, METADATA_COMMIT).returncode == 0,
-          PRODUCT_FIX)
+    check("metadata_ancestor_of_product_fix",
+          git("merge-base", "--is-ancestor", METADATA_COMMIT, PRODUCT_FIX).returncode == 0,
+          {"metadata": METADATA_COMMIT, "product_fix": PRODUCT_FIX})
+    check("product_fix_ancestor_of_head",
+          git("merge-base", "--is-ancestor", PRODUCT_FIX, "HEAD").returncode == 0, PRODUCT_FIX)
     for name, ref in [("base", BASE), ("deployed_2_58_370", DEPLOYED_370),
                       ("rollback_2_58_369", ROLLBACK_369), ("rollback_2_58_368", ROLLBACK_368)]:
         check("ref_"+name, git("cat-file", "-e", ref + "^{commit}").returncode == 0, ref)
@@ -137,7 +140,7 @@ def main():
     check("app_version", APP_VERSION == "2.58.371", APP_VERSION)
     meta_text = (REPO / "plans/docs/param-registry-round1025.meta.md").read_text()
     check("param_meta_version", "`2.58.371`" in meta_text)
-    check("param_meta_head", "`42e705ea7`" in meta_text)
+    check("param_meta_head", "`66e9ee96c`" in meta_text)
 
     # vendor patches/builds
     vendor = {}
@@ -194,12 +197,18 @@ def main():
         fp = REPO / rel
         if fp.exists() and fp.is_file():
             files[rel] = {"sha256": sha(fp), "bytes": fp.stat().st_size}
-    # runtime web files must match release metadata commit (provenance doc-only delta allowed)
-    r = git("diff", "--quiet", METADATA_COMMIT, "--", "web", "services", "config", "tests", "README.md", "CHANGELOG.md", "plans/docs")
-    runtime_diffs = git("diff", "--name-only", METADATA_COMMIT, "--", "web", "services", "config", "tests", "README.md", "CHANGELOG.md", "plans/docs").stdout.splitlines()
-    check("runtime_matches_metadata_commit_except_provenance_doc",
-          all(p == "web/static/neural/vendor/canvas-ui/PROVENANCE.md" for p in runtime_diffs),
-          runtime_diffs)
+    # runtime web/services/config/tests must match the final product fix commit
+    runtime_diffs = git("diff", "--name-only", PRODUCT_FIX, "--", "web", "services", "config", "tests").stdout.splitlines()
+    check("runtime_matches_product_fix_commit", runtime_diffs == [], runtime_diffs)
+    product_fix_tree = git("rev-parse", PRODUCT_FIX + "^{tree}").stdout.strip()
+    check("product_fix_tree", product_fix_tree == "cc38eecce5a0f03fdd6f6b3d4a7a20218aa7ff59", product_fix_tree)
+    delta_meta_fix = git("diff", "--name-only", METADATA_COMMIT, PRODUCT_FIX, "--", "web", "services", "config", "tests").stdout.splitlines()
+    expected_delta = {
+        "web/static/neural/neural-scene.js",
+        "tests/test_r04_06_shop_scroll_regression.py",
+        "web/static/neural/vendor/canvas-ui/PROVENANCE.md",
+    }
+    check("runtime_delta_vs_metadata_expected", set(delta_meta_fix) <= expected_delta, delta_meta_fix)
 
     payload = {
         "release": "2.58.371",
@@ -219,8 +228,9 @@ def main():
                 "feature/r04-04-qrng": {"head": "f2dbdba5fa2f4bf971d8aba1b90ffe4b2f2e167a", "product": "ba61d5e00f5038d53632bd32de317bb0ce65a731"},
                 "feature/r04-05-cognitive-map": {"head": "a93e29ecc123f7a3f92d21eadfc74debe1092e66", "product": "a93e29ecc123f7a3f92d21eadfc74debe1092e66"},
             },
+            "heartbeat_metric_fix_commit": "42e705ea7b1fd86aa37060bc4a79b92d861344e6",
             "product_fix_commit": PRODUCT_FIX,
-            "product_fix_tree": "5f9d402e27dd8bd402ed70481d063245615f6e51",
+            "product_fix_tree": product_fix_tree,
             "release_metadata_commit": METADATA_COMMIT,
             "release_metadata_tree": meta_tree,
             "evidence_head_at_generation": head,

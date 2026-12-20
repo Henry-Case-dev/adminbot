@@ -2,17 +2,19 @@
 
 **Status of live production verification: NOT_VERIFIED.**
 Candidate branch is based on deployed product 2.58.370 (`591674872` /
-canonical base `382df0055`); nothing was deployed from this task. Local
-automatic SSH recon was denied by the VPS (`Permission denied (publickey,
-password)`); per AGENTS §7 no auth retries were made and this did not block
-isolated engineering verification. R04-06 owns deployment and live
-confirmation.
+canonical base `382df0055`) and is integrated into release **2.58.371**
+(`release/2.58.371-r04`, product/release metadata `28234557d` plus R04-06
+integration fixes); nothing was deployed from this task. Local automatic SSH
+recon was denied by the VPS (`Permission denied (publickey,password)`); per
+AGENTS §7 no auth retries were made and this did not block isolated
+engineering verification. R04-06/DevOps owns deployment and live confirmation.
 
 ## Deploy
-1. Merge/deploy the R04-05 candidate per the ordinary project release flow
-   (no version bump in this task; product remains 2.58.370 unless release
-   owner bumps it).
-2. Confirm `/healthz` version, deployed commit/ref, and cache-busted
+1. Deploy the integrated 2.58.371 release (`release/2.58.371-r04`, product
+   metadata `28234557d` plus subsequent R04-06 integration fix commits) per
+   the ordinary project release flow; product version is **2.58.371** on
+   deployed base **2.58.370** (`591674872`).
+2. Confirm `/healthz` version `2.58.371`, deployed commit/ref, and cache-busted
    `web/app.js` / `web/index.html` asset version (existing runtime manifest).
 
 ## Read-only endpoint check (authenticated admin)

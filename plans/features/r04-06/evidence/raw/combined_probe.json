@@ -1,8 +1,8 @@
 {
  "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
- "base_commit": "28234557dbd2ef56a1e6cf87e9a3f8b4e449d129",
+ "base_commit": "66e9ee96c1f8cbf8426107863789d7bef0270632",
  "product_version": "2.58.371",
- "timestamp": "2026-12-20T08:15:35.106630+00:00",
+ "timestamp": "2026-12-20T10:18:45.331211+00:00",
  "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e",
  "fixture_sha256": "5136a367296e3af5b7a8ba8c7067fd9c6ff1dc84dab4eff9db32a0d2987664a7",
@@ -35,6 +35,11 @@
      "preSW": 238,
      "preCW": 238,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -145,11 +150,16 @@
      "lens": [
       38
      ],
-     "text": "                                      \n                                      \n  ·         ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n  ·         ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n  ·         ·   │·    ╭─╮  ·    ·    │\n         ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───    ─╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·         ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n                ▀███▀                 \n                  ▀                   \n                                      ",
+     "text": "                                      \n                                      \n       ·    ·    ·    ·    ·    ·    ·\n                ╷                    ╷\n                │                    │\n       ·    ·   │·    ·    ·    ·    │\n                │                    │\n                │                    │\n       ·    ·   │·    ╭─╮  ·    ·    │\n     ╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭    ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯      ·    ·  ╰┴╯    ·    ·    ·   ╰┴\n                                      \n                                      \n                                      \n──────────────────────────────────────\n                CPU %                 \n                                      \n            ██████  ██████            \n                ██      ██            \n            ██████  ██████            \n            ██          ██            \n            ██████  ██████            \n                                      \n               ▄██▄██▄                \n               ▀█████▀                \n                 ▀█▀                  \n                                      ",
      "fits": true,
      "preSW": 278,
      "preCW": 278,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -265,6 +275,11 @@
      "preSW": 308,
      "preCW": 308,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -380,6 +395,11 @@
      "preSW": 330,
      "preCW": 330,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -490,11 +510,16 @@
      "lens": [
       75
      ],
-     "text": "                                                                           \n                                                     │                     \n                                                     │        CPU %        \n          ╷                   ╷                    ╷ │                     \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████   \n          │                   │                    │ │        ██      ██   \n          │                   │                    │ │    ██████  ██████   \n        · │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██   \n          │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n          │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭    ───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯       ╰┴╯                 ╰┴╯                  ╰┴ │       ▀█████▀       \n                                                     │         ▀█▀         \n        ·    ·    ·    ·    ·    ·    ·    ·    ·    │                     \n                                                                           ",
+     "text": "                                                                           \n                                                     │                     \n                                                     │        CPU %        \n          ╷                   ╷                    ╷ │                     \n   ·      │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██████  ██████   \n          │                   │                    │ │        ██      ██   \n          │                   │                    │ │    ██████  ██████   \n   ·      │  ·    ·    ·    · │  ·    ·    ·    ·  │ │    ██          ██   \n          │     ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n          │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───    ╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │       ▄██▄██▄       \n ╯       ╰┴╯                 ╰┴╯                  ╰┴ │        ▀███▀        \n                                                     │          ▀          \n   ·         ·    ·    ·    ·    ·    ·    ·    ·    │                     \n                                                                           ",
      "fits": true,
      "preSW": 550,
      "preCW": 550,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -610,6 +635,11 @@
      "preSW": 641,
      "preCW": 641,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -725,6 +755,11 @@
      "preSW": 397,
      "preCW": 397,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -835,11 +870,16 @@
      "lens": [
       65
      ],
-     "text": "                                                                 \n                                                                 \n  ·    ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·    ·     │   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·    ·     │   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───    │╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·     ┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
+     "text": "                                                                 \n                                                                 \n  ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·  \n                       ╷                   ╷                    ╷\n                       │                   │                    │\n  ·    ·    ·    ·    ·│   ·    ·    ·    ·│   ·    ·    ·    · │\n                       │                   │                    │\n                       │                   │                    │\n  ·  ╭─╮    ·    ·    ·│   · ╭─╮·    ·    ·│   · ╭─╮·    ·    · │\n    ╭╯ ╰╮    ╭─╮       │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰──    ╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·    ╰┴╯  ·    ·    ·    ╰┴╯  ·    ·    ·    ·╰┴\n                                                                 \n                                                                 \n                                                                 \n─────────────────────────────────────────────────────────────────\n                              CPU %                              \n                                                                 \n                         ██████  ██████                          \n                             ██      ██                          \n                         ██████  ██████                          \n                         ██          ██                          \n                         ██████  ██████                          \n                                                                 \n                              ▄█▄█▄                              \n                               ▀█▀                               \n                                                                 \n                                                                 ",
      "fits": true,
      "preSW": 477,
      "preCW": 477,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -950,11 +990,16 @@
      "lens": [
       71
      ],
-     "text": "                                                                       \n                                                                       \n  ·    ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·    ·         · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·    ·         · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮       ─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰───     ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·    ·         ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
+     "text": "                                                                       \n                                                                       \n  ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·    ·    ·   \n                             ╷                   ╷                    ╷\n                             │                   │                    │\n  ·    ·    ·         ·    · │  ·    ·    ·    · │  ·    ·    ·    ·  │\n                             │                   │                    │\n                             │                   │                    │\n  ·  ╭─╮    ·         ·    · │  ·  ╭─╮    ·    · │  ·  ╭─╮    ·    ·  │\n    ╭╯ ╰╮    ╭─╮      ╭─╮    │    ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │\n╭───╯   ╰────╯ ╰    ──╯ ╰───╮│╭───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│\n╯ ·    ·    ·         ·    ·╰┴╯ ·    ·    ·    ·╰┴╯ ·    ·    ·    · ╰┴\n                                                                       \n                                                                       \n                                                                       \n───────────────────────────────────────────────────────────────────────\n                                 CPU %                                 \n                                                                       \n                            ██████  ██████                             \n                                ██      ██                             \n                            ██████  ██████                             \n                            ██          ██                             \n                            ██████  ██████                             \n                                                                       \n                                 ▄█▄█▄                                 \n                                  ▀█▀                                  \n                                                                       \n                                                                       ",
      "fits": true,
      "preSW": 521,
      "preCW": 521,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -1065,11 +1110,16 @@
      "lens": [
       72
      ],
-     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·    ·        │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·    ·        │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮          │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───    ──╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·    ·         ·    ·    ·    ·    · │                     \n                                                                        ",
+     "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                           ╷                    ╷ │                     \n   ·    ·    ·         ·   │·    ·    ·    ·    │ │    ██████  ██████   \n                           │                    │ │        ██      ██   \n                           │                    │ │    ██████  ██████   \n   ·    ·    ·         ·   │·    ·    ·    ·    │ │    ██          ██   \n      ╭─╮                  │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮     ╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰─    ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                        ╰┴╯                  ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·         ·    ·    ·    ·    ·    · │                     \n                                                                        ",
      "fits": true,
      "preSW": 527,
      "preCW": 527,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -1180,11 +1230,16 @@
      "lens": [
       84
      ],
-     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                     ╷                 ╷                    ╷ │                     \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██████  ██████   \n                     │                 │                    │ │        ██      ██   \n                     │                 │                    │ │    ██████  ██████   \n   ·    ·    ·    ·  │ ·    ·         ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮            │     ╭─╮         │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮        │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰    ───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯               ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·    ·    ·    ·         ·    ·    ·    ·    ·   │                     \n                                                                                    ",
+     "text": "                                                                                    \n                                                              │                     \n                                                              │        CPU %        \n                                       ╷                    ╷ │                     \n   ·    ·    ·         ·    ·    ·    ·│   ·    ·    ·    · │ │    ██████  ██████   \n                                       │                    │ │        ██      ██   \n                                       │                    │ │    ██████  ██████   \n   ·    ·    ·         ·    ·    ·    ·│   ·    ·    ·    · │ │    ██          ██   \n      ╭─╮                ╭─╮           │     ╭─╮            │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮       ╭╯ ╰╮   ╭─╮    │    ╭╯ ╰╮    ╭─╮    │ │                     \n ╭───╯   ╰────╯ ╰    ───╯   ╰───╯ ╰───╮│╭───╯   ╰────╯ ╰───╮│ │        ▄█▄█▄        \n ╯                                    ╰┴╯                  ╰┴ │         ▀█▀         \n                                                              │                     \n   ·    ·    ·         ·    ·    ·    ·    ·    ·    ·    ·   │                     \n                                                                                    ",
      "fits": true,
      "preSW": 613,
      "preCW": 613,
      "glyphSpread": 0,
+     "measuredCell": 7.234375,
+     "vmCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
      "opts": {
       "series": [
        0.23399999999999999
@@ -1287,6 +1342,206 @@
     "errors": []
    }
   ],
+  "transitions": [
+   {
+    "width": 599,
+    "expectedCols": 70,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 70,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 600,
+    "expectedCols": 70,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 70,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 639,
+    "expectedCols": 75,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 75,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 640,
+    "expectedCols": 75,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 75,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 641,
+    "expectedCols": 76,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 76,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1023,
+    "expectedCols": 123,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 123,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1024,
+    "expectedCols": 54,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 54,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1025,
+    "expectedCols": 54,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 54,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1431,
+    "expectedCols": 71,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 71,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1432,
+    "expectedCols": 71,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 71,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   },
+   {
+    "width": 1433,
+    "expectedCols": 72,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 72,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  ],
   "scroll": {
    "1440": {
     "active": {
@@ -1361,7 +1616,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.102,
+     "nonzeroPct": 6.116,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1412,7 +1667,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.328,
+     "nonzeroPct": 6.359,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -1443,13 +1698,1609 @@
     "errors": []
    }
   },
+  "shop": {
+   "320": {
+    "initial": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "top": 0,
+     "scrollHeight": 1729,
+     "clientHeight": 555,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 6
+     },
+     "cacheCount": 6,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 4,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 3876,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 5304,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "active": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 2.645,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 12,
+     "top": 241,
+     "scrollHeight": 1729,
+     "clientHeight": 555,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 1,
+     "maskedClasses": [
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 6
+     },
+     "cacheCount": 6,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 4,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 3876,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 5304,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgba(0, 0, 0, 0)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": true,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "settled": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 2.645,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 12,
+     "top": 241,
+     "scrollHeight": 1729,
+     "clientHeight": 555,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 7
+     },
+     "cacheCount": 7,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 5,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 3876,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 5304,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "cold": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "top": 291,
+     "scrollHeight": 1729,
+     "clientHeight": 555,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "fallback": 2
+     },
+     "cacheCount": 2,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 0,
+     "headBalanceCached": 0,
+     "titleAlpha": {
+      "pixels": 4080,
+      "nonzero": 431
+     },
+     "priceAlpha": {
+      "pixels": 5508,
+      "nonzero": 265
+     },
+     "headButtonAlpha": null,
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "recovered": {
+     "w": 320,
+     "h": 555,
+     "nonzeroPct": 2.645,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 12,
+     "top": 241,
+     "scrollHeight": 1729,
+     "clientHeight": 555,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      320,
+      555
+     ],
+     "masks": 1,
+     "maskedClasses": [
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 7
+     },
+     "cacheCount": 7,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 5,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 3876,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 5304,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgba(0, 0, 0, 0)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": true,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "quality": [
+     {
+      "w": 320,
+      "h": 555,
+      "nonzeroPct": 2.645,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 12,
+      "masks": 1,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 240,
+      "h": 416,
+      "nonzeroPct": 3.166,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 14,
+      "masks": 1,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 176,
+      "h": 305,
+      "nonzeroPct": 3.396,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 14,
+      "masks": 1,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 320,
+      "h": 555,
+      "nonzeroPct": 2.645,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 12,
+      "masks": 1,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     }
+    ],
+    "errors": []
+   },
+   "390": {
+    "initial": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 2.684,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 15,
+     "top": 0,
+     "scrollHeight": 1515,
+     "clientHeight": 759,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5206,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7124,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "active": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 2.684,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 15,
+     "top": 0,
+     "scrollHeight": 1515,
+     "clientHeight": 759,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 2,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5206,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7124,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgba(0, 0, 0, 0)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": true,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "settled": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 2.684,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 15,
+     "top": 0,
+     "scrollHeight": 1515,
+     "clientHeight": 759,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5206,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7124,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "cold": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "top": 50,
+     "scrollHeight": 1515,
+     "clientHeight": 759,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "fallback": 4
+     },
+     "cacheCount": 4,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 0,
+     "headBalanceCached": 0,
+     "titleAlpha": {
+      "pixels": 5480,
+      "nonzero": 431
+     },
+     "priceAlpha": {
+      "pixels": 7398,
+      "nonzero": 265
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "recovered": {
+     "w": 390,
+     "h": 759,
+     "nonzeroPct": 3.028,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 15,
+     "top": 82,
+     "scrollHeight": 1515,
+     "clientHeight": 759,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      0,
+      59,
+      390,
+      759
+     ],
+     "masks": 3,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5206,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7124,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     },
+     "cardFill": "rgba(0, 0, 0, 0)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": true,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "quality": [
+     {
+      "w": 390,
+      "h": 759,
+      "nonzeroPct": 3.028,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 15,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 293,
+      "h": 570,
+      "nonzeroPct": 3.682,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 17,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 215,
+      "h": 418,
+      "nonzeroPct": 3.735,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 12,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 390,
+      "h": 759,
+      "nonzeroPct": 3.028,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 15,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     }
+    ],
+    "errors": []
+   },
+   "1440": {
+    "initial": {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 3.942,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 17,
+     "top": 0,
+     "scrollHeight": 790,
+     "clientHeight": 616,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      616
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5244,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7176,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 3649,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "active": {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 2.362,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 17,
+     "top": 85,
+     "scrollHeight": 790,
+     "clientHeight": 616,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      616
+     ],
+     "masks": 3,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5244,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7176,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 3649,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 0,
+      "vhs": 0,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "settled": {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 2.362,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 17,
+     "top": 85,
+     "scrollHeight": 790,
+     "clientHeight": 616,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      616
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5244,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7176,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 3649,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 1,
+      "vhs": 1,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "cold": {
+     "w": 1252,
+     "h": 616,
+     "nonzeroPct": 0,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 0,
+     "top": 135,
+     "scrollHeight": 790,
+     "clientHeight": 616,
+     "overlayVisible": "hidden",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      616
+     ],
+     "masks": 0,
+     "maskedClasses": [],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "fallback": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 0,
+     "headBalanceCached": 0,
+     "titleAlpha": {
+      "pixels": 5520,
+      "nonzero": 431
+     },
+     "priceAlpha": {
+      "pixels": 7176,
+      "nonzero": 265
+     },
+     "headButtonAlpha": {
+      "pixels": 3354,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": false,
+     "maskedCardFill": null,
+     "maskedCardPointer": null,
+     "maskedCardVisible": false,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 1,
+      "vhs": 1,
+      "scroll": 0,
+      "decrypt": 0
+     }
+    },
+    "recovered": {
+     "w": 689,
+     "h": 339,
+     "nonzeroPct": 2.785,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 16,
+     "top": 85,
+     "scrollHeight": 790,
+     "clientHeight": 616,
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "overlayRect": [
+      188,
+      58,
+      1252,
+      616
+     ],
+     "masks": 3,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "maskedInputs": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     },
+     "cacheCount": 8,
+     "blocks": [
+      {
+       "cls": "shop-head",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-balance",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      },
+      {
+       "cls": "shop-card is-unavailable",
+       "stripOnly": false
+      }
+     ],
+     "cardCount": 6,
+     "cardsCached": 6,
+     "headBalanceCached": 2,
+     "titleAlpha": {
+      "pixels": 5244,
+      "nonzero": 224
+     },
+     "priceAlpha": {
+      "pixels": 7176,
+      "nonzero": 218
+     },
+     "headButtonAlpha": {
+      "pixels": 3649,
+      "nonzero": 0
+     },
+     "cardFill": "rgb(233, 235, 239)",
+     "cardColor": "rgb(233, 235, 239)",
+     "cardMasked": false,
+     "cardPointer": "auto",
+     "cardVisible": true,
+     "maskedCardFound": true,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "maskedCardPointer": "auto",
+     "maskedCardVisible": true,
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headBtnMasked": false,
+     "headBtnVisibility": "visible",
+     "headBtnPointer": "auto",
+     "docOverflow": false,
+     "mainOverflow": false,
+     "budget": {
+      "thread": 2,
+      "vhs": 2,
+      "scroll": 2,
+      "decrypt": 0
+     }
+    },
+    "quality": [
+     {
+      "w": 1252,
+      "h": 616,
+      "nonzeroPct": 2.362,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 17,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 939,
+      "h": 462,
+      "nonzeroPct": 2.732,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 18,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 689,
+      "h": 339,
+      "nonzeroPct": 2.785,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 16,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     },
+     {
+      "w": 1252,
+      "h": 616,
+      "nonzeroPct": 2.362,
+      "opaquePct": 0,
+      "fullWidthOpaqueRowsPct": 0,
+      "maxAlphaRunPx": 17,
+      "masks": 3,
+      "overlayVisible": "visible",
+      "overlayClip": "none"
+     }
+    ],
+    "errors": []
+   }
+  },
   "interactions": {
    "lfdr_success": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 08:17:17 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 10:21:12 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    },
    "explicit_local": {
     "line1": "Выбран локальный режим.",
@@ -1548,10 +3399,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 58,
+     "canvasesCreatedAll": 54,
      "globalListeners": 73,
-     "rafPending": 6,
-     "timeouts": 4,
+     "rafPending": 5,
+     "timeouts": 3,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -1565,10 +3416,10 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 8,
-       "canvasesCreatedAll": 68,
+       "canvasesCreatedAll": 61,
        "globalListeners": 58,
        "rafPending": 6,
-       "timeouts": 7,
+       "timeouts": 5,
        "intervals": 1,
        "mapCalls": 1,
        "summaryCalls": 1,
@@ -1582,10 +3433,10 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 26,
-       "canvasesCreatedAll": 521,
+       "canvasesCreatedAll": 514,
        "globalListeners": 58,
        "rafPending": 5,
-       "timeouts": 6,
+       "timeouts": 4,
        "intervals": 1,
        "mapCalls": 1,
        "summaryCalls": 10,
@@ -1599,7 +3450,7 @@
        "liveCanvases": 4,
        "liveCanvasCtx": 4,
        "contextsCreatedAll": 46,
-       "canvasesCreatedAll": 1035,
+       "canvasesCreatedAll": 1028,
        "globalListeners": 58,
        "rafPending": 5,
        "timeouts": 4,
@@ -1615,11 +3466,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1038,
+     "canvasesCreatedAll": 1030,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 2,
-     "intervals": 1,
+     "timeouts": 1,
+     "intervals": 2,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -1758,6 +3609,9 @@
     "cols": 32,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -1882,6 +3736,9 @@
     "cols": 38,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2006,6 +3863,9 @@
     "cols": 42,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2130,6 +3990,9 @@
     "cols": 45,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2254,6 +4117,9 @@
     "cols": 75,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2378,6 +4244,9 @@
     "cols": 88,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2502,6 +4371,9 @@
     "cols": 54,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2626,6 +4498,9 @@
     "cols": 65,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2750,6 +4625,9 @@
     "cols": 71,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2874,6 +4752,9 @@
     "cols": 72,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -2998,6 +4879,9 @@
     "cols": 84,
     "errs": [],
     "spread": 0,
+    "vmCell": 7.234375,
+    "measuredCell": 7.234375,
+    "textRendering": "geometricprecision",
     "badge": 1
    }
   },
@@ -3111,6 +4995,253 @@
    "detail": null
   },
   {
+   "name": "transition 599: cols=70 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 599,
+    "expectedCols": 70,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 70,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 600: cols=70 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 600,
+    "expectedCols": 70,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 70,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 639: cols=75 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 639,
+    "expectedCols": 75,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 75,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 640: cols=75 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 640,
+    "expectedCols": 75,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 75,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 641: cols=76 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 641,
+    "expectedCols": 76,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 76,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1023: cols=123 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1023,
+    "expectedCols": 123,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 123,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1024: cols=54 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1024,
+    "expectedCols": 54,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 54,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1025: cols=54 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1025,
+    "expectedCols": 54,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 54,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1431: cols=71 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1431,
+    "expectedCols": 71,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 71,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1432: cols=71 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1432,
+    "expectedCols": 71,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 28,
+     "cols": 71,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition 1433: cols=72 compact/fits/same-element/text-rendering",
+   "pass": true,
+   "detail": {
+    "width": 1433,
+    "expectedCols": 72,
+    "sameElement": true,
+    "heartbeat": {
+     "rows": 15,
+     "cols": 72,
+     "fits": true,
+     "glyphSpread": 0,
+     "vmCell": 7.234375,
+     "measuredCell": 7.234375,
+     "vmEqual": true,
+     "computedTextRendering": "geometricprecision",
+     "computedFontVariantEmoji": "text",
+     "docOverflow": false,
+     "mainOverflow": false
+    }
+   }
+  },
+  {
+   "name": "transition pairs: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
    "name": "scroll 1440: content-shaped snapshots cached",
    "pass": true,
    "detail": {
@@ -3185,7 +5316,7 @@
     "source": {
      "w": 390,
      "h": 759,
-     "nonzeroPct": 6.102,
+     "nonzeroPct": 6.116,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -3243,7 +5374,7 @@
     "source": {
      "w": 320,
      "h": 555,
-     "nonzeroPct": 6.328,
+     "nonzeroPct": 6.359,
      "opaquePct": 0,
      "fullWidthOpaqueRowsPct": 0,
      "maxAlphaRun": 18
@@ -3287,14 +5418,470 @@
    "detail": []
   },
   {
+   "name": "shop 320: warm cache captures cards/head/balance content",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cache": {
+     "snapshot": 6
+    },
+    "cardsCached": 4,
+    "headBalanceCached": 2,
+    "titleAlpha": {
+     "pixels": 3876,
+     "nonzero": 224
+    },
+    "priceAlpha": {
+     "pixels": 5304,
+     "nonzero": 218
+    },
+    "headButtonAlpha": {
+     "pixels": 4050,
+     "nonzero": 0
+    }
+   }
+  },
+  {
+   "name": "shop 320: active content-shaped masks/source; nested buttons native",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "active": {
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "masks": 1,
+     "maskedClasses": [
+      "shop-card is-unavailable"
+     ],
+     "nonzeroPct": 2.645,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 12,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 320: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "shop 320: cold cache live readable, no stale layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cold": {
+     "masks": 0,
+     "overlayVisible": "hidden",
+     "cacheShapes": {
+      "fallback": 2
+     },
+     "nonzeroPct": 0,
+     "cardFill": "rgb(233, 235, 239)"
+    }
+   }
+  },
+  {
+   "name": "shop 320: cold+settle prewarm recovers content layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "recovered": {
+     "overlayVisible": "visible",
+     "masks": 1,
+     "nonzeroPct": 2.645,
+     "fullWidthOpaqueRowsPct": 0,
+     "cacheShapes": {
+      "snapshot": 7
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 320: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 2.645,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 1,
+    "overlay": "visible",
+    "w": 320,
+    "h": 555
+   }
+  },
+  {
+   "name": "shop 320: quality level 1 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 1,
+    "nonzeroPct": 3.166,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 1,
+    "overlay": "visible",
+    "w": 240,
+    "h": 416
+   }
+  },
+  {
+   "name": "shop 320: quality level 2 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 2,
+    "nonzeroPct": 3.396,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 1,
+    "overlay": "visible",
+    "w": 176,
+    "h": 305
+   }
+  },
+  {
+   "name": "shop 320: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 2.645,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 1,
+    "overlay": "visible",
+    "w": 320,
+    "h": 555
+   }
+  },
+  {
+   "name": "shop 320: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "shop 390: warm cache captures cards/head/balance content",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cache": {
+     "snapshot": 8
+    },
+    "cardsCached": 6,
+    "headBalanceCached": 2,
+    "titleAlpha": {
+     "pixels": 5206,
+     "nonzero": 224
+    },
+    "priceAlpha": {
+     "pixels": 7124,
+     "nonzero": 218
+    },
+    "headButtonAlpha": {
+     "pixels": 4050,
+     "nonzero": 0
+    }
+   }
+  },
+  {
+   "name": "shop 390: active content-shaped masks/source; nested buttons native",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "active": {
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "masks": 2,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "nonzeroPct": 2.684,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 15,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headButtonAlpha": {
+      "pixels": 4050,
+      "nonzero": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 390: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "shop 390: cold cache live readable, no stale layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cold": {
+     "masks": 0,
+     "overlayVisible": "hidden",
+     "cacheShapes": {
+      "fallback": 4
+     },
+     "nonzeroPct": 0,
+     "cardFill": "rgb(233, 235, 239)"
+    }
+   }
+  },
+  {
+   "name": "shop 390: cold+settle prewarm recovers content layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "recovered": {
+     "overlayVisible": "visible",
+     "masks": 3,
+     "nonzeroPct": 3.028,
+     "fullWidthOpaqueRowsPct": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 390: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 3.028,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 390,
+    "h": 759
+   }
+  },
+  {
+   "name": "shop 390: quality level 1 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 1,
+    "nonzeroPct": 3.682,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 293,
+    "h": 570
+   }
+  },
+  {
+   "name": "shop 390: quality level 2 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 2,
+    "nonzeroPct": 3.735,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 215,
+    "h": 418
+   }
+  },
+  {
+   "name": "shop 390: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 3.028,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 390,
+    "h": 759
+   }
+  },
+  {
+   "name": "shop 390: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "shop 1440: warm cache captures cards/head/balance content",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cache": {
+     "snapshot": 8
+    },
+    "cardsCached": 6,
+    "headBalanceCached": 2,
+    "titleAlpha": {
+     "pixels": 5244,
+     "nonzero": 224
+    },
+    "priceAlpha": {
+     "pixels": 7176,
+     "nonzero": 218
+    },
+    "headButtonAlpha": {
+     "pixels": 3649,
+     "nonzero": 0
+    }
+   }
+  },
+  {
+   "name": "shop 1440: active content-shaped masks/source; nested buttons native",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "active": {
+     "overlayVisible": "visible",
+     "overlayClip": "none",
+     "masks": 3,
+     "maskedClasses": [
+      "shop-card is-unavailable",
+      "shop-card is-unavailable",
+      "shop-card is-unavailable"
+     ],
+     "nonzeroPct": 2.362,
+     "opaquePct": 0,
+     "fullWidthOpaqueRowsPct": 0,
+     "maxAlphaRunPx": 17,
+     "maskedCardFill": "rgba(0, 0, 0, 0)",
+     "headBtnFill": "rgb(233, 235, 239)",
+     "headBtnColor": "rgb(233, 235, 239)",
+     "headButtonAlpha": {
+      "pixels": 3649,
+      "nonzero": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 1440: settle hides overlay/clears masks",
+   "pass": true,
+   "detail": {
+    "overlay": "hidden",
+    "masks": 0
+   }
+  },
+  {
+   "name": "shop 1440: cold cache live readable, no stale layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "cold": {
+     "masks": 0,
+     "overlayVisible": "hidden",
+     "cacheShapes": {
+      "fallback": 8
+     },
+     "nonzeroPct": 0,
+     "cardFill": "rgb(233, 235, 239)"
+    }
+   }
+  },
+  {
+   "name": "shop 1440: cold+settle prewarm recovers content layer",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "recovered": {
+     "overlayVisible": "visible",
+     "masks": 3,
+     "nonzeroPct": 2.785,
+     "fullWidthOpaqueRowsPct": 0,
+     "cacheShapes": {
+      "snapshot": 8
+     }
+    }
+   }
+  },
+  {
+   "name": "shop 1440: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 2.362,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 1252,
+    "h": 616
+   }
+  },
+  {
+   "name": "shop 1440: quality level 1 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 1,
+    "nonzeroPct": 2.732,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 939,
+    "h": 462
+   }
+  },
+  {
+   "name": "shop 1440: quality level 2 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 2,
+    "nonzeroPct": 2.785,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 689,
+    "h": 339
+   }
+  },
+  {
+   "name": "shop 1440: quality level 0 keeps visible content shape",
+   "pass": true,
+   "detail": {
+    "errors": [],
+    "level": 0,
+    "nonzeroPct": 2.362,
+    "fullWidthOpaqueRowsPct": 0,
+    "masks": 3,
+    "overlay": "visible",
+    "w": 1252,
+    "h": 616
+   }
+  },
+  {
+   "name": "shop 1440: no page errors",
+   "pass": true,
+   "detail": []
+  },
+  {
    "name": "qnr: LfDR check works and stays coherent",
    "pass": true,
    "detail": {
     "badge": "доступ проверен",
     "state": "ключ не требуется · доступ проверен",
-    "result": "Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить",
+    "result": "Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить",
     "summaryRow": "LfDR QRNG доступ проверен запас: 1023",
-    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 08:17:17 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 08:17:17 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
+    "card": "LfDR QRNG доступ проверен аппаратный QRNG ключ не требуется · доступ проверен Ключ: ключ не требуется Последняя проверка доступа: доступ проверен · 20.12.2026, 10:21:12 · 42 мс Последнее пополнение: 24.11.2026, 14:09:31 · 1024 значений Проверить подключение Подключение работает · 20.12.2026, 10:21:12 · 42 мс · выборка 1 Повторить Проверка не требует ключа и не расходует рабочий запас. Документация LfDR →"
    }
   },
   {
@@ -3436,10 +6023,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 58,
+     "canvasesCreatedAll": 54,
      "globalListeners": 73,
-     "rafPending": 6,
-     "timeouts": 4,
+     "rafPending": 5,
+     "timeouts": 3,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -3450,11 +6037,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1038,
+     "canvasesCreatedAll": 1030,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 2,
-     "intervals": 1,
+     "timeouts": 1,
+     "intervals": 2,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -3470,10 +6057,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 58,
+     "canvasesCreatedAll": 54,
      "globalListeners": 73,
-     "rafPending": 6,
-     "timeouts": 4,
+     "rafPending": 5,
+     "timeouts": 3,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -3484,11 +6071,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1038,
+     "canvasesCreatedAll": 1030,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 2,
-     "intervals": 1,
+     "timeouts": 1,
+     "intervals": 2,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -3504,10 +6091,10 @@
      "liveCanvases": 11,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 7,
-     "canvasesCreatedAll": 58,
+     "canvasesCreatedAll": 54,
      "globalListeners": 73,
-     "rafPending": 6,
-     "timeouts": 4,
+     "rafPending": 5,
+     "timeouts": 3,
      "intervals": 4,
      "mapCalls": 1,
      "summaryCalls": 1,
@@ -3518,11 +6105,11 @@
      "liveCanvases": 3,
      "liveCanvasCtx": 3,
      "contextsCreatedAll": 46,
-     "canvasesCreatedAll": 1038,
+     "canvasesCreatedAll": 1030,
      "globalListeners": 50,
      "rafPending": 3,
-     "timeouts": 2,
-     "intervals": 1,
+     "timeouts": 1,
+     "intervals": 2,
      "mapCalls": 1,
      "summaryCalls": 20,
      "scopeRoots": 0,
@@ -3550,7 +6137,7 @@
   }
  ],
  "ok": true,
- "checks_total": 122,
- "checks_passed": 122,
+ "checks_total": 164,
+ "checks_passed": 164,
  "checks_failed": []
 }

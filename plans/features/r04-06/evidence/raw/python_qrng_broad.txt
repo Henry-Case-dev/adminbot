@@ -13,7 +13,7 @@ WARNING: closed 7 leaked aiosqlite connection(s)
 =================================== FAILURES ===================================
 __________________ TestCatalogContract.test_settings_defaults __________________
 
-self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x7d1458af9b20>
+self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x77c541c333b0>
 
     def test_settings_defaults(self):
         s = Settings()
@@ -60,19 +60,19 @@ E       AssertionError: {'abandoned_before_submit', 'cancelled', 'config_changed
 E       assert {'abandoned_b..._result', ...} <= frozenset({'a...ubject', ...})
 E
 E         Extra items in the left set:
-E         'recovered'
-E         'submit_uncertain'
-E         'expired'
+E         'abandoned_before_submit'
 E         'job_in_progress'
-E         'abandoned_before_submit'...
+E         'task_failed'
+E         'expired'
+E         'cancelled'...
 E
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_mca10a_random_source_block_e_round1037.py:117: AssertionError
 ______ TestRandomBatchProvenanceMigration.test_columns_and_step_registry _______
 
-self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x7d14560bf920>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-102/test_columns_and_step_registry0')
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x77c53f2613d0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-104/test_columns_and_step_registry0')
 
     @pytest.mark.asyncio
     async def test_columns_and_step_registry(self, tmp_path):
@@ -86,8 +86,8 @@ E            +  where 65 = int(65)
 tests/test_qrng_p1_isolation.py:142: AssertionError
 _ TestRandomBatchProvenanceMigration.test_idempotent_and_legacy_rows_preserved _
 
-self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x7d14560bf170>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-102/test_idempotent_and_legacy_row0')
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x77c53f260620>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-104/test_idempotent_and_legacy_row0')
 
     @pytest.mark.asyncio
     async def test_idempotent_and_legacy_rows_preserved(self, tmp_path):
@@ -126,10 +126,10 @@ E            +  where 65 = int(65)
 tests/test_qrng_p1_isolation.py:188: AssertionError
 _______ TestProviderOperationRbac.test_api_status_has_no_key_fingerprint _______
 
-self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x7d14560bee70>
-api_env = <starlette.testclient.TestClient object at 0x7d144c1cf110>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d144c1acce0>
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-102/test_api_status_has_no_key_fin0')
+self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x77c53f262b40>
+api_env = <starlette.testclient.TestClient object at 0x77c535080560>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77c5350a5070>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-104/test_api_status_has_no_key_fin0')
 
     def test_api_status_has_no_key_fingerprint(self, api_env, monkeypatch,
                                                tmp_path):
@@ -182,4 +182,4 @@ FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_a
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
 FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
-5 failed, 403 passed, 2 warnings in 64.91s (0:01:04)
+5 failed, 403 passed, 2 warnings in 67.61s (0:01:07)

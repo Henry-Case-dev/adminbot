@@ -21,7 +21,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path("/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463")
+ROOT = Path(__file__).resolve().parents[5]
 WEB = ROOT / "web"
 STATIC = WEB / "static"
 VERSION = "2.58.371"

@@ -21,11 +21,18 @@ from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve()
 SCRIPTS = HERE.parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+from probe_shop_scroll import (  # noqa: E402
+    MEASURE as SHOP_MEASURE, HOLD as SHOP_HOLD, check_metrics as shop_check_metrics,
+)
 EV = HERE.parents[1]
 REPO = HERE.parents[5]
 ARGS = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader",
         "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"]
 WIDTHS = [320, 360, 390, 412, 640, 768, 1024, 1366, 1432, 1440, 1600]
+TRANSITION_COLS = {599: 70, 600: 70, 639: 75, 640: 75, 641: 76, 1023: 123,
+                   1024: 54, 1025: 54, 1431: 71, 1432: 71, 1433: 72}
 HEIGHTS = {320: 640, 360: 740, 390: 844, 412: 915, 640: 800, 768: 1024,
            1024: 768, 1366: 900, 1432: 900, 1440: 900, 1600: 1000}
 
@@ -181,7 +188,7 @@ HB_METRICS = r"""() => {
   const rows = (pre.textContent || '').split('\n');
   const cs = getComputedStyle(pre);
   const span = document.createElement('span');
-  span.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;padding:0;margin:0;border:0;display:inline-block;font-style:'+(cs.fontStyle||'normal')+';font-weight:'+(cs.fontWeight||'normal')+';font-size:'+cs.fontSize+';font-family:'+cs.fontFamily+';letter-spacing:'+(cs.letterSpacing||'normal')+';font-feature-settings:'+(cs.fontFeatureSettings||'normal')+';font-variant-ligatures:'+(cs.fontVariantLigatures||'normal')+';font-kerning:'+(cs.fontKerning||'normal')+';';
+  span.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;padding:0;margin:0;border:0;display:inline-block;font-style:'+(cs.fontStyle||'normal')+';font-weight:'+(cs.fontWeight||'normal')+';font-size:'+cs.fontSize+';font-family:'+cs.fontFamily+';letter-spacing:'+(cs.letterSpacing||'normal')+';font-feature-settings:'+(cs.fontFeatureSettings||'normal')+';font-variant-ligatures:'+(cs.fontVariantLigatures||'normal')+';font-kerning:'+(cs.fontKerning||'normal')+';font-variant-emoji:'+(cs.fontVariantEmoji||'normal')+';text-rendering:'+(cs.textRendering||'auto')+';';
   document.body.appendChild(span);
   const glyphs = ['│','─','█','▄','▀','╭','╮','╰','╯','╷','┴','·',' ','—','0','%'];
   const widths = {};
@@ -193,6 +200,8 @@ HB_METRICS = r"""() => {
   }
   span.remove();
   const ws = Object.values(widths).filter(v => v > 0);
+  const measuredCell = ws.length ? +Math.max(...ws).toFixed(6) : null;
+  const vmCell = Number(vm.neuralHbChPx) > 0 ? Number(vm.neuralHbChPx) : null;
   const badgeEls = seg ? [...seg.querySelectorAll('.badge')] : [];
   const health = seg ? seg.querySelector('.health-status-line') : null;
   const healthVisible = !!(health && health.getBoundingClientRect().width > 0 && getComputedStyle(health).display !== 'none');
@@ -204,6 +213,11 @@ HB_METRICS = r"""() => {
     fits: pre.scrollWidth <= pre.clientWidth + 1,
     preSW: pre.scrollWidth, preCW: pre.clientWidth,
     glyphSpread: ws.length ? +(Math.max(...ws) - Math.min(...ws)).toFixed(3) : null,
+    measuredCell: measuredCell,
+    vmCell: vmCell,
+    vmEqual: vm.neuralHbChEqual,
+    computedTextRendering: cs.textRendering,
+    computedFontVariantEmoji: cs.fontVariantEmoji,
     opts: vm.heartbeatAsciiOpts ? JSON.parse(JSON.stringify(vm.heartbeatAsciiOpts)) : null,
     value: vm.heartbeatAsciiOpts ? vm.heartbeatAsciiOpts.value : null,
     state: vm.hbState || null,
@@ -453,8 +467,13 @@ def main():
                        "random": rand_m, "errors": errs_final[:5]}
                 widths_res.append(res)
                 ck.check(f"{w}: no horizontal overflow status", not hb.get("docOverflow") and not hb.get("mainOverflow"), {"doc": hb.get("docOverflow"), "main": hb.get("mainOverflow")})
-                ck.check(f"{w}: heartbeat fits and geometry valid", hb.get("fits") and not hb_errs and hb.get("glyphSpread") is not None and hb.get("glyphSpread") <= 0.05 and hb.get("badgeCount") == 1 and not hb.get("healthVisible"),
-                         {"fits": hb.get("fits"), "rows": hb.get("rows"), "cols": hb.get("cols"), "errs": hb_errs, "spread": hb.get("glyphSpread"), "badge": hb.get("badgeCount")})
+                hb_metrics_ok = (hb.get("glyphSpread") is not None and hb.get("glyphSpread") <= 0.05 and
+                                 hb.get("vmCell") is not None and hb.get("measuredCell") is not None and
+                                 abs(hb["vmCell"] - hb["measuredCell"]) < 0.01 and
+                                 hb.get("computedTextRendering") == "geometricprecision" and
+                                 hb.get("vmEqual") is True)
+                ck.check(f"{w}: heartbeat fits and geometry valid", hb.get("fits") and not hb_errs and hb_metrics_ok and hb.get("badgeCount") == 1 and not hb.get("healthVisible"),
+                         {"fits": hb.get("fits"), "rows": hb.get("rows"), "cols": hb.get("cols"), "errs": hb_errs, "spread": hb.get("glyphSpread"), "vmCell": hb.get("vmCell"), "measuredCell": hb.get("measuredCell"), "textRendering": hb.get("computedTextRendering"), "badge": hb.get("badgeCount")})
                 ck.check(f"{w}: heartbeat value/pulse consistent", hb.get("value") == hb.get("statusCpu") and hb.get("state") == "healthy",
                          {"value": hb.get("value"), "cpu": hb.get("statusCpu"), "state": hb.get("state")})
                 ck.check(f"{w}: map ready with canvas", map_m.get("state") == "ready" and map_m.get("canvasH", 0) > 0 and map_m.get("nodes", 0) >= 40 and not map_m.get("toasts"), map_m)
@@ -468,6 +487,40 @@ def main():
 
             report["sections"]["widths"] = widths_res
             ck.check("widths sweep includes transitions 640/1024/1432", all(w in WIDTHS for w in (640, 1024, 1432)))
+
+            # ── 1b. Heartbeat transition pairs around 640/1024/1432 ──
+            trans_res = []
+            post_json(api + "/__test/reset")
+            tctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            tctx.add_init_script(INIT_HOOK)
+            tpage = tctx.new_page(); terrs = []
+            tpage.on("pageerror", lambda e: terrs.append(str(e)))
+            tpage.on("console", lambda m: terrs.append(m.text[:200]) if m.type == "error" else None)
+            boot(tpage, base, "#/status")
+            tpage.wait_for_function("() => !!document.querySelector('.hb-ascii')", timeout=15000)
+            tpage.wait_for_timeout(700)
+            tpage.evaluate("() => { window.__hbEl = document.querySelector('.hb-ascii'); }")
+            for tw, exp_cols in TRANSITION_COLS.items():
+                tpage.set_viewport_size({"width": tw, "height": 900})
+                tpage.wait_for_timeout(450)
+                tm = tpage.evaluate(HB_METRICS)
+                same_el = tpage.evaluate("() => document.querySelector('.hb-ascii') === window.__hbEl")
+                compact = tm.get("cols", 0) < 72
+                t_ok = (tm.get("fits") and not tm.get("docOverflow") and not tm.get("mainOverflow") and
+                        tm.get("cols") == exp_cols and ((tm.get("rows") == 28) == compact) and same_el and
+                        tm.get("glyphSpread") is not None and tm.get("glyphSpread") <= 0.05 and
+                        tm.get("vmCell") is not None and tm.get("measuredCell") is not None and
+                        abs(tm["vmCell"] - tm["measuredCell"]) < 0.01 and
+                        tm.get("computedTextRendering") == "geometricprecision" and tm.get("vmEqual") is True)
+                trans_res.append({"width": tw, "expectedCols": exp_cols, "sameElement": same_el,
+                                  "heartbeat": {k: tm.get(k) for k in ("rows", "cols", "fits", "glyphSpread",
+                                                                         "vmCell", "measuredCell", "vmEqual",
+                                                                         "computedTextRendering", "computedFontVariantEmoji",
+                                                                         "docOverflow", "mainOverflow")}})
+                ck.check(f"transition {tw}: cols={exp_cols} compact/fits/same-element/text-rendering", t_ok, trans_res[-1])
+            ck.check("transition pairs: no page errors", not terrs, terrs[:3])
+            tctx.close()
+            report["sections"]["transitions"] = trans_res
 
             # ── 2. R04-01 Particle Scroll content shape + settle ──
             scroll_res = {}
@@ -541,6 +594,104 @@ def main():
                 ck.check(f"scroll {w}: no page errors", not errs, errs[:3])
                 ctx.close()
             report["sections"]["scroll"] = scroll_res
+
+            # ── 2b. Shop storefront content-shaped scroll + quality (N1 fix) ──
+            shop_res = {}
+            for sw, sh, smobile in [(320, 640, True), (390, 844, True), (1440, 700, False)]:
+                post_json(api + "/__test/reset")
+                sctx = browser.new_context(viewport={"width": sw, "height": sh}, device_scale_factor=1,
+                                           has_touch=smobile, is_mobile=smobile)
+                sctx.add_init_script(INIT_HOOK)
+                spage = sctx.new_page(); serrs = []
+                spage.on("pageerror", lambda e: serrs.append(str(e)))
+                spage.on("console", lambda m: serrs.append(m.text[:200]) if m.type == "error" else None)
+                spage.goto(base + "/web/?fixture_role=global#/shop", wait_until="domcontentloaded")
+                spage.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=30000)
+                spage.wait_for_function("() => document.querySelectorAll('.shop-card').length >= 4", timeout=15000)
+                spage.evaluate("window.__measureShop = " + SHOP_MEASURE)
+                try:
+                    spage.wait_for_function("""() => { const sc=window.NeuralScene && NeuralScene.current;
+                      if (!sc || !sc._scrollCache) return false;
+                      const total=document.querySelectorAll('.shop-card').length; let cards=0, hb=0;
+                      sc._scrollCache.forEach((s,el)=>{ if(s.__ncContentShape!=='snapshot') return;
+                        if(el.matches && el.matches('.shop-card')) cards++;
+                        if(el.matches && el.matches('.shop-head, .shop-balance')) hb++; });
+                      return cards >= total && hb >= 1; }""", timeout=10000)
+                except Exception:
+                    pass
+                spage.wait_for_timeout(200)
+                sinit = spage.evaluate(SHOP_MEASURE)
+                sie = shop_check_metrics(sinit, initial=True)
+                ck.check(f"shop {sw}: warm cache captures cards/head/balance content", not sie, {"errors": sie, "cache": sinit.get("cacheShapes"), "cardsCached": sinit.get("cardsCached"), "headBalanceCached": sinit.get("headBalanceCached"), "titleAlpha": sinit.get("titleAlpha"), "priceAlpha": sinit.get("priceAlpha"), "headButtonAlpha": sinit.get("headButtonAlpha")})
+                spage.evaluate(SHOP_HOLD, {"centerCard": True})
+                spage.wait_for_timeout(250)
+                sactive = spage.evaluate(SHOP_HOLD, {})
+                sae = shop_check_metrics(sactive, active=True)
+                if not (sactive.get("maskedCardFound") and sactive.get("maskedCardFill") == "rgba(0, 0, 0, 0)"):
+                    sae.append("masked card missing/opaque")
+                if sactive.get("maskedCardPointer") == "none" or not sactive.get("maskedCardVisible"):
+                    sae.append("masked card not native interactive")
+                if sactive.get("headBtnFill") and sactive.get("headBtnColor") and \
+                   sactive["headBtnFill"].replace(" ", "") != sactive["headBtnColor"].replace(" ", "") and \
+                   sactive.get("headBtnMasked") is False:
+                    sae.append("nested header/balance button masked")
+                if sactive.get("headButtonAlpha") is not None and sactive["headButtonAlpha"]["nonzero"] != 0:
+                    sae.append("nested button raster double")
+                ck.check(f"shop {sw}: active content-shaped masks/source; nested buttons native", not sae,
+                         {"errors": sae, "active": {k: sactive.get(k) for k in ("overlayVisible", "overlayClip", "masks", "maskedClasses", "nonzeroPct", "opaquePct", "fullWidthOpaqueRowsPct", "maxAlphaRunPx", "maskedCardFill", "headBtnFill", "headBtnColor", "headButtonAlpha")}})
+                spage.screenshot(path=str(out / "shots" / f"combined_shop_{sw}_active.jpg"), type="jpeg", quality=80)
+                spage.evaluate("""() => { const sc=window.NeuralScene.current;
+                  if (window.__prevSettle) sc._settleScrollNow = window.__prevSettle;
+                  if (sc._settleScrollNow) sc._settleScrollNow(); }""")
+                spage.wait_for_timeout(600)
+                ssettled = spage.evaluate(SHOP_MEASURE)
+                ck.check(f"shop {sw}: settle hides overlay/clears masks",
+                         ssettled.get("overlayVisible") in ("hidden", "", None) and ssettled.get("masks") == 0,
+                         {"overlay": ssettled.get("overlayVisible"), "masks": ssettled.get("masks")})
+                scold = spage.evaluate("""() => { const sc=window.NeuralScene.current; const m=document.querySelector('main.scroll-area');
+                  if (sc._invalidateScrollCache) sc._invalidateScrollCache();
+                  if (sc._buildScrollBlocks) sc._buildScrollBlocks();
+                  m.scrollTop += 50;
+                  if (sc._updateScrollSource) sc._updateScrollSource(true);
+                  return window.__measureShop(); }""")
+                sce = shop_check_metrics(scold, cold=True)
+                ck.check(f"shop {sw}: cold cache live readable, no stale layer", not sce,
+                         {"errors": sce, "cold": {k: scold.get(k) for k in ("masks", "overlayVisible", "cacheShapes", "nonzeroPct", "cardFill")}})
+                spage.evaluate("""() => { const sc=window.NeuralScene.current;
+                  if (window.__prevSettle) sc._settleScrollNow = window.__prevSettle;
+                  if (sc._settleScrollNow) sc._settleScrollNow(); }""")
+                try:
+                    spage.wait_for_function("""() => { const sc=window.NeuralScene && NeuralScene.current;
+                      if (!sc || !sc._scrollCache) return false;
+                      const total=document.querySelectorAll('.shop-card').length; let cards=0, hb=0;
+                      sc._scrollCache.forEach((s,el)=>{ if(!s||s.__ncContentShape!=='snapshot'||!el||!el.isConnected) return;
+                        if(el.matches && el.matches('.shop-card')) cards++;
+                        if(el.matches && el.matches('.shop-head, .shop-balance')) hb++; });
+                      return cards >= total && hb >= 1; }""", timeout=12000)
+                except Exception:
+                    pass
+                spage.wait_for_timeout(200)
+                spage.evaluate(SHOP_HOLD, {"centerCard": True})
+                spage.wait_for_timeout(200)
+                srec = spage.evaluate(SHOP_HOLD, {})
+                sre = shop_check_metrics(srec, active=True)
+                ck.check(f"shop {sw}: cold+settle prewarm recovers content layer", not sre,
+                         {"errors": sre, "recovered": {k: srec.get(k) for k in ("overlayVisible", "masks", "nonzeroPct", "fullWidthOpaqueRowsPct", "cacheShapes")}})
+                spage.evaluate("() => { const sc=window.NeuralScene.current; window.__origAutoTune = sc._autoTune; sc._autoTune = function(){}; }")
+                sq = []
+                for lvl in (0, 1, 2, 0):
+                    stq = spage.evaluate(SHOP_HOLD, {"level": lvl})
+                    qe = shop_check_metrics(stq, active=True)
+                    ck.check(f"shop {sw}: quality level {lvl} keeps visible content shape", not qe,
+                             {"errors": qe, "level": lvl, "nonzeroPct": stq.get("nonzeroPct"), "fullWidthOpaqueRowsPct": stq.get("fullWidthOpaqueRowsPct"), "masks": stq.get("masks"), "overlay": stq.get("overlayVisible"), "w": stq.get("w"), "h": stq.get("h")})
+                    sq.append({k: stq.get(k) for k in ("w", "h", "nonzeroPct", "opaquePct", "fullWidthOpaqueRowsPct", "maxAlphaRunPx", "masks", "overlayVisible", "overlayClip")})
+                spage.evaluate("() => { const sc=window.NeuralScene.current; if (window.__origAutoTune) { sc._autoTune = window.__origAutoTune; window.__origAutoTune = null; } }")
+                ck.check(f"shop {sw}: no page errors", not serrs, serrs[:3])
+                shop_res[str(sw)] = {"initial": sinit, "active": sactive, "settled": ssettled,
+                                      "cold": scold, "recovered": srec, "quality": sq,
+                                      "errors": serrs[:4]}
+                sctx.close()
+            report["sections"]["shop"] = shop_res
 
             # ── 3. R04-04 QRNG interactions + R04-05 map/summary states + cancel ──
             inter = {}
