@@ -2,13 +2,19 @@
 
 **Status of live production verification: NOT_VERIFIED.**
 Candidate branch is based on deployed product 2.58.370 (`591674872` /
-canonical base `382df0055`) plus the follow-up after live 2.58.371
-(`cc53e3ebc222`) failures; nothing was deployed from this task. Authorized
-read-only production profiling was performed via SSH alias `vanilla-dream-vps`
+canonical base `382df0055`) plus the follow-ups after live 2.58.371
+(`cc53e3ebc222`) and live 2.58.373 (`090e3257d`) failures; nothing was
+deployed from this task. The live-373 failure was cold Status→map core
+14.2–20.1 s while the map API itself was 0.33–1.9 s: the lazy unversioned
+no-store vis-network asset was delayed 12–19 s behind the ~20 s full
+`/api/status`; the candidate fixes it with an early versioned+content-hash
+preload (`live373_fix/` local before/after evidence). Authorized read-only
+production profiling was performed via SSH alias `vanilla-dream-vps`
 (no writes/secrets/chat text; `benchmarks/production_before.json`,
 `production_after.json`, `production_full_equivalence.json`). The candidate
 itself and Telegram Android/Desktop still require post-deploy confirmation.
-R04-06 owns deployment and live confirmation.
+R04-06 owns deployment and live confirmation. Full `/api/status` latency is a
+separate R05-PERF item and is not claimed fixed here.
 
 ## Deploy
 1. Merge/deploy the R04-05 candidate per the ordinary project release flow
@@ -16,6 +22,11 @@ R04-06 owns deployment and live confirmation.
    owner bumps it).
 2. Confirm `/healthz` version, deployed commit/ref, and cache-busted
    `web/app.js` / `web/index.html` asset version (existing runtime manifest).
+   `/web/` HTML must contain the early
+   `<link rel="preload" as="script" href="/static/vendor/vis-network/vis-network.min.js?v=<ver>&h=<12hex>">`
+   before `/web/app.js`, and that exact asset URL must return
+   `Cache-Control: public, max-age=31536000, immutable` (plain/wrong `h`
+   must be no-store). `postdeploy_r0405_http_check.py` verifies this.
 
 ## Read-only endpoint check (authenticated admin)
 Run in the executor's own shell (never paste `INIT_DATA` or tokens into chat,
@@ -28,7 +39,9 @@ ADMINBOT_CHAT_ID='<one real test chat id>' \
 venv/bin/python plans/features/r04-05/evidence/scripts/postdeploy_r0405_http_check.py
 ```
 
-Expected: `pass: true`; both `global` and `chat` return HTTP 200 with states in
+Expected: `pass: true`; `vis_preload` reports `preload_before_app: true`,
+versioned+`h` URL, HTTP 200 asset >100 KB and immutable Cache-Control; both
+`global` and `chat` return HTTP 200 with states in
 `ok/partial/empty`; default full and additive `detail=core` cold (`fresh=1`)
 and warm times are **< 8000 ms** (existing client budget; request timeout was
 not increased); cold times reflect the real large-volume server build, warm
@@ -49,10 +62,15 @@ equal (`reproduce_full_equivalence.py`): global `42a395c8…`, chat `43f85cc2…
      waiting for the slow `/api/status` full details; bot «Ошибок с момента
      старта» remains separately labelled.
    - Cognitive map reaches ready state within < 8000 ms network phase on a
-     representative real chat; no «сервер не ответил вовремя» toast; no global
-     toast over the header. Initial map is `detail=core` with honest
+     representative real chat, **including cold Status while full
+     `/api/status` is slow/blocking** (map library must be preloaded early,
+     not delayed behind full status); no «сервер не ответил вовремя» toast; no
+     global toast over the header. Initial map is `detail=core` with honest
      «основная часть карты» note and «Показать больше» action (embedded and
      fullscreen).
+   - When vis-network fails, the map stays honest `renderer_failed` with zero
+     canvas and the visible «визуализация недоступна — данные и счётчики
+     сохранены» message (no fake map).
    - Clicking «Показать больше» loads `detail=full` (full nodes/edges), remains
      honest about truncation/counts, and works after chat/global scope switch;
      small scopes with `full_available=false` show no fake load-more action.
@@ -60,6 +78,9 @@ equal (`reproduce_full_equivalence.py`): global `42a395c8…`, chat `43f85cc2…
      full screen opens/closes; resize/orientation leaves no horizontal
      overflow; text floor/glass/VHS effects from R03/R04 remain.
 2. Network panel/Playwright timeline:
+   - vis-network resource request starts at initial HTML parse with
+     `?v=<ver>&h=<hash>` (same URL as the preload link; one request; immutable
+     cache), before full `/api/status`; no late unversioned/no-store vis fetch;
    - Exactly one initial `/api/memory/cognitive-map?detail=core` request per
      entry/retry; it starts immediately on entering Status (not after sequential
      loadCognition calls); «Показать больше» adds exactly one `detail=full`

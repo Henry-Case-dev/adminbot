@@ -1,0 +1,243 @@
+{
+  "checked_at": "2026-12-20T22:33:22Z",
+  "prior_candidate": "e2127d566f8ab22aa9d096b208a16f768e92df94",
+  "base": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
+  "production_live_before": {
+    "version": "2.58.373",
+    "deployed_commit": "090e3257d",
+    "source": "/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective-04/live-373/validation.md",
+    "cold_core_ready_ms": [
+      17740,
+      14758,
+      17744,
+      20125,
+      17617,
+      17758
+    ],
+    "map_api_ms": [
+      330,
+      1900
+    ],
+    "core_full_requests": 1,
+    "subset_missing_nodes": 0,
+    "subset_missing_edges": 0,
+    "root_cause": "lazy unversioned no-store /static/vendor/vis-network/vis-network.min.js requested ~4.4-4.8s while full /api/status started ~3.9s and ran ~20s; vis response delayed 12-19s; direct later fetch 556ms",
+    "vis_request_start_ms": [
+      4400,
+      4800
+    ],
+    "vis_response_delay_ms": [
+      12000,
+      19000
+    ],
+    "full_status_start_ms": 3893,
+    "full_status_timeout_ms": 20011
+  },
+  "local_production_like_before": {
+    "report": "plans/features/r04-05/evidence/live373_fix/before/report.json",
+    "fixture": "full /api/status delayed 20s; vis asset delayed 15s if requested after full status started",
+    "slow_status_cold": {
+      "timings_ms": {
+        "app_ready": 1428.2,
+        "map_ready": null,
+        "wall_total_ms": 11705.0
+      },
+      "within_8000ms": false,
+      "map_timeout": "TimeoutError('Page.wait_for_function: Timeout 9000ms exceeded.')",
+      "map_state": "not_loaded",
+      "map_nodes": 420,
+      "map_edges": 900,
+      "vis_canvases": 0,
+      "vis_preload_href": null,
+      "vis_script_srcs": [
+        "/static/vendor/vis-network/vis-network.min.js"
+      ],
+      "vis_resources": [],
+      "vis_log": [
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "",
+          "started_at": 1797805906.6867354,
+          "started_iso": "2026-12-20T22:31:46.686735+00:00",
+          "status_already_started": true,
+          "delay_ms": 15000.0
+        }
+      ]
+    },
+    "vis_failure": {
+      "ok": true,
+      "honest_no_canvas": true,
+      "state": "renderer_failed",
+      "vis_canvases": 0,
+      "scope_text_present": true
+    }
+  },
+  "local_production_like_after": {
+    "report": "plans/features/r04-05/evidence/live373_fix/after/report.json",
+    "fixture": "same production-like slow/blocked full-status window",
+    "slow_status_cold": {
+      "timings_ms": {
+        "app_ready": 2933,
+        "map_ready": 3397.8,
+        "wall_total_ms": 6250.9
+      },
+      "within_8000ms": true,
+      "map_timeout": null,
+      "map_state": "ready",
+      "map_nodes": 420,
+      "map_edges": 900,
+      "vis_canvases": 2,
+      "vis_preload_href": "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+      "vis_script_srcs": [
+        "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b"
+      ],
+      "vis_resources": [
+        {
+          "name": "http://127.0.0.1:9498/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+          "start_ms": 60,
+          "response_start_ms": 86,
+          "response_end_ms": 104,
+          "duration_ms": 43,
+          "transfer": 689211,
+          "status": 200
+        }
+      ],
+      "vis_log": [
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805924.2485006,
+          "started_iso": "2026-12-20T22:32:04.248501+00:00",
+          "status_already_started": false,
+          "delay_ms": 0.0
+        },
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805928.3303666,
+          "started_iso": "2026-12-20T22:32:08.330367+00:00",
+          "status_already_started": true,
+          "delay_ms": 15000.0
+        }
+      ]
+    },
+    "vis_failure": {
+      "ok": true,
+      "honest_no_canvas": true,
+      "state": "renderer_failed",
+      "vis_canvases": 0,
+      "scope_text_present": true
+    }
+  },
+  "rendered_probe_after": {
+    "report": "plans/features/r04-05/evidence/production_like_after/report.json",
+    "scenario_runs": {
+      "success": "ok",
+      "partial": "ok",
+      "summary_error": "ok",
+      "log_counts_error": "ok",
+      "error": "ok",
+      "error500": "ok",
+      "timeout": "ok",
+      "timeout_mobile": "ok",
+      "offline": "ok",
+      "leave": "ok",
+      "retry_cycles": "ok",
+      "chat": "ok",
+      "filters": "ok",
+      "slow_status": "ok",
+      "vis_failure": "ok"
+    },
+    "success_timings_ms": {
+      "app_ready": 1222.1,
+      "summary_visible": 2141.9,
+      "log_counts_ready": 2172.8,
+      "map_ready": 2186.4,
+      "summary_after_ready": 919.8,
+      "map_after_ready": 964.3,
+      "wall_total_ms": 10668.3
+    },
+    "success_core": {
+      "nodes": 420,
+      "edges": 900,
+      "load_more_click_to_full_ms": 543.7,
+      "map_calls": [
+        [
+          "/api/memory/cognitive-map?detail=core",
+          84.2
+        ],
+        [
+          "/api/memory/cognitive-map?detail=full",
+          56.5
+        ]
+      ],
+      "vis_resources": [
+        {
+          "name": "http://127.0.0.1:9496/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+          "start_ms": 48,
+          "response_start_ms": 58,
+          "response_end_ms": 61,
+          "duration_ms": 12,
+          "transfer": 689211,
+          "status": 200
+        }
+      ],
+      "vis_preload_href": "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b"
+    },
+    "slow_status_cold": {
+      "timings_ms": {
+        "app_ready": 1544.6,
+        "map_ready": 2291.8,
+        "wall_total_ms": 3627.0
+      },
+      "within_8000ms": true,
+      "map_timeout": null,
+      "map_state": "ready",
+      "map_nodes": 420,
+      "map_edges": 900,
+      "vis_canvases": 2,
+      "vis_preload_href": "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+      "vis_script_srcs": [
+        "/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b"
+      ],
+      "vis_resources": [
+        {
+          "name": "http://127.0.0.1:9496/static/vendor/vis-network/vis-network.min.js?v=2.58.370&h=f53f833ddb9b",
+          "start_ms": 49,
+          "response_start_ms": 55,
+          "response_end_ms": 59,
+          "duration_ms": 10,
+          "transfer": 689211,
+          "status": 200
+        }
+      ],
+      "vis_log": [
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805888.459145,
+          "started_iso": "2026-12-20T22:31:28.459145+00:00",
+          "status_already_started": false,
+          "delay_ms": 0.0
+        },
+        {
+          "path": "/static/vendor/vis-network/vis-network.min.js",
+          "query": "v=2.58.370&h=f53f833ddb9b",
+          "started_at": 1797805891.0556102,
+          "started_iso": "2026-12-20T22:31:31.055610+00:00",
+          "status_already_started": true,
+          "delay_ms": 15000.0
+        }
+      ]
+    },
+    "vis_failure": {
+      "ok": true,
+      "honest_no_canvas": true,
+      "state": "renderer_failed",
+      "vis_canvases": 0,
+      "scope_text_present": true
+    },
+    "pageerrors": null
+  },
+  "production_live_after": "NOT_VERIFIED until deploy (R04-06); R05-PERF separately addresses full /api/status latency"
+}

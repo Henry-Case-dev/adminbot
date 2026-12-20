@@ -7,6 +7,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="app-version" content="__APP_VERSION__">
   <title>AdminBot — Админка</title>
+  <!-- R04-05 live-373: vis-network нужен карте «Статуса»; раньше он грузился
+       лениво уже после старта тяжёлого /api/status и мог ждать 12–19 с, пока
+       занят event loop/БД. Preload стартует fetch на этапе разбора HTML (до
+       app.js/полного статуса), а URL получает версию и content-hash `&h=`
+       через существующий _fingerprint_html/cache pipeline (immutable cache,
+       self-host без CDN). Сам скрипт по-прежнему подключается лениво из
+       ensureVisNetwork по этому же URL — без дубля запроса. -->
+  <link rel="preload" as="script"
+        href="/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__"
+        data-cog-vis-preload>
   <!-- P01 critical boot CSS: safe first screen and hidden raw Vue tree even
        before external CSS/app.js arrive (style-src allows inline styles). -->
   <style id="nc-critical-boot">

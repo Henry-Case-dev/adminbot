@@ -10,6 +10,7 @@ import argparse
 import base64
 import copy
 import datetime as _dt
+import hashlib
 import json
 import os
 import posixpath
@@ -345,6 +346,8 @@ def reset_state():
             "products": default_product_states(),
             "requests": [],
             "api_log": [],
+            "vis_log": [],
+            "status_full_started_at": 0.0,
             "fault": {
                 "status_problem": False,
                 "status_http": 0,
@@ -369,6 +372,8 @@ def reset_state():
                 "logs_http": 0,
                 "logs_delay_ms": 0,
                 "config_delay_ms": 0,
+                "vis_delay_after_status_ms": 0,
+                "vis_http": 0,
                 "key_samples_count": 24,
                 "key_fail_indices": [2, 9, 17],
             },
@@ -1245,6 +1250,8 @@ def api_get(path, query, headers):
         with LOCK:
             code = int(STATE["fault"].get("status_http") or 0)
             delay = float(STATE["fault"].get("status_delay_ms") or 0)
+            if not STATE.get("status_full_started_at"):
+                STATE["status_full_started_at"] = time.time()
             if code:
                 if STATE["fault"].get("status_http_once"):
                     STATE["fault"]["status_http"] = 0
@@ -1576,6 +1583,29 @@ def api_post(path, query, headers, body, raw_len):
         return 200, {"ok": True}
     return 404, {"detail": "not found"}
 
+def _fixture_fingerprint_html(text: str) -> str:
+    """Mirror web.app._fingerprint_html for local rendered probes."""
+    def repl(match):
+        quote, url = match.group(1), match.group(2)
+        path_part = url.split("?", 1)[0]
+        if path_part.startswith("/web/"):
+            fs = WEB / path_part[len("/web/"):]
+        elif path_part.startswith("/static/"):
+            fs = STATIC / path_part[len("/static/"):]
+        else:
+            return quote + url + quote
+        try:
+            digest = hashlib.sha256(fs.read_bytes()).hexdigest()[:12]
+        except OSError:
+            digest = ""
+        if digest:
+            return f"{quote}{path_part}?v={VERSION}&h={digest}{quote}"
+        return f"{quote}{path_part}?v={VERSION}{quote}"
+    pattern = re.compile(
+        r"""(["'])(/(?:web|static)/[^"'?]+)\?v=__APP_VERSION__\1""")
+    return pattern.sub(repl, text)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ReviewerFixture/1.0"
 
@@ -1618,7 +1648,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         ctype = TEXT_TYPES.get(fs_path.suffix.lower(), "application/octet-stream")
         if fs_path.suffix.lower() == ".html":
-            text = data.decode("utf-8").replace("__APP_VERSION__", VERSION)
+            text = _fixture_fingerprint_html(data.decode("utf-8"))
+            text = text.replace("__APP_VERSION__", VERSION)
             text = text.replace("<head>", '<head>\n  <script src="/__fixture/boot.js"></script>', 1)
             data = text.encode("utf-8")
         rng = self.headers.get("Range")
@@ -1653,6 +1684,8 @@ class Handler(BaseHTTPRequestHandler):
                 payload = {
                     "requests": STATE["requests"][-300:],
                     "api_log": STATE["api_log"][-500:],
+                    "vis_log": STATE["vis_log"][-100:],
+                    "status_full_started_at": STATE.get("status_full_started_at", 0.0),
                     "shop_posts": STATE["shop_posts"],
                     "updated_at": STATE["updated_at"],
                     "revision": STATE["revision"],
@@ -1672,7 +1705,29 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/static/"):
             rel = posixpath.normpath(path[len("/static/"):])
-            flt = STATE["fault"]
+            with LOCK:
+                flt = dict(STATE["fault"])
+            if "vis-network/vis-network.min.js" in rel:
+                now_t = time.time()
+                with LOCK:
+                    status_started = float(
+                        STATE.get("status_full_started_at") or 0.0)
+                    delay = (float(flt.get("vis_delay_after_status_ms") or 0)
+                             if status_started else 0.0)
+                    vcode = int(flt.get("vis_http") or 0)
+                    STATE["vis_log"].append({
+                        "path": path, "query": parsed.query,
+                        "started_at": now_t,
+                        "started_iso": iso(now_t),
+                        "status_already_started": bool(status_started),
+                        "delay_ms": delay,
+                    })
+                if delay:
+                    time.sleep(delay / 1000.0)
+                if vcode:
+                    self._send(vcode, b"fixture vis-network error",
+                               "text/plain; charset=utf-8", head=head)
+                    return
             if "prisma-atlas.png" in rel:
                 d = int(flt.get("brain_atlas_delay_ms") or 0)
                 if d: time.sleep(d / 1000.0)
@@ -1801,7 +1856,8 @@ class Handler(BaseHTTPRequestHandler):
                     for k in ("status_http", "status_age_s", "summary_http",
                               "summary_delay_ms", "status_delay_ms",
                               "cog_http", "cog_delay_ms", "logs_http",
-                              "logs_delay_ms", "config_delay_ms"):
+                              "logs_delay_ms", "config_delay_ms",
+                              "vis_delay_after_status_ms", "vis_http"):
                         if k in body:
                             STATE["fault"][k] = int(body[k] or 0)
                     if "status_http_once" in body:
