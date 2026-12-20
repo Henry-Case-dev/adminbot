@@ -1358,7 +1358,26 @@ def api_get(path, query, headers):
         # Real quick-projection shape from StatusService.build_snapshot(
         # quick=True, include_random=True): empty uptime buckets, pending
         # permsoc placeholder, global context accounting, lightweight random
-        # snapshot, other heavy sections null, cached llm cards.
+        # snapshot (heavy field/uses deferred to full /api/status, recent_draws
+        # kept), other heavy sections null, cached llm cards.
+        light_random = copy.deepcopy(full.get("random"))
+        if isinstance(light_random, dict):
+            rscope = (light_random.get("recent_draws_scope")
+                      or (light_random.get("field") or {}).get("scope")
+                      or "global")
+            light_random["diagnostics_deferred"] = True
+            light_random["field"] = {
+                "ready": False, "state": "deferred", "deferred": True,
+                "policy_version": (light_random.get("field") or {}).get(
+                    "policy_version", "q07-field-v1"),
+                "window_days": (light_random.get("field") or {}).get(
+                    "window_days", 30),
+                "generated_at": int(time.time()), "scope": rscope,
+            }
+            light_random["uses"] = {
+                "enabled": None, "deferred": True, "events": [],
+                "cursor": None, "scope": rscope,
+            }
         summary = {
             "bot": full.get("bot"),
             "server": full.get("server"),
@@ -1373,7 +1392,7 @@ def api_get(path, query, headers):
             },
             "permsoc": {"master": None, "enabled": None, "total": 0,
                         "modules": {}, "pending": True},
-            "random": copy.deepcopy(full.get("random")),
+            "random": light_random,
             "quantum": None,
             "experience": None,
             "intents": None,

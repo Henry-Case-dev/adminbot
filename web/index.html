@@ -22590,7 +22590,10 @@
                   </button>
                 </div>
                 <div v-if="randomUsesOpen" class="mt-2 text-xs" data-random-uses>
-                  <div v-if="!randomUsesView.enabled" class="text-gray-500">
+                  <div v-if="randomUsesView.pending" class="text-gray-500">
+                    Лента применений загрузится вместе с полной сводкой статуса.
+                  </div>
+                  <div v-else-if="!randomUsesView.enabled" class="text-gray-500">
                     Живая лента применений выключена — остаётся статичный блок выше.
                   </div>
                   <div v-else-if="!randomUsesView.items.length" class="text-gray-500">

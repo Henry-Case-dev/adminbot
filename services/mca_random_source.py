@@ -3437,12 +3437,20 @@ class RandomStore:
         }
 
     async def last_check_events(self, *, limit: int = 40) -> dict:
-        """Последняя ручная проверка доступа по провайдеру из durable mca_events."""
+        """Последняя ручная проверка доступа по провайдеру из durable mca_events.
+
+        R04-04 live 2.58.372: обычный `WHERE event_name=... ORDER BY ts`
+        заставлял SQLite сканировать весь `mca_events` по idx_ts (миллионы
+        строк) в поисках редких random_check. Манипуляции проверяют только
+        глобальные события component=random (chat_id IS NULL), поэтому
+        существующий индекс `(chat_id, component)` даёт bounded lookup.
+        """
         try:
             cursor = await self._db.db.execute(
                 "SELECT ts, provider, event_name, outcome, reason_code, "
                 "stage, entity_ids FROM mca_events "
-                "WHERE event_name = 'random_check' "
+                "WHERE chat_id IS NULL AND component = 'random' "
+                "AND event_name = 'random_check' "
                 "ORDER BY ts DESC, id DESC LIMIT ?",
                 (max(1, int(limit)),))
             rows = await cursor.fetchall()
@@ -4682,7 +4690,8 @@ class RandomSourceService:
         return ""
 
     async def _no_stock_skip_reason(self, pid: str, *, configured: bool,
-                                    has_reserve: bool) -> str:
+                                    has_reserve: bool,
+                                    store=None) -> str:
         """Краткая причина, почему провайдер пропущен при выборе значения.
 
         Без сети и без побочных эффектов: конфигурация + локальный health/
@@ -4705,7 +4714,7 @@ class RandomSourceService:
             key = self._resolve_key()
             if not key:
                 return "provider_unconfigured"
-            state = await self._read_state() or {}
+            state = await self._read_state(store=store) or {}
             reason = str(state.get("last_fallback_reason") or "")
             if (reason in _ANU_BLOCKER_CODES
                     and state.get("key_fingerprint") == key_fingerprint(key)):
@@ -4721,7 +4730,8 @@ class RandomSourceService:
             return "reserve_empty"
         return "provider_unavailable"
 
-    async def resolve_selection(self, chat_id=None) -> ProviderResolution:
+    async def resolve_selection(self, chat_id=None, *,
+                                store=None) -> ProviderResolution:
         """Действующий выбор источника (arch D5/D6) — без расхода значений.
 
         Порядок: primary → `random.fallback_order` (если fallback включён).
@@ -4770,7 +4780,7 @@ class RandomSourceService:
             mode = MODE_PSEUDORANDOM
             blocker = "disabled"
         else:
-            reserve = await self._provider_reserve_map()
+            reserve = await self._provider_reserve_map(store=store)
             reserve_remaining = sum(int(v or 0) for v in reserve.values())
             for pid in effective:
                 configured = self.provider_configured(pid)
@@ -4785,7 +4795,7 @@ class RandomSourceService:
                             "provider": pid,
                             "reason": await self._no_stock_skip_reason(
                                 pid, configured=configured,
-                                has_reserve=has_reserve),
+                                has_reserve=has_reserve, store=store),
                         })
             if effective_provider is not None:
                 mode = MODE_QUANTUM
@@ -4796,7 +4806,7 @@ class RandomSourceService:
             else:
                 mode = "deferred"
             if effective_provider is None:
-                blocker = await self._resolution_blocker(resolved)
+                blocker = await self._resolution_blocker(resolved, store=store)
         return ProviderResolution(
             mode=mode, selected_mode=selected, primary_provider=primary_head,
             primary_setting_raw=raw, primary_setting_state=state,
@@ -4818,28 +4828,30 @@ class RandomSourceService:
         result = await self.resolve_selection(chat_id)
         return result.mode, result.blocker
 
-    async def _resolution_blocker(self, resolved: str | None) -> str:
+    async def _resolution_blocker(self, resolved: str | None, *,
+                                  store=None) -> str:
         """Причина отсутствия квантового значения при выбранном провайдере."""
         if resolved == PROVIDER_ID_ANU:
-            return await self._provider_blocker()
+            return await self._provider_blocker(store=store)
         if resolved == PROVIDER_ID_LFDR:
             return self._lfdr_blocker()
         if resolved == PROVIDER_ID_IBM:
             return self._ibm_blocker()
         return "provider_unconfigured"
 
-    async def _provider_reserve_map(self) -> dict:
+    async def _provider_reserve_map(self, *, store=None) -> dict:
         """Расходуемый остаток по провайдерам ИХ действующих конфигураций.
 
         Один общий fingerprint здесь неверен: ANU/IBM имеют разные секреты.
         Партия каждого провайдера расходуется только при совпадении его
         собственного fingerprint (или NULL для LfDR/легаси)."""
-        if self._store is None:
+        st = self._store if store is None else store
+        if st is None:
             return {}
         out: dict[str, int] = {}
         for pid in PROVIDER_IDS:
             try:
-                reserve = await self._store.provider_reserve(
+                reserve = await st.provider_reserve(
                     config_fingerprint=self._provider_fingerprint(pid))
             except Exception:
                 logger.warning("[random_source] provider reserve read failed "
@@ -4860,26 +4872,27 @@ class RandomSourceService:
             logger.warning("[random_source] reserve read failed", exc_info=True)
             return 0
 
-    async def provider_reserve(self) -> dict:
+    async def provider_reserve(self, *, store=None) -> dict:
         """Остаток по провайдерам ТОЛЬКО для действующей конфигурации (F4).
 
         Read-only; канонические id. Партии старой конфигурации сюда не входят
         (они — `provider_stock - provider_reserve` = quarantined)."""
-        return await self._provider_reserve_map()
+        return await self._provider_reserve_map(store=store)
 
-    async def provider_stock(self) -> dict:
+    async def provider_stock(self, *, store=None) -> dict:
         """Весь физический остаток по провайдерам (для quarantine в статусе)."""
-        if self._store is None:
+        st = self._store if store is None else store
+        if st is None:
             return {}
         try:
-            return await self._store.provider_reserve()
+            return await st.provider_reserve()
         except Exception:
             logger.warning("[random_source] provider stock read failed",
                            exc_info=True)
             return {}
 
-    async def _provider_blocker(self) -> str:
-        state = await self._read_state()
+    async def _provider_blocker(self, *, store=None) -> str:
+        state = await self._read_state(store=store)
         key = self._resolve_key()
         if state and state.get("last_fallback_reason"):
             reason = str(state["last_fallback_reason"])
@@ -4896,11 +4909,12 @@ class RandomSourceService:
             return "provider_unavailable"
         return "provider_unavailable"
 
-    async def _read_state(self) -> dict | None:
-        if self._store is None:
+    async def _read_state(self, *, store=None) -> dict | None:
+        st = self._store if store is None else store
+        if st is None:
             return None
         try:
-            return await self._store.get_state()
+            return await st.get_state()
         except Exception:
             return None
 
@@ -6329,8 +6343,10 @@ class RandomSourceService:
         return int(day.timestamp())
 
     async def _ibm_task_rows(self, *, statuses=None, since: int | None = None,
-                             limit: int | None = None) -> list[dict]:
-        if self.db is None:
+                             limit: int | None = None,
+                             db=None) -> list[dict]:
+        db_obj = self.db if db is None else db
+        if db_obj is None:
             return []
         sql = "SELECT * FROM task_jobs WHERE kind = ?"
         params: list = [IBM_JOB_KIND]
@@ -6346,7 +6362,7 @@ class RandomSourceService:
             sql += " LIMIT ?"
             params.append(max(1, int(limit)))
         try:
-            cursor = await self.db.db.execute(sql, tuple(params))
+            cursor = await db_obj.db.execute(sql, tuple(params))
             return [dict(row) for row in await cursor.fetchall()]
         except Exception:
             logger.warning("[random_source] ibm task read failed",
@@ -6468,8 +6484,9 @@ class RandomSourceService:
                            "job_id=%s", job_id, exc_info=True)
             return False
 
-    async def _ibm_jobs_snapshot(self, *, limit: int = 8) -> list[dict]:
-        rows = await self._ibm_task_rows(limit=limit)
+    async def _ibm_jobs_snapshot(self, *, limit: int = 8,
+                                 db=None) -> list[dict]:
+        rows = await self._ibm_task_rows(limit=limit, db=db)
         out: list[dict] = []
         for row in rows:
             cursor = self._ibm_cursor(row)
@@ -7075,14 +7092,14 @@ class RandomSourceService:
             return {"status": "error", "reason": "provider_unavailable"}
 
     # ── статус/видимость (контракт для блоков D/mca-17c) ───────────────────
-    async def anu_state(self) -> str:
+    async def anu_state(self, *, store=None) -> str:
         if not mca_gates.random_source_enabled() or \
                 not mca_gates.random_quantum_enabled():
             return ANU_STATE_DISABLED
         key = self._resolve_key()
         if not key:
             return ANU_STATE_UNCONFIGURED
-        state = await self._read_state()
+        state = await self._read_state(store=store)
         if (state is None or not state.get("activated_at")
                 or state.get("key_fingerprint") != key_fingerprint(key)):
             return ANU_STATE_UNVERIFIED
@@ -7093,7 +7110,8 @@ class RandomSourceService:
             return ANU_STATE_DEGRADED
         return ANU_STATE_ACTIVE
 
-    async def status_snapshot(self, chat_id=None) -> dict:
+    async def status_snapshot(self, chat_id=None, *, store=None, db=None,
+                              include_ibm_jobs: bool = True) -> dict:
         """R17-safe статус (без ключа/сырого текста/отпечатков): selected/
         effective, состояние ANU, запас, последнее пополнение, счётчики,
         fallback.
@@ -7113,10 +7131,15 @@ class RandomSourceService:
         (`fallback_setting`+`prng_active`). Снятое сохранённое значение
         показывается КАК ЕСТЬ со state `requires_resolution` — статус не
         подменяет его фактическим выбором."""
-        selection = await self.resolve_selection(chat_id)
+        isolated = store is not None
+        st = self._store if store is None else store
+        db_obj = self.db if db is None else db
+        selection = (await self.resolve_selection(chat_id, store=st)
+                     if isolated else await self.resolve_selection(chat_id))
         effective = selection.mode
         blocker = selection.blocker
-        state = await self._read_state() or {}
+        state = ((await self._read_state(store=st))
+                 if isolated else (await self._read_state())) or {}
         last_batch_raw = None
         stats = {"quantum": 0, "pseudorandom": 0}
         quota = None
@@ -7124,22 +7147,24 @@ class RandomSourceService:
         stock: dict = {}
         last_refills: dict = {}
         check_events: dict = {}
-        if self._store is not None:
+        if st is not None:
             try:
-                last_batch_raw = await self._store.last_batch_info()
-                stats = await self._store.journal_stats()
-                quota = await self._store.quota_get(
+                last_batch_raw = await st.last_batch_info()
+                stats = await st.journal_stats()
+                quota = await st.quota_get(
                     account_key=self._account_key())
-                consumable = await self._provider_reserve_map()
-                stock = await self._store.provider_reserve()
+                consumable = (await self._provider_reserve_map(store=st)
+                              if isolated else
+                              await self._provider_reserve_map())
+                stock = await st.provider_reserve()
             except Exception:
                 pass
             try:
-                last_refills = await self._store.last_batch_by_provider()
+                last_refills = await st.last_batch_by_provider()
             except Exception:
                 last_refills = {}
             try:
-                check_events = await self._store.last_check_events()
+                check_events = await st.last_check_events()
             except Exception:
                 check_events = {}
         last_batch = None
@@ -7159,7 +7184,8 @@ class RandomSourceService:
             pid: max(0, int(stock.get(pid, 0) or 0) - reserve_by_provider[pid])
             for pid in PROVIDER_IDS}
         key_present = bool(self._resolve_key())
-        anu_state = await self.anu_state()
+        anu_state = ((await self.anu_state(store=st)) if isolated
+                     else await self.anu_state())
         quantum = effective == MODE_QUANTUM
         lfdr_state = self._lfdr_state()
         lfdr_status = (self._lfdr_client.status()
@@ -7167,7 +7193,12 @@ class RandomSourceService:
         ibm_state = self._ibm_state()
         ibm_status = (self._ibm_client.status()
                       if self._ibm_client is not None else None)
-        ibm_jobs = await self._ibm_jobs_snapshot()
+        if include_ibm_jobs:
+            ibm_jobs = (await self._ibm_jobs_snapshot(db=db_obj)
+                        if db is not None else
+                        await self._ibm_jobs_snapshot())
+        else:
+            ibm_jobs = []
         providers = []
         for pid in PROVIDER_IDS:
             spec = PROVIDERS[pid]
@@ -7364,13 +7395,14 @@ class RandomSourceService:
             "python_version": platform.python_version(),
         }
 
-    async def last_use(self, *, chat_id=None) -> dict | None:
+    async def last_use(self, *, chat_id=None, store=None) -> dict | None:
         """Последнее использование (журнал draw) в рамках дозволенной
         области; без содержимого чата/кандидатов."""
-        if self._store is None:
+        st = self._store if store is None else store
+        if st is None:
             return None
         try:
-            return await self._store.last_draw_info(chat_id=chat_id)
+            return await st.last_draw_info(chat_id=chat_id)
         except Exception:
             return None
 
@@ -7415,13 +7447,14 @@ class RandomSourceService:
         }
 
     async def recent_draws(self, *, limit: int = 20,
-                           chat_id: int | None = None) -> list[dict]:
+                           chat_id: int | None = None,
+                           store=None) -> list[dict]:
         """Журнал draw (R17-safe: числа/ID/коды, без сырого текста)."""
-        if self._store is None:
+        st = self._store if store is None else store
+        if st is None:
             return []
         try:
-            return await self._store.recent_draws(limit=limit,
-                                                  chat_id=chat_id)
+            return await st.recent_draws(limit=limit, chat_id=chat_id)
         except Exception:
             return []
 

@@ -1155,6 +1155,112 @@ function makeCtx(st, configItems, extra) {
       'общий статус остаётся честно ошибочным без снимка');
   }
 
+  // ── (p) live 2.58.372: lightweight summary defers heavy diagnostics ─────
+  {
+    const fullRandom = status({
+      field: { ready: true, window_days: 30, scope: 'global',
+               primary: { cells: 4, observations: 10, state: 'no_data' } },
+      uses: { enabled: true, scope: 'global', cursor: 2,
+              events: [{ key: '1', ts: 1700000000, event_name: 'random_uses',
+                         outcome: 'success', details: { purpose: 'p' } }] },
+    });
+    const lightRandom = Object.assign({}, status(), {
+      diagnostics_deferred: true,
+      field: { ready: false, state: 'deferred', deferred: true,
+               window_days: 30, scope: 'global' },
+      uses: { enabled: null, deferred: true, events: [], cursor: null,
+              scope: 'global' },
+    });
+    // Первичный summary (без прошлого full): экран Random остаётся ready,
+    // а тяжёлая лента честно помечена pending, не «выключена».
+    const ctx = makeCtx(lightRandom);
+    Object.defineProperty(ctx, 'statusData', {
+      configurable: true, writable: true,
+      value: { random: lightRandom, projection: 'summary' },
+    });
+    ctx._randomSourceView = methods._randomSourceView;
+    assert.strictEqual(methods.randomStatusNotice.call(ctx), null);
+    assert.strictEqual(ctx.randomActivityView.stateLabel,
+      'псевдослучайный (локальный)');
+    assert.strictEqual(methods.randomSummaryView.call(ctx).line3
+      .indexOf('IBM Quantum не нашёл экземпляр') >= 0, true);
+    const usesPending = computed.randomUsesView.call(ctx);
+    assert.strictEqual(usesPending.pending, true);
+    assert.strictEqual(usesPending.enabled, false);
+    const fieldPending = methods._quantumFieldView.call(ctx, lightRandom.field);
+    assert.strictEqual(fieldPending.uiState, 'deferred');
+    assert(fieldPending.lines[0].indexOf('полной сводкой') >= 0,
+      fieldPending.lines[0]);
+    assert(INDEX.indexOf('Лента применений загрузится вместе с полной сводкой статуса.') >= 0);
+
+    // Повторный summary после full сохраняет подтверждённые field/uses того
+    // же scope, а новые provider/last_check values из summary применяет.
+    const prev = {
+      random: Object.assign({}, fullRandom, {
+        providers: fullRandom.providers.map(function (p) {
+          return Object.assign({}, p, { state: p.id === 'lfdr' ? 'active' : p.state });
+        }),
+      }),
+      bot: { state: 'polling', version: '2.58.372' },
+    };
+    const nextSummary = {
+      projection: 'summary',
+      bot: { state: 'polling', version: '2.58.372' },
+      random: Object.assign({}, lightRandom, {
+        providers: fullRandom.providers.map(function (p) {
+          return Object.assign({}, p, { state: p.id === 'lfdr' ? 'degraded' : p.state });
+        }),
+      }),
+    };
+    const mctx = {
+      statusData: prev,
+      _mergeStatusLlm: methods._mergeStatusLlm,
+      _applyHeartbeatSample: function () {},
+      heartbeatSample: function () { return {}; },
+    };
+    methods._applyStatusData.call(mctx, nextSummary, true);
+    assert.strictEqual(mctx.statusData.random.field.ready, true,
+      'подтверждённый field сохранён при summary-обновлении');
+    assert.strictEqual(mctx.statusData.random.uses.enabled, true,
+      'подтверждённая лента uses сохранена при summary-обновлении');
+    const lfdrNow = mctx.statusData.random.providers.filter(function (p) {
+      return p.id === 'lfdr'; })[0];
+    assert.strictEqual(lfdrNow.state, 'degraded',
+      'свежее состояние провайдера из summary применяется');
+
+    // Другой scope: подтверждённые global field/uses нельзя переносить в
+    // chat-сводку (иначе чужие данные/чужой scope в интерфейсе).
+    const scopePrev = {
+      random: Object.assign({}, fullRandom, {
+        field: Object.assign({}, fullRandom.field, { scope: 'global' }),
+        uses: Object.assign({}, fullRandom.uses, { scope: 'global' }),
+      }),
+    };
+    const chatLight = {
+      projection: 'summary',
+      random: Object.assign({}, lightRandom, {
+        diagnostics_deferred: true,
+        field: { ready: false, state: 'deferred', deferred: true,
+                 window_days: 30, scope: 'chat' },
+        uses: { enabled: null, deferred: true, events: [], cursor: null,
+                scope: 'chat' },
+      }),
+    };
+    const sctx = {
+      statusData: scopePrev,
+      _mergeStatusLlm: methods._mergeStatusLlm,
+      _applyHeartbeatSample: function () {},
+      heartbeatSample: function () { return {}; },
+    };
+    methods._applyStatusData.call(sctx, chatLight, true);
+    assert.strictEqual(sctx.statusData.random.field.state, 'deferred',
+      'global field не переносится в chat scope');
+    assert.strictEqual(sctx.statusData.random.field.scope, 'chat');
+    assert.strictEqual(sctx.statusData.random.uses.deferred, true,
+      'global uses не переносится в chat scope');
+    assert.strictEqual(sctx.statusData.random.uses.scope, 'chat');
+  }
+
   console.log('R04-04-UI-OK');
 })().catch(function (e) {
   console.error(e && e.stack || e);

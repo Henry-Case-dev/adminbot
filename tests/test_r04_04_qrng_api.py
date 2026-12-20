@@ -266,7 +266,8 @@ def test_status_summary_includes_random_without_heavy_snapshots(api_env):
     async def fake_random_snapshot(**kwargs):
         return {"enabled": True, "available": True,
                 "selected_source": "quantum", "marker": "summary-random",
-                "captured_kwargs": {"chat_id": kwargs.get("chat_id")}}
+                "captured_kwargs": {"chat_id": kwargs.get("chat_id"),
+                                    "lightweight": kwargs.get("lightweight")}}
 
     async def boom(*a, **k):
         raise AssertionError("heavy/probe path must not run in summary")
@@ -287,6 +288,7 @@ def test_status_summary_includes_random_without_heavy_snapshots(api_env):
         assert body["projection"] == "summary"
         assert body["random"]["marker"] == "summary-random"
         assert body["random"]["captured_kwargs"]["chat_id"] is None
+        assert body["random"]["captured_kwargs"]["lightweight"] is True
         for key in ("quantum", "experience", "intents"):
             assert body[key] is None
         assert body["permsoc"]["pending"] is True
