@@ -1,0 +1,25 @@
+== product commit ==
+793a1f9a69f5936a35b6819fbdec52fc32b7919c
+== node --check ==
+OK web/static/neural/neural-scene.js
+OK web/static/neural/neural-vendor.js
+OK web/static/neural/vendor/canvas-ui.js
+OK tests/js/admin_ui_r2_corrective_04_test.js
+== git diff --check ==
+git diff --check OK
+== targeted JS tests ==
+admin_ui_r2_corrective_test.js: ADMIN-UI-R2-CORRECTIVE-OK
+admin_ui_r2_corrective_03_test.js: ADMIN-UI-R2-CORRECTIVE-03-OK
+admin_ui_r2_corrective_04_test.js: ADMIN-UI-R2-CORRECTIVE-04-OK
+admin_ui_r2_effect_fidelity_test.js: ADMIN-UI-R2-EFFECT-FIDELITY-OK
+admin_ui_r2_round2_regressions_test.js: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+admin_ui_r2_full_migration_test.js: ADMIN-UI-R2-FULL-MIGRATION-OK
+admin_ui_r2_ascii_addendum_test.js: ADMIN-UI-R2-ASCII-ADDENDUM-OK
+admin_ui_r2_live_fix_03_test.js: ADMIN-UI-R2-LIVE-FIX-03-OK
+evol_glass_seam_test.js: EVOL-GLASS-SEAM-OK
+p0_disk_status_thresholds_test.js: P0-DISK-STATUS-OK
+evol_w11_controls_test.js: EVOL-W11-CONTROLS-OK
+== browser regression test ==
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 8.28s

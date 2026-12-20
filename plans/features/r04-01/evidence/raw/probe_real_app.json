@@ -1,0 +1,267 @@
+{
+ "viewport": [
+  1440,
+  900
+ ],
+ "emulation": "headless Chromium/SwiftShader; real web/ Status fixture; not live Telegram",
+ "desktop": {
+  "initial": {
+   "scrollTop": 0,
+   "clientH": 816,
+   "scrollH": 5989,
+   "cache": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "shape": "snapshot",
+     "top": 118,
+     "bottom": 551,
+     "w": 1140,
+     "h": 434
+    },
+    {
+     "cls": "hub-card",
+     "shape": "snapshot",
+     "top": 567,
+     "bottom": 670,
+     "w": 564,
+     "h": 103
+    },
+    {
+     "cls": "hub-card",
+     "shape": "snapshot",
+     "top": 567,
+     "bottom": 670,
+     "w": 564,
+     "h": 103
+    }
+   ],
+   "blocks": 11,
+   "overlay": {
+    "vis": "hidden",
+    "clip": "none",
+    "rect": [
+     188,
+     58,
+     1252,
+     816
+    ]
+   }
+  },
+  "active": {
+   "scrollTop": 2,
+   "overlayVisible": "visible",
+   "overlayClip": "none",
+   "overlayRect": [
+    188,
+    58,
+    1252,
+    816
+   ],
+   "masked": [
+    {
+     "cls": "hub-card",
+     "top": 565,
+     "bottom": 668
+    },
+    {
+     "cls": "hub-card",
+     "top": 565,
+     "bottom": 668
+    }
+   ],
+   "cacheShapes": {
+    "snapshot": 3
+   },
+   "maskedInputs": [],
+   "sourceSize": [
+    1252,
+    816
+   ]
+  },
+  "source": {
+   "w": 1252,
+   "h": 816,
+   "ch": 4,
+   "nonzeroPct": 0.787,
+   "opaquePct": 0.215,
+   "maxAlphaRunPx": 22,
+   "maxAlphaRunY": 555,
+   "fullWidthOpaqueRowsPct": 0.0,
+   "meanAlpha": 0.00437
+  },
+  "wheel": [
+   {
+    "top": 110,
+    "overlayVisible": "visible",
+    "masks": 0
+   },
+   {
+    "top": 220,
+    "overlayVisible": "visible",
+    "masks": 0
+   },
+   {
+    "top": 330,
+    "overlayVisible": "visible",
+    "masks": 0
+   },
+   {
+    "top": 440,
+    "overlayVisible": "visible",
+    "masks": 0
+   },
+   {
+    "top": 550,
+    "overlayVisible": "visible",
+    "masks": 0
+   },
+   {
+    "top": 660,
+    "overlayVisible": "visible",
+    "masks": 0
+   }
+  ],
+  "settled": {
+   "top": 660,
+   "overlayVisible": "hidden",
+   "masks": 0,
+   "maskedInputs": 0
+  }
+ },
+ "mobile": {
+  "initial": {
+   "scrollTop": 0,
+   "clientH": 759,
+   "scrollH": 10108,
+   "cache": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "shape": "snapshot",
+     "top": 111,
+     "bottom": 1090,
+     "w": 342,
+     "h": 980
+    },
+    {
+     "cls": "hub-card",
+     "shape": "snapshot",
+     "top": 1106,
+     "bottom": 1209,
+     "w": 342,
+     "h": 103
+    },
+    {
+     "cls": "hub-card",
+     "shape": "snapshot",
+     "top": 1221,
+     "bottom": 1324,
+     "w": 342,
+     "h": 103
+    },
+    {
+     "cls": "status-health__line status-counts",
+     "shape": "snapshot",
+     "top": 1357,
+     "bottom": 1447,
+     "w": 308,
+     "h": 90
+    },
+    {
+     "cls": "status-block__grid status-health__segs",
+     "shape": "snapshot",
+     "top": 1528,
+     "bottom": 2508,
+     "w": 308,
+     "h": 981
+    }
+   ],
+   "blocks": 6,
+   "overlay": {
+    "vis": "hidden",
+    "clip": "none",
+    "rect": [
+     0,
+     59,
+     390,
+     759
+    ]
+   }
+  },
+  "active": {
+   "scrollTop": 2,
+   "overlayVisible": "visible",
+   "overlayClip": "none",
+   "overlayRect": [
+    0,
+    59,
+    390,
+    759
+   ],
+   "masked": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "top": 109,
+     "bottom": 1088
+    }
+   ],
+   "cacheShapes": {
+    "snapshot": 5
+   },
+   "maskedInputs": [],
+   "sourceSize": [
+    390,
+    759
+   ]
+  },
+  "source": {
+   "w": 390,
+   "h": 759,
+   "ch": 4,
+   "nonzeroPct": 5.345,
+   "opaquePct": 1.163,
+   "maxAlphaRunPx": 35,
+   "maxAlphaRunY": 490,
+   "fullWidthOpaqueRowsPct": 0.0,
+   "meanAlpha": 0.02742
+  },
+  "wheel": [
+   {
+    "top": 80,
+    "overlayVisible": "visible",
+    "masks": 1
+   },
+   {
+    "top": 160,
+    "overlayVisible": "visible",
+    "masks": 1
+   },
+   {
+    "top": 240,
+    "overlayVisible": "visible",
+    "masks": 1
+   },
+   {
+    "top": 320,
+    "overlayVisible": "visible",
+    "masks": 2
+   },
+   {
+    "top": 400,
+    "overlayVisible": "visible",
+    "masks": 2
+   },
+   {
+    "top": 480,
+    "overlayVisible": "visible",
+    "masks": 2
+   }
+  ],
+  "settled": {
+   "top": 480,
+   "overlayVisible": "hidden",
+   "masks": 0,
+   "maskedInputs": 0
+  }
+ },
+ "errors": []
+}

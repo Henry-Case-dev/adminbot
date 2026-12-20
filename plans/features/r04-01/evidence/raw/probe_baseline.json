@@ -1,0 +1,2040 @@
+{
+ "label": "baseline",
+ "root": "/tmp/opencode/r0401_base",
+ "viewport": [
+  1280,
+  800
+ ],
+ "emulation": "headless Chromium/SwiftShader software WebGL; no hardware GPU/Telegram",
+ "scenarios": {
+  "fixedPhase": {
+   "controls": {
+    "button": {
+     "rect": [
+      309,
+      668.484,
+      387.656,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать"
+    },
+    "after": {
+     "rect": [
+      399.656,
+      674.484,
+      482.188,
+      690.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "после поля"
+    },
+    "secret": {
+     "rect": [
+      51,
+      668.484,
+      309,
+      697.484
+     ],
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": ""
+    },
+    "log": {
+     "rect": [
+      51,
+      1220.078,
+      1285,
+      1250.875
+     ],
+     "fill": "rgb(240, 128, 136)",
+     "color": "rgb(240, 128, 136)",
+     "text": "private log row · не захватывать"
+    },
+    "link": {
+     "rect": [
+      51,
+      1770.469,
+      245.016,
+      1786.469
+     ],
+     "fill": "rgb(169, 198, 255)",
+     "color": "rgb(169, 198, 255)",
+     "text": "ссылка с подчёркиванием"
+    }
+   },
+   "top": 585,
+   "clientH": 726,
+   "scrollH": 3148,
+   "cache": 7,
+   "cacheShapes": {
+    "legacy": 7
+   },
+   "cachePixels": 1555200,
+   "blocks": 9,
+   "masked": [],
+   "overlayVisible": "visible",
+   "overlayClip": "inset(552px 0px 0px)",
+   "overlayRect": [
+    0,
+    45,
+    1280,
+    726
+   ],
+   "overlayFlag": false,
+   "effectRect": null,
+   "sourceSize": [
+    960,
+    545
+   ],
+   "settling": false,
+   "cards": [
+    {
+     "i": 0,
+     "top": -516,
+     "bottom": -353.7,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 1,
+     "top": -257.7,
+     "bottom": -95.41,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 2,
+     "top": 0.59,
+     "bottom": 162.89,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 3,
+     "top": 258.89,
+     "bottom": 421.19,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 4,
+     "top": 517.19,
+     "bottom": 716.48,
+     "left": 28,
+     "right": 1308,
+     "height": 199.3
+    },
+    {
+     "i": 5,
+     "top": 812.48,
+     "bottom": 974.78,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 6,
+     "top": 1070.78,
+     "bottom": 1269.88,
+     "left": 28,
+     "right": 1308,
+     "height": 199.09
+    },
+    {
+     "i": 7,
+     "top": 1365.88,
+     "bottom": 1528.17,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 8,
+     "top": 1624.17,
+     "bottom": 1808.97,
+     "left": 28,
+     "right": 1308,
+     "height": 184.8
+    },
+    {
+     "i": 9,
+     "top": 1904.97,
+     "bottom": 2067.27,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 10,
+     "top": 2163.27,
+     "bottom": 2325.56,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 11,
+     "top": 2421.56,
+     "bottom": 2583.86,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    }
+   ],
+   "gaps": [
+    {
+     "i": 0,
+     "top": -353.7,
+     "bottom": -257.7
+    },
+    {
+     "i": 1,
+     "top": -95.41,
+     "bottom": 0.59
+    },
+    {
+     "i": 2,
+     "top": 162.89,
+     "bottom": 258.89
+    },
+    {
+     "i": 3,
+     "top": 421.19,
+     "bottom": 517.19
+    },
+    {
+     "i": 4,
+     "top": 716.48,
+     "bottom": 812.48
+    },
+    {
+     "i": 5,
+     "top": 974.78,
+     "bottom": 1070.78
+    },
+    {
+     "i": 6,
+     "top": 1269.88,
+     "bottom": 1365.88
+    },
+    {
+     "i": 7,
+     "top": 1528.17,
+     "bottom": 1624.17
+    },
+    {
+     "i": 8,
+     "top": 1808.97,
+     "bottom": 1904.97
+    },
+    {
+     "i": 9,
+     "top": 2067.27,
+     "bottom": 2163.27
+    },
+    {
+     "i": 10,
+     "top": 2325.56,
+     "bottom": 2421.56
+    }
+   ]
+  },
+  "sequential": [
+   {
+    "k": 0,
+    "top": 425,
+    "masked": [],
+    "overlayVisible": "visible",
+    "cacheShapes": {
+     "legacy": 7
+    },
+    "sourceSize": [
+     960,
+     545
+    ]
+   },
+   {
+    "k": 1,
+    "top": 505,
+    "masked": [],
+    "overlayVisible": "visible",
+    "cacheShapes": {
+     "legacy": 7
+    },
+    "sourceSize": [
+     960,
+     545
+    ]
+   },
+   {
+    "k": 2,
+    "top": 585,
+    "masked": [],
+    "overlayVisible": "visible",
+    "cacheShapes": {
+     "legacy": 7
+    },
+    "sourceSize": [
+     960,
+     545
+    ]
+   },
+   {
+    "k": 3,
+    "top": 665,
+    "masked": [],
+    "overlayVisible": "visible",
+    "cacheShapes": {
+     "legacy": 7
+    },
+    "sourceSize": [
+     960,
+     545
+    ]
+   },
+   {
+    "k": 4,
+    "top": 745,
+    "masked": [],
+    "overlayVisible": "visible",
+    "cacheShapes": {
+     "legacy": 7
+    },
+    "sourceSize": [
+     960,
+     545
+    ]
+   }
+  ],
+  "cpuUpdate": {
+   "beforeState": {
+    "top": 585,
+    "overlayVisible": "visible",
+    "overlayClip": "inset(552px 0px 0px)",
+    "settling": false,
+    "cacheShapes": {
+     "legacy": 9
+    }
+   },
+   "beforeMasks": 0,
+   "state": {
+    "top": 585,
+    "overlayVisible": "visible",
+    "overlayClip": "inset(552px 0px 0px)",
+    "settling": false,
+    "cacheShapes": {
+     "legacy": 3
+    }
+   },
+   "textFill": "rgb(255, 212, 121)",
+   "text": "CPU 99.9%",
+   "beforeSnapshotTail": "sA+wD7APsA+wD7APxPw+EFPa+P8AAAD//9dAww4AAAAGSURBVAMA8k07jDrzi+IAAAAASUVORK5CYII=",
+   "afterSnapshotTail": "McAxwDHAMcAxwDHAMRD7x0Bs6eP/AwAA///kCrQeAAAABklEQVQDADcf5owgztRaAAAAAElFTkSuQmCC",
+   "snapshotChanged": true,
+   "masksAfterUpdate": 0
+  },
+  "inFlightMutation": {
+   "error": "skipped: baseline has no _invalidateScrollBlock"
+  },
+  "interactions": {
+   "preMasks": 0,
+   "preMaskedCards": [],
+   "secretTextFill": "rgb(233, 235, 239)",
+   "logTextFill": "rgb(240, 128, 136)",
+   "selectedText": "Блок 5 — состояние сервера",
+   "state": {
+    "clicks": 1,
+    "masks": 0
+   },
+   "stateAfterInput": {
+    "clicks": 1,
+    "secret": "секрет-проверка",
+    "masks": 0
+   },
+   "clickError": null,
+   "fillError": null,
+   "afterInputOverlay": "hidden",
+   "afterInputMasks": 0,
+   "headerDiff": {
+    "pixels": 56320,
+    "mean": 0.0,
+    "max": 0,
+    "changedPct": 0.0
+   },
+   "footerDiff": {
+    "pixels": 35840,
+    "mean": 0.0,
+    "max": 0,
+    "changedPct": 0.0
+   }
+  },
+  "structural": {
+   "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
+    "top": 585,
+    "clientH": 726,
+    "scrollH": 3090,
+    "cache": 4,
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "cachePixels": 591800,
+    "blocks": 9,
+    "masked": [],
+    "overlayVisible": "visible",
+    "overlayClip": "inset(552px 0px 0px)",
+    "overlayRect": [
+     0,
+     45,
+     1280,
+     726
+    ],
+    "overlayFlag": false,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     545
+    ],
+    "settling": false,
+    "cards": [
+     {
+      "i": 0,
+      "top": -516,
+      "bottom": -353.7,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 1,
+      "top": -257.7,
+      "bottom": -95.41,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 2,
+      "top": 0.59,
+      "bottom": 162.89,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 3,
+      "top": 258.89,
+      "bottom": 421.19,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 4,
+      "top": 517.19,
+      "bottom": 658.48,
+      "left": 28,
+      "right": 1308,
+      "height": 141.3
+     },
+     {
+      "i": 5,
+      "top": 754.48,
+      "bottom": 916.78,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 6,
+      "top": 1012.78,
+      "bottom": 1211.88,
+      "left": 28,
+      "right": 1308,
+      "height": 199.09
+     },
+     {
+      "i": 7,
+      "top": 1307.88,
+      "bottom": 1470.17,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 8,
+      "top": 1566.17,
+      "bottom": 1750.97,
+      "left": 28,
+      "right": 1308,
+      "height": 184.8
+     },
+     {
+      "i": 9,
+      "top": 1846.97,
+      "bottom": 2009.27,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 10,
+      "top": 2105.27,
+      "bottom": 2267.56,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 11,
+      "top": 2363.56,
+      "bottom": 2525.86,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     }
+    ],
+    "gaps": [
+     {
+      "i": 0,
+      "top": -353.7,
+      "bottom": -257.7
+     },
+     {
+      "i": 1,
+      "top": -95.41,
+      "bottom": 0.59
+     },
+     {
+      "i": 2,
+      "top": 162.89,
+      "bottom": 258.89
+     },
+     {
+      "i": 3,
+      "top": 421.19,
+      "bottom": 517.19
+     },
+     {
+      "i": 4,
+      "top": 658.48,
+      "bottom": 754.48
+     },
+     {
+      "i": 5,
+      "top": 916.78,
+      "bottom": 1012.78
+     },
+     {
+      "i": 6,
+      "top": 1211.88,
+      "bottom": 1307.88
+     },
+     {
+      "i": 7,
+      "top": 1470.17,
+      "bottom": 1566.17
+     },
+     {
+      "i": 8,
+      "top": 1750.97,
+      "bottom": 1846.97
+     },
+     {
+      "i": 9,
+      "top": 2009.27,
+      "bottom": 2105.27
+     },
+     {
+      "i": 10,
+      "top": 2267.56,
+      "bottom": 2363.56
+     }
+    ]
+   },
+   "textFill": "rgb(255, 212, 121)",
+   "text": "CPU 88.8%",
+   "masks": 0
+  },
+  "recovered": {
+   "cacheShapes": {
+    "legacy": 9
+   },
+   "cache": 9,
+   "activeMasks": 0,
+   "activeMasked": [],
+   "activeOverlay": "visible"
+  },
+  "qualityProfiles": [
+   {
+    "level": 0,
+    "sourceSize": [
+     960,
+     545
+    ],
+    "masks": 0,
+    "source": {
+     "w": 960,
+     "h": 545,
+     "ch": 4,
+     "nonzeroPct": 59.585,
+     "opaquePct": 58.508,
+     "maxAlphaRunPx": 939,
+     "maxAlphaRunY": 0,
+     "fullWidthOpaqueRowsPct": 60.92,
+     "meanAlpha": 0.59013
+    },
+    "overlayVisible": "visible"
+   },
+   {
+    "level": 1,
+    "sourceSize": [
+     960,
+     545
+    ],
+    "masks": 0,
+    "source": {
+     "w": 960,
+     "h": 545,
+     "ch": 4,
+     "nonzeroPct": 59.585,
+     "opaquePct": 58.508,
+     "maxAlphaRunPx": 939,
+     "maxAlphaRunY": 0,
+     "fullWidthOpaqueRowsPct": 60.92,
+     "meanAlpha": 0.59013
+    },
+    "overlayVisible": "visible"
+   },
+   {
+    "level": 2,
+    "sourceSize": [
+     704,
+     399
+    ],
+    "masks": 0,
+    "source": {
+     "w": 704,
+     "h": 399,
+     "ch": 4,
+     "nonzeroPct": 59.85,
+     "opaquePct": 58.538,
+     "maxAlphaRunPx": 689,
+     "maxAlphaRunY": 0,
+     "fullWidthOpaqueRowsPct": 61.15,
+     "meanAlpha": 0.59021
+    },
+    "overlayVisible": "visible"
+   },
+   {
+    "level": 0,
+    "sourceSize": [
+     960,
+     545
+    ],
+    "masks": 0,
+    "source": {
+     "w": 960,
+     "h": 545,
+     "ch": 4,
+     "nonzeroPct": 59.585,
+     "opaquePct": 58.508,
+     "maxAlphaRunPx": 939,
+     "maxAlphaRunY": 0,
+     "fullWidthOpaqueRowsPct": 60.92,
+     "meanAlpha": 0.59013
+    },
+    "overlayVisible": "visible"
+   }
+  ],
+  "wheel": {
+   "down": [
+    {
+     "k": 0,
+     "top": 55,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 1,
+     "top": 110,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 2,
+     "top": 165,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 3,
+     "top": 220,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 4,
+     "top": 275,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 5,
+     "top": 330,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 6,
+     "top": 385,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    },
+    {
+     "k": 7,
+     "top": 440,
+     "overlayVisible": "visible",
+     "masks": 0,
+     "cacheShapes": {
+      "legacy": 9
+     }
+    }
+   ],
+   "reverse": [
+    {
+     "k": 0,
+     "top": 370,
+     "overlayVisible": "visible",
+     "masks": 0
+    },
+    {
+     "k": 1,
+     "top": 300,
+     "overlayVisible": "visible",
+     "masks": 0
+    },
+    {
+     "k": 2,
+     "top": 230,
+     "overlayVisible": "visible",
+     "masks": 0
+    },
+    {
+     "k": 3,
+     "top": 160,
+     "overlayVisible": "visible",
+     "masks": 0
+    }
+   ],
+   "inertiaState": {
+    "top": 339,
+    "overlayVisible": "visible",
+    "masks": 0,
+    "settling": true
+   },
+   "settledAfterInertia": {
+    "top": 339,
+    "overlayVisible": "hidden",
+    "masks": 0,
+    "settling": true
+   }
+  },
+  "responsive": [
+   {
+    "innerW": 320,
+    "innerH": 844,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     376,
+     770
+    ],
+    "overlay": [
+     0,
+     45,
+     320,
+     770
+    ],
+    "overlayClip": "inset(585px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     320,
+     770
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 320,
+    "height": 844
+   },
+   {
+    "innerW": 360,
+    "innerH": 844,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     416,
+     770
+    ],
+    "overlay": [
+     0,
+     45,
+     360,
+     770
+    ],
+    "overlayClip": "inset(585px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     360,
+     770
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 360,
+    "height": 844
+   },
+   {
+    "innerW": 390,
+    "innerH": 844,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     446,
+     770
+    ],
+    "overlay": [
+     0,
+     45,
+     390,
+     770
+    ],
+    "overlayClip": "inset(585px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     390,
+     770
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 390,
+    "height": 844
+   },
+   {
+    "innerW": 412,
+    "innerH": 844,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     468,
+     770
+    ],
+    "overlay": [
+     0,
+     45,
+     412,
+     770
+    ],
+    "overlayClip": "inset(585px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     412,
+     770
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 412,
+    "height": 844
+   },
+   {
+    "innerW": 639,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     695,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     639,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     639,
+     694
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 639,
+    "height": 768
+   },
+   {
+    "innerW": 640,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     696,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     640,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     640,
+     694
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 640,
+    "height": 768
+   },
+   {
+    "innerW": 641,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     697,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     641,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     641,
+     694
+    ],
+    "cacheShapes": {
+     "legacy": 3
+    },
+    "width": 641,
+    "height": 768
+   },
+   {
+    "innerW": 768,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     824,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     768,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     768,
+     694
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 768,
+    "height": 768
+   },
+   {
+    "innerW": 1023,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1079,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     1023,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     651
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1023,
+    "height": 768
+   },
+   {
+    "innerW": 1024,
+    "innerH": 768,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1080,
+     694
+    ],
+    "overlay": [
+     0,
+     45,
+     1024,
+     694
+    ],
+    "overlayClip": "inset(527px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     651
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1024,
+    "height": 768
+   },
+   {
+    "innerW": 1025,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1081,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1025,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     774
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1025,
+    "height": 900
+   },
+   {
+    "innerW": 1366,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1422,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1366,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     580
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1366,
+    "height": 900
+   },
+   {
+    "innerW": 1431,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1487,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1431,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     554
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1431,
+    "height": 900
+   },
+   {
+    "innerW": 1432,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1488,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1432,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     554
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1432,
+    "height": 900
+   },
+   {
+    "innerW": 1433,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1489,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1433,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     553
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1433,
+    "height": 900
+   },
+   {
+    "innerW": 1440,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1496,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1440,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     551
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1440,
+    "height": 900
+   },
+   {
+    "innerW": 1600,
+    "innerH": 900,
+    "overflowX": false,
+    "mainOverflowX": false,
+    "scroller": [
+     0,
+     45,
+     1656,
+     826
+    ],
+    "overlay": [
+     0,
+     45,
+     1600,
+     826
+    ],
+    "overlayClip": "inset(628px 0px 0px)",
+    "overlayVis": "visible",
+    "masks": 0,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     496
+    ],
+    "cacheShapes": {
+     "legacy": 4
+    },
+    "width": 1600,
+    "height": 900
+   }
+  ],
+  "responsiveWarm": {
+   "state": {
+    "top": 658,
+    "overlayVisible": "visible",
+    "overlayClip": "inset(585px 0px 0px)",
+    "overlayRect": [
+     0,
+     45,
+     390,
+     770
+    ],
+    "masks": 0,
+    "cacheShapes": {
+     "legacy": 8
+    },
+    "sourceSize": [
+     390,
+     770
+    ]
+   },
+   "source": {
+    "w": 390,
+    "h": 770,
+    "ch": 4,
+    "nonzeroPct": 69.796,
+    "opaquePct": 69.555,
+    "maxAlphaRunPx": 362,
+    "maxAlphaRunY": 0,
+    "fullWidthOpaqueRowsPct": 0.0,
+    "meanAlpha": 0.69555
+   },
+   "drawModes": [
+    5,
+    0,
+    5,
+    0,
+    5,
+    0
+   ]
+  },
+  "reducedMotion": {
+   "engine": false,
+   "overlayPresent": false,
+   "overlayVisible": null,
+   "masks": 0,
+   "mode": "off",
+   "init": {
+    "hasEngine": false,
+    "hasCapture": true,
+    "hasCanvasUI": true
+   }
+  },
+  "cold": {
+   "state": {
+    "controls": {
+     "button": null,
+     "after": null,
+     "secret": null,
+     "log": {
+      "rect": [
+       51,
+       1162.078,
+       1285,
+       1192.875
+      ],
+      "fill": "rgb(240, 128, 136)",
+      "color": "rgb(240, 128, 136)",
+      "text": "private log row · не захватывать"
+     },
+     "link": {
+      "rect": [
+       51,
+       1712.469,
+       245.016,
+       1728.469
+      ],
+      "fill": "rgb(169, 198, 255)",
+      "color": "rgb(169, 198, 255)",
+      "text": "ссылка с подчёркиванием"
+     }
+    },
+    "top": 585,
+    "clientH": 726,
+    "scrollH": 3090,
+    "cache": 0,
+    "cacheShapes": {},
+    "cachePixels": 0,
+    "blocks": 0,
+    "masked": [],
+    "overlayVisible": "visible",
+    "overlayClip": "inset(552px 0px 0px)",
+    "overlayRect": [
+     0,
+     45,
+     1280,
+     726
+    ],
+    "overlayFlag": false,
+    "effectRect": null,
+    "sourceSize": [
+     960,
+     545
+    ],
+    "settling": false,
+    "cards": [
+     {
+      "i": 0,
+      "top": -516,
+      "bottom": -353.7,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 1,
+      "top": -257.7,
+      "bottom": -95.41,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 2,
+      "top": 0.59,
+      "bottom": 162.89,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 3,
+      "top": 258.89,
+      "bottom": 421.19,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 4,
+      "top": 517.19,
+      "bottom": 658.48,
+      "left": 28,
+      "right": 1308,
+      "height": 141.3
+     },
+     {
+      "i": 5,
+      "top": 754.48,
+      "bottom": 916.78,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 6,
+      "top": 1012.78,
+      "bottom": 1211.88,
+      "left": 28,
+      "right": 1308,
+      "height": 199.09
+     },
+     {
+      "i": 7,
+      "top": 1307.88,
+      "bottom": 1470.17,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 8,
+      "top": 1566.17,
+      "bottom": 1750.97,
+      "left": 28,
+      "right": 1308,
+      "height": 184.8
+     },
+     {
+      "i": 9,
+      "top": 1846.97,
+      "bottom": 2009.27,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 10,
+      "top": 2105.27,
+      "bottom": 2267.56,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     },
+     {
+      "i": 11,
+      "top": 2363.56,
+      "bottom": 2525.86,
+      "left": 28,
+      "right": 1308,
+      "height": 162.3
+     }
+    ],
+    "gaps": [
+     {
+      "i": 0,
+      "top": -353.7,
+      "bottom": -257.7
+     },
+     {
+      "i": 1,
+      "top": -95.41,
+      "bottom": 0.59
+     },
+     {
+      "i": 2,
+      "top": 162.89,
+      "bottom": 258.89
+     },
+     {
+      "i": 3,
+      "top": 421.19,
+      "bottom": 517.19
+     },
+     {
+      "i": 4,
+      "top": 658.48,
+      "bottom": 754.48
+     },
+     {
+      "i": 5,
+      "top": 916.78,
+      "bottom": 1012.78
+     },
+     {
+      "i": 6,
+      "top": 1211.88,
+      "bottom": 1307.88
+     },
+     {
+      "i": 7,
+      "top": 1470.17,
+      "bottom": 1566.17
+     },
+     {
+      "i": 8,
+      "top": 1750.97,
+      "bottom": 1846.97
+     },
+     {
+      "i": 9,
+      "top": 2009.27,
+      "bottom": 2105.27
+     },
+     {
+      "i": 10,
+      "top": 2267.56,
+      "bottom": 2363.56
+     }
+    ]
+   },
+   "source": {
+    "w": 960,
+    "h": 545,
+    "ch": 4,
+    "nonzeroPct": 0.0,
+    "opaquePct": 0.0,
+    "maxAlphaRunPx": 0,
+    "maxAlphaRunY": 0,
+    "fullWidthOpaqueRowsPct": 0.0,
+    "meanAlpha": 0.0
+   },
+   "masks": 0,
+   "liveTextFill": "rgb(255, 212, 121)"
+  },
+  "liveDomReadable": {
+   "masked": 0,
+   "textFill": "rgb(255, 212, 121)",
+   "visibleText": true
+  }
+ },
+ "measures": {
+  "fixed": {
+   "label": "baseline",
+   "source": {
+    "w": 960,
+    "h": 545,
+    "ch": 4,
+    "nonzeroPct": 64.296,
+    "opaquePct": 63.315,
+    "maxAlphaRunPx": 939,
+    "maxAlphaRunY": 0,
+    "fullWidthOpaqueRowsPct": 62.39,
+    "meanAlpha": 0.63693
+   },
+   "base": {
+    "w": 1280,
+    "h": 726,
+    "ch": 4,
+    "nonzeroPct": 64.697,
+    "opaquePct": 63.066,
+    "maxAlphaRunPx": 1253,
+    "maxAlphaRunY": 0,
+    "fullWidthOpaqueRowsPct": 62.81,
+    "meanAlpha": 0.63696
+   },
+   "points": {
+    "w": 1280,
+    "h": 726,
+    "ch": 4,
+    "nonzeroPct": 65.01,
+    "opaquePct": 63.204,
+    "maxAlphaRunPx": 1256,
+    "maxAlphaRunY": 654,
+    "fullWidthOpaqueRowsPct": 62.81,
+    "meanAlpha": 0.63897
+   },
+   "finalVsDom": {
+    "pixels": 1024000,
+    "mean": 2.479,
+    "max": 707,
+    "changedPct": 11.495
+   },
+   "rowProfile": {
+    "maxRowChangedPct": 97.89,
+    "maxRowY": 715,
+    "commonLineRows": [
+     {
+      "y": 597,
+      "changedPct": 63.83,
+      "meanDiff": 7.04
+     },
+     {
+      "y": 598,
+      "changedPct": 64.14,
+      "meanDiff": 7.03
+     },
+     {
+      "y": 599,
+      "changedPct": 64.61,
+      "meanDiff": 7.1
+     },
+     {
+      "y": 600,
+      "changedPct": 64.84,
+      "meanDiff": 7.04
+     },
+     {
+      "y": 601,
+      "changedPct": 65.16,
+      "meanDiff": 7.1
+     },
+     {
+      "y": 602,
+      "changedPct": 65.47,
+      "meanDiff": 7.06
+     },
+     {
+      "y": 603,
+      "changedPct": 65.78,
+      "meanDiff": 7.13
+     },
+     {
+      "y": 604,
+      "changedPct": 66.09,
+      "meanDiff": 7.09
+     },
+     {
+      "y": 605,
+      "changedPct": 60.47,
+      "meanDiff": 6.91
+     },
+     {
+      "y": 606,
+      "changedPct": 66.8,
+      "meanDiff": 14.62
+     },
+     {
+      "y": 607,
+      "changedPct": 66.56,
+      "meanDiff": 11.05
+     },
+     {
+      "y": 608,
+      "changedPct": 63.91,
+      "meanDiff": 8.58
+     },
+     {
+      "y": 609,
+      "changedPct": 61.41,
+      "meanDiff": 8.07
+     },
+     {
+      "y": 610,
+      "changedPct": 62.11,
+      "meanDiff": 8.48
+     },
+     {
+      "y": 611,
+      "changedPct": 63.2,
+      "meanDiff": 9.43
+     },
+     {
+      "y": 612,
+      "changedPct": 64.14,
+      "meanDiff": 8.74
+     },
+     {
+      "y": 613,
+      "changedPct": 63.36,
+      "meanDiff": 7.97
+     },
+     {
+      "y": 614,
+      "changedPct": 63.91,
+      "meanDiff": 8.11
+     },
+     {
+      "y": 615,
+      "changedPct": 63.83,
+      "meanDiff": 8.17
+     },
+     {
+      "y": 616,
+      "changedPct": 64.77,
+      "meanDiff": 9.07
+     },
+     {
+      "y": 617,
+      "changedPct": 63.98,
+      "meanDiff": 8.67
+     },
+     {
+      "y": 618,
+      "changedPct": 65.0,
+      "meanDiff": 10.17
+     },
+     {
+      "y": 619,
+      "changedPct": 63.91,
+      "meanDiff": 8.68
+     },
+     {
+      "y": 620,
+      "changedPct": 65.62,
+      "meanDiff": 9.88
+     }
+    ],
+    "commonLineCount": 120
+   },
+   "gapAlphaSource": [
+    {
+     "pixels": 70080,
+     "nonzeroPct": 2.68,
+     "meanAlpha": 3.216
+    },
+    {
+     "pixels": 69120,
+     "nonzeroPct": 1.359,
+     "meanAlpha": 1.304
+    },
+    {
+     "pixels": 39360,
+     "nonzeroPct": 2.386,
+     "meanAlpha": 0.382
+    }
+   ],
+   "gapAlphaBase": [
+    {
+     "pixels": 122880,
+     "nonzeroPct": 2.039,
+     "meanAlpha": 1.61
+    },
+    {
+     "pixels": 122880,
+     "nonzeroPct": 3.057,
+     "meanAlpha": 1.61
+    },
+    {
+     "pixels": 70400,
+     "nonzeroPct": 3.558,
+     "meanAlpha": 2.241
+    }
+   ],
+   "farGapDiff": [
+    {
+     "pixels": 122880,
+     "mean": 0.0,
+     "max": 0,
+     "changedPct": 0.0
+    },
+    {
+     "pixels": 122880,
+     "mean": 0.0,
+     "max": 0,
+     "changedPct": 0.0
+    },
+    {
+     "pixels": 107520,
+     "mean": 2.264,
+     "max": 669,
+     "changedPct": 3.246
+    }
+   ],
+   "allGapDiff": [
+    {
+     "pixels": 122880,
+     "mean": 0.0,
+     "max": 0,
+     "changedPct": 0.0
+    },
+    {
+     "pixels": 122880,
+     "mean": 0.0,
+     "max": 0,
+     "changedPct": 0.0
+    },
+    {
+     "pixels": 107520,
+     "mean": 2.264,
+     "max": 669,
+     "changedPct": 3.246
+    }
+   ],
+   "pointsNearGlyphs": {
+    "sampledParticlePixels": 150874,
+    "nearGlyphPct": 100.0
+   },
+   "overlayRect": [
+    0,
+    45,
+    1280,
+    726
+   ],
+   "masked": [],
+   "cardsInViewport": [
+    {
+     "i": 2,
+     "top": 0.59,
+     "bottom": 162.89,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 3,
+     "top": 258.89,
+     "bottom": 421.19,
+     "left": 28,
+     "right": 1308,
+     "height": 162.3
+    },
+    {
+     "i": 4,
+     "top": 517.19,
+     "bottom": 716.48,
+     "left": 28,
+     "right": 1308,
+     "height": 199.3
+    }
+   ],
+   "gapsInViewport": [
+    {
+     "i": 1,
+     "top": -95.41,
+     "bottom": 0.59
+    },
+    {
+     "i": 2,
+     "top": 162.89,
+     "bottom": 258.89
+    },
+    {
+     "i": 3,
+     "top": 421.19,
+     "bottom": 517.19
+    },
+    {
+     "i": 4,
+     "top": 716.48,
+     "bottom": 812.48
+    }
+   ],
+   "activeSourceAlpha": [],
+   "activeBaseAlpha": [],
+   "controls": {
+    "button": {
+     "fill": "rgb(233, 235, 239)",
+     "color": "rgb(233, 235, 239)",
+     "text": "Нажать",
+     "activeBright": {
+      "brightPx": 0,
+      "pixels": 2291
+     },
+     "domBright": {
+      "brightPx": 127,
+      "pixels": 2291
+     },
+     "activeVsDom": {
+      "pixels": 2291,
+      "mean": 39.893,
+      "max": 707,
+      "changedPct": 99.04
+     },
+     "sourceAlpha": {
+      "pixels": 1298,
+      "nonzeroPct": 100.0,
+      "meanAlpha": 251.22
+     }
+    },
+    "after": {
+     "fill": "rgb(233, 235, 239)",
+     "sourceAlpha": {
+      "pixels": 744,
+      "nonzeroPct": 100.0,
+      "meanAlpha": 255.0
+     },
+     "activeBright": {
+      "brightPx": 0,
+      "pixels": 1312
+     },
+     "domBright": {
+      "brightPx": 202,
+      "pixels": 1312
+     },
+     "alignment": {
+      "sourcePx": 744,
+      "domPx": 202,
+      "sourceCentroidScreen": [
+       440.67,
+       682.41
+      ],
+      "domCentroidScreen": [
+       439.76,
+       682.19
+      ],
+      "deltaPx": [
+       0.9,
+       0.23
+      ]
+     }
+    },
+    "secret": {
+     "fill": "rgb(233, 235, 239)",
+     "sourceAlpha": {
+      "pixels": 4268,
+      "nonzeroPct": 0.0,
+      "meanAlpha": 0.0
+     }
+    }
+   },
+   "drawsAvailable": true,
+   "overlayClip": "inset(552px 0px 0px)",
+   "overlayVisible": "visible",
+   "masks": 0,
+   "sourceSize": [
+    960,
+    545
+   ],
+   "overlaySize": [
+    1280,
+    726
+   ],
+   "drawModes": [
+    5,
+    0,
+    5,
+    0
+   ]
+  },
+  "settled": {
+   "state": {
+    "top": 585,
+    "overlayVisible": "hidden",
+    "masked": [],
+    "settling": true,
+    "cacheShapes": {
+     "legacy": 9
+    }
+   },
+   "vsDom": {
+    "pixels": 1024000,
+    "mean": 0.0,
+    "max": 0,
+    "changedPct": 0.0
+   },
+   "textFill": "rgb(255, 212, 121)"
+  }
+ },
+ "init": {
+  "hasEngine": true,
+  "hasCapture": true,
+  "hasCanvasUI": true
+ },
+ "warm": {
+  "cache": 6,
+  "shapes": {
+   "legacy": 6
+  },
+  "cachePixels": 1299200,
+  "blocks": 7
+ },
+ "fixedTop": {
+  "scrollTop": 585.4275,
+  "scroller": [
+   0,
+   45,
+   1336,
+   726
+  ],
+  "bandTop": 596.76,
+  "docTop": 1102.1875,
+  "band": 167
+ },
+ "errors": []
+}

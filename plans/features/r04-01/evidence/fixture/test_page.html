@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru" data-neural-ui>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R04-01 Particle Scroll content-shape test page</title>
+<link rel="stylesheet" href="/static/neural/neural.css">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:transparent !important; overflow:hidden; }
+  #pattern { position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-color:#101010;
+    background-image:
+      repeating-linear-gradient(45deg, #ff4d6d 0 18px, #101010 18px 36px),
+      repeating-linear-gradient(-45deg, rgba(90,220,255,.85) 0 14px, transparent 14px 42px),
+      repeating-linear-gradient(90deg, rgba(255,230,80,.55) 0 3px, transparent 3px 32px);
+    background-blend-mode:screen; }
+  html[data-neural-ui] body { background:transparent !important; }
+  html[data-neural-ui] .app-shell { background:transparent !important; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+  .test-header, .test-footer { flex:0 0 auto; z-index:45; position:relative; background:rgba(8,9,11,.9); color:#e9ebef;
+    font:600 12px/1 ui-monospace,Menlo,Consolas,monospace; display:flex; align-items:center; padding:0 18px; border-bottom:1px solid #343a44; }
+  .test-header { height:44px; }
+  .test-footer { height:28px; border-top:1px solid #343a44; border-bottom:0; color:#9da4ae; }
+  html[data-neural-ui] main.scroll-area { flex:1 1 auto; min-height:0; height:auto; overflow-y:auto; background:transparent !important; padding:24px 28px; display:block !important; }
+  .nc-bg, .nc-vhs { display:none !important; }
+  .spacer-row { height:96px; background:transparent; pointer-events:none; }
+  html[data-neural-ui] .card { margin:0; }
+  html[data-neural-ui] .card.rounded-test { border-radius:18px !important; }
+  .test-inner { padding:18px 22px; }
+  .test-title { font:600 20px/1.3 system-ui,sans-serif; margin:0 0 10px; }
+  .test-line { font:15px/1.5 system-ui,sans-serif; color:#e9ebef; margin:4px 0; }
+  .test-mono { font:14px/1.5 ui-monospace,Menlo,Consolas,monospace; color:#a9c6ff; }
+  .test-big { font:700 34px/1.2 system-ui,sans-serif; color:#ffd479; letter-spacing:.5px; }
+  .test-secret { background:#20242a; color:#e9ebef; border:1px solid #555; padding:6px 8px; width:240px; }
+  .test-btn { margin-top:8px; padding:6px 12px; background:#1b1e22; color:#e9ebef; border:1px solid #454c58; font:13px system-ui,sans-serif; }
+  .test-link { color:#a9c6ff; font:14px system-ui,sans-serif; text-decoration:underline; }
+  html[data-neural-ui] .log-panel { color:#f08088; font:12px/1.4 ui-monospace,monospace; border:1px solid #5a3035; padding:6px 8px; margin-top:6px; }
+</style>
+</head>
+<body>
+<div id="pattern"></div>
+<div class="app-shell">
+  <header class="test-header" data-test-header>ШАПКА · фиксированная зона вне скроллера</header>
+  <div class="nc-bg" aria-hidden="true"><canvas data-neural-bg></canvas></div>
+  <main class="scroll-area">
+    <div id="cards"></div>
+  </main>
+  <footer class="test-footer" data-test-footer>ПОДВАЛ · нативная фиксированная зона</footer>
+</div>
+<script src="/static/neural/vendor/canvas-ui.js"></script>
+<script src="/static/neural/vendor/html2canvas.min.js"></script>
+<script src="/static/neural/neural-vendor.js"></script>
+<script src="/static/neural/neural-scene.js"></script>
+<script>
+(function(){
+  var cards = [];
+  for (var i = 0; i < 12; i++) {
+    cards.push(
+      '<div class="card' + (i === 2 ? ' rounded-test' : '') + '" data-card="' + i + '"><div class="test-inner">' +
+      '<h2 class="test-title" data-title="' + i + '">Блок ' + (i + 1) + ' — состояние сервера</h2>' +
+      '<div class="test-line" data-line="' + i + '">Строка содержимого ' + (i + 1) + ': реальный текст карточки для проверки формы частиц и границ.</div>' +
+      '<div class="test-big" data-cpu="' + i + '">CPU ' + (20 + i * 3) + '.' + (i % 10) + '%</div>' +
+      '<div class="test-mono" data-mono="' + i + '">MEM 61% · DISK 51% · UPTIME 96.5%</div>' +
+      (i === 4 ? '<input class="test-secret" data-secret type="text" value="секретное поле">' : '') +
+      (i === 4 ? '<button class="test-btn" type="button" data-test-btn>Нажать</button>' : '') +
+      (i === 4 ? '<span class="test-after" data-after style="margin-left:12px;color:#e9ebef;font:14px system-ui,sans-serif;">после поля</span>' : '') +
+      (i === 6 ? '<div class="log-panel" data-log>private log row · не захватывать</div>' : '') +
+      (i === 8 ? '<div><a class="test-link" href="#link" data-test-link>ссылка с подчёркиванием</a></div>' : '') +
+      '</div></div>' +
+      (i < 11 ? '<div class="spacer-row" data-gap="' + i + '"></div>' : '')
+    );
+  }
+  document.getElementById('cards').innerHTML = cards.join('');
+  window.__btnClicks = 0;
+  var btn = document.querySelector('[data-test-btn]');
+  if (btn) btn.addEventListener('click', function () { window.__btnClicks++; });
+  window.__r04prevSettle = null;
+  window.__r04 = {
+    scene: null,
+    init: function () {
+      var r = document.querySelector('.app-shell');
+      var sc = window.NeuralScene.create(r);
+      window.__r04.scene = sc;
+      try {
+        sc.vhs = false;
+        if (sc._disposeVhs) sc._disposeVhs();
+        if (sc.bgCanvas) sc.bgCanvas.style.display = 'none';
+        sc._internalMode = 'full';
+      } catch (e) {}
+      if (sc.attachScroll) sc.attachScroll();
+      return {
+        hasEngine: !!(sc.vendor && sc.vendor.scrollEngine),
+        hasCapture: !!(window.NeuralVendor && window.NeuralVendor.hasCapture && window.NeuralVendor.hasCapture()),
+        hasCanvasUI: !!(window.NeuralVendor && window.NeuralVendor.hasCanvasUI && window.NeuralVendor.hasCanvasUI())
+      };
+    },
+    holdPhase: function (top) {
+      var sc = window.__r04.scene;
+      var main = document.querySelector('main.scroll-area');
+      if (top == null) top = main.scrollTop;
+      main.scrollTop = top;
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          try {
+            if (sc._scrollSettleTimer) { clearTimeout(sc._scrollSettleTimer); sc._scrollSettleTimer = 0; }
+            if (sc._scrollHideTimer) { clearTimeout(sc._scrollHideTimer); sc._scrollHideTimer = 0; }
+            if (!window.__r04prevSettle) window.__r04prevSettle = sc._settleScrollNow;
+            sc._settleScrollNow = function () {};
+            sc._scrollSettling = false;
+            if (sc._showScrollOverlay) sc._showScrollOverlay();
+            sc._updateScrollSource(true);
+            if (sc.vendor.scrollEngine && sc.vendor.scrollEngine.poke) sc.vendor.scrollEngine.poke();
+          } catch (e) {}
+          requestAnimationFrame(function () { requestAnimationFrame(resolve); });
+        }, 35);
+      });
+    },
+    restoreSettle: function () {
+      var sc = window.__r04.scene;
+      if (window.__r04prevSettle) sc._settleScrollNow = window.__r04prevSettle;
+    },
+    settleNow: function () {
+      var sc = window.__r04.scene;
+      window.__r04.restoreSettle();
+      if (sc._settleScrollNow) sc._settleScrollNow();
+    },
+    hideOverlayForDom: function () {
+      var sc = window.__r04.scene;
+      sc._scrollOverlayVisible = false;
+      if (sc._hideScrollOverlay) sc._hideScrollOverlay();
+      document.querySelectorAll('[data-nc-scroll-mask]').forEach(function (e) {
+        e.removeAttribute('data-nc-scroll-mask');
+      });
+    },
+    captureLayers: function () {
+      var cv = document.querySelector('.nc-scroll-overlay');
+      var sc = window.__r04.scene;
+      var src = sc.vendor && sc.vendor.scrollSource;
+      return new Promise(function (resolve) {
+        var orig = WebGL2RenderingContext.prototype.drawArrays;
+        var arr = [];
+        var finished = false;
+        WebGL2RenderingContext.prototype.drawArrays = function (mode, first, count) {
+          var res = orig.apply(this, arguments);
+          try {
+            if (this.canvas === cv && arr.length < 6) {
+              var tmp = document.createElement('canvas');
+              tmp.width = cv.width; tmp.height = cv.height;
+              var c2 = tmp.getContext('2d');
+              c2.drawImage(cv, 0, 0);
+              arr.push({ mode: mode, width: tmp.width, height: tmp.height, data: tmp.toDataURL('image/png') });
+            }
+          } catch (e) {}
+          return res;
+        };
+        function finish() {
+          if (finished) return;
+          finished = true;
+          WebGL2RenderingContext.prototype.drawArrays = orig;
+          resolve({
+            draws: arr.slice(0, 6),
+            source: src ? src.toDataURL('image/png') : null,
+            sourceSize: src ? [src.width, src.height] : null,
+            overlaySize: cv ? [cv.width, cv.height] : null,
+            overlayVisibility: cv ? cv.style.visibility : null,
+            overlayClip: cv ? cv.style.clipPath : null
+          });
+        }
+        var tries = 0;
+        function poll() {
+          if (finished) return;
+          try {
+            if (sc._scrollSettling === false) sc._scrollSettling = false;
+            if (sc._updateScrollSource) sc._updateScrollSource(true);
+            if (sc.vendor.scrollEngine && sc.vendor.scrollEngine.invalidateSource) sc.vendor.scrollEngine.invalidateSource();
+            if (sc.vendor.scrollEngine && sc.vendor.scrollEngine.poke) sc.vendor.scrollEngine.poke();
+          } catch (e) {}
+          tries++;
+          if (arr.length >= 2 || tries >= 18) { finish(); return; }
+          setTimeout(poll, 110);
+        }
+        poll();
+      });
+    },
+    setCpu: function (index, text) {
+      var el = document.querySelector('[data-cpu="' + index + '"]');
+      if (el) el.textContent = text;
+    },
+    state: function () {
+      var sc = window.__r04.scene;
+      var main = document.querySelector('main.scroll-area');
+      var out = document.querySelector('.nc-scroll-overlay');
+      var cards = Array.prototype.map.call(document.querySelectorAll('.card'), function (el) {
+        var r = el.getBoundingClientRect();
+        return { i: +el.getAttribute('data-card'), top: +r.top.toFixed(2), bottom: +r.bottom.toFixed(2),
+          left: +r.left.toFixed(2), right: +r.right.toFixed(2), height: +r.height.toFixed(2) };
+      });
+      var gaps = Array.prototype.map.call(document.querySelectorAll('[data-gap]'), function (el) {
+        var r = el.getBoundingClientRect();
+        return { i: +el.getAttribute('data-gap'), top: +r.top.toFixed(2), bottom: +r.bottom.toFixed(2) };
+      });
+      var cacheShapes = {};
+      if (sc._scrollCache) sc._scrollCache.forEach(function (s) {
+        var k = s.__ncContentShape || 'legacy';
+        cacheShapes[k] = (cacheShapes[k] || 0) + 1;
+      });
+      function controlInfo(sel) {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return { rect: [+r.left.toFixed(3), +r.top.toFixed(3), +r.right.toFixed(3), +r.bottom.toFixed(3)],
+          fill: getComputedStyle(el).webkitTextFillColor, color: getComputedStyle(el).color,
+          text: (el.textContent || '').trim() };
+      }
+      return {
+        controls: {
+          button: controlInfo('[data-test-btn]'),
+          after: controlInfo('[data-after]'),
+          secret: controlInfo('[data-secret]'),
+          log: controlInfo('[data-log]'),
+          link: controlInfo('[data-test-link]')
+        },
+        top: main ? main.scrollTop : null,
+        clientH: main ? main.clientHeight : null,
+        scrollH: main ? main.scrollHeight : null,
+        cache: sc._scrollCache ? sc._scrollCache.size : null,
+        cacheShapes: cacheShapes,
+        cachePixels: sc._scrollCachePixels || 0,
+        blocks: (sc._scrollBlocks || []).length,
+        masked: Array.prototype.map.call(document.querySelectorAll('[data-nc-scroll-mask]'), function (e) {
+          var r = e.getBoundingClientRect();
+          return { card: e.getAttribute('data-card'), top: +r.top.toFixed(2), bottom: +r.bottom.toFixed(2) };
+        }),
+        overlayVisible: out ? out.style.visibility : null,
+        overlayClip: out ? out.style.clipPath : null,
+        overlayRect: out ? (function () { var r = out.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })() : null,
+        overlayFlag: !!sc._scrollOverlayVisible,
+        effectRect: sc._scrollEffectRect || null,
+        sourceSize: sc.vendor && sc.vendor.scrollSource ? [sc.vendor.scrollSource.width, sc.vendor.scrollSource.height] : null,
+        settling: sc._scrollSettling,
+        cards: cards,
+        gaps: gaps
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

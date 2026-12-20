@@ -269,10 +269,31 @@ void main () {
   int row = int(clamp(cell.y - uWinStart, 0.0, uRowCount - 1.0));
   float p = texelFetch(uRowTex, ivec2(row, 0), 0).r;
   float t = clamp((p - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
-  float vis = step(0.9995, t) * step(px.x, uMaxX * uRes.x);
+  float inBounds = step(px.x, uMaxX * uRes.x);
   vec4 tex = texture(uContent, vec2(vUv.x, 1.0 - vUv.y));
   float coverA = mix(1.0, tex.a, uAlphaMask);
-  outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
+  if (uAlphaMask > 0.5) {
+    // R04-01 content-shape raster: only assembled glyph/content pixels are
+    // painted over the live page (gaps, rounded corners and glass stay
+    // native). Dispersion lives in a bounded core (rawP peaks mid-band,
+    // zero at both source-matched boundaries) and breaks up per document
+    // cell/content shape; assembled coverage cross-fades smoothly with the
+    // particle pass instead of snapping on a straight line.
+    vec2 c2 = floor(vec2(px.x, px.y) / uDensity) + vec2(0.0, uWinStart);
+    float d2 = hash(c2) * uStagger;
+    int row2 = int(clamp(c2.y - uWinStart, 0.0, uRowCount - 1.0));
+    float p2 = texelFetch(uRowTex, ivec2(row2, 0), 0).r;
+    float rawP = 4.0 * p2 * (1.0 - p2);
+    float h5 = hash(c2 + vec2(11.3, 4.7));
+    float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
+    float disp = clamp((rawCell - d2) / max(1.0 - d2, 1e-3), 0.0, 1.0);
+    float tShape = 1.0 - disp;
+    float solid = smoothstep(0.86, 0.995, tShape);
+    outColor = vec4(tex.rgb, tex.a * solid * inBounds);
+  } else {
+    float vis = step(0.9995, t) * inBounds;
+    outColor = vec4(mix(uBg, tex.rgb, vis * tex.a), uCover * coverA);
+  }
 }`;
 
 const POINT_VERT = `#version 300 es
@@ -294,11 +315,13 @@ uniform float uMaxX;
 uniform float uLag;
 uniform float uScroll;
 uniform float uWinStart;
+uniform float uAlphaMask;
 out vec2 vCenter;
 out float vSize;
 out float vAlpha;
 out float vLod;
 out float vMerge;
+out float vSolid;
 ${HASH}
 void main () {
   float fid = float(gl_VertexID);
@@ -316,6 +339,15 @@ void main () {
   int row = int(clamp(local.y, 0.0, uGrid.y - 1.0));
   float p = texelFetch(uRowTex, ivec2(row, 0), 0).r;
   float t = clamp((p - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
+  float solid = 0.0;
+  if (uAlphaMask > 0.5) {
+    float rawP = 4.0 * p * (1.0 - p);
+    float h5 = hash(cell + vec2(11.3, 4.7));
+    float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
+    float disp = clamp((rawCell - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
+    t = 1.0 - disp;
+    solid = smoothstep(0.86, 0.995, t);
+  }
   float e = 1.0 - pow(1.0 - t, 3.0);
   float vis = (1.0 - step(0.9995, t))
     * step(home.x, uMaxX * uRes.x)
@@ -329,6 +361,7 @@ void main () {
     vAlpha = 0.0;
     vLod = 0.0;
     vMerge = 0.0;
+    vSolid = 1.0;
     return;
   }
   vec2 dir = normalize(vec2(h2 - 0.5, h3 - 0.5) + vec2(1e-4, 0.0));
@@ -355,6 +388,7 @@ void main () {
   vAlpha = mix(uFade, 1.0, e);
   vLod = (1.0 - e) * 1.5;
   vMerge = smoothstep(0.75, 0.97, t);
+  vSolid = solid;
   gl_Position = vec4(
     pos.x / uRes.x * 2.0 - 1.0,
     1.0 - pos.y / uRes.y * 2.0,
@@ -373,6 +407,7 @@ in float vSize;
 in float vAlpha;
 in float vLod;
 in float vMerge;
+in float vSolid;
 out vec4 outColor;
 void main () {
   vec2 o = gl_PointCoord - 0.5;
@@ -380,7 +415,7 @@ void main () {
   vec4 tex = textureLod(uContent, uv, vLod);
   float circle = 1.0 - smoothstep(0.25, 0.5, length(o));
   float mask = mix(circle, 1.0, vMerge);
-  float a = vAlpha * mask * tex.a;
+  float a = vAlpha * mask * tex.a * (1.0 - vSolid);
   if (a < 0.01) discard;
   outColor = vec4(tex.rgb, a);
 }`;
@@ -769,6 +804,7 @@ export function createParticleScroll(
     gl!.uniform1f(points.uniforms.uMaxX, contentMaxX);
     gl!.uniform1i(points.uniforms.uContent, 0);
     gl!.uniform1f(points.uniforms.uLag, lag);
+    gl!.uniform1f(points.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
     gl!.uniform1f(points.uniforms.uScroll, scrollTop);
     gl!.uniform1f(points.uniforms.uWinStart, winStart);
     gl!.drawArrays(gl!.POINTS, 0, gridX * winLen);
