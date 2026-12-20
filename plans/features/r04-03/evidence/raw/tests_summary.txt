@@ -1,0 +1,31 @@
+R04-03 targeted JS tests (2026-12-20T06:59:48Z)
+[0] tests/js/admin_ui_r2_corrective_04_r0403_test.js :: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
+[0] tests/js/admin_ui_r2_corrective_03_test.js :: ADMIN-UI-R2-CORRECTIVE-03-OK
+[0] tests/js/admin_ui_r2_full_migration_test.js :: ADMIN-UI-R2-FULL-MIGRATION-OK
+[0] tests/js/admin_ui_r2_effect_fidelity_test.js :: ADMIN-UI-R2-EFFECT-FIDELITY-OK
+[0] tests/js/admin_ui_r2_corrective_test.js :: ADMIN-UI-R2-CORRECTIVE-OK
+[0] tests/js/admin_ui_r2_round2_regressions_test.js :: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+[0] tests/js/asap_ui02_delta_test.js :: ASAP-UI02-DELTA-OK
+[0] tests/js/round1025_scope_selector_test.js :: SCOPE-SELECTOR-OK
+[0] tests/js/evol_w7_nav_test.js :: JS-UNIT-OK
+
+node --check:
+OK web/static/neural/neural-console.js
+OK web/app.js
+
+git diff --check (working tree):
+OK clean
+
+Python targeted tests:
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_asap_ui02_delta.py::test_no_magic_z_index_outside_decorative_in_card
+FAILED tests/test_webapp_evol_w7_nav.py::TestTopbar::test_no_duplicate_hub_title
+FAILED tests/test_webapp_evol_w7_nav.py::TestOverlayLayer::test_honest_empty_states_kept
+3 failed, 74 passed, 2 warnings in 3.82s
+
+Pre-existing failure markers vs base 382df0055:
+base app.css z-index:40/60/80 lines: 2071:      position: absolute; z-index: 40; top: calc(100% - 2px);;8745:  position: fixed; inset: 0; z-index: 60;;10644:.shop-modal { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(3,7,18,.72); backdrop-filter:blur(8px); };
+base index old markers count: 0
