@@ -130,22 +130,62 @@ export default function heartbeat({
     // Adminbot adaptation: the original ECG sweep, dotted grid, block digits
     // and pixel heart remain; only the readout is bound to real telemetry and
     // the decorative rhythm is suppressed for stale/unknown/disabled states.
-    // The trace spans the whole plot (history of the previous pass + moving
-    // sweep front) instead of plotting a handful of polled samples at the
-    // right edge. The rhythm is decorative, never a measured BPM or CPU series.
+    // The trace spans the full plot (history of the previous pass + moving
+    // sweep front) and fills the measured container width instead of a fixed
+    // 72-column island. The rhythm is decorative, never a measured BPM or CPU
+    // series. Wide mode: plot | vertical divider | centered "CPU %"/number/
+    // heart group. Compact mode: full-width plot (original 15-row grid),
+    // thin single-row divider, centered label, number, one fully empty row,
+    // maximum-size heart and a bottom margin covering all three heart rows.
+    const WIDE_X0 = 1;
+    const WIDE_PANEL_MIN = 20;
+    const HEART_W = 7;
+    const requestedCols = Math.round(Number(compactCols) || 0);
     const outCols = compact
-      ? Math.max(28, Math.min(46, Math.round(Number(compactCols) || 36)))
-      : cols;
-    const plotX0 = compact ? 1 : X0;
-    const plotW = compact ? outCols - 2 : W;
+      ? Math.max(20, requestedCols > 0 ? requestedCols : 36)
+      : Math.max(32, requestedCols > 0 ? requestedCols : cols);
+    const plotX0 = compact ? 0 : WIDE_X0;
+    const plotRows = rows;
+    const baseRow = BASE;
     const shownValue = (typeof value === "number" && Number.isFinite(value))
       ? value : null;
     const lbl = String(label || "cpu").slice(0, 9);
     const un = String(unit || "%").slice(0, 4);
+    const metricLabel = (lbl + (un ? " " + un : "")).slice(0, 14);
     const activeState = !(state === "unknown" || state === "disabled" ||
       state === "missing" || state === "offline" || state === "unavailable" ||
       state === "critical");
-    const totalRows = compact ? rows + 1 + 10 : rows;
+    const digitText = shownValue == null
+      ? ""
+      : String(Math.max(0, Math.round(shownValue)));
+    const digitStep = digitText.length > 2 ? 7 : 8;
+    const digitW = digitText
+      ? Math.max(1, (digitText.length - 1) * digitStep + 6)
+      : 1;
+    const panelW = compact
+      ? outCols
+      : Math.max(WIDE_PANEL_MIN, digitW, metricLabel.length, HEART_W);
+    const plotW = compact
+      ? outCols
+      : Math.max(8, outCols - plotX0 - 3 - panelW);
+    const dividerX = plotX0 + plotW + 1;
+    const panelX = compact ? 0 : plotX0 + plotW + 3;
+    const topR = compact ? plotRows + 1 : 2;
+    const heartRow = compact ? topR + 8 : 10;
+    const totalRows = compact ? topR + 12 : rows;
+
+    // Heart phase reuses the generator's own R-peak timeline: the sweep write
+    // head is the control point on the trace, so a peak passes it when the
+    // newest sample coordinate H reaches rAt(n); no independent heart cycle.
+    const pulseFrame = (g: number) => {
+      extend(g + 3 * W);
+      let n = beatOf(g);
+      while (n > 0 && rAt(n) > g) n--;
+      while (rAt(n + 1) <= g) n++;
+      const since = g - rAt(n);
+      return since < 4 ? 2 : since < 9 ? 1 : 0;
+    };
+
     return (t) => {
       const rg: string[][] = Array.from({ length: totalRows }, () =>
         new Array<string>(outCols).fill(" "));
@@ -157,18 +197,21 @@ export default function heartbeat({
         }
       };
       if (!compact) {
-        for (let r = 1; r < rows - 1; r++) rg[r][PX - 2] = "│";
+        for (let r = 1; r < rows - 1; r++) {
+          if (dividerX >= 0 && dividerX < outCols) rg[r][dividerX] = "│";
+        }
       }
       const H = 3 * W + 31 + Math.floor(t * SPEED);
-      if (activeState) extend(H + 2);
+      if (activeState) extend(H + 3 * W);
       const head = Math.floor((((t * SPEED) % plotW) + plotW) % plotW);
       for (let c = 0; c < plotW; c++) {
         const ahead = (c - head + plotW) % plotW;
         if (activeState && ahead > 0 && ahead <= GAP) continue;
         const x = plotX0 + c;
         if (c % 5 === 2) {
-          for (let r = (compact ? 2 : BASE - 6); r < (compact ? rows - 2 : rows - 1); r += 3) {
-            if (compact || r !== BASE) rg[r][x] = "·";
+          for (let r = (compact ? 2 : baseRow - 6);
+            r < (compact ? rows - 2 : rows - 1); r += 3) {
+            if (compact || r !== baseRow) rg[r][x] = "·";
           }
         }
         if (!activeState) continue;
@@ -178,40 +221,44 @@ export default function heartbeat({
         const g = H - ((head - c + plotW) % plotW);
         const k = phase(beatOf(g), g);
         if (k === R_AT) {
-          if (BASE - R_TOP >= 0) rg[BASE - R_TOP][x] = "╷";
-          for (let r = BASE - R_TOP + 1; r <= BASE; r++) {
-            if (r >= 0 && r < rows) rg[r][x] = "│";
+          const peakTop = baseRow - R_TOP;
+          if (peakTop >= 0 && peakTop < plotRows) rg[peakTop][x] = "╷";
+          for (let r = peakTop + 1; r <= baseRow; r++) {
+            if (r >= 0 && r < plotRows) rg[r][x] = "│";
           }
-          if (BASE + 1 < rows) rg[BASE + 1][x] = "┴";
+          if (baseRow + 1 >= 0 && baseRow + 1 < plotRows) rg[baseRow + 1][x] = "┴";
           continue;
         }
         if (QRS[k]) {
-          rg[BASE][x] = QRS[k][0];
-          if (BASE + 1 < rows) rg[BASE + 1][x] = QRS[k][1];
+          if (baseRow >= 0 && baseRow < plotRows) rg[baseRow][x] = QRS[k][0];
+          if (baseRow + 1 >= 0 && baseRow + 1 < plotRows) rg[baseRow + 1][x] = QRS[k][1];
           continue;
         }
-        const a = BASE - level(g), b = BASE - level(g + 1);
+        const a = baseRow - level(g), b = baseRow - level(g + 1);
         const top = Math.min(a, b), bot = Math.max(a, b);
         for (let r = top; r <= bot; r++) {
-          if (r < 0 || r >= rows) continue;
+          if (r < 0 || r >= plotRows) continue;
           const key = `${+(r > top)}${+(r < bot)}${+(r === a)}${+(r === b)}`;
           rg[r][x] = JOIN[key] || "─";
         }
       }
-      const panelX = compact ? 0 : PX;
-      const panelW = compact ? outCols : PW;
       if (compact) {
-        for (let c = 1; c < outCols - 1; c++) rg[rows][c] = "─";
+        for (let c = 0; c < outCols; c++) rg[plotRows][c] = "─";
       }
-      const topR = compact ? rows + 1 : 2;
-      putR(topR, panelX, lbl);
-      putR(topR, Math.max(panelX + lbl.length + 1, panelX + panelW - un.length), un);
+      if (compact) {
+        const lc = Math.max(0, Math.floor((outCols - metricLabel.length) / 2));
+        putR(topR, lc, metricLabel);
+      } else {
+        const lc = panelX + Math.max(0, Math.floor((panelW - metricLabel.length) / 2));
+        putR(topR, lc, metricLabel);
+      }
       if (shownValue == null) {
         putR(topR + 4, panelX + Math.floor((panelW - 1) / 2), "—");
       } else {
         const shown = String(Math.max(0, Math.round(shownValue)));
         const step = shown.length > 2 ? 7 : 8;
-        let dx = panelX + Math.floor((panelW - shown.length * step + step - 6) / 2);
+        const totalW = (shown.length - 1) * step + 6;
+        let dx = panelX + Math.max(0, Math.floor((panelW - totalW) / 2));
         for (const ch of shown) {
           const f = FONT[+ch];
           if (f) {
@@ -225,18 +272,12 @@ export default function heartbeat({
           dx += step;
         }
       }
-      let hf = 0;
-      if (activeState) {
-        const c = t % 1.4;
-        hf = c < 0.16 ? 2 : (c < 0.42 ? 1 : 0);
-      }
-      const heartR = compact ? topR + 7 : 10;
-      HEARTS[hf].forEach((s, i) =>
-        putR(heartR + i, panelX + Math.floor((panelW - 7) / 2), s));
+      const hf = activeState ? pulseFrame(H) : 0;
+      const heartCol = panelX + Math.max(0, Math.floor((panelW - HEART_W) / 2));
+      HEARTS[hf].forEach((s, i) => putR(heartRow + i, heartCol, s));
       return rg.map((row) => row.join("")).join("\n");
     };
   }
-
   return (t) => {
     const H = 3 * W + 31 + Math.floor(t * SPEED); // the newest sample
     extend(H + 2);

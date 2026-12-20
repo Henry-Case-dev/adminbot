@@ -6,6 +6,19 @@
  * aurora/polygon and legacy demo components are disabled by override rules.
  */
 
+/* R04-02: tiny self-hosted monospace subset (DejaVu Sans Mono, Bitstream
+   Vera license preserved in web/static/fonts/LICENSE-dejavu-sans-mono.txt).
+   All heartbeat line/block/space/digit glyphs share the same advance in
+   Android WebView without symbol/emoji fallback; family renamed for the
+   modified subset. */
+@font-face {
+  font-family: 'Adminbot Heartbeat Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/heartbeat-mono.woff2') format('woff2');
+}
+
 html[data-neural-ui] {
   --ui-bg: #08090b;
   --ui-panel: #121417;
@@ -3847,12 +3860,19 @@ html[data-neural-ui] .hb-wrap--ascii:focus-visible {
   outline: 2px solid var(--ui-accent); outline-offset: 2px;
 }
 html[data-neural-ui] .hb-ascii {
-  margin: 0; padding: 4px 0; max-width: 100%;
-  overflow: hidden; white-space: pre;
-  font: 12px/1.08 var(--nc-mono);
-  color: #cfe0f7; letter-spacing: 0;
-  background: transparent; border: 0;
+  margin: 0; padding: 4px 0; width: 100%; max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden; white-space: pre; overflow-wrap: normal; word-break: normal;
+  font: 12px/13px 'Adminbot Heartbeat Mono', var(--nc-mono);
+  color: #cfe0f7; letter-spacing: 0; word-spacing: 0;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "clig" 0;
+  font-kerning: none;
+  font-variant-emoji: text;
+  text-rendering: geometricPrecision;
+  background: transparent; border: 0; transform: none;
 }
+html[data-neural-ui] .hb-wrap--ascii .hb-tip__note { color: var(--ui-muted); }
 html[data-neural-ui] .hb-wrap--ascii.hb-warning .hb-ascii { color: var(--ui-warning); }
 html[data-neural-ui] .hb-wrap--ascii.hb-critical .hb-ascii { color: var(--ui-danger); }
 html[data-neural-ui] .hb-wrap--ascii.hb-unknown .hb-ascii,
@@ -3865,7 +3885,7 @@ html[data-neural-ui] .status-uptime .nc-ascii {
 }
 @media (max-width: 600px) {
   html[data-neural-ui] .hb-wrap--ascii { min-height: 0; }
-  html[data-neural-ui] .hb-ascii { font-size: 12px; line-height: 1.06; }
+  html[data-neural-ui] .hb-ascii { font-size: 12px; line-height: 13px; }
   html[data-neural-ui] .status-uptime .nc-ascii { font-size: 12px; }
 }
 

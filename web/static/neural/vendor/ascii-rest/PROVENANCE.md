@@ -86,9 +86,9 @@ npx --no-install esbuild web/static/neural/vendor/ascii-rest/src/index.ts \
 
 ## Corrective-03 provenance patches and hashes
 
-Current `src/` adapters are reproduced against unmodified `original/` by the
-cumulative corrective-03 patches in
-`plans/features/admin-ui-r2-corrective-03/evidence/provenance/`. Earlier
+Current `src/` adapters (other than `heartbeat.ts`, updated in corrective-04)
+are reproduced against unmodified `original/` by the cumulative corrective-03
+patches in `plans/features/admin-ui-r2-corrective-03/evidence/provenance/`. Earlier
 corrective-02 patches under
 `plans/features/admin-ui-r2-corrective-02/evidence/provenance/` are historical
 and no longer match current src; the corrective-03 patches are full diffs
@@ -110,3 +110,39 @@ body; `patch -p0 -R -i <patch>` on a copy of `src/` reproduces `original/`;
 rebuilding with the documented esbuild command produces a byte-identical
 `ascii-rest.js` (sha256 above). Patch bodies are `diff -u original src` with trailing whitespace trimmed from blank context lines so `git diff --check` stays clean; forward/reverse `patch -p0` still reproduces exact src/original bytes. Full src/bundle hashes are in
 `plans/features/admin-ui-r2-corrective-03/evidence/provenance/SHA256SUMS.txt`.
+The heartbeat patch/bundle rows above are the historical R03 snapshot;
+heartbeat was updated again by corrective-04 (R04-02), see below.
+
+## Corrective-04 heartbeat patch, bundle and font (R04-02)
+
+Current `src/pieces/heartbeat.ts` is reproduced from unmodified
+`original/heartbeat.ts` by the full diff
+`plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch`
+(blank context lines trimmed for `git diff --check`; explicit-file
+`patch -p0 -R` / forward reproduces exact original/src bytes). Rebuilding the
+bundle with the documented esbuild command produces byte-identical
+`web/static/neural/vendor/ascii-rest.js`.
+
+| Artifact | SHA-256 |
+|---|---|
+| `plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch` | `fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36` |
+| `web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts` | `4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75` |
+| `web/static/neural/vendor/ascii-rest.js` | `10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186` |
+| `web/static/fonts/heartbeat-mono.woff2` | `575713b20c1cb711ecdd18eca9799b1909bf07fd54f6125d4d5932481c391c04` |
+| `web/static/fonts/LICENSE-dejavu-sans-mono.txt` | `e81d9dced49fea2a7d576cbea283873de58563c5d488f954deb282843c3ea79c` |
+
+Adaptation notes (R04-02): wide layout fills the measured container width
+(plot | vertical divider | centered unified `CPU %` / block number / pixel
+heart group); compact layout uses a full-width 15-row plot, single-row thin
+divider, centered `CPU %`, number, one fully empty row, max-size heart
+(`topR+8..+10`) and bottom margin (`totalRows = topR+12 = 28`). The heart
+pulse reuses the generator's own R-peak timeline at the sweep write control
+point (no independent timer), preserves phase across value/poll and
+layout/resize updates, and stops healthy waveform/pulse for
+unknown/stale/unavailable/disabled/critical states. `heartbeat-mono.woff2` is
+a ~14.8 KB subset of DejaVu Sans Mono (Bitstream Vera license preserved in
+`web/static/fonts/LICENSE-dejavu-sans-mono.txt`; ASCII 0x20-0x7E, U+00B7,
+U+2014, U+2500-259F; family renamed to `Adminbot Heartbeat Mono` for the
+modified subset) so line/block/space/readout glyphs share one advance with no
+symbol or emoji fallback in Android WebView. Full hashes are also in
+`plans/features/r04-02/evidence/provenance/SHA256SUMS.txt`.
