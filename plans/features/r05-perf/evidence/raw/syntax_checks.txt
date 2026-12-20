@@ -1,0 +1,18 @@
+== node --check ==
+OK web/app.js
+OK web/static/boot-ghost.js
+OK web/static/neural/neural-scene.js
+OK web/static/telegram-init.js
+OK tests/js/r05_perf_entry_test.js
+== python compile ==
+OK py_compile
+== git diff --check ==
+OK diff-check
+== hashes ==
+f654257a353583b42007afe4baae33d3f6262f1ca96f4b880e047e92a5531b29  web/index.html
+a8c97d18e0f6cc44434f6999800a0dd93f7f8174c7f13ab279554cc910da60c5  web/app.js
+c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb  web/static/boot-ghost.js
+713cb8f28ded9024ef91f0746c33107292ebfdb4f59f7145f13d4949e50d358c  web/static/neural/neural-scene.js
+854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c  web/static/telegram-init.js
+8643a9517d632ba4177b65cd314dc73a410d6389f2cf6f3babe26ec1345fd69a  tests/js/r05_perf_entry_test.js
+5b2eaa8d6e1fed3ec41269fe311bc0053091bfdcbebd736b1b09551c4e0488c1  tests/test_r05_perf_entry.py

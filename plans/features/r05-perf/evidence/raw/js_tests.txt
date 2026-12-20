@@ -1,0 +1,27 @@
+JS suite final: OK=147 FAIL=24
+New R05 test: R05-PERF-ENTRY-OK
+Pre-existing failures identical to base (verified separately on 090e3257 archive):
+FAIL tests/js/asap8_d1213_save_contract_test.js
+FAIL tests/js/asap8_w2_shell_mobile_nav_test.js
+FAIL tests/js/evol_cog_scene_test.js
+FAIL tests/js/mca23_response_pipeline_test.js
+FAIL tests/js/mod_acl_ux_m4_review_fixes_test.js
+FAIL tests/js/mod_acl_ux_m4b_feeds_test.js
+FAIL tests/js/prompt_version_card_test.js
+FAIL tests/js/pvr_ui_state_test.js
+FAIL tests/js/round1020_ui_rework_test.js
+FAIL tests/js/round1020_ui_test.js
+FAIL tests/js/round1021_ui_audit_test.js
+FAIL tests/js/round1024_dossier_feed_test.js
+FAIL tests/js/round1024_nodeflow_test.js
+FAIL tests/js/round1025_f5_models_test.js
+FAIL tests/js/round1025_f6_analytics_memory_test.js
+FAIL tests/js/round1025_hotfix10_glass_geometry_bg_test.js
+FAIL tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js
+FAIL tests/js/round1025_hotfix8_shell_aurora_test.js
+FAIL tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js
+FAIL tests/js/round1025_ia_routing_test.js
+FAIL tests/js/round1046_mca12_stories_ui_test.js
+FAIL tests/js/routing_test.js
+FAIL tests/js/ur_f_inspector_step3_test.js
+FAIL tests/js/vue_mount_test.js

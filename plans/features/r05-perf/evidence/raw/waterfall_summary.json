@@ -1,0 +1,1582 @@
+{
+  "note": "Compressed transfer sizes and cache status from the same loopback fixture; external navigation wait from Playwright goto(commit).",
+  "before": {
+    "mobile": {
+      "cold": {
+        "marks": {
+          "navToHtmlFirstByte": 69.9,
+          "navToFirstPaint": 540,
+          "navToGhostFirstFrame": 527.1,
+          "navToAppReady": 2311.9,
+          "navToAuth": 2238.3,
+          "navToSummaryResponse": 2625.9,
+          "navToSummaryUsable": 3317.8,
+          "navToFullResponse": 3336.7,
+          "navToEffectsInit": 2594.9,
+          "navToEffectsFirstFrame": 2628.5,
+          "navToBrainPoster": 2595,
+          "summaryToFullMs": 18.9
+        },
+        "external": {
+          "gotoExternalMs": 133.53,
+          "responseFirstByteMs": null,
+          "responseStatus": 200
+        },
+        "longtaskCount": 11,
+        "longtaskTotalMs": 2753,
+        "longtaskMaxMs": 529,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 130.8,
+            "duration": 167.5,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 131,
+            "duration": 121.5,
+            "transferSize": 3913,
+            "decodedBodySize": 13226,
+            "cache": "network"
+          },
+          {
+            "name": "app.css",
+            "start": 131.1,
+            "duration": 376.3,
+            "transferSize": 146892,
+            "decodedBodySize": 598630,
+            "cache": "network"
+          },
+          {
+            "name": "neural.css",
+            "start": 131.3,
+            "duration": 193.5,
+            "transferSize": 28752,
+            "decodedBodySize": 149195,
+            "cache": "network"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 597.9,
+            "duration": 223.2,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 598.1,
+            "duration": 149.9,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 598.2,
+            "duration": 128.8,
+            "transferSize": 6611,
+            "decodedBodySize": 20307,
+            "cache": "network"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 598.2,
+            "duration": 199.3,
+            "transferSize": 34073,
+            "decodedBodySize": 115964,
+            "cache": "network"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 598.3,
+            "duration": 190.2,
+            "transferSize": 27541,
+            "decodedBodySize": 91778,
+            "cache": "network"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 598.9,
+            "duration": 396.3,
+            "transferSize": 54488,
+            "decodedBodySize": 215215,
+            "cache": "network"
+          },
+          {
+            "name": "app.js",
+            "start": 599,
+            "duration": 1081.7,
+            "transferSize": 846985,
+            "decodedBodySize": 3421972,
+            "cache": "network"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 599.1,
+            "duration": 379.9,
+            "transferSize": 4234,
+            "decodedBodySize": 10759,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 2134.4,
+            "duration": 153.3,
+            "transferSize": 49215,
+            "decodedBodySize": 48915,
+            "cache": "network"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 2592.4,
+            "duration": 183.5,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 2592.6,
+            "duration": 188.5,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 2639.3,
+            "duration": 2742.6,
+            "transferSize": 2915477,
+            "decodedBodySize": 2915177,
+            "cache": "network"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/oversight/summary",
+          "/api/analytics/context-budgets",
+          "/api/admins",
+          "/api/roles",
+          "/api/status/summary",
+          "/api/memory/cognitive-map",
+          "/api/experience/pipeline",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/access/chats",
+          "/api/persona/health",
+          "/api/workers/budget",
+          "/api/analytics/usage/latest",
+          "/api/analytics/usage/summary",
+          "/api/analytics/execution/latest",
+          "/api/analytics/pipeline/inspector",
+          "/api/memory/embeddings",
+          "/api/analytics/context-budgets",
+          "/api/status/logs",
+          "/api/status",
+          "/api/memory/stats",
+          "/api/config",
+          "/api/analytics/pipeline/runs/latest",
+          "/api/workers/budget",
+          "/api/oversight/dossier_feed",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/timeline",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/memory/dream/beliefs",
+          "/api/memory/dream/beliefs",
+          "/api/memory/deep-sleep",
+          "/api/persona",
+          "/api/persona/health",
+          "/api/memory/health",
+          "/api/memory/expired-overview",
+          "/api/memory/intel-funnels",
+          "/api/memory/initiative-vitality",
+          "/api/oversight/experience/funnel",
+          "/api/oversight/experience/funnel"
+        ]
+      },
+      "warm": {
+        "marks": {
+          "navToHtmlFirstByte": 74.6,
+          "navToFirstPaint": 284,
+          "navToGhostFirstFrame": 354.5,
+          "navToAppReady": 1191.8,
+          "navToAuth": 1119.5,
+          "navToSummaryResponse": 1311.2,
+          "navToSummaryUsable": 1356.3,
+          "navToFullResponse": 1663.5,
+          "navToEffectsInit": 1296.1,
+          "navToEffectsFirstFrame": 1312.3,
+          "navToBrainPoster": 1296.1,
+          "summaryToFullMs": 307.2
+        },
+        "external": {
+          "gotoExternalMs": 114.24
+        },
+        "longtaskCount": 7,
+        "longtaskTotalMs": 1312,
+        "longtaskMaxMs": 435,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 116.5,
+            "duration": 130.5,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 116.7,
+            "duration": 1.8,
+            "transferSize": 0,
+            "decodedBodySize": 13226,
+            "cache": "cache"
+          },
+          {
+            "name": "app.css",
+            "start": 116.8,
+            "duration": 4.1,
+            "transferSize": 0,
+            "decodedBodySize": 598630,
+            "cache": "cache"
+          },
+          {
+            "name": "neural.css",
+            "start": 116.8,
+            "duration": 4.9,
+            "transferSize": 0,
+            "decodedBodySize": 149195,
+            "cache": "cache"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 398.1,
+            "duration": 161.8,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 398.3,
+            "duration": 2.8,
+            "transferSize": 0,
+            "decodedBodySize": 20307,
+            "cache": "cache"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 398.3,
+            "duration": 119.7,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 398.5,
+            "duration": 3.2,
+            "transferSize": 0,
+            "decodedBodySize": 91778,
+            "cache": "cache"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 398.5,
+            "duration": 3.4,
+            "transferSize": 0,
+            "decodedBodySize": 115964,
+            "cache": "cache"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 399.9,
+            "duration": 6.2,
+            "transferSize": 0,
+            "decodedBodySize": 215215,
+            "cache": "cache"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 400,
+            "duration": 5.7,
+            "transferSize": 0,
+            "decodedBodySize": 10759,
+            "cache": "cache"
+          },
+          {
+            "name": "app.js",
+            "start": 400,
+            "duration": 16.7,
+            "transferSize": 0,
+            "decodedBodySize": 3421972,
+            "cache": "cache"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 1010.4,
+            "duration": 0.7,
+            "transferSize": 0,
+            "decodedBodySize": 48915,
+            "cache": "cache"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 1293.5,
+            "duration": 579.8,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 1293.9,
+            "duration": 588.7,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 1314.4,
+            "duration": 359.1,
+            "transferSize": 0,
+            "decodedBodySize": 2915177,
+            "cache": "cache"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/oversight/summary",
+          "/api/analytics/context-budgets",
+          "/api/admins",
+          "/api/roles",
+          "/api/status/summary",
+          "/api/memory/cognitive-map",
+          "/api/experience/pipeline",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/access/chats",
+          "/api/persona/health",
+          "/api/workers/budget",
+          "/api/analytics/usage/latest",
+          "/api/analytics/usage/summary",
+          "/api/analytics/execution/latest",
+          "/api/analytics/pipeline/inspector",
+          "/api/memory/embeddings",
+          "/api/analytics/context-budgets",
+          "/api/status/logs",
+          "/api/status",
+          "/api/memory/stats",
+          "/api/config",
+          "/api/analytics/pipeline/runs/latest",
+          "/api/memory/timeline",
+          "/api/workers/budget",
+          "/api/oversight/dossier_feed",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/dream/beliefs",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/memory/dream/beliefs",
+          "/api/memory/deep-sleep",
+          "/api/persona",
+          "/api/persona/health",
+          "/api/memory/health",
+          "/api/memory/expired-overview",
+          "/api/memory/intel-funnels",
+          "/api/memory/initiative-vitality",
+          "/api/oversight/experience/funnel",
+          "/api/oversight/experience/funnel"
+        ]
+      }
+    },
+    "desktop": {
+      "cold": {
+        "marks": {
+          "navToHtmlFirstByte": 63.4,
+          "navToFirstPaint": 516,
+          "navToGhostFirstFrame": 494,
+          "navToAppReady": 2199.6,
+          "navToAuth": 2117.2,
+          "navToSummaryResponse": 2419.6,
+          "navToSummaryUsable": 2492.5,
+          "navToFullResponse": 2747.4,
+          "navToEffectsInit": 2393.1,
+          "navToEffectsFirstFrame": 2421.7,
+          "navToBrainPoster": 2393.2,
+          "summaryToFullMs": 254.9
+        },
+        "external": {
+          "gotoExternalMs": 111.25,
+          "responseFirstByteMs": null,
+          "responseStatus": 200
+        },
+        "longtaskCount": 9,
+        "longtaskTotalMs": 2057,
+        "longtaskMaxMs": 486,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 109,
+            "duration": 164.1,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 109.2,
+            "duration": 116.3,
+            "transferSize": 3913,
+            "decodedBodySize": 13226,
+            "cache": "network"
+          },
+          {
+            "name": "neural.css",
+            "start": 109.3,
+            "duration": 189.1,
+            "transferSize": 28752,
+            "decodedBodySize": 149195,
+            "cache": "network"
+          },
+          {
+            "name": "app.css",
+            "start": 109.3,
+            "duration": 370.1,
+            "transferSize": 146892,
+            "decodedBodySize": 598630,
+            "cache": "network"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 531.2,
+            "duration": 219.8,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 531.4,
+            "duration": 129.5,
+            "transferSize": 6611,
+            "decodedBodySize": 20307,
+            "cache": "network"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 531.4,
+            "duration": 148.4,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 531.5,
+            "duration": 188.2,
+            "transferSize": 27541,
+            "decodedBodySize": 91778,
+            "cache": "network"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 531.5,
+            "duration": 198.6,
+            "transferSize": 34073,
+            "decodedBodySize": 115964,
+            "cache": "network"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 532.4,
+            "duration": 397.6,
+            "transferSize": 54488,
+            "decodedBodySize": 215215,
+            "cache": "network"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 533.6,
+            "duration": 376.3,
+            "transferSize": 4234,
+            "decodedBodySize": 10759,
+            "cache": "network"
+          },
+          {
+            "name": "app.js",
+            "start": 533.6,
+            "duration": 1083.3,
+            "transferSize": 846985,
+            "decodedBodySize": 3421972,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 2014.3,
+            "duration": 152.3,
+            "transferSize": 49215,
+            "decodedBodySize": 48915,
+            "cache": "network"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 2389,
+            "duration": 459.9,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 2389.4,
+            "duration": 480,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 2435.4,
+            "duration": 2902,
+            "transferSize": 2915477,
+            "decodedBodySize": 2915177,
+            "cache": "network"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/oversight/summary",
+          "/api/analytics/context-budgets",
+          "/api/admins",
+          "/api/roles",
+          "/api/status/summary",
+          "/api/memory/cognitive-map",
+          "/api/experience/pipeline",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/access/chats",
+          "/api/persona/health",
+          "/api/workers/budget",
+          "/api/analytics/usage/latest",
+          "/api/analytics/usage/summary",
+          "/api/analytics/execution/latest",
+          "/api/analytics/pipeline/inspector",
+          "/api/memory/embeddings",
+          "/api/analytics/context-budgets",
+          "/api/status/logs",
+          "/api/status",
+          "/api/memory/stats",
+          "/api/config",
+          "/api/analytics/pipeline/runs/latest",
+          "/api/memory/timeline",
+          "/api/workers/budget",
+          "/api/oversight/dossier_feed",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/memory/dream/beliefs",
+          "/api/memory/dream/beliefs",
+          "/api/memory/deep-sleep",
+          "/api/persona",
+          "/api/persona/health",
+          "/api/memory/health",
+          "/api/memory/expired-overview",
+          "/api/memory/intel-funnels",
+          "/api/memory/initiative-vitality",
+          "/api/oversight/experience/funnel",
+          "/api/oversight/experience/funnel"
+        ]
+      },
+      "warm": {
+        "marks": {
+          "navToHtmlFirstByte": 61.3,
+          "navToFirstPaint": 392,
+          "navToGhostFirstFrame": 348.4,
+          "navToAppReady": 1139.5,
+          "navToAuth": 1056.1,
+          "navToSummaryResponse": 1320.2,
+          "navToSummaryUsable": 1377.5,
+          "navToFullResponse": 1596.5,
+          "navToEffectsInit": 1304.9,
+          "navToEffectsFirstFrame": 1322.1,
+          "navToBrainPoster": 1304.9,
+          "summaryToFullMs": 219.0
+        },
+        "external": {
+          "gotoExternalMs": 118.13
+        },
+        "longtaskCount": 7,
+        "longtaskTotalMs": 1552,
+        "longtaskMaxMs": 525,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 112.9,
+            "duration": 133.5,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 113.5,
+            "duration": 4.2,
+            "transferSize": 0,
+            "decodedBodySize": 13226,
+            "cache": "cache"
+          },
+          {
+            "name": "app.css",
+            "start": 113.7,
+            "duration": 6.5,
+            "transferSize": 0,
+            "decodedBodySize": 598630,
+            "cache": "cache"
+          },
+          {
+            "name": "neural.css",
+            "start": 113.8,
+            "duration": 7.2,
+            "transferSize": 0,
+            "decodedBodySize": 149195,
+            "cache": "cache"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 391.6,
+            "duration": 162.9,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 411.4,
+            "duration": 123.5,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 412.8,
+            "duration": 5.8,
+            "transferSize": 0,
+            "decodedBodySize": 20307,
+            "cache": "cache"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 412.9,
+            "duration": 6.5,
+            "transferSize": 0,
+            "decodedBodySize": 91778,
+            "cache": "cache"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 412.9,
+            "duration": 6.8,
+            "transferSize": 0,
+            "decodedBodySize": 115964,
+            "cache": "cache"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 413.3,
+            "duration": 14.1,
+            "transferSize": 0,
+            "decodedBodySize": 215215,
+            "cache": "cache"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 413.4,
+            "duration": 13.6,
+            "transferSize": 0,
+            "decodedBodySize": 10759,
+            "cache": "cache"
+          },
+          {
+            "name": "app.js",
+            "start": 413.4,
+            "duration": 26.5,
+            "transferSize": 0,
+            "decodedBodySize": 3421972,
+            "cache": "cache"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 953.3,
+            "duration": 0.9,
+            "transferSize": 0,
+            "decodedBodySize": 48915,
+            "cache": "cache"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 1302.5,
+            "duration": 508.9,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 1302.8,
+            "duration": 518.2,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 1337.6,
+            "duration": 270.3,
+            "transferSize": 0,
+            "decodedBodySize": 2915177,
+            "cache": "cache"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/oversight/summary",
+          "/api/analytics/context-budgets",
+          "/api/admins",
+          "/api/roles",
+          "/api/status/summary",
+          "/api/memory/cognitive-map",
+          "/api/experience/pipeline",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/access/chats",
+          "/api/persona/health",
+          "/api/workers/budget",
+          "/api/analytics/usage/latest",
+          "/api/analytics/usage/summary",
+          "/api/analytics/execution/latest",
+          "/api/analytics/pipeline/inspector",
+          "/api/memory/embeddings",
+          "/api/analytics/context-budgets",
+          "/api/status/logs",
+          "/api/status",
+          "/api/memory/stats",
+          "/api/config",
+          "/api/analytics/pipeline/runs/latest",
+          "/api/memory/timeline",
+          "/api/workers/budget",
+          "/api/oversight/dossier_feed",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/dream/beliefs",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/memory/dream/beliefs",
+          "/api/memory/deep-sleep",
+          "/api/persona",
+          "/api/persona/health",
+          "/api/memory/health",
+          "/api/memory/expired-overview",
+          "/api/memory/intel-funnels",
+          "/api/memory/initiative-vitality",
+          "/api/oversight/experience/funnel",
+          "/api/oversight/experience/funnel"
+        ]
+      }
+    }
+  },
+  "after": {
+    "mobile": {
+      "cold": {
+        "marks": {
+          "navToHtmlFirstByte": 61.1,
+          "navToFirstPaint": 268,
+          "navToGhostFirstFrame": 300.1,
+          "navToAppReady": 1654,
+          "navToAuth": 1596.7,
+          "navToSummaryResponse": 1597.1,
+          "navToSummaryUsable": 1654.1,
+          "navToFullResponse": 1742.6,
+          "navToEffectsInit": 1976.2,
+          "navToEffectsFirstFrame": 1995.4,
+          "navToBrainPoster": 1976.3,
+          "summaryToFullMs": 88.5
+        },
+        "external": {
+          "gotoExternalMs": 114.32,
+          "responseFirstByteMs": null,
+          "responseStatus": 200
+        },
+        "longtaskCount": 4,
+        "longtaskTotalMs": 1014,
+        "longtaskMaxMs": 407,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 113.7,
+            "duration": 155.2,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 114.3,
+            "duration": 233.8,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "app.js",
+            "start": 114.8,
+            "duration": 1069.7,
+            "transferSize": 852548,
+            "decodedBodySize": 3444326,
+            "cache": "network"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 114.9,
+            "duration": 370.2,
+            "transferSize": 4280,
+            "decodedBodySize": 10724,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 1241,
+            "duration": 114.4,
+            "transferSize": 3913,
+            "decodedBodySize": 13226,
+            "cache": "network"
+          },
+          {
+            "name": "app.css",
+            "start": 1241.4,
+            "duration": 316.5,
+            "transferSize": 146892,
+            "decodedBodySize": 598630,
+            "cache": "network"
+          },
+          {
+            "name": "neural.css",
+            "start": 1241.6,
+            "duration": 153.8,
+            "transferSize": 28752,
+            "decodedBodySize": 149195,
+            "cache": "network"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 1245.5,
+            "duration": 239.5,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 1246.2,
+            "duration": 228.3,
+            "transferSize": 6611,
+            "decodedBodySize": 20307,
+            "cache": "network"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 1246.6,
+            "duration": 289.6,
+            "transferSize": 34073,
+            "decodedBodySize": 115964,
+            "cache": "network"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 1246.8,
+            "duration": 306,
+            "transferSize": 27541,
+            "decodedBodySize": 91778,
+            "cache": "network"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 1247.1,
+            "duration": 367.7,
+            "transferSize": 54892,
+            "decodedBodySize": 216740,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 1572.4,
+            "duration": 144,
+            "transferSize": 49215,
+            "decodedBodySize": 48915,
+            "cache": "network"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 1974.1,
+            "duration": 448.1,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 1974.3,
+            "duration": 452.9,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/access/chats",
+          "/api/status/summary",
+          "/api/config",
+          "/api/status/logs",
+          "/api/status",
+          "/api/experience/pipeline",
+          "/api/memory/cognitive-map",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/analytics/usage/latest",
+          "/api/workers/budget",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/stats",
+          "/api/memory/timeline",
+          "/api/memory/dream/beliefs",
+          "/api/memory/dream/beliefs"
+        ]
+      },
+      "warm": {
+        "marks": {
+          "navToHtmlFirstByte": 60.8,
+          "navToFirstPaint": 160,
+          "navToGhostFirstFrame": 343.6,
+          "navToAppReady": 902.7,
+          "navToAuth": 845.6,
+          "navToSummaryResponse": 846.1,
+          "navToSummaryUsable": 902.7,
+          "navToFullResponse": 973.8,
+          "navToEffectsInit": 1186.1,
+          "navToEffectsFirstFrame": 1193.8,
+          "navToBrainPoster": 1186.1,
+          "summaryToFullMs": 71.1
+        },
+        "external": {
+          "gotoExternalMs": 110.89
+        },
+        "longtaskCount": 5,
+        "longtaskTotalMs": 1093,
+        "longtaskMaxMs": 421,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 114.6,
+            "duration": 1.4,
+            "transferSize": 0,
+            "decodedBodySize": 116510,
+            "cache": "cache"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 114.9,
+            "duration": 11.4,
+            "transferSize": 0,
+            "decodedBodySize": 167536,
+            "cache": "cache"
+          },
+          {
+            "name": "app.js",
+            "start": 115.3,
+            "duration": 24.3,
+            "transferSize": 0,
+            "decodedBodySize": 3444326,
+            "cache": "cache"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 115.4,
+            "duration": 12.5,
+            "transferSize": 0,
+            "decodedBodySize": 10724,
+            "cache": "cache"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 457.1,
+            "duration": 1.3,
+            "transferSize": 0,
+            "decodedBodySize": 13226,
+            "cache": "cache"
+          },
+          {
+            "name": "app.css",
+            "start": 457.5,
+            "duration": 4,
+            "transferSize": 0,
+            "decodedBodySize": 598630,
+            "cache": "cache"
+          },
+          {
+            "name": "neural.css",
+            "start": 457.7,
+            "duration": 5,
+            "transferSize": 0,
+            "decodedBodySize": 149195,
+            "cache": "cache"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 461.6,
+            "duration": 2,
+            "transferSize": 0,
+            "decodedBodySize": 29369,
+            "cache": "cache"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 461.7,
+            "duration": 2.3,
+            "transferSize": 0,
+            "decodedBodySize": 20307,
+            "cache": "cache"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 461.8,
+            "duration": 3.5,
+            "transferSize": 0,
+            "decodedBodySize": 115964,
+            "cache": "cache"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 462,
+            "duration": 3.4,
+            "transferSize": 0,
+            "decodedBodySize": 91778,
+            "cache": "cache"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 462.2,
+            "duration": 4.3,
+            "transferSize": 0,
+            "decodedBodySize": 216740,
+            "cache": "cache"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 825.2,
+            "duration": 0.7,
+            "transferSize": 0,
+            "decodedBodySize": 48915,
+            "cache": "cache"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 1171.5,
+            "duration": 418,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 1171.8,
+            "duration": 421.9,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 1195.5,
+            "duration": 317.7,
+            "transferSize": 0,
+            "decodedBodySize": 2915177,
+            "cache": "cache"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/access/chats",
+          "/api/status/summary",
+          "/api/config",
+          "/api/status/logs",
+          "/api/status",
+          "/api/experience/pipeline",
+          "/api/memory/cognitive-map",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/analytics/usage/latest",
+          "/api/workers/budget",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/stats",
+          "/api/memory/timeline",
+          "/api/memory/dream/beliefs",
+          "/api/memory/dream/beliefs",
+          "/api/memory/deep-sleep",
+          "/api/persona",
+          "/api/persona/health",
+          "/api/memory/health",
+          "/api/memory/expired-overview",
+          "/api/memory/intel-funnels",
+          "/api/memory/initiative-vitality",
+          "/api/oversight/experience/funnel"
+        ]
+      }
+    },
+    "desktop": {
+      "cold": {
+        "marks": {
+          "navToHtmlFirstByte": 72.6,
+          "navToFirstPaint": 148,
+          "navToGhostFirstFrame": 223.6,
+          "navToAppReady": 1768.6,
+          "navToAuth": 1692.4,
+          "navToSummaryResponse": 1693.4,
+          "navToSummaryUsable": 1768.7,
+          "navToFullResponse": 1856.1,
+          "navToEffectsInit": 2066.8,
+          "navToEffectsFirstFrame": 2093.2,
+          "navToBrainPoster": 2066.8,
+          "summaryToFullMs": 87.4
+        },
+        "external": {
+          "gotoExternalMs": 119.37,
+          "responseFirstByteMs": null,
+          "responseStatus": 200
+        },
+        "longtaskCount": 4,
+        "longtaskTotalMs": 749,
+        "longtaskMaxMs": 442,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 112.9,
+            "duration": 154.4,
+            "transferSize": 18738,
+            "decodedBodySize": 116510,
+            "cache": "network"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 114,
+            "duration": 233.5,
+            "transferSize": 61415,
+            "decodedBodySize": 167536,
+            "cache": "network"
+          },
+          {
+            "name": "app.js",
+            "start": 114.5,
+            "duration": 1098.9,
+            "transferSize": 852548,
+            "decodedBodySize": 3444326,
+            "cache": "network"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 114.6,
+            "duration": 371.1,
+            "transferSize": 4280,
+            "decodedBodySize": 10724,
+            "cache": "network"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 1285.8,
+            "duration": 114,
+            "transferSize": 3913,
+            "decodedBodySize": 13226,
+            "cache": "network"
+          },
+          {
+            "name": "app.css",
+            "start": 1286.2,
+            "duration": 317.4,
+            "transferSize": 146892,
+            "decodedBodySize": 598630,
+            "cache": "network"
+          },
+          {
+            "name": "neural.css",
+            "start": 1286.3,
+            "duration": 153.1,
+            "transferSize": 28752,
+            "decodedBodySize": 149195,
+            "cache": "network"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 1290.2,
+            "duration": 236.6,
+            "transferSize": 11249,
+            "decodedBodySize": 29369,
+            "cache": "network"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 1290.5,
+            "duration": 228.4,
+            "transferSize": 6611,
+            "decodedBodySize": 20307,
+            "cache": "network"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 1290.6,
+            "duration": 290.9,
+            "transferSize": 34073,
+            "decodedBodySize": 115964,
+            "cache": "network"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 1290.7,
+            "duration": 307.7,
+            "transferSize": 27541,
+            "decodedBodySize": 91778,
+            "cache": "network"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 1290.9,
+            "duration": 375.4,
+            "transferSize": 54892,
+            "decodedBodySize": 216740,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 1672.8,
+            "duration": 140.5,
+            "transferSize": 49215,
+            "decodedBodySize": 48915,
+            "cache": "network"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 2064,
+            "duration": 457.4,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 2064.1,
+            "duration": 465.6,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/access/chats",
+          "/api/status/summary",
+          "/api/config",
+          "/api/status/logs",
+          "/api/status",
+          "/api/experience/pipeline",
+          "/api/memory/cognitive-map",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/analytics/usage/latest",
+          "/api/workers/budget",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/stats",
+          "/api/memory/timeline",
+          "/api/memory/dream/beliefs"
+        ]
+      },
+      "warm": {
+        "marks": {
+          "navToHtmlFirstByte": 92.8,
+          "navToFirstPaint": 364,
+          "navToGhostFirstFrame": 258.6,
+          "navToAppReady": 1460.7,
+          "navToAuth": 1174.9,
+          "navToSummaryResponse": 1175.8,
+          "navToSummaryUsable": 1460.8,
+          "navToFullResponse": 1545.5,
+          "navToEffectsInit": 1853,
+          "navToEffectsFirstFrame": 1876.5,
+          "navToBrainPoster": 1853,
+          "summaryToFullMs": 84.7
+        },
+        "external": {
+          "gotoExternalMs": 121.71
+        },
+        "longtaskCount": 8,
+        "longtaskTotalMs": 2341,
+        "longtaskMaxMs": 686,
+        "resources": [
+          {
+            "name": "telegram-web-app.js",
+            "start": 127.7,
+            "duration": 6.2,
+            "transferSize": 0,
+            "decodedBodySize": 116510,
+            "cache": "cache"
+          },
+          {
+            "name": "vue.global.prod.min.js",
+            "start": 128.1,
+            "duration": 44,
+            "transferSize": 0,
+            "decodedBodySize": 167536,
+            "cache": "cache"
+          },
+          {
+            "name": "telegram-init.js",
+            "start": 128.8,
+            "duration": 45.4,
+            "transferSize": 0,
+            "decodedBodySize": 10724,
+            "cache": "cache"
+          },
+          {
+            "name": "app.js",
+            "start": 128.8,
+            "duration": 72,
+            "transferSize": 0,
+            "decodedBodySize": 3444326,
+            "cache": "cache"
+          },
+          {
+            "name": "tailwind.css",
+            "start": 519.9,
+            "duration": 2.4,
+            "transferSize": 0,
+            "decodedBodySize": 13226,
+            "cache": "cache"
+          },
+          {
+            "name": "app.css",
+            "start": 520.4,
+            "duration": 4.6,
+            "transferSize": 0,
+            "decodedBodySize": 598630,
+            "cache": "cache"
+          },
+          {
+            "name": "neural.css",
+            "start": 520.5,
+            "duration": 5.7,
+            "transferSize": 0,
+            "decodedBodySize": 149195,
+            "cache": "cache"
+          },
+          {
+            "name": "dompurify-3.4.15.min.js",
+            "start": 524.6,
+            "duration": 4,
+            "transferSize": 0,
+            "decodedBodySize": 29369,
+            "cache": "cache"
+          },
+          {
+            "name": "execution_graph.js",
+            "start": 524.8,
+            "duration": 4.1,
+            "transferSize": 0,
+            "decodedBodySize": 20307,
+            "cache": "cache"
+          },
+          {
+            "name": "cognitive-map.js",
+            "start": 525,
+            "duration": 8.2,
+            "transferSize": 0,
+            "decodedBodySize": 115964,
+            "cache": "cache"
+          },
+          {
+            "name": "cog-visual.js",
+            "start": 525.3,
+            "duration": 7.4,
+            "transferSize": 0,
+            "decodedBodySize": 91778,
+            "cache": "cache"
+          },
+          {
+            "name": "neural-scene.js",
+            "start": 525.4,
+            "duration": 18.5,
+            "transferSize": 0,
+            "decodedBodySize": 216740,
+            "cache": "cache"
+          },
+          {
+            "name": "prisma-static.png",
+            "start": 1145.1,
+            "duration": 1.5,
+            "transferSize": 0,
+            "decodedBodySize": 48915,
+            "cache": "cache"
+          },
+          {
+            "name": "canvas-ui.js",
+            "start": 1849.8,
+            "duration": 400.7,
+            "transferSize": 44649,
+            "decodedBodySize": 189906,
+            "cache": "network"
+          },
+          {
+            "name": "html2canvas.min.js",
+            "start": 1850.4,
+            "duration": 409.5,
+            "transferSize": 46595,
+            "decodedBodySize": 198689,
+            "cache": "network"
+          },
+          {
+            "name": "prisma-atlas.png",
+            "start": 1876,
+            "duration": 207.4,
+            "transferSize": 0,
+            "decodedBodySize": 2915177,
+            "cache": "cache"
+          }
+        ],
+        "api_paths": [
+          "/api/me",
+          "/api/access/me",
+          "/api/access/chats",
+          "/api/status/summary",
+          "/api/config",
+          "/api/status/logs",
+          "/api/status",
+          "/api/experience/pipeline",
+          "/api/memory/cognitive-map",
+          "/api/memory/lessons",
+          "/api/status/logs",
+          "/api/memory/cognition/status",
+          "/api/analytics/viz/activity",
+          "/api/oversight/dossier_feed",
+          "/api/stories/summary",
+          "/api/stories/feed",
+          "/api/vision/state",
+          "/api/factcheck/temporal/runs",
+          "/api/persona/self-model",
+          "/api/memory/embedding-change",
+          "/api/config/overrides-map",
+          "/api/analytics/usage/latest",
+          "/api/workers/budget",
+          "/api/oversight/experience/funnel",
+          "/api/status/key-history",
+          "/api/memory/stats",
+          "/api/memory/timeline"
+        ]
+      }
+    },
+    "atlas_check": [
+      {
+        "name": "prisma-static.png",
+        "start": 826,
+        "duration": 3,
+        "transferSize": 49215,
+        "decodedBodySize": 48915,
+        "cache": "network"
+      },
+      {
+        "name": "prisma-atlas.png",
+        "start": 1473,
+        "duration": 24,
+        "transferSize": 2915477,
+        "decodedBodySize": 2915177,
+        "cache": "network"
+      }
+    ]
+  }
+}
