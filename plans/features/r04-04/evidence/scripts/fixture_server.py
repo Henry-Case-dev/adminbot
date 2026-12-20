@@ -389,6 +389,7 @@ def reset_state():
                 "summary_http": 0,
                 "summary_delay_ms": 0,
                 "status_delay_ms": 0,
+                "lfdr_test_fail": False,
                 "cog_http": 0,
                 "cog_delay_ms": 0,
                 "cog_delay_by_chat": {},
@@ -635,7 +636,7 @@ def r04_random_status(now, headers=None):
             "fallback_order_raw": order_raw, "fallback_order_state": order_state,
             "effective_order": effective_order,
             "prng_active": prng_active, "prng_setting": mem_fb,
-            "lfdr_state": "unverified", "ibm_state": "degraded",
+            "lfdr_state": lfdr_state, "ibm_state": "degraded",
             "ibm_jobs": [], "ibm_last_job": {"backend": "ibm_fez", "state": "completed"},
             "ibm_plan": "Open", "ibm_usage": None,
             "ibm_usage_remaining_ru": None, "ibm_usage_remaining_seconds": None,
@@ -1355,8 +1356,9 @@ def api_get(path, query, headers):
             return code, {"detail": "status temporarily unavailable"}
         full = status_payload(query, headers)
         # Real quick-projection shape from StatusService.build_snapshot(
-        # quick=True): empty uptime buckets, pending permsoc placeholder,
-        # global context accounting, heavy sections null, cached llm cards.
+        # quick=True, include_random=True): empty uptime buckets, pending
+        # permsoc placeholder, global context accounting, lightweight random
+        # snapshot, other heavy sections null, cached llm cards.
         summary = {
             "bot": full.get("bot"),
             "server": full.get("server"),
@@ -1371,7 +1373,7 @@ def api_get(path, query, headers):
             },
             "permsoc": {"master": None, "enabled": None, "total": 0,
                         "modules": {}, "pending": True},
-            "random": None,
+            "random": copy.deepcopy(full.get("random")),
             "quantum": None,
             "experience": None,
             "intents": None,
@@ -1601,6 +1603,25 @@ def api_post(path, query, headers, body, raw_len):
         provider = str(body.get("provider") or "anu")
         if provider == "lfdr":
             checked = int(time.time())
+            with LOCK:
+                fail = bool(STATE["fault"].get("lfdr_test_fail"))
+            if fail:
+                reason = "ответ LfDR не прошёл проверку"
+                info = {"checked_at": checked, "healthy": False,
+                        "blocker": "validation_failed", "stage": None,
+                        "reason": reason, "latency_ms": 37,
+                        "length": None, "persisted": True,
+                        "deposited": False}
+                with LOCK:
+                    STATE["r04_lfdr_check"] = info
+                    STATE["r04_lfdr_state"] = "degraded"
+                return 200, {"provider": "lfdr", "healthy": False,
+                             "blocker": "validation_failed",
+                             "reason": reason, "requires_key": False,
+                             "deposited": False, "persisted": True,
+                             "checked_at": checked, "latency_ms": 37,
+                             "length": None, "cooldown": False,
+                             "retry_after_seconds": 0}
             info = {"checked_at": checked, "healthy": True, "blocker": None,
                     "stage": None, "reason": None, "latency_ms": 42,
                     "length": 1, "persisted": True, "deposited": False}
@@ -1943,7 +1964,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if isinstance(body, dict):
                     for k in ("status_problem", "status_stale", "status_no_generated_at",
-                              "server_missing", "long_rows", "long_help"):
+                              "server_missing", "long_rows", "long_help",
+                              "lfdr_test_fail"):
                         if k in body:
                             STATE["fault"][k] = bool(body[k])
                     for k in ("status_http", "status_age_s", "summary_http",
