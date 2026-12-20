@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 WEB = ROOT / "web"
 STATIC = WEB / "static"
-VERSION = "2.58.370"
+VERSION = "2.58.371"
 
 TEXT_TYPES = {
     ".html": "text/html; charset=utf-8",

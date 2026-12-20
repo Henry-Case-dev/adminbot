@@ -109,8 +109,6 @@ and no longer match current src for these files.
 | `canvas-ui-ParticleScrollVanilla.ts.c03.patch` | `b8e5e32ba6e46aaf8ef79c1f73d336a4d8f390419f9c6e105c0f8d813ce56a96` |
 | `canvas-ui-ParticleSelectVanilla.ts.c03.patch` | `1d5970c5ff10680933a2bd84b33dcb5afa12ebf3b6923325906779f3ef286134` (historical round-1; superseded) |
 | `canvas-ui-VHSVanilla.ts.c03.patch` | `8c2d202c95c3a6f5d58ab668d6064502e907566ab5152852784ece08678e5aa2` |
-| `canvas-ui.js` (corrective-03 build) | `90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8` (historical/superseded) |
-| `canvas-ui.js` (R04-01 build, standalone) | `b73a983b28c19da8d2084a08668f40bea38c8da3ddd0d4cd7f364df3e74e76df` (historical; superseded by combined R04-01+R04-03 build) |
 
 R04-01 additive adapter: `ParticleScrollVanilla.ts` applies content-shape
 rendering in the `coverAlpha` raster mode (bounded dispersion core, smooth
