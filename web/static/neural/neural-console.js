@@ -385,6 +385,7 @@
     var scopeEffect = null;
     var scopeEffectOpen = false;
     var scopeEffectTrigger = null;
+    var scopeRouteHandler = null;
     var labelSeq = 0;
     var hookedOptions = typeof WeakSet === 'function' ? new WeakSet() : null;
     var selectProto = root.HTMLSelectElement && root.HTMLSelectElement.prototype;
@@ -756,13 +757,12 @@
       document.removeEventListener('click', onDocClickCapture, true);
       document.removeEventListener('reset', onDocReset, true);
       if (globalMO) globalMO.disconnect();
-      if (scopeEffect) {
-        try { scopeEffect.instance.destroy(); } catch (e0) {}
-        try { if (scopeEffect.root.parentNode) scopeEffect.root.parentNode.removeChild(scopeEffect.root); } catch (e00) {}
-        scopeEffect = null;
-        scopeEffectTrigger = null;
-        scopeEffectOpen = false;
+      if (scopeRouteHandler) {
+        try { window.removeEventListener('hashchange', scopeRouteHandler); } catch (e0a) {}
+        try { window.removeEventListener('popstate', scopeRouteHandler); } catch (e0b) {}
+        scopeRouteHandler = null;
       }
+      destroyScopeEffect();
       Array.from(records.values()).forEach(destroyRecord);
       selectEnhancer = null;
     }
@@ -913,7 +913,7 @@
           attributes: true,
           attributeFilter: ['disabled', 'class', 'aria-label', 'aria-labelledby',
             'aria-describedby', 'aria-invalid', 'required', 'style', 'hidden',
-            'title', 'value', 'multiple']
+            'title', 'value', 'multiple', 'label']
         });
       }
       records.set(sel, rec);
@@ -921,14 +921,459 @@
       syncContent(rec);
     }
 
+    function scopeRequestFrame(fn) {
+      try {
+        if (typeof root.requestAnimationFrame === 'function') {
+          return root.requestAnimationFrame(fn);
+        }
+      } catch (e0) {}
+      return setTimeout(fn, 16);
+    }
+
+    function scopeCancelFrame(id) {
+      if (!id) return;
+      try {
+        if (typeof root.cancelAnimationFrame === 'function') {
+          root.cancelAnimationFrame(id);
+          return;
+        }
+      } catch (e0) {}
+      try { clearTimeout(id); } catch (e1) {}
+    }
+
+    function scopeStaticMode() {
+      try {
+        var shell = document.querySelector('.app-shell');
+        if (shell && (shell.getAttribute('data-quality') === 'off' ||
+            shell.getAttribute('data-reduced') === '1')) return true;
+        if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function removeScopeWatchers(eff) {
+      if (!eff) return;
+      if (eff.syncRaf) { scopeCancelFrame(eff.syncRaf); eff.syncRaf = 0; }
+      if (eff.followRaf) { scopeCancelFrame(eff.followRaf); eff.followRaf = 0; }
+      if (eff.closeCheckRaf) { scopeCancelFrame(eff.closeCheckRaf); eff.closeCheckRaf = 0; }
+      if (eff.closeTimer) { clearTimeout(eff.closeTimer); eff.closeTimer = 0; }
+      if (eff.mo) { try { eff.mo.disconnect(); } catch (e1) {} eff.mo = null; }
+      if (eff.ro) { try { eff.ro.disconnect(); } catch (e2) {} eff.ro = null; }
+      if (eff.panel && eff.onPanelScroll) {
+        try { eff.panel.removeEventListener('scroll', eff.onPanelScroll); } catch (e3) {}
+      }
+      if (eff.onViewport) {
+        try { window.removeEventListener('resize', eff.onViewport); } catch (e4) {}
+        try { window.removeEventListener('orientationchange', eff.onViewport); } catch (e5) {}
+        try {
+          if (window.visualViewport && window.visualViewport.removeEventListener) {
+            window.visualViewport.removeEventListener('resize', eff.onViewport);
+            window.visualViewport.removeEventListener('scroll', eff.onViewport);
+          }
+        } catch (e6) {}
+      }
+    }
+
     function destroyScopeEffect() {
       if (scopeEffect) {
+        removeScopeWatchers(scopeEffect);
         try { scopeEffect.instance.destroy(); } catch (e) {}
-        try { if (scopeEffect.root.parentNode) scopeEffect.root.parentNode.removeChild(scopeEffect.root); } catch (e2) {}
+        try {
+          if (scopeEffect.root.parentNode) scopeEffect.root.parentNode.removeChild(scopeEffect.root);
+        } catch (e2) {}
       }
       scopeEffect = null;
       scopeEffectTrigger = null;
       scopeEffectOpen = false;
+    }
+
+    function detachScopePanel(eff) {
+      if (!eff) return;
+      if (eff.mo) { try { eff.mo.disconnect(); } catch (e1) {} eff.mo = null; }
+      if (eff.ro) { try { eff.ro.disconnect(); } catch (e2) {} eff.ro = null; }
+      if (eff.panel && eff.onPanelScroll) {
+        try { eff.panel.removeEventListener('scroll', eff.onPanelScroll); } catch (e3) {}
+      }
+      eff.panel = null;
+    }
+
+    function scheduleScopeSync(eff) {
+      if (!eff || eff !== scopeEffect || eff.syncRaf) return;
+      eff.syncRaf = scopeRequestFrame(function () {
+        eff.syncRaf = 0;
+        if (scopeEffect !== eff) return;
+        var panel = eff.panel;
+        if (!panel || !panel.isConnected) { syncScopeEffect(); return; }
+        syncScopePanel(eff, panel);
+      });
+    }
+
+    function attachScopeWatchers(eff, panel) {
+      detachScopePanel(eff);
+      eff.panel = panel;
+      eff.readyFrames = 0;
+      eff.layoutKey = null;
+      eff.styleKey = null;
+      eff.onPanelScroll = function () { scheduleScopeSync(eff); };
+      try { panel.addEventListener('scroll', eff.onPanelScroll, { passive: true }); } catch (e0) {}
+      if (typeof MutationObserver === 'function') {
+        eff.mo = new MutationObserver(function () { scheduleScopeSync(eff); });
+        try {
+          eff.mo.observe(panel, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'data-placement',
+              'aria-selected', 'data-scope-active-key']
+          });
+        } catch (e1) {}
+      }
+      if (typeof ResizeObserver === 'function') {
+        eff.ro = new ResizeObserver(function () { scheduleScopeSync(eff); });
+        try { eff.ro.observe(panel); } catch (e2) {}
+      }
+      if (!eff.onViewport) {
+        eff.onViewport = function () { scheduleScopeSync(eff); };
+        try { window.addEventListener('resize', eff.onViewport, { passive: true }); } catch (e3) {}
+        try { window.addEventListener('orientationchange', eff.onViewport, { passive: true }); } catch (e4) {}
+        try {
+          if (window.visualViewport && window.visualViewport.addEventListener) {
+            window.visualViewport.addEventListener('resize', eff.onViewport, { passive: true });
+            window.visualViewport.addEventListener('scroll', eff.onViewport, { passive: true });
+          }
+        } catch (e5) {}
+      }
+    }
+
+    function createScopeEffect(wrap, trig, panel) {
+      var rootEl = document.createElement('div');
+      rootEl.className = 'nc-scope-select-effect nc-select';
+      rootEl.setAttribute('aria-hidden', 'true');
+      rootEl.setAttribute('inert', '');
+      rootEl.setAttribute('data-neural-scope-effect', '');
+      wrap.appendChild(rootEl);
+      var inst = null;
+      try {
+        inst = window.NeuralVendor.createParticleSelect({ root: rootEl }, {
+          items: [],
+          value: null,
+          label: '',
+          placeholder: '',
+          ariaLabel: '',
+          disabled: false,
+          color: '#a9c6ff',
+          mode: 'particle',
+          particleSize: 3,
+          spread: 0.5,
+          turbulence: 0.5,
+          shade: 0.5,
+          speed: 1,
+          swatches: false,
+          side: 'bottom',
+          overlay: true,
+          passive: true,
+          onChange: function () { /* animation never mutates model */ },
+          onOpenChange: notifySelectOpen
+        });
+      } catch (e3) { inst = null; }
+      if (!inst) {
+        if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
+        return null;
+      }
+      var eff = {
+        root: rootEl, instance: inst, wrap: wrap, trig: trig, panel: panel,
+        popup: rootEl.querySelector('.cui-ps-popup'),
+        trigger: rootEl.querySelector('.cui-ps-trigger'),
+        open: false, closing: false, ready: false,
+        itemsKey: null, valueKey: '__none__', layoutKey: null, styleKey: null,
+        geomKey: '',
+        syncRaf: 0, followRaf: 0, closeCheckRaf: 0, closeTimer: 0, followUntil: 0,
+        readyFrames: 0, mo: null, ro: null, onPanelScroll: null, onViewport: null
+      };
+      if (eff.trigger) {
+        eff.trigger.setAttribute('tabindex', '-1');
+        eff.trigger.setAttribute('aria-hidden', 'true');
+        eff.trigger.removeAttribute('role');
+        eff.trigger.removeAttribute('aria-haspopup');
+      }
+      if (eff.popup) {
+        eff.popup.setAttribute('aria-hidden', 'true');
+        eff.popup.removeAttribute('role');
+        eff.popup.setAttribute('tabindex', '-1');
+      }
+      return eff;
+    }
+
+    function copyScopePopupStyle(eff, panel) {
+      var pop = eff.popup;
+      if (!pop) return '';
+      var pcs = null;
+      try { pcs = getComputedStyle(panel); } catch (e0) {}
+      if (!pcs) return '';
+      var sig = [
+        pcs.backgroundColor, pcs.backgroundImage, pcs.backgroundClip,
+        pcs.borderTopWidth, pcs.borderRightWidth, pcs.borderBottomWidth,
+        pcs.borderLeftWidth, pcs.borderTopColor, pcs.borderRightColor,
+        pcs.borderBottomColor, pcs.borderLeftColor, pcs.borderTopStyle,
+        pcs.borderRightStyle, pcs.borderBottomStyle, pcs.borderLeftStyle,
+        pcs.borderTopLeftRadius, pcs.borderTopRightRadius,
+        pcs.borderBottomLeftRadius, pcs.borderBottomRightRadius,
+        pcs.boxShadow, pcs.color
+      ].join('|');
+      if (sig === eff.styleKey) return sig;
+      eff.styleKey = sig;
+      pop.style.backgroundColor = pcs.backgroundColor;
+      pop.style.backgroundImage = (pcs.backgroundImage && pcs.backgroundImage !== 'none')
+        ? pcs.backgroundImage : '';
+      pop.style.backgroundClip = pcs.backgroundClip || '';
+      pop.style.borderTopWidth = pcs.borderTopWidth;
+      pop.style.borderRightWidth = pcs.borderRightWidth;
+      pop.style.borderBottomWidth = pcs.borderBottomWidth;
+      pop.style.borderLeftWidth = pcs.borderLeftWidth;
+      pop.style.borderTopStyle = pcs.borderTopStyle;
+      pop.style.borderRightStyle = pcs.borderRightStyle;
+      pop.style.borderBottomStyle = pcs.borderBottomStyle;
+      pop.style.borderLeftStyle = pcs.borderLeftStyle;
+      pop.style.borderTopColor = pcs.borderTopColor;
+      pop.style.borderRightColor = pcs.borderRightColor;
+      pop.style.borderBottomColor = pcs.borderBottomColor;
+      pop.style.borderLeftColor = pcs.borderLeftColor;
+      pop.style.borderTopLeftRadius = pcs.borderTopLeftRadius;
+      pop.style.borderTopRightRadius = pcs.borderTopRightRadius;
+      pop.style.borderBottomLeftRadius = pcs.borderBottomLeftRadius;
+      pop.style.borderBottomRightRadius = pcs.borderBottomRightRadius;
+      pop.style.boxShadow = pcs.boxShadow;
+      pop.style.color = pcs.color;
+      pop.style.backdropFilter = 'none';
+      pop.style.webkitBackdropFilter = 'none';
+      return sig;
+    }
+
+    function scopePanelSnapshot(panel) {
+      var rect = panel.getBoundingClientRect();
+      if (!(rect.width > 1 && rect.height > 1)) return null;
+      var activeKey = panel.getAttribute('data-scope-active-key');
+      if (activeKey == null) {
+        var wrap = null;
+        try { wrap = panel.closest ? panel.closest('.scope-wrap') : null; } catch (e0) {}
+        if (wrap) activeKey = wrap.getAttribute('data-scope-active-key');
+      }
+      var rows = [];
+      var opts = panel.querySelectorAll('.scope-option');
+      for (var i = 0; i < opts.length; i++) {
+        var o = opts[i];
+        var r = o.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) continue;
+        var key = o.getAttribute('data-scope-key');
+        if (key == null || key === '') {
+          key = (o.getAttribute('aria-selected') === 'true')
+            ? ('__selected_' + i) : ('__row_' + i);
+        }
+        var titleEl = o.querySelector('.scope-option__title');
+        var label = String((titleEl && titleEl.textContent) ||
+          o.getAttribute('title') || o.textContent || '')
+          .replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (!label) label = String(key);
+        rows.push({
+          value: String(key), label: label, el: o, titleEl: titleEl, rect: r
+        });
+      }
+      if (activeKey == null) {
+        for (var j = 0; j < rows.length; j++) {
+          if (rows[j].el.getAttribute('aria-selected') === 'true') {
+            activeKey = rows[j].value;
+            break;
+          }
+        }
+      }
+      return {
+        rect: rect, rows: rows,
+        activeKey: activeKey == null ? null : String(activeKey),
+        borderL: panel.clientLeft || 0,
+        borderT: panel.clientTop || 0
+      };
+    }
+
+    function setScopeRootGeometry(eff, snap) {
+      var rect = snap.rect;
+      var wrapRect = eff.wrap.getBoundingClientRect();
+      var originX = wrapRect.left + (eff.wrap.clientLeft || 0);
+      var originY = wrapRect.top + (eff.wrap.clientTop || 0);
+      var left = rect.left - originX;
+      var top = rect.top - originY;
+      var w = Math.max(1, rect.width);
+      var h = Math.max(1, rect.height);
+      var sig = [left.toFixed(2), top.toFixed(2), w.toFixed(2), h.toFixed(2)].join(',');
+      if (sig === eff.geomKey) return false;
+      eff.geomKey = sig;
+      eff.root.style.left = left.toFixed(2) + 'px';
+      eff.root.style.top = top.toFixed(2) + 'px';
+      eff.root.style.width = w.toFixed(2) + 'px';
+      eff.root.style.height = h.toFixed(2) + 'px';
+      return true;
+    }
+
+    function applyScopeRowLayout(eff, snap) {
+      var decOpts = eff.root.querySelectorAll('.cui-ps-option');
+      var originX = snap.rect.left + snap.borderL;
+      var originY = snap.rect.top + snap.borderT;
+      for (var i = 0; i < decOpts.length; i++) {
+        var dec = decOpts[i];
+        var row = snap.rows[i];
+        if (!row) {
+          dec.style.display = 'none';
+          continue;
+        }
+        var realRect = row.rect;
+        var os = null;
+        try { os = getComputedStyle(row.el); } catch (e0) {}
+        dec.style.position = 'absolute';
+        dec.style.left = (realRect.left - originX).toFixed(2) + 'px';
+        dec.style.top = (realRect.top - originY).toFixed(2) + 'px';
+        dec.style.width = realRect.width.toFixed(2) + 'px';
+        dec.style.height = realRect.height.toFixed(2) + 'px';
+        dec.style.display = 'flex';
+        dec.style.alignItems = 'center';
+        dec.style.gap = '0';
+        dec.style.padding = '0';
+        dec.style.borderRadius = os ? os.borderRadius : '0';
+        dec.style.backgroundColor = os ? os.backgroundColor : 'transparent';
+        dec.style.color = os ? os.color : 'inherit';
+        var textEl = dec.querySelector('.cui-ps-text');
+        if (textEl) {
+          var titleEl = row.titleEl || row.el;
+          var tr = titleEl.getBoundingClientRect();
+          var tcs = null;
+          try { tcs = getComputedStyle(titleEl); } catch (e1) {}
+          textEl.style.position = 'absolute';
+          textEl.style.left = Math.max(0, tr.left - realRect.left).toFixed(2) + 'px';
+          textEl.style.top = Math.max(0, tr.top - realRect.top).toFixed(2) + 'px';
+          textEl.style.width = Math.max(1, tr.width || realRect.width).toFixed(2) + 'px';
+          textEl.style.height = Math.max(1, tr.height || realRect.height).toFixed(2) + 'px';
+          textEl.style.margin = '0';
+          textEl.style.padding = '0';
+          textEl.style.whiteSpace = 'nowrap';
+          textEl.style.overflow = 'hidden';
+          textEl.style.textOverflow = 'ellipsis';
+          if (tcs) {
+            textEl.style.fontFamily = tcs.fontFamily;
+            textEl.style.fontSize = tcs.fontSize;
+            textEl.style.fontWeight = tcs.fontWeight;
+            textEl.style.fontStyle = tcs.fontStyle;
+            textEl.style.lineHeight = tcs.lineHeight;
+            textEl.style.letterSpacing = tcs.letterSpacing;
+            textEl.style.color = tcs.color;
+            textEl.style.textTransform = tcs.textTransform;
+          }
+        }
+      }
+    }
+
+    function startScopeFollow(eff) {
+      if (eff.followRaf) return;
+      var step = function () {
+        eff.followRaf = 0;
+        if (scopeEffect !== eff || !eff.open || !eff.panel || !eff.panel.isConnected) return;
+        syncScopePanel(eff, eff.panel);
+        var now = (typeof performance !== 'undefined' && performance.now)
+          ? performance.now() : Date.now();
+        if (now < eff.followUntil) eff.followRaf = scopeRequestFrame(step);
+      };
+      eff.followRaf = scopeRequestFrame(step);
+    }
+
+    function syncScopePanel(eff, panel) {
+      if (!eff || scopeEffect !== eff || !panel || !panel.isConnected) return;
+      if (scopeStaticMode()) { closeScopeEffect(eff, true); return; }
+      var snap = scopePanelSnapshot(panel);
+      if (!snap) return;
+      if (!panel.hasAttribute('data-placement') && !eff.open) {
+        eff.readyFrames += 1;
+        if (eff.readyFrames < 3) { scheduleScopeSync(eff); return; }
+      }
+      eff.readyFrames = 0;
+      var geomChanged = setScopeRootGeometry(eff, snap);
+      copyScopePopupStyle(eff, panel);
+      var items = snap.rows.map(function (r) {
+        return { value: r.value, label: r.label };
+      });
+      var itemsKey = items.map(function (it) {
+        return it.value + '\u0001' + it.label;
+      }).join('\u0002');
+      var valueKey = snap.activeKey;
+      var layoutKey = snap.rect.width.toFixed(1) + 'x' + snap.rect.height.toFixed(1) + '|' +
+        snap.rows.map(function (r) {
+          var t = r.titleEl ? r.titleEl.getBoundingClientRect() : r.rect;
+          return r.value + ':' +
+            (r.rect.left - snap.rect.left).toFixed(1) + ',' +
+            (r.rect.top - snap.rect.top).toFixed(1) + ',' +
+            r.rect.width.toFixed(1) + ',' + r.rect.height.toFixed(1) + ':' +
+            (t.left - snap.rect.left).toFixed(1) + ',' +
+            (t.top - snap.rect.top).toFixed(1) + ',' +
+            t.width.toFixed(1) + ',' + t.height.toFixed(1);
+        }).join('|');
+      var changed = false;
+      if (itemsKey !== eff.itemsKey || valueKey !== eff.valueKey) {
+        eff.itemsKey = itemsKey;
+        eff.valueKey = valueKey;
+        try {
+          eff.instance.setOptions({
+            items: items, value: valueKey, disabled: false,
+            overlay: true, passive: true
+          });
+        } catch (e0) {}
+        changed = true;
+      }
+      if (layoutKey !== eff.layoutKey) {
+        eff.layoutKey = layoutKey;
+        applyScopeRowLayout(eff, snap);
+        changed = true;
+      }
+      if (!eff.open) {
+        if (!items.length) return;
+        try {
+          eff.instance.open();
+          eff.open = true;
+          scopeEffectOpen = true;
+          eff.closing = false;
+          var now = (typeof performance !== 'undefined' && performance.now)
+            ? performance.now() : Date.now();
+          eff.followUntil = now + 800;
+          startScopeFollow(eff);
+        } catch (e1) {}
+      } else if (geomChanged || changed) {
+        try { eff.instance.relayout(); } catch (e2) {}
+      }
+    }
+
+    function closeScopeEffect(eff, immediate) {
+      if (!eff) return;
+      detachScopePanel(eff);
+      if (eff.followRaf) { scopeCancelFrame(eff.followRaf); eff.followRaf = 0; }
+      if (eff.syncRaf) { scopeCancelFrame(eff.syncRaf); eff.syncRaf = 0; }
+      if (eff.open) {
+        eff.open = false;
+        scopeEffectOpen = false;
+        try { eff.instance.close(); } catch (e0) {}
+      }
+      if (immediate || scopeStaticMode()) { destroyScopeEffect(); return; }
+      eff.closing = true;
+      if (eff.closeTimer) clearTimeout(eff.closeTimer);
+      var outputCanvas = eff.root.querySelector('.cui-ps-canvas');
+      var checkClosed = function () {
+        eff.closeCheckRaf = 0;
+        if (scopeEffect !== eff) return;
+        var finished = !eff.root.isConnected ||
+          (outputCanvas && outputCanvas.style.display === 'none');
+        if (finished) { destroyScopeEffect(); return; }
+        eff.closeCheckRaf = scopeRequestFrame(checkClosed);
+      };
+      eff.closeCheckRaf = scopeRequestFrame(checkClosed);
+      eff.closeTimer = setTimeout(function () {
+        eff.closeTimer = 0;
+        if (scopeEffect === eff && !eff.open) destroyScopeEffect();
+      }, 2000);
     }
 
     function syncScopeEffect() {
@@ -938,81 +1383,36 @@
         trig = wrap ? wrap.querySelector('.scope-trigger') : null;
       } catch (e) {}
       if (!wrap || !trig) { destroyScopeEffect(); return; }
-      if (!scopeEffect || scopeEffectTrigger !== trig || !scopeEffect.root.isConnected) {
-        destroyScopeEffect();
-        var rootEl = document.createElement('div');
-        rootEl.className = 'nc-scope-select-effect nc-select';
-        rootEl.setAttribute('aria-hidden', 'true');
-        rootEl.setAttribute('data-neural-scope-effect', '');
-        wrap.appendChild(rootEl);
-        var inst = null;
-        try {
-          inst = window.NeuralVendor.createParticleSelect({ root: rootEl }, {
-            items: [{ value: '0', label: 'Весь бот' }],
-            value: '0',
-            label: '',
-            placeholder: 'Выбор области',
-            ariaLabel: 'Выбор контекста',
-            disabled: false,
-            color: '#a9c6ff',
-            mode: 'particle',
-            particleSize: 3,
-            spread: 0.5,
-            turbulence: 0.5,
-            shade: 0.5,
-            speed: 1,
-            swatches: false,
-            side: 'auto',
-            onChange: function () { /* animation never mutates model */ },
-            onOpenChange: notifySelectOpen
-          });
-        } catch (e3) { inst = null; }
-        if (!inst) {
-          if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
-          return;
-        }
-        var pt = rootEl.querySelector('.cui-ps-trigger');
-        if (pt) { pt.setAttribute('tabindex', '-1'); pt.setAttribute('aria-hidden', 'true'); }
-        scopeEffect = { root: rootEl, instance: inst };
-        scopeEffectTrigger = trig;
-      }
-      scopeEffect.root.style.left = Math.round(trig.offsetLeft) + 'px';
-      scopeEffect.root.style.top = Math.round(trig.offsetTop) + 'px';
-      scopeEffect.root.style.width = Math.max(1, Math.round(trig.offsetWidth)) + 'px';
-      scopeEffect.root.style.height = Math.max(1, Math.round(trig.offsetHeight)) + 'px';
       var panel = null;
       try { panel = document.querySelector('#scope-panel'); } catch (e4) {}
-      var shell = null;
-      try { shell = document.querySelector('.app-shell'); } catch (e7) {}
-      var staticMode = !!shell && (shell.getAttribute('data-quality') === 'off' ||
-        shell.getAttribute('data-reduced') === '1');
-      if (staticMode) {
-        if (scopeEffectOpen) {
-          try { scopeEffect.instance.close(); } catch (e8) {}
-          scopeEffectOpen = false;
-        }
+      if (panel && (!panel.isConnected || (wrap.contains && !wrap.contains(panel)))) panel = null;
+      if (!panel) {
+        if (scopeEffect && !scopeEffect.closing) closeScopeEffect(scopeEffect, false);
         return;
       }
-      if (panel && !scopeEffectOpen) {
-        var items = [];
-        var opts = panel.querySelectorAll('.scope-option');
-        for (var i = 0; i < opts.length; i++) {
-          var titleEl = opts[i].querySelector('.scope-option__title');
-          var label = String((titleEl && titleEl.textContent) ||
-            opts[i].getAttribute('title') || opts[i].textContent || '')
-            .replace(/\s+/g, ' ').trim().slice(0, 80);
-          if (label) items.push({ value: String(i), label: label });
-        }
-        if (!items.length) return;
-        try {
-          scopeEffect.instance.setOptions({ items: items, value: '0', disabled: false });
-          scopeEffect.instance.open();
-          scopeEffectOpen = true;
-        } catch (e5) {}
-      } else if (!panel && scopeEffectOpen) {
-        try { scopeEffect.instance.close(); } catch (e6) {}
-        scopeEffectOpen = false;
+      if (scopeStaticMode()) {
+        if (scopeEffect) closeScopeEffect(scopeEffect, true);
+        return;
       }
+      var needNew = !scopeEffect || scopeEffectTrigger !== trig ||
+        !scopeEffect.root.isConnected || scopeEffect.closing ||
+        scopeEffect.panel !== panel;
+      if (needNew) {
+        if (scopeEffect) destroyScopeEffect();
+        var created = createScopeEffect(wrap, trig, panel);
+        if (!created) return;
+        scopeEffect = created;
+        scopeEffectTrigger = trig;
+        attachScopeWatchers(created, panel);
+      }
+      var pr = null;
+      try { pr = panel.getBoundingClientRect(); } catch (e6) {}
+      var placement = panel.getAttribute ? panel.getAttribute('data-placement') : '';
+      if ((!pr || pr.width <= 1 || pr.height <= 1 || !placement) && !scopeEffect.open) {
+        scopeEffect.readyFrames += 1;
+        if (scopeEffect.readyFrames < 3) { scheduleScopeSync(scopeEffect); return; }
+      }
+      syncScopePanel(scopeEffect, panel);
     }
 
     function scan() {
@@ -1050,6 +1450,32 @@
       }
       return false;
     }
+    function inScopeEffect(node) {
+      if (!node) return false;
+      try {
+        var el = node.nodeType === 1 ? node : node.parentNode;
+        if (el && el.closest && el.closest('.nc-scope-select-effect')) return true;
+        if (el && el.matches && el.matches('.nc-scope-select-effect')) return true;
+      } catch (e) {}
+      return false;
+    }
+    function isScopeSelfOrInside(node) {
+      if (!node || node.nodeType !== 1) return false;
+      if (node.id === 'scope-panel') return true;
+      try {
+        if (node.classList && (node.classList.contains('scope-wrap') ||
+            node.classList.contains('scope-panel') ||
+            node.classList.contains('scope-trigger'))) return true;
+        if (node.closest && node.closest('.scope-wrap, #scope-panel')) return true;
+      } catch (e) {}
+      return false;
+    }
+    function isScopeRelated(node) {
+      if (!node) return false;
+      if (isScopeSelfOrInside(node)) return true;
+      if (isScopeNode(node)) return true;
+      return false;
+    }
     function processMutations(mutations) {
       if (destroyed) return;
       var added = [];
@@ -1060,35 +1486,46 @@
         if (m.type === 'attributes') {
           // data-quality/reduced changes only affect existing static menus.
           var an = m.attributeName;
-          if (an === 'data-quality' || an === 'data-reduced' ||
-              an === 'class' || an === 'hidden') {
+          if (inScopeEffect(m.target)) continue;
+          if (an === 'data-quality' || an === 'data-reduced') {
             scopeChanged = true;
             if (m.target && m.target.tagName === 'SELECT') {
               var recAttr = records.get(m.target);
               if (recAttr) syncContent(recAttr);
             }
+          } else if (an === 'class' || an === 'hidden') {
+            if (isScopeSelfOrInside(m.target)) scopeChanged = true;
+            if (m.target && m.target.tagName === 'SELECT') {
+              var recAttr2 = records.get(m.target);
+              if (recAttr2) syncContent(recAttr2);
+            }
+          } else if (isScopeSelfOrInside(m.target)) {
+            scopeChanged = true;
           }
           continue;
         }
         if (m.type !== 'childList') continue;
+        if (inScopeEffect(m.target)) continue;
         if (m.target === document.body || m.target === document.documentElement ||
             (m.target && m.target.id === 'app')) {
           fullRescan = true;
         }
+        if (isScopeRelated(m.target)) scopeChanged = true;
         for (var r = 0; r < m.removedNodes.length; r++) {
           var rem = m.removedNodes[r];
-          if (rem && rem.nodeType === 1) {
+          if (!rem || inScopeEffect(rem)) continue;
+          if (rem.nodeType === 1) {
             eachSelectIn(rem, function (sel) {
               var rec = records.get(sel);
               if (rec) destroyRecord(rec);
             });
-            if (isScopeNode(rem) || (rem.matches && rem.matches('.scope-wrap'))) scopeChanged = true;
+            if (isScopeRelated(rem)) scopeChanged = true;
           }
         }
         for (var a = 0; a < m.addedNodes.length; a++) {
           var add = m.addedNodes[a];
-          if (!add || add.nodeType !== 1) continue;
-          if (isScopeNode(add)) scopeChanged = true;
+          if (!add || add.nodeType !== 1 || inScopeEffect(add)) continue;
+          if (isScopeRelated(add)) scopeChanged = true;
           if (nodeHasSelect(add)) added.push(add);
         }
       }
@@ -1109,6 +1546,11 @@
       });
     } catch (e) {}
 
+    scopeRouteHandler = function () {
+      if (!destroyed && scopeEffect) destroyScopeEffect();
+    };
+    try { window.addEventListener('hashchange', scopeRouteHandler); } catch (eRH) {}
+    try { window.addEventListener('popstate', scopeRouteHandler); } catch (eRP) {}
     document.addEventListener('click', onDocClickCapture, true);
     document.addEventListener('reset', onDocReset, true);
     // ── ordinary button pixel impulse (short, local, upstream particle look) ──

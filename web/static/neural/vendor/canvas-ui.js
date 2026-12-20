@@ -864,6 +864,8 @@ void main () {
     speed: 1,
     swatches: true,
     side: "auto",
+    overlay: false,
+    passive: false,
     ariaLabel: ""
   };
   var PAD = 40;
@@ -1287,11 +1289,16 @@ void main() {
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "cui-ps-trigger";
-    trigger.setAttribute("role", "combobox");
-    trigger.setAttribute("aria-haspopup", "listbox");
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.setAttribute("aria-controls", `${uid}-list`);
-    trigger.setAttribute("aria-autocomplete", "none");
+    if (!config.passive) {
+      trigger.setAttribute("role", "combobox");
+      trigger.setAttribute("aria-haspopup", "listbox");
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.setAttribute("aria-controls", `${uid}-list`);
+      trigger.setAttribute("aria-autocomplete", "none");
+    } else {
+      trigger.tabIndex = -1;
+      trigger.setAttribute("aria-hidden", "true");
+    }
     const labelEl = document.createElement("span");
     labelEl.className = "cui-ps-label";
     labelEl.id = `${uid}-label`;
@@ -1312,7 +1319,11 @@ void main() {
     const popup = document.createElement("div");
     popup.className = "cui-ps-popup";
     popup.id = `${uid}-list`;
-    popup.setAttribute("role", "listbox");
+    if (!config.passive) popup.setAttribute("role", "listbox");
+    else {
+      popup.setAttribute("aria-hidden", "true");
+      popup.removeAttribute("role");
+    }
     popup.tabIndex = -1;
     box.append(popup);
     host.append(box);
@@ -1326,6 +1337,11 @@ void main() {
     stage.className = "cui-ps-stage";
     stage.append(host, output);
     container.append(trigger, stage);
+    if (config.passive) {
+      container.setAttribute("aria-hidden", "true");
+      container.setAttribute("inert", "");
+      container.style.pointerEvents = "none";
+    }
     root.append(container);
     let sourceCtx = null;
     if (native) {
@@ -1849,11 +1865,13 @@ void main() {
           if (groupName) {
             const group = document.createElement("div");
             group.className = "cui-ps-group";
-            group.setAttribute("role", "group");
-            group.setAttribute("aria-label", groupName);
+            if (!config.passive) {
+              group.setAttribute("role", "group");
+              group.setAttribute("aria-label", groupName);
+            }
             const heading = document.createElement("div");
             heading.className = "cui-ps-group-label";
-            heading.setAttribute("role", "presentation");
+            if (!config.passive) heading.setAttribute("role", "presentation");
             heading.textContent = groupName;
             group.append(heading);
             popup.append(group);
@@ -1865,7 +1883,7 @@ void main() {
         const option = document.createElement("div");
         option.className = "cui-ps-option";
         option.id = `${uid}-opt-${i}`;
-        option.setAttribute("role", "option");
+        if (!config.passive) option.setAttribute("role", "option");
         option.dataset.index = String(i);
         if (item.disabled) option.setAttribute("aria-disabled", "true");
         if (config.swatches) {
@@ -1913,6 +1931,17 @@ void main() {
       input.value = index >= 0 ? items[index].value : "";
     }
     function syncStatic() {
+      if (config.passive) {
+        trigger.tabIndex = -1;
+        trigger.setAttribute("aria-hidden", "true");
+        if (config.name) {
+          input.name = config.name;
+          if (!input.isConnected) container.append(input);
+        } else if (input.isConnected) {
+          input.remove();
+        }
+        return;
+      }
       labelEl.textContent = config.label;
       labelEl.style.display = config.label ? "" : "none";
       if (config.label) {
@@ -1949,7 +1978,7 @@ void main() {
         const el = options2[index];
         el.setAttribute("data-highlighted", "");
         trigger.setAttribute("aria-activedescendant", el.id);
-        if (scroll && phase === "open") el.scrollIntoView({ block: "nearest" });
+        if (scroll && phase === "open" && !config.passive) el.scrollIntoView({ block: "nearest" });
       } else {
         trigger.removeAttribute("aria-activedescendant");
       }
@@ -2006,10 +2035,7 @@ void main() {
       return bounds;
     }
     function measure() {
-      tw = trigger.offsetWidth;
-      th = trigger.offsetHeight;
       triggerRadius = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 0;
-      const gap = parseFloat(getComputedStyle(container).getPropertyValue("--ps-gap")) || 8;
       const triggerRect = trigger.getBoundingClientRect();
       const containerRect = container.getBoundingClientRect();
       const clip = clipBounds();
@@ -2022,63 +2048,83 @@ void main() {
       host.style.display = "block";
       stage.style.display = "block";
       hideMenu(true);
-      popup.style.width = "max-content";
-      popup.style.maxWidth = "none";
-      popup.style.minWidth = `${Math.max(1, Math.floor(tw))}px`;
-      popup.style.maxHeight = "";
-      const popupStyle = getComputedStyle(popup);
-      const cssMaxHeight = parseFloat(popupStyle.maxHeight);
-      const maxHeightCap = Number.isFinite(cssMaxHeight) && cssMaxHeight > 0 ? cssMaxHeight : 320;
-      const natural = popup.getBoundingClientRect();
-      const naturalWidth = Math.ceil(natural.width);
-      const anchorLeft = Math.min(Math.max(triggerRect.left, safeLeft), safeRight);
-      const availableFromAnchor = Math.max(1, safeRight - anchorLeft);
-      const minPopupWidth = Math.min(
-        Math.max(1, Math.floor(tw)),
-        Math.max(1, safeRight - safeLeft)
-      );
-      const desiredWidth = Math.max(naturalWidth, Math.max(1, Math.floor(tw)));
-      let popupLeft = anchorLeft;
-      let widthCandidate = Math.min(desiredWidth, availableFromAnchor);
-      if (widthCandidate < minPopupWidth) {
-        widthCandidate = Math.min(minPopupWidth, Math.max(1, safeRight - safeLeft));
-        popupLeft = Math.max(safeLeft, safeRight - widthCandidate);
-      }
-      pw = Math.max(1, Math.floor(widthCandidate));
-      popupLeft = Math.min(
-        Math.max(popupLeft, safeLeft),
-        Math.max(safeLeft, safeRight - pw)
-      );
-      popup.style.width = `${pw}px`;
-      popup.style.maxWidth = `${pw}px`;
-      const naturalHeight = Math.ceil(popup.getBoundingClientRect().height);
-      const spaceBelow = Math.max(0, safeBottom - triggerRect.bottom - gap);
-      const spaceAbove = Math.max(0, triggerRect.top - safeTop - gap);
-      if (config.side === "top") side = -1;
-      else if (config.side === "bottom") side = 1;
-      else {
-        const fitsBelow = spaceBelow >= naturalHeight;
-        const fitsAbove = spaceAbove >= naturalHeight;
-        if (fitsBelow) side = 1;
-        else if (fitsAbove) side = -1;
-        else side = spaceAbove > spaceBelow ? -1 : 1;
-      }
-      const sideSpace = side > 0 ? spaceBelow : spaceAbove;
-      const effectiveMaxHeight = Math.max(
-        0,
-        Math.min(maxHeightCap, Math.floor(sideSpace))
-      );
-      popup.style.maxHeight = `${effectiveMaxHeight}px`;
-      ph = Math.ceil(popup.getBoundingClientRect().height);
-      if (ph > sideSpace) {
-        popup.style.maxHeight = `${Math.max(0, Math.floor(sideSpace))}px`;
+      let popupLeft;
+      let popupTop;
+      if (config.overlay) {
+        tw = Math.max(1, triggerRect.width);
+        th = Math.max(1, triggerRect.height);
+        pw = Math.max(1, triggerRect.width);
+        ph = Math.max(1, triggerRect.height);
+        popupLeft = triggerRect.left;
+        popupTop = triggerRect.top;
+        side = 1;
+        popup.style.minWidth = "0";
+        popup.style.width = `${pw}px`;
+        popup.style.maxWidth = `${pw}px`;
+        popup.style.height = `${ph}px`;
+        popup.style.maxHeight = `${ph}px`;
+        popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
+        valueRect = { x: 0, y: 0, w: pw, h: ph };
+      } else {
+        tw = trigger.offsetWidth;
+        th = trigger.offsetHeight;
+        const gap = parseFloat(getComputedStyle(container).getPropertyValue("--ps-gap")) || 8;
+        popup.style.width = "max-content";
+        popup.style.maxWidth = "none";
+        popup.style.minWidth = `${Math.max(1, Math.floor(tw))}px`;
+        popup.style.maxHeight = "";
+        const popupStyle = getComputedStyle(popup);
+        const cssMaxHeight = parseFloat(popupStyle.maxHeight);
+        const maxHeightCap = Number.isFinite(cssMaxHeight) && cssMaxHeight > 0 ? cssMaxHeight : 320;
+        const natural = popup.getBoundingClientRect();
+        const naturalWidth = Math.ceil(natural.width);
+        const anchorLeft = Math.min(Math.max(triggerRect.left, safeLeft), safeRight);
+        const minPopupWidth = Math.min(
+          Math.max(1, Math.floor(tw)),
+          Math.max(1, safeRight - safeLeft)
+        );
+        const desiredWidth = Math.max(naturalWidth, Math.max(1, Math.floor(tw)));
+        const availableWidth = Math.max(1, safeRight - safeLeft);
+        let widthCandidate = Math.min(desiredWidth, availableWidth);
+        if (widthCandidate < minPopupWidth) {
+          widthCandidate = Math.min(minPopupWidth, availableWidth);
+        }
+        pw = Math.max(1, Math.floor(widthCandidate));
+        popupLeft = Math.min(
+          Math.max(anchorLeft, safeLeft),
+          Math.max(safeLeft, safeRight - pw)
+        );
+        popup.style.width = `${pw}px`;
+        popup.style.maxWidth = `${pw}px`;
+        const naturalHeight = Math.ceil(popup.getBoundingClientRect().height);
+        const spaceBelow = Math.max(0, safeBottom - triggerRect.bottom - gap);
+        const spaceAbove = Math.max(0, triggerRect.top - safeTop - gap);
+        if (config.side === "top") side = -1;
+        else if (config.side === "bottom") side = 1;
+        else {
+          const fitsBelow = spaceBelow >= naturalHeight;
+          const fitsAbove = spaceAbove >= naturalHeight;
+          if (fitsBelow) side = 1;
+          else if (fitsAbove) side = -1;
+          else side = spaceAbove > spaceBelow ? -1 : 1;
+        }
+        const sideSpace = side > 0 ? spaceBelow : spaceAbove;
+        const effectiveMaxHeight = Math.max(
+          0,
+          Math.min(maxHeightCap, Math.floor(sideSpace))
+        );
+        popup.style.maxHeight = `${effectiveMaxHeight}px`;
         ph = Math.ceil(popup.getBoundingClientRect().height);
+        if (ph > sideSpace) {
+          popup.style.maxHeight = `${Math.max(0, Math.floor(sideSpace))}px`;
+          ph = Math.ceil(popup.getBoundingClientRect().height);
+        }
+        if (ph > sideSpace) ph = Math.max(0, Math.floor(sideSpace));
+        popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
+        popupTop = side > 0 ? triggerRect.bottom + gap : triggerRect.top - gap - ph;
+        const maxTop = Math.max(safeTop, safeBottom - ph);
+        popupTop = Math.min(Math.max(popupTop, safeTop), maxTop);
       }
-      if (ph > sideSpace) ph = Math.max(0, Math.floor(sideSpace));
-      popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
-      let popupTop = side > 0 ? triggerRect.bottom + gap : triggerRect.top - gap - ph;
-      const maxTop = Math.max(safeTop, safeBottom - ph);
-      popupTop = Math.min(Math.max(popupTop, safeTop), maxTop);
       const popupLeftRel = popupLeft - containerRect.left;
       const popupTopRel = popupTop - containerRect.top;
       hostX = popupLeftRel - PAD;
@@ -2120,7 +2166,9 @@ void main() {
       output.style.top = "0px";
       output.style.width = `${outW}px`;
       output.style.height = `${outH}px`;
-      valueRect = textRect(currentEl) ?? { x: tw * 0.3, y: th * 0.5 - 6, w: tw * 0.4, h: 12 };
+      if (!config.overlay) {
+        valueRect = textRect(currentEl) ?? { x: tw * 0.3, y: th * 0.5 - 6, w: tw * 0.4, h: 12 };
+      }
       dpr = rendererPixelRatio();
       rendererResize(Math.max(1, Math.round(outW * dpr)), Math.max(1, Math.round(outH * dpr)));
       if (native && host instanceof HTMLCanvasElement) {
@@ -2763,7 +2811,7 @@ void main() {
           data[o + 7] = 0;
           data[o + 8] = 0;
           data[o + 9] = 0;
-          data[o + 10] = 1;
+          data[o + 10] = config.overlay ? 0 : 1;
           data[o + 11] = 0;
           n++;
           continue;
@@ -2787,7 +2835,7 @@ void main() {
         data[o + 7] = state.tex;
         data[o + 8] = (homeX[i] - hostX) / hw;
         data[o + 9] = (homeY[i] - hostY) / hh;
-        data[o + 10] = 1;
+        data[o + 10] = config.overlay ? 0 : 1;
         data[o + 11] = style;
         n++;
       }
@@ -3112,6 +3160,7 @@ void main() {
       output.style.display = "none";
     }
     function scrollHighlightIntoView() {
+      if (config.passive) return;
       const el = highlighted >= 0 ? optionEls[highlighted] : null;
       if (el && popup.scrollHeight > popup.clientHeight) {
         el.scrollIntoView({ block: "nearest" });
@@ -3335,13 +3384,76 @@ void main() {
       event.stopPropagation();
       closeMenu();
     }
+    let relayoutFrame = 0;
+    function relayout() {
+      if (destroyed) return;
+      if (phase === "closed") {
+        if (config.overlay) measure();
+        return;
+      }
+      if (phase === "open") {
+        measure();
+        hideMenu(false);
+        requestNativePaint();
+        return;
+      }
+      if (phase === "opening" || phase === "closing") {
+        if (!config.overlay) {
+          finishAll();
+          return;
+        }
+        const prevW = pw;
+        const prevH = ph;
+        measure();
+        if (phase === "opening" && (Math.abs(pw - prevW) > 0.5 || Math.abs(ph - prevH) > 0.5)) {
+          finishAll();
+          return;
+        }
+        if (phase === "opening") {
+          if (native) {
+            requestNativePaint();
+          } else {
+            const image = drawReplica();
+            if (image) {
+              rendererUploadPanel(image);
+              panelReady = true;
+            }
+          }
+        }
+        if (raf) kick();
+      }
+    }
+    function scheduleRelayout() {
+      if (destroyed || relayoutFrame) return;
+      relayoutFrame = requestAnimationFrame(() => {
+        relayoutFrame = 0;
+        if (phase === "closed") return;
+        relayout();
+      });
+    }
     function onWindowResize() {
       if (destroyed) return;
+      if (config.overlay) {
+        scheduleRelayout();
+        return;
+      }
       if (phase === "opening" || phase === "closing") finishAll();
       if (phase !== "open") return;
       measure();
       hideMenu(false);
       requestNativePaint();
+    }
+    function onDocumentScroll(event) {
+      if (destroyed) return;
+      if (phase !== "open" && phase !== "opening") return;
+      const target = event.target;
+      if (target && popup.contains(target)) return;
+      scheduleRelayout();
+    }
+    function onViewportChange() {
+      if (destroyed) return;
+      if (phase === "closed") return;
+      scheduleRelayout();
     }
     function onFocusOut(event) {
       if (phase !== "open" && phase !== "opening") return;
@@ -3364,18 +3476,26 @@ void main() {
     function prewarm() {
       if (!config.disabled && !effectsDisabled()) rendererReady();
     }
-    trigger.addEventListener("click", onTriggerClick);
-    trigger.addEventListener("keydown", onKeyDown);
-    trigger.addEventListener("pointerenter", prewarm);
-    trigger.addEventListener("focus", prewarm);
-    popup.addEventListener("pointermove", onPopupPointerMove);
-    popup.addEventListener("click", onPopupClick);
-    box.addEventListener("mousedown", onPopupMouseDown);
-    container.addEventListener("focusout", onFocusOut);
-    document.addEventListener("pointerdown", onDocumentPointerDown, true);
-    document.addEventListener("keydown", onDocumentKeyDown);
+    if (!config.passive) {
+      trigger.addEventListener("click", onTriggerClick);
+      trigger.addEventListener("keydown", onKeyDown);
+      trigger.addEventListener("pointerenter", prewarm);
+      trigger.addEventListener("focus", prewarm);
+      popup.addEventListener("pointermove", onPopupPointerMove);
+      popup.addEventListener("click", onPopupClick);
+      box.addEventListener("mousedown", onPopupMouseDown);
+      container.addEventListener("focusout", onFocusOut);
+      document.addEventListener("pointerdown", onDocumentPointerDown, true);
+      document.addEventListener("keydown", onDocumentKeyDown);
+    }
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("resize", onWindowResize, { passive: true });
+    document.addEventListener("scroll", onDocumentScroll, { capture: true, passive: true });
+    window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
+    window.visualViewport?.addEventListener("scroll", onViewportChange, { passive: true });
+    window.addEventListener("orientationchange", onViewportChange, { passive: true });
+    const screenOrientation = typeof screen !== "undefined" ? screen.orientation : null;
+    screenOrientation?.addEventListener?.("change", onViewportChange);
     motionQuery.addEventListener("change", onMotionChange);
     schemeQuery.addEventListener("change", syncScheme);
     const themeObserver = new MutationObserver(syncScheme);
@@ -3389,12 +3509,16 @@ void main() {
         attributeFilter: ["class", "style", "data-theme", "data-mode"]
       });
     }
-    let observedWidth = -1;
+    let observedSize = "";
     const resizeObserver = new ResizeObserver(() => {
       if (destroyed) return;
-      const width = trigger.offsetWidth;
-      if (width === observedWidth) return;
-      observedWidth = width;
+      const size = `${trigger.offsetWidth}x${trigger.offsetHeight}`;
+      if (size === observedSize) return;
+      observedSize = size;
+      if (config.overlay) {
+        scheduleRelayout();
+        return;
+      }
       if (phase === "opening" || phase === "closing") finishAll();
       if (phase !== "open") return;
       measure();
@@ -3426,6 +3550,8 @@ void main() {
           if (phase === "opening" || phase === "closing") finishAll();
           renderItems();
           if (phase === "open") {
+            const idx = indexOf(selected);
+            setHighlight(idx >= 0 && !items[idx].disabled ? idx : -1, false);
             measure();
             hideMenu(false);
             requestNativePaint();
@@ -3453,11 +3579,13 @@ void main() {
       },
       open: openMenu,
       close: () => closeMenu(),
+      relayout,
       focus: () => trigger.focus(),
       destroy() {
         destroyed = true;
         cancelClosePending();
         if (raf) cancelAnimationFrame(raf);
+        if (relayoutFrame) cancelAnimationFrame(relayoutFrame);
         window.clearTimeout(typeTimer);
         trigger.removeEventListener("click", onTriggerClick);
         trigger.removeEventListener("keydown", onKeyDown);
@@ -3471,6 +3599,11 @@ void main() {
         document.removeEventListener("keydown", onDocumentKeyDown);
         document.removeEventListener("visibilitychange", onVisibility);
         window.removeEventListener("resize", onWindowResize);
+        document.removeEventListener("scroll", onDocumentScroll, true);
+        window.visualViewport?.removeEventListener("resize", onViewportChange);
+        window.visualViewport?.removeEventListener("scroll", onViewportChange);
+        window.removeEventListener("orientationchange", onViewportChange);
+        screenOrientation?.removeEventListener?.("change", onViewportChange);
         motionQuery.removeEventListener("change", onMotionChange);
         schemeQuery.removeEventListener("change", syncScheme);
         themeObserver.disconnect();

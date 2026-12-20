@@ -36,12 +36,16 @@ GLSL shader, select morph):
   field/ring/glyph shader without synthetic pointer events. Original glyph
   atlas, scramble, colour fringe and reveal math unchanged.
 - `src/ParticleSelectVanilla.ts`: Adminbot adapter patch retained from prior
-  corrective work (20 hunks in `evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.patch`:
-  option-group headings, layout/wrapping CSS, native-select hit/disabled/empty
-  behavior, stage wrapper and widened trigger hit area). The original
-  trigger/menu morph, particle trajectory, sampling and accessibility engine
-  are preserved; Adminbot mounts it from `neural-console.js` on real native
-  `<select>` controls through the existing enhancer.
+  corrective work (option-group headings, layout/wrapping CSS, native-select
+  hit/disabled/empty behavior, stage wrapper and widened trigger hit area).
+  Corrective-04 adds minimal hooks: `overlay` geometry (menu over the supplied
+  trigger/surface rect with occlusion disabled), `passive` decorative-mirror
+  mode (no own focus/roles/pointer listeners), `relayout()` recomputation on
+  scroll/visualViewport/orientation/trigger height changes, viewport-edge
+  width shifting, and highlight clamping when dynamic options change. The
+  original trigger/menu morph, particle trajectory, sampling and accessibility
+  engine are preserved; Adminbot mounts it from `neural-console.js` on real
+  native `<select>` controls and as a passive mirror of `#scope-panel`.
 
 ## Build
 
@@ -86,13 +90,15 @@ Output: `web/static/neural/vendor/canvas-ui.js` (IIFE, global `CanvasUI`).
 
 Current `src/` adapters are reproduced against unmodified `original/` by the
 cumulative corrective-03 patches in
-`plans/features/admin-ui-r2-corrective-03/evidence/provenance/`
-(`web/static/neural/vendor/canvas-ui/src/<name>.ts` each has
-`canvas-ui-<name>.ts.c03.patch`; hashes for patches, src and built bundles are
-in `SHA256SUMS.txt`). Earlier corrective-02 patches under
+`plans/features/admin-ui-r2-corrective-03/evidence/provenance/` for
+VHS/Scroll/Decrypt and by the corrective-04 cumulative patch
+`plans/features/r04-03/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r0403.patch`
+(full diff `original -> src`; hashes for patches, src and built bundles are in
+`plans/features/r04-03/evidence/provenance/SHA256SUMS.txt`). Corrective-03's
+ParticleSelect patch is historical and no longer matches current src. Earlier
+corrective-02 patches under
 `plans/features/admin-ui-r2-corrective-02/evidence/provenance/` are historical
-and no longer match current src for these files; the corrective-03 patches are
-full diffs `original -> src`.
+and no longer match current src for these files.
 
 | Patch | SHA-256 |
 |---|---|
@@ -101,6 +107,19 @@ full diffs `original -> src`.
 | `canvas-ui-ParticleSelectVanilla.ts.c03.patch` | `1d5970c5ff10680933a2bd84b33dcb5afa12ebf3b6923325906779f3ef286134` |
 | `canvas-ui-VHSVanilla.ts.c03.patch` | `8c2d202c95c3a6f5d58ab668d6064502e907566ab5152852784ece08678e5aa2` |
 | `canvas-ui.js` (build output) | `90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8` |
+
+## Corrective-04 provenance patch and hashes (ParticleSelect only)
+
+| File | SHA-256 |
+|---|---|
+| `canvas-ui-ParticleSelectVanilla.ts.r0403.patch` | `f1c8ffa2f89bce201001c8090efd95ab02c48368f123fdb642d9c554b88e376e` |
+| `web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts` | `20be1947b206cd73d4ea13be80047962bb324379ff99a973861ab6a1cf84a287` |
+| `web/static/neural/vendor/canvas-ui.js` (build output) | `0c8c1bbdaaabe9272ff9f626c13ca08bcc900bbd506a27c805d579354aa22542` |
+| `web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts` (upstream, unchanged) | `20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682` |
+
+Rebuilding with the documented esbuild 0.28.2 command produces the byte-identical
+`canvas-ui.js` hash above. The corrective-03 ParticleSelect patch remains as a
+historical round-1 record; its hash no longer equals the current adaptive source.
 
 Verification (run from repo root or a temp copy): `diff -u original/<f>.ts
 src/<f>.ts` equals the patch body; `patch -p0 -R -i <patch>` on a copy of

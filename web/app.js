@@ -17221,6 +17221,10 @@
       // F8 (ADR-1023-8): при переходе на «Промпты» синхронизируем режим и
       // подтягиваем блок анти-клише (идемпотентно, fail-open).
       activeTab: function (id) {
+        if (this.scopeOpen) {
+          this.scopeOpen = false;
+          this.scopeFocus = -1;
+        }
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
         // Уход с вкладки магазина закрывает и панель таймеров: ожидающий
         // ответ не должен всплыть при возврате.
@@ -17438,6 +17442,12 @@
         if (logsLink) {
           if (_appVm.activeTab !== 'status') _appVm.setTab('status');
           _appVm.$nextTick(function () { _appVm._scrollToLogsAnchor(); });
+        }
+        // R04-03: смена раздела закрывает открытый список области и его
+        // декоративный ParticleSelect (старые анимация/наблюдатели отменены).
+        if (_appVm.scopeOpen) {
+          _appVm.scopeOpen = false;
+          _appVm.scopeFocus = -1;
         }
       };
       window.addEventListener('hashchange', _onHashChange);

@@ -2210,18 +2210,39 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
    its own duplicate menu is visually suppressed behind the real panel. */
 .nc-scope-select-effect {
   position: absolute;
-  z-index: 40;
+  z-index: calc(var(--overlay-z, 50) + 1);
   pointer-events: none;
+  overflow: visible;
 }
-.nc-scope-select-effect .cui-ps { height: 100%; }
+.nc-scope-select-effect .cui-ps { height: 100%; width: 100%; }
 .nc-scope-select-effect .cui-ps-trigger {
   opacity: 0 !important;
   pointer-events: none !important;
   height: 100%;
 }
-.nc-scope-select-effect .cui-ps-host { opacity: 0 !important; pointer-events: none !important; }
-.nc-scope-select-effect .cui-ps-popup { pointer-events: none !important; }
+.nc-scope-select-effect .cui-ps-stage,
+.nc-scope-select-effect .cui-ps-host,
+.nc-scope-select-effect .cui-ps-box,
+.nc-scope-select-effect .cui-ps-popup,
+.nc-scope-select-effect .cui-ps-option,
+.nc-scope-select-effect .cui-ps-text,
 .nc-scope-select-effect .cui-ps-canvas { pointer-events: none !important; }
+.nc-scope-select-effect .cui-ps-host { opacity: 0 !important; }
+.nc-scope-select-effect .cui-ps-popup {
+  position: relative !important;
+  padding: 0 !important;
+  display: block !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  border-style: solid;
+}
+.nc-scope-select-effect .cui-ps-option {
+  margin: 0 !important;
+  border: 0 !important;
+  transition: none !important;
+}
+.nc-scope-select-effect .cui-ps-option[aria-selected="true"] { font-weight: inherit; }
+.nc-scope-select-effect .cui-ps-check { display: none !important; }
 
 /* tables and dense admin surfaces */
 html[data-neural-ui] table { border-collapse: collapse; }

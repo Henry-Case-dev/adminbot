@@ -296,6 +296,7 @@
                аватарами ВНУТРИ опций; заменяет нативный <select>. -->
           <div v-if="accessChats.length" class="scope-wrap shrink-0"
                data-nav-scope="unified"
+               :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)"
                @keydown.esc="closeScope()"
                @keydown.down.prevent="scopeMove(1)"
                @keydown.up.prevent="scopeMove(-1)"
@@ -318,13 +319,15 @@
             </button>
             <div v-if="scopeOpen" id="scope-panel"
                  class="scope-panel card-solid glass-overlay" role="listbox"
-                 aria-label="Выбор контекста" :style="scopePanelStyle">
+                 aria-label="Выбор контекста" :style="scopePanelStyle"
+                 :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)">
               <!-- F3 (§5, reviewer Low): поиск в селекторе доступен ВСЕГДА,
                    а не только при >8 опциях (единый способ найти чат/ЛС). -->
               <input class="field text-xs mb-1"
                      type="search" placeholder="Поиск чата…" v-model="scopeSearch">
               <button v-for="(o, idx) in scopeOptions" :key="o.key" type="button"
                       class="scope-option" role="option"
+                      :data-scope-key="o.key"
                       :aria-selected="isScopeSelected(o) ? 'true' : 'false'"
                       :class="{ active: isScopeSelected(o) || scopeFocus === idx }"
                       :tabindex="-1"
