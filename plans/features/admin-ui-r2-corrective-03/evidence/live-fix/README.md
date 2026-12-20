@@ -1,4 +1,4 @@
-# ADMIN-UI-R2-CORRECTIVE-03 — live Telegram Mini App defects fix (candidate, no version bump)
+# ADMIN-UI-R2-CORRECTIVE-03 — live Telegram Mini App defects fix (candidate; release metadata 2.58.370)
 
 - **Branch:** `fix/admin-ui-r2-corrective-03-live` (worktree `/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463`).
 - **Base:** `85ebc914b45050003f749939cee189a1589bf31e` (release `2.58.369`, deployed product `b47fe8682`, approved code lineage `56c5e99d7` / `79ba04253`).
@@ -6,7 +6,8 @@
 - **Probe/tooling commit (clean HEAD used for final probe):** `a98c721a8734c823626d06c642186d00d0e5d7fc` (probe script update only; product tree identical to `cf6f38b21`).
 - **Evidence commit:** this directory + updated `evidence/README.md` as branch HEAD (see `git log -1`).
 - **Round-1 review source (read-only):** `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective-03/LIVE_FIX_REVIEW_ROUND1.md`, `executor-functional/livefix/validation.md` + `raw/label_fit.log`, `executor-visual/livefix/validation.md`. Fixed here: blocking **R03-02-LBL** full-label preservation (no `rawLabel.slice(0,lw)`; labels wrap/stack full), nonblocking `noteProgrammaticScrollReset` 120ms shortened handoff + exact-target 0.5px tolerance + `dispose()` timer/flag clear, and refreshed clean-commit probe identity (`head_commit`, `product_commit`, `worktree_status=[]`, probe/fixture SHA-256).
-- **Not done here:** no version bump (2.58.370 is separate release metadata), no deploy, no force-push, no live Telegram/profile/gateway/Chromium changes, no product backend/API/auth/payment/moderation/prompts/personality/schema/Browser-Use changes.
+- **Release 2.58.370 metadata/evidence:** prepared separately on `release/2.58.370-admin-ui-r2-corrective-03`, product/metadata commit `1fb36a2ed6a24fb83c1426f520cdef8e4f43d334` (tree `639d420c2600766e4eb2fc9a9026f469544b2cdd`, deployed base `b47fe8682` / lineage `85ebc914b` 2.58.369, rollback `b47fe8682` 2.58.369 / earlier `c90859206` 2.58.368); `web/` is byte-identical to `4c308e7fd`/`cf6f38b21`, app version `2.58.370`. Release evidence: `evidence/release-2.58.370-admin-ui-r2-corrective-03/README.md`. Live Telegram Mini App recheck remains pending authorized 2.58.370 deploy.
+- **Not done on the fix branch:** no version bump there (2.58.370 release metadata is the separate release commit above), no deploy, no force-push, no live Telegram/profile/gateway/Chromium changes, no product backend/API/auth/payment/moderation/prompts/personality/schema/Browser-Use changes.
 - **Live defect source (read-only):** `/workspace/adminbot/evidence/review-source-inputs-admin-ui-r2-corrective-03/live-telegram/validation.md` and `raw/live_stageF2_help_metrics.json`, `raw/live_stageD2_fixes.json`, `raw/live_destroy_diag.json`, `raw/live_stageF2_all.json`.
 
 ## Fix summary
@@ -59,7 +60,7 @@
 
 ## Residual gaps / honest limits
 
-- **Live Telegram Mini App re-acceptance is pending:** this candidate is not deployed (no version bump here). Official Web K 480×640/390/320 and real profile/gateway were **not touched**; Orchestrator/Reviewer should bump 2.58.370, deploy, and repeat the real Mini App check (especially real Web K 15px scrollbar widths 465/305 and 195px Oversight container).
+- **Live Telegram Mini App re-acceptance is pending:** this candidate is not deployed; release metadata 2.58.370 is prepared on `release/2.58.370-admin-ui-r2-corrective-03` (`1fb36a2ed`, product behavior identical). Official Web K 480×640/390/320 and real profile/gateway were **not touched** by the fix branch or metadata task; after authorized 2.58.370 deploy Orchestrator/Reviewer should repeat the real Mini App check (especially real Web K 15px scrollbar widths 465/305 and 195px Oversight container).
 - Fixture probe ran headless Chromium/SwiftShader on the loopback server without Telegram/network; 195px / 293px / 223px live-like widths were reproduced by setting the actual measured container width in the app and invoking the existing `_syncNeuralBarFitPx`/`heartbeatAsciiOpts` path (not by using production).
 - Nonblocking visual-review caveats retained as observations: 1440×900 full heartbeat internal `scrollWidth` trailing-space 3px (rightmost non-space glyph col 71 fits 517px; untouched full 72-col path; doc/main no overflow); dense 320 Help table wraps inside its own box without overflow.
 - `raw/live_fix_probe.json` before/after live data is referenced from reviewer-owned `/workspace/adminbot/evidence/...`; no secrets, initData, session, cookies, QR, or profile data were read/stored.
@@ -70,6 +71,6 @@
 - `raw/live_fix_probe.json` — full 182-check probe measurements (Help, bars/labels/status context/memory tab/narrow195, navigation/race, heartbeat, palette/rapid, identity fields, pageErrors).
 - `raw/provenance_verify.txt` — esbuild rebuild + patch reverse/forward + SHA256SUMS verification + product identity.
 - `raw/tests_summary.txt` — targeted JS/Python test outputs, final product/probe identity and known pre-existing failures.
-- `scripts/probe_live_fix.py` — rerunnable probe (uses `evidence/scripts/fixture_server.py` extended with `long_help` + budget fault fields).
+- `scripts/probe_live_fix.py` — rerunnable probe (uses `evidence/scripts/fixture_server.py` extended with `long_help` + budget fault fields; current fixture server VERSION is `2.58.370` after the release metadata bump, while the historical live-fix probe raw was captured with `2.58.369`).
 - `shots/*.jpg` — rendered views: `help_{480x640,390x844,320x700,1440x900}_top`, `help_320x700_pre_table`, `oversight_{480x640,390x844,320x700,1440x900,narrow195}_bars`, `status_context_320x700`, `oversight_memory_context_{320x700,1440x900}`, `help_scrolled_overlay_{early,mid}`, `help_scrolled_settled`, `shop_scrolled_overlay_mid`, `shop_scrolled_settled`, `heartbeat_{860x640,390x844,320x700}`.
 - `frames/help_scrolled_{0,1,2}.jpg` — sequential cipher→frontier→settled frames for scrolled Status→Help.
