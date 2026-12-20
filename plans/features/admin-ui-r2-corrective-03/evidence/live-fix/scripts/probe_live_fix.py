@@ -5,8 +5,9 @@ Runs the real worktree web/ through the loopback fixture server with
 production-like long Help content and live Web K narrow bar values. Verifies:
   1) Help layout/12px floor at 480x640, 390x844, 320x700 (long headings,
      blockquote/b/i, long code/pre, table, unbroken tokens);
-  2) ASCII bars never truncate values (26/28/36 cols + rendered 195px Web K
-     narrow container) and no legacy CSS bars/gauges;
+  2) ASCII bars never truncate labels or values (`Контекст`, long labels,
+     `45105/500000`, long numbers; 26/28/36 cols + rendered 195px Web K narrow
+     container at 320/390/480/1440) and no legacy CSS bars/gauges;
   3) scrolled-navigation Decrypt race deterministically fixed (natural scrolled
      Status->Help/Shop, injected post-engine scroll reset event, synchronicity
      of real user scroll ownership) and long Help participates in targets;
@@ -440,12 +441,46 @@ HB_METRICS_JS = r"""() => {
 }"""
 
 
+def git_out(*args):
+    try:
+        return subprocess.check_output(['git', *args], cwd=str(ROOT), text=True).strip()
+    except Exception as e:
+        return 'ERROR: ' + str(e)
+
+
+def sha256_file(path):
+    import hashlib
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
 def main():
+    import hashlib
+    head_commit = git_out('rev-parse', 'HEAD')
+    branch = git_out('rev-parse', '--abbrev-ref', 'HEAD')
+    product_commit = git_out('log', '-1', '--format=%H', '--', 'web', 'tests',
+                             'plans/features/admin-ui-r2-corrective-03/evidence/provenance')
+    worktree_status = git_out('status', '--porcelain').splitlines()
+    product_code_clean = subprocess.call(
+        ['git', 'diff', '--quiet', product_commit, '--', 'web', 'tests',
+         'plans/features/admin-ui-r2-corrective-03/evidence/provenance'],
+        cwd=str(ROOT)) == 0
+    probe_path = EV / 'scripts' / 'probe_live_fix.py'
+    fixture_path = ROOT / 'plans/features/admin-ui-r2-corrective-03/evidence/scripts/fixture_server.py'
     report = {
         'probe': 'ADMIN-UI-R2-CORRECTIVE-03 live-fix fixture',
         'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-        'base_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=str(ROOT), text=True).strip(),
-        'branch': subprocess.check_output(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], cwd=str(ROOT), text=True).strip(),
+        'head_commit': head_commit,
+        'base_commit': head_commit,
+        'product_commit': product_commit,
+        'branch': branch,
+        'worktree_status': worktree_status,
+        'worktree_clean_at_start': len(worktree_status) == 0,
+        'product_code_clean_vs_product_commit': product_code_clean,
+        'probe_script_path': str(probe_path.relative_to(ROOT)),
+        'probe_script_sha256': sha256_file(probe_path),
+        'fixture_server_path': str(fixture_path.relative_to(ROOT)),
+        'fixture_server_sha256': sha256_file(fixture_path),
+        'worktree_status_note': 'captured before probe writes raw/shots/frames evidence outputs',
         'checks': CHECKS,
         'failures': FAILURES,
     }
@@ -544,7 +579,7 @@ def main():
             report['help'] = help_res
             ctx.close()
 
-            # ══ 2. Oversight narrow bars (320/390/480 + forced 195px) ══════
+            # ══ 2. Oversight narrow bars (320/390/480/1440 + forced 195px) ═
             reset()
             fault(long_help=True, budget_calls_used=75, budget_calls_limit=200,
                   budget_tokens_used=45105, budget_tokens_limit=500000)
@@ -552,12 +587,66 @@ def main():
             bpage = bctx.new_page()
             bpage.on('pageerror', lambda e: errs.append(str(e)))
             boot(bpage, '#/', 2200)
+            # Status overview context bar product label must be full `Контекст`
+            # (not `Конт.`/truncated) at every target viewport.
+            bpage.wait_for_function("""() => {
+              const vm = window.__adminbotVm || {};
+              const el = document.querySelector('.nc-ascii.nc-progress[data-neural-bar-fit="context"]');
+              return !!(vm.statusData && el && (vm.statusData.context || {}).used != null &&
+                el.textContent.indexOf('Контекст') >= 0);
+            }""", timeout=12000)
+            status_context = {}
+            for name, w, h in [('480x640', 480, 640), ('390x844', 390, 844),
+                               ('320x700', 320, 700), ('1440x900', 1440, 900)]:
+                bpage.set_viewport_size({'width': w, 'height': h})
+                bpage.wait_for_timeout(700)
+                sm = bpage.evaluate("""() => {
+                  const el = document.querySelector('.nc-ascii.nc-progress[data-neural-bar-fit="context"]');
+                  const all = [...document.querySelectorAll('.nc-ascii.nc-progress')].map(e => e.textContent);
+                  const cs = el ? getComputedStyle(el) : null;
+                  const main = document.querySelector('main.scroll-area, .nc-main');
+                  return { text: el ? el.textContent : null,
+                           aria: el ? el.getAttribute('aria-label') : null,
+                           role: el ? el.getAttribute('role') : null,
+                           sw: el ? el.scrollWidth : null, cw: el ? el.clientWidth : null,
+                           fits: el ? el.scrollWidth <= el.clientWidth : null,
+                           lines: el ? el.textContent.split('\\n') : [],
+                           fontSize: cs ? parseFloat(cs.fontSize) : null,
+                           hasFullLabel: el ? el.textContent.indexOf('Контекст') >= 0 : false,
+                           hasAbbrev: el ? el.textContent.indexOf('Конт.') >= 0 : false,
+                           barsTexts: all,
+                           legacyDom: document.querySelectorAll('.progress, .ctl-progress__track').length,
+                           gauges: document.querySelectorAll('.nc-gauge-details, [data-neural-gauge]').length,
+                           mainW: main ? [main.scrollWidth, main.clientWidth] : null };
+                }""")
+                status_context[name] = sm
+                check(sm['hasFullLabel'] and not sm['hasAbbrev'],
+                      f'Status context bar full Контекст label at {name}', sm['text'])
+                check(sm['fits'] is True and sm['sw'] <= sm['cw'],
+                      f'Status context bar fits at {name}', {'sw': sm['sw'], 'cw': sm['cw']})
+                check(all(len(l) <= max(1, sm['cw']) for l in sm['lines']) or
+                      max(len(l) for l in sm['lines']) * 7.225 <= sm['cw'] + 1,
+                      f'Status context lines fit width at {name}',
+                      {'lines': [(l, len(l)) for l in sm['lines']]})
+                check(sm['role'] == 'progressbar' and sm['aria'] and
+                      sm['fontSize'] >= 11.95 and sm['legacyDom'] == 0 and sm['gauges'] == 0,
+                      f'Status context bar aria/12px/no legacy at {name}',
+                      {'aria': sm['aria'], 'role': sm['role'], 'font': sm['fontSize'],
+                       'legacy': sm['legacyDom'], 'gauges': sm['gauges']})
+                if name == '320x700':
+                    bpage.evaluate("""() => {
+                      const el = document.querySelector('.nc-ascii.nc-progress[data-neural-bar-fit="context"]');
+                      if (el) el.scrollIntoView({ block: 'center' });
+                    }""")
+                    bpage.wait_for_timeout(220)
+                    shot(bpage, 'status_context_320x700.jpg')
+            bars_res = {'statusContext': status_context}
             bpage.evaluate("() => { location.hash = '#/oversight'; }")
             wait_oversight_loaded(bpage)
             wait_overlay_clean(bpage)
             bpage.wait_for_timeout(350)
-            bars_res = {}
-            for name, w, h in [('480x640', 480, 640), ('390x844', 390, 844), ('320x700', 320, 700)]:
+            for name, w, h in [('480x640', 480, 640), ('390x844', 390, 844),
+                               ('320x700', 320, 700), ('1440x900', 1440, 900)]:
                 bpage.set_viewport_size({'width': w, 'height': h})
                 bpage.wait_for_timeout(750)
                 m = bpage.evaluate(BARS_METRICS_JS)
@@ -566,6 +655,9 @@ def main():
                 check('45105/500000' in joined, f'Oversight tokens full value at {name}',
                       [b['text'] for b in m['bars']][:4])
                 check('75/200' in joined, f'Oversight calls full value at {name}',
+                      [b['text'] for b in m['bars']][:4])
+                check('Токены' in joined and 'Фон' in joined,
+                      f'Oversight full labels visible at {name}',
                       [b['text'] for b in m['bars']][:4])
                 check(m['barsOver'] == 0, f'Oversight bars fit container at {name}',
                       {'barsOver': m['barsOver'], 'bars': [(b['text'], b['sw'], b['cw']) for b in m['bars']]})
@@ -658,6 +750,149 @@ def main():
                     }""")
                     bpage.wait_for_timeout(260)
                     shot(bpage, 'oversight_%s_bars.jpg' % ('390x844' if name == '390x844' else '480x640'))
+                elif name == '1440x900':
+                    bpage.evaluate("""() => {
+                      const el = [...document.querySelectorAll('.nc-ascii.nc-progress')]
+                        .find(e => e.textContent.indexOf('45105/500000') >= 0);
+                      if (el) el.scrollIntoView({ block: 'center' });
+                    }""")
+                    bpage.wait_for_timeout(260)
+                    shot(bpage, 'oversight_1440x900_bars.jpg')
+            # Direct full-label formatter checks (product + generic labels/values).
+            direct = bpage.evaluate("""() => {
+              const NA = window.NeuralASCII;
+              const cases = [
+                { key: 'context38', label: 'Контекст', value: 28, text: '28%', width: 38, labelWidth: 6 },
+                { key: 'context26', label: 'Контекст', value: 28, text: '18240/64000', width: 26, labelWidth: 6 },
+                { key: 'context20', label: 'Контекст', value: 28, text: '18240/64000', width: 20, labelWidth: 6 },
+                { key: 'tokens26', label: 'Токены', value: 9, text: '45105/500000', width: 26, labelWidth: 6 },
+                { key: 'calls26', label: 'Фон', value: 37.5, text: '75/200', width: 26, labelWidth: 6 },
+                { key: 'longlabel26', label: 'Очень длинная метка', value: 5,
+                  text: '1234567890/9876543210', width: 26, labelWidth: 6 },
+                { key: 'longlabel20', label: 'Очень длинная метка', value: 5,
+                  text: '1234567890123/9876543210987', width: 20, labelWidth: 6 }
+              ];
+              return cases.map(c => {
+                const out = NA.valuesProgress([{ label: c.label, value: c.value, text: c.text }],
+                  { width: c.width, labelWidth: c.labelWidth });
+                const norm = (s) => String(s).replace(/\\s+/g, '');
+                const lines = out.split('\\n');
+                return {
+                  key: c.key, label: c.label, text: c.text, width: c.width, labelWidth: c.labelWidth,
+                  out: out, lines: lines, lineLens: lines.map(l => l.length),
+                  labelFull: norm(out).indexOf(norm(c.label)) >= 0,
+                  valueFull: norm(out).indexOf(norm(c.text)) >= 0,
+                  ellipsis: out.indexOf('…') >= 0,
+                  glyphs: /[█░]/.test(out)
+                };
+              });
+            }""")
+            bars_res['directLabels'] = direct
+            for c in direct:
+                check(c['labelFull'], 'full label preserved: ' + c['key'] + ' ' + c['label'], c)
+                check(c['valueFull'], 'full value preserved: ' + c['key'] + ' ' + c['text'], c)
+                check(all(n <= c['width'] for n in c['lineLens']) and c['glyphs'] and not c['ellipsis'],
+                      'label/value lines fit and not abbreviated: ' + c['key'], c)
+            # Product ctlContextBar on Oversight memory tab (full Контекст label).
+            mem_tab = {}
+            for name, w, h in [('320x700', 320, 700), ('1440x900', 1440, 900)]:
+                bpage.set_viewport_size({'width': w, 'height': h})
+                bpage.wait_for_timeout(500)
+                try:
+                    tab = bpage.locator('[data-oversight-tabs] .oversight-tabs__row button',
+                                        has_text='Память и интеллект').first
+                    if tab.count() and tab.is_visible():
+                        tab.click()
+                    else:
+                        trigger = bpage.locator('.oversight-mobile-trigger').first
+                        trigger.click()
+                        bpage.wait_for_timeout(220)
+                        bpage.locator('.oversight-mobile-option',
+                                      has_text='Память и интеллект').first.click()
+                    bpage.wait_for_timeout(900)
+                    wait_overlay_clean(bpage)
+                    bpage.wait_for_timeout(250)
+                    bpage.wait_for_function("""() => [...document.querySelectorAll('.nc-ascii.nc-progress')]
+                      .some(e => e.textContent.indexOf('Контекст') >= 0)""", timeout=6000)
+                    m = bpage.evaluate("""() => {
+                      const bars = [...document.querySelectorAll('.nc-ascii.nc-progress')];
+                      const el = bars.find(e => e.textContent.indexOf('Контекст') >= 0) || null;
+                      const main = document.querySelector('main.scroll-area, .nc-main');
+                      const cs = el ? getComputedStyle(el) : null;
+                      return el ? { text: el.textContent, sw: el.scrollWidth, cw: el.clientWidth,
+                                    fits: el.scrollWidth <= el.clientWidth,
+                                    lines: el.textContent.split('\\n').map(l => l.length),
+                                    hasFullLabel: el.textContent.indexOf('Контекст') >= 0,
+                                    hasAbbrev: el.textContent.indexOf('Конт.') >= 0,
+                                    aria: el.getAttribute('aria-label'), role: el.getAttribute('role'),
+                                    fontSize: cs ? parseFloat(cs.fontSize) : null,
+                                    legacyDom: document.querySelectorAll('.progress, .ctl-progress__track').length,
+                                    gauges: document.querySelectorAll('.nc-gauge-details, [data-neural-gauge]').length,
+                                    mainW: main ? [main.scrollWidth, main.clientWidth] : null } : null;
+                    }""")
+                    mem_tab[name] = m
+                    check(m is not None and m['hasFullLabel'] and not m['hasAbbrev'],
+                          f'Oversight memory context bar full Контекст label at {name}',
+                          m and m.get('text'))
+                    check(m is not None and m['fits'] and
+                          all(n * 7.225 <= m['cw'] + 1 for n in m['lines']),
+                          f'Oversight memory context bar fits at {name}',
+                          m and {'sw': m['sw'], 'cw': m['cw'], 'lines': m['lines']})
+                    check(m is not None and m['role'] == 'progressbar' and m['aria'] and
+                          m['fontSize'] >= 11.95 and m['legacyDom'] == 0 and m['gauges'] == 0,
+                          f'Oversight memory context bar aria/12px/no legacy at {name}',
+                          m and {'aria': m['aria'], 'role': m['role'], 'font': m['fontSize']})
+                    if name == '320x700':
+                        shot(bpage, 'oversight_memory_context_320x700.jpg')
+                        # Rendered product `Контекст` (ctlContextBar, labelWidth 6)
+                        # in the actual 195px / 26-col Web K narrow container.
+                        bpage.evaluate("""() => {
+                          const el = [...document.querySelectorAll('.nc-ascii.nc-progress')]
+                            .find(e => e.textContent.indexOf('Контекст') >= 0);
+                          if (el) { el.style.width = '195px'; el.style.maxWidth = '195px'; }
+                          const vm = window.__adminbotVm;
+                          if (vm && typeof vm._syncNeuralBarFitPx === 'function') vm._syncNeuralBarFitPx();
+                        }""")
+                        bpage.wait_for_timeout(450)
+                        m195 = bpage.evaluate("""() => {
+                          const el = [...document.querySelectorAll('.nc-ascii.nc-progress')]
+                            .find(e => e.textContent.indexOf('Контекст') >= 0);
+                          const vm = window.__adminbotVm || {};
+                          const barOpts = vm._neuralBarOpts || {};
+                          if (!el) return null;
+                          const lines = el.textContent.split('\\n');
+                          return { text: el.textContent, sw: el.scrollWidth, cw: el.clientWidth,
+                                   fits: el.scrollWidth <= el.clientWidth, lines: lines,
+                                   lineLens: lines.map(l => l.length),
+                                   hasFullLabel: el.textContent.indexOf('Контекст') >= 0,
+                                   hasAbbrev: el.textContent.indexOf('Конт.') >= 0,
+                                   widthOpt: barOpts.width, labelWidth: barOpts.labelWidth,
+                                   aria: el.getAttribute('aria-label'), role: el.getAttribute('role') };
+                        }""")
+                        bars_res['memoryContextNarrow195'] = m195
+                        check(m195 is not None and m195['hasFullLabel'] and
+                              not m195['hasAbbrev'] and 'Контекст' in m195['text'],
+                              'rendered ctlContextBar keeps full Контекст at 195px/26 cols', m195)
+                        check(m195 is not None and m195['fits'] and m195['cw'] == 195 and
+                              m195['widthOpt'] == 26 and m195['labelWidth'] == 6 and
+                              all(n <= 26 for n in m195['lineLens']) and
+                              '18240/64000' in m195['text'],
+                              'rendered ctlContextBar fits 195px/26 cols with full value',
+                              m195)
+                        bpage.evaluate("""() => {
+                          const el = [...document.querySelectorAll('.nc-ascii.nc-progress')]
+                            .find(e => e.textContent.indexOf('Контекст') >= 0);
+                          if (el) { el.style.width = ''; el.style.maxWidth = ''; }
+                          const vm = window.__adminbotVm;
+                          if (vm && typeof vm._syncNeuralBarFitPx === 'function') vm._syncNeuralBarFitPx();
+                        }""")
+                        bpage.wait_for_timeout(350)
+                    else:
+                        shot(bpage, 'oversight_memory_context_1440x900.jpg')
+                except Exception as e:
+                    mem_tab[name] = {'error': str(e)[:200]}
+                    check(False, f'Oversight memory context bar at {name}', str(e)[:200])
+            bars_res['memoryTabContext'] = mem_tab
             report['bars'] = bars_res
             bctx.close()
 
@@ -1042,8 +1277,15 @@ def main():
         'help': {k: {'main': v['main'], 'layout': v['layout'], 'badFontsCount': v['badFontsCount'],
                      'clippedCount': v['clippedCount']} for k, v in report.get('help', {}).items()
                  if isinstance(v, dict) and 'main' in v},
+        'identity': {k: report.get(k) for k in [
+            'head_commit', 'product_commit', 'branch', 'worktree_status',
+            'worktree_clean_at_start', 'product_code_clean_vs_product_commit',
+            'probe_script_sha256', 'fixture_server_sha256']},
         'bars': {k: ([{'text': b['text'], 'sw': b['sw'], 'cw': b['cw']} for b in v['bars'] if '45105' in b['text']] if isinstance(v, dict) and 'bars' in v else v)
                  for k, v in report.get('bars', {}).items()},
+        'directLabels': {c['key']: {'lineLens': c['lineLens'], 'labelFull': c['labelFull'],
+                                    'valueFull': c['valueFull'], 'out': c['out']}
+                         for c in report.get('bars', {}).get('directLabels', [])},
         'navHelp': {k: report.get('navigation', {}).get('helpNaturalScrolled', {}).get(k)
                     for k in ['overlaySpanMs', 'maxTargets', 'maxOverlays', 'clears', 'final']},
         'navInject': report.get('navigation', {}).get('injectedResetAfterEngine', {}),
