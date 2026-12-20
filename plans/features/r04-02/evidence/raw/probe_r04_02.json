@@ -1,0 +1,3525 @@
+{
+  "probe": "R04-02 heartbeat rendered evidence (ADMIN-UI-R2-CORRECTIVE-04)",
+  "timestamp": "2026-12-20T06:06:54Z",
+  "head_commit": "a0449ec56356f77e743110d767586b80b8489b28",
+  "base_commit": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
+  "product_commit": "a0449ec56356f77e743110d767586b80b8489b28",
+  "branch": "feature/r04-02-heartbeat",
+  "worktree_status_at_start": [],
+  "probe_script_path": "plans/features/r04-02/evidence/scripts/probe_r04_02.py",
+  "probe_script_sha256": "5d268a53b5e1fa7ab25600d46503047bc446720dbfea849c005024e231dbcabf",
+  "fixture_server_path": "plans/features/admin-ui-r2-corrective-03/evidence/scripts/fixture_server.py",
+  "fixture_server_sha256": "7f278d09037da4a8f41b9a8a1e30de3d36a1764f2b827fcefa5b8c5673e24a0f",
+  "environment_note": "Headless Chromium/SwiftShader loopback fixture; no production, Telegram, real device/Android WebView, or live network. Background/visibility change is emulated via document.hidden override + visibilitychange dispatch; not an OS sleep test.",
+  "checks": [
+    {
+      "ok": true,
+      "msg": "1440 uses wide layout",
+      "detail": {
+        "rows": 15,
+        "cols": 72,
+        "opts": {
+          "series": [
+            0.511
+          ],
+          "value": 51.1,
+          "label": "CPU",
+          "unit": "%",
+          "state": "healthy",
+          "compact": false,
+          "cols": 72
+        }
+      }
+    },
+    {
+      "ok": true,
+      "msg": "1440 measured container yields 72 columns",
+      "detail": 72
+    },
+    {
+      "ok": true,
+      "msg": "1440 wide geometry/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "1440 heartbeat fits container/main without horizontal overflow",
+      "detail": {
+        "sw": 527,
+        "cw": 527,
+        "docOverflow": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "readable 12px font with integer 13px row height",
+      "detail": {
+        "fontSize": 12,
+        "lineHeight": 13
+      }
+    },
+    {
+      "ok": true,
+      "msg": "heartbeat/card not transform-scaled",
+      "detail": {
+        "pre": "none",
+        "wrap": "none",
+        "seg": "none"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "spaces preserved, wrapping disabled",
+      "detail": {
+        "ws": "pre",
+        "ow": "normal",
+        "wb": "normal"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "ligatures/kerning disabled",
+      "detail": {
+        "ligatures": "none",
+        "kerning": "none",
+        "features": "\"calt\" 0, \"clig\" 0, \"liga\" 0"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "line/block/space/readout glyphs share one advance",
+      "detail": {
+        "spread": 0,
+        "widths": {
+          "0": 7.234375,
+          "│": 7.234375,
+          "─": 7.234375,
+          "█": 7.234375,
+          "▄": 7.234375,
+          "▀": 7.234375,
+          "╭": 7.234375,
+          "╮": 7.234375,
+          "╰": 7.234375,
+          "╯": 7.234375,
+          "╷": 7.234375,
+          "┴": 7.234375,
+          "·": 7.234375,
+          " ": 7.234375,
+          "—": 7.234375,
+          "%": 7.234375
+        }
+      }
+    },
+    {
+      "ok": true,
+      "msg": "app measured equal heartbeat glyph advance",
+      "detail": {
+        "hbCh": 7.234375,
+        "spread": 0,
+        "equal": true
+      }
+    },
+    {
+      "ok": true,
+      "msg": "heartbeat adapter uses same CPU sample as Server",
+      "detail": {
+        "optsValue": 51.1,
+        "serverCpu": 51.1
+      }
+    },
+    {
+      "ok": true,
+      "msg": "Server displays exact 51.1% CPU",
+      "detail": "CPU    █ █ █ █ ░ ░ ░ ░ ░   51.1%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%"
+    },
+    {
+      "ok": true,
+      "msg": "big number rendered from real CPU"
+    },
+    {
+      "ok": true,
+      "msg": "one state badge near title (normal)",
+      "detail": {
+        "count": 1,
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "normal state removes repeated health sentence row",
+      "detail": {
+        "present": false,
+        "visible": false,
+        "text": ""
+      }
+    },
+    {
+      "ok": true,
+      "msg": "normal header has no repeated load sentence",
+      "detail": "\nСердцебиение\nнорма"
+    },
+    {
+      "ok": true,
+      "msg": "tooltip keeps exact CPU, smoothed combined load 61% and observation time",
+      "detail": {
+        "cpu": "51.1%",
+        "mem": "61%",
+        "disk": "51%",
+        "bot": "polling",
+        "updated": "20.12.2026, 06:06:57",
+        "load": "61%",
+        "reason": "нагрузка в норме 61%"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "mouse tooltip opens below widget without covering trace and stays in viewport",
+      "detail": {
+        "open": true,
+        "text": "норма — нагрузка в норме 61% CPU: 51.1% · RAM: 61% · Диск: 51% Общая нагрузка: 61% — сглаженная оценка по CPU, RAM и диску Статус: polling · Обновлено: 20.12.2026, 06:06:57 ЭКГ декоративна · не история CPU",
+        "overlapTrace": false,
+        "belowWrap": true,
+        "role": "tooltip",
+        "z": "55",
+        "rightWithin": true
+      }
+    },
+    {
+      "ok": true,
+      "msg": "tooltip details explain smoothed load, decorative ECG, exact value/time",
+      "detail": "норма — нагрузка в норме 61% CPU: 51.1% · RAM: 61% · Диск: 51% Общая нагрузка: 61% — сглаженная оценка по CPU, RAM и диску Статус: polling · Обновлено: 20.12.2026, 06:06:57 ЭКГ декоративна · не история CPU"
+    },
+    {
+      "ok": true,
+      "msg": "tooltip closes on mouseleave/Escape and opens by keyboard",
+      "detail": {
+        "leave": true,
+        "enter": true,
+        "esc": true
+      }
+    },
+    {
+      "ok": true,
+      "msg": "wide sequential frames animate sweep and heart pulse",
+      "detail": {
+        "hashes": [
+          "921a20fdf8af4968",
+          "d6a00891569de1d6",
+          "e1ff0397a1731e1b",
+          "289263515fd7615a",
+          "8d3d2b05e2f5d1bf",
+          "8998b892e51ec29d",
+          "f372ac774a7d597d",
+          "a9a0bcf4dccde30f"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "msg": "wide sequential frames keep geometry/no collision",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "big number updates to rounded CPU 88 from same Server sample",
+      "detail": {
+        "refreshVia": "button",
+        "beforeT": 17.675200000017877,
+        "afterT": 17.991800000017875,
+        "beforeValue": 51.1,
+        "afterValue": 88,
+        "state": "warning",
+        "badge": "внимание",
+        "healthVisible": true,
+        "healthText": " Внимание повышенная нагрузка 85%",
+        "reason": "повышенная нагрузка 85%"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "warning state shows badge + reason line",
+      "detail": {
+        "state": "warning",
+        "badge": "внимание",
+        "health": " Внимание повышенная нагрузка 85%",
+        "reason": "повышенная нагрузка 85%"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "coordinator phase advances continuously across data update (no reset/jump)",
+      "detail": {
+        "beforeT": 17.675200000017877,
+        "afterT": 17.991800000017875,
+        "delta": 0.31659999999999755
+      }
+    },
+    {
+      "ok": true,
+      "msg": "geometry/no collision after value update",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 0: state healthy and real CPU value",
+      "detail": {
+        "state": "healthy",
+        "value": 0,
+        "reason": "нагрузка в норме 62%",
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 0: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 0 renders real block zero, not dash"
+    },
+    {
+      "ok": true,
+      "msg": "value 7: state healthy and real CPU value",
+      "detail": {
+        "state": "healthy",
+        "value": 7,
+        "reason": "нагрузка в норме 61%",
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 7: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 10: state healthy and real CPU value",
+      "detail": {
+        "state": "healthy",
+        "value": 10,
+        "reason": "нагрузка в норме 61%",
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 10: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 44: state healthy and real CPU value",
+      "detail": {
+        "state": "healthy",
+        "value": 44,
+        "reason": "нагрузка в норме 61%",
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 44: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 51: state healthy and real CPU value",
+      "detail": {
+        "state": "healthy",
+        "value": 51,
+        "reason": "нагрузка в норме 61%",
+        "badge": "норма"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 51: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 88: state warning and real CPU value",
+      "detail": {
+        "state": "warning",
+        "value": 88,
+        "reason": "повышенная нагрузка 78%",
+        "badge": "внимание"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 88: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 88: header shows state/reason line",
+      "detail": " Внимание повышенная нагрузка 78%"
+    },
+    {
+      "ok": true,
+      "msg": "value 99: state critical and real CPU value",
+      "detail": {
+        "state": "critical",
+        "value": 99,
+        "reason": "критическая нагрузка 96%",
+        "badge": "критично"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 99: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 99: header shows state/reason line",
+      "detail": " Сбой критическая нагрузка 96%"
+    },
+    {
+      "ok": true,
+      "msg": "value 100: state critical and real CPU value",
+      "detail": {
+        "state": "critical",
+        "value": 100,
+        "reason": "критическая нагрузка 99%",
+        "badge": "критично"
+      }
+    },
+    {
+      "ok": true,
+      "msg": "value 100: no collision/width violation",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "value 100: header shows state/reason line",
+      "detail": " Сбой критическая нагрузка 99%"
+    },
+    {
+      "ok": true,
+      "msg": "missing sample -> unknown, dash, no fake value",
+      "detail": {
+        "state": "unknown",
+        "reason": "нет данных телеметрии",
+        "value": null,
+        "hasDash": true
+      }
+    },
+    {
+      "ok": true,
+      "msg": "missing reason visible in header",
+      "detail": " Неизвестно нет данных телеметрии"
+    },
+    {
+      "ok": true,
+      "msg": "missing sample geometry/no collision",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "missing sample stops healthy waveform/pulse",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "msg": "stale telemetry -> unknown with distinct stale reason and no pulse",
+      "detail": {
+        "state": "unknown",
+        "reason": "телеметрия устарела",
+        "value": null,
+        "badge": "нет данных",
+        "healthText": " Неизвестно телеметрия устарела",
+        "waveInk": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "recovery after stale/missing returns healthy real value",
+      "detail": {
+        "state": "healthy",
+        "value": 51
+      }
+    },
+    {
+      "ok": true,
+      "msg": "status unavailable -> distinct reason, no fake value, error cause + retry shown",
+      "detail": {
+        "state": "unknown",
+        "reason": "статус недоступен",
+        "value": null,
+        "heartbeatMounted": false,
+        "errorVisible": true,
+        "errorText": "Не удалось получить статус сервера (HTTP 503). Повторить последний успешный ответ экрана: 20.12.2026, 06:07:57. Показаны последние подтверждённые данные, их возраст виден по времени проверки.",
+        "retryVisible": true
+      }
+    },
+    {
+      "ok": true,
+      "msg": "recovery after HTTP 503 via retry",
+      "detail": {
+        "state": "healthy",
+        "value": 51
+      }
+    },
+    {
+      "ok": true,
+      "msg": "disabled bot -> disabled state, distinct reason, stopped pulse",
+      "detail": {
+        "state": "disabled",
+        "reason": "бот остановлен (не авария)",
+        "badge": "остановлен",
+        "healthText": " Выключено бот остановлен (не авария)",
+        "waveInk": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 320: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 320: no container/page horizontal overflow",
+      "detail": {
+        "sw": 238,
+        "cw": 238,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 320: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 32,
+        "compact": true,
+        "hbPx": 238,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 320: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 32,
+        "expect": 32,
+        "hbPx": 238,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 320: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 320: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 360: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 360: no container/page horizontal overflow",
+      "detail": {
+        "sw": 278,
+        "cw": 278,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 360: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 38,
+        "compact": true,
+        "hbPx": 278,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 360: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 38,
+        "expect": 38,
+        "hbPx": 278,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 360: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 360: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 390: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 390: no container/page horizontal overflow",
+      "detail": {
+        "sw": 308,
+        "cw": 308,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 390: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 42,
+        "compact": true,
+        "hbPx": 308,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 390: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 42,
+        "expect": 42,
+        "hbPx": 308,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 390: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 390: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 412: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 412: no container/page horizontal overflow",
+      "detail": {
+        "sw": 330,
+        "cw": 330,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 412: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 45,
+        "compact": true,
+        "hbPx": 330,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 412: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 45,
+        "expect": 45,
+        "hbPx": 330,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 412: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 412: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 600: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 600: no container/page horizontal overflow",
+      "detail": {
+        "sw": 510,
+        "cw": 510,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 600: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 70,
+        "compact": true,
+        "hbPx": 510,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 600: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 70,
+        "expect": 70,
+        "hbPx": 510,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 600: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 600: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 639: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 639: no container/page horizontal overflow",
+      "detail": {
+        "sw": 549,
+        "cw": 549,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 639: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 75,
+        "compact": false,
+        "hbPx": 549,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 639: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 75,
+        "expect": 75,
+        "hbPx": 549,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 639: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 639: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 640: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 640: no container/page horizontal overflow",
+      "detail": {
+        "sw": 550,
+        "cw": 550,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 640: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 75,
+        "compact": false,
+        "hbPx": 550,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 640: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 75,
+        "expect": 75,
+        "hbPx": 550,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 640: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 640: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 641: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 641: no container/page horizontal overflow",
+      "detail": {
+        "sw": 551,
+        "cw": 551,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 641: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 76,
+        "compact": false,
+        "hbPx": 551,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 641: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 76,
+        "expect": 76,
+        "hbPx": 551,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 641: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 641: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 650: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 650: no container/page horizontal overflow",
+      "detail": {
+        "sw": 560,
+        "cw": 560,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 650: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 77,
+        "compact": false,
+        "hbPx": 560,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 650: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 77,
+        "expect": 77,
+        "hbPx": 560,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 650: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 650: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 768: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 768: no container/page horizontal overflow",
+      "detail": {
+        "sw": 641,
+        "cw": 641,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 768: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 88,
+        "compact": false,
+        "hbPx": 641,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 768: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 88,
+        "expect": 88,
+        "hbPx": 641,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 768: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 768: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 860: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 860: no container/page horizontal overflow",
+      "detail": {
+        "sw": 733,
+        "cw": 733,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 860: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 101,
+        "compact": false,
+        "hbPx": 733,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 860: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 101,
+        "expect": 101,
+        "hbPx": 733,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 860: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 860: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: no container/page horizontal overflow",
+      "detail": {
+        "sw": 896,
+        "cw": 896,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 123,
+        "compact": false,
+        "hbPx": 896,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 123,
+        "expect": 123,
+        "hbPx": 896,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1023: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: no container/page horizontal overflow",
+      "detail": {
+        "sw": 397,
+        "cw": 397,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 54,
+        "compact": true,
+        "hbPx": 397,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 54,
+        "expect": 54,
+        "hbPx": 397,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1024: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: no container/page horizontal overflow",
+      "detail": {
+        "sw": 398,
+        "cw": 398,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 54,
+        "compact": true,
+        "hbPx": 398,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 54,
+        "expect": 54,
+        "hbPx": 398,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1025: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: no container/page horizontal overflow",
+      "detail": {
+        "sw": 477,
+        "cw": 477,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 65,
+        "compact": true,
+        "hbPx": 477,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 65,
+        "expect": 65,
+        "hbPx": 477,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1366: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: no container/page horizontal overflow",
+      "detail": {
+        "sw": 521,
+        "cw": 521,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 71,
+        "compact": true,
+        "hbPx": 521,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 71,
+        "expect": 71,
+        "hbPx": 521,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1431: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: no container/page horizontal overflow",
+      "detail": {
+        "sw": 521,
+        "cw": 521,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 71,
+        "compact": true,
+        "hbPx": 521,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 71,
+        "expect": 71,
+        "hbPx": 521,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1432: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: no container/page horizontal overflow",
+      "detail": {
+        "sw": 522,
+        "cw": 522,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 72,
+        "compact": false,
+        "hbPx": 522,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 72,
+        "expect": 72,
+        "hbPx": 522,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1433: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: no container/page horizontal overflow",
+      "detail": {
+        "sw": 527,
+        "cw": 527,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 72,
+        "compact": false,
+        "hbPx": 527,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 72,
+        "expect": 72,
+        "hbPx": 527,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1440: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: layout/no collision valid",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: no container/page horizontal overflow",
+      "detail": {
+        "sw": 613,
+        "cw": 613,
+        "doc": false,
+        "main": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: layout chosen by measured cols (<72 compact)",
+      "detail": {
+        "cols": 84,
+        "compact": false,
+        "hbPx": 613,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: cols match measured inner width/font metrics",
+      "detail": {
+        "cols": 84,
+        "expect": 84,
+        "hbPx": 613,
+        "hbCh": 7.234375
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: readable font + equal glyph advance",
+      "detail": {
+        "fontSize": 12,
+        "spread": 0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "width 1600: same document after resize (no reload)"
+    },
+    {
+      "ok": true,
+      "msg": "resize without reload keeps animation phase advancing (no reset)",
+      "detail": {
+        "firstT": 1.3822000000178813,
+        "lastT": 16.148200000035732
+      }
+    },
+    {
+      "ok": true,
+      "msg": "layout transition observed around 1024",
+      "detail": [
+        [
+          1023,
+          false,
+          123
+        ],
+        [
+          1024,
+          true,
+          54
+        ],
+        [
+          1025,
+          true,
+          54
+        ]
+      ]
+    },
+    {
+      "ok": true,
+      "msg": "layout transition observed around 1432",
+      "detail": [
+        [
+          1431,
+          true,
+          71
+        ],
+        [
+          1432,
+          true,
+          71
+        ],
+        [
+          1433,
+          false,
+          72
+        ]
+      ]
+    },
+    {
+      "ok": true,
+      "msg": "layout transition observed around 640",
+      "detail": [
+        [
+          600,
+          true,
+          70
+        ],
+        [
+          639,
+          false,
+          75
+        ],
+        [
+          640,
+          false,
+          75
+        ],
+        [
+          641,
+          false,
+          76
+        ]
+      ]
+    },
+    {
+      "ok": true,
+      "msg": "390 compact layout valid/fits/no collision",
+      "detail": {
+        "rows": 28,
+        "cols": 42,
+        "viol": []
+      }
+    },
+    {
+      "ok": true,
+      "msg": "compact sequential frames animate sweep/heart with valid geometry",
+      "detail": {
+        "hashes": [
+          "85372cd8a604732b",
+          "6238977b0bb96e0c",
+          "0c5e24f6534af32a",
+          "ee163b16601ce83b",
+          "82a95c5d1a01dbe7",
+          "afde07eebef88ab0",
+          "74fe7f7f4bda2f24",
+          "8749110db073e0e3",
+          "9cdf324cbfb1c014"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "ok": true,
+      "msg": "touch tap opens tooltip on mobile without viewport overflow/cover",
+      "detail": {
+        "open": true,
+        "text": "норма — нагрузка в норме 61% CPU: 51.1% · RAM: 61% · Диск: 51% Общая нагрузка: 61% — сглаженная оценка по CPU, RAM и диску Статус: polling · Обновлено: 20.12.2026, 06:08:37 ЭКГ декоративна · не история CPU",
+        "role": "tooltip",
+        "rightWithin": true,
+        "leftWithin": true,
+        "overlapTrace": false
+      }
+    },
+    {
+      "ok": true,
+      "msg": "touch outside closes tooltip"
+    },
+    {
+      "ok": true,
+      "msg": "hidden tab pauses heartbeat coordinator phase",
+      "detail": {
+        "start": 2.091699999999999,
+        "end": 2.091699999999999,
+        "delta": 0.0
+      }
+    },
+    {
+      "ok": true,
+      "msg": "resume continues phase without background jump",
+      "detail": {
+        "pausedT": 2.091699999999999,
+        "resumedT": 2.9718999999880786,
+        "delta": 0.8801999999880796
+      }
+    },
+    {
+      "ok": true,
+      "msg": "status reflow after return keeps healthy value/layout",
+      "detail": {
+        "state": "healthy",
+        "value": 51.1,
+        "viol": []
+      }
+    },
+    {
+      "ok": true,
+      "msg": "fractional-DPR rendering keeps continuous vertical block/trace runs (no seams)",
+      "detail": {
+        "maxRun": 157,
+        "topRuns": [
+          [
+            157,
+            75,
+            231,
+            232
+          ],
+          [
+            157,
+            75,
+            231,
+            5
+          ],
+          [
+            157,
+            75,
+            231,
+            4
+          ],
+          [
+            100,
+            356,
+            455,
+            281
+          ],
+          [
+            100,
+            356,
+            455,
+            280
+          ],
+          [
+            100,
+            356,
+            455,
+            279
+          ]
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "msg": "no page errors across probe",
+      "detail": []
+    }
+  ],
+  "failures": [],
+  "environment": {
+    "browser": "156.0.8078.129"
+  },
+  "initial_1440": {
+    "view": [
+      1440,
+      900
+    ],
+    "dpr": 1,
+    "token": "r04-02-1797746816488",
+    "rows": 15,
+    "cols": 72,
+    "lens": [
+      72
+    ],
+    "text": "                                                                        \n                                                  │                     \n                                                  │        CPU %        \n                     ╷                          ╷ │                     \n   ·    ·    ·    ·  │ ·    ·    ·    ·         │ │    ██████  ████     \n                     │                          │ │    ██        ██     \n                     │                          │ │    ██████    ██     \n   ·    ·    ·    ·  │ ·    ·    ·    ·         │ │        ██    ██     \n      ╭─╮            │     ╭─╮                  │ │    ██████  ██████   \n     ╭╯ ╰╮    ╭─╮    │    ╭╯ ╰╮    ╭─╮          │ │                     \n ╭───╯   ╰────╯ ╰───╮│╭───╯   ╰────╯ ╰──    ───╮│ │        ▄█▄█▄        \n ╯                  ╰┴╯                        ╰┴ │         ▀█▀         \n                                                  │                     \n   ·    ·    ·    ·    ·    ·    ·    ·         · │                     \n                                                                        ",
+    "sw": 527,
+    "cw": 527,
+    "fits": true,
+    "preRect": [
+      572,
+      357,
+      527,
+      203
+    ],
+    "wrapRect": [
+      572,
+      357,
+      527,
+      203
+    ],
+    "segRect": [
+      559,
+      289,
+      552,
+      289
+    ],
+    "fontFamily": "\"Adminbot Heartbeat Mono\", ui-monospace, \"Cascadia Mono\", \"DejaVu Sans Mono\", Consolas, \"Liberation Mono\", monospace",
+    "fontSize": 12,
+    "lineHeightPx": 13,
+    "whiteSpace": "pre",
+    "overflowWrap": "normal",
+    "wordBreak": "normal",
+    "ligatures": "none",
+    "featureSettings": "\"calt\" 0, \"clig\" 0, \"liga\" 0",
+    "fontKerning": "none",
+    "textRendering": "geometricprecision",
+    "transform": "none",
+    "wrapTransform": "none",
+    "segTransform": "none",
+    "glyphWidths": {
+      "0": 7.234375,
+      "│": 7.234375,
+      "─": 7.234375,
+      "█": 7.234375,
+      "▄": 7.234375,
+      "▀": 7.234375,
+      "╭": 7.234375,
+      "╮": 7.234375,
+      "╰": 7.234375,
+      "╯": 7.234375,
+      "╷": 7.234375,
+      "┴": 7.234375,
+      "·": 7.234375,
+      " ": 7.234375,
+      "—": 7.234375,
+      "%": 7.234375
+    },
+    "glyphSpread": 0,
+    "hbPx": 527,
+    "hbCh": 7.234375,
+    "hbSpread": 0,
+    "hbEqual": true,
+    "opts": {
+      "series": [
+        0.511
+      ],
+      "value": 51.1,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": false,
+      "cols": 72
+    },
+    "value": 51.1,
+    "state": "healthy",
+    "reason": "нагрузка в норме 61%",
+    "ema": 0.61,
+    "tip": {
+      "cpu": "51.1%",
+      "mem": "61%",
+      "disk": "51%",
+      "bot": "polling",
+      "updated": "20.12.2026, 06:06:57",
+      "load": "61%",
+      "reason": "нагрузка в норме 61%"
+    },
+    "badgeText": "норма",
+    "badgeCount": 1,
+    "badgeClass": "badge badge-ok",
+    "healthPresent": false,
+    "healthVisible": false,
+    "healthText": "",
+    "headText": "\nСердцебиение\nнорма",
+    "coord": {
+      "t": 1.5295000000178813,
+      "fps": 25,
+      "visible": true,
+      "reduced": false
+    },
+    "docOverflow": false,
+    "bodyOverflow": false,
+    "mainOverflow": false,
+    "statusBarsText": "CPU    █ █ █ █ ░ ░ ░ ░ ░   51.1%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+    "statusSysCpu": 51.1
+  },
+  "tooltip_desktop": {
+    "open": {
+      "open": true,
+      "text": "норма — нагрузка в норме 61% CPU: 51.1% · RAM: 61% · Диск: 51% Общая нагрузка: 61% — сглаженная оценка по CPU, RAM и диску Статус: polling · Обновлено: 20.12.2026, 06:06:57 ЭКГ декоративна · не история CPU",
+      "overlapTrace": false,
+      "belowWrap": true,
+      "role": "tooltip",
+      "z": "55",
+      "rightWithin": true
+    },
+    "closedOnLeave": true,
+    "openOnEnter": true,
+    "closedOnEscape": true
+  },
+  "frames_wide": [
+    {
+      "i": 0,
+      "t": 5.5389000000178825,
+      "textHash": "921a20fdf8af4968",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "       ▄█▄█▄        \n        ▀█▀         \n                    "
+    },
+    {
+      "i": 1,
+      "t": 6.888900000017881,
+      "textHash": "d6a00891569de1d6",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "      ▄██▄██▄       \n       ▀███▀        \n         ▀          "
+    },
+    {
+      "i": 2,
+      "t": 8.61210000001788,
+      "textHash": "e1ff0397a1731e1b",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "      ▄██▄██▄       \n       ▀███▀        \n         ▀          "
+    },
+    {
+      "i": 3,
+      "t": 10.20540000001788,
+      "textHash": "289263515fd7615a",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "      ▄██▄██▄       \n       ▀███▀        \n         ▀          "
+    },
+    {
+      "i": 4,
+      "t": 11.528700000017881,
+      "textHash": "8d3d2b05e2f5d1bf",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "       ▄█▄█▄        \n        ▀█▀         \n                    "
+    },
+    {
+      "i": 5,
+      "t": 13.035400000017878,
+      "textHash": "8998b892e51ec29d",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "       ▄█▄█▄        \n        ▀█▀         \n                    "
+    },
+    {
+      "i": 6,
+      "t": 14.645200000017885,
+      "textHash": "f372ac774a7d597d",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "       ▄█▄█▄        \n        ▀█▀         \n                    "
+    },
+    {
+      "i": 7,
+      "t": 16.598600000017882,
+      "textHash": "a9a0bcf4dccde30f",
+      "rows": 15,
+      "cols": 72,
+      "value": 51.1,
+      "state": "healthy",
+      "layoutErrors": [],
+      "heart": "       ▄█▄█▄        \n        ▀█▀         \n                    "
+    }
+  ],
+  "update_88": {
+    "refreshVia": "button",
+    "beforeT": 17.675200000017877,
+    "afterT": 17.991800000017875,
+    "beforeValue": 51.1,
+    "afterValue": 88,
+    "state": "warning",
+    "badge": "внимание",
+    "healthVisible": true,
+    "healthText": " Внимание повышенная нагрузка 85%",
+    "reason": "повышенная нагрузка 85%"
+  },
+  "value_matrix": {
+    "0": {
+      "state": "healthy",
+      "reason": "нагрузка в норме 62%",
+      "value": 0,
+      "digitsMask": "   ·   │·    ·    ·    ·   │·    ·    ·         · │        ██████       \n       │                   │                      │        ██  ██       \n       │                   │                      │        ██  ██       \n   ·   │·    ·    ·    ·   │·    ·    ·         · │        ██  ██       \n       │     ╭─╮           │     ╭─╮              │        ██████       ",
+      "badge": "норма",
+      "healthVisible": false,
+      "healthText": "",
+      "violations": [],
+      "waveInk": 77
+    },
+    "7": {
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "value": 7,
+      "digitsMask": "   ·    ·    ·         ·   │·    ·    ·    ·   │· │        ██████       \n                           │                   │  │            ██       \n                           │                   │  │            ██       \n   ·    ·    ·         ·   │·    ·    ·    ·   │· │            ██       \n     ╭─╮                   │     ╭─╮           │  │            ██       ",
+      "badge": "норма",
+      "healthVisible": false,
+      "healthText": "",
+      "violations": [],
+      "waveInk": 78
+    },
+    "10": {
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "value": 10,
+      "digitsMask": "   ·    ·    ·    ·│   ·    ·    ·         ·   │· │    ████    ██████   \n                   │                           │  │      ██    ██  ██   \n                   │                           │  │      ██    ██  ██   \n   ·    ·    ·    ·│   ·    ·    ·         ·   │· │      ██    ██  ██   \n     ╭─╮           │     ╭─╮                   │  │    ██████  ██████   ",
+      "badge": "норма",
+      "healthVisible": false,
+      "healthText": "",
+      "violations": [],
+      "waveInk": 77
+    },
+    "44": {
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "value": 44,
+      "digitsMask": "   ·         ·    ·│   ·    ·    ·    ·  │ ·    · │    ██  ██  ██  ██   \n                   │                     │        │    ██  ██  ██  ██   \n                   │                     │        │    ██████  ██████   \n   ·         ·    ·│   ·    ·    ·    ·  │ ·    · │        ██      ██   \n ╮                 │     ╭─╮             │     ╭─ │        ██      ██   ",
+      "badge": "норма",
+      "healthVisible": false,
+      "healthText": "",
+      "violations": [],
+      "waveInk": 76
+    },
+    "51": {
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "value": 51,
+      "digitsMask": "   ·    ·    ·│   ·    ·    ·    ·    ·  │ ·    · │    ██████  ████     \n              │                          │        │    ██        ██     \n              │                          │        │    ██████    ██     \n   ·    ·    ·│   ·    ·    ·    ·    ·  │ ·    · │        ██    ██     \n ╮            │     ╭─╮                  │     ╭─ │    ██████  ██████   ",
+      "badge": "норма",
+      "healthVisible": false,
+      "healthText": "",
+      "violations": [],
+      "waveInk": 76
+    },
+    "88": {
+      "state": "warning",
+      "reason": "повышенная нагрузка 78%",
+      "value": 88,
+      "digitsMask": "   ·         ·│   ·    ·    ·    ·  │ ·    ·    · │    ██████  ██████   \n              │                     │             │    ██  ██  ██  ██   \n              │                     │             │    ██████  ██████   \n   ·         ·│   ·    ·    ·    ·  │ ·    ·    · │    ██  ██  ██  ██   \n              │     ╭─╮             │     ╭─╮     │    ██████  ██████   ",
+      "badge": "внимание",
+      "healthVisible": true,
+      "healthText": " Внимание повышенная нагрузка 78%",
+      "violations": [],
+      "waveInk": 77
+    },
+    "99": {
+      "state": "critical",
+      "reason": "критическая нагрузка 96%",
+      "value": 99,
+      "digitsMask": "   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │    ██████  ██████   \n                                                  │    ██  ██  ██  ██   \n                                                  │    ██████  ██████   \n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │        ██      ██   \n                                                  │    ██████  ██████   ",
+      "badge": "критично",
+      "healthVisible": true,
+      "healthText": " Сбой критическая нагрузка 96%",
+      "violations": [],
+      "waveInk": 0
+    },
+    "100": {
+      "state": "critical",
+      "reason": "критическая нагрузка 99%",
+      "value": 100,
+      "digitsMask": "   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │ ████   ██████ ██████\n                                                  │   ██   ██  ██ ██  ██\n                                                  │   ██   ██  ██ ██  ██\n   ·    ·    ·    ·    ·    ·    ·    ·    ·    · │   ██   ██  ██ ██  ██\n                                                  │ ██████ ██████ ██████",
+      "badge": "критично",
+      "healthVisible": true,
+      "healthText": " Сбой критическая нагрузка 99%",
+      "violations": [],
+      "waveInk": 0
+    }
+  },
+  "missing": {
+    "state": "unknown",
+    "reason": "нет данных телеметрии",
+    "value": null,
+    "badge": "нет данных",
+    "healthVisible": true,
+    "healthText": " Неизвестно нет данных телеметрии",
+    "hasDash": true,
+    "waveInk": 0,
+    "violations": []
+  },
+  "stale": {
+    "state": "unknown",
+    "reason": "телеметрия устарела",
+    "value": null,
+    "badge": "нет данных",
+    "healthText": " Неизвестно телеметрия устарела",
+    "waveInk": 0
+  },
+  "unavailable": {
+    "state": "unknown",
+    "reason": "статус недоступен",
+    "value": null,
+    "heartbeatMounted": false,
+    "errorVisible": true,
+    "errorText": "Не удалось получить статус сервера (HTTP 503). Повторить последний успешный ответ экрана: 20.12.2026, 06:07:57. Показаны последние подтверждённые данные, их возраст виден по времени проверки.",
+    "retryVisible": true
+  },
+  "disabled": {
+    "state": "disabled",
+    "reason": "бот остановлен (не авария)",
+    "badge": "остановлен",
+    "healthText": " Выключено бот остановлен (не авария)",
+    "waveInk": 0
+  },
+  "widths": {
+    "320": {
+      "view": [
+        320,
+        700
+      ],
+      "rows": 28,
+      "cols": 32,
+      "compact": true,
+      "hbPx": 238,
+      "hbCh": 7.234375,
+      "fitExpect": 32,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 32
+      },
+      "sw": 238,
+      "cw": 238,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 1.3822000000178813,
+      "preRect": [
+        41,
+        2021,
+        238,
+        372
+      ],
+      "segRect": [
+        41,
+        1952,
+        238,
+        441
+      ]
+    },
+    "360": {
+      "view": [
+        360,
+        700
+      ],
+      "rows": 28,
+      "cols": 38,
+      "compact": true,
+      "hbPx": 278,
+      "hbCh": 7.234375,
+      "fitExpect": 38,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 38
+      },
+      "sw": 278,
+      "cw": 278,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 2.3355000000178974,
+      "preRect": [
+        41,
+        178,
+        278,
+        372
+      ],
+      "segRect": [
+        41,
+        109,
+        278,
+        441
+      ]
+    },
+    "390": {
+      "view": [
+        390,
+        700
+      ],
+      "rows": 28,
+      "cols": 42,
+      "compact": true,
+      "hbPx": 308,
+      "hbCh": 7.234375,
+      "fitExpect": 42,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 42
+      },
+      "sw": 308,
+      "cw": 308,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 3.202100000017887,
+      "preRect": [
+        41,
+        -8,
+        308,
+        372
+      ],
+      "segRect": [
+        41,
+        -77,
+        308,
+        441
+      ]
+    },
+    "412": {
+      "view": [
+        412,
+        700
+      ],
+      "rows": 28,
+      "cols": 45,
+      "compact": true,
+      "hbPx": 330,
+      "hbCh": 7.234375,
+      "fitExpect": 45,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 45
+      },
+      "sw": 330,
+      "cw": 330,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 4.138700000017892,
+      "preRect": [
+        41,
+        89,
+        330,
+        372
+      ],
+      "segRect": [
+        41,
+        20,
+        330,
+        441
+      ]
+    },
+    "600": {
+      "view": [
+        600,
+        844
+      ],
+      "rows": 28,
+      "cols": 70,
+      "compact": true,
+      "hbPx": 510,
+      "hbCh": 7.234375,
+      "fitExpect": 70,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 70
+      },
+      "sw": 510,
+      "cw": 510,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 4.992000000017898,
+      "preRect": [
+        45,
+        133,
+        510,
+        372
+      ],
+      "segRect": [
+        45,
+        64,
+        510,
+        441
+      ]
+    },
+    "639": {
+      "view": [
+        639,
+        844
+      ],
+      "rows": 15,
+      "cols": 75,
+      "compact": false,
+      "hbPx": 549,
+      "hbCh": 7.234375,
+      "fitExpect": 75,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 75
+      },
+      "sw": 549,
+      "cw": 549,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 5.661900000017907,
+      "preRect": [
+        45,
+        93,
+        549,
+        203
+      ],
+      "segRect": [
+        45,
+        24,
+        549,
+        272
+      ]
+    },
+    "640": {
+      "view": [
+        640,
+        844
+      ],
+      "rows": 15,
+      "cols": 75,
+      "compact": false,
+      "hbPx": 550,
+      "hbCh": 7.234375,
+      "fitExpect": 75,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 75
+      },
+      "sw": 550,
+      "cw": 550,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 6.448500000017915,
+      "preRect": [
+        45,
+        93,
+        550,
+        203
+      ],
+      "segRect": [
+        45,
+        24,
+        550,
+        272
+      ]
+    },
+    "641": {
+      "view": [
+        641,
+        900
+      ],
+      "rows": 15,
+      "cols": 76,
+      "compact": false,
+      "hbPx": 551,
+      "hbCh": 7.234375,
+      "fitExpect": 76,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 76
+      },
+      "sw": 551,
+      "cw": 551,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 7.101700000017911,
+      "preRect": [
+        45,
+        51,
+        551,
+        203
+      ],
+      "segRect": [
+        45,
+        -18,
+        551,
+        272
+      ]
+    },
+    "650": {
+      "view": [
+        650,
+        900
+      ],
+      "rows": 15,
+      "cols": 77,
+      "compact": false,
+      "hbPx": 560,
+      "hbCh": 7.234375,
+      "fitExpect": 77,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 77
+      },
+      "sw": 560,
+      "cw": 560,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 7.785100000017907,
+      "preRect": [
+        45,
+        51,
+        560,
+        203
+      ],
+      "segRect": [
+        45,
+        -18,
+        560,
+        272
+      ]
+    },
+    "768": {
+      "view": [
+        768,
+        900
+      ],
+      "rows": 15,
+      "cols": 88,
+      "compact": false,
+      "hbPx": 641,
+      "hbCh": 7.234375,
+      "fitExpect": 88,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 88
+      },
+      "sw": 641,
+      "cw": 641,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 8.541600000017906,
+      "preRect": [
+        64,
+        23,
+        641,
+        203
+      ],
+      "segRect": [
+        51,
+        -45,
+        666,
+        271
+      ]
+    },
+    "860": {
+      "view": [
+        860,
+        900
+      ],
+      "rows": 15,
+      "cols": 101,
+      "compact": false,
+      "hbPx": 733,
+      "hbCh": 7.234375,
+      "fitExpect": 101,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 101
+      },
+      "sw": 733,
+      "cw": 733,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 9.844900000017894,
+      "preRect": [
+        64,
+        187,
+        733,
+        203
+      ],
+      "segRect": [
+        51,
+        119,
+        758,
+        271
+      ]
+    },
+    "1023": {
+      "view": [
+        1023,
+        900
+      ],
+      "rows": 15,
+      "cols": 123,
+      "compact": false,
+      "hbPx": 896,
+      "hbCh": 7.234375,
+      "fitExpect": 123,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 123
+      },
+      "sw": 896,
+      "cw": 896,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 10.398200000017894,
+      "preRect": [
+        64,
+        -284,
+        896,
+        203
+      ],
+      "segRect": [
+        51,
+        -352,
+        921,
+        271
+      ]
+    },
+    "1024": {
+      "view": [
+        1024,
+        900
+      ],
+      "rows": 28,
+      "cols": 54,
+      "compact": true,
+      "hbPx": 397,
+      "hbCh": 7.234375,
+      "fitExpect": 54,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 54
+      },
+      "sw": 397,
+      "cw": 397,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 10.398200000017894,
+      "preRect": [
+        286,
+        -468,
+        397,
+        372
+      ],
+      "segRect": [
+        273,
+        -536,
+        422,
+        440
+      ]
+    },
+    "1025": {
+      "view": [
+        1025,
+        900
+      ],
+      "rows": 28,
+      "cols": 54,
+      "compact": true,
+      "hbPx": 398,
+      "hbCh": 7.234375,
+      "fitExpect": 54,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 54
+      },
+      "sw": 398,
+      "cw": 398,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 11.251500000035778,
+      "preRect": [
+        286,
+        304,
+        398,
+        372
+      ],
+      "segRect": [
+        273,
+        236,
+        423,
+        440
+      ]
+    },
+    "1366": {
+      "view": [
+        1366,
+        900
+      ],
+      "rows": 28,
+      "cols": 65,
+      "compact": true,
+      "hbPx": 477,
+      "hbCh": 7.234375,
+      "fitExpect": 65,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 65
+      },
+      "sw": 477,
+      "cw": 477,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 11.954700000035777,
+      "preRect": [
+        548,
+        169,
+        477,
+        372
+      ],
+      "segRect": [
+        535,
+        101,
+        502,
+        440
+      ]
+    },
+    "1431": {
+      "view": [
+        1431,
+        900
+      ],
+      "rows": 28,
+      "cols": 71,
+      "compact": true,
+      "hbPx": 521,
+      "hbCh": 7.234375,
+      "fitExpect": 71,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 71
+      },
+      "sw": 521,
+      "cw": 521,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 13.328100000035766,
+      "preRect": [
+        569,
+        194,
+        521,
+        372
+      ],
+      "segRect": [
+        556,
+        126,
+        546,
+        440
+      ]
+    },
+    "1432": {
+      "view": [
+        1432,
+        900
+      ],
+      "rows": 28,
+      "cols": 71,
+      "compact": true,
+      "hbPx": 521,
+      "hbCh": 7.234375,
+      "fitExpect": 71,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 71
+      },
+      "sw": 521,
+      "cw": 521,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 13.888100000035763,
+      "preRect": [
+        570,
+        194,
+        521,
+        372
+      ],
+      "segRect": [
+        557,
+        126,
+        546,
+        440
+      ]
+    },
+    "1433": {
+      "view": [
+        1433,
+        900
+      ],
+      "rows": 15,
+      "cols": 72,
+      "compact": false,
+      "hbPx": 522,
+      "hbCh": 7.234375,
+      "fitExpect": 72,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 72
+      },
+      "sw": 522,
+      "cw": 522,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 14.461600000035746,
+      "preRect": [
+        570,
+        169,
+        522,
+        203
+      ],
+      "segRect": [
+        557,
+        101,
+        547,
+        289
+      ]
+    },
+    "1440": {
+      "view": [
+        1440,
+        900
+      ],
+      "rows": 15,
+      "cols": 72,
+      "compact": false,
+      "hbPx": 527,
+      "hbCh": 7.234375,
+      "fitExpect": 72,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 72
+      },
+      "sw": 527,
+      "cw": 527,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 15.001600000035744,
+      "preRect": [
+        572,
+        169,
+        527,
+        203
+      ],
+      "segRect": [
+        559,
+        101,
+        552,
+        289
+      ]
+    },
+    "1600": {
+      "view": [
+        1600,
+        900
+      ],
+      "rows": 15,
+      "cols": 84,
+      "compact": false,
+      "hbPx": 613,
+      "hbCh": 7.234375,
+      "fitExpect": 84,
+      "opts": {
+        "series": [
+          0.511,
+          0.88,
+          0,
+          0.07,
+          0.1,
+          0.44,
+          0.51,
+          0.88,
+          0.99,
+          1,
+          null,
+          null,
+          null,
+          0.51,
+          0.511
+        ],
+        "value": 51.1,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 84
+      },
+      "sw": 613,
+      "cw": 613,
+      "fits": true,
+      "fontSize": 12,
+      "lineHeightPx": 13,
+      "glyphSpread": 0,
+      "token": "r04-02-1797746816488",
+      "docOverflow": false,
+      "mainOverflow": false,
+      "violations": [],
+      "badge": "норма",
+      "healthVisible": false,
+      "t": 16.148200000035732,
+      "preRect": [
+        615,
+        161,
+        613,
+        203
+      ],
+      "segRect": [
+        602,
+        93,
+        638,
+        289
+      ]
+    }
+  },
+  "transitions": {
+    "around_640": [
+      [
+        600,
+        true,
+        70
+      ],
+      [
+        639,
+        false,
+        75
+      ],
+      [
+        640,
+        false,
+        75
+      ],
+      [
+        641,
+        false,
+        76
+      ]
+    ],
+    "around_1024": [
+      [
+        1023,
+        false,
+        123
+      ],
+      [
+        1024,
+        true,
+        54
+      ],
+      [
+        1025,
+        true,
+        54
+      ]
+    ],
+    "around_1432": [
+      [
+        1431,
+        true,
+        71
+      ],
+      [
+        1432,
+        true,
+        71
+      ],
+      [
+        1433,
+        false,
+        72
+      ]
+    ]
+  },
+  "mobile_390": {
+    "view": [
+      390,
+      844
+    ],
+    "rows": 28,
+    "cols": 42,
+    "opts": {
+      "series": [
+        0.511,
+        0.88,
+        0,
+        0.07,
+        0.1,
+        0.44,
+        0.51,
+        0.88,
+        0.99,
+        1,
+        null,
+        null,
+        null,
+        0.51,
+        0.511
+      ],
+      "value": 51.1,
+      "label": "CPU",
+      "unit": "%",
+      "state": "healthy",
+      "compact": true,
+      "cols": 42
+    },
+    "hbPx": 308,
+    "hbCh": 7.234375,
+    "fits": true,
+    "sw": 308,
+    "cw": 308,
+    "fontSize": 12,
+    "lineHeightPx": 13,
+    "glyphSpread": 0,
+    "value": 51.1,
+    "state": "healthy",
+    "badgeText": "норма"
+  },
+  "frames_compact": [
+    {
+      "i": 0,
+      "t": 17.77480000003575,
+      "textHash": "85372cd8a604732b",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                 ▄██▄██▄                  \n                  ▀███▀                   \n                    ▀                     "
+    },
+    {
+      "i": 1,
+      "t": 18.96150000003574,
+      "textHash": "6238977b0bb96e0c",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                  ▄█▄█▄                   \n                   ▀█▀                    \n                                          "
+    },
+    {
+      "i": 2,
+      "t": 20.068200000035738,
+      "textHash": "0c5e24f6534af32a",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                 ▄██▄██▄                  \n                 ▀█████▀                  \n                   ▀█▀                    "
+    },
+    {
+      "i": 3,
+      "t": 21.188200000035742,
+      "textHash": "ee163b16601ce83b",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                  ▄█▄█▄                   \n                   ▀█▀                    \n                                          "
+    },
+    {
+      "i": 4,
+      "t": 22.32820000003575,
+      "textHash": "82a95c5d1a01dbe7",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                  ▄█▄█▄                   \n                   ▀█▀                    \n                                          "
+    },
+    {
+      "i": 5,
+      "t": 23.344800000035736,
+      "textHash": "afde07eebef88ab0",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                 ▄██▄██▄                  \n                 ▀█████▀                  \n                   ▀█▀                    "
+    },
+    {
+      "i": 6,
+      "t": 24.328100000035743,
+      "textHash": "74fe7f7f4bda2f24",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                 ▄██▄██▄                  \n                  ▀███▀                   \n                    ▀                     "
+    },
+    {
+      "i": 7,
+      "t": 25.244800000035752,
+      "textHash": "8749110db073e0e3",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                 ▄██▄██▄                  \n                  ▀███▀                   \n                    ▀                     "
+    },
+    {
+      "i": 8,
+      "t": 26.161400000035766,
+      "textHash": "9cdf324cbfb1c014",
+      "rows": 28,
+      "cols": 42,
+      "value": 51.1,
+      "layoutErrors": [],
+      "heart": "                  ▄█▄█▄                   \n                   ▀█▀                    \n                                          "
+    }
+  ],
+  "tooltip_touch": {
+    "open": {
+      "open": true,
+      "text": "норма — нагрузка в норме 61% CPU: 51.1% · RAM: 61% · Диск: 51% Общая нагрузка: 61% — сглаженная оценка по CPU, RAM и диску Статус: polling · Обновлено: 20.12.2026, 06:08:37 ЭКГ декоративна · не история CPU",
+      "role": "tooltip",
+      "rightWithin": true,
+      "leftWithin": true,
+      "overlapTrace": false
+    },
+    "closedOutside": true
+  },
+  "background_emulated": {
+    "note": "document.hidden overridden + visibilitychange dispatched; not real OS/WebView background",
+    "tHiddenStart": 2.091699999999999,
+    "tHiddenEnd": 2.091699999999999,
+    "tResumed": 2.9718999999880786,
+    "state": "healthy",
+    "value": 51.1,
+    "rows": 28,
+    "cols": 42,
+    "fits": true,
+    "violations": [],
+    "coord": {
+      "t": 2.9718999999880786,
+      "fps": 25,
+      "visible": true,
+      "reduced": false
+    }
+  },
+  "fractional_dpr": {
+    "dpr": 1.5,
+    "png": "shots/r0402_dpr15_390_heartbeat.png",
+    "analysis": {
+      "w": 462,
+      "h": 560,
+      "longestRuns": [
+        [
+          157,
+          75,
+          231,
+          232
+        ],
+        [
+          157,
+          75,
+          231,
+          5
+        ],
+        [
+          157,
+          75,
+          231,
+          4
+        ],
+        [
+          100,
+          356,
+          455,
+          281
+        ],
+        [
+          100,
+          356,
+          455,
+          280
+        ],
+        [
+          100,
+          356,
+          455,
+          279
+        ],
+        [
+          100,
+          356,
+          455,
+          278
+        ],
+        [
+          100,
+          356,
+          455,
+          277
+        ],
+        [
+          100,
+          356,
+          455,
+          276
+        ],
+        [
+          100,
+          356,
+          455,
+          275
+        ],
+        [
+          100,
+          356,
+          455,
+          274
+        ],
+        [
+          100,
+          356,
+          455,
+          273
+        ]
+      ],
+      "maxRun": 157
+    }
+  },
+  "pageErrors": [],
+  "checksTotal": 188,
+  "checksFailed": 0
+}
