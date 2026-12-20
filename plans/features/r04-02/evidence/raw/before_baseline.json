@@ -1,0 +1,303 @@
+{
+  "probe": "R04-02 before baseline",
+  "base_commit": "382df005505f8198b5255a1c8a0d6b2a32d0d422",
+  "timestamp": "2026-12-20T06:08:51Z",
+  "baseline_web_index_sha256": "ddb20b89665eb5d669ddcafe39d113e585d9aae2d148c54aa013483cbee7e11e",
+  "baseline_app_sha256": "2e8b4d2626ef89d85bdacf219e5237805ca6da055ef621cf89ecde09758dac16",
+  "baseline_ascii_bundle_sha256": "4b14defea885ceeb856a55e7dab037279ddbfbe931905da0be74a21e10c43b25",
+  "baseline_heartbeat_ts_sha256": "24cacde33eca55dccde294c51c70f598c9dfb923a6ae76d3dcc08023914cfc92",
+  "captures": {
+    "1440x900": {
+      "view": [
+        1440,
+        900
+      ],
+      "rows": 15,
+      "cols": 72,
+      "sw": 527,
+      "cw": 527,
+      "preRect": [
+        572,
+        357,
+        527,
+        202
+      ],
+      "segRect": [
+        559,
+        289,
+        552,
+        289
+      ],
+      "fontSize": 12,
+      "lineHeightPx": 12.96,
+      "hbPx": 527,
+      "hbCh": 7.225,
+      "opts": {
+        "series": [
+          0.23399999999999999
+        ],
+        "value": 23.4,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 72
+      },
+      "value": 23.4,
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "tip": {
+        "cpu": "23%",
+        "mem": "61%",
+        "disk": "51%",
+        "bot": "polling",
+        "updated": "6:08:54 AM",
+        "reason": "нагрузка в норме 61%"
+      },
+      "badge": "норма",
+      "headText": "\nСердцебиение\nнорма\n\nНорма\nнагрузка в норме 61%",
+      "healthText": " Норма нагрузка в норме 61%",
+      "docOverflow": false,
+      "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+      "statusSysCpu": 23.4,
+      "geometry": {
+        "compact26": false,
+        "row2": "                                                 │ CPU                % ",
+        "dividerX": 49,
+        "cpuAt": 51,
+        "pctAt": 70,
+        "digitRows": [
+          4,
+          8
+        ],
+        "heartRows": [
+          10,
+          12
+        ],
+        "separatorRow": 9,
+        "totalRows": 15,
+        "unusedRightPx": 6.8
+      }
+    },
+    "860x640": {
+      "view": [
+        860,
+        640
+      ],
+      "rows": 15,
+      "cols": 72,
+      "sw": 733,
+      "cw": 733,
+      "preRect": [
+        64,
+        284,
+        733,
+        202
+      ],
+      "segRect": [
+        51,
+        216,
+        758,
+        270
+      ],
+      "fontSize": 12,
+      "lineHeightPx": 12.96,
+      "hbPx": 733,
+      "hbCh": 7.225,
+      "opts": {
+        "series": [
+          0.23399999999999999
+        ],
+        "value": 23.4,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": false,
+        "cols": 72
+      },
+      "value": 23.4,
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "tip": {
+        "cpu": "23%",
+        "mem": "61%",
+        "disk": "51%",
+        "bot": "polling",
+        "updated": "6:08:54 AM",
+        "reason": "нагрузка в норме 61%"
+      },
+      "badge": "норма",
+      "headText": "\nСердцебиение\nнорма\n\nНорма\nнагрузка в норме 61%",
+      "healthText": " Норма нагрузка в норме 61%",
+      "docOverflow": false,
+      "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+      "statusSysCpu": 23.4,
+      "geometry": {
+        "compact26": false,
+        "row2": "                                                 │ CPU                % ",
+        "dividerX": 49,
+        "cpuAt": 51,
+        "pctAt": 70,
+        "digitRows": [
+          4,
+          8
+        ],
+        "heartRows": [
+          10,
+          12
+        ],
+        "separatorRow": 9,
+        "totalRows": 15,
+        "unusedRightPx": 212.8
+      }
+    },
+    "390x844": {
+      "view": [
+        390,
+        844
+      ],
+      "rows": 26,
+      "cols": 42,
+      "sw": 308,
+      "cw": 308,
+      "preRect": [
+        41,
+        375,
+        308,
+        339
+      ],
+      "segRect": [
+        41,
+        306,
+        308,
+        408
+      ],
+      "fontSize": 12,
+      "lineHeightPx": 12.72,
+      "hbPx": 308,
+      "hbCh": 7.225,
+      "opts": {
+        "series": [
+          0.23399999999999999
+        ],
+        "value": 23.4,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 42
+      },
+      "value": 23.4,
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "tip": {
+        "cpu": "23%",
+        "mem": "61%",
+        "disk": "51%",
+        "bot": "polling",
+        "updated": "6:08:54 AM",
+        "reason": "нагрузка в норме 61%"
+      },
+      "badge": "норма",
+      "headText": "\nСердцебиение\nнорма\n\nНорма\nнагрузка в норме 61%",
+      "healthText": " Норма нагрузка в норме 61%",
+      "docOverflow": false,
+      "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+      "statusSysCpu": 23.4,
+      "geometry": {
+        "compact26": true,
+        "topR": 16,
+        "digitRows": [
+          18,
+          22
+        ],
+        "heartRows": [
+          23,
+          25
+        ],
+        "separatorRow": null,
+        "bottomMarginRow": null,
+        "labelRow": "CPU                                      %",
+        "heartGapRows": 0,
+        "heartMaxRow": 25,
+        "totalRows": 26,
+        "unusedRightPx": 4.55
+      }
+    },
+    "320x700": {
+      "view": [
+        320,
+        700
+      ],
+      "rows": 26,
+      "cols": 32,
+      "sw": 238,
+      "cw": 238,
+      "preRect": [
+        41,
+        256,
+        238,
+        339
+      ],
+      "segRect": [
+        41,
+        187,
+        238,
+        408
+      ],
+      "fontSize": 12,
+      "lineHeightPx": 12.72,
+      "hbPx": 238,
+      "hbCh": 7.225,
+      "opts": {
+        "series": [
+          0.23399999999999999
+        ],
+        "value": 23.4,
+        "label": "CPU",
+        "unit": "%",
+        "state": "healthy",
+        "compact": true,
+        "cols": 32
+      },
+      "value": 23.4,
+      "state": "healthy",
+      "reason": "нагрузка в норме 61%",
+      "tip": {
+        "cpu": "23%",
+        "mem": "61%",
+        "disk": "51%",
+        "bot": "polling",
+        "updated": "6:08:54 AM",
+        "reason": "нагрузка в норме 61%"
+      },
+      "badge": "норма",
+      "headText": "\nСердцебиение\nнорма\n\nНорма\nнагрузка в норме 61%",
+      "healthText": " Норма нагрузка в норме 61%",
+      "docOverflow": false,
+      "statusBarsText": "CPU    █ █ ░ ░ ░ ░ ░ ░ ░   23.4%\nRAM    █ █ █ █ █ ░ ░ ░ ░     61%\nДиск   █ █ █ █ ░ ░ ░ ░ ░     51%",
+      "statusSysCpu": 23.4,
+      "geometry": {
+        "compact26": true,
+        "topR": 16,
+        "digitRows": [
+          18,
+          22
+        ],
+        "heartRows": [
+          23,
+          25
+        ],
+        "separatorRow": null,
+        "bottomMarginRow": null,
+        "labelRow": "CPU                            %",
+        "heartGapRows": 0,
+        "heartMaxRow": 25,
+        "totalRows": 26,
+        "unusedRightPx": 6.8
+      }
+    },
+    "390_text": "                                          \n                                          \n   ·    ·    ·    ·    ·    ·    ·    ·   \n        ╷                  ╷              \n        │                  │              \n   ·    │    ·    ·    ·   │·    ·    ·   \n        │                  │              \n        │                  │              \n   ·    │    ·    ·    ·   │·    ╭─╮  ·   \n ╭─╮    │    ╭      ╭─╮    │    ╭╯ ╰╮     \n ╯ ╰───╮│╭───╯    ──╯ ╰───╮│╭───╯   ╰──── \n   ·   ╰┴╯   ·    ·    ·  ╰┴╯    ·    ·   \n                                          \n                                          \n                                          \n ──────────────────────────────────────── \nCPU                                      %\n                                          \n              ██████  ██████              \n                  ██      ██              \n              ██████  ██████              \n              ██          ██              \n              ██████  ██████              \n                 ▄██▄██▄                  \n                 ▀█████▀                  \n                   ▀█▀                    "
+  },
+  "pageErrors": []
+}

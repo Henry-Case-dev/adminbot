@@ -9392,6 +9392,8 @@
         // scrollbars (Web K iframe) never make the 12px ASCII pre overflow.
         neuralHbFitPx: null,
         neuralHbChPx: null,
+        neuralHbChSpreadPx: null,
+        neuralHbChEqual: null,
         // SELF-DIAG-01 D6 (`SD1-D6-12/16`): блок «Самодиагностика» на
         // существующей странице «Статус» — снимок фактического состояния +
         // аналитика существующего события `inspect_runtime_called`.
@@ -12918,60 +12920,71 @@
         return { level: 'calm', period: 2.4, label: 'спокойный ' + pct + '%',
                  detail: 'нагрузка в норме', badge: 'badge-ok' };
       },
-      // §15 (T-2602): поля тултипа hover/tap — CPU/RAM/диск/статус/время/причина.
+      // §15 (T-2602): поля тултипа hover/tap — точные CPU/RAM/диск/статус/
+      // время/причина + пояснение сглаженной оценки общей нагрузки.
       heartbeatTip: function () {
         var s = this.statusData || {};
         var server = s.server || {};
-        var pct = function (v) {
-          return (v != null && !isNaN(Number(v))) ? Math.round(Number(v)) + '%' : '—';
+        var pct = function (v, digits) {
+          if (v == null || v === '' || isNaN(Number(v))) return '—';
+          var n = Number(v);
+          var txt = digits ? (Math.round(n * 10) / 10) : Math.round(n);
+          return txt + '%';
         };
         var gen = (s.uptime && s.uptime.generated_at) || null;
-        var updated = '—';
-        if (gen) {
-          try { updated = new Date(gen).toLocaleTimeString(); } catch (e) { /* — */ }
-        }
+        var updated = gen ? _tsStatusLabel(gen, '—') : '—';
+        var ema = (typeof this.hbEma === 'number' && isFinite(this.hbEma))
+          ? (Math.round(this.hbEma * 100) + '%') : '—';
         return {
-          cpu: pct(server.cpu_percent),
+          cpu: pct(server.cpu_percent === undefined ? null : server.cpu_percent, true),
           mem: (server.memory && server.memory.percent != null)
-            ? pct(server.memory.percent) : '—',
+            ? pct(server.memory.percent, false) : '—',
           disk: (server.disk && server.disk.percent != null)
-            ? pct(server.disk.percent) : '—',
+            ? pct(server.disk.percent, false) : '—',
           bot: (s.bot && s.bot.state) || '—',
           updated: updated,
+          load: ema,
           reason: this.hbReason || '',
         };
       },
       heartbeatAria: function () {
         return 'Сердцебиение сервера: ' + this.heartbeat.label +
-          (this.hbReason ? ' — ' + this.hbReason : '');
+          (this.hbReason ? ' — ' + this.hbReason : '') +
+          '; ЭКГ декоративна';
       },
       // ASCII-01/02: real received CPU series adapter for original ascii.rest
       // heartbeat renderer (no synthetic BPM/PQRST). Big number uses the same
-      // latest real sample and unit; no samples -> honest dash.
+      // latest real sample and unit; no samples -> honest dash. Layout is
+      // chosen from the measured inner container width and loaded font cell
+      // advance (wide >=72 full columns; compact below), never by scaling the
+      // card; viewport thresholds remain only as a pre-measure fallback.
       heartbeatAsciiOpts: function () {
         var arr = Array.isArray(this.hbSeries) ? this.hbSeries : [];
         var series = arr.map(function (p) {
           return (p && typeof p.v === 'number' && isFinite(p.v))
             ? Math.max(0, Math.min(1, p.v / 100)) : null;
         });
-        var latest = arr.length ? arr[arr.length - 1].v : null;
+        var last = arr.length ? arr[arr.length - 1] : null;
+        var latest = (last && typeof last.v === 'number' && isFinite(last.v))
+          ? last.v : null;
         var w = Number(this.viewportWidth) || 1024;
-        // Full 72-col recipe needs ~520px inside the health column; stack the
-        // plot/readout when the real column would crop it (narrow phones and
-        // the 3-column desktop health range below ~1415px).
         var compact = w < 640 || (w >= 1024 && w < 1432);
         var cols = 72;
-        if (compact) {
-          var hbPx = Number(this.neuralHbFitPx) || 0;
-          var hbCh = Number(this.neuralHbChPx) || Number(this.neuralBarChPx) || 0;
-          var fitCols = (hbPx > 0 && hbCh > 0)
-            ? Math.floor((hbPx - 1) / hbCh)
-            : Math.floor((w - 90) / 7.3);
-          cols = Math.max(28, Math.min(42, fitCols));
+        var hbPx = Number(this.neuralHbFitPx) || 0;
+        var hbCh = Number(this.neuralHbChPx) || Number(this.neuralBarChPx) || 0;
+        var fitCols = (hbPx > 0 && hbCh > 0)
+          ? Math.floor((hbPx - 1) / hbCh)
+          : 0;
+        if (fitCols >= 20) {
+          cols = fitCols;
+          compact = cols < 72;
+        } else if (compact || w < 640 || (w >= 1024 && w < 1432)) {
+          var fitFallback = Math.floor((w - 90) / 7.3);
+          cols = Math.max(28, Math.min(42, fitFallback));
         }
         return {
           series: series,
-          value: (typeof latest === 'number' && isFinite(latest)) ? latest : null,
+          value: latest,
           label: 'CPU',
           unit: '%',
           state: this.hbState || 'unknown',
@@ -17602,6 +17615,7 @@
         });
       }
       this._scheduleNeuralBarFitSync();
+      this._watchHeartbeatFonts();
     },
 
     updated: function () {
@@ -17609,6 +17623,28 @@
     },
 
     methods: {
+      _watchHeartbeatFonts: function () {
+        if (typeof document === 'undefined' || !document.fonts) return;
+        var self = this;
+        var sync = function () {
+          if (typeof self._scheduleNeuralBarFitSync === 'function') {
+            self._scheduleNeuralBarFitSync();
+          }
+        };
+        this._hbFontsHandler = sync;
+        try {
+          if (document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+            document.fonts.ready.then(sync, function () {});
+          }
+          if (typeof document.fonts.load === 'function') {
+            document.fonts.load('12px "Adminbot Heartbeat Mono"').then(
+              sync, function () {});
+          }
+          if (typeof document.fonts.addEventListener === 'function') {
+            document.fonts.addEventListener('loadingdone', sync);
+          }
+        } catch (eFonts) { /* fallback metrics still measured */ }
+      },
       _scheduleNeuralBarFitSync: function () {
         if (this._barFitSyncQueued) return;
         this._barFitSyncQueued = true;
@@ -17659,10 +17695,13 @@
         // includes a classic Web K iframe scrollbar (15px), which made the
         // compact 41/31-column trace exceed its actual container by a few px.
         var hbEl = null;
+        var hbWrapEl = null;
         try {
           hbEl = (typeof document.querySelector === 'function')
             ? document.querySelector('.hb-ascii') : null;
-        } catch (eHb) { hbEl = null; }
+          hbWrapEl = (typeof document.querySelector === 'function')
+            ? document.querySelector('.hb-wrap--ascii') : null;
+        } catch (eHb) { hbEl = null; hbWrapEl = null; }
         var hbPx = 0;
         if (hbEl && hbEl.getBoundingClientRect) {
           var hbRect = null;
@@ -17673,6 +17712,22 @@
           }
         }
         applyMin(this, 'neuralHbFitPx', hbPx);
+        // Re-evaluate the loaded font on every sync (font swap/zoom/resize):
+        // cell advance is the worst case of line/block/space/readout glyphs,
+        // and the spread is kept so unequal fallback fonts are observable.
+        if (hbEl && hbPx > 0) {
+          var hbMetrics = this._measureHeartbeatCell(hbEl);
+          if (hbMetrics.cellPx > 0) {
+            if (Math.abs((Number(this.neuralHbChPx) || 0) - hbMetrics.cellPx) > 0.01) {
+              this.neuralHbChPx = hbMetrics.cellPx;
+            }
+            if (this.neuralHbChSpreadPx == null ||
+                Math.abs((Number(this.neuralHbChSpreadPx) || 0) - hbMetrics.spreadPx) > 0.01) {
+              this.neuralHbChSpreadPx = hbMetrics.spreadPx;
+            }
+            if (this.neuralHbChEqual !== hbMetrics.equal) this.neuralHbChEqual = hbMetrics.equal;
+          }
+        }
         var measureChPx = function (probeEl) {
           var chPx = 0;
           if (!probeEl || typeof document.createElement !== 'function'
@@ -17708,6 +17763,73 @@
           if (!(hbChPx > 0)) hbChPx = Number(this.neuralBarChPx) || 0;
           if (isFinite(hbChPx) && hbChPx > 0) this.neuralHbChPx = hbChPx;
         }
+        if (hbWrapEl && typeof ResizeObserver === 'function') {
+          if (!this._hbFitObserver) {
+            var selfHb = this;
+            this._hbFitObserver = new ResizeObserver(function () {
+              if (typeof selfHb._scheduleNeuralBarFitSync === 'function') {
+                selfHb._scheduleNeuralBarFitSync();
+              }
+            });
+          }
+          if (this._hbFitObservedEl !== hbWrapEl) {
+            try { this._hbFitObserver.disconnect(); } catch (eHbo) {}
+            try {
+              this._hbFitObserver.observe(hbWrapEl);
+              this._hbFitObservedEl = hbWrapEl;
+            } catch (eHbo2) {}
+          }
+        }
+      },
+      _measureHeartbeatCell: function (hbEl) {
+        var out = { cellPx: 0, spreadPx: 0, equal: null };
+        if (!hbEl || typeof document.createElement !== 'function'
+            || !document.body || typeof window === 'undefined'
+            || typeof window.getComputedStyle !== 'function') return out;
+        try {
+          var cs = window.getComputedStyle(hbEl);
+          if (!cs || !cs.fontSize || !cs.fontFamily) return out;
+          var span = document.createElement('span');
+          span.style.cssText = 'position:absolute;left:-9999px;top:0;'
+            + 'visibility:hidden;white-space:pre;padding:0;margin:0;border:0;'
+            + 'display:inline-block;font-style:' + (cs.fontStyle || 'normal') + ';'
+            + 'font-weight:' + (cs.fontWeight || 'normal') + ';'
+            + 'font-size:' + cs.fontSize + ';'
+            + 'font-family:' + cs.fontFamily + ';'
+            + 'letter-spacing:' + (cs.letterSpacing || 'normal') + ';'
+            + 'font-feature-settings:' + (cs.fontFeatureSettings || 'normal') + ';'
+            + 'font-variant-ligatures:' + (cs.fontVariantLigatures || 'normal') + ';'
+            + 'font-kerning:' + (cs.fontKerning || 'normal') + ';';
+          document.body.appendChild(span);
+          var glyphs = ['│', '─', '█', '▄', '▀', '╭', '╮', '╰', '╯', '╷',
+            '┴', '·', ' ', '—', '0', '%'];
+          var minW = Infinity, maxW = 0;
+          var measured = 0;
+          for (var i = 0; i < glyphs.length; i++) {
+            span.textContent = glyphs[i];
+            var w = span.getBoundingClientRect
+              ? span.getBoundingClientRect().width : 0;
+            if (!(w > 0)) {
+              span.textContent = glyphs[i] + glyphs[i] + glyphs[i] + glyphs[i]
+                + glyphs[i] + glyphs[i] + glyphs[i] + glyphs[i] + glyphs[i]
+                + glyphs[i];
+              w = (span.getBoundingClientRect
+                ? span.getBoundingClientRect().width : 0) / 10;
+            }
+            if (isFinite(w) && w > 0) {
+              measured++;
+              if (w < minW) minW = w;
+              if (w > maxW) maxW = w;
+            }
+          }
+          if (span.parentNode) span.parentNode.removeChild(span);
+          if (measured) {
+            out.cellPx = maxW;
+            out.spreadPx = maxW - minW;
+            out.equal = (maxW - minW) <= 0.05;
+          }
+        } catch (eHbM) { /* leave zeros */ }
+        return out;
       },
       aiModelGroups: function () {
         var cards = (this.statusData && this.statusData.llm) || [];
@@ -49639,31 +49761,38 @@
         sample.botStarting = (bot.state === 'starting');
         sample.botStopped = (bot.state === 'stopped'
                              || bot.state === 'disabled');
-        var cpu = Number(server.cpu_percent);
+        // Same sample as the Server segment: cpu_percent 0 is a real zero,
+        // missing/null is no CPU sample, never a loadavg substitution and
+        // never Number(null) === 0.
+        var numOrNull = function (v) {
+          if (v == null || v === '') return null;
+          var n = Number(v);
+          return isFinite(n) ? n : null;
+        };
+        var cpu = numOrNull(server.cpu_percent);
         var mem = (server.memory && server.memory.percent != null)
-          ? Number(server.memory.percent) : NaN;
+          ? numOrNull(server.memory.percent) : null;
         var disk = (server.disk && server.disk.percent != null)
-          ? Number(server.disk.percent) : NaN;
-        if ((isNaN(cpu) || cpu <= 0) && Array.isArray(server.loadavg) &&
-            server.loadavg.length) {
-          var cores = Number(server.cpu_count) || 1;
-          var la = Number(server.loadavg[0]);
-          if (!isNaN(la)) cpu = (la / cores) * 100;
-        }
+          ? numOrNull(server.disk.percent) : null;
         var clamp = function (v) {
-          return isNaN(v) ? null : Math.max(0, Math.min(1, v / 100));
+          return v == null ? null : Math.max(0, Math.min(1, v / 100));
         };
         sample.cpu = clamp(cpu);
         sample.mem = clamp(mem);
         sample.disk = clamp(disk);
         if (sample.cpu == null && sample.mem == null && sample.disk == null) {
           sample.missing = true;
+          sample.reason = 'метрик нет';
         }
         return sample;
       },
       // Телеметрия → сглаженное состояние; рендер читает готовый снимок.
       _applyHeartbeatSample: function (sample) {
-        var res = this._heartbeatTransition(sample, {
+        var transitionSample = sample;
+        if (sample && sample.missing && !sample.reason && this.statusError) {
+          transitionSample = Object.assign({}, sample, { reason: 'статус недоступен' });
+        }
+        var res = this._heartbeatTransition(transitionSample, {
           state: this.hbState, ema: this.hbEma,
           dwellPending: this.hbDwellPending, dwellCount: this.hbDwellCount,
         });
@@ -61003,6 +61132,17 @@
       }
       // hotfix6/C2 (D4): останавливаем Canvas-2D rAF-цикл сердебиения.
       this.stopHeartbeatCanvas();
+      if (this._hbFitObserver) {
+        try { this._hbFitObserver.disconnect(); } catch (eHbO) {}
+        this._hbFitObserver = null;
+        this._hbFitObservedEl = null;
+      }
+      if (typeof document !== 'undefined' && document.fonts
+          && this._hbFontsHandler
+          && typeof document.fonts.removeEventListener === 'function') {
+        try { document.fonts.removeEventListener('loadingdone', this._hbFontsHandler); } catch (eHbF) {}
+      }
+      this._hbFontsHandler = null;
       // D3/T-2609: снимаем ResizeObserver высоты шапки.
       if (this._headerObserver) {
         try { this._headerObserver.disconnect(); } catch (e) { /* no-op */ }

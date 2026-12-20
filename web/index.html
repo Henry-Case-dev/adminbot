@@ -20582,7 +20582,7 @@
                   <div class="status-health__head flex items-center gap-2 flex-wrap">
                     <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('monitoring') }}</span> Сердцебиение</div>
                     <span class="badge" :class="heartbeat.badge">{{ heartbeat.label }}</span>
-                    <span class="health-status-line" data-health-inline="heartbeat"
+                    <span v-if="heartbeat.state !== 'healthy'" class="health-status-line" data-health-inline="heartbeat"
                           role="status" aria-live="polite"
                           :data-health-indicator="heartbeatHealth.state"
                           :aria-label="heartbeatHealth.ariaLabel">
@@ -20617,7 +20617,9 @@
                     <div v-if="hbTipOpen" id="hb-tip" class="hb-tip" role="tooltip">
                       <div><b>{{ heartbeat.label }}</b> — {{ heartbeat.reason }}</div>
                       <div>CPU: {{ heartbeatTip.cpu }} · RAM: {{ heartbeatTip.mem }} · Диск: {{ heartbeatTip.disk }}</div>
+                      <div>Общая нагрузка: {{ heartbeatTip.load }} — сглаженная оценка по CPU, RAM и диску</div>
                       <div>Статус: {{ heartbeatTip.bot }} · Обновлено: {{ heartbeatTip.updated }}</div>
+                      <div class="hb-tip__note">ЭКГ декоративна · не история CPU</div>
                     </div>
                   </div>
                   </health-glass-surface>

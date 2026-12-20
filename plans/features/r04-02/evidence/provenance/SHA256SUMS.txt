@@ -1,0 +1,5 @@
+4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75  web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts
+10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186  web/static/neural/vendor/ascii-rest.js
+fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36  plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch
+575713b20c1cb711ecdd18eca9799b1909bf07fd54f6125d4d5932481c391c04  web/static/fonts/heartbeat-mono.woff2
+e81d9dced49fea2a7d576cbea283873de58563c5d488f954deb282843c3ea79c  web/static/fonts/LICENSE-dejavu-sans-mono.txt
