@@ -9574,6 +9574,8 @@
         // /api/status/logs?level=…&limit=1 (читаем `count`); viewer не тронут.
         logErrorCount: null,
         logWarnCount: null,
+        logCountsError: '',
+        logCountsBusy: false,
         // ── mca-17a (10.27, carry-over §94.5/SC-14): аддитивные фильтры
         // связанных событий trace в СУЩЕСТВУЮЩЕМ log viewer (без новых
         // панелей/маршрутов/endpoint; переход из карточки — по ID).
@@ -15939,6 +15941,11 @@
       },
       // §11 спеки (CMV-ERR-06): ошибка сети называется словами и не прячется
       // за «красивой обёрткой». Показывается вместе с действием «Повторить».
+      // Ошибка без данных: компактная локальная строка, пустое полотно и
+      // неработающие фильтры/легенда не занимают место.
+      cogNoDataError: function () {
+        return this.cogStatus.kind === 'error' && !this.cognitionGraphData;
+      },
       cogLoadErrorLabel: function () {
         var err = this.cogLoadError;
         if (!err) return '';
@@ -16039,7 +16046,8 @@
       // Строка показывается ОДИН раз при входе: после первого действия с картой
       // (`_cogHintDone`) она не занимает место, подсказка остаётся доступной.
       cogHintVisible: function () {
-        return this.cogHintSeen !== true && !this.cogEmpty;
+        return this.cogHintSeen !== true && !this.cogEmpty
+          && this.cogStatus.kind !== 'error';
       },
       // CMV-D (§3.1/§8.2 спеки): МЕСТО показа одного и того же слоя.
       // `full` — колонка справа в полном экране; `embed` — панель под сценой
@@ -16649,6 +16657,17 @@
                  chat: chat, shared: shared };
       },
       // ═══ Neural Console shell: derived real state only (no fake data) ═══
+      // Конечное состояние краткой сводки: success / partial / error /
+      // loading. Ошибка деталей или счётчиков журнала — partial, а не
+      // бесконечная загрузка; ошибка самой сводки — error с повтором.
+      statusSummaryState: function () {
+        if (this.statusError) return 'error';
+        if (!this.statusData) return 'loading';
+        if (this.statusPartial || this.statusDetailError || this.logCountsError) {
+          return 'partial';
+        }
+        return 'success';
+      },
       neuralStatusFreshness: function () {
         var s = this.statusData || null;
         var err = this.statusError || '';
@@ -18068,11 +18087,6 @@
             && typeof this.loadRelations === 'function'
             && !(this.chatRelations || []).length && !this.relationsBusy) {
           this.loadRelations(this.activeChatId);
-        }
-        if (typeof this.loadCognitionGraph === 'function'
-            && !this.cognitionGraphData && !this._memoryCatalogGraphLoading) {
-          this._memoryCatalogGraphLoading = true;
-          this.loadCognitionGraph();
         }
         if (typeof this.loadEpisodeFeed === 'function' && !this.episodeFeed
             && !this.episodeFeedBusy) {
@@ -36076,6 +36090,11 @@
         });
         if (id === 'status') {
           this.loadStatus();
+          // Карта не должна ждать последовательную цепочку loadCognition:
+          // запускаем её сразу (single-flight/reuse не создаёт дубля).
+          if (typeof this.loadCognitionGraph === 'function') {
+            this.loadCognitionGraph();
+          }
           // EVOL-020 (Wave 4 UI): цепочка опыта — 8 стадий с реальными
           // отметками (GET /api/experience/pipeline; global admin, лениво).
           if (typeof this.loadExperiencePipeline === 'function') {
@@ -36128,6 +36147,9 @@
             this.loadStatus();
           }
           this.stopCognitionPolling();   // F5-Q3: вне «Статуса» — стоп
+          if (typeof this._abortCognitionGraphLoad === 'function') {
+            this._abortCognitionGraphLoad('leave');
+          }
           this.destroyCognitionGraph();  // R10.11-5: нет stale-инстанса
           // W7-S3: карточка принадлежит карте «Статуса» — вместе с сетью
           // уходит и слой (иначе он висел бы над другим разделом).
@@ -51164,7 +51186,6 @@
             this.oversightLoadFunnel();
           }
         }
-        this.loadLogCounts();
         this.loadKeyHistory();
       },
       loadStatus: async function (opts) {
@@ -51195,6 +51216,14 @@
         var fullAc = (typeof AbortController === 'function')
           ? new AbortController() : null;
         this._statusAbortFull = fullAc;
+        var countsRequested = false;
+        var requestCounts = function () {
+          if (countsRequested) return;
+          countsRequested = true;
+          if (self.statusData && typeof self.loadLogCounts === 'function') {
+            self.loadLogCounts();
+          }
+        };
         var summarySettled = false;
         var settleSummary = function () {
           if (summarySettled) return;
@@ -51236,11 +51265,13 @@
               self._applyStatusData(summarySt, true);
               self.statusSummaryAt = Date.now();
               settleSummary();
+              requestCounts();
               self.statusRefreshing = true;
               self.statusDetailBusy = true;
             } else if (summaryIsFull) {
               self._applyStatusData(summarySt, false);
               settleSummary();
+              requestCounts();
             }
             var needFull = !summaryIsFull;
             if (needFull) {
@@ -51253,6 +51284,7 @@
                   self._applyStatusData(full, false);
                   self.statusDetailError = '';
                   self.statusFullAt = Date.now();
+                  requestCounts();
                 }
               } catch (eFull) {
                 if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
@@ -51827,6 +51859,8 @@
           var inScope = function () {
             return typeof self._scopeGuard !== 'function' || self._scopeGuard(epoch);
           };
+          self.logCountsBusy = true;
+          self.logCountsError = '';
           try {
             var res = await self.api('/api/status/logs?level=ALL&limit=1',
               { timeoutMs: 8000 });
@@ -51834,11 +51868,23 @@
             var counts = (res && res.counts) || null;
             self.logErrorCount = counts ? (counts.ERROR || 0) : null;
             self.logWarnCount = counts ? (counts.WARNING || 0) : null;
+            self.logCountsError = counts
+              ? '' : 'счётчики журнала не получены';
           } catch (e) {
             if (!inScope()) return;
             self.logErrorCount = null;
             self.logWarnCount = null;
+            var msg = 'не удалось получить счётчики журнала';
+            if (e && e.timeout) {
+              msg = 'журнал не ответил вовремя';
+            } else if (e && e.status) {
+              msg = 'журнал недоступен (HTTP ' + e.status + ')';
+            } else if (e && e.message) {
+              msg = 'журнал недоступен: ' + e.message;
+            }
+            self.logCountsError = msg;
           } finally {
+            self.logCountsBusy = false;
             self._logCountsPromise = null;
           }
         })();
@@ -56278,7 +56324,6 @@
         } finally {
           this.cognitionBusy = false;
         }
-        this.loadCognitionGraph();
       },
       // D14 (asap5-final-fixes, T-5264, §13A): подпись scheduler-гейта и
       // результата последней попытки — раздельные честные строки.
@@ -56361,6 +56406,7 @@
       // отбрасываются (вымышленные рёбра невозможны).
       loadCognitionGraph: async function (opts) {
         if (!this.isGlobalAdmin) return;
+        if (this.activeTab !== 'status') return;
         opts = opts || {};
         var self = this;
         var C = window.CognitiveMap;
@@ -56402,22 +56448,25 @@
         this._cogGraphBusy = true;
         this._cogGraphBusyChat = chatId;
         this._cogGraphBusyGen = gen;
+        this._cogGraphBusyReq = reqSeq;
         this.cognitionGraphLoading = true;
+        this.cogLoadError = null;
+        var isCurrent = function () {
+          return gen === (self._cogChatGen || 0)
+            && chatId === (self.activeChatId == null ? null : self.activeChatId)
+            && reqSeq === (self._cogGraphReqSeq || 0)
+            && self.activeTab === 'status';
+        };
         try {
-          var payload = await this.api(COG_MAP_ENDPOINT + this._cidQuery(true), {
+          var reqUrl = COG_MAP_ENDPOINT + this._cidQuery(true);
+          if (opts.force) {
+            reqUrl += (reqUrl.indexOf('?') >= 0 ? '&' : '?') + 'fresh=1';
+          }
+          var payload = await this.api(reqUrl, {
             timeoutMs: COG_MAP_TIMEOUT_MS,
             signal: ctrl ? ctrl.signal : null,
           });
-          if (gen !== (this._cogChatGen || 0) ||
-              chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
-            // Discard stale payload, but never clear a newer request's
-            // single-flight/busy owner state.
-            if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen) {
-              this._cogGraphBusy = false;
-              this.cognitionGraphLoading = false;
-            }
-            return;                       // ответ устаревшей области — отброшен
-          }
+          if (!isCurrent()) return;       // устаревшая область/уход — отброшен
           if (!C || typeof C.normalizePayload !== 'function') {
             // Адаптер не загрузился: данные не разбираем «на глаз», состояние
             // честно уходит в renderer_failed (данные/счётчики не теряются).
@@ -56450,18 +56499,13 @@
           if (typeof this._cogRefreshCard === 'function') this._cogRefreshCard();
         } catch (e) {
           // A rejected request from a stale scope/gen (scope switch, newer
-          // busy owner) must never write an error into the new scope.
-          if (gen !== (this._cogChatGen || 0) ||
-              chatId !== (this.activeChatId == null ? null : this.activeChatId)) {
-            return;
-          }
-          if (reqSeq !== (this._cogGraphReqSeq || 0)) return;
+          // busy owner, leave-status) must never write an error into the new
+          // scope or show a global toast over another section.
+          if (!isCurrent()) return;
           // Данные не пришли: прежняя карта остаётся (и честно помечается
           // устаревшей по `generated_at`); пустой «красивый» граф не рисуем.
-          // Ошибка запоминается ВИДИМО (§11, CMV-ERR-06): сообщение плюс
-          // действие «Повторить», а не только всплывающий тост.
-          // All failures (HTTP 500/503, timeout, network) are explicit visible
-          // errors with a working retry; no silent eternal loading skeleton.
+          // Ошибка запоминается ВИДИМО локальной строкой с «Повторить»;
+          // глобального тоста нет (он перекрывал шапку/другие разделы).
           var rawMsg = (e && e.message) ? String(e.message) : '';
           var errMsg = '';
           if (e && e.timeout) {
@@ -56480,15 +56524,32 @@
             errMsg = rawMsg;
           }
           this.cogLoadError = { message: errMsg, at: Date.now() };
-          this.toast('Когнитивная карта: ' + errMsg, 'err');
         } finally {
-          if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen) {
+          if (this._cogGraphBusyChat === chatId && this._cogGraphBusyGen === gen
+              && this._cogGraphBusyReq === reqSeq) {
             this._cogGraphBusy = false;
+            this._cogGraphBusyReq = null;
             this.cognitionGraphLoading = false;
           }
           if (this._cogGraphAbort === ctrl) this._cogGraphAbort = null;
         }
-        this.$nextTick(function () { self.renderCognitionGraph(); });
+        if (reqSeq === (this._cogGraphReqSeq || 0) && this.activeTab === 'status') {
+          this.$nextTick(function () { self.renderCognitionGraph(); });
+        }
+      },
+      // Уход с «Статуса»: отменяем сетевую работу карты и инвалидируем
+      // поздний ответ, не стирая удачный кеш для быстрого возврата.
+      _abortCognitionGraphLoad: function (reason) {
+        if (this._cogGraphAbort && typeof this._cogGraphAbort.abort === 'function') {
+          try { this._cogGraphAbort.abort(); } catch (eAbort) {}
+        }
+        this._cogGraphAbort = null;
+        this._cogGraphReqSeq = (this._cogGraphReqSeq || 0) + 1;
+        this._cogGraphBusy = false;
+        this._cogGraphBusyChat = null;
+        this._cogGraphBusyGen = null;
+        this._cogGraphBusyReq = null;
+        this.cognitionGraphLoading = false;
       },
       // Подпись ВИДИМОГО набора: 15с-polling не пересобирает карту, если
       // данные/режим/фильтр не менялись (ISSUE-4 + L01333 «без прыжка»).
@@ -56732,10 +56793,32 @@
           }
         }
         var opts = this._cogRowOpts(posMap);
-        ds.clear();
-        ds.add(V.nodeRows(view.nodes, opts));
-        eds.clear();
-        eds.add(V.edgeRows(view.edges, opts));
+        var nodeRows = V.nodeRows(view.nodes, opts);
+        var edgeRows = V.edgeRows(view.edges, opts);
+        // R04-05: clear()+add() на vis.DataSet синхронно эмитит remove; наш
+        // же обработчик кадра (_cogPaintFx → _cogApplyLodVisibility) успевает
+        // update-нуть НОВЫЕ узлы до add → duplicate id → renderer_failed при
+        // смене фильтра. Обновляем/добавляем строки и удаляем только устаревшие
+        // id; событие update безопасно идемпотентно.
+        if (nodeRows.length) ds.update(nodeRows);
+        if (edgeRows.length) eds.update(edgeRows);
+        var nodeKeep = {};
+        var edgeKeep = {};
+        var ri;
+        for (ri = 0; ri < nodeRows.length; ri += 1) {
+          nodeKeep[String(nodeRows[ri].id)] = true;
+        }
+        for (ri = 0; ri < edgeRows.length; ri += 1) {
+          edgeKeep[String(edgeRows[ri].id)] = true;
+        }
+        var staleNodes = (ds.getIds ? ds.getIds() : []).filter(function (id) {
+          return !nodeKeep[String(id)];
+        });
+        var staleEdges = (eds.getIds ? eds.getIds() : []).filter(function (id) {
+          return !edgeKeep[String(id)];
+        });
+        if (staleEdges.length) eds.remove(staleEdges);
+        if (staleNodes.length) ds.remove(staleNodes);
         // §4.1 контракта: набор узлов изменился — пересчитать `fitScaleRef`.
         // Камера при этом НЕ двигается (пользователя не отправляем в центр).
         this._cogRefreshFitScale();
@@ -59110,6 +59193,7 @@
         this._cogGraphBusy = false;
         this._cogGraphBusyChat = null;
         this._cogGraphBusyGen = null;
+        this._cogGraphBusyReq = null;
         this.cognitionGraphLoading = false;
         this._cogChatGen = (this._cogChatGen || 0) + 1;
         this.cognitionGraphData = null;
@@ -60536,6 +60620,9 @@
         this.cognitionTimer = setInterval(function () {
           if (typeof document !== 'undefined' && document.hidden) return;
           self.loadCognition();
+          if (typeof self.loadCognitionGraph === 'function') {
+            self.loadCognitionGraph();
+          }
         }, ms || 15000);
       },
       startCognitionPolling: function () {
@@ -60568,7 +60655,12 @@
           this._cognitionRetryTimers = [];
         }
         (delays || []).forEach(function (ms) {
-          var h = setTimeout(function () { self.loadCognition(); }, ms);
+          var h = setTimeout(function () {
+            self.loadCognition();
+            if (typeof self.loadCognitionGraph === 'function') {
+              self.loadCognitionGraph();
+            }
+          }, ms);
           self._cognitionRetryTimers.push(h);
         });
       },
@@ -61278,6 +61370,9 @@
         } else {
           if (this.authLocked) return;
           this.loadCognition();
+          if (typeof this.loadCognitionGraph === 'function') {
+            this.loadCognitionGraph();
+          }
           this.startCognitionPolling();
           this.startStatusPolling();
           if (!this.statusData || this.statusError || this.statusPartial) {

@@ -1710,6 +1710,15 @@
     .cog-state { margin: 4px 0 6px; }
     .cog-state .btn-ghost { margin-left: 6px; }
     .cog-state .btn-ghost:first-child { margin-left: 0; }
+    /* R04-05: ошибка карты — одна компактная локальная строка с причиной и
+       повтором; пустое полотно (420px / fullscreen) не оставляет дыру. */
+    .cog-state--error {
+      display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap;
+      line-height: 1.4; color: var(--err-text);
+    }
+    .cog-state--error .btn-ghost { margin-left: 0; }
+    .status-graph-full[data-cog-state="error"] .cog-fs__body { flex: 0 0 auto; }
+    .status-graph-full[data-cog-state="error"] .cog-fs__scene { min-height: 0; }
     .cog-completeness { font-variant-numeric: tabular-nums; }
     /* ═══ EPIC-CM-VISUAL-01 (CMV-D): шапка карточки и честные числа ═════════
        §2.2 спеки: строка 1 — название и «Полный экран», мета-строка — реальные

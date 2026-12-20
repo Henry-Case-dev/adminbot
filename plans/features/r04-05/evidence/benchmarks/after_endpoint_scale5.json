@@ -1,0 +1,28 @@
+{
+  "db": "/tmp/opencode/cogmap_large.db",
+  "ttl_s": 15.0,
+  "global": {
+    "cold_ms": 2080.6,
+    "cold_json_ms": 2.7,
+    "cold_bytes": 491817,
+    "warm_ms": 0.02,
+    "warm_same_object": true,
+    "other_user_ms": 2031.8,
+    "other_user_built": true,
+    "nodes": 713,
+    "edges": 72,
+    "state": "partial"
+  },
+  "chat_-1001": {
+    "cold_ms": 1627.8,
+    "cold_json_ms": 2.2,
+    "cold_bytes": 491111,
+    "warm_ms": 0.02,
+    "warm_same_object": true,
+    "other_user_ms": 1639.8,
+    "other_user_built": true,
+    "nodes": 713,
+    "edges": 73,
+    "state": "partial"
+  }
+}

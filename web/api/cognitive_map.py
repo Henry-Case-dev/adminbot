@@ -73,6 +73,7 @@ import datetime as _dt
 import json
 import logging
 import time
+from collections import OrderedDict
 from typing import Annotated, Any, Awaitable, Callable
 
 from aiogram.utils.web_app import WebAppUser
@@ -101,6 +102,50 @@ SEARCH_DISABLED_REASON = "memory_search_disabled"
 # Версия payload: клиентский адаптер (web/static/cognitive-map.js) сверяет её
 # и не падает на незнакомой версии (только честный warning + базовые поля).
 PAYLOAD_VERSION = "cog-map/1"
+
+# R04-05: короткий freshness-TTL кеш собранной карты. Кешируются только
+# успешные проекции (не degraded) и ключ включает идентичность пользователя
+# (права уже проверены _require_global_admin до чтения кеша) и область чата.
+# `fresh=1` обходит кеш (кнопка «Повторить»/«Обновить»); polling клиента
+# сам обновляет свежесть. TTL мал (15 с), поэтому изменения памяти видны
+# без отдельной сложной инвалидации.
+_MAP_CACHE_TTL_S = 15.0
+_MAP_CACHE_MAX_ENTRIES = 16
+_MAP_CACHE: "OrderedDict[tuple, tuple[float, dict]]" = OrderedDict()
+
+
+def _map_cache_key(user: Any, chat_id: int | None, db: Any = None) -> tuple:
+    uid = getattr(user, "id", None) if user is not None else None
+    try:
+        uid = int(uid) if uid is not None else None
+    except (TypeError, ValueError):
+        uid = None
+    return (id(db) if db is not None else None, uid,
+            int(chat_id) if chat_id is not None else None)
+
+
+def _map_cache_get(key: tuple, now: float | None = None) -> dict | None:
+    entry = _MAP_CACHE.get(key)
+    if not entry:
+        return None
+    stored_at, payload = entry
+    moment = time.monotonic() if now is None else now
+    if moment - stored_at > _MAP_CACHE_TTL_S:
+        _MAP_CACHE.pop(key, None)
+        return None
+    _MAP_CACHE.move_to_end(key)
+    return payload
+
+
+def _map_cache_put(key: tuple, payload: dict,
+                   now: float | None = None) -> None:
+    if not isinstance(payload, dict) or payload.get("state") == "degraded":
+        return
+    moment = time.monotonic() if now is None else now
+    _MAP_CACHE[key] = (moment, payload)
+    _MAP_CACHE.move_to_end(key)
+    while len(_MAP_CACHE) > _MAP_CACHE_MAX_ENTRIES:
+        _MAP_CACHE.popitem(last=False)
 
 # §5 контракта: когнитивный класс = GRAPH_SEED_NODES, классов четыре.
 COG_CLASS_LIMIT = GRAPH_SEED_NODES
@@ -957,16 +1002,27 @@ async def memory_cognitive_map(
     request: Request,
     user: Annotated[WebAppUser, Depends(get_tma_user)],
     chat_id: Annotated[int | None, Query()] = None,
+    fresh: Annotated[bool, Query()] = False,
 ):
     """Когнитивная карта (W7-S1): типизированные узлы/рёбра из существующих
     источников. RBAC — как у остального Memory-API (только глобальный admin):
     изоляция чатов и глобальная область — параметром ``chat_id``.
 
     Fail-open по источникам (200 + ``degraded``); нет БД — 503.
+    Успешная проекция кратковременно кешируется по области и пользователю;
+    ``fresh=1`` пересобирает карту в обход кеша.
     """
     _require_global_admin(request, user)
     db = _db_or_503()
-    return await build_cognitive_map(db, chat_id)
+    chat = int(chat_id) if chat_id is not None else None
+    key = _map_cache_key(user, chat, db)
+    if not fresh:
+        cached = _map_cache_get(key)
+        if cached is not None:
+            return cached
+    payload = await build_cognitive_map(db, chat)
+    _map_cache_put(key, payload)
+    return payload
 
 
 @cognitive_map_router.get("/memory/search")
