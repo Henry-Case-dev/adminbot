@@ -1066,7 +1066,7 @@ def speech_core():
                  "compact": {"same": True, "changed": {}}},
     }
 
-def cognitive_map_payload(headers):
+def cognitive_map_payload(headers, query=None):
     with LOCK:
         flt = dict(STATE["fault"])
     chat_id = chat_id_from_headers(headers)
@@ -1083,8 +1083,12 @@ def cognitive_map_payload(headers):
     # global.json / chat_<id>.json.
     payload_dir = os.environ.get("R0405_COG_PAYLOAD_DIR")
     if payload_dir:
-        pname = "global.json" if chat_id is None else ("chat_%s.json" % chat_id)
+        detail = ((query or {}).get("detail") or ["full"])[0]
+        base = "global" if chat_id is None else ("chat_%s" % chat_id)
+        pname = base + ("_core.json" if detail == "core" else ".json")
         ppath = Path(payload_dir) / pname
+        if not ppath.exists() and detail == "core":
+            ppath = Path(payload_dir) / (base + ".json")
         if ppath.exists():
             payload = json.loads(ppath.read_text(encoding="utf-8"))
             # Fixture serves a cached representative payload from the real
@@ -1136,7 +1140,7 @@ def cognitive_map_payload(headers):
 def api_get(path, query, headers):
     role = role_from_headers(headers)
     if path == "/api/memory/cognitive-map":
-        return cognitive_map_payload(headers)
+        return cognitive_map_payload(headers, query)
     if path == "/api/memory/search":
         q = (query.get("q") or [""])[0]
         return 200, {

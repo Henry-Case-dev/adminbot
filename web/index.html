@@ -20723,6 +20723,14 @@
                       <span class="cog-count" :data-cog-count="part.key">{{ part.text }}</span>
                     </template>
                   </span>
+                  <!-- R04-05: стартовая core-детализация честно помечена и
+                       догружается полной картой по действию пользователя. -->
+                  <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                        class="text-xs text-gray-500" data-cog-detail-core>основная часть карты</span>
+                  <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                          type="button" class="btn-ghost text-xs" data-cog-load-more
+                          :disabled="cognitionGraphLoading"
+                          @click="loadCognitionGraph({detail:'full'})">{{ cognitionGraphLoading ? 'Загружаем полную…' : 'Показать больше' }}</button>
                   <!-- §2.2 спеки: усечённый ответ помечается ЯВНО и объясняется
                        по hover/клику (числа — в подсказке, не выдуманные). -->
                   <span v-if="cogTruncated.active && !cogEmpty"
@@ -23154,6 +23162,12 @@
                     <span v-if="cogCompleteness.active && !cogEmpty"
                           class="text-xs text-gray-500 cog-completeness"
                           data-cog-completeness>{{ cogCompleteness.text }}</span>
+                    <span v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                          class="text-xs text-gray-500" data-cog-detail-core>основная часть карты</span>
+                    <button v-if="cognitionGraphData && cogMapCoreActive && cogMapFullAvailable"
+                            type="button" class="btn-ghost text-xs" data-cog-load-more
+                            :disabled="cognitionGraphLoading"
+                            @click="loadCognitionGraph({detail:'full'})">{{ cognitionGraphLoading ? 'Загружаем полную…' : 'Показать больше' }}</button>
                     <span v-if="cogStaleLabel" class="text-xs text-gray-500"
                           data-cog-stale>{{ cogStaleLabel }}</span>
                     <span v-if="cogLoadErrorLabel && cognitionGraphData"

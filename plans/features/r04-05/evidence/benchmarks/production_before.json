@@ -1,0 +1,478 @@
+{
+  "db": "/var/www/admin_bot/local_database.db",
+  "chat_id": -1005778012842,
+  "checked_at": "2026-12-20T11:59:32Z",
+  "volume": {
+    "db_bytes": 14513328128,
+    "nodes": 50888,
+    "edges": 111565,
+    "graph_facts": 71982,
+    "mca_trait_observations": 808,
+    "memory_dream_log": 4645,
+    "mca_community_builds": 4887,
+    "user_version": 65,
+    "journal_mode": "wal",
+    "page_size": 4096,
+    "page_count": 3543321,
+    "plans": {
+      "score_global": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE deg"
+        ],
+        [
+          4,
+          2,
+          0,
+          "CO-ROUTINE re"
+        ],
+        [
+          5,
+          4,
+          0,
+          "COMPOUND QUERY"
+        ],
+        [
+          6,
+          5,
+          0,
+          "LEFT-MOST SUBQUERY"
+        ],
+        [
+          9,
+          6,
+          0,
+          "SCAN e"
+        ],
+        [
+          13,
+          6,
+          0,
+          "SEARCH f USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN"
+        ],
+        [
+          28,
+          5,
+          0,
+          "UNION ALL"
+        ],
+        [
+          31,
+          28,
+          0,
+          "SCAN e"
+        ],
+        [
+          35,
+          28,
+          0,
+          "SEARCH f USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN"
+        ],
+        [
+          56,
+          2,
+          0,
+          "SCAN re"
+        ],
+        [
+          59,
+          2,
+          0,
+          "USE TEMP B-TREE FOR GROUP BY"
+        ],
+        [
+          104,
+          0,
+          0,
+          "SCAN d"
+        ],
+        [
+          107,
+          0,
+          0,
+          "SEARCH n USING INTEGER PRIMARY KEY (rowid=?)"
+        ],
+        [
+          124,
+          0,
+          0,
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      ],
+      "facts_global": [
+        [
+          3,
+          0,
+          0,
+          "CO-ROUTINE (subquery-2)"
+        ],
+        [
+          5,
+          3,
+          0,
+          "SCAN graph_facts"
+        ],
+        [
+          38,
+          0,
+          0,
+          "SCAN (subquery-2)"
+        ],
+        [
+          117,
+          0,
+          0,
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      ],
+      "classes_chat_fact": [
+        [
+          3,
+          0,
+          0,
+          "CO-ROUTINE (subquery-2)"
+        ],
+        [
+          6,
+          3,
+          0,
+          "SEARCH graph_facts USING INDEX idx_graph_facts_chat_kind (chat_id=? AND kind=?)"
+        ],
+        [
+          43,
+          0,
+          0,
+          "SCAN (subquery-2)"
+        ],
+        [
+          122,
+          0,
+          0,
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      ]
+    }
+  },
+  "builds": {
+    "global_full_cold": {
+      "build_ms": 484.7,
+      "json_ms": 9.3,
+      "bytes": 1739568,
+      "sha256": "43ebc14ab1d98ce5a9aa8167ed3e137e36d5453ff0a409c1885fd506b96e12d5",
+      "nodes": 770,
+      "edges": 2400,
+      "state": "partial",
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      },
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 200
+      },
+      "top_sql": [
+        {
+          "ms": 189.6,
+          "rows": 201,
+          "sql": "WITH seed(nid) AS (VALUES (?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),"
+        },
+        {
+          "ms": 81.2,
+          "rows": 2000,
+          "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, COALESCE(f"
+        },
+        {
+          "ms": 67.3,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 36.4,
+          "rows": 2401,
+          "sql": "SELECT id, chat_id, source_id, target_id, relation_type, weight, last_"
+        },
+        {
+          "ms": 33.7,
+          "rows": 2401,
+          "sql": "SELECT source_id, target_id, relation_type, weight FROM edges WHERE so"
+        },
+        {
+          "ms": 6.2,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NOT NULL"
+        },
+        {
+          "ms": 6.0,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot_direct_re"
+        },
+        {
+          "ms": 2.8,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        }
+      ],
+      "sql_total_ms": 432.7
+    },
+    "global_full_warm": {
+      "build_ms": 485.4,
+      "json_ms": 16.0,
+      "bytes": 1739568,
+      "sha256": "43ebc14ab1d98ce5a9aa8167ed3e137e36d5453ff0a409c1885fd506b96e12d5",
+      "nodes": 770,
+      "edges": 2400,
+      "state": "partial",
+      "truncated": {
+        "nodes": true,
+        "edges": true,
+        "by_class": {
+          "fact": true,
+          "belief": true,
+          "paradigm": true,
+          "evolution": true,
+          "entity": true
+        }
+      },
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 200
+      },
+      "top_sql": [
+        {
+          "ms": 187.8,
+          "rows": 201,
+          "sql": "WITH seed(nid) AS (VALUES (?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),"
+        },
+        {
+          "ms": 79.5,
+          "rows": 2000,
+          "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, COALESCE(f"
+        },
+        {
+          "ms": 67.4,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 38.0,
+          "rows": 2401,
+          "sql": "SELECT id, chat_id, source_id, target_id, relation_type, weight, last_"
+        },
+        {
+          "ms": 34.1,
+          "rows": 2401,
+          "sql": "SELECT source_id, target_id, relation_type, weight FROM edges WHERE so"
+        },
+        {
+          "ms": 7.6,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NOT NULL"
+        },
+        {
+          "ms": 5.9,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot_direct_re"
+        },
+        {
+          "ms": 2.8,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        }
+      ],
+      "sql_total_ms": 432.8
+    },
+    "chat_full_cold": {
+      "build_ms": 5.6,
+      "json_ms": 0.5,
+      "bytes": 136833,
+      "sha256": "4daca9a670af58209fb5dc4a0e974dc4a830e0c8b45de16944107dbe8023a7ad",
+      "nodes": 155,
+      "edges": 6,
+      "state": "partial",
+      "truncated": {
+        "nodes": true,
+        "edges": false,
+        "by_class": {
+          "fact": true,
+          "belief": false,
+          "paradigm": false,
+          "evolution": false,
+          "entity": true
+        }
+      },
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 650
+      },
+      "top_sql": [
+        {
+          "ms": 2.0,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.4,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, belief_id, s"
+        },
+        {
+          "ms": 0.2,
+          "rows": 5,
+          "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, COALESCE(f"
+        },
+        {
+          "ms": 0.2,
+          "rows": 5,
+          "sql": "WITH seed(nid) AS (VALUES (?),(?),(?),(?),(?)), nbr AS ( SELECT e.targ"
+        },
+        {
+          "ms": 0.2,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM edges WHERE 1=1 AND origin != 'bot_direct_re"
+        },
+        {
+          "ms": 0.1,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.1,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.1,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, agent_id, dimension, raw_text, source_refs, subjec"
+        }
+      ],
+      "sql_total_ms": 3.9
+    },
+    "chat_full_warm": {
+      "build_ms": 3.3,
+      "json_ms": 0.6,
+      "bytes": 136833,
+      "sha256": "4daca9a670af58209fb5dc4a0e974dc4a830e0c8b45de16944107dbe8023a7ad",
+      "nodes": 155,
+      "edges": 6,
+      "state": "partial",
+      "truncated": {
+        "nodes": true,
+        "edges": false,
+        "by_class": {
+          "fact": true,
+          "belief": false,
+          "paradigm": false,
+          "evolution": false,
+          "entity": true
+        }
+      },
+      "detail": null,
+      "caps": {
+        "nodes": 800,
+        "edges": 2400,
+        "per_class": 150,
+        "classes": 4,
+        "entity_nodes": 650
+      },
+      "top_sql": [
+        {
+          "ms": 0.8,
+          "rows": 151,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.2,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, run_at, kind, cluster_id, source_ids, belief_id, s"
+        },
+        {
+          "ms": 0.1,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.1,
+          "rows": 0,
+          "sql": "SELECT id, chat_id, fact, kind, status, origin, importance, weight, cr"
+        },
+        {
+          "ms": 0.1,
+          "rows": 1,
+          "sql": "SELECT COUNT(*) AS c FROM graph_facts WHERE supersedes IS NOT NULL AND"
+        },
+        {
+          "ms": 0.1,
+          "rows": 5,
+          "sql": "WITH re AS ( SELECT e.source_id AS nid, e.target_id AS oid, COALESCE(f"
+        },
+        {
+          "ms": 0.1,
+          "rows": 5,
+          "sql": "WITH seed(nid) AS (VALUES (?),(?),(?),(?),(?)), nbr AS ( SELECT e.targ"
+        },
+        {
+          "ms": 0.1,
+          "rows": 3,
+          "sql": "SELECT source_id, target_id, relation_type, weight FROM edges WHERE so"
+        }
+      ],
+      "sql_total_ms": 2.0
+    }
+  },
+  "endpoint": {
+    "global_full_fresh": {
+      "ms": 472.93,
+      "state": "partial",
+      "nodes": 770,
+      "edges": 2400,
+      "bytes": 1739568,
+      "detail": null
+    },
+    "global_full_warm": {
+      "ms": 0.01,
+      "state": "partial",
+      "nodes": 770,
+      "edges": 2400,
+      "bytes": 1739568,
+      "detail": null
+    },
+    "chat_full_fresh": {
+      "ms": 4.98,
+      "state": "partial",
+      "nodes": 155,
+      "edges": 6,
+      "bytes": 136833,
+      "detail": null
+    },
+    "chat_full_warm": {
+      "ms": 0.0,
+      "state": "partial",
+      "nodes": 155,
+      "edges": 6,
+      "bytes": 136833,
+      "detail": null
+    }
+  }
+}

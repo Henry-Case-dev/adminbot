@@ -1,0 +1,94 @@
+{
+  "before": {
+    "global": {
+      "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
+      "nodes": 770,
+      "edges": 2400,
+      "state": "partial",
+      "keys": [
+        "caps",
+        "communities",
+        "degraded",
+        "edges",
+        "generated_at",
+        "nodes",
+        "scope",
+        "search",
+        "shown_of",
+        "sources",
+        "state",
+        "truncated",
+        "version"
+      ]
+    },
+    "chat": {
+      "sha256": "e3713802b32dd8ad572f6925b19e4b83676cf69721ee3026ab7d37f6e685ab6b",
+      "nodes": 155,
+      "edges": 6,
+      "state": "partial",
+      "keys": [
+        "caps",
+        "communities",
+        "degraded",
+        "edges",
+        "generated_at",
+        "nodes",
+        "scope",
+        "search",
+        "shown_of",
+        "sources",
+        "state",
+        "truncated",
+        "version"
+      ]
+    }
+  },
+  "after": {
+    "global": {
+      "sha256": "42a395c83114b56b8d4975a4fe8ed12019063b6542409c0f88a4321f72365dbe",
+      "nodes": 770,
+      "edges": 2400,
+      "state": "partial",
+      "keys": [
+        "caps",
+        "communities",
+        "degraded",
+        "edges",
+        "generated_at",
+        "nodes",
+        "scope",
+        "search",
+        "shown_of",
+        "sources",
+        "state",
+        "truncated",
+        "version"
+      ]
+    },
+    "chat": {
+      "sha256": "e3713802b32dd8ad572f6925b19e4b83676cf69721ee3026ab7d37f6e685ab6b",
+      "nodes": 155,
+      "edges": 6,
+      "state": "partial",
+      "keys": [
+        "caps",
+        "communities",
+        "degraded",
+        "edges",
+        "generated_at",
+        "nodes",
+        "scope",
+        "search",
+        "shown_of",
+        "sources",
+        "state",
+        "truncated",
+        "version"
+      ]
+    }
+  },
+  "equal": {
+    "global": true,
+    "chat": true
+  }
+}

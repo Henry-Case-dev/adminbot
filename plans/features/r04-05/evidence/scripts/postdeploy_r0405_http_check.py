@@ -15,9 +15,13 @@ PASS criteria:
   * /healthz HTTP 200 and version matches deployed release;
   * cold fresh=1 map request HTTP 200 with state in ok/partial/empty and
     duration strictly below the existing 8000 ms client budget on both global
-    and chat scope;
+    and chat scope for the default full contract AND for detail=core;
   * repeated request (no fresh) HTTP 200, no slower than 8000 ms (normally
     served from 15 s server cache);
+  * detail=core returns honest detail.mode="core" + boolean full_available,
+    no larger than full on the same scope;
+  * default full response is unchanged (no detail marker; same nodes/edges as
+    before the core rollout);
   * payload nodes/edges serializable, scope matches request;
   * no secrets printed (only timings/counts/version/state).
 """
@@ -72,36 +76,64 @@ def main():
     if chat:
         scopes.append(("chat", chat))
     ok = code == 200 and out["healthz"]["status"] == "ok"
+    def _map_call(params):
+        code, raw, ms = _call(base, "/api/memory/cognitive-map", params)
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except Exception:
+            body = {}
+        return code, raw, ms, body
+
     for label, cid in scopes:
         params = {"chat_id": cid} if cid is not None else {}
-        # cold/fresh (bypass cache) then warm (cached)
-        fresh_params = dict(params, fresh=1)
-        code1, raw1, ms1 = _call(base, "/api/memory/cognitive-map", fresh_params)
-        try:
-            body1 = json.loads(raw1.decode("utf-8"))
-        except Exception:
-            body1 = {}
-        code2, raw2, ms2 = _call(base, "/api/memory/cognitive-map", params)
-        try:
-            body2 = json.loads(raw2.decode("utf-8"))
-        except Exception:
-            body2 = {}
+        # default/full cold (fresh bypasses cache) then warm (cached)
+        code1, raw1, ms1, body1 = _map_call(dict(params, fresh=1))
+        code2, raw2, ms2, body2 = _map_call(params)
+        # initial core detail cold then warm
+        core_params = dict(params, detail="core")
+        code3, raw3, ms3, body3 = _map_call(dict(core_params, fresh=1))
+        code4, raw4, ms4, body4 = _map_call(core_params)
+        d3 = body3.get("detail") or {}
+        full_nodes = len(body1.get("nodes") or [])
+        full_edges = len(body1.get("edges") or [])
+        core_nodes = len(body3.get("nodes") or [])
+        core_edges = len(body3.get("edges") or [])
         info = {
             "cold_http": code1, "cold_ms": round(ms1, 1),
             "cold_bytes": len(raw1),
             "cold_state": body1.get("state"),
-            "cold_nodes": len(body1.get("nodes") or []),
-            "cold_edges": len(body1.get("edges") or []),
+            "cold_nodes": full_nodes,
+            "cold_edges": full_edges,
             "cold_scope": body1.get("scope"),
+            "cold_has_detail": "detail" in body1,
             "warm_http": code2, "warm_ms": round(ms2, 1),
             "warm_bytes": len(raw2),
             "warm_state": body2.get("state"),
             "warm_scope": body2.get("scope"),
+            "core_cold_http": code3, "core_cold_ms": round(ms3, 1),
+            "core_cold_bytes": len(raw3),
+            "core_cold_state": body3.get("state"),
+            "core_cold_nodes": core_nodes,
+            "core_cold_edges": core_edges,
+            "core_cold_scope": body3.get("scope"),
+            "core_cold_detail": d3,
+            "core_warm_http": code4, "core_warm_ms": round(ms4, 1),
+            "core_warm_bytes": len(raw4),
+            "core_warm_state": body4.get("state"),
         }
         out["checks"][label] = info
-        ok = ok and code1 == 200 and code2 == 200 and ms1 < 8000 and ms2 < 8000 \
+        ok = ok and all(c == 200 for c in (code1, code2, code3, code4)) \
+            and all(t < 8000 for t in (ms1, ms2, ms3, ms4)) \
             and info["cold_state"] in {"ok", "partial", "empty"} \
-            and info["warm_state"] in {"ok", "partial", "empty"}
+            and info["warm_state"] in {"ok", "partial", "empty"} \
+            and info["core_cold_state"] in {"ok", "partial", "empty"} \
+            and info["core_warm_state"] in {"ok", "partial", "empty"} \
+            and info["cold_has_detail"] is False \
+            and d3.get("mode") == "core" \
+            and isinstance(d3.get("full_available"), bool) \
+            and core_nodes <= full_nodes and core_edges <= full_edges \
+            and (not d3.get("full_available")
+                 or len(raw3) <= len(raw1))
     out["pass"] = bool(ok)
     print(json.dumps(out, ensure_ascii=False, indent=2))
     sys.exit(0 if ok else 1)

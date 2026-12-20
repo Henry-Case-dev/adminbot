@@ -176,6 +176,10 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     INDEX.indexOf(":hidden=\"cogEmpty || cogStatus.kind === 'loading' || cogStatus.kind === 'not_loaded' || cogStatus.kind === 'empty' || cogStatus.kind === 'renderer_failed' || cogStatus.kind === 'error'\"") >= 0 &&
     INDEX.indexOf(":hidden=\"cogEmpty || cogStatus.kind === 'error'\"") >= 0,
     'map error is red and collapses the empty canvas in embedded+full layouts');
+  assert.ok((INDEX.match(/data-cog-load-more/g) || []).length >= 2 &&
+    (INDEX.match(/data-cog-detail-core/g) || []).length >= 2 &&
+    INDEX.indexOf('loadCognitionGraph({detail:\'full\'})') >= 0,
+    'core detail exposes honest load-more action in embedded + fullscreen');
   assert.ok(CSS.indexOf('.cog-state--error') >= 0 &&
     CSS.indexOf('.status-graph-full[data-cog-state="error"]') >= 0 &&
     APP.indexOf("this.toast('Когнитивная карта: '") < 0,
@@ -393,6 +397,48 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.strictEqual(vm.statusDetailError, '');
     assert.strictEqual(vm.statusSummaryState, 'success');
     assert.strictEqual(logCalls.length, 1, 'log counts are not duplicated after full');
+  }
+
+  // ── 7b. Core detail -> full lazy load, cache keys by detail/scope
+  {
+    const vm = makeVm(captured);
+    vm.cogMapDetail = 'core';
+    vm.cogMapCoreActive = false;
+    vm.cogMapFullAvailable = false;
+    const calls = [];
+    vm.api = function (url) {
+      calls.push(url);
+      if (url.indexOf('detail=full') >= 0) {
+        return Promise.resolve(payload(null, 'FULL'));
+      }
+      const p = payload(null, 'CORE');
+      p.detail = { mode: 'core', full_available: true };
+      return Promise.resolve(p);
+    };
+    await vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 1);
+    assert.ok(/[?&]detail=core(?:&|$)/.test(calls[0]));
+    assert.strictEqual(vm.cogMapDetail, 'core');
+    assert.strictEqual(vm.cogMapCoreActive, true);
+    assert.strictEqual(vm.cogMapFullAvailable, true);
+    await vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 1, 'core cache reused by detail');
+    const pf = vm.loadCognitionGraph({ detail: 'full' });
+    await pf; await tick();
+    assert.strictEqual(calls.length, 2, 'load more requests full detail');
+    assert.ok(/[?&]detail=full(?:&|$)/.test(calls[1]));
+    assert.strictEqual(vm.cogMapDetail, 'full');
+    assert.strictEqual(vm.cogMapCoreActive, false);
+    await vm.loadCognitionGraph();
+    assert.strictEqual(calls.length, 2, 'full cache reused; core key not reused as full');
+    // chat switch resets back to initial core detail
+    vm.activeChatId = -1001;
+    vm._cogInvalidateForChatSwitch();
+    assert.strictEqual(vm.cogMapDetail, 'core');
+    assert.strictEqual(vm.cogMapCoreActive, false);
+    assert.strictEqual(vm.cogMapFullAvailable, false);
+    assert.strictEqual(vm._cogGraphLoadedDetail, null);
+    await tick();
   }
 
   // ── 8. _cogApplyData survives re-entrant update during filter change

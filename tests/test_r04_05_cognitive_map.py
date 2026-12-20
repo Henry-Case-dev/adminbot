@@ -6,6 +6,7 @@ production data or chat contents.
 """
 from __future__ import annotations
 
+import asyncio
 import types
 
 import pytest
@@ -99,19 +100,91 @@ class TestGraphSnapshotOptimization:
                    for e in chat1["edges"])
 
 
+class TestCoreDetail:
+    @pytest.mark.asyncio
+    async def test_core_is_honest_subset_and_full_default_unchanged(self, db):
+        # >60 facts forces core class cap; full keeps 150-cap contract.
+        topic = await _node(db, 1, "Тема")
+        hub = await _node(db, 1, "Хаб")
+        for i in range(70):
+            fid = await _fact(db, 1, f"факт {i} " + "x" * 40, importance=10 - (i % 10))
+            if i % 7 == 0:
+                await _edge(db, hub, topic, relation=f"r{i}", fact_id=fid)
+        full = await cm.build_cognitive_map(db, 1)
+        full_explicit = await cm.build_cognitive_map(db, 1, detail="full")
+        core = await cm.build_cognitive_map(db, 1, detail="core")
+        assert full == full_explicit
+        assert "detail" not in full
+        assert full["caps"]["nodes"] == 800
+        assert full["caps"]["edges"] == 2400
+        assert full["caps"]["per_class"] == 150
+        assert core["detail"]["mode"] == "core"
+        assert core["detail"]["full_available"] is True
+        assert core["caps"]["per_class"] == cm.CORE_CLASS_LIMIT
+        assert core["caps"]["nodes"] == cm.CORE_MAX_NODES
+        assert len(core["nodes"]) < len(full["nodes"])
+        assert core["shown_of"]["totals"]["nodes"] == full["shown_of"]["totals"]["nodes"]
+        assert core["shown_of"]["totals"]["edges"] <= full["shown_of"]["totals"]["edges"]
+        assert core["shown_of"]["by_kind"]["fact"]["shown"] == cm.CORE_CLASS_LIMIT
+        assert core["shown_of"]["by_kind"]["fact"]["total"] == 70
+        assert core["truncated"]["nodes"] is True
+        assert core["state"] == "partial"
+        # every core node/edge id exists in full (no invented data)
+        full_ids = {n["id"] for n in full["nodes"]}
+        assert {n["id"] for n in core["nodes"]} <= full_ids
+        full_edge_ids = {e["id"] for e in full["edges"]}
+        assert {e["id"] for e in core["edges"]} <= full_edge_ids
+
+    @pytest.mark.asyncio
+    async def test_small_core_has_no_fake_more(self, db):
+        a = await _node(db, 1, "А")
+        b = await _node(db, 1, "Б")
+        fid = await _fact(db, 1, "малый факт")
+        await _edge(db, a, b, fact_id=fid)
+        core = await cm.build_cognitive_map(db, 1, detail="core")
+        assert core["detail"] == {"mode": "core", "full_available": False}
+
+
+class TestIsolatedReadOnlyConnection:
+    @pytest.mark.asyncio
+    async def test_open_isolated_map_db_readonly_copy(self, tmp_path):
+        from services.database import DatabaseService
+        path = tmp_path / "map_iso.db"
+        base = DatabaseService(str(path))
+        await base.initialize()
+        try:
+            await _node(base, 1, "Узел")
+            iso, conn = await cm._open_isolated_map_db(base)
+            assert conn is not None and iso is not base and iso.db is not base.db
+            assert iso.db_path == str(path)
+            rows = await (await iso.db.execute(
+                "SELECT COUNT(*) AS c FROM nodes")).fetchone()
+            assert rows["c"] == 1
+            try:
+                await iso.db.execute("CREATE TABLE nope (id INTEGER)")
+                raise AssertionError("isolated map connection must be read-only")
+            except Exception as exc:
+                assert "readonly" in str(exc).lower() or "read-only" in str(exc).lower()
+            await conn.close()
+        finally:
+            await base.close()
+
+
 class TestEndpointCache:
     @pytest.fixture(autouse=True)
     def _clear_cache(self):
         cm._MAP_CACHE.clear()
+        cm._MAP_INFLIGHT.clear()
         yield
         cm._MAP_CACHE.clear()
+        cm._MAP_INFLIGHT.clear()
 
     @pytest.mark.asyncio
     async def test_cache_scope_rights_fresh_and_degraded(self, db, monkeypatch):
         calls = []
 
-        async def fake_build(_db, chat_id=None):
-            calls.append(chat_id)
+        async def fake_build(_db, chat_id=None, **kw):
+            calls.append((chat_id, kw.get("detail", "full")))
             return _payload(chat_id, marker=str(len(calls)))
 
         monkeypatch.setattr(cm, "build_cognitive_map", fake_build)
@@ -124,27 +197,36 @@ class TestEndpointCache:
                                               chat_id=-1)
         second = await cm.memory_cognitive_map(request=None, user=user1,
                                                chat_id=-1)
-        assert calls == [-1]
+        assert calls == [(-1, "full")]
         assert second is first, "same scope+user reuses cached projection"
 
         await cm.memory_cognitive_map(request=None, user=user1, chat_id=-2)
-        assert calls == [-1, -2], "chat scope is a separate cache key"
+        assert calls == [(-1, "full"), (-2, "full")], "chat scope is a separate cache key"
         await cm.memory_cognitive_map(request=None, user=user2, chat_id=-1)
-        assert calls == [-1, -2, -1], "rights identity is part of the key"
+        assert calls[-1] == (-1, "full"), "rights identity is part of the key"
 
         await cm.memory_cognitive_map(request=None, user=user1, chat_id=-1,
                                       fresh=True)
-        assert calls == [-1, -2, -1, -1], "fresh bypasses cache and refreshes"
+        assert calls[-1] == (-1, "full"), "fresh bypasses cache and refreshes"
+        assert len(calls) == 4
+
+        # detail is part of the cache key: core and full do not collide
+        await cm.memory_cognitive_map(request=None, user=user1, chat_id=-1,
+                                      detail="core")
+        assert calls[-1] == (-1, "core")
+        await cm.memory_cognitive_map(request=None, user=user1, chat_id=-1,
+                                      detail="core")
+        assert len(calls) == 5, "core projection cached separately"
 
         # TTL expiry
         cm._MAP_CACHE_TTL_S = -1
         await cm.memory_cognitive_map(request=None, user=user1, chat_id=-1)
         cm._MAP_CACHE_TTL_S = 15.0
-        assert len(calls) == 5
+        assert len(calls) == 6
 
         # degraded projections are never cached
-        async def degraded_build(_db, chat_id=None):
-            calls.append(("deg", chat_id))
+        async def degraded_build(_db, chat_id=None, **kw):
+            calls.append(("deg", chat_id, kw.get("detail", "full")))
             return _payload(chat_id, state="degraded")
 
         monkeypatch.setattr(cm, "build_cognitive_map", degraded_build)
@@ -155,8 +237,36 @@ class TestEndpointCache:
         assert len(calls) == before + 1, "degraded payload not cached"
 
     @pytest.mark.asyncio
+    async def test_concurrent_same_key_single_flight(self, db, monkeypatch):
+        calls = []
+
+        async def slow_build(_db, chat_id=None, **kw):
+            calls.append((chat_id, kw.get("detail", "full")))
+            await asyncio.sleep(0.02)
+            return _payload(chat_id, marker=str(len(calls)))
+
+        monkeypatch.setattr(cm, "build_cognitive_map", slow_build)
+        monkeypatch.setattr(cm, "_require_global_admin", lambda *a, **k: None)
+        monkeypatch.setattr(cm, "_db_or_503", lambda: db)
+        user = types.SimpleNamespace(id=1)
+        a, b = await asyncio.gather(
+            cm.memory_cognitive_map(request=None, user=user, chat_id=-1),
+            cm.memory_cognitive_map(request=None, user=user, chat_id=-1),
+        )
+        assert len(calls) == 1, "parallel identical requests share one build"
+        assert a is b
+        # different detail/scope still builds independently
+        await asyncio.gather(
+            cm.memory_cognitive_map(request=None, user=user, chat_id=-1,
+                                    detail="core"),
+            cm.memory_cognitive_map(request=None, user=user, chat_id=-1,
+                                    detail="core"),
+        )
+        assert calls == [(-1, "full"), (-1, "core")]
+
+    @pytest.mark.asyncio
     async def test_cache_bounded(self, db, monkeypatch):
-        async def fake_build(_db, chat_id=None):
+        async def fake_build(_db, chat_id=None, **kw):
             return _payload(chat_id)
 
         monkeypatch.setattr(cm, "build_cognitive_map", fake_build)

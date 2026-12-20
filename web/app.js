@@ -9302,6 +9302,11 @@
         _cognitionGraphMode: null,     // F11 §16: 'simple' (mobile) | 'full'
         cognitionVisLoaded: false,     // lazy-load vis-network
         cognitionGraphLoading: false,  // single-flight visible loading state
+        // R04-05: начальная детализация карты. core — честная основная часть
+        // (сервер отдаёт detail.full_available), full — догрузка «Показать больше».
+        cogMapDetail: 'core',
+        cogMapCoreActive: false,
+        cogMapFullAvailable: false,
         // F2 (graph-frontend-physics-search-round1015, ТЗ §1 frontend):
         // «Поиск по графу» — центрирование камеры на узле по имени.
         graphSearchQuery: '',          // строка поиска (v-model.trim)
@@ -55445,13 +55450,18 @@
         // чата (спека §11: чужой граф не показывается даже коротким кадром).
         var gen = this._cogChatGen || 0;
         var chatId = this.activeChatId == null ? null : this.activeChatId;
+        var detail = (opts.detail === 'core' || opts.detail === 'full')
+          ? opts.detail
+          : (this.cogMapDetail === 'full' ? 'full' : 'core');
+        this.cogMapDetail = detail;
         // Track the scope this loader works for, including the initial global
         // scope, so global → first-chat switch is an observable change.
         this._cogChatId = chatId;
-        // Single-flight + fresh-data reuse per chat/scope: repeated lazy
+        // Single-flight + fresh-data reuse per chat/scope/detail: repeated lazy
         // activation, watchers and poll reactions do not re-run the loader.
         if (this._cogGraphBusy && this._cogGraphBusyChat === chatId &&
-            this._cogGraphBusyGen === gen) {
+            this._cogGraphBusyGen === gen &&
+            this._cogGraphBusyDetail === detail) {
           // A remounted map view still needs the renderer to attach after the
           // in-flight request resolves; schedule a render without a new fetch.
           this.$nextTick(function () { self.renderCognitionGraph(); });
@@ -55460,6 +55470,7 @@
         if (!opts.force && this.cognitionGraphData &&
             this._cogGraphLoadedChat === chatId &&
             this._cogGraphLoadedGen === gen &&
+            this._cogGraphLoadedDetail === detail &&
             Date.now() - (this._cogGraphLoadedAt || 0) < 30000) {
           // Fresh confirmed data already in memory: reused on remount/route
           // return without a duplicate request; renderer is still reattached.
@@ -55479,6 +55490,7 @@
         this._cogGraphBusy = true;
         this._cogGraphBusyChat = chatId;
         this._cogGraphBusyGen = gen;
+        this._cogGraphBusyDetail = detail;
         this._cogGraphBusyReq = reqSeq;
         this.cognitionGraphLoading = true;
         this.cogLoadError = null;
@@ -55489,10 +55501,12 @@
             && self.activeTab === 'status';
         };
         try {
-          var reqUrl = COG_MAP_ENDPOINT + this._cidQuery(true);
-          if (opts.force) {
-            reqUrl += (reqUrl.indexOf('?') >= 0 ? '&' : '?') + 'fresh=1';
+          var reqUrl = COG_MAP_ENDPOINT + '?detail='
+            + encodeURIComponent(detail);
+          if (chatId != null) {
+            reqUrl += '&chat_id=' + encodeURIComponent(String(chatId));
           }
+          if (opts.force) reqUrl += '&fresh=1';
           var payload = await this.api(reqUrl, {
             timeoutMs: COG_MAP_TIMEOUT_MS,
             signal: ctrl ? ctrl.signal : null,
@@ -55504,6 +55518,12 @@
             this.cognitionMapFailed = true;
             return;
           }
+          var detailMeta = (payload && typeof payload.detail === 'object')
+            ? payload.detail : null;
+          this.cogMapCoreActive = !!(detailMeta
+            && detailMeta.mode === 'core');
+          this.cogMapFullAvailable = !!(this.cogMapCoreActive
+            && detailMeta.full_available === true);
           var aliases = (typeof this.summaryAliasesMap === 'function')
             ? this.summaryAliasesMap() : {};
           this.cognitionGraphData = C.normalizePayload(payload,
@@ -55523,6 +55543,7 @@
           this._cogGraphLoadedAt = Date.now();
           this._cogGraphLoadedChat = chatId;
           this._cogGraphLoadedGen = gen;
+          this._cogGraphLoadedDetail = detail;
           // Успешный ответ снимает видимую ошибку прошлой попытки.
           this.cogLoadError = null;
           // W7-S3: карточка живёт на тех же данных — обновляем/закрываем её
@@ -55560,6 +55581,7 @@
               && this._cogGraphBusyReq === reqSeq) {
             this._cogGraphBusy = false;
             this._cogGraphBusyReq = null;
+            this._cogGraphBusyDetail = null;
             this.cognitionGraphLoading = false;
           }
           if (this._cogGraphAbort === ctrl) this._cogGraphAbort = null;
@@ -55579,6 +55601,7 @@
         this._cogGraphBusy = false;
         this._cogGraphBusyChat = null;
         this._cogGraphBusyGen = null;
+        this._cogGraphBusyDetail = null;
         this._cogGraphBusyReq = null;
         this.cognitionGraphLoading = false;
       },
@@ -58224,10 +58247,15 @@
         this._cogGraphBusy = false;
         this._cogGraphBusyChat = null;
         this._cogGraphBusyGen = null;
+        this._cogGraphBusyDetail = null;
         this._cogGraphBusyReq = null;
         this.cognitionGraphLoading = false;
         this._cogChatGen = (this._cogChatGen || 0) + 1;
         this.cognitionGraphData = null;
+        this._cogGraphLoadedDetail = null;
+        this.cogMapDetail = 'core';
+        this.cogMapCoreActive = false;
+        this.cogMapFullAvailable = false;
         this.cogLoadError = null;
         this.cogCounts = null;
         this._cogCountsSig = null;
