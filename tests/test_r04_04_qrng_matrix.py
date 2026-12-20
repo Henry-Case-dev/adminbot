@@ -623,6 +623,82 @@ async def test_lfdr_check_state_coherent_after_reload_and_failure(tmp_path):
         await db.close()
 
 
+@pytest.mark.asyncio
+async def test_lfdr_check_summary_projection_immediate_and_pool_invariant(
+        tmp_path, cfg, mem, monkeypatch):
+    """Cold-start summary must expose coherent LfDR check state immediately,
+    without waiting for full /api/status; pools/deposits stay untouched."""
+    from services.status_service import StatusService
+    db = await fresh_db(tmp_path / "lfdr_summary.db")
+    try:
+        clock = FakeClock()
+        svc = mrs.RandomSourceService(db, auto_refill=False, clock=clock)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [1, 2, 3])
+        calls = []
+        responses = [
+            (200, {}, json.dumps({"length": 1, "qrn": "5e"})),
+            (500, {}, '{"error":"boom"}'),
+        ]
+        svc.set_lfdr_client(mrs.LfdrClient(
+            http_get=_lfdr_http(responses, calls), min_interval=0.0,
+            circuit_fails=10, circuit_cooldown=1.0, clock=clock))
+        orig = mrs.get_service
+        mrs.get_service = lambda db=None: svc
+        try:
+            before = await svc.status_snapshot(1)
+            st = StatusService()
+            st.llm_registry = lambda: []
+
+            async def boom(*a, **k):
+                raise AssertionError("heavy path must not run in summary")
+
+            st._quantum_snapshot = boom
+            st.experience_snapshot = boom
+            st.intent_snapshot = boom
+            st.permsoc_telemetry = boom
+
+            res = await svc.lfdr_check_connection()
+            assert res["healthy"] is True and res["deposited"] is False
+            out = await st.build_snapshot(None, quick=True,
+                                          include_random=True,
+                                          chat_scope_allowed=True)
+            assert out["quantum"] is None and out["experience"] is None
+            rnd = out["random"]
+            lfdr = [p for p in rnd["providers"] if p["id"] == "lfdr"][0]
+            assert lfdr["state"] == "active"
+            assert lfdr["last_check"]["healthy"] is True
+            assert lfdr["last_check_at"] is not None
+            assert rnd["lfdr_state"] == "active"
+            assert rnd["provider_reserve"] == before["provider_reserve"]
+            assert rnd["reserve_remaining"] == before["reserve_remaining"]
+            assert rnd["draws"] == before["draws"]
+            last_batch = await svc.status_snapshot(1)
+            assert last_batch["last_batch"] == before["last_batch"]
+
+            clock.advance(20.0)
+            bad = await svc.lfdr_check_connection()
+            assert bad["healthy"] is False
+            assert bad["blocker"] == "provider_unavailable"
+            out2 = await st.build_snapshot(None, quick=True,
+                                           include_random=True,
+                                           chat_scope_allowed=True)
+            rnd2 = out2["random"]
+            lfdr2 = [p for p in rnd2["providers"] if p["id"] == "lfdr"][0]
+            assert lfdr2["state"] == "degraded"
+            assert lfdr2["last_check"]["healthy"] is False
+            assert lfdr2["last_error"] == "provider_unavailable"
+            assert rnd2["lfdr_state"] == "degraded"
+            assert rnd2["provider_reserve"] == before["provider_reserve"]
+            assert rnd2["reserve_remaining"] == before["reserve_remaining"]
+            assert rnd2["draws"] == before["draws"]
+            after = await svc.status_snapshot(1)
+            assert after["last_batch"] == before["last_batch"]
+        finally:
+            mrs.get_service = orig
+    finally:
+        await db.close()
+
+
 # ── Multi-skip chain ANU(empty) -> IBM(invalid) -> LfDR ────────────────────
 @pytest.mark.asyncio
 async def test_multi_skip_transition_reasons_ordered(tmp_path, cfg, mem,

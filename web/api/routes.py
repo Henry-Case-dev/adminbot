@@ -4659,7 +4659,9 @@ async def get_status_summary(
 ):
     """Fast status projection from existing metrics (no live provider probes,
     no heavy diagnostics). Preserves /api/status contract and masking; the
-    full snapshot remains available separately."""
+    full snapshot remains available separately. The lightweight read-only
+    random block is included so Random settings does not wait for a slow
+    full status cold start."""
     from services.status_service import status
     from services import roles as roles_srv
     cache: ConfigCache = get_cache(request)
@@ -4674,7 +4676,8 @@ async def get_status_summary(
                             and access_srv.can_access_chat(ctx, chat_id)))
     snapshot = await status.build_snapshot(
         cache, ctx=ctx, chat_id=chat_id,
-        chat_scope_allowed=chat_scope_allowed, quick=True)
+        chat_scope_allowed=chat_scope_allowed, quick=True,
+        include_random=True)
     # Projection marker belongs only to the summary endpoint; the existing
     # /api/status response contract stays unchanged.
     snapshot["projection"] = "summary"

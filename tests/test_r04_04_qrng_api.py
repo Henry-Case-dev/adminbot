@@ -256,3 +256,41 @@ def test_reset_requires_permission_and_secrets_not_exposed(api_env):
     if item is not None:
         assert isinstance(item["value"], dict)
         assert item["value"].get("configured") is True
+
+
+def test_status_summary_includes_random_without_heavy_snapshots(api_env):
+    """Random settings cold-start path: /api/status/summary carries the
+    lightweight random snapshot; heavy snapshots/probes are skipped."""
+    from services.status_service import status as status_svc
+
+    async def fake_random_snapshot(**kwargs):
+        return {"enabled": True, "available": True,
+                "selected_source": "quantum", "marker": "summary-random",
+                "captured_kwargs": {"chat_id": kwargs.get("chat_id")}}
+
+    async def boom(*a, **k):
+        raise AssertionError("heavy/probe path must not run in summary")
+
+    saved = {name: getattr(status_svc, name) for name in (
+        "llm_registry", "random_source_snapshot", "_quantum_snapshot",
+        "experience_snapshot", "intent_snapshot", "permsoc_telemetry")}
+    status_svc.llm_registry = lambda: []
+    status_svc.random_source_snapshot = fake_random_snapshot
+    status_svc._quantum_snapshot = boom
+    status_svc.experience_snapshot = boom
+    status_svc.intent_snapshot = boom
+    status_svc.permsoc_telemetry = boom
+    try:
+        resp = api_env.get("/api/status/summary", headers=_hdr())
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["projection"] == "summary"
+        assert body["random"]["marker"] == "summary-random"
+        assert body["random"]["captured_kwargs"]["chat_id"] is None
+        for key in ("quantum", "experience", "intents"):
+            assert body[key] is None
+        assert body["permsoc"]["pending"] is True
+        assert body["uptime"]["buckets"] == []
+    finally:
+        for name, value in saved.items():
+            setattr(status_svc, name, value)

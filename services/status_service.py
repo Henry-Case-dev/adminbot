@@ -1278,7 +1278,8 @@ class StatusService:
     async def build_snapshot(self, cache=None, *, ctx=None,
                              chat_id: int | None = None,
                              chat_scope_allowed: bool = True,
-                             quick: bool = False) -> dict:
+                             quick: bool = False,
+                             include_random: bool = False) -> dict:
         """{bot, server, llm, uptime, permsoc} по 84.11.4 + F-9 §6.
 
         ФИКС S2 (F-7 §1.2-2): маска ключей зависит от роли — `ctx`
@@ -1390,7 +1391,16 @@ class StatusService:
                     datetime.timezone.utc).isoformat(), "status": "down"},
             ]
         if quick:
-            random_snap = None
+            # Fast summary projection: no provider probes/heavy diagnostics.
+            # The random block is a lightweight read-only DB snapshot (no
+            # external calls), so /api/status/summary may include it for the
+            # Random settings screen without waiting for full /api/status.
+            if include_random:
+                random_snap = await self.random_source_snapshot(
+                    chat_id=chat_id, is_global_admin=is_global_admin,
+                    chat_scope_allowed=chat_scope_allowed)
+            else:
+                random_snap = None
             quantum_snap = None
             experience_snap = None
             intents_snap = None

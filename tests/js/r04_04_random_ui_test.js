@@ -858,6 +858,303 @@ function makeCtx(st, configItems, extra) {
     assert.strictEqual(calls2.indexOf('loadStatus'), -1);
   }
 
+  // ── (n) live cold-start: Random loads fast summary (with random), not full ─
+  {
+    function statusCtx(over) {
+      const c = Object.assign({}, methods, {
+        scopeEpoch: 1, activeTab: 'mod_random',
+        workspaceTab: 'settings', workspaceModule: { id: 'random' },
+        isGlobalAdmin: true, statusData: null, statusError: null,
+        statusPartial: false, statusDetailError: '',
+        statusDetailBusy: false, statusDelayed: false,
+        statusLoading: false, statusRefreshing: false,
+        _statusInflight: 0, _statusToken: 0, _statusPromise: null,
+        _statusDelayTimer: null, _statusAbortReason: '',
+        hbState: 'unknown', hbSeries: [],
+        _afterStatusLoaded: function () {},
+        heartbeatSample: methods.heartbeatSample,
+        _applyHeartbeatSample: methods._applyHeartbeatSample,
+        _handleStatusError: methods._handleStatusError,
+        _applyStatusData: methods._applyStatusData,
+        _statusErrorMessage: methods._statusErrorMessage,
+        _scopeGuard: methods._scopeGuard,
+      }, over || {});
+      Object.defineProperty(c, 'randomSource', {
+        configurable: true,
+        get: function () {
+          return methods._randomSourceView.call(this,
+            (this.statusData && this.statusData.random) || null);
+        },
+      });
+      Object.defineProperty(c, 'randomActivityView', {
+        configurable: true,
+        get: function () { return computed.randomActivityView.call(this); },
+      });
+      return c;
+    }
+    const summaryOk = {
+      projection: 'summary',
+      bot: { state: 'polling', version: '2.58.371' },
+      server: { cpu_percent: 1 },
+      llm: [], llm_stats: {}, permsoc: { pending: true, modules: {} },
+      context: { source: 'global' }, uptime: { buckets: [] },
+      random: status(), quantum: null, experience: null, intents: null,
+    };
+    // 1. Delayed summary shows honest loading, then ready; /api/status never
+    // is requested for the Random screen (cold full status may take >20s).
+    {
+      const calls = [];
+      let resolveSummary;
+      const c = statusCtx({
+        api: function (url) {
+          calls.push(url);
+          if (url === '/api/status/summary') {
+            return new Promise(function (res) { resolveSummary = res; });
+          }
+          return new Promise(function () {
+            throw new Error('Random must not wait for full ' + url);
+          });
+        },
+      });
+      const p = methods.loadStatus.call(c);
+      const pSame = methods.loadStatus.call(c);
+      await new Promise(function (r) { setTimeout(r, 0); });
+      assert.deepStrictEqual(calls, ['/api/status/summary'],
+        'повторный вызов во время загрузки не дублирует запрос');
+      const loading = methods.randomStatusNotice.call(c);
+      assert(loading && loading.kind === 'loading', JSON.stringify(loading));
+      assert.strictEqual(c.randomActivityView.stateLabel, 'загрузка…');
+      resolveSummary(summaryOk);
+      await Promise.all([p, pSame]);
+      assert.deepStrictEqual(calls, ['/api/status/summary'],
+        'full /api/status не запрашивается на Random');
+      assert.deepStrictEqual(c.statusData.random, status());
+      assert.strictEqual(c.statusError, null);
+      assert.strictEqual(c.statusDetailError, '');
+      assert.strictEqual(methods.randomStatusNotice.call(c), null);
+      assert.strictEqual(c.randomActivityView.stateLabel,
+        'псевдослучайный (локальный)');
+    }
+    // 2. Summary failure is honest error + retry; retry recovers to ready.
+    {
+      const calls = [];
+      let fail = true;
+      const c = statusCtx({
+        api: function (url) {
+          calls.push(url);
+          if (url === '/api/status/summary' && fail) {
+            const err = new Error('HTTP 503');
+            err.status = 503;
+            return Promise.reject(err);
+          }
+          return Promise.resolve(summaryOk);
+        },
+      });
+      await methods.loadStatus.call(c);
+      assert.deepStrictEqual(calls, ['/api/status/summary']);
+      assert(c.statusError && c.statusError.indexOf('503') >= 0, c.statusError);
+      const errNote = methods.randomStatusNotice.call(c);
+      assert(errNote && errNote.kind === 'error', JSON.stringify(errNote));
+      assert.strictEqual(c.randomActivityView.stateLabel, 'ошибка загрузки');
+      assert(methods.randomProviderMainRows.call(c)
+        .every(function (r) { return r.stateLabel === 'ошибка загрузки'; }));
+      fail = false;
+      await methods.loadStatus.call(c);
+      assert.strictEqual(methods.randomStatusNotice.call(c), null);
+      assert.deepStrictEqual(c.statusData.random, status());
+    }
+    // 3. Other pages keep full /api/status after summary.
+    {
+      const calls = [];
+      const c = statusCtx({
+        activeTab: 'status', workspaceModule: null, workspaceTab: '',
+        api: function (url) {
+          calls.push(url);
+          if (url === '/api/status/summary') {
+            return Promise.resolve(summaryOk);
+          }
+          return Promise.resolve({
+            bot: { state: 'polling', version: '2.58.371' },
+            server: {}, llm: [], random: status(),
+            quantum: null, experience: null, intents: null,
+            uptime: { buckets: [] },
+          });
+        },
+      });
+      await methods.loadStatus.call(c);
+      assert.deepStrictEqual(calls, ['/api/status/summary', '/api/status'],
+        'полный статус сохранён для других страниц');
+      assert.strictEqual(c.statusDetailError, '');
+    }
+  }
+
+  // ── (o) live cold: immediate coherent LfDR check result w/o status wait ──
+  {
+    function lfdrCtx(statusData, apiRes) {
+      const c = makeCtx(status());
+      c.scopeEpoch = 1;
+      c.activeChatId = null;
+      c.activeTab = 'mod_random';
+      c.workspaceTab = 'settings';
+      c.workspaceModule = { id: 'random' };
+      c.statusData = statusData;
+      c.statusError = null;
+      c.statusDetailError = '';
+      c.statusLoading = false;
+      c.statusRefreshing = false;
+      c.statusDetailBusy = false;
+      c.statusDelayed = false;
+      c.randomCheckStatus = methods.randomCheckStatus;
+      c.randomProviderEntry = methods.randomProviderEntry;
+      c.randomProviderCard = methods.randomProviderCard;
+      c.randomProviderSummary = methods.randomProviderSummary;
+      c.randomProviderMainRows = methods.randomProviderMainRows;
+      c.randomProviderCheckLine = methods.randomProviderCheckLine;
+      c.randomProviderLastSuccess = methods.randomProviderLastSuccess;
+      c.randomProviderLastSwitch = methods.randomProviderLastSwitch;
+      c.randomLastSwitchView = methods.randomLastSwitchView;
+      c.randomSwitchReasonLabel = methods.randomSwitchReasonLabel;
+      c.randomNowView = methods.randomNowView;
+      c.randomSummaryView = methods.randomSummaryView;
+      c.randomForecastView = methods.randomForecastView;
+      c.randomStatusNotice = methods.randomStatusNotice;
+      c.randomPrimarySettingView = methods.randomPrimarySettingView;
+      c.randomPrimaryValue = methods.randomPrimaryValue;
+      c.randomFallbackEmptyWarning = methods.randomFallbackEmptyWarning;
+      c.randomFallbackOn = methods.randomFallbackOn;
+      c.randomFallbackBaseValue = methods.randomFallbackBaseValue;
+      c.randomFallbackOrderState = methods.randomFallbackOrderState;
+      c.randomFallbackOrderItem = methods.randomFallbackOrderItem;
+      c.randomFallbackEnabledItem = methods.randomFallbackEnabledItem;
+      c.randomFallbackSavedValue = methods.randomFallbackSavedValue;
+      c.randomFallbackEditing = methods.randomFallbackEditing;
+      c.randomFallbackValue = methods.randomFallbackValue;
+      c.randomFallbackFactoryValue = methods.randomFallbackFactoryValue;
+      c.randomEffectiveOrderValue = methods.randomEffectiveOrderValue;
+      c.randomEffectiveFallbackValue = methods.randomEffectiveFallbackValue;
+      c.randomEffectiveUsedLabel = methods.randomEffectiveUsedLabel;
+      c.randomMainEffectiveProvider = methods.randomMainEffectiveProvider;
+      c.randomPrimaryOptions = methods.randomPrimaryOptions;
+      c.randomActualChainLabel = methods.randomActualChainLabel;
+      c.randomActivityRows = methods.randomActivityRows;
+      c.randomProviderLastSuccess = methods.randomProviderLastSuccess;
+      c.randomSkipReasonsList = methods.randomSkipReasonsList;
+      c.randomReasonSummaryText = methods.randomReasonSummaryText;
+      c.randomTransitionText = methods.randomTransitionText;
+      c.randomReasonGenericText = methods.randomReasonGenericText;
+      c.randomActionsText = methods.randomActionsText;
+      c.randomCheckStatus = methods.randomCheckStatus;
+      Object.defineProperty(c, 'randomSource', {
+        configurable: true,
+        get: function () {
+          return methods._randomSourceView.call(this,
+            (this.statusData && this.statusData.random) || null);
+        },
+      });
+      Object.defineProperty(c, 'randomActivityView', {
+        configurable: true,
+        get: function () { return computed.randomActivityView.call(this); },
+      });
+      c._refreshCalls = 0;
+      c.loadStatus = function () {
+        this._refreshCalls += 1;
+        return new Promise(function () {}); // never resolves (slow status)
+      };
+      c.api = async function (url) {
+        assert.strictEqual(url, '/api/random/test');
+        return apiRes;
+      };
+      return c;
+    }
+    function immediate(promise, label) {
+      return Promise.race([
+        promise,
+        new Promise(function (_, rej) {
+          setTimeout(function () {
+            rej(new Error(label + ': waiting for slow status refresh'));
+          }, 150);
+        }),
+      ]);
+    }
+
+    // Success with existing snapshot, delayed status refresh still pending.
+    const okCtx = lfdrCtx({ random: status() }, {
+      provider: 'lfdr', healthy: true, blocker: null, reason: '',
+      requires_key: false, deposited: false, persisted: true,
+      checked_at: 1798000100, latency_ms: 21, length: 1,
+      cooldown: false, retry_after_seconds: 0,
+    });
+    await immediate(methods.checkRandomConnection.call(okCtx, null, 'lfdr'),
+                    'lfdr success');
+    assert.strictEqual(okCtx._refreshCalls, 1, 'refresh запущен фоном');
+    assert.strictEqual(okCtx.randomCheckBusy, false,
+      'busy снимается сразу, не дожидаясь статуса');
+    assert.strictEqual(okCtx.randomCheckProvider, 'lfdr');
+    assert.strictEqual(okCtx.randomCheck.healthy, true);
+    const okEntry = okCtx.randomProviderEntry('lfdr');
+    assert.strictEqual(okEntry.state, 'active');
+    assert.strictEqual(okEntry.last_check.healthy, true);
+    assert.strictEqual(okEntry.last_check_at, 1798000100);
+    assert.strictEqual(okCtx.statusData.random.lfdr_state, 'active');
+    assert.strictEqual(okCtx.statusData.random.last_event_kind, 'check');
+    const okCard = okCtx.randomProviderCard.call(okCtx, 'lfdr');
+    assert.strictEqual(okCard.stateLabel, 'доступ проверен');
+    assert(okCard.stateText.indexOf('доступ проверен') >= 0, okCard.stateText);
+    assert(okCard.lastCheck.indexOf('доступ проверен') >= 0, okCard.lastCheck);
+    const okRows = okCtx.randomProviderMainRows.call(okCtx);
+    const okRow = okRows.filter(function (r) { return r.id === 'lfdr'; })[0];
+    assert.strictEqual(okRow.stateLabel, 'доступ проверен');
+    assert.strictEqual(okRow.reserveText, '1023');
+    assert.strictEqual(methods.randomStatusNotice.call(okCtx), null);
+    assert(okEntry.last_check.checked_at === 1798000100);
+
+    // Failure: проверка не прошла + reason immediately, main row too.
+    const failCtx = lfdrCtx({ random: status() }, {
+      provider: 'lfdr', healthy: false, blocker: 'validation_failed',
+      reason: 'bad qrn json', requires_key: false, deposited: false,
+      persisted: true, checked_at: 1798000200, latency_ms: 17,
+      length: null, cooldown: false, retry_after_seconds: 0,
+    });
+    await immediate(methods.checkRandomConnection.call(failCtx, null, 'lfdr'),
+                    'lfdr failure');
+    assert.strictEqual(failCtx._refreshCalls, 1);
+    assert.strictEqual(failCtx.randomCheckBusy, false);
+    const failEntry = failCtx.randomProviderEntry('lfdr');
+    assert.strictEqual(failEntry.state, 'degraded');
+    assert.strictEqual(failEntry.last_error, 'validation_failed');
+    assert.strictEqual(failEntry.last_reason, 'bad qrn json');
+    assert.strictEqual(failEntry.last_check.healthy, false);
+    const failCard = failCtx.randomProviderCard.call(failCtx, 'lfdr');
+    assert.strictEqual(failCard.stateLabel, 'проверка не прошла');
+    assert(failCard.stateText.indexOf('ответ не прошёл проверку') >= 0,
+      failCard.stateText);
+    assert(failCard.lastCheck.indexOf('bad qrn json') >= 0, failCard.lastCheck);
+    const failRows = failCtx.randomProviderMainRows.call(failCtx);
+    const failRow = failRows.filter(function (r) { return r.id === 'lfdr'; })[0];
+    assert.strictEqual(failRow.stateLabel, 'проверка не прошла');
+
+    // Cold error (no snapshot yet): session result still drives LfDR card/row.
+    const coldCtx = lfdrCtx(null, {
+      provider: 'lfdr', healthy: false, blocker: 'validation_failed',
+      reason: 'bad qrn json', deposited: false, persisted: true,
+      checked_at: 1798000300, latency_ms: 19, length: null,
+    });
+    coldCtx.statusDetailError = 'Статус не ответил вовремя — таймаут запроса.';
+    await immediate(methods.checkRandomConnection.call(coldCtx, null, 'lfdr'),
+                    'lfdr cold failure');
+    assert.strictEqual(coldCtx.randomCheckBusy, false);
+    assert.strictEqual(coldCtx.statusData, null,
+      'снимок не подменяется частичной проверкой');
+    const coldCard = coldCtx.randomProviderCard.call(coldCtx, 'lfdr');
+    assert.strictEqual(coldCard.stateLabel, 'проверка не прошла');
+    assert(coldCard.lastCheck.indexOf('bad qrn json') >= 0, coldCard.lastCheck);
+    const coldRows = coldCtx.randomProviderMainRows.call(coldCtx);
+    const coldRow = coldRows.filter(function (r) { return r.id === 'lfdr'; })[0];
+    assert.strictEqual(coldRow.stateLabel, 'проверка не прошла');
+    assert.strictEqual(coldCtx.randomActivityView.stateLabel, 'ошибка загрузки',
+      'общий статус остаётся честно ошибочным без снимка');
+  }
+
   console.log('R04-04-UI-OK');
 })().catch(function (e) {
   console.error(e && e.stack || e);

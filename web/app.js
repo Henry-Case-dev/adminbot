@@ -19973,7 +19973,11 @@
       loadRandomStateLazy: async function () {
         var epoch = this.scopeEpoch;
         try {
-          var st = await this.api('/api/status');
+          var st = await this.api('/api/status/summary');
+          if (st && st.projection === 'summary' && st.random == null) {
+            // Старый сервер без random в summary — прежний полный путь.
+            st = await this.api('/api/status');
+          }
           if (typeof this._scopeGuard === 'function'
               && !this._scopeGuard(epoch)) return;
           this.randomSleepState = (st && st.random) || null;
@@ -35909,8 +35913,8 @@
             && !this.ytProxyHealth && !this.ytProxyHealthBusy) {
           this.loadYoutubeProxyHealth();
         }
-        // QRNG P4 (17.11.2026): блок «Активность» читает существующий
-        // /api/status. Запуск перенесён в else-ветку ниже ПОСЛЕ
+        // QRNG P4 (17.11.2026): блок «Активность» читает статус (Random —
+        // быструю сводку с random). Запуск перенесён в else-ветку ниже ПОСЛЕ
         // _abortStatusRequests('leave'), иначе вход на mod_random сразу
         // отменял собственный запрос статуса (stuck idle при медленном full).
         // M4B B3 (MAC-S7-FEED-04): аналитика «Опыта» несёт ПОЛНУЮ
@@ -35987,8 +35991,8 @@
           if (typeof this._abortStatusRequests === 'function') {
             this._abortStatusRequests('leave');
           }
-          // Random читает общий /api/status: запускаем ПОСЛЕ abort, чтобы
-          // не отменить только что начатую загрузку при входе/перезагрузке.
+          // Random читает быструю сводку (с random-блоком): запускаем ПОСЛЕ
+          // abort, чтобы не отменить только что начатую загрузку.
           if ((id === 'mod_random' || (this.workspaceModule
                 && this.workspaceModule.id === 'mod_random'))
               && typeof this.loadStatus === 'function'
@@ -45913,6 +45917,65 @@
       // эхо-ит ключ. Повторные клики coalesce на сервере (singleflight) +
       // min interval провайдера. Неизвестный ключ не показывается healthy
       // до успешной проверки (сервер решает по реальной партии).
+      // R04-04 live: применить результат ручной проверки LfDR к текущему
+      // снимку сразу, не дожидаясь медленного полного /api/status. Сервер
+      // уже обновил durable state/last_check; локальная проекция нужна,
+      // чтобы badge/строка/сводка/последняя проверка были согласованы сразу.
+      _applyRandomCheckResult: function (provider, res) {
+        if (!res || String(provider || '') !== 'lfdr') return;
+        var checkedAt = Number(res.checked_at);
+        if (!isFinite(checkedAt) || checkedAt <= 0) return;
+        var check = {
+          checked_at: checkedAt,
+          healthy: res.healthy === true,
+          blocker: res.blocker || null,
+          stage: res.stage || null,
+          reason: (res.reason == null ? null : String(res.reason)),
+          latency_ms: (res.latency_ms == null ? null : res.latency_ms),
+          length: (res.length == null ? null : res.length),
+          persisted: res.persisted !== false,
+          deposited: !!res.deposited,
+        };
+        if (!this.statusData || !this.statusData.random) return;
+        var r = Object.assign({}, this.statusData.random);
+        var providers = Array.isArray(r.providers)
+          ? r.providers.slice() : [];
+        var idx = -1;
+        for (var i = 0; i < providers.length; i++) {
+          if (providers[i] && providers[i].id === 'lfdr') { idx = i; break; }
+        }
+        var entry = idx >= 0 ? Object.assign({}, providers[idx]) : {
+          id: 'lfdr', title: 'LfDR QRNG',
+          entropy_class: 'hardware_quantum', requires_key: false,
+          configured: true, reserve: null, consumable: false,
+          quarantined: 0, last_refill_at: null, last_refill_length: null,
+        };
+        entry.configured = true;
+        entry.state = check.healthy ? 'active' : 'degraded';
+        entry.last_check = check;
+        entry.last_check_at = check.checked_at;
+        entry.last_check_healthy = check.healthy;
+        entry.last_check_blocker = check.blocker;
+        entry.last_check_stage = check.stage;
+        entry.last_check_latency_ms = check.latency_ms;
+        entry.last_check_length = check.length;
+        if (check.healthy) {
+          entry.last_error = null;
+          entry.last_reason = null;
+        } else {
+          entry.last_error = check.blocker || 'provider_unavailable';
+          entry.last_reason = check.reason || null;
+          entry.last_failure_at = check.checked_at;
+        }
+        if (idx >= 0) providers[idx] = entry; else providers.push(entry);
+        r.providers = providers;
+        r.lfdr_state = check.healthy ? 'active' : 'degraded';
+        if (check.checked_at >= Number(r.last_event_at || 0)) {
+          r.last_event_at = check.checked_at;
+          r.last_event_kind = 'check';
+        }
+        this.statusData = Object.assign({}, this.statusData, {random: r});
+      },
       checkRandomConnection: async function (item, provider) {
         if (this.randomCheckBusy) return null;
         this.randomCheckBusy = true;
@@ -45932,7 +45995,19 @@
           if (token !== ((typeof this.randomUiToken === 'function')
               ? this.randomUiToken() : '')) return null;
           this.randomCheck = res || {};
-          if (typeof this.loadStatus === 'function') await this.loadStatus();
+          if (typeof this._applyRandomCheckResult === 'function') {
+            this._applyRandomCheckResult(provider || 'anu', this.randomCheck);
+          }
+          if (typeof this.loadStatus === 'function') {
+            // Не ждём полный статус: результат проверки уже применён и
+            // должен быть виден сразу; обновление статуса идёт фоном.
+            try {
+              var pending = this.loadStatus();
+              if (pending && typeof pending.catch === 'function') {
+                pending.catch(function () { /* status UI shows error */ });
+              }
+            } catch (eRefresh) { /* status UI shows error */ }
+          }
           return res;
         } catch (e) {
           if (token !== ((typeof this.randomUiToken === 'function')
@@ -45992,8 +46067,8 @@
       // selector/order/fallback_enabled — P3-параметры (global_only), ключ/
       // технические поля — существующая keys_random, применения —
       // memory.random_uses_*. Новых ключей/эндпоинтов/второго механизма нет.
-      // Сеть: один /api/status при входе (существующий loadStatus); раскрытие
-      // карточек и details НЕ делает запросов.
+      // Сеть: один /api/status/summary при входе (существующий loadStatus,
+      // random-блок в сводке); раскрытие карточек и details НЕ делает запросов.
       randomCfg: function (key) {
         var items = this.configItems || [];
         for (var i = 0; i < items.length; i++) {
@@ -46005,7 +46080,11 @@
         if (this.activeTab === 'mod_random') return true;
         var m = this.workspaceModule
           || (this.workspace && this.workspace.module);
-        return !!(m && m.id === 'mod_random');
+        if (m && m.id === 'mod_random') return true;
+        // Cold deep-link bootstrap: registry/module workspace may not resolve
+        // yet, but route already points at the Random settings screen.
+        var ws = parseWorkspaceRoute(this.route || '');
+        return !!(ws && ws.slug === 'random');
       },
       _randomStatusConfigKey: function (key) {
         var k = String(key || '');
@@ -47029,6 +47108,10 @@
         return QRNG_PROVIDERS.map(function (id) {
           var row = self.randomProviderSummary(id);
           var label = shortLabels[row.stateKey] || row.stateLabel;
+          if (row.stateKey === 'unavailable'
+              && row.stateLabel === 'проверка не прошла') {
+            label = 'проверка не прошла';
+          }
           if (row.stateKey === 'no_data' && notice) {
             if (notice.kind === 'loading') label = 'загрузка…';
             else if (notice.kind === 'error') label = 'ошибка загрузки';
@@ -47729,7 +47812,11 @@
       randomProviderCard: function (id) {
         var entry = this.randomProviderEntry(id);
         var state = entry && entry.state ? String(entry.state) : '';
-        var configured = !!(entry && entry.configured);
+        // LfDR doesn't require a key: until a snapshot arrives it is
+        // configured by contract, so a fresh session check is never hidden
+        // behind stale «не настроен».
+        var configured = (id === 'lfdr' && !entry)
+          ? true : !!(entry && entry.configured);
         var info = this.randomProviderStateInfo(id, configured, state);
         var stateText;
         if (id === 'ibm_quantum') {
@@ -47967,6 +48054,26 @@
           source: '',
         };
         if (!act.ready) {
+          var sessionLfdr = id === 'lfdr' && this.randomCheck
+            && this.randomCheckProvider === 'lfdr'
+            && this.randomCheck.checked_at;
+          if (sessionLfdr) {
+            var liveCard = this.randomProviderCard(id);
+            return {
+              id: id, label: liveCard.label, type: liveCard.type,
+              stateKey: liveCard.stateKey,
+              stateLabel: liveCard.stateLabel,
+              stateCls: liveCard.stateCls,
+              stateText: liveCard.stateText,
+              configured: !!liveCard.configured,
+              keyPresent: !!liveCard.keyPresent,
+              reserve: null, reserveText: 'нет данных',
+              consumable: false, consumableText: 'нет данных',
+              quarantined: 0,
+              lastSuccess: emptySuccess, lastSwitch: emptySwitch,
+              adapterNotImplemented: false,
+            };
+          }
           return {
             id: id, label: label, type: type,
             stateKey: 'no_data', stateLabel: 'нет данных',
@@ -51032,9 +51139,26 @@
         opts = opts || {};
         var epoch = this.scopeEpoch;   // D2: снимок scope (permsoc-телеметрия per chat)
         var self = this;
+        // Random settings only needs the lightweight random block from the
+        // summary projection; full /api/status may be cold/slow and is kept
+        // for other pages (Status etc.). Legacy servers without summary still
+        // fall back to the full snapshot below.
+        var randomOnly = (opts.randomOnly === true)
+          || (typeof this._isRandomSettingsActive === 'function'
+              && this._isRandomSettingsActive());
         // Single in-flight chain per scope/parameters: planned and manual
-        // refreshes share it instead of overlapping requests.
-        if (this._statusPromise) return this._statusPromise;
+        // refreshes share it instead of overlapping requests. A summary-only
+        // Random refresh must not be blocked by an in-flight slow full chain
+        // (and a new full page must not reuse a random-only summary chain).
+        if (this._statusPromise) {
+          if (this._statusRandomOnly === randomOnly) return this._statusPromise;
+          if (typeof this._abortStatusRequests === 'function') {
+            this._abortStatusRequests('mode');
+          } else {
+            return this._statusPromise;
+          }
+        }
+        this._statusRandomOnly = randomOnly;
         var myToken = this._statusToken = (this._statusToken || 0) + 1;
         this._statusAbortReason = '';
         this._statusInflight = (this._statusInflight || 0) + 1;
@@ -51097,13 +51221,15 @@
               self._applyStatusData(summarySt, true);
               self.statusSummaryAt = Date.now();
               settleSummary();
-              self.statusRefreshing = true;
-              self.statusDetailBusy = true;
+              if (!randomOnly) {
+                self.statusRefreshing = true;
+                self.statusDetailBusy = true;
+              }
             } else if (summaryIsFull) {
               self._applyStatusData(summarySt, false);
               settleSummary();
             }
-            var needFull = !summaryIsFull;
+            var needFull = !summaryIsFull && !(isSummary && randomOnly);
             if (needFull) {
               try {
                 var full = await self.api('/api/status', {

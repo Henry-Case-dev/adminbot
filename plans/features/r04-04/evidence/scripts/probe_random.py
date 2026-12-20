@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import urllib.parse
 
 from playwright.sync_api import sync_playwright
 
@@ -153,12 +154,15 @@ def run_interactions(browser, base, api_base, shots, label):
         ctx = browser.new_context(viewport={"width": width, "height": height})
         page = ctx.new_page()
         errors = []
+        reqs = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        return ctx, page, errors
+        page.on("request", lambda r: reqs.append(
+            urllib.parse.urlsplit(r.url).path))
+        return ctx, page, errors, reqs
 
     # 1) Explicit local mode updates summary/chain/cards immediately (no reload).
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors = new_page()
+    ctx, page, errors, reqs = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -186,9 +190,10 @@ def run_interactions(browser, base, api_base, shots, label):
     ctx.close()
 
     # 1b) local -> quantum: honest loading, no stale local projection, then
-    # ready; and error/retry remains honest (round-2 regression).
+    # ready from fast summary while full /api/status is delayed >20s; and
+    # summary error/retry remains honest.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors = new_page()
+    ctx, page, errors, reqs = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
@@ -201,16 +206,19 @@ def run_interactions(browser, base, api_base, shots, label):
     page.wait_for_function(
         "() => { const vm=window.__adminbotVm||{}; return !!(vm."
         "randomActivityView && vm.randomActivityView.explicitLocal &&"
-        " !vm.statusRefreshing && !vm.statusDetailBusy); }", timeout=8000)
-    _post_json(api_base + "/__test/fault", {"status_delay_ms": 1500,
-                                             "status_http": 0})
+        " !vm.statusRefreshing && !vm.statusDetailBusy && !vm._statusPromise); }",
+        timeout=8000)
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 25000, "status_http": 0,
+        "summary_delay_ms": 900, "summary_http": 0})
+    reqs.clear()
     page.locator("[data-random-prng-mode]").select_option("quantum")
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
         " return !!(e && e.getAttribute('data-random-status-kind')==='loading'); }",
         timeout=5000)
     q_loading = _snapshot(page)
-    q_loading["errors"] = errors
+    q_loading["errors"] = list(errors)
     assert q_loading["statusKind"] == "loading", q_loading
     assert "Загружаем состояние случайности" in q_loading["lines"][2], q_loading
     assert "Выбран локальный режим" not in q_loading["lines"][0], q_loading
@@ -218,12 +226,15 @@ def run_interactions(browser, base, api_base, shots, label):
     assert "локальный" not in q_loading["now"], q_loading
     assert all("загрузка…" in r for r in q_loading["rows"]), q_loading
     assert q_loading["errors"] == [], q_loading
+    assert "/api/status" not in reqs, reqs
     page.screenshot(path=str(shots / f"{label}_return_quantum_loading_1440.jpg"),
                     type="jpeg", quality=80)
+    t0 = time.time()
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
         " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
-        timeout=9000)
+        timeout=5000)
+    q_ready_ms = int((time.time() - t0) * 1000)
     page.wait_for_timeout(250)
     q_ready = _snapshot(page)
     q_ready["errors"] = list(errors)
@@ -233,20 +244,24 @@ def run_interactions(browser, base, api_base, shots, label):
     assert "локальный (режим выбран)" not in q_ready["forecast"], q_ready
     assert all("нет данных" not in r for r in q_ready["rows"]), q_ready
     assert q_ready["errors"] == [], q_ready
+    assert "/api/status/summary" in reqs, reqs
+    assert "/api/status" not in reqs, ("Random не должен ждать полный статус", reqs)
     page.screenshot(path=str(shots / f"{label}_return_quantum_ready_1440.jpg"),
                     type="jpeg", quality=80)
     # Error path after local->quantum: no stale local masking error; retry works.
-    _post_json(api_base + "/__test/fault", {"status_delay_ms": 0,
-                                             "status_http": 0})
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 0, "status_http": 0,
+        "summary_delay_ms": 0, "summary_http": 0})
     page.locator("[data-random-prng-mode]").select_option("pseudorandom")
     page.wait_for_function(
         "() => { const vm=window.__adminbotVm||{}; const l="
         "document.querySelector('[data-random-summary-line=\"1\"]');"
         " return !!(l && (l.innerText||'').indexOf('Выбран локальный режим')>=0"
         " && vm.randomActivityView && vm.randomActivityView.explicitLocal"
-        " && !vm.statusRefreshing && !vm.statusDetailBusy); }", timeout=8000)
-    _post_json(api_base + "/__test/fault", {"status_http": 503,
-                                             "status_delay_ms": 0})
+        " && !vm.statusRefreshing && !vm.statusDetailBusy && !vm._statusPromise); }",
+        timeout=8000)
+    _post_json(api_base + "/__test/fault", {"summary_http": 503,
+                                             "summary_delay_ms": 0})
     page.locator("[data-random-prng-mode]").select_option("quantum")
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
@@ -262,7 +277,7 @@ def run_interactions(browser, base, api_base, shots, label):
     assert all("ошибка загрузки" in r for r in q_error["rows"]), q_error
     page.screenshot(path=str(shots / f"{label}_return_quantum_error_1440.jpg"),
                     type="jpeg", quality=78)
-    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    _post_json(api_base + "/__test/fault", {"summary_http": 0})
     page.locator("[data-random-status-retry]").first.click()
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
@@ -276,46 +291,145 @@ def run_interactions(browser, base, api_base, shots, label):
     page.screenshot(path=str(shots / f"{label}_return_quantum_retry_1440.jpg"),
                     type="jpeg", quality=80)
     out["return_quantum"] = {"loading": q_loading, "ready": q_ready,
-                              "error": q_error, "retry": q_retry}
+                              "ready_ms": q_ready_ms,
+                              "error": q_error, "retry": q_retry,
+                              "request_paths": sorted(set(reqs)),
+                              "full_status_requested": "/api/status" in reqs}
     ctx.close()
 
-    # 2) Successful LfDR check coherent across card/main row, session + reload.
+    # 1c) Cold open on Random with full /api/status delayed >20s: summary
+    # carries random; page must be ready promptly without full status.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors = new_page()
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 25000, "status_http": 0,
+        "summary_delay_ms": 0, "summary_http": 0})
+    ctx, page, errors, reqs = new_page()
+    t_goto = time.time()
+    page.goto(base + "?fixture_role=global#/modules/random/settings",
+              wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => document.body && document.body.classList.contains('app-ready')",
+        timeout=25000)
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-summary]');"
+        " return !!(e && e.getAttribute('data-random-status-kind')==='ready'); }",
+        timeout=8000)
+    cold_ready_ms = int((time.time() - t_goto) * 1000)
+    page.wait_for_timeout(250)
+    cold_ready = _snapshot(page)
+    cold_ready["errors"] = list(errors)
+    assert cold_ready["lines"][0].startswith("Выбран IBM Quantum."), cold_ready
+    assert cold_ready["badge"] == "псевдослучайный (локальный)", cold_ready
+    assert all("нет данных" not in r and "ошибка загрузки" not in r
+               for r in cold_ready["rows"]), cold_ready
+    assert cold_ready["retry"] is False, cold_ready
+    assert cold_ready["errors"] == [], cold_ready
+    assert "/api/status/summary" in reqs, reqs
+    assert "/api/status" not in reqs, ("полный статус не запрашивался", reqs)
+    page.screenshot(path=str(shots / f"{label}_cold_slow_full_ready_1440.jpg"),
+                    type="jpeg", quality=80)
+    out["cold_slow_full"] = {
+        "ready_ms": cold_ready_ms, "ready": cold_ready,
+        "full_status_requested": "/api/status" in reqs,
+        "request_paths": sorted(set(reqs)),
+    }
+    ctx.close()
+
+    # 1d) Full /api/status stays for other pages (Status tab).
+    _post_json(api_base + "/__test/reset")
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 0, "status_http": 0,
+        "summary_delay_ms": 0, "summary_http": 0,
+        "lfdr_test_fail": False})
+    ctx, page, errors, reqs = new_page()
+    page.goto(base + "?fixture_role=global#/", wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => { const vm=window.__adminbotVm||{};"
+        " return !!(document.body && document.body.classList.contains('app-ready')"
+        " && vm.statusData && !vm.statusPartial && vm.statusFullAt); }",
+        timeout=15000)
+    page.wait_for_timeout(200)
+    assert "/api/status/summary" in reqs and "/api/status" in reqs, reqs
+    assert errors == [], errors
+    out["full_status_other_page"] = {
+        "full_status_requested": True,
+        "status_partial": page.evaluate(
+            "() => !!window.__adminbotVm.statusPartial"),
+        "request_paths": sorted(set(reqs)),
+    }
+    ctx.close()
+
+    # 2) LfDR check: immediate coherent badge/main row/state/last check
+    # without waiting for status refresh; success + failure + reload durable.
+    _post_json(api_base + "/__test/reset")
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 25000, "status_http": 0,
+        "summary_delay_ms": 0, "summary_http": 0,
+        "lfdr_test_fail": False})
+    ctx, page, errors, reqs = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
     page.locator("[data-random-provider-details] > summary").first.click()
     before = _snapshot(page)
     assert "не проверено" in before["lfdrBadge"], before
+    # Delay the post-check summary refresh; result must still be immediate.
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 25000, "summary_delay_ms": 1500})
+    t_click = time.time()
     page.locator("[data-random-check-lfdr]").first.click()
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-check-lfdr-result]');"
-        " return !!(e && (e.innerText||'').indexOf('Подключение работает') >= 0); }",
-        timeout=8000)
+        " const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
+        " return !!(e && (e.innerText||'').indexOf('Подключение работает') >= 0"
+        " && r && (r.innerText||'').indexOf('доступ проверен') >= 0); }",
+        timeout=4000)
+    result_seen_ms = int((time.time() - t_click) * 1000)
+    imm = page.evaluate("""() => {
+      const vm = window.__adminbotVm || {};
+      const badge = document.querySelector(
+        '[data-random-provider="lfdr"] [data-random-provider-badge]');
+      const row = document.querySelector(
+        '[data-random-provider-summary="lfdr"]');
+      return { busy: !!vm.randomCheckBusy, refreshing: !!vm._statusPromise,
+               badge: (badge || {}).innerText || '',
+               row: (row || {}).innerText || '' };
+    }""")
+    after_immediate = _snapshot(page)
+    after_immediate["errors"] = list(errors)
+    after_immediate["busy"] = imm["busy"]
+    after_immediate["refreshing"] = imm["refreshing"]
+    after_immediate["result_seen_ms"] = result_seen_ms
+    assert imm["busy"] is False, imm
+    assert imm["refreshing"] is True, ("ожидался фоновый refresh", imm)
+    assert "доступ проверен" in after_immediate["lfdrBadge"], after_immediate
+    assert "не проверено" not in after_immediate["lfdrBadge"], after_immediate
+    assert "не проверено" not in after_immediate["lfdrState"], after_immediate
+    assert "доступ проверен" in after_immediate["lfdrState"], after_immediate
+    assert "доступ проверен" in after_immediate["lfdrLastCheck"], after_immediate
+    assert "не проверено" not in after_immediate["lfdrSummaryRow"], after_immediate
+    assert "доступ проверен" in after_immediate["lfdrSummaryRow"], after_immediate
+    assert "Подключение работает" in after_immediate["lfdrResult"], after_immediate
+    assert not ("не проверено" in after_immediate["lfdrCard"]
+                and "доступ проверен" in after_immediate["lfdrCard"]), after_immediate
+    assert after_immediate["errors"] == [], after_immediate
+    page.screenshot(path=str(shots / f"{label}_lfdr_immediate_1440.jpg"),
+                    type="jpeg", quality=80)
+    # Wait for background summary refresh to finish.
     page.wait_for_function(
-        "() => { const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
-        " if (!r) return false; const t=r.innerText||'';"
-        " return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }",
-        timeout=8000)
-    page.wait_for_timeout(250)
+        "() => { const vm=window.__adminbotVm||{}; return !vm._statusPromise; }",
+        timeout=5000)
+    page.wait_for_timeout(200)
     after = _snapshot(page)
-    after["errors"] = errors
+    after["errors"] = list(errors)
     assert "доступ проверен" in after["lfdrBadge"], after
-    assert "не проверено" not in after["lfdrBadge"], after
-    assert "не проверено" not in after["lfdrState"], after
-    assert "доступ проверен" in after["lfdrState"], after
-    assert "доступ проверен" in after["lfdrLastCheck"], after
-    assert "не проверено" not in after["lfdrSummaryRow"], after
     assert "доступ проверен" in after["lfdrSummaryRow"], after
     assert "Подключение работает" in after["lfdrResult"], after
-    # No simultaneous checked/not checked strings in LfDR card or row.
-    assert not ("не проверено" in after["lfdrCard"]
-                and "доступ проверен" in after["lfdrCard"]), after
-    assert after["errors"] == [], after
     page.screenshot(path=str(shots / f"{label}_lfdr_1440.jpg"),
                     type="jpeg", quality=80)
     # Reload: durable status check keeps same coherent labels.
+    _post_json(api_base + "/__test/fault", {
+        "summary_delay_ms": 0, "status_delay_ms": 0})
     page.reload(wait_until="domcontentloaded")
     _wait_ready(page)
     page.locator("[data-random-provider-details] > summary").first.click()
@@ -325,7 +439,7 @@ def run_interactions(browser, base, api_base, shots, label):
         " return t.indexOf('доступ проверен') >= 0 && t.indexOf('не проверено') < 0; }",
         timeout=8000)
     reloaded = _snapshot(page)
-    reloaded["errors"] = errors
+    reloaded["errors"] = list(errors)
     assert "доступ проверен" in reloaded["lfdrBadge"], reloaded
     assert "не проверено" not in reloaded["lfdrBadge"], reloaded
     assert "не проверено" not in reloaded["lfdrSummaryRow"], reloaded
@@ -333,21 +447,76 @@ def run_interactions(browser, base, api_base, shots, label):
     assert reloaded["errors"] == [], reloaded
     page.screenshot(path=str(shots / f"{label}_lfdr_reload_1440.jpg"),
                     type="jpeg", quality=80)
+    # Failure result: проверка не прошла + reason immediately; durable reload.
+    _post_json(api_base + "/__test/fault", {
+        "lfdr_test_fail": True, "summary_delay_ms": 1500,
+        "status_delay_ms": 25000, "status_http": 0, "summary_http": 0})
+    t_fail = time.time()
+    page.locator("[data-random-check-lfdr]").first.click()
+    page.wait_for_function(
+        "() => { const e=document.querySelector('[data-random-check-lfdr-result]');"
+        " const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
+        " return !!(e && (e.innerText||'').indexOf('ответ не прошёл проверку') >= 0"
+        " && r && (r.innerText||'').indexOf('проверка не прошла') >= 0); }",
+        timeout=4000)
+    fail_seen_ms = int((time.time() - t_fail) * 1000)
+    fail_imm = page.evaluate(
+        "() => { const vm=window.__adminbotVm||{}; return {"
+        " busy: !!vm.randomCheckBusy, refreshing: !!vm._statusPromise }; }")
+    failure_immediate = _snapshot(page)
+    failure_immediate["errors"] = list(errors)
+    failure_immediate["busy"] = fail_imm["busy"]
+    failure_immediate["refreshing"] = fail_imm["refreshing"]
+    failure_immediate["result_seen_ms"] = fail_seen_ms
+    assert fail_imm["busy"] is False, fail_imm
+    assert fail_imm["refreshing"] is True, fail_imm
+    assert "проверка не прошла" in failure_immediate["lfdrBadge"], failure_immediate
+    assert "ответ не прошёл проверку" in failure_immediate["lfdrState"], failure_immediate
+    assert "ответ LfDR не прошёл проверку" in failure_immediate["lfdrLastCheck"], failure_immediate
+    assert "проверка не прошла" in failure_immediate["lfdrSummaryRow"], failure_immediate
+    assert "ответ не прошёл проверку" in failure_immediate["lfdrResult"], failure_immediate
+    assert failure_immediate["errors"] == [], failure_immediate
+    page.screenshot(path=str(shots / f"{label}_lfdr_failure_immediate_1440.jpg"),
+                    type="jpeg", quality=80)
+    page.wait_for_function(
+        "() => { const vm=window.__adminbotVm||{}; return !vm._statusPromise; }",
+        timeout=5000)
+    _post_json(api_base + "/__test/fault", {
+        "summary_delay_ms": 0, "status_delay_ms": 0})
+    page.reload(wait_until="domcontentloaded")
+    _wait_ready(page)
+    page.locator("[data-random-provider-details] > summary").first.click()
+    page.wait_for_function(
+        "() => { const r=document.querySelector('[data-random-provider-summary=\"lfdr\"]');"
+        " if (!r) return false; const t=r.innerText||'';"
+        " return t.indexOf('проверка не прошла') >= 0; }",
+        timeout=8000)
+    failure_reloaded = _snapshot(page)
+    failure_reloaded["errors"] = list(errors)
+    assert "проверка не прошла" in failure_reloaded["lfdrBadge"], failure_reloaded
+    assert "ответ LfDR не прошёл проверку" in failure_reloaded["lfdrLastCheck"], failure_reloaded
+    assert "проверка не прошла" in failure_reloaded["lfdrSummaryRow"], failure_reloaded
+    assert failure_reloaded["errors"] == [], failure_reloaded
+    page.screenshot(path=str(shots / f"{label}_lfdr_failure_reload_1440.jpg"),
+                    type="jpeg", quality=78)
+    out["lfdr_immediate"] = after_immediate
     out["lfdr_success"] = after
     out["lfdr_reload"] = reloaded
+    out["lfdr_failure_immediate"] = failure_immediate
+    out["lfdr_failure_reload"] = failure_reloaded
     ctx.close()
 
     # 3) Scope switch loads chat status with honest loading, data, error/retry.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors = new_page()
+    ctx, page, errors, reqs = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
     _wait_ready(page)
     global_before = _snapshot(page)
-    # Delay the full status response to observe the loading state on switch.
-    _post_json(api_base + "/__test/fault",
-               {"status_delay_ms": 900, "status_http": 0,
-                "summary_http": 0, "summary_delay_ms": 0})
+    # Delay the fast summary response to observe the loading state on switch.
+    _post_json(api_base + "/__test/fault", {
+        "summary_delay_ms": 900, "summary_http": 0,
+        "status_delay_ms": 25000, "status_http": 0})
     page.locator(".scope-trigger").first.click()
     page.wait_for_function("() => !!document.querySelector('#scope-panel')",
                            timeout=4000)
@@ -368,10 +537,11 @@ def run_interactions(browser, base, api_base, shots, label):
         timeout=9000)
     page.wait_for_timeout(250)
     chat_data = _snapshot(page)
-    chat_data["errors"] = errors
+    chat_data["errors"] = list(errors)
     assert chat_data["lines"][0].startswith("Выбран IBM Quantum."), chat_data
     assert all("нет данных" not in r for r in chat_data["rows"]), chat_data
     assert all("загрузка" not in r for r in chat_data["rows"]), chat_data
+    assert "/api/status" not in reqs, ("Random scope не ждёт полный статус", reqs)
     page.screenshot(path=str(shots / f"{label}_scope_data_1440.jpg"),
                     type="jpeg", quality=80)
     # Explicit local mode inside chat scope also updates immediately (no reload).
@@ -383,17 +553,17 @@ def run_interactions(browser, base, api_base, shots, label):
         timeout=8000)
     page.wait_for_timeout(250)
     chat_local = _snapshot(page)
-    chat_local["errors"] = errors
+    chat_local["errors"] = list(errors)
     assert chat_local["now"].startswith("локальный генератор"), chat_local
     assert chat_local["chain"].endswith("локальный (режим выбран)"), chat_local
     assert "IBM Quantum" not in chat_local["now"], chat_local
     assert chat_local["errors"] == [], chat_local
     page.screenshot(path=str(shots / f"{label}_scope_chat_local_1440.jpg"),
                     type="jpeg", quality=80)
-    # Error then retry: status_http=503; retry recovers without reload.
-    _post_json(api_base + "/__test/fault",
-               {"status_delay_ms": 0, "status_http": 503,
-                "summary_http": 0, "summary_delay_ms": 0})
+    # Error then retry: summary_http=503; retry recovers without reload.
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 0, "status_http": 0,
+        "summary_http": 503, "summary_delay_ms": 0})
     page.locator(".scope-trigger").first.click()
     page.wait_for_function("() => !!document.querySelector('#scope-panel')",
                            timeout=4000)
@@ -408,7 +578,7 @@ def run_interactions(browser, base, api_base, shots, label):
     assert any("ошибка загрузки" in r for r in error_state["rows"]), error_state
     page.screenshot(path=str(shots / f"{label}_scope_error_1440.jpg"),
                     type="jpeg", quality=78)
-    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    _post_json(api_base + "/__test/fault", {"summary_http": 0})
     page.locator("[data-random-status-retry]").first.click()
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
@@ -416,28 +586,27 @@ def run_interactions(browser, base, api_base, shots, label):
         timeout=8000)
     page.wait_for_timeout(250)
     retry_data = _snapshot(page)
-    retry_data["errors"] = errors
+    retry_data["errors"] = list(errors)
     assert retry_data["lines"][0].startswith("Выбран IBM Quantum."), retry_data
-    assert all("нет данных" not in r for r in retry_data["rows"]), retry_data
     assert retry_data["errors"] == [], retry_data
     page.screenshot(path=str(shots / f"{label}_scope_retry_1440.jpg"),
                     type="jpeg", quality=80)
     out["scope"] = {"global_before": global_before, "loading": loading,
                     "chat_data": chat_data, "chat_local": chat_local,
-                    "error": error_state, "retry": retry_data}
+                    "error": error_state, "retry": retry_data,
+                    "request_paths": sorted(set(reqs)),
+                    "full_status_requested": "/api/status" in reqs}
     ctx.close()
 
-    # 4) Slow full-status reload on Random must stay loading (not self-abort),
-    # then ready; error reload must be retryable.
+    # 4) Slow summary reload on Random: honest loading then ready (full
+    # delayed >20s); summary failure -> retryable error.
     _post_json(api_base + "/__test/reset")
-    ctx, page, errors = new_page()
+    _post_json(api_base + "/__test/fault", {
+        "summary_delay_ms": 1500, "summary_http": 0,
+        "status_delay_ms": 25000, "status_http": 0})
+    ctx, page, errors, reqs = new_page()
     page.goto(base + "?fixture_role=global#/modules/random/settings",
               wait_until="domcontentloaded")
-    _wait_ready(page)
-    _post_json(api_base + "/__test/fault",
-               {"status_delay_ms": 1500, "status_http": 0,
-                "summary_http": 0, "summary_delay_ms": 0})
-    page.reload(wait_until="domcontentloaded")
     page.wait_for_function(
         "() => document.body && document.body.classList.contains('app-ready')",
         timeout=25000)
@@ -459,14 +628,15 @@ def run_interactions(browser, base, api_base, shots, label):
         timeout=9000)
     page.wait_for_timeout(250)
     slow_ready = _snapshot(page)
-    slow_ready["errors"] = errors
+    slow_ready["errors"] = list(errors)
     assert slow_ready["lines"][0].startswith("Выбран IBM Quantum."), slow_ready
     assert all("нет данных" not in r for r in slow_ready["rows"]), slow_ready
+    assert "/api/status" not in reqs, ("Random reload не ждёт полный статус", reqs)
     page.screenshot(path=str(shots / f"{label}_reload_slow_ready_1440.jpg"),
                     type="jpeg", quality=80)
-    _post_json(api_base + "/__test/fault",
-               {"status_delay_ms": 0, "status_http": 503,
-                "summary_http": 0})
+    _post_json(api_base + "/__test/fault", {
+        "status_delay_ms": 0, "status_http": 0,
+        "summary_http": 503, "summary_delay_ms": 0})
     page.reload(wait_until="domcontentloaded")
     page.wait_for_function(
         "() => document.body && document.body.classList.contains('app-ready')",
@@ -481,7 +651,7 @@ def run_interactions(browser, base, api_base, shots, label):
     assert all("ошибка загрузки" in r for r in reload_error["rows"]), reload_error
     page.screenshot(path=str(shots / f"{label}_reload_error_1440.jpg"),
                     type="jpeg", quality=78)
-    _post_json(api_base + "/__test/fault", {"status_http": 0})
+    _post_json(api_base + "/__test/fault", {"summary_http": 0})
     page.locator("[data-random-status-retry]").first.click()
     page.wait_for_function(
         "() => { const e=document.querySelector('[data-random-summary]');"
@@ -489,15 +659,16 @@ def run_interactions(browser, base, api_base, shots, label):
         timeout=8000)
     page.wait_for_timeout(250)
     reload_retry = _snapshot(page)
-    reload_retry["errors"] = errors
+    reload_retry["errors"] = list(errors)
     assert reload_retry["lines"][0].startswith("Выбран IBM Quantum."), reload_retry
     page.screenshot(path=str(shots / f"{label}_reload_retry_1440.jpg"),
                     type="jpeg", quality=80)
     out["slow_reload"] = {"loading": slow_loading, "ready": slow_ready,
-                           "error": reload_error, "retry": reload_retry}
+                           "error": reload_error, "retry": reload_retry,
+                           "request_paths": sorted(set(reqs)),
+                           "full_status_requested": "/api/status" in reqs}
     ctx.close()
     return out
-
 
 def main():
     ap = argparse.ArgumentParser()
