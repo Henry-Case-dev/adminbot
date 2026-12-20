@@ -23,12 +23,16 @@
     window.addEventListener('adminbot-app-ready', sendTelegramReady);
   }
   wa.expand();
-  // F2 round 10.25 (ADR-1025-9 D1/T-2536): фолбэки темы → палитра §8
-  // (Background #090D17 / Surface #151B2A) вместо прежних OD4-фолбэков.
-  wa.setHeaderColor(_tp.header_bg_color || '#151B2A');
-  wa.setBackgroundColor(_tp.bg_color || '#090D17');
+  // R05-PERF: стартовая поверхность и chrome Mini App совпадают с реальной
+  // тёмной темой Neural Console (#08090b / #121417), а не с произвольной
+  // палитрой клиента Telegram; это убирает чужой цветовой экран до shell.
+  var _appBg = '#08090b';
+  var _appPanel = '#121417';
+  void _tp;
+  wa.setHeaderColor(_appBg);
+  wa.setBackgroundColor(_appBg);
   if (typeof wa.setBottomBarColor === 'function') {
-    wa.setBottomBarColor(_tp.bottom_bar_bg_color || '#151B2A');
+    wa.setBottomBarColor(_appPanel);
   }
 
   /* F1 round 10.25 (ADR-1025-1 D7/T-2399): прокидываем safe-area и стабильную

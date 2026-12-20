@@ -866,6 +866,7 @@
   // ── Brain ────────────────────────────────────────────────────────────────
   Scene.prototype._initBrain = function () {
     if (!this.brainCanvas) return;
+    var self = this;
     var c = this.brainCanvas;
     c.width = BRAIN_COLS_CSS;
     c.height = BRAIN_ROWS_CSS;
@@ -889,6 +890,14 @@
     }
     this._loadAtlas();
     this._observeBrain();
+    if (root.addEventListener && !this._summaryAtlasHook) {
+      this._summaryAtlasHook = function () {
+        if (self._atlasStarted && !ATLAS && !ATLAS_FAILED && !self._atlasTimer) {
+          self._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 220);
+        }
+      };
+      root.addEventListener('adminbot-summary-settled', this._summaryAtlasHook);
+    }
   };
 
   Scene.prototype._attachBrainPoster = function () {
@@ -1028,6 +1037,26 @@
       }
       return;
     }
+    // R05-PERF: poster is enough for the first screen. Do not spend 2.8 MB
+    // of network/main-thread decode while the first status summary/details
+    // are still arriving; start once the summary is usable, then fall back
+    // to a bounded wait for standalone/legacy pages without the app signal.
+    if (this.brainCanvas && this.brainVisible === false) {
+      clearTimeout(this._atlasTimer);
+      this._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 400);
+      return;
+    }
+    var summaryReady = false;
+    try { summaryReady = root.__adminbotSummarySettled === true; } catch (eReady) {}
+    if (!summaryReady && !ATLAS) {
+      var elapsed = nowMs() - (this._sceneStartedAt || nowMs());
+      if (elapsed < 2600) {
+        clearTimeout(this._atlasTimer);
+        this._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 250);
+        return;
+      }
+    }
+    this._atlasTimer = 0;
     ATLAS = new Image();
     ATLAS.decoding = 'async';
     try { ATLAS.fetchPriority = 'low'; } catch (e) {}
@@ -1732,6 +1761,10 @@
   Scene.prototype.dispose = function () {
     var self = this;
     try {
+      if (this._summaryAtlasHook && root.removeEventListener) {
+        root.removeEventListener('adminbot-summary-settled', this._summaryAtlasHook);
+      }
+      this._summaryAtlasHook = null;
       this._cancel();
       if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
       if (this._resizeTimer) clearTimeout(this._resizeTimer);

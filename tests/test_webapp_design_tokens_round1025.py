@@ -241,7 +241,8 @@ class TestPaletteSection8:
             assert _contrast(a, "#090D17") >= 4.5, a
 
     def test_telegram_fallbacks_section8(self):
-        assert "'#151B2A'" in TG_INIT and "'#090D17'" in TG_INIT
+        # R05-PERF: Telegram chrome follows the active Neural Mini App theme.
+        assert "'#121417'" in TG_INIT and "'#08090b'" in TG_INIT
         assert "'#161616'" not in TG_INIT and "'#0E0E0E'" not in TG_INIT
 
     def test_chart_palette_section8(self):

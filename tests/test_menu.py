@@ -235,5 +235,5 @@ class TestMenuCommand:
         assert "themeParams" in src
         assert "wa.setBackgroundColor(" in src
         assert "wa.setBottomBarColor" in src
-        assert "'#151B2A'" in src          # фолбэк-палитра §8 (F2/T-2536)
+        assert "'#121417'" in src and "'#08090b'" in src  # R05 Neural Mini App theme
         assert "wa.ready()" in src
