@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path("/scratch/worktrees/b09e23f3a1543f6e/ADMIN-UI-R2-CORRECTIVE-03-8c8486e36e3d-9d15a463")
 WEB = ROOT / "web"
 STATIC = WEB / "static"
-VERSION = "2.58.369"
+VERSION = "2.58.370"
 
 TEXT_TYPES = {
     ".html": "text/html; charset=utf-8",
