@@ -25,10 +25,13 @@ GLSL shader, select morph):
   math and time phase are unchanged.
 - `src/ParticleScrollVanilla.ts`: optional `raster` source, local `metrics()`
   for the real Adminbot scroller, explicit `rowTarget(docRowY)` for the
-  viewport-fixed frontier, `coverAlpha` (raster source alpha mask keeps
-  sensitive/interactive DOM holes transparent while covering safe surfaces),
-  `poke()`/`invalidateSource()`. Original particle vertex/fragment shaders,
-  row progress/settle/stagger/spread/swirl physics and trail blending unchanged.
+  viewport-fixed frontier, `coverAlpha` (R04-01 content-shape mode: only
+  assembled glyph/content pixels are painted; transparent gaps/rounded
+  corners/glass remain native; dispersion lives in a bounded content-hashed
+  core with both boundaries returning to the source image and particles
+  cross-fading out under the assembled pass), `poke()`/`invalidateSource()`.
+  Original particle physics/trajectory and non-raster shader path are
+  retained; the raster adapter mode is the only changed fragment/point branch.
 - `src/DecryptRevealVanilla.ts`: optional `raster` source, `liveReveal`
   (opaque cipher outside, transparent revealed area inside so exact live DOM
   shows through), explicit `setReveal(progress, x, y, maxRadius)` and
@@ -100,7 +103,17 @@ full diffs `original -> src`.
 | `canvas-ui-ParticleScrollVanilla.ts.c03.patch` | `b8e5e32ba6e46aaf8ef79c1f73d336a4d8f390419f9c6e105c0f8d813ce56a96` |
 | `canvas-ui-ParticleSelectVanilla.ts.c03.patch` | `1d5970c5ff10680933a2bd84b33dcb5afa12ebf3b6923325906779f3ef286134` |
 | `canvas-ui-VHSVanilla.ts.c03.patch` | `8c2d202c95c3a6f5d58ab668d6064502e907566ab5152852784ece08678e5aa2` |
-| `canvas-ui.js` (build output) | `90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8` |
+| `canvas-ui.js` (corrective-03 build) | `90908aeaacd4c4f7c3e16d605bb75eaed05684a5b8a63fcf58c194a8fd8202d8` |
+| `canvas-ui.js` (R04-01 build) | `b73a983b28c19da8d2084a08668f40bea38c8da3ddd0d4cd7f364df3e74e76df` |
+
+R04-01 additive adapter: `ParticleScrollVanilla.ts` now applies content-shape
+rendering in the `coverAlpha` raster mode (bounded dispersion core, smooth
+assembled/particle cross-fade, per-document-cell breakup) and an
+`uAlphaMask` uniform in the point pass; `original/ParticleScrollVanilla.ts`
+remains untouched. The cumulative `original -> src` patch and current
+hashes are in `plans/features/r04-01/evidence/provenance/`
+(`canvas-ui-ParticleScrollVanilla.ts.r04.patch`, `SHA256SUMS.txt`).
+Rebuild with esbuild 0.28.2 reproduces the R04-01 bundle above byte-identically.
 
 Verification (run from repo root or a temp copy): `diff -u original/<f>.ts
 src/<f>.ts` equals the patch body; `patch -p0 -R -i <patch>` on a copy of

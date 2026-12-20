@@ -120,20 +120,104 @@
     try {
       while (cur && cur.nodeType === 1 && cur.parentNode &&
              cur.parentNode.nodeType === 1) {
-        path.unshift(Array.prototype.indexOf.call(cur.parentNode.children, cur));
+        // Match the clone tree too: html2canvas inserts/excludes style and
+        // script nodes, so count only real rendered element siblings.
+        var sibs = cur.parentNode.children;
+        var idx = 0;
+        var found = -1;
+        for (var i = 0; i < sibs.length; i++) {
+          var sib = sibs[i];
+          var tag = String((sib && sib.tagName) || '').toUpperCase();
+          if (sib === cur) { found = idx; break; }
+          if (tag === 'STYLE' || tag === 'SCRIPT') continue;
+          idx++;
+        }
+        path.unshift(found >= 0 ? found : Array.prototype.indexOf.call(sibs, cur));
         cur = cur.parentNode;
       }
     } catch (e) { return []; }
     return path;
   }
 
+  function isContentOnlyIgnoredNode(n) {
+    if (!n) return false;
+    var tagC = String(n.tagName || '').toUpperCase();
+    if (tagC === 'IMG' || tagC === 'SVG' || tagC === 'PICTURE' ||
+        tagC === 'VIDEO' || tagC === 'OBJECT' || tagC === 'EMBED' ||
+        tagC === 'IFRAME' || tagC === 'CANVAS' || tagC === 'NEURAL-ASCII') {
+      return true;
+    }
+    try {
+      if (n.matches && n.matches('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner')) {
+        return true;
+      }
+    } catch (eIgnore) {}
+    return false;
+  }
+
+  function stripContentOnlyClone(clonedDoc, targetMarker, targetPath) {
+    try {
+      var masked = clonedDoc.querySelectorAll('[data-nc-scroll-mask]');
+      for (var mi = 0; mi < masked.length; mi++) {
+        masked[mi].removeAttribute('data-nc-scroll-mask');
+      }
+    } catch (eMask) {}
+    var cnode = null;
+    try {
+      cnode = clonedDoc.querySelector('[data-nc-snap-target="' + targetMarker + '"]');
+    } catch (eMarkFind) { cnode = null; }
+    if (!cnode) {
+      cnode = clonedDoc.documentElement;
+      for (var pi = 0; pi < targetPath.length && cnode; pi++) {
+        var kids = cnode.children || [];
+        var kIdx = 0;
+        var nextNode = null;
+        for (var ki = 0; ki < kids.length; ki++) {
+          var kTag = String((kids[ki] && kids[ki].tagName) || '').toUpperCase();
+          if (kTag === 'STYLE' || kTag === 'SCRIPT') continue;
+          if (kIdx === targetPath[pi]) { nextNode = kids[ki]; break; }
+          kIdx++;
+        }
+        cnode = nextNode;
+      }
+    }
+    var stripShape = function (node) {
+      if (!node || !node.style) return;
+      try {
+        node.style.setProperty('background', 'transparent', 'important');
+        node.style.setProperty('background-color', 'transparent', 'important');
+        node.style.setProperty('background-image', 'none', 'important');
+        node.style.setProperty('border-color', 'transparent', 'important');
+        node.style.setProperty('box-shadow', 'none', 'important');
+        node.style.setProperty('text-shadow', 'none', 'important');
+        node.style.setProperty('outline', 'none', 'important');
+      } catch (eStrip) {}
+    };
+    if (cnode) {
+      stripShape(cnode);
+      var cdesc = cnode.querySelectorAll('*');
+      for (var ci2 = 0; ci2 < cdesc.length; ci2++) stripShape(cdesc[ci2]);
+    }
+    var pstyle = clonedDoc.createElement('style');
+    pstyle.textContent =
+      '*::before,*::after{background:transparent!important;' +
+      'background-color:transparent!important;background-image:none!important;' +
+      'border-color:transparent!important;box-shadow:none!important;}';
+    if (clonedDoc.head) clonedDoc.head.appendChild(pstyle);
+  }
+
+  var snapshotSeq = 0;
   function snapshot(el, extra) {
     if (!hasCapture() || !el) return Promise.reject(new Error('snapshot unavailable'));
     var elRect = el.getBoundingClientRect();
     var targetPath = elementIndexPath(el);
-    // html2canvas calls ignoreElements on ancestors too; never ignore the
-    // target itself or its ancestor chain (dialogs live inside modal-backdrop /
-    // [role=dialog]), only sensitive descendants elsewhere in the clone.
+    var contentOnly = !!(extra && extra.contentOnly);
+    var targetMarker = 'nc-snap-' + (++snapshotSeq);
+    try { el.setAttribute('data-nc-snap-target', targetMarker); } catch (eMark) {}
+    var clearMarker = function () {
+      try { if (el.getAttribute('data-nc-snap-target') === targetMarker) el.removeAttribute('data-nc-snap-target'); } catch (eUnmark) {}
+    };
+    // Never ignore the target chain in the clone, only other descendants.
     var keepTargetChain = function (n) {
       var p = elementIndexPath(n);
       if (p.length > targetPath.length) return false;
@@ -143,19 +227,20 @@
       return true;
     };
     var opts = {
-      backgroundColor: '#08090b',
+      backgroundColor: contentOnly ? null : '#08090b',
       scale: Math.min(1.5, root.devicePixelRatio || 1),
       width: Math.max(1, Math.ceil(elRect.width)),
       height: Math.max(1, Math.ceil(elRect.height)),
       logging: false, useCORS: true,
       ignoreElements: function (n) {
         if (n && keepTargetChain(n)) return false;
+        if (contentOnly && isContentOnlyIgnoredNode(n)) return true;
         return isIgnoredNode(n);
       },
-      // All DOM/style adjustments happen on html2canvas's isolated clone:
-      // live document styles, stylesheets and form controls are never mutated.
+      // Adjust only html2canvas's isolated clone, never live document styles.
       onclone: function (clonedDoc) {
         try {
+          if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath);
           var styles = clonedDoc.querySelectorAll('style');
           for (var si = 0; si < styles.length; si++) {
             var st = styles[si];
@@ -201,7 +286,15 @@
       opts.windowHeight = Math.max(root.innerHeight || 0,
         Math.ceil(elRect.bottom + scrollY + 16));
     } catch (eWin) {}
-    return root.html2canvas(el, opts).then(function (canvas) {
+    var capturePromise;
+    try {
+      capturePromise = root.html2canvas(el, opts);
+    } catch (eStart) {
+      clearMarker();
+      return Promise.reject(eStart);
+    }
+    return capturePromise.then(function (canvas) {
+      clearMarker();
       // Guarantee sensitive holes even if a nested implementation ignored it:
       // live DOM stays visible behind transparent areas.
       try {
@@ -232,6 +325,9 @@
         }
       } catch (e) {}
       return canvas;
+    }, function (err) {
+      clearMarker();
+      throw err;
     });
   }
 

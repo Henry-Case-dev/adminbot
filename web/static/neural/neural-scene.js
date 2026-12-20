@@ -242,6 +242,11 @@
     this._scrollViewport = null;
     this._scrollClipTop = 0;
     this._scrollBandRect = null;
+    this._scrollEffectRect = null;
+    this._scrollOverlayVisible = false;
+    this._scrollMaskedEls = [];
+    this._scrollRo = null;
+    this._scrollVisualViewportHandler = null;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
@@ -2305,29 +2310,51 @@
     return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 0.78 : 0.76;
   };
 
+  Scene.prototype._scrollSpreadMargin = function () {
+    // Lateral allowance for glyph dust: the effect canvas extends past the
+    // scroller sides (under the shell chrome / clipped by the viewport) so
+    // particles never end on an inner vertical scissor line at content edges.
+    return 36;
+  };
+
   Scene.prototype._layoutScrollViewport = function () {
     var scroller = this.vendor.scrollHost;
     var out = this.vendor.scrollOutput;
     if (!scroller || !out) return;
     var r = scroller.getBoundingClientRect();
+    var margin = this._scrollSpreadMargin();
     var left = Math.max(0, Math.round(r.left));
     var top = Math.max(0, Math.round(r.top));
     var width = Math.max(2, Math.round(Math.min(window.innerWidth - left, r.width)));
     var height = Math.max(2, Math.round(Math.min(window.innerHeight - top, r.height)));
-    out.style.left = left + 'px';
+    var outLeft = Math.max(0, left - margin);
+    var outRight = Math.min(window.innerWidth || (left + width), left + width + margin);
+    var outWidth = Math.max(2, outRight - outLeft);
+    out.style.left = outLeft + 'px';
     out.style.top = top + 'px';
-    out.style.width = width + 'px';
+    out.style.width = outWidth + 'px';
     out.style.height = height + 'px';
-    this._scrollViewport = { left: left, top: top, width: width, height: height };
+    // R04-01: never clip the overlay on a viewport-wide horizontal frontier.
+    // Alignment to the source image is done in the content-shaped raster and
+    // shader; empty gaps/glass remain native and fully transparent here.
+    out.style.clipPath = 'none';
+    this._scrollViewport = {
+      left: left, top: top, width: width, height: height,
+      outLeft: outLeft, outWidth: outWidth, margin: margin,
+      rawLeft: r.left, rawTop: r.top, rawWidth: r.width, rawHeight: r.height
+    };
     var line = height * this._scrollPoint();
-    // The stable area above the frontier stays native DOM only; the effect
-    // overlay begins exactly at the frontier line (no 64px snapshot band
-    // over already-readable content, no ghost/double text seam).
     var clipTop = Math.max(0, Math.round(line));
     this._scrollClipTop = clipTop;
-    out.style.clipPath = 'inset(' + clipTop + 'px 0 0 0)';
     this._scrollBandRect = {
       left: left, top: top + clipTop, right: left + width, bottom: top + height
+    };
+    var bandH = this._scrollBandHeight();
+    this._scrollEffectRect = {
+      left: left - margin,
+      top: top + Math.max(0, Math.floor(line - 14)),
+      right: left + width + margin,
+      bottom: top + Math.min(height, Math.ceil(line + bandH + 14))
     };
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.resize) {
       try { this.vendor.scrollEngine.resize(); } catch (e) {}
@@ -2643,11 +2670,11 @@
     return true;
   };
 
-  // Synchronous lightweight content fallback: actual live surfaces + real
-  // text glyphs drawn from safe DOM text/color/font geometry (never synthetic
-  // skeleton bars). Used only until the async html2canvas snapshot (below)
-  // replaces it; sensitive/private/canvas nodes are excluded (and punched as
-  // native holes in the source).
+  // Synchronous lightweight content-shape fallback: transparent canvas with
+  // real glyph shapes only (no rectangle/background/border fill, no opaque
+  // backing). Used only when the async safe html2canvas layer is unavailable;
+  // while html2canvas exists, a cache miss keeps the live DOM until a real
+  // content raster is ready.
   Scene.prototype._captureScrollBlock = function (el) {
     if (!el || !el.getBoundingClientRect) return null;
     var er = null;
@@ -2662,29 +2689,18 @@
     var ctx = snap.getContext('2d');
     if (!ctx) return null;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    // Base surface matching the matte card tone.
-    ctx.fillStyle = '#0e1014';
-    ctx.fillRect(0, 0, er.width, er.height);
-    var info = this._styleForScroll(el);
-    if (info.bg && info.bg !== 'rgba(0, 0, 0, 0)' && info.bg !== 'transparent') {
-      ctx.fillStyle = info.bg;
-      ctx.fillRect(0, 0, er.width, er.height);
-    }
-    if (info.bw > 0 && info.border && info.border !== 'rgba(0, 0, 0, 0)') {
-      ctx.strokeStyle = info.border;
-      ctx.lineWidth = Math.max(1 / scale, info.bw);
-      ctx.strokeRect(0.5 / scale, 0.5 / scale,
-        Math.max(1, er.width - 1 / scale), Math.max(1, er.height - 1 / scale));
-    } else {
-      ctx.strokeStyle = 'rgba(148, 168, 198, 0.28)';
-      ctx.lineWidth = Math.max(1 / scale, 1);
-      ctx.strokeRect(0.5 / scale, 0.5 / scale,
-        Math.max(1, er.width - 1 / scale), Math.max(1, er.height - 1 / scale));
-    }
+    // Transparent background: page background, card glass, borders, rounded
+    // corners and empty gaps stay native DOM and continuous.
     function hiddenForScroll(node) {
       try {
-        if (node.closest && (node.closest(SCROLL_EXCLUDE) || node.closest(SCROLL_HOLE_SELECTOR))) return true;
+        if (node.closest && (node.closest(SCROLL_EXCLUDE) ||
+            node.closest(SCROLL_HOLE_SELECTOR) ||
+            node.closest('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii'))) return true;
       } catch (e) {}
+      var tag = String((node && node.tagName) || '').toUpperCase();
+      if (tag === 'IMG' || tag === 'SVG' || tag === 'PICTURE' ||
+          tag === 'VIDEO' || tag === 'OBJECT' || tag === 'EMBED' ||
+          tag === 'IFRAME' || tag === 'CANVAS') return true;
       return false;
     }
     var all = [];
@@ -2706,25 +2722,6 @@
       var cs = null;
       try { cs = window.getComputedStyle(node); } catch (eCs) {}
       if (!cs) continue;
-      var bg = cs.backgroundColor || '';
-      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
-        try {
-          ctx.fillStyle = bg;
-          ctx.fillRect(x, y, w, h);
-        } catch (eBg) {}
-      }
-      var bw = parseFloat(cs.borderTopWidth || '0') || 0;
-      if (bw > 0) {
-        var bc = cs.borderTopColor || '';
-        if (bc && bc !== 'rgba(0, 0, 0, 0)' && bc !== 'rgb(229, 231, 235)') {
-          try {
-            ctx.strokeStyle = bc;
-            ctx.lineWidth = Math.max(1 / scale, Math.min(1.5, bw));
-            ctx.strokeRect(x + 0.5 / scale, y + 0.5 / scale,
-              Math.max(1, w - 1 / scale), Math.max(1, h - 1 / scale));
-          } catch (eB) {}
-        }
-      }
       if (textBudget <= 0) continue;
       // Own direct text (real glyph shapes, wrapped to the element box),
       // not synthetic bars. Whitespace-only nodes are skipped.
@@ -2776,6 +2773,11 @@
         ctx.restore();
       } catch (eTxt) {}
     }
+    snap.__ncContentShape = 'fallback';
+    snap.__ncCssW = er.width;
+    snap.__ncCssH = er.height;
+    snap.__ncCaptureScale = scale;
+    snap.__ncCssYOffset = 0;
     return snap;
   };
 
@@ -2799,9 +2801,19 @@
     var self = this;
     var epoch = this.vendor.scrollEpoch;
     try {
-      return window.NeuralVendor.snapshot(el, { scale: scale }).then(function(canvas) {
+      return window.NeuralVendor.snapshot(el, {
+        scale: scale, contentOnly: true
+      }).then(function(canvas) {
         if (!canvas || !canvas.width || !canvas.height) return null;
         if (epoch !== self.vendor.scrollEpoch || !el.isConnected) return null;
+        canvas.__ncContentShape = 'snapshot';
+        canvas.__ncCssW = er.width;
+        canvas.__ncCssH = er.height;
+        canvas.__ncCaptureScale = scale;
+        // html2canvas rounds the text baseline by up to half a device pixel;
+        // compensate in CSS pixels so the assembled raster matches the live
+        // DOM glyph positions at the transition boundaries.
+        canvas.__ncCssYOffset = 1.0 / Math.max(0.25, scale);
         return canvas;
       }).catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
@@ -2845,7 +2857,46 @@
     } catch (eCap) { done(null); }
   };
 
+  Scene.prototype._scrollUnmaskEl = function (el) {
+    if (!el) return;
+    try {
+      if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask');
+    } catch (e) {}
+    var list = this._scrollMaskedEls;
+    if (list && list.length) {
+      var idx = list.indexOf(el);
+      if (idx >= 0) list.splice(idx, 1);
+    }
+  };
+
+  Scene.prototype._clearScrollMasks = function () {
+    var list = this._scrollMaskedEls || [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el) continue;
+      try { if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask'); } catch (e) {}
+    }
+    try {
+      var host = this.vendor && this.vendor.scrollHost;
+      if (host && host.querySelectorAll) {
+        var all = host.querySelectorAll('[data-nc-scroll-mask]');
+        for (var j = 0; j < all.length; j++) {
+          try { all[j].removeAttribute('data-nc-scroll-mask'); } catch (e2) {}
+        }
+      }
+    } catch (eHost) {}
+    this._scrollMaskedEls = [];
+  };
+
+  Scene.prototype._invalidateScrollBlock = function (el) {
+    if (!el) return;
+    this._scrollUnmaskEl(el);
+    this._scrollCacheRemove(el);
+    this._scrollSourceDirty = true;
+  };
+
   Scene.prototype._invalidateScrollCache = function () {
+    this._clearScrollMasks();
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
@@ -2859,6 +2910,27 @@
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
   };
 
+  // A raster layer is only usable when it is the real safe content snapshot
+  // (or the content-shaped fallback when html2canvas is genuinely unavailable)
+  // and still matches the live element box. Cache misses keep the live DOM.
+  Scene.prototype._scrollSnapUsable = function (el, snap, rect) {
+    if (!el || !snap || !snap.width || !snap.height) return false;
+    var shape = snap.__ncContentShape;
+    if (shape === 'fallback') {
+      var hasCapture = !!(window.NeuralVendor &&
+        typeof window.NeuralVendor.hasCapture === 'function' &&
+        window.NeuralVendor.hasCapture());
+      if (hasCapture) return false;
+    } else if (shape !== 'snapshot') {
+      return false;
+    }
+    if (typeof snap.__ncCssW === 'number' && typeof snap.__ncCssH === 'number' && rect) {
+      if (Math.abs(rect.width - snap.__ncCssW) > 1.0 ||
+          Math.abs(rect.height - snap.__ncCssH) > 1.0) return false;
+    }
+    return true;
+  };
+
   Scene.prototype._updateScrollSource = function (force) {
     var out = this.vendor.scrollOutput;
     var src = this.vendor.scrollSource;
@@ -2866,7 +2938,23 @@
     if (!out || !src || !scroller || !this.vendor.scrollEngine) return;
     if (this.reduced || this._mode() === 'off') return;
     var now = nowMs();
-    var topNow = scroller.scrollTop || 0;
+    var topNow = Number(scroller.scrollTop) || 0;
+    // Read the live scroller box once per frame; fractional positions and
+    // height changes (Telegram/Mini App keyboard/viewport) re-layout before
+    // any snapshot/source coordinate is derived.
+    var srNow = null;
+    try { srNow = scroller.getBoundingClientRect(); } catch (eSr) { srNow = null; }
+    if (!srNow) return;
+    var vpNow = this._scrollViewport;
+    if (!vpNow || Math.abs(srNow.left - vpNow.rawLeft) > 0.01 ||
+        Math.abs(srNow.top - vpNow.rawTop) > 0.01 ||
+        Math.abs(srNow.width - vpNow.rawWidth) > 0.01 ||
+        Math.abs(srNow.height - vpNow.rawHeight) > 0.01 ||
+        Math.round(scroller.clientHeight || 0) !== vpNow.height) {
+      this._layoutScrollViewport();
+      vpNow = this._scrollViewport;
+      this._scrollSourceDirty = true;
+    }
     if (topNow !== this._scrollSourceTop) {
       this._scrollSourceTop = topNow;
       this._scrollSourceDirty = true;
@@ -2875,72 +2963,75 @@
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
     var vp = this._scrollViewport;
-    if (!vp) { this._layoutScrollViewport(); vp = this._scrollViewport; }
     if (!vp) return;
-    var dpr = out.width && vp.width ? out.width / vp.width : (window.devicePixelRatio || 1);
+    // Buffer scale is derived from the real output buffer and DPR for this
+    // frame; source pixels, mapping and canvas CSS share one coordinate set.
+    var dprScale = (out.width && vp.outWidth) ? out.width / vp.outWidth : (window.devicePixelRatio || 1);
+    if (!isFinite(dprScale) || dprScale <= 0) dprScale = window.devicePixelRatio || 1;
     var budgetScale = this._budget.scroll >= 2 ? 0.55 : (this._budget.scroll >= 1 ? 0.75 : 1);
-    var sw = Math.max(120, Math.min(960, Math.round(vp.width * Math.min(dpr, 1.25) * budgetScale)));
-    var sh = Math.max(80, Math.round(sw * vp.height / Math.max(1, vp.width)));
+    var maxSourcePx = 2400000;
+    var maxSourceW = 1920;
+    var ratio = Math.max(1, vp.height) / Math.max(1, vp.outWidth);
+    var sw = Math.max(120, Math.min(maxSourceW,
+      Math.round(vp.outWidth * dprScale * budgetScale)));
+    var sh = Math.max(80, Math.round(sw * ratio));
+    if (sw * sh > maxSourcePx) {
+      var k = Math.sqrt(maxSourcePx / (sw * sh));
+      sw = Math.max(120, Math.round(sw * k));
+      sh = Math.max(80, Math.round(sw * ratio));
+    }
     if (src.width !== sw || src.height !== sh) {
       src.width = sw; src.height = sh;
     }
-    // Collect all layout values before writing to the canvas (no read-after-write).
-    var sr = scroller.getBoundingClientRect();
-    var sx = sw / Math.max(1, vp.width);
+    var sx = sw / Math.max(1, vp.outWidth);
     var sy = sh / Math.max(1, vp.height);
+    var sr = srNow;
+    var effectRect = this._scrollEffectRect || {
+      left: vp.left, top: vp.top, right: vp.left + vp.width,
+      bottom: vp.top + vp.height
+    };
+    var overlayVisible = !!this._scrollOverlayVisible;
     var ops = [];
     var blocks = this._scrollBlocks || [];
     for (var i = 0; i < blocks.length; i++) {
       var el = blocks[i].el;
       if (!el || !el.isConnected) continue;
-      var r = el.getBoundingClientRect();
+      if (blocks[i].stripOnly) continue;
+      var r = null;
+      try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
+      if (!r || r.width < 1 || r.height < 1) continue;
       if (r.bottom < sr.top - 4 || r.top > sr.bottom + 4) continue;
-      var x = (r.left - sr.left) * sx;
-      var y = (r.top - sr.top) * sy;
-      var w = r.width * sx;
-      var h = r.height * sy;
-      var snap = blocks[i].stripOnly ? null : this._scrollCache.get(el);
-      var st = this._styleForScroll(el);
-      var headOps = [];
-      if (!snap && !blocks[i].stripOnly) {
-        var hs = blocks[i].headings || [];
-        for (var hi = 0; hi < hs.length; hi++) {
-          var hr = hs[hi].getBoundingClientRect();
-          if (hr.width < 8 || hr.height < 6) continue;
-          headOps.push({
-            x: (hr.left - sr.left) * sx, y: (hr.top - sr.top) * sy,
-            w: hr.width * sx, h: Math.max(1, hr.height * sy * 0.42)
-          });
+      var snap = this._scrollCache ? this._scrollCache.get(el) : null;
+      if (snap && !this._scrollSnapUsable(el, snap, r)) {
+        if (snap.__ncContentShape === 'snapshot' &&
+            typeof snap.__ncCssW === 'number' && typeof snap.__ncCssH === 'number' &&
+            (Math.abs(r.width - snap.__ncCssW) > 1.0 ||
+             Math.abs(r.height - snap.__ncCssH) > 1.0)) {
+          // Structural size change invalidates this affected snapshot only;
+          // the live DOM stays visible until a fresh content layer arrives.
+          this._scrollCacheRemove(el);
         }
+        snap = null;
       }
-      ops.push({ el: el, x: x, y: y, w: w, h: h, snap: snap, st: st,
-                 headOps: headOps, stripOnly: blocks[i].stripOnly === true,
-                 surfaceOnly: blocks[i].surfaceOnly === true,
-                 stripParent: blocks[i].stripParent || null });
-    }
-    var headings = [];
-    var hl = this._scrollHeadings || [];
-    for (var j = 0; j < hl.length; j++) {
-      var hel = hl[j].el;
-      if (!hel || !hel.isConnected) continue;
-      var rr = hel.getBoundingClientRect();
-      if (rr.width < 10 || rr.bottom < sr.top - 10 || rr.top > sr.bottom + 10) continue;
-      headings.push({
-        x: (rr.left - sr.left) * sx, y: (rr.top - sr.top) * sy,
-        w: rr.width * sx, h: Math.max(1, rr.height * sy * 0.46)
-      });
+      if (!snap || !this._scrollSnapUsable(el, snap, r)) continue;
+      // Content-shaped effect applies only around the bounded transition band;
+      // independent blocks outside it remain untouched native DOM.
+      if (r.bottom < effectRect.top || r.top > effectRect.bottom ||
+          r.right < effectRect.left || r.left > effectRect.right) continue;
+      ops.push({ el: el, r: r, snap: snap });
     }
     var sens = [];
     var snodes = this._scrollSensitiveNodes || [];
     for (var si = 0; si < snodes.length; si++) {
       var sn = snodes[si];
       if (!sn || !sn.isConnected) continue;
-      var srect = sn.getBoundingClientRect();
-      if (srect.width < 1 || srect.height < 1) continue;
+      var srect = null;
+      try { srect = sn.getBoundingClientRect(); } catch (eS) { srect = null; }
+      if (!srect || srect.width < 1 || srect.height < 1) continue;
       if (srect.bottom < sr.top || srect.top > sr.bottom) continue;
       sens.push({
-        x: (srect.left - sr.left) * sx - 1,
-        y: (srect.top - sr.top) * sy - 1,
+        x: (srect.left - vp.outLeft) * sx - 1,
+        y: (srect.top - vp.top) * sy - 1,
         w: srect.width * sx + 2, h: srect.height * sy + 2
       });
     }
@@ -2948,65 +3039,35 @@
       var r = it.target && it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
       if (!r) return null;
       return {
-        x: (r.left - sr.left) * sx - 1, y: (r.top - sr.top) * sy - 1,
+        x: (r.left - vp.outLeft) * sx - 1, y: (r.top - vp.top) * sy - 1,
         w: r.width * sx + 2, h: r.height * sy + 2
       };
     }).filter(Boolean);
     var ctx = src.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, sw, sh);
-    // Paint cached real snapshots or safe geometry fallback of actual surfaces.
+    // Paint only content-shaped snapshots of blocks around the transition
+    // band, at live coordinates. No rectangular backing/scissor: transparent
+    // pixels leave the live background, glass, gaps and rounded corners
+    // continuous; missing snapshots simply leave the native DOM visible.
     for (var k = 0; k < ops.length; k++) {
       var op = ops[k];
-      // Long container parents contribute no fake neutral panel; split child
-      // strips paint real snapshots or an opaque safe surface fallback while
-      // prewarming so the frontier stays continuous (no transparent gaps).
-      if (op.stripOnly && op.surfaceOnly) continue;
-      if (op.snap === null && op.stripOnly) continue;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(Math.max(0, op.x), Math.max(0, op.y),
-        Math.min(sw, op.w), Math.min(sh, op.h));
-      ctx.clip();
-      if (op.snap) {
-        // Opaque snapshot background keeps card surfaces solid; sensitive
-        // interactive holes cleared by snapshot() stay transparent so native
-        // controls remain visible (no dark rectangle over them).
-        try {
-          ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
-            op.x, op.y, op.w, op.h);
-        } catch (eDraw) {}
-      } else {
-        var st = op.st || this._styleForScroll(op.el);
-        var hasBg = st.bg && st.bg !== 'rgba(0, 0, 0, 0)' && st.bg !== 'transparent';
-        // Opaque backing surface for structural fallback (alpha is the
-        // shader's coverage mask; translucent fills would ghost native text).
-        ctx.fillStyle = '#0e1014';
-        ctx.fillRect(op.x, op.y, op.w, op.h);
-        if (hasBg) {
-          ctx.fillStyle = st.bg;
-          ctx.fillRect(op.x, op.y, op.w, op.h);
-        }
-        if (!op.stripOnly && st.border && st.border !== 'rgba(0, 0, 0, 0)') {
-          ctx.strokeStyle = st.border;
-          ctx.lineWidth = Math.max(1, (st.bw || 1) * sx);
-          ctx.strokeRect(op.x + 0.5, op.y + 0.5,
-            Math.max(1, op.w - 1), Math.max(1, op.h - 1));
-        } else if (!op.stripOnly) {
-          ctx.strokeStyle = 'rgba(148, 168, 198, 0.35)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(op.x + 0.5, op.y + 0.5,
-            Math.max(1, op.w - 1), Math.max(1, op.h - 1));
-        }
-        // No synthetic heading bars: uncached blocks paint only their real
-        // surface/border until the async safe snapshot arrives (or stay a
-        // transparent/native hole when no safe surface exists).
-      }
-      ctx.restore();
+      var capScale = op.snap.__ncCaptureScale;
+      if (!isFinite(capScale) || capScale <= 0) capScale = 1;
+      var yOff = (typeof op.snap.__ncCssYOffset === 'number') ? op.snap.__ncCssYOffset : 0;
+      var dx = (op.r.left - vp.outLeft) * sx;
+      var dy = (op.r.top - vp.top - yOff) * sy;
+      var dw = (op.snap.width / capScale) * sx;
+      var dh = (op.snap.height / capScale) * sy;
+      if (dw < 0.5 || dh < 0.5) continue;
+      try {
+        ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
+          dx, dy, dw, dh);
+      } catch (eDraw) {}
     }
-    // Headings outside selected panels are not painted as abstract bars; the
-    // content snapshot above carries real text/card geometry.
     // Punch sensitive/interactive holes and active reveal regions: native DOM
     // remains visible, focused and interactive there.
     ctx.globalCompositeOperation = 'destination-out';
@@ -3019,6 +3080,31 @@
       ctx.fillRect(reveals[p2].x, reveals[p2].y, reveals[p2].w, reveals[p2].h);
     }
     ctx.globalCompositeOperation = 'source-over';
+    // Suppress only the original glyph fill of blocks represented by the
+    // content layer while the overlay is actually visible; backgrounds,
+    // glass, borders, media and sensitive/private/ASCII controls stay native.
+    if (overlayVisible) {
+      var nextMasked = [];
+      for (var mi = 0; mi < ops.length; mi++) {
+        var mel = ops[mi].el;
+        if (!mel) continue;
+        try {
+          if (mel.getAttribute && mel.getAttribute('data-nc-scroll-mask') !== '1') {
+            mel.setAttribute('data-nc-scroll-mask', '1');
+          }
+        } catch (eMask) {}
+        nextMasked.push(mel);
+      }
+      var prev = this._scrollMaskedEls || [];
+      this._scrollMaskedEls = nextMasked;
+      for (var pi = 0; pi < prev.length; pi++) {
+        var pel = prev[pi];
+        if (!pel || nextMasked.indexOf(pel) >= 0) continue;
+        try { if (pel.removeAttribute) pel.removeAttribute('data-nc-scroll-mask'); } catch (eUnm) {}
+      }
+    } else if (this._scrollMaskedEls && this._scrollMaskedEls.length) {
+      this._clearScrollMasks();
+    }
     if (this.vendor.scrollEngine.invalidateSource) {
       try { this.vendor.scrollEngine.invalidateSource(); } catch (eInv) {}
     }
@@ -3154,35 +3240,123 @@
       self._buildScrollBlocks();
       self._scrollSourceDirty = true;
       self._updateScrollSource(true);
+      if (self.vendor.scrollEngine && self.vendor.scrollEngine.poke) {
+        try { self.vendor.scrollEngine.poke(); } catch (ePoke) {}
+      }
       self._scheduleScrollPrewarm(60);
     };
     window.addEventListener('resize', this._scrollResize, { passive: true });
+    window.addEventListener('orientationchange', this._scrollResize, { passive: true });
+    this._scrollResizeOrientation = true;
+    if (typeof ResizeObserver === 'function') {
+      this._scrollRo = new ResizeObserver(function () {
+        if (!self.vendor.scrollHost) return;
+        var r = null;
+        try { r = self.vendor.scrollHost.getBoundingClientRect(); } catch (eRo) { r = null; }
+        var vp = self._scrollViewport;
+        if (!r || !vp) return;
+        if (Math.abs(r.left - vp.rawLeft) > 0.5 || Math.abs(r.top - vp.rawTop) > 0.5 ||
+            Math.abs(r.width - vp.rawWidth) > 0.5 || Math.abs(r.height - vp.rawHeight) > 0.5 ||
+            Math.round(self.vendor.scrollHost.clientHeight || 0) !== vp.height) {
+          self._scrollResize();
+        }
+      });
+      try { this._scrollRo.observe(scroller); } catch (eRo2) {}
+    }
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      this._scrollVisualViewportHandler = function () {
+        if (self.vendor.scrollHost) self._scrollResize();
+      };
+      try {
+        window.visualViewport.addEventListener('resize',
+          this._scrollVisualViewportHandler, { passive: true });
+      } catch (eVV) { this._scrollVisualViewportHandler = null; }
+    }
+    this._isScrollBlockEl = function (el) {
+      var list = this._scrollBlocks || [];
+      for (var bi = 0; bi < list.length; bi++) {
+        if (list[bi] && list[bi].el === el) return true;
+      }
+      return false;
+    };
     if (typeof MutationObserver === 'function') {
       this.vendor.scrollMo = new MutationObserver(function (muts) {
-        if (self._scrollMutationTimer) clearTimeout(self._scrollMutationTimer);
-        var contentChanged = false;
+        if (!self.vendor.scrollHost) return;
+        var affected = [];
+        var structural = false;
+        var globalInvalidate = false;
         try {
           for (var mi = 0; mi < (muts ? muts.length : 0); mi++) {
             var mm = muts[mi];
             if (!mm) continue;
-            if (mm.type === 'childList' || mm.type === 'characterData') {
-              contentChanged = true; break;
+            if (mm.type === 'childList' || mm.type === 'characterData' ||
+                mm.type === 'attributes') {
+              structural = true;
+            }
+            var target = mm.target;
+            if (mm.type === 'attributes' && target) {
+              // html2canvas temporarily touches caret-color on form controls in
+              // the live document while cloning; those are excluded holes and
+              // must never invalidate the surrounding content snapshot.
+              var ttag = String((target.tagName || '')).toUpperCase();
+              if (ttag === 'INPUT' || ttag === 'TEXTAREA' || ttag === 'SELECT' ||
+                  ttag === 'OPTION' || target.isContentEditable) continue;
+              try {
+                if (target.closest && target.closest(SCROLL_HOLE_SELECTOR)) continue;
+              } catch (eSkip) {}
+            }
+            var node = target && target.nodeType === 1 ? target :
+              (target && target.parentElement ? target.parentElement : null);
+            var hit = null;
+            var cur = node;
+            while (cur && cur !== scroller) {
+              if (self._isScrollBlockEl(cur)) { hit = cur; break; }
+              cur = cur.parentElement;
+            }
+            if (hit) {
+              if (affected.indexOf(hit) < 0) affected.push(hit);
+            } else if (target === scroller ||
+                (mm.type === 'childList' && target && target === scroller)) {
+              globalInvalidate = true;
+            } else if (mm.type === 'childList' && mm.addedNodes && mm.addedNodes.length) {
+              // Added nodes outside known blocks can introduce a new block.
+              globalInvalidate = true;
             }
           }
-        } catch (eMut) { contentChanged = true; }
+        } catch (eMut) { globalInvalidate = true; }
+        // Immediate affected-block invalidation: stale percentages/labels
+        // must not remain in an active raster layer; the live DOM shows the
+        // new content until the affected snapshot is rebuilt.
+        for (var ai = 0; ai < affected.length; ai++) {
+          self._invalidateScrollBlock(affected[ai]);
+        }
+        if (globalInvalidate) self._invalidateScrollCache();
+        if (affected.length || globalInvalidate) {
+          self._scrollSourceDirty = true;
+          if (self._scrollOverlayVisible ||
+              (self.vendor.scrollEngine && !self._scrollSettling)) {
+            try { self._updateScrollSource(true); } catch (eSrc) {}
+            if (self.vendor.scrollEngine && self.vendor.scrollEngine.invalidateSource) {
+              try { self.vendor.scrollEngine.invalidateSource(); } catch (eInv) {}
+            }
+            if (self.vendor.scrollEngine && self.vendor.scrollEngine.poke) {
+              try { self.vendor.scrollEngine.poke(); } catch (ePk) {}
+            }
+          }
+        }
+        if (self._scrollMutationTimer) clearTimeout(self._scrollMutationTimer);
+        var contentChanged = globalInvalidate;
         self._scrollMutationTimer = setTimeout(function () {
           self._scrollMutationTimer = 0;
           if (!self.vendor.scrollHost) return;
           self._scrollStyleCache = new WeakMap();
           self._scrollBuiltTop = null;
           self._scrollSourceTop = null;
-          // DOM content changed (route data, status poll, filter, expand):
-          // stale snapshots/geometry must not be replayed over new content.
           if (contentChanged) self._invalidateScrollCache();
           self._buildScrollBlocks();
           self._scrollSourceDirty = true;
           self._updateScrollSource(true);
-          self._scheduleScrollPrewarm(contentChanged ? 80 : 160);
+          self._scheduleScrollPrewarm((affected.length || structural) ? 80 : 160);
         }, 140);
       });
       try {
@@ -3212,8 +3386,27 @@
     }
     if (this._scrollResize) {
       window.removeEventListener('resize', this._scrollResize);
+      if (this._scrollResizeOrientation) {
+        window.removeEventListener('orientationchange', this._scrollResize);
+      }
       this._scrollResize = null;
+      this._scrollResizeOrientation = false;
     }
+    if (this._scrollRo) {
+      try { this._scrollRo.disconnect(); } catch (eRoD) {}
+      this._scrollRo = null;
+    }
+    if (this._scrollVisualViewportHandler && window.visualViewport &&
+        window.visualViewport.removeEventListener) {
+      try {
+        window.visualViewport.removeEventListener('resize',
+          this._scrollVisualViewportHandler);
+      } catch (eVVd) {}
+      this._scrollVisualViewportHandler = null;
+    }
+    this._clearScrollMasks();
+    this._scrollOverlayVisible = false;
+    this._scrollEffectRect = null;
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     if (this.vendor.scrollEngine) {
       try { this.vendor.scrollEngine.destroy(); } catch (e2) {}
@@ -3255,12 +3448,16 @@
     var out = this.vendor.scrollOutput;
     if (!out) return;
     if (this._scrollClipTop == null) this._layoutScrollViewport();
+    this._scrollOverlayVisible = true;
+    out.style.clipPath = 'none';
     out.style.visibility = 'visible';
-    out.style.clipPath = 'inset(' + (this._scrollClipTop || 0) + 'px 0 0 0)';
+    this._scrollSourceDirty = true;
   };
 
   Scene.prototype._hideScrollOverlay = function () {
     var out = this.vendor.scrollOutput;
+    this._scrollOverlayVisible = false;
+    this._clearScrollMasks();
     if (!out) return;
     out.style.visibility = 'hidden';
   };
