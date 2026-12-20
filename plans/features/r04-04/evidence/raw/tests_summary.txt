@@ -1,5 +1,5 @@
-candidate product commit: 144323027f6972021a36f7cc5fe370223fc833ec
-candidate HEAD at test run: 144323027f6972021a36f7cc5fe370223fc833ec
+candidate product commit: ba61d5e00f5038d53632bd32de317bb0ce65a731
+candidate HEAD at test run: ba61d5e00f5038d53632bd32de317bb0ce65a731
 
 == node/python syntax ==
 web/app.js OK
@@ -19,12 +19,12 @@ tests/js/m4b3_experience_feed_test.js: MOD-ACL-UX-M4B3-EXPERIENCE-OK
 == route-contract + F8 ==
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 4.53s
+1 passed, 1 warning in 3.16s
 
 == new R04-04 Python tests ==
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-19 passed, 2 warnings in 13.17s
+19 passed, 2 warnings in 10.90s
 
 == broader 18-file random/QRNG Python set (5 pre-existing baseline failures) ==
     warnings.warn(
@@ -36,4 +36,4 @@ FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_a
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
 FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
 FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
-5 failed, 398 passed, 2 warnings in 74.54s (0:01:14)
+5 failed, 398 passed, 2 warnings in 66.33s (0:01:06)
