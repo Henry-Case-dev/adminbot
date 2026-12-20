@@ -701,8 +701,9 @@ def test_s7_02_broken_ocr_flags_only_the_media_part(monkeypatch):
     assert all(not p.get("unverified_media") for p in text_parts)
     assert text_parts[0]["factual_verdict"] == "supported"
 
-    # Оговорка — у своей части, не общим блоком на всю публикацию.
-    assert "По утверждениям" in result.text
+    # Оговорка — у своей части, не общим блоком на всю публикацию;
+    # проверенные части присутствуют в отправленном сообщении.
+    assert "Правительство перенесло новогодние каникулы" in result.text
     assert "удалось прочитать" in result.text
     assert result.text.count("удалось прочитать") == 1
     assert "<i>" not in result.text

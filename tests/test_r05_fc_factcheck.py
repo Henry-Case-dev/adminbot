@@ -181,6 +181,10 @@ class FakeDb:
                                           media_only=False, limit=10):
         return []
 
+    async def get_smart_message_origin_block(self, chat_id, tg):
+        row = self.rows.get(int(tg))
+        return dict(row) if row else None
+
     async def get_messages_around(self, chat_id, target, before, after):
         return list(self.window)
 
@@ -241,12 +245,13 @@ class _StageService:
     """LLM-граница: готовый вердикт/текст; retrieval остаётся реальным."""
 
     def __init__(self, aggregator, *, writer_text="", verdict=None,
-                 model_parts=(), uncertainty=None):
+                 model_parts=(), uncertainty=None, reason=None):
         self.aggregator = aggregator
         self.writer_text = writer_text
         self.verdict = verdict
         self.model_parts = model_parts
         self.uncertainty = dict(uncertainty or {})
+        self.reason = reason
         self.calls = []
         self.merged = None
 
@@ -267,7 +272,7 @@ class _StageService:
             temporal_status="unknown", evaluated_period={},
             assessment_mode="data_only", as_of=0,
             uncertainty=dict(self.uncertainty),
-            parts=tuple(parts or ()))
+            parts=tuple(parts or ()), reason=self.reason)
         self.merged = fsvc.merge_claim_coverage(
             model, tuple(getattr(retrieval, "claims", ()) or ()), ())
         return tf.TemporalRunResult(
@@ -340,7 +345,8 @@ def _page_map_async(pages):
 def _run_orch(monkeypatch, *, claim, aggregator, temporal=True,
               writer_text="Проверено по источникам.", model_parts=(),
               factual_verdict="supported", uncertainty=None, pages=None,
-              rows=None, target_tg=TARGET_TG, db=None, capture_bot=None):
+              rows=None, target_tg=TARGET_TG, db=None, capture_bot=None,
+              real_envelope=False, reason=None):
     """Настоящий `run_factcheck` с двойниками внешних границ: LLM-вердикт,
     поиск, сеть, Telegram. Резолвер, гейт, план, retrieval, merge, renderer
     и доставка — реальные."""
@@ -357,18 +363,18 @@ def _run_orch(monkeypatch, *, claim, aggregator, temporal=True,
     async def fake_fetch(self, url, **kwargs):
         return await _page_map_async(pages or {})(url)
     monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fake_fetch)
-    if temporal:
+    db = db if db is not None else FakeDb(
+        rows or [_row_tg(target_tg, text=claim)])
+    if temporal and not real_envelope:
         async def fake_build(db_, ref, **kwargs):
             return _env_for(claim, target_tg=target_tg), None
         monkeypatch.setattr(tf, "build_envelope", fake_build)
-    db = db if db is not None else FakeDb(
-        rows or [_row_tg(target_tg, text=claim)])
     bot = capture_bot or CaptureBot()
     cache = FakeCache()
     service = _StageService(
         aggregator, writer_text=writer_text,
         verdict=(factual_verdict if temporal else None),
-        model_parts=model_parts, uncertainty=uncertainty)
+        model_parts=model_parts, uncertainty=uncertainty, reason=reason)
     req = orch.FactcheckRequest(
         chat_id=CHAT, trigger_tg_message_id=TRIGGER_TG,
         target_tg_message_id=target_tg, target_text=claim, kind="reply")
@@ -507,6 +513,25 @@ class TestR05Extraction:
         # отрицание сохранено в соответствующей части
         assert any(u.negation for u in units)
 
+    def test_semantic_dedupe_preserves_negation_subject_modality_date(self):
+        for text in (
+                "Присяжные оправдали женщину. Присяжные не оправдали женщину.",
+                "Женщина лишала ребенка еды. Женщина не лишала ребенка еды.",
+                "Суд признал компанию виновной. Суд не признал компанию "
+                "виновной."):
+            units = _units(text)
+            assert len(units) == 2, (text, [u.text for u in units])
+            joined = " ".join(u.text.lower() for u in units)
+            assert " не " in joined
+        # одинаковый смысл объединяется, исходные фрагменты сохраняются
+        dup = _units("Присяжные оправдали женщину. Женщину оправдали.")
+        assert len(dup) == 1
+        assert len(dup[0].source_fragments) >= 2
+        # разные числа/даты и модальность не склеиваются
+        dates = _units("Суд установил факт 10 мая 2024 года. Суд мог "
+                       "установить факт 10 мая 2025 года.")
+        assert len(dates) == 2
+
     def test_explicit_signature_question_includes_signature(self):
         units = _units(KAMCHATKA_POST,
                        request_text="Кто автор подписи канала?")
@@ -577,16 +602,56 @@ class TestR05Extraction:
 
 class TestR05Retrieval:
 
-    def test_planner_queries_cover_region_age_role_court_prosecutor_basis(self):
-        claim = (KAMCHATKA_POST.split("\n\n")[1] + "\n\n"
-                 + KAMCHATKA_POST.split("\n\n")[2])
+    def test_planner_queries_are_claim_derived_not_verdict_hardcoded(self):
         plan = _plan(KAMCHATKA_POST)
         assert plan is not None
         joined = " ".join(q.text for q in plan.queries).lower()
-        for needle in ("камчат", "44", "опекун", "суд", "прокур",
-                       "оправд", "основан"):
+        for needle in ("камчат", "44", "оправд", "присяж", "лишал"):
             assert needle in joined, (needle, joined)
-        assert "105" in joined or "156" in joined or "квалифик" in joined
+        # Verdict-specific judicial words не инжектируются из шаблона
+        for forbidden in ("прокур", "пресс-служб", "квалификац",
+                          "основание оправдания", "статья ук",
+                          "суд присяжные оправдали"):
+            assert forbidden not in joined, (forbidden, joined)
+        # бюджет не расширяется безусловно (max(len(units), _MAX_QUERIES))
+        assert len(plan.queries) <= max(len(plan.claims), fsp._MAX_QUERIES)
+
+    def test_independent_legal_topics_get_no_injected_verdict_queries(self):
+        cases = (
+            ("Суд оштрафовал компанию «Ромашка» на 500 тысяч рублей за "
+             "сброс отходов.",
+             ("присяжн", "оправд", "прокур", "прокуратур", "квалификац",
+              "пресс-служб", "основание")),
+            ("Суд оправдал инженера Иванова по делу о пожаре на складе.",
+             ("присяжн", "прокур", "прокуратур", "квалификац",
+              "пресс-служб", "основание оправдания")),
+        )
+        for claim, forbidden_terms in cases:
+            plan = _plan(claim)
+            assert plan is not None and plan.queries
+            joined = " ".join(q.text.lower() for q in plan.queries)
+            for word in forbidden_terms:
+                assert word not in joined, (claim, word, joined)
+            assert len(plan.queries) <= max(len(plan.claims),
+                                             fsp._MAX_QUERIES)
+
+    def test_long_period_queries_are_clean_and_do_not_leak_year(self):
+        claim = (
+            "44-летнюю приемную мать обвиняли в том, что она с марта 2024 "
+            "года по январь 2025 года намеренно лишала еды 5-летнего "
+            "ребенка с врожденным заболеванием легких и не соблюдала "
+            "рекомендации врачей; вину она не признала.")
+        plan = _plan(claim)
+        assert plan is not None
+        joined = " ".join(q.text for q in plan.queries).lower()
+        for garbage in ("али ", "али,", "ная мать", "али материалы"):
+            assert garbage not in joined, (garbage, joined)
+        assert "с марта 2024 года по январь 2025 года" in joined
+        second = next(c for c in plan.claims if "вину" in c.text.lower())
+        assert second.timeframe == ""
+        second_queries = [q.text for q in plan.queries
+                          if q.claim_id == second.claim_id]
+        assert all("2024" not in q for q in second_queries)
 
     def test_contradiction_requires_symmetric_strong_binding(self):
         unit = fsp.ClaimUnit(
@@ -812,6 +877,38 @@ class TestR05InterfaxFixture:
         assert "не вступил в законную силу" in low
         assert "намерены обжаловать" in low
 
+    def test_default_excerpt_opens_full_paragraphs_for_each_claim(self):
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        outcome = asyncio.run(fsp.run_retrieval(
+            _plan(KAMCHATKA_POST), aggregator=PackAgg(default=block),
+            fetch_text=lambda url, **kw: _async_value(INTERFAX_ARTICLE),
+            limits=_off_limits(excerpt_chars=fsp.FACTCHECK_EXCERPT_CHARS,
+                               primary_fetches=None)))
+        assert len(outcome.claims) == 3
+        for cov in outcome.claims:
+            assert cov.evidence, cov.claim.text
+            ev = cov.evidence[0]
+            assert ev.opened is True and ev.snippet_only is False
+            passage = ev.passage.lower()
+            # ни один средний абзац не пропущен (период/квалификация/
+            # основание/обжалование присутствуют в открытом тексте)
+            for needle in ("с марта 2024", "по январь 2025", "105", "156",
+                           "особой жестокостью", "неустановлении события",
+                           "врожденное заболевание", "воспаление легких",
+                           "не вступил в законную силу",
+                           "намерены обжаловать"):
+                assert needle in passage, (cov.claim.claim_id, needle)
+        by_id = {c.claim.claim_id: c for c in outcome.claims}
+        # буквальный пересказ поста об оправдании подтверждается открытым
+        # текстом; обвинительная версия не выдаётся за доказанный факт
+        assert by_id["c1"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+        assert by_id["c2"].outcome != fsp.CLAIM_OUTCOME_CONFIRMED
+        assert by_id["c3"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+
     def test_sent_message_no_generic_stamp_and_uses_verified_parts(self):
         claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
         coverage = fsp.ClaimCoverage(
@@ -963,8 +1060,9 @@ class TestR05SentMessages:
         }
         result = _run_orch(
             monkeypatch, claim=claim, aggregator=agg, pages=pages,
-            writer_text="Оправдание подтверждается, по выбросам источник "
-                        "говорит обратное.",
+            writer_text="ЭкоПром снизил выбросы на 10% в 2026 году — "
+                        "источник говорит обратное. Присяжные на Камчатке "
+                        "оправдали 44-летнюю опекуншу.",
             factual_verdict="mixed",
             model_parts=_supported_parts_quote([
                 ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
@@ -978,7 +1076,8 @@ class TestR05SentMessages:
                    for p in merged.parts)
         assert "Подтверждается частично" in result.visible
         assert "Недостаточно данных для проверки" not in result.visible
-        assert "обратное" in result.visible
+        assert result.visible.index("оправдали") < \
+            result.visible.index("снизил выбросы")
 
     def test_irrelevant_refutation_downgraded_not_sent_as_refuted(
             self, monkeypatch):
@@ -1026,16 +1125,23 @@ class TestR05SentMessages:
         claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
         snippet = ("Со ссылкой на пресс-службу судов передает агентство: "
                    "44-летнюю опекуншу оправдали.")
-        block = (_pack(title, snippet, "https://a.example/1",
-                       date="2026-12-16")
+        url_a, url_b = "https://a.example/1", "https://b.example/2"
+        block = (_pack(title, snippet, url_a, date="2026-12-16")
                  + "\n\n"
-                 + _pack(title, snippet, "https://b.example/2",
-                         date="2026-12-16"))
-        plan = _plan(claim)
-        outcome = asyncio.run(fsp.run_retrieval(
-            plan, aggregator=PackAgg(default=block),
-            fetch_text=_no_page, limits=_off_limits(primary_fetches=None)))
-        cov = outcome.claims[0]
+                 + _pack(title, snippet, url_b, date="2026-12-16"))
+        page = ("<html><body><p>Присяжные на Камчатке оправдали опекуна по "
+                "делу о гибели пятилетней подопечной. Со ссылкой на "
+                "пресс-службу судов передает агентство: 44-летнюю опекуншу "
+                "оправдали.</p></body></html>")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={url_a: page, url_b: page},
+            writer_text="Присяжные оправдали 44-летнюю опекуншу.",
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", "44-летнюю опекуншу оправдали")),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        cov = result.service.calls[0]["retrieval"].claims[0]
         ids = [e.evidence_id for e in cov.evidence]
         assert len(ids) == 2
         assert cov.evidence[0].independence_group == \
@@ -1045,27 +1151,39 @@ class TestR05SentMessages:
         assert cov.evidence[0].material_role in (
             fsp.MATERIAL_ROLE_ATTRIBUTED_REPRINT,
             fsp.MATERIAL_ROLE_SUMMARY)
+        assert "Подтверждается" in result.visible
+        assert url_a in result.text and url_b in result.text
 
-    def test_forward_date_not_mixed_with_message_date(self):
-        row = _row_tg(TARGET_TG, text="Тезис пересланной публикации.")
+    def test_forward_date_not_mixed_with_message_date(self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        row = _row_tg(TARGET_TG, text=claim)
         row.update({
             "sent_at": 1792200000, "origin_type": "channel",
             "origin_sent_at": 1700000000, "current_revision": 1,
             "content_hash": "h-1", "author_name": "Автор",
+            "origin_sender_user_id": None, "origin_chat_id": -777,
+            "origin_display_name": "Канал", "forward_source": "Канал",
         })
-        db = FakeDb([])
-        async def origin(chat_id, tg):
-            return dict(row)
-        db.get_smart_message_origin_block = origin
-        ref = tf.InputRef(
-            kind="reply", chat_id=CHAT, target_tg_message_id=TARGET_TG,
-            trigger_tg_message_id=TRIGGER_TG,
-            claim_text="Тезис пересланной публикации.")
-        env, reason = asyncio.run(tf.build_envelope(db, ref))
-        assert reason is None
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE}, rows=[row],
+            db=FakeDb([row]), real_envelope=True,
+            writer_text="Присяжные оправдали 44-летнюю опекуншу.",
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        env = result.service.calls[0]["envelope"]
         assert env.original_published_at == 1700000000
         assert env.repost_received_at == 1792200000
         assert env.original_published_at != env.repost_received_at
+        assert "Подтверждается" in result.visible
+        assert INTERFAX_URL in result.text
 
     def test_media_caption_checked_when_vision_failed_notice_once(
             self, monkeypatch):
@@ -1283,7 +1401,22 @@ class TestR05AdditionalAcceptance:
         assert "поиск недоступен" in rendered.lower() or \
             "не завершена" in rendered.lower()
 
-    def test_two_non_court_topics_build_queries_and_find_sources(self):
+    def test_unavailable_search_sent_message_is_explicit(self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        result = _run_orch(
+            monkeypatch, claim=claim,
+            aggregator=PackAgg(fail_reason="provider_unavailable",
+                               default=""),
+            writer_text="Проверить по источникам не удалось.",
+            factual_verdict="insufficient_evidence",
+            model_parts=(), reason="provider_unavailable")
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert result.text
+        assert "Недостаточно данных для проверки" not in result.visible
+        assert "поиск недоступен" in result.visible.lower() or \
+            "не завершена" in result.visible.lower()
+
+    def test_two_non_court_topics_build_queries_and_find_sources(self, monkeypatch):
         topics = (
             ("ЭкоПром снизил выбросы на 10% в 2026 году.",
              "ЭкоПром снизил выбросы на 10% в 2026 году.",
@@ -1303,3 +1436,307 @@ class TestR05AdditionalAcceptance:
             assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED, (
                 claim, cov.outcome, cov.status_detail)
             assert any(e.role == "supports" for e in cov.evidence)
+            sent = _run_orch(
+                monkeypatch, claim=claim,
+                aggregator=PackAgg(default=block),
+                pages={url: f"<html><body><p>{support}</p></body></html>"},
+                writer_text=support,
+                model_parts=_supported_parts_quote([
+                    (claim.split()[0].lower(), ("supported", support)),
+                ]))
+            assert sent.outcome == orch.OUTCOME_VERDICT
+            assert "Подтверждается" in sent.visible
+            assert url in sent.text
+
+
+# ── Независимое ревью B1/B2/B5: финальный текст, открытые абзацы, acceptance ─
+
+class TestR05FinalWriterAndInterfaxAcceptance:
+
+    def test_interfax_full_post_sent_message_preserves_all_distinctions(
+            self, monkeypatch):
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        writer = (
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
+            "По сообщению пресс-службы судов, событие преступлений не "
+            "установлено; дело рассматривали три месяца. "
+            "Обвинение включало убийство с особой жестокостью по ст. 105 "
+            "и ст. 156 УК РФ. По версии прокуратуры, с марта 2024 года по "
+            "январь 2025 года она систематически недокармливала девочку. "
+            "В сообщении упоминаются врождённое заболевание и отдельно "
+            "воспаление лёгких. Приговор не вступил в законную силу; "
+            "прокуратура сообщила о намерении обжаловать.")
+        result = _run_orch(
+            monkeypatch, claim=KAMCHATKA_POST,
+            aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            factual_verdict="supported",
+            model_parts=_supported_parts_quote([
+                ("оправдали мать", ("supported", INTERFAX_SUPPORT_QUOTE)),
+                ("44-летняя приемная мать", ("insufficient_evidence", "")),
+                ("три месяца изучали", ("supported",
+                                       "Процесс длился три месяца")),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert "Недостаточно данных для проверки" not in result.visible
+        visible_low = result.visible.lower()
+        for needle in ("44-летн", "опекун", "три месяца", "105", "156",
+                       "особой жестокостью", "не установлен",
+                       "с марта 2024", "январ", "врожд", "воспалени",
+                       "не вступил", "намерении обжаловать"):
+            assert needle in visible_low, (needle, result.visible)
+        # ссылка привязана к тезису, а не только в конце; дубля нет
+        lines = result.text.splitlines()
+        claim_lines = [line for line in lines if "44-летнюю опекуншу" in line]
+        assert claim_lines and any(INTERFAX_URL in line for line in claim_lines)
+        assert result.text.count(INTERFAX_URL) == 1
+        # per-claim evidence несёт реальные открытые абзацы, не сниппеты
+        retrieval = result.service.calls[0]["retrieval"]
+        for cov in retrieval.claims:
+            assert cov.evidence and all(e.opened for e in cov.evidence)
+            assert all(not e.snippet_only for e in cov.evidence)
+            passage = cov.evidence[0].passage.lower()
+            assert "с марта 2024" in passage and "105" in passage
+            assert "неустановлении события" in passage
+            assert "намерены обжаловать" in passage
+
+    def test_snippet_only_without_opened_fact_not_sent_as_confirmed(
+            self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={},  # открыть документ не удалось: только сниппет
+            writer_text="Тезис подтверждается.",
+            factual_verdict="supported",
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", "")),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        cov = result.service.calls[0]["retrieval"].claims[0]
+        assert all(e.snippet_only for e in cov.evidence)
+        assert result.service.merged.factual_verdict != "supported"
+        assert "<b>Подтверждается</b>" not in result.text
+        assert "Недостаточно данных для проверки" not in result.visible
+
+    def test_writer_speculation_removed_and_link_adjacent_sent(self,
+                                                               monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        speculation = (
+            "Суд мог счесть, что мать не кормила ребенка из-за психического "
+            "расстройства; медицинский вывод: смерть наступила от "
+            "врожденной болезни легких.")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=speculation,
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        low = result.visible.lower()
+        for forbidden in ("мог счесть", "психическ", "медицинский вывод",
+                          "врожденной болезни легких", "наступила"):
+            assert forbidden not in low, (forbidden, result.visible)
+        assert "Подтверждается" in result.visible
+        assert "оправдали 44-летнюю опекуншу" in result.visible
+        lines = result.text.splitlines()
+        claim_line = next((line for line in lines
+                           if "оправдали 44-летнюю опекуншу" in line), "")
+        assert claim_line and INTERFAX_URL in claim_line
+        assert result.text.count(INTERFAX_URL) == 1
+
+    def test_normal_writer_sent_with_inline_link_no_bottom_duplicate(
+            self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        normal = "Присяжные действительно оправдали 44-летнюю опекуншу."
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=normal,
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert normal.rstrip(".") in result.visible
+        lines = result.text.splitlines()
+        claim_line = next((line for line in lines
+                           if "действительно оправдали" in line), "")
+        assert claim_line and INTERFAX_URL in claim_line
+        assert result.text.count(INTERFAX_URL) == 1
+        assert "Источники:" not in result.text
+
+    def test_partial_unknown_reordered_after_established_sent(self):
+        from services import factcheck_renderer as frr
+        bot = CaptureBot()
+        verdict = orch.CheckedVerdict(
+            verdict_text="",
+            route="envelope_temporal",
+            factual_verdict="insufficient_evidence",
+            temporal_status="current", evaluated_period={},
+            evidence=orch.EvidenceMap(
+                refs=(_ref("ev-1", "https://interfax.ru/a"),),
+                allowlist=("ev-1",)),
+            parts=(
+                {"part_id": "c2", "text": "Женщину оправдали.",
+                 "factual_verdict": "supported",
+                 "evidence_refs": ["ev-1"]},
+                {"part_id": "c1", "text": "Мотив суда неизвестен.",
+                 "factual_verdict": "insufficient_evidence",
+                 "evidence_refs": [],
+                 "gap_note": "подходящих источников нет"},
+            ),
+            execution_status="complete")
+        presentation = orch.FactcheckPresentation(
+            text="Мотив суда остался неустановленным. Женщину оправдали.",
+            links=("https://interfax.ru/a",), reply_to_message_id=TARGET_TG)
+        rendered = frr.render_factcheck(presentation, verdict)
+        sent_id = asyncio.run(frr.deliver_factcheck(
+            bot, CHAT, rendered, reply_to_message_id=TARGET_TG))
+        assert sent_id is not None
+        sent_text = bot.sent[0]["text"]
+        visible = frr.visible_text(sent_text)
+        assert visible.index("Женщину оправдали") < \
+            visible.index("Мотив суда")
+        line = next(line for line in sent_text.splitlines()
+                    if "Женщину оправдали" in line)
+        assert "https://interfax.ru/a" in line
+        assert "По утверждениям:" not in visible
+        assert "Недостаточно данных для проверки" not in visible
+
+    def test_mixed_disputed_reordered_after_established_sent(self):
+        from services import factcheck_renderer as frr
+        bot = CaptureBot()
+        verdict = orch.CheckedVerdict(
+            verdict_text="", route="envelope_temporal",
+            factual_verdict="mixed", temporal_status="current",
+            evaluated_period={},
+            evidence=orch.EvidenceMap(
+                refs=(_ref("ev-1", "https://interfax.ru/a"),
+                      _ref("ev-2", "https://eco.example/b")),
+                allowlist=("ev-1", "ev-2")),
+            parts=(
+                {"part_id": "p1", "text": "Женщину оправдали.",
+                 "factual_verdict": "supported",
+                 "evidence_refs": ["ev-1"]},
+                {"part_id": "p2",
+                 "text": "ЭкоПром снизил выбросы на 10% в 2026 году.",
+                 "factual_verdict": "refuted",
+                 "evidence_refs": ["ev-2"]},
+            ),
+            execution_status="complete")
+        presentation = orch.FactcheckPresentation(
+            text="ЭкоПром снизил выбросы на 10% в 2026 году. "
+                 "Женщину оправдали.",
+            links=("https://interfax.ru/a", "https://eco.example/b"),
+            reply_to_message_id=TARGET_TG)
+        rendered = frr.render_factcheck(presentation, verdict)
+        asyncio.run(frr.deliver_factcheck(
+            bot, CHAT, rendered, reply_to_message_id=TARGET_TG))
+        sent = bot.sent[0]["text"]
+        visible = frr.visible_text(sent)
+        assert visible.index("Женщину оправдали") < \
+            visible.index("снизил выбросы")
+        # оба вывода с источником рядом, без отдельного дублирующего списка
+        assert sent.count("https://interfax.ru/a") == 1
+        assert sent.count("https://eco.example/b") == 1
+        assert "Источники:" not in sent
+        assert "Недостаточно данных для проверки" not in visible
+
+    def test_strong_conflict_disputed_sent_message_honest(self, monkeypatch):
+        claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        block = (f"Присяжные на Камчатке оправдали 44-летнюю опекуншу\n"
+                 f"https://a.example/1\n\n"
+                 f"Присяжные на Камчатке не оправдали 44-летнюю опекуншу\n"
+                 f"https://b.example/2")
+        page = ("<html><body><p>Присяжные на Камчатке оправдали 44-летнюю "
+                "опекуншу.</p></body></html>")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={"https://a.example/1": page,
+                   "https://b.example/2": page},
+            writer_text="Источники расходятся в оценке события.",
+            factual_verdict="mixed",
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", "")),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert result.text
+        assert "Недостаточно данных для проверки" not in result.visible
+        assert "расходятся" in result.visible or "недостаточно" in \
+            result.visible.lower()
+        # ложное однозначное подтверждение при сильном конфликте не выводится
+        assert "<b>Подтверждается</b>" not in result.text
+
+    def test_partial_run_factcheck_sent_starts_with_established(self,
+                                                               monkeypatch):
+        claim = ("Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
+                 "Мотив суда остался неустановленным.")
+        block = _pack(
+            "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+            "пятилетней подопечной",
+            "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+            INTERFAX_URL, date="2026-12-16")
+        result = _run_orch(
+            monkeypatch, claim=claim, aggregator=PackAgg(default=block),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text="Мотив суда остался неустановленным. Присяжные на "
+                        "Камчатке оправдали 44-летнюю опекуншу.",
+            factual_verdict="supported",
+            model_parts=_supported_parts_quote([
+                ("оправдали", ("supported", INTERFAX_SUPPORT_QUOTE)),
+                ("мотив", ("insufficient_evidence", "")),
+            ]))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert result.service.merged.factual_verdict != "mixed"
+        assert result.visible.index("оправдали") < \
+            result.visible.index("Мотив суда")
+        assert "Недостаточно данных для проверки" not in result.visible
+
+    def test_long_writer_with_inline_link_chunks_without_breaking_html(self,
+                                                                       monkeypatch):
+        from services import factcheck_renderer as frr
+        monkeypatch.setattr(frr, "_CHUNK_LIMIT", 500)
+        claim = "Женщину оправдали."
+        verdict = orch.CheckedVerdict(
+            verdict_text="", route="envelope_temporal",
+            factual_verdict="supported", temporal_status="current",
+            evaluated_period={},
+            evidence=orch.EvidenceMap(
+                refs=(_ref("ev-1", "https://interfax.ru/a"),),
+                allowlist=("ev-1",)),
+            parts=({"part_id": "p1", "text": claim,
+                    "factual_verdict": "supported",
+                    "evidence_refs": ["ev-1"]},),
+            execution_status="complete")
+        long_body = ("Женщину оправдали. " * 80).strip()
+        rendered = frr.render_factcheck(
+            orch.FactcheckPresentation(
+                text=long_body, links=("https://interfax.ru/a",),
+                reply_to_message_id=TARGET_TG), verdict)
+        chunks = frr.split_entity_safe(rendered.text, 500)
+        assert len(chunks) > 1
+        for chunk in chunks:
+            assert chunk.count("<a ") == chunk.count("</a>")
+            assert chunk.count("<b>") == chunk.count("</b>")
+        assert rendered.text.count("https://interfax.ru/a") == 1
+        assert "Женщину оправдали" in frr.visible_text(rendered.text)

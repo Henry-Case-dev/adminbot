@@ -1392,13 +1392,29 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
     return fragments
 
 
+_DEDUPE_MODAL_RE = re.compile(
+    r"(?i)(?<!\w)(?:обвиня\w*|установлен\w*|по\s+мнению|по\s+версии|"
+    r"мог\w*|может|могут|якобы|будто|должен\w*|обязан\w*|"
+    r"alleged\w*|could|might|may)(?!\w)")
+def _dedupe_signature(text: str) -> tuple:
+    """Структурный отпечаток безопасного слияния дублей: полярность
+    (отрицание), модальность и именованный субъект не должны различаться."""
+    value = str(text or "")
+    return (
+        bool(_detect_negation(value)),
+        frozenset(term_key(m.group(0)) for m in _DEDUPE_MODAL_RE.finditer(value)),
+        frozenset(term_key(e) for e in _entities(value)),
+    )
+
+
 def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
     """Объединить смысловые дубликаты, сохранив исходные фрагменты.
 
     Дублирование по смыслу — детерминированное: точное совпадение,
     вложенность/пересказ краткой строкой и высокая близость основ при
-    совместимых числах. Разные числа/даты никогда не склеиваются, поэтому
-    два тезиса с одинаковым началом и разными величинами остаются раздельными.
+    совместимых числах/датах, одинаковой полярности/модальности и
+    совместимом субъекте. Противоположные утверждения (с «не»/без него)
+    и разные субъекты никогда не склеиваются.
     """
     result: list[dict] = []
     for frag in fragments:
@@ -1408,12 +1424,18 @@ def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
         norm = text.lower().rstrip(".!?;…")
         keys = set(_content_keys(text))
         digits = _digit_tokens(text)
+        sig = _dedupe_signature(text)
         merged = False
         for existing in result:
             old_text = existing["text"]
             old_norm = old_text.lower().rstrip(".!?;…")
             old_digits = _digit_tokens(old_text)
+            old_sig = _dedupe_signature(old_text)
             if digits and old_digits and digits != old_digits:
+                continue
+            if sig[0] != old_sig[0] or sig[1] != old_sig[1]:
+                continue
+            if sig[2] and old_sig[2] and not (sig[2] & old_sig[2]):
                 continue
             if ((frag.get("kind") == "relation"
                  or existing.get("kind") == "relation")
@@ -1552,15 +1574,23 @@ _YEAR_ONLY_RE = re.compile(
 
 
 def _numeric_refinements(unit: str, years: list[str]) -> list[str]:
-    """Числовые уточнения БЕЗ годов: «2019 г» — временной контекст, а не
-    измеряемая метрика («120 мм»)."""
+    """Числовые уточнения БЕЗ годов и возрастных форм: «2019 г» / «44-летняя»
+    — временной/возрастной контекст, а не измеряемая метрика («120 мм»)."""
     out: list[str] = []
-    for phrase in _numeric_phrases(unit):
-        if _YEAR_ONLY_RE.match(phrase):
+    text = str(unit or "")
+    for match in _NUMERIC_PHRASE_RE.finditer(text):
+        phrase = match.group(0).strip()
+        if not phrase or not any(ch.isdigit() for ch in phrase):
             continue
-        if phrase in years:
+        if re.match(r"\s*[- ]?\s*лет", text[match.end():match.end() + 8],
+                    re.IGNORECASE):
             continue
-        out.append(phrase)
+        if _YEAR_ONLY_RE.match(phrase) or phrase in years:
+            continue
+        if phrase not in out:
+            out.append(phrase)
+        if len(out) >= 3:
+            break
     return out
 
 
@@ -1592,10 +1622,23 @@ _RELATIVE_TIMEFRAME_RE = re.compile(
 _DATE_DOTTED_RE = re.compile(r"\b(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4}|\d{2})\b")
 _DATE_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _MONTHS_RU = {
-    "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "ма": 5, "июн": 6,
+    "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "май": 5, "июн": 6,
     "июл": 7, "август": 8, "сентябр": 9, "октябр": 10, "ноябр": 11,
     "декабр": 12,
 }
+_MONTH_RU_WORD_RE = re.compile(r"[А-Яа-яЁё]+")
+
+
+def _ru_month_of(token: str) -> int | None:
+    """Номер месяца по русской словоформе без совпадений внутри слов."""
+    low = str(token or "").lower()
+    for prefix in ("январ", "феврал", "март", "апрел", "июн", "июл",
+                   "август", "сентябр", "октябр", "ноябр", "декабр"):
+        if low.startswith(prefix):
+            return _MONTHS_RU[prefix]
+    if low in ("май", "мая", "мае", "маю", "маем"):
+        return 5
+    return None
 _MONTHS_EN = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
     "july": 7, "august": 8, "september": 9, "october": 10, "november": 11,
@@ -1686,11 +1729,16 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
         ts = _date_point_ts(int(dotted.group(1)), int(dotted.group(2)), year)
         return dotted.group(0), ts
     low = text.lower()
-    for prefix, month in _MONTHS_RU.items():
-        idx = low.find(prefix)
-        if idx < 0:
+    period = _PERIOD_PHRASE_RE.search(text)
+    if period:
+        return period.group(0).strip(" ,;"), None
+    for match in _MONTH_RU_WORD_RE.finditer(low):
+        token = match.group(0)
+        month = _ru_month_of(token)
+        if not month:
             continue
-        around = low[max(0, idx - 4): idx + len(prefix) + 12]
+        idx = match.start()
+        around = low[max(0, idx - 4): match.end() + 12]
         day_match = re.search(r"\b(\d{1,2})\b", around)
         year_match = re.search(r"\b(19\d{2}|20\d{2})\b", around)
         year = int(year_match.group(1)) if year_match else (
@@ -1831,7 +1879,9 @@ def build_claim_units(items, claim: str, *,
     element_rows = [dict(row) for row in (media_elements or ())
                     if isinstance(row, dict)]
     for start in range(0, len(raw_frags), _CLAIM_UNITS_PORTION):
-        for frag in raw_frags[start:start + _CLAIM_UNITS_PORTION]:
+        for frag_offset, frag in enumerate(
+                raw_frags[start:start + _CLAIM_UNITS_PORTION]):
+            frag_index = start + frag_offset
             unit = str(frag.get("text") or "").strip()
             if not unit:
                 continue
@@ -1850,7 +1900,10 @@ def build_claim_units(items, claim: str, *,
             # якорь даже если термин одновременно входит в поисковые terms.
             entities = list(dict.fromkeys(
                 _entities(unit) + _region_terms(unit)))[:3]
-            uyears = _years(unit) or claim_years
+            # Год всего сообщения не перетекает в отдельную клаузу/соседнее
+            # предложение; допустим только для первой части (обычный запрос).
+            fallback_years = claim_years if frag_index == 0 else []
+            uyears = _years(unit) or fallback_years
             metrics = _claim_metrics(unit, uyears)
             timeframe, event_at = _claim_timeframe(unit, uyears)
             if timeframe:
@@ -2109,13 +2162,6 @@ def refinement_query_for(claim: ClaimUnit) -> SearchQuery | None:
 _REGION_AFTER_PREP_RE = re.compile(
     r"(?:^|[\s,;(])(?:в|во|на|под|из|по|среди)\s+([А-ЯЁ][а-яё-]{2,})")
 _AGE_TOKEN_RE = re.compile(r"\b\d{1,2}\s*[- ]?\s*летн\w*", re.IGNORECASE)
-_ARTICLE_REF_RE = re.compile(
-    r"(?:ст\.?|стать[яи]|статьи|ч\.?|част[иь])\s*\d+[^\s,;]{0,8}",
-    re.IGNORECASE)
-_LEGAL_INSTITUTION_RE = re.compile(
-    r"(?i)(?:присяжн\w*|суд\w*|оправд\w*|обвин\w*|приговор\w*|"
-    r"прокурор\w*|прокуратур\w*|следств\w*|пресс-служб\w*|"
-    r"квалифик\w*|основани\w*|\bстать[яи]\s*\d+|\bук\s*рф\b)")
 
 
 def _region_terms(text: str) -> list[str]:
@@ -2140,70 +2186,23 @@ def _age_terms(text: str) -> list[str]:
     return out
 
 
-def _expand_role_terms(terms: list[str], text: str) -> list[str]:
-    """Обобщённое расширение роли опекуна для поиска (без особых случаев)."""
-    out = list(terms)
-    low = str(text or "").lower()
-    if ("приемн" in low or "приёмн" in low) and (
-            "мать" in low or "матер" in low or "опек" in low
-            or "ребен" in low):
-        if "опекун" not in out:
-            out.append("опекун")
-    return out
-
-
 def _unit_importance(unit) -> tuple:
+    """Структурная важность части для отбора при нехватке слотов.
+
+    Без предметных/правовых словарей: выше части с числами/метриками, датой
+    и самостоятельным сказуемым; короткие ярлыки — ниже.
+    """
     text = str(getattr(unit, "text", "") or "")
-    low = text.lower()
     score = 0
     if getattr(unit, "metrics", ()) or re.search(r"\d", text):
         score += 5
     if getattr(unit, "timeframe", ""):
         score += 3
-    if _LEGAL_INSTITUTION_RE.search(low):
-        score += 4
     if _has_predicate(text):
         score += 2
-    # короткие названия-ярлыки без предиката — ниже действий/оснований
     if len(text) < 12:
         score -= 2
     return (-score, len(text))
-
-
-def _institutional_query_terms(claim: str, base_terms: list[str],
-                              context_anchor: list[str]) -> list[tuple[list[str], str]]:
-    """(terms, tail) — адресные запросы по органу, основанию и квалификации.
-
-    Строятся только при наличии структурных признаков судебно-правового
-    сообщения; никаких специальных веток под конкретный регион/канал.
-    """
-    text = str(claim or "")
-    low = text.lower()
-    if not _LEGAL_INSTITUTION_RE.search(low):
-        return []
-    terms_base = _expand_terms(list(base_terms[:6])) or _claim_terms(text,
-                                                                     limit=6)
-    # 1) позиция органа/решение: суд/присяжные/оправдание
-    decision_terms = ["суд", "присяжные", "оправдали"]
-    if "прокур" in low or "обвин" in low:
-        decision_terms.append("прокуратура")
-    # 2) основание решения (мотивировка)
-    basis_terms = ["прокуратура", "пресс-служба", "судов",
-                   "основание", "оправдания"]
-    # 3) квалификация обвинения
-    qual_terms = ["квалификация", "обвинения", "статья", "ук"]
-    article_refs = [m.group(0).strip() for m in
-                    _ARTICLE_REF_RE.finditer(text)][:3]
-    specs: list[tuple[list[str], str]] = []
-    anchor_tail = " ".join(context_anchor[:4]).strip()
-    specs.append((terms_base + decision_terms,
-                  anchor_tail))
-    specs.append((terms_base[:3] + basis_terms,
-                  " ".join(anchor_tail.split()[:3]).strip()))
-    specs.append((terms_base[:3] + qual_terms + article_refs,
-                  " ".join(anchor_tail.split()[:3]).strip()))
-    return specs
-
 
 def _build_plan_inner(decision, *, claim_text, max_queries,
                       subject_origin: str = "",
@@ -2322,24 +2321,18 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         return bool(unit.from_glued_request) or (
             material_anchor_lost and _material_side(unit.text))
 
-    # R05-FC (FC-03): общие якоря обстоятельств (регион/возраст/год/дата)
-    # добавляются в запросы, чтобы поиск не ограничивался пересказом заголовка.
+    # R05-FC (FC-03): общие структурные якоря обстоятельств (регион/возраст)
+    # добавляются к запросам, если их нет в самой части. Verdict-специфичные
+    # слова не инжектируются, бюджет плана не расширяется безусловно.
     region_terms = _region_terms(claim)
     age_terms = _age_terms(claim)
-    raw_context_anchor = region_terms[:2] + age_terms[:2] + _years(claim)[:1]
-    institutional_specs = _institutional_query_terms(
-        claim, _claim_terms(claim, limit=6), raw_context_anchor)
-    context_anchor = (raw_context_anchor if institutional_specs else [])
+    context_anchor = region_terms[:2] + age_terms[:2]
 
     explicit_cap = max_queries is not None and int(max_queries) > 0
     # S14 §5.2/§6.3: план строится по числу существенных частей; 64 — это
     # бюджет ИСПОЛНЕНИЯ (run_retrieval), а не причина терять части плана.
-    # R05-FC (FC-03): адресные запросы (позиция органа/основание/квалификация)
-    # не должны вытесняться копиями заголовка. При явном max_queries потолок
-    # вызывающего сохраняется.
     max_queries_value = (int(max_queries) if explicit_cap
-                         else max(len(units) + len(institutional_specs),
-                                  _MAX_QUERIES))
+                         else max(len(units), _MAX_QUERIES))
 
     def _budget_reached() -> bool:
         return len(queries) >= max_queries_value
@@ -2357,17 +2350,13 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         queries.append(query)
         return True
 
-    # При наличии адресных запросов (орган/основание/квалификация) резервируем
-    # под них слоты и НЕ тратим весь бюджет на копии заголовка: базовые части
-    # упорядочиваются по значимости (действие/основание/числа выше ярлыков).
-    reserve = min(len(institutional_specs),
-                  max(0, max_queries_value // 2))
-    base_capacity = max(1, max_queries_value - reserve) if units else 0
+    # В пределах существующего бюджета сначала покрываем существенные части;
+    # сортировка по структурной важности — только при нехватке слотов.
+    base_capacity = min(len(units), max_queries_value) if units else 0
     ordered_units = (sorted(units, key=_unit_importance)
-                     if institutional_specs else list(units))
+                     if len(units) > base_capacity else list(units))
     base_units = ordered_units[:base_capacity]
-    refine_room = max(0, max_queries_value - len(base_units)
-                      - len(institutional_specs))
+    refine_room = max(0, max_queries_value - len(base_units))
 
     for unit in base_units:
         uyears = _years(unit.text) or _years(claim)
@@ -2393,13 +2382,13 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         # может называть предмет только как «эту традицию», а существующий
         # потолок термов иначе оставляет запрос без темы.
         question_terms = (uents + uterms)[:10]
-        question_terms = _expand_role_terms(question_terms, unit.text)
         if _needs_material_anchor(unit):
             question_terms = _with_material_anchor(question_terms,
                                                    material_anchor)
         base = _expand_terms(question_terms)
+        context_tail_terms = [t for t in context_anchor if t not in base]
         anchor_tail = " ".join(
-            [t for t in context_anchor if t not in base]
+            context_tail_terms
             + ([unit.timeframe] if unit.timeframe and unit.timeframe not in base
                else []))
         if refine_room <= 0:
@@ -2411,21 +2400,13 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                 tail_bits.extend(uyears)
             if unit.timeframe and unit.timeframe not in tail_bits:
                 tail_bits.append(unit.timeframe)
-            if anchor_tail:
-                tail_bits.append(anchor_tail)
+            tail_bits.extend(context_tail_terms)
             tail = " ".join(dict.fromkeys(x for x in tail_bits if x)).strip()
             _add(_make_query(base, INTENT_ENTITY_CHECK, tail=tail,
                              claim_id=unit.claim_id))
         else:
             _add(_make_query(base, INTENT_ENTITY_CHECK, tail=anchor_tail,
                              claim_id=unit.claim_id))
-    # Адресные запросы по органу/основанию/квалификации (FC-03): не копии
-    # заголовка, а отдельные позиции сторон и правовая рамка.
-    for terms_spec, tail_spec in institutional_specs:
-        if _budget_reached():
-            break
-        _add(_make_query(terms_spec, INTENT_ENTITY_CHECK, tail=tail_spec,
-                         claim_id=(units[0].claim_id if units else "")))
     # Проход 2: отдельные уточняющие интенты — только остаток бюджета.
     for unit in ordered_units:
         if _budget_reached():
@@ -2626,18 +2607,16 @@ def _score_passage(window: str, tokens: tuple[str, ...]) -> int:
 def _claim_passage_from_html(html_text: str, *, claim=None,
                              limit: int | None = _EXCERPT_MAX_CHARS
                              ) -> tuple[str, bool]:
-    """FCT-404 / R05-FC (FC-03): claim-specific окно открытого документа.
+    """FCT-404 / R05-FC (FC-03/05): claim-specific фрагмент открытого документа.
 
-    Документ читается ПО АБЗАЦАМ: выбираются предложения/абзацы с реальными
-    якорями тезиса (сущность, число с единицей, период, цитата), причём
-    окружающий абзац сохраняется — пересказ не выдаётся за выдержку, а
-    контекст (атрибуция агентства/органа, соседние факты) не теряется.
-    Если анкеров в документе нет — первый содержательный фрагмент с
-    ``matched=False`` (честная пометка, что это НЕ claim-specific passage).
-    ``limit=None`` — бюджеты OFF: возвращается полный очищенный текст."""
+    Документ читается ПО АБЗАЦАМ. Выбирается непрерывный диапазон от первого
+    до последнего релевантного абзаца целиком: пропуск среднего абзаца из-за
+    лимита запрещён (период/квалификация/основание не теряются), границы
+    абзацев сохраняются, несвязанные абзацы ДО диапазона не подмешиваются.
+    ``limit`` ограничивает только несвязанный fallback без якорей.
+    """
     tokens = _claim_anchor_tokens(claim)
     raw = str(html_text or "")
-    # сохранить границы абзацев до снятия тегов
     raw = re.sub(r"(?is)<(?:/p|/div|/li|/tr|/h[1-6]|br\s*/?)\s*>",
                  "\n\n", raw)
     clean = html_lib.unescape(_TAG_RE.sub(" ", raw))
@@ -2646,50 +2625,33 @@ def _claim_passage_from_html(html_text: str, *, claim=None,
     paragraphs = [p for p in paragraphs if p]
     if not paragraphs:
         return "", False
-    scored_paragraphs: list[tuple[int, int, str]] = []
-    for index, paragraph in enumerate(paragraphs):
-        score = _score_passage(paragraph, tokens)
-        if score > 0:
-            scored_paragraphs.append((score, -index, paragraph))
-    if not scored_paragraphs:
+    scored_indexes = [
+        index for index, paragraph in enumerate(paragraphs)
+        if _score_passage(paragraph, tokens) > 0]
+    if not scored_indexes:
         fallback = next((p for p in paragraphs if len(p) >= 80),
                         paragraphs[0])
         return (fallback if limit is None
                 else fallback[:limit].rstrip()), False
     if limit is None:
-        # бюджеты OFF: полный текст документа, без потери фактов
-        selected = " ".join(paragraphs)
+        selected = "\n\n".join(paragraphs)
         return selected, True
-    # R05-FC (FC-03): документ читается с первого абзаца с якорем и далее
-    # по порядку до границы окна — соседние абзацы сохраняют контекст
-    # (атрибуцию, основание, дальнейший ход), а нерелевантные ДО якоря не
-    # подмешиваются.
-    score_by_paragraph = {p: score for score, _neg, p in scored_paragraphs}
-    first_index = min(
-        index for index, p in enumerate(paragraphs)
-        if score_by_paragraph.get(p, 0) > 0)
-    ordered = paragraphs[first_index:]
-    chosen: list[str] = []
-    used = 0
-    for paragraph in ordered:
-        candidate = paragraph
-        if used and used + 2 + len(candidate) > limit:
-            continue
-        if not used and len(candidate) > limit:
-            cut = _cut_on_word_boundary(candidate, limit)
-            if _score_passage(cut, tokens) <= 0:
-                candidate = candidate  # якорь важнее формального размера
-            else:
-                candidate = cut
-        chosen.append(candidate)
-        used += len(candidate) + (2 if used else 0)
-    passage = "\n\n".join(chosen).strip()
-    if not passage:
-        passage = paragraphs[first_index]
-    if len(passage) > limit and limit is not None:
-        cut = _cut_on_word_boundary(passage, limit)
-        if _score_passage(cut, tokens) > 0:
-            passage = cut
+    first_index = min(scored_indexes)
+    last_index = max(scored_indexes)
+    span_text = "\n\n".join(paragraphs[first_index:last_index + 1])
+    span_keys = set(_content_keys(span_text))
+    # Следующий абзац может продолжать атрибуцию/итог того же события —
+    # включаем его, только если он тематически связан; иначе контекст
+    # остаётся непрерывным и не захватывает посторонний текст.
+    while last_index + 1 < len(paragraphs):
+        nxt = paragraphs[last_index + 1]
+        nxt_keys = set(_content_keys(nxt))
+        if nxt_keys & span_keys:
+            last_index += 1
+            span_keys |= nxt_keys
+        else:
+            break
+    passage = "\n\n".join(paragraphs[first_index:last_index + 1]).strip()
     return passage, True
 
 def _excerpt_from_html(html_text: str, *, limit: int | None = _EXCERPT_MAX_CHARS
@@ -2762,6 +2724,7 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
         return None
     published_at, _source = tf.parse_publication_date(html_text, url)
     if meta is not None:
+        meta["_document_html"] = str(html_text or "")
         meta["passage_matched"] = bool(matched)
         full_length = len(re.sub(r"\s{2,}", " ", _TAG_RE.sub(" ", str(
             html_text or ""))).strip())
@@ -4316,7 +4279,6 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                     ref.url, fetch_text=fetch_text,
                     excerpt_chars=excerpt_chars, claim=passage_claim,
                     meta=fetch_meta)
-                run.opening_meta[str(ref.url)] = dict(fetch_meta)
                 progressed = True
                 if primary is None:
                     counters["fetch_errors"] += 1
@@ -4328,47 +4290,70 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                         counters["extract_failed"] += 1
                         run.extract_failed += 1
                     continue
-                relevance = _relevance_for(primary, run.claim)
-                # RV-S4U1-01 (review r1): открытая страница пересчитывает
-                # relevance заново — демоция формы публикации обязана
-                # применяться и здесь, иначе открытый пресс-релиз/интерпретация
-                # получают supports/direct в обход контракта.
-                bound_role, non_direct_note = _bound_role(primary, relevance)
-                if bound_role != relevance.role:
-                    relevance = dataclasses.replace(relevance, role=bound_role)
-                key = run.key(primary)
-                if _is_stale(primary, run.claim):
-                    # Открытый первоисточник ДОКАЗАЛ, что материал старее
-                    # события: снять и уже связанную выдержку того же URL —
-                    # старое нельзя выдавать за свежее подтверждение.
-                    counters["stale"] += 1
-                    run.stale_hit = True
-                    if run.bound.pop(key, None) is not None:
+                # R05-FC (FC-03/05): документ открыт один раз, но его абзацы
+                # привязываются к КАЖДОЙ части, цитирующей этот URL. Иначе
+                # соседние части подтверждались бы старым коротким сниппетом
+                # без фактов открытого текста.
+                document_html = str(fetch_meta.pop("_document_html", "") or "")
+                clean_meta = dict(fetch_meta)
+                if document_html:
+                    url_runs = [
+                        other for other in runs
+                        if other is run or any(
+                            str(getattr(bound_ref, "url", "") or "")
+                            == str(ref.url)
+                            for bound_ref, _r, _n in other.bound.values())]
+                else:
+                    url_runs = [run]
+                for target_run in url_runs:
+                    passage = str(primary.support or "")
+                    matched_meta = dict(clean_meta)
+                    if document_html:
+                        claim_passage, claim_matched = _claim_passage_from_html(
+                            document_html, claim=target_run.claim,
+                            limit=excerpt_chars)
+                        if claim_passage:
+                            passage = claim_passage
+                        matched_meta["passage_matched"] = bool(claim_matched)
+                    target_primary = dataclasses.replace(
+                        primary, support=passage or primary.support,
+                        claims=(target_run.claim.claim_id,),
+                        event_at=target_run.claim.event_at)
+                    relevance = _relevance_for(target_primary, target_run.claim)
+                    bound_role, non_direct_note = _bound_role(
+                        target_primary, relevance)
+                    if bound_role != relevance.role:
+                        relevance = dataclasses.replace(
+                            relevance, role=bound_role)
+                    key = target_run.key(target_primary)
+                    if _is_stale(target_primary, target_run.claim):
+                        counters["stale"] += 1
+                        target_run.stale_hit = True
+                        if target_run.bound.pop(key, None) is not None:
+                            counters["off_topic"] += 1
+                        continue
+                    if relevance.role not in DISPLAYABLE_EVIDENCE_ROLES:
                         counters["off_topic"] += 1
-                    continue
-                if relevance.role not in DISPLAYABLE_EVIDENCE_ROLES:
-                    counters["off_topic"] += 1
-                    continue
-                fetched_total += 1
-                run.opened += 1
-                run.opened_urls.add(str(primary.url or ""))
-                key = run.key(primary)
-                previous = run.bound.get(key)
-                # FC-03.3: тип источника — по происхождению URL
-                # (classify_source_kind при открытии), а не по факту fetch.
-                kind = str(primary.source_kind or "secondary")
-                if previous is not None:
-                    # Открытая страница даёт полную выдержку и дату, но не
-                    # превращает энциклопедию/исследование в «первоисточник»:
-                    # уточнённая классификация URL сохраняется.
-                    prev_kind = str(previous[0].source_kind or "")
-                    if prev_kind and prev_kind != "secondary":
-                        kind = prev_kind
-                primary = dataclasses.replace(primary, source_kind=kind)
-                run.bound[key] = (dataclasses.replace(
-                    primary, claims=(run.claim.claim_id,),
-                    event_at=run.claim.event_at), relevance.role,
-                    non_direct_note)
+                        if target_run is not run:
+                            # Старый сниппет этого URL не должен оставаться
+                            # доказательством, если открытый текст не покрывает
+                            # тезис.
+                            target_run.bound.pop(key, None)
+                        continue
+                    fetched_total += 1
+                    target_run.opened += 1
+                    target_run.opened_urls.add(str(target_primary.url or ""))
+                    target_run.opening_meta[str(ref.url)] = dict(matched_meta)
+                    previous = target_run.bound.get(key)
+                    kind = str(target_primary.source_kind or "secondary")
+                    if previous is not None:
+                        prev_kind = str(previous[0].source_kind or "")
+                        if prev_kind and prev_kind != "secondary":
+                            kind = prev_kind
+                    target_primary = dataclasses.replace(
+                        target_primary, source_kind=kind)
+                    target_run.bound[key] = (
+                        target_primary, relevance.role, non_direct_note)
             if not progressed:
                 break
     if fetch_limit_reached:
