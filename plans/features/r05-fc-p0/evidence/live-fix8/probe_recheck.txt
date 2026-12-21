@@ -1,0 +1,7 @@
+same_year_wrong_month: False
+calc_missing_claim_id: False
+nonfactual_claim_bypass: False
+source_suffix[primary,press_release]: ' — первоисточник (пресс-релиз)'
+source_suffix[primary,interpretation]: ' — первоисточник (авторская интерпретация)'
+source_suffix[primary,secondary_report]: ' — первоисточник'
+source_suffix[secondary,press_release]: ' — пересказ (пресс-релиз — не прямое доказательство)'

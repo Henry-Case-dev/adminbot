@@ -95,11 +95,15 @@
   `f2fcbcef6056` matches `FACTORY_SET_SHA256_12`; registered seals/pins
   unchanged.
 - `scenario_audit.txt`: protected paths (`config/settings.py`,
-  `services/factcheck_prompts.py`, `prompts/`, `AGENTS.md`) diff 0; added-line
-  hidden/P0 scenario term scan over changed product/tests **0 hits**; no
-  fitted entities/domains/dates added in code/tests.
-- `diff_check.txt`: full and product/tests `git diff --check` vs base exit 0
-  (empty output).
+  `services/factcheck_prompts.py`, `prompts/`, `AGENTS.md`) diff 0.
+  **Correction (live-fix8):** the original added-line scan missed forbidden
+  scenario values (`20 июля 1969`, exact A7 rates/difference) in
+  `tests/test_p0_fc_live_fix7.py`; those were removed/replaced with synthetic
+  values in live-fix8 and the honest audit is in `live-fix8/scenario_audit.txt`.
+- `diff_check.txt`: product/tests `git diff --check` vs base exit 0; the
+  original full-range claim was inaccurate because the generated voice01 log
+  contained trailing whitespace. That log was cleaned in live-fix8 and the
+  full-range check is recorded in `live-fix8/diff_check.txt`.
 - `prompt_diff.patch`: only unregistered technical service prompt blocks
   (`SCOPE_ANALYSIS_SYSTEM`, `PASSAGE_ASSESSMENT_SYSTEM`, `WRITER_VERIFY_SYSTEM`)
   changed; no registered/sealed owner prompt changed.

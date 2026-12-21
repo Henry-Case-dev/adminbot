@@ -1,0 +1,17 @@
+Changed product/tests files vs base d0f3fb5e2:
+  services/factcheck_planner.py
+  services/factcheck_renderer.py
+  services/factcheck_semantics.py
+  services/factcheck_service.py
+  services/search_aggregator.py
+  services/web_content_extractor.py
+  tests/test_evol_fc_evidence_style.py
+  tests/test_p0_fc_live_fix7.py
+  tests/test_search_aggregator.py
+  tests/test_search_source_dates.py
+
+Added-line forbidden hidden/P0 term scan: hits= 0
+
+Full-file scan of previously offending tests/test_p0_fc_live_fix7.py: hits= 0
+
+Protected path diffs vs 85d3: count= 0 []

@@ -1,0 +1,2 @@
+live-fix7 product/tests diff-check: exit 0.
+Correction (live-fix8): full-range 85d3dc83e..d0f3fb5e2 diff-check exited 2 due trailing whitespace in evidence/live-fix7/pytest_voice01_baseline.txt; file cleaned and full-range check re-run in live-fix8.

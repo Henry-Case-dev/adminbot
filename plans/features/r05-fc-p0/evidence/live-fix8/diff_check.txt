@@ -1,0 +1,3 @@
+full-range git diff --check 85d3dc83e..d0f3fb5e2 had trailing whitespace in live-fix7 pytest_voice01_baseline.txt (corrected in live-fix8).
+live-fix8 code/tests git diff --check vs base d0f3fb5e2: exit 0.
+live-fix8 full-range git diff --check 85d3dc83e..HEAD: re-run after evidence commit; see final verification note in evidence.md.

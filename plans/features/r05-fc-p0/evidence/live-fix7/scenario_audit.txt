@@ -26,3 +26,5 @@ files: 22
   tests/test_r05_fc_factcheck.py
   tests/test_rlr_factcheck_numeric_stage.py
 hits: 0
+
+CORRECTION (live-fix8): the 0-hit audit above missed forbidden scenario-specific values in tests/test_p0_fc_live_fix7.py (20 июля 1969; A7 exact rates 89,6883/83,4458/6,2425). They were removed/replaced with synthetic values in live-fix8; honest changed-line audit is plans/features/r05-fc-p0/evidence/live-fix8/scenario_audit.txt.
