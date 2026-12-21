@@ -483,10 +483,14 @@ class TestUiMarkers:
         head = vendor.read_text(encoding="utf-8", errors="ignore")[:400]
         assert "vis-network" in head and "9.1.9" in head
         html = _read("web/index.html")
-        # vis-network НЕ подключается статически и НЕ с CDN (lazy self-host).
+        # vis-network НЕ подключается статически и НЕ с CDN: early preload
+        # link + lazy self-host script (R04-05 live-373), versioned/fingerprinted.
         assert "unpkg.com/vis-network" not in html
         assert "cdn.jsdelivr.net/npm/vis-network" not in html
         assert '<script src="/static/vendor/vis-network' not in html
+        assert '<link rel="preload" as="script"' in html
+        assert ('/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__'
+                in html)
 
     def test_backend_endpoints_present(self):
         src = _read("web/api/memory_agi.py")

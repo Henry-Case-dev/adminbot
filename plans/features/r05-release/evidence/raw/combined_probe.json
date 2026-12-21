@@ -1,0 +1,2012 @@
+{
+ "probe": "R05-RELEASE combined rendered/functional probe (2.58.375)",
+ "product_version": "2.58.375",
+ "base_commit": "462e46c56d26ea3d50a7a5886f5daf000e947c9d",
+ "timestamp": "2026-12-21T02:28:53.167989+00:00",
+ "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
+ "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-RELEASE-30b80c2912b7-0b593bda",
+ "trap": "r375-r05-unique-trap-9f4c1a",
+ "fixture_sha256": "6abeb6800e028428c08f93d9622f59c2698b73a09119811a17a33a0aa818cc5a",
+ "widths": [
+  320,
+  360,
+  390,
+  412,
+  640,
+  768,
+  1024,
+  1366,
+  1432,
+  1440,
+  1920
+ ],
+ "sections": {
+  "static": {
+   "html_status": 200,
+   "trap_header": "r375-r05-unique-trap-9f4c1a",
+   "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+   "vis_sha_expected": "f53f833ddb9b",
+   "app_url": "/web/app.js?v=2.58.375&h=3db8138819c5",
+   "preload_at": 1104,
+   "css_at": 9376,
+   "app_at": 8627,
+   "vis_bytes": 688911,
+   "vis_cache": "public, max-age=31536000, immutable",
+   "vis_plain_cache": "no-cache, no-store, must-revalidate",
+   "vis_wrong_cache": "no-cache, no-store, must-revalidate",
+   "app_cache": "public, max-age=31536000, immutable",
+   "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'"
+  },
+  "widths": [
+   {
+    "width": 320,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 24,
+     "y": 110.8,
+     "w": 272,
+     "h": 485,
+     "right": 296
+    },
+    "brainRect": {
+     "x": 24,
+     "y": 806.9,
+     "w": 272,
+     "h": 262.5,
+     "right": 296
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 360,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 24,
+     "y": 110.8,
+     "w": 312,
+     "h": 468.8,
+     "right": 336
+    },
+    "brainRect": {
+     "x": 24,
+     "y": 774,
+     "w": 312,
+     "h": 297.5,
+     "right": 336
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 390,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 24,
+     "y": 110.8,
+     "w": 342,
+     "h": 399.9,
+     "right": 366
+    },
+    "brainRect": {
+     "x": 24,
+     "y": 705.1,
+     "w": 342,
+     "h": 323.8,
+     "right": 366
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 412,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 24,
+     "y": 110.8,
+     "w": 364,
+     "h": 355.9,
+     "right": 388
+    },
+    "brainRect": {
+     "x": 24,
+     "y": 661.1,
+     "w": 364,
+     "h": 343,
+     "right": 388
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 640,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 28,
+     "y": 116.8,
+     "w": 584,
+     "h": 344.3,
+     "right": 612
+    },
+    "brainRect": {
+     "x": 28,
+     "y": 592.5,
+     "w": 584,
+     "h": 353.5,
+     "right": 612
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 768,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 34,
+     "y": 166.4,
+     "w": 700,
+     "h": 347.6,
+     "right": 734
+    },
+    "brainRect": {
+     "x": 34,
+     "y": 628.6,
+     "w": 700,
+     "h": 353.5,
+     "right": 734
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false,
+    "rowDisplay": "grid",
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     51,
+     51,
+     51,
+     51
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 1024,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 38,
+     "y": 164.4,
+     "w": 615.6,
+     "h": 319.6,
+     "right": 653.6
+    },
+    "brainRect": {
+     "x": 667.6,
+     "y": 164.4,
+     "w": 318.4,
+     "h": 303.1,
+     "right": 986
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true,
+    "rowDisplay": "grid",
+    "rowCols": 4,
+    "headCells": [
+     55,
+     268,
+     549,
+     897
+    ],
+    "cellXs": [
+     55,
+     268,
+     549,
+     897
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 1366,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 262,
+     "y": 118,
+     "w": 693.4,
+     "h": 335.2,
+     "right": 955.4
+    },
+    "brainRect": {
+     "x": 969.4,
+     "y": 118,
+     "w": 358.6,
+     "h": 338.3,
+     "right": 1328
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true,
+    "rowDisplay": "grid",
+    "rowCols": 4,
+    "headCells": [
+     279,
+     520,
+     839,
+     1234
+    ],
+    "cellXs": [
+     279,
+     520,
+     839,
+     1234
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 1432,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 262,
+     "y": 118,
+     "w": 736.9,
+     "h": 335.2,
+     "right": 998.9
+    },
+    "brainRect": {
+     "x": 1012.9,
+     "y": 118,
+     "w": 381.1,
+     "h": 358,
+     "right": 1394
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true,
+    "rowDisplay": "grid",
+    "rowCols": 4,
+    "headCells": [
+     279,
+     535,
+     874,
+     1295
+    ],
+    "cellXs": [
+     279,
+     535,
+     874,
+     1295
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 1440,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 262,
+     "y": 118,
+     "w": 742.1,
+     "h": 335.2,
+     "right": 1004.1
+    },
+    "brainRect": {
+     "x": 1018.1,
+     "y": 118,
+     "w": 383.9,
+     "h": 360.4,
+     "right": 1402
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true,
+    "rowDisplay": "grid",
+    "rowCols": 4,
+    "headCells": [
+     279,
+     537,
+     878,
+     1302
+    ],
+    "cellXs": [
+     279,
+     537,
+     878,
+     1302
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   },
+   {
+    "width": 1920,
+    "docOverflow": 0,
+    "mainOverflow": 0,
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "summaryTop": {
+     "x": 262,
+     "y": 118,
+     "w": 1058.5,
+     "h": 319.6,
+     "right": 1320.5
+    },
+    "brainRect": {
+     "x": 1334.5,
+     "y": 118,
+     "w": 547.5,
+     "h": 432.3,
+     "right": 1882
+    },
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true,
+    "rowDisplay": "grid",
+    "rowCols": 4,
+    "headCells": [
+     279,
+     648,
+     1137,
+     1745
+    ],
+    "cellXs": [
+     279,
+     648,
+     1137,
+     1745
+    ],
+    "stateBtnH": 44,
+    "copyBtn": true,
+    "availReady": true,
+    "availTitle": "Резерв памяти · доступность за 1 день",
+    "availPeriod": true,
+    "smallFont": 0,
+    "modelsAfterLinks": true,
+    "brainModelTitle": true,
+    "routeRows": 3
+   }
+  ],
+  "fx_scroll": {
+   "#/status": {
+    "before": {
+     "engine": true,
+     "mode": "full",
+     "blocks": 19,
+     "cache": 0
+    },
+    "during": {
+     "top": 880,
+     "masks": 0,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 1
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   },
+   "#/ai/llm": {
+    "before": {
+     "engine": true,
+     "mode": "full",
+     "blocks": 8,
+     "cache": 6
+    },
+    "during": {
+     "top": 880,
+     "masks": 1,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 8
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   },
+   "#/modules": {
+    "before": {
+     "engine": true,
+     "mode": "light",
+     "blocks": 5,
+     "cache": 5
+    },
+    "during": {
+     "top": 880,
+     "masks": 1,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 5
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   }
+  }
+ },
+ "checks": [
+  {
+   "name": "static: rendered HTML 200 no-store + trap header",
+   "pass": true,
+   "detail": {
+    "html_status": 200,
+    "trap_header": "r375-r05-unique-trap-9f4c1a",
+    "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "vis_sha_expected": "f53f833ddb9b",
+    "app_url": "/web/app.js?v=2.58.375&h=3db8138819c5",
+    "preload_at": 1104,
+    "css_at": 9376,
+    "app_at": 8627,
+    "vis_bytes": 688911,
+    "vis_cache": "public, max-age=31536000, immutable",
+    "vis_plain_cache": "no-cache, no-store, must-revalidate",
+    "vis_wrong_cache": "no-cache, no-store, must-revalidate",
+    "app_cache": "public, max-age=31536000, immutable",
+    "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'"
+   }
+  },
+  {
+   "name": "static: CSP same-origin self scripts, no external CDN",
+   "pass": true,
+   "detail": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'"
+  },
+  {
+   "name": "static: vis preload before CSS/app.js with version+hash",
+   "pass": true,
+   "detail": {
+    "html_status": 200,
+    "trap_header": "r375-r05-unique-trap-9f4c1a",
+    "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "vis_sha_expected": "f53f833ddb9b",
+    "app_url": "/web/app.js?v=2.58.375&h=3db8138819c5",
+    "preload_at": 1104,
+    "css_at": 9376,
+    "app_at": 8627,
+    "vis_bytes": 688911,
+    "vis_cache": "public, max-age=31536000, immutable",
+    "vis_plain_cache": "no-cache, no-store, must-revalidate",
+    "vis_wrong_cache": "no-cache, no-store, must-revalidate",
+    "app_cache": "public, max-age=31536000, immutable",
+    "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'"
+   }
+  },
+  {
+   "name": "static: exact vis immutable / plain & wrong-h no-store; app immutable",
+   "pass": true,
+   "detail": {
+    "html_status": 200,
+    "trap_header": "r375-r05-unique-trap-9f4c1a",
+    "vis_url": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "vis_sha_expected": "f53f833ddb9b",
+    "app_url": "/web/app.js?v=2.58.375&h=3db8138819c5",
+    "preload_at": 1104,
+    "css_at": 9376,
+    "app_at": 8627,
+    "vis_bytes": 688911,
+    "vis_cache": "public, max-age=31536000, immutable",
+    "vis_plain_cache": "no-cache, no-store, must-revalidate",
+    "vis_wrong_cache": "no-cache, no-store, must-revalidate",
+    "app_cache": "public, max-age=31536000, immutable",
+    "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'"
+   }
+  },
+  {
+   "name": "static: /__trap reports unique trap and 2.58.375",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "R05-FC merged pipeline: Interfax full-post sent-message distinctions + fixed true material link/chain",
+   "pass": true,
+   "detail": {
+    "interfax_full_post": "passed",
+    "fixed_true_material": "passed"
+   }
+  },
+  {
+   "name": "widths 320: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 320: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 320: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "name": "widths 320: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 360: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 360: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 360: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "name": "widths 360: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 390: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 390: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 390: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "name": "widths 390: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 412: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 412: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 412: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     41,
+     41,
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "name": "widths 412: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 640: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 640: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 640: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     45,
+     45,
+     45,
+     45
+    ]
+   }
+  },
+  {
+   "name": "widths 640: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 768: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 768: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": false
+   }
+  },
+  {
+   "name": "widths 768: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": false,
+    "rowCols": 1,
+    "headCells": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cellXs": [
+     51,
+     51,
+     51,
+     51
+    ]
+   }
+  },
+  {
+   "name": "widths 768: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 1024: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 1024: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true
+   }
+  },
+  {
+   "name": "widths 1024: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": true,
+    "rowCols": 4,
+    "headCells": [
+     55,
+     268,
+     549,
+     897
+    ],
+    "cellXs": [
+     55,
+     268,
+     549,
+     897
+    ]
+   }
+  },
+  {
+   "name": "widths 1024: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 1366: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 1366: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true
+   }
+  },
+  {
+   "name": "widths 1366: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": true,
+    "rowCols": 4,
+    "headCells": [
+     279,
+     520,
+     839,
+     1234
+    ],
+    "cellXs": [
+     279,
+     520,
+     839,
+     1234
+    ]
+   }
+  },
+  {
+   "name": "widths 1366: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 1432: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 1432: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true
+   }
+  },
+  {
+   "name": "widths 1432: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": true,
+    "rowCols": 4,
+    "headCells": [
+     279,
+     535,
+     874,
+     1295
+    ],
+    "cellXs": [
+     279,
+     535,
+     874,
+     1295
+    ]
+   }
+  },
+  {
+   "name": "widths 1432: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 1440: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 1440: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true
+   }
+  },
+  {
+   "name": "widths 1440: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": true,
+    "rowCols": 4,
+    "headCells": [
+     279,
+     537,
+     878,
+     1302
+    ],
+    "cellXs": [
+     279,
+     537,
+     878,
+     1302
+    ]
+   }
+  },
+  {
+   "name": "widths 1440: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths 1920: no horizontal overflow / no <12px visible text",
+   "pass": true,
+   "detail": {
+    "doc": 0,
+    "main": 0,
+    "small": 0
+   }
+  },
+  {
+   "name": "widths 1920: status UX layout (flat brain, links, models table)",
+   "pass": true,
+   "detail": {
+    "summaryState": "success",
+    "brainTitle": false,
+    "flat": "vertical-flat",
+    "icons": 2,
+    "quickOrder": true,
+    "modelsCount": 3,
+    "labels": [
+     "Назначение",
+     "Адрес провайдера",
+     "Модель",
+     "Состояние"
+    ],
+    "headVisible": true
+   }
+  },
+  {
+   "name": "widths 1920: model table responsive labels/alignment + route result",
+   "pass": true,
+   "detail": {
+    "headVisible": true,
+    "rowCols": 4,
+    "headCells": [
+     279,
+     648,
+     1137,
+     1745
+    ],
+    "cellXs": [
+     279,
+     648,
+     1137,
+     1745
+    ]
+   }
+  },
+  {
+   "name": "widths 1920: result button >=44 and >=3 route reason buttons",
+   "pass": true,
+   "detail": {
+    "h": 44,
+    "rows": 3
+   }
+  },
+  {
+   "name": "widths: all 11 required widths tested",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "R04-05 cold map core ready <=8s under slow full status",
+   "pass": true,
+   "detail": {
+    "ready_s": 1.02,
+    "state": "ready",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "nodes": 24,
+    "edges": 25,
+    "detail": "core",
+    "fullAvailable": true,
+    "visResources": 1,
+    "visStart": 47,
+    "visEnd": 55,
+    "fullStart": 623,
+    "fullEnd": null,
+    "fullCompleted": false,
+    "visScripts": 1,
+    "visSrc": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "preloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "summaryState": "partial",
+    "docOverflow": 0
+   }
+  },
+  {
+   "name": "R04-05 preload/one versioned vis request before full status; reuse same href",
+   "pass": true,
+   "detail": {
+    "vis_log": [
+     {
+      "query": "v=2.58.375&h=f53f833ddb9b",
+      "ts": "2026-12-21T02:29:25.442483+00:00",
+      "status_already_started": false,
+      "delay_ms": 12000.0
+     }
+    ],
+    "core": {
+     "visStart": 47,
+     "visEnd": 55,
+     "fullStart": 623,
+     "fullEnd": null,
+     "fullCompleted": false,
+     "visSrc": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+     "preloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b"
+    }
+   }
+  },
+  {
+   "name": "R04-05 core strict subset + marker/load-more, summary partial without error/toast",
+   "pass": true,
+   "detail": {
+    "state": "ready",
+    "coreMarkers": 1,
+    "loadMore": true,
+    "nodes": 24,
+    "edges": 25,
+    "detail": "core",
+    "fullAvailable": true,
+    "visResources": 1,
+    "visStart": 47,
+    "visEnd": 55,
+    "fullStart": 623,
+    "fullEnd": null,
+    "fullCompleted": false,
+    "visScripts": 1,
+    "visSrc": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "preloadHref": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
+    "summaryState": "partial",
+    "docOverflow": 0
+   }
+  },
+  {
+   "name": "R04-05 Show More loads full only adds nodes/edges, one vis script",
+   "pass": true,
+   "detail": {
+    "core": 24,
+    "full": {
+     "nodes": 48,
+     "edges": 52,
+     "mode": "full",
+     "visScripts": 1,
+     "markers": 0,
+     "loadMore": false
+    }
+   }
+  },
+  {
+   "name": "R04-05 vis failure honest (renderer_failed, 0 canvas, data/counters kept, message)",
+   "pass": true,
+   "detail": {
+    "state": "renderer_failed",
+    "canvas": 0,
+    "text": "Когнитивная карта\n⛶ Полный экран\nв базе 168 узлов · 132 связей·загружено 24 узлов · 25 связей·на экране 24 узлов · 25 связей\nосновная часть карты\nПоказать больше\nОтображена часть графа\nпоказано 24 из 168 узлов · 25 из 132 связей\n⟳\nФакты\nУбеждения\nПарадигмы\nИзменения\nСущности\nНаблюдения\nНайти в памяти\nСообщества:\nн/д\nвизуализация недоступна — данные и счётчики сохраненыОткрыть в Памяти\nКолесо/щипок — масштаб · Перетаскивание — перемещение · Нажатие — связи",
+    "missing": true,
+    "nodes": 24,
+    "toasts": 0,
+    "overflow": 0
+   }
+  },
+  {
+   "name": "R04-04 cold Random summary ready fast under blocked full status; no persisted full dependence",
+   "pass": true,
+   "detail": {
+    "ready_s": 1.14,
+    "kind": "ready",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте [masked] и доступ ключа или настройте резерв."
+    ],
+    "deferred": true,
+    "fieldState": "deferred",
+    "lfdr": "LfDR QRNG\nдоступ проверен\nзапас: 1023",
+    "lfdrResult": "Подключение работает · 21.12.2026, 02:29:32 · 42 мс · выборка 1\nПовторить",
+    "fullCalls": 0,
+    "fullDone": 0,
+    "posts": 1,
+    "summaryCalls": 2,
+    "overflow": 0,
+    "error": ""
+   }
+  },
+  {
+   "name": "R04-04 immediate LfDR result applied coherently; deferred field/uses honest",
+   "pass": true,
+   "detail": {
+    "kind": "ready",
+    "lines": [
+     "Выбран IBM Quantum. Резервные источники не выбраны.",
+     "Последний запрос 20.12.2026, 05:30:49: локальный (псевдослучайный) (экземпляр не найден или недоступен).",
+     "IBM Quantum не нашёл экземпляр. Проверьте [masked] и доступ ключа или настройте резерв."
+    ],
+    "deferred": true,
+    "fieldState": "deferred",
+    "lfdr": "LfDR QRNG\nдоступ проверен\nзапас: 1023",
+    "lfdrResult": "Подключение работает · 21.12.2026, 02:29:32 · 42 мс · выборка 1\nПовторить",
+    "fullCalls": 0,
+    "fullDone": 0,
+    "posts": 1,
+    "summaryCalls": 2,
+    "overflow": 0,
+    "error": ""
+   }
+  },
+  {
+   "name": "R04-04 scope switch works and remains summary-ready",
+   "pass": true,
+   "detail": {
+    "activeChatId": -1001987654321,
+    "scopeKind": "chat",
+    "kind": "ready"
+   }
+  },
+  {
+   "name": "ROUTE status row conflict: Enter expands detail with technical reason and assignment link (>=44)",
+   "pass": true,
+   "detail": {
+    "expanded": "true",
+    "id": "nc-llm-detail-conflict_reserve-3",
+    "detail": true,
+    "text": "Адрес назначен для эмбеддингов, а для ответов его назначение не подтверждено. Измените назначение или укажите отдельное подключение для ответов.\nНазначение: Резерв ответов (конфликт) · Провайдер: apinet.cloud · Модель: deepseek-v4.1-flash · Код: unsupported_capability\nПроверка провайдера не выполнялась.\nПроверить назначение подключения",
+    "link": true,
+    "linkH": 44
+   }
+  },
+  {
+   "name": "ROUTE effective slots snapshot visible with revision/inactive reasons + purpose/usage rows",
+   "pass": true,
+   "detail": {
+    "open": true,
+    "summary": "Фактические слоты подключений · ревизия 90509949a287",
+    "text": "Фактические слоты подключений · ревизия 90509949a287\nanswers.primary · Ответы включено\nИсточник: настройки · API: ответы · https://nano-gpt.com/v1/chat/completions · deepseek-v4.1-flash-2026-12-revision-with-a-very-long-model-identifier-0001\nanswers.reserve · Ответы включено\nИсточник: настройки · API: ответы · https://apinet.cloud/v1 · deepseek-v4.1-flash\nservice.primary · Ответы включено\nИсточник: настройки · API: ответы · https://api.openai.com/v1 · gpt-4.1-mini\nservice.reserve · Ответы включено\nИсточник: настройки · API: ответы · https://api.anthropic.com · claude-sonnet-4\nembeddings.primary · Память включено\nИсточник: настройки · API: эмбеддинги · https://api.openai.com/v1 · text-embedding-3-large\nconnection.1 · Ответы включено\nИсточник: подключение · API: ответы · https://api.openai.com/v1 · gpt-4.1 · подключение 1\nconnection.2 · Память включено\nИсточник: подключение · API: эмбеддинги · https://api.anthropic.com · claude-sonnet-4 · подключение 2\nconnection.3 · Ответы включено\nИсточник: подключение · API: ответы · https://provider.example/v1/chat/completions · very-long-model-identifier-for-wrapping-check-2026-12 · подключение 3\nНеактивные значения\nembeddings.primary · env · https://apinet.cloud/v1 · заменено настройкой\nembeddings.fallback · env · https://stale-embed-fallback.example/v1 · отключено в настройках",
+    "rows": [
+     {
+      "id": "1",
+      "purpose": "Назначение: Ответы в чате",
+      "usage": "Не используется"
+     },
+     {
+      "id": "2",
+      "purpose": "Назначение: Память (эмбеддинги)",
+      "usage": "Используют: Когда отвечать"
+     },
+     {
+      "id": "3",
+      "purpose": "Назначение: Ответы в чате",
+      "usage": "Не используется"
+     }
+    ],
+    "rev": "Фактические слоты подключений · ревизия 90509949a287"
+   }
+  },
+  {
+   "name": "ROUTE connection purpose visible/edit saved/rev changes (chat vs embeddings)",
+   "pass": true,
+   "detail": {
+    "modal": {
+     "exists": true,
+     "value": "embeddings",
+     "opts": [
+      [
+       "chat",
+       "Ответы в чате"
+      ],
+      [
+       "embeddings",
+       "Память (эмбеддинги)"
+      ]
+     ],
+     "h": 44,
+     "trigger": true
+    },
+    "after": {
+     "purpose": "Назначение: Ответы в чате",
+     "rev": "90c2673cc00e",
+     "req": 1
+    }
+   }
+  },
+  {
+   "name": "ROUTE purpose persists after reload",
+   "pass": true,
+   "detail": "Назначение: Ответы в чате"
+  },
+  {
+   "name": "ROUTE controlled primary failure uses actual reserve chat adapter (focused test)",
+   "pass": true,
+   "detail": "ng_recovery.py::test_r05_controlled_primary_failure_uses_actual_reserve_chat\n  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 2.77s\n"
+  },
+  {
+   "name": "PERF early ghost visible/animated before app.js, no card/text/404, safe background",
+   "pass": true,
+   "detail": {
+    "ghost": true,
+    "text": "                                                            \n                                 ▄████▄                     \n                                █  ██  █                    \n                                █ ▄██ ▄█                    \n                                ████████                    \n                                █▀▀██▀▀█                    \n                                                            ",
+    "display": "grid",
+    "bg": "rgb(8, 9, 11)",
+    "appHidden": "none",
+    "cards": 0,
+    "cssDisabled": 3,
+    "cssLoaded": 0
+   }
+  },
+  {
+   "name": "PERF preflight summary before full/hidden loaders and attempt timestamp tracked",
+   "pass": true,
+   "detail": {
+    "boot": {
+     "me": false,
+     "access": false,
+     "summary": false
+    },
+    "early": [
+     "/api/me",
+     "/api/access/me",
+     "/api/access/chats",
+     "/api/status/summary",
+     "/api/config",
+     "/api/status/logs",
+     "/api/status",
+     "/api/experience/pipeline"
+    ],
+    "summaryAttemptAt": 1797820191421,
+    "summaryAt": 1797820191858,
+    "hasAt": true
+   }
+  },
+  {
+   "name": "PERF brain poster/canvas box 320x280 intrinsic stable (no size jump)",
+   "pass": true,
+   "detail": {
+    "canvas": {
+     "w": 306,
+     "h": 267.8
+    },
+    "poster": {
+     "w": 306,
+     "h": 267.8
+    },
+    "brain": {
+     "w": 314,
+     "h": 275.8
+    },
+    "aspect": "320 / 280"
+   }
+  },
+  {
+   "name": "PERF stale/partial data keeps grid and one stale line (no total error card)",
+   "pass": true,
+   "detail": {
+    "summaryState": "partial",
+    "stale": "Данные на 02:29\n·\nОбновить",
+    "detailWording": ""
+   }
+  },
+  {
+   "name": "PERF manual refresh keeps/invokes status view work exactly once (no duplicate queue)",
+   "pass": true,
+   "detail": {
+    "viewTask": true,
+    "viewRan": true,
+    "token": 0,
+    "refreshAt": true
+   }
+  },
+  {
+   "name": "PERF leave Status cancels deferred loaders and view task",
+   "pass": true,
+   "detail": {
+    "viewTask": false,
+    "queue": 0,
+    "flushing": false,
+    "activeTab": "modules",
+    "errors": []
+   }
+  },
+  {
+   "name": "PERF detail error local 'Не удалось обновить модели · Повторить' with grid preserved",
+   "pass": true,
+   "detail": {
+    "text": "Не удалось обновить модели\n·\nПовторить",
+    "retry": true,
+    "models": true,
+    "stale": false
+   }
+  },
+  {
+   "name": "FX-01 Particle Scroll active + safe masks + settle on #/status",
+   "pass": true,
+   "detail": {
+    "before": {
+     "engine": true,
+     "mode": "full",
+     "blocks": 19,
+     "cache": 0
+    },
+    "during": {
+     "top": 880,
+     "masks": 0,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 1
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   }
+  },
+  {
+   "name": "FX-01 Particle Scroll active + safe masks + settle on #/ai/llm",
+   "pass": true,
+   "detail": {
+    "before": {
+     "engine": true,
+     "mode": "full",
+     "blocks": 8,
+     "cache": 6
+    },
+    "during": {
+     "top": 880,
+     "masks": 1,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 8
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   }
+  },
+  {
+   "name": "FX-01 Particle Scroll active + safe masks + settle on #/modules",
+   "pass": true,
+   "detail": {
+    "before": {
+     "engine": true,
+     "mode": "light",
+     "blocks": 5,
+     "cache": 5
+    },
+    "during": {
+     "top": 880,
+     "masks": 1,
+     "maskMax": 2,
+     "overlay": true,
+     "visible": "visible",
+     "attr": "1",
+     "cache": 5
+    },
+    "settled": {
+     "masks": 0,
+     "settling": true
+    }
+   }
+  },
+  {
+   "name": "FX-02 scope panel opaque real list, one listbox, passive effect aligned/inputs-free",
+   "pass": true,
+   "detail": {
+    "panel": true,
+    "bg": "rgb(16, 18, 22)",
+    "rows": 4,
+    "focusKey": "global",
+    "activeKey": "global",
+    "selectedKey": "global",
+    "effAligned": true,
+    "effInputs": 0,
+    "listboxes": 1,
+    "decOptions": 4,
+    "sync": 1
+   }
+  },
+  {
+   "name": "FX-02 selected chat key preserved on reopen and filtering (stable ID focus)",
+   "pass": true,
+   "detail": {
+    "chosen": {
+     "panel": false,
+     "activeChatId": -1001987654321,
+     "activeKey": "-1001987654321"
+    },
+    "reopen": {
+     "active": "-1001987654321",
+     "selected": "-1001987654321",
+     "rows": 4
+    },
+    "filter": {
+     "rows": 2,
+     "focusKey": "global",
+     "activeKey": "global",
+     "selected": null
+    }
+   }
+  },
+  {
+   "name": "FX-02 Escape closes panel and cleans effect root",
+   "pass": true,
+   "detail": {
+    "panel": false,
+    "roots": 0
+   }
+  },
+  {
+   "name": "UX-02 modules global layout: adaptive grid, group scope/time once, no old checks/overflow",
+   "pass": true,
+   "detail": {
+    "cards": 21,
+    "groupScope": 5,
+    "groupChecked": 5,
+    "tri": 0,
+    "tristates": 0,
+    "overflow": 0,
+    "cardPerChecked": 0
+   }
+  },
+  {
+   "name": "UX-02 modules chat tri-state fits cards, work states honest, no overflow",
+   "pass": true,
+   "detail": {
+    "tri": 20,
+    "overflow": 0,
+    "bad": 0,
+    "work": [
+     "Работает",
+     "Пока нет запусков",
+     "Не удалось проверить",
+     "Измерение не подтверждено",
+     "Не выполняется",
+     "Нет данных о запусках"
+    ]
+   }
+  },
+  {
+   "name": "UX-02 failed role save keeps draft/input/editor and shows inline retry hint",
+   "pass": true,
+   "detail": {
+    "value": "Черновик R05 release",
+    "drafts": {
+     "models.llm_display_name": "Черновик R05 release"
+    },
+    "editor": true,
+    "error": "Сохранено 0 из 1; не сохранено: Название модели. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.",
+    "dirty": 1
+   }
+  },
+  {
+   "name": "UX-02 retry persists draft and reload shows saved value with no alert",
+   "pass": true,
+   "detail": {
+    "retry": {
+     "drafts": 0,
+     "errors": 0,
+     "dirty": 0
+    },
+    "saved": "Черновик R05 release"
+   }
+  },
+  {
+   "name": "UX-02 limited RBAC: role not global, analytics access explained, copy human",
+   "pass": true,
+   "detail": {
+    "globalAdmin": false,
+    "denied": "Доступ закрыт: нужны права глобального администратора",
+    "text": "\nАналитика\nРасходы и лимиты по чатам\nДоступ закрыт: нужны права глобального администратора"
+   }
+  },
+  {
+   "name": "lifecycle 20 cycles: no canvas/root/toast accumulation, status recovers, no overflow",
+   "pass": true,
+   "detail": {
+    "before": {
+     "liveCanvases": 7,
+     "activeTab": "status",
+     "brain": true,
+     "hash": "#/"
+    },
+    "after": {
+     "liveCanvases": 6,
+     "roots": 0,
+     "overlays": 1,
+     "toasts": 0,
+     "overflow": 0
+    },
+    "samples": [
+     {
+      "liveCanvases": 5,
+      "roots": 0,
+      "toasts": 0
+     },
+     {
+      "liveCanvases": 5,
+      "roots": 0,
+      "toasts": 0
+     },
+     {
+      "liveCanvases": 5,
+      "roots": 0,
+      "toasts": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "composition/Decrypt route transition cleans masks and renders model center",
+   "pass": true,
+   "detail": {
+    "overlays": 0,
+    "models": true,
+    "effect": true
+   }
+  },
+  {
+   "name": "reduced motion disables effects/overlay and keeps content readable",
+   "pass": true,
+   "detail": {
+    "reduced": true,
+    "engine": false,
+    "reducedFlag": false,
+    "vhs": false
+   }
+  },
+  {
+   "name": "scope 20 open/close cycles: single root, clean close, no leak",
+   "pass": true,
+   "detail": [
+    {
+     "open": {
+      "root": 1,
+      "panel": true
+     },
+     "closed": {
+      "root": 0,
+      "panel": false
+     }
+    },
+    {
+     "open": {
+      "root": 1,
+      "panel": true
+     },
+     "closed": {
+      "root": 0,
+      "panel": false
+     }
+    }
+   ]
+  }
+ ],
+ "ok": true,
+ "checks_total": 86,
+ "checks_passed": 86,
+ "checks_failed": []
+}

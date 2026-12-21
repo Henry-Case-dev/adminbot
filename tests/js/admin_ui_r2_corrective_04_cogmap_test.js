@@ -180,6 +180,11 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     (INDEX.match(/data-cog-core-map/g) || []).length >= 2 &&
     INDEX.indexOf('loadCognitionGraph({detail:\'full\'})') >= 0,
     'core detail exposes honest load-more action in embedded + fullscreen');
+  assert.ok(INDEX.indexOf('data-cog-vis-preload') >= 0 &&
+    INDEX.indexOf('/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__') >= 0 &&
+    INDEX.indexOf('/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__') <
+      INDEX.indexOf('/web/app.js?v=__APP_VERSION__'),
+    'vis-network is preloaded early with versioned content-hash URL before app.js');
   assert.ok(CSS.indexOf('.cog-state--error') >= 0 &&
     CSS.indexOf('.status-graph-full[data-cog-state="error"]') >= 0 &&
     APP.indexOf("this.toast('Когнитивная карта: '") < 0,
@@ -370,7 +375,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     await tick();
     resolveSummary({
       projection: 'summary',
-      bot: { state: 'polling', version: '2.58.373', errors_total: 1,
+      bot: { state: 'polling', version: '2.58.375', errors_total: 1,
         started_at: now, uptime_seconds: 10 },
       server: { cpu_percent: 1 },
       llm: [{ module_id: 'chat', module_title: 'Основной',
@@ -387,7 +392,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.ok(calls.indexOf('/api/status') >= 0,
       'full details still load independently');
     resolveFull({
-      bot: { state: 'polling', version: '2.58.373', errors_total: 1,
+      bot: { state: 'polling', version: '2.58.375', errors_total: 1,
         started_at: now, uptime_seconds: 11 },
       server: { cpu_percent: 1 }, llm: [], uptime: { buckets: [], generated_at: now },
       context: { used: 1, limit: 100 }, permsoc: {},
@@ -439,6 +444,74 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.strictEqual(vm.cogMapFullAvailable, false);
     assert.strictEqual(vm._cogGraphLoadedDetail, null);
     await tick();
+  }
+
+  // ── 7c. ensureVisNetwork reuses early preload href and in-flight promise
+  {
+    const savedWindow = global.window;
+    const savedDoc = global.document;
+    const preloadHref = '/static/vendor/vis-network/vis-network.min.js?v=9&h=abcdef123456';
+    const appended = [];
+    const created = [];
+    const doc = {
+      querySelector(sel) {
+        if (String(sel).indexOf('rel="preload"') >= 0 &&
+            String(sel).indexOf('vis-network') >= 0) {
+          return { getAttribute(k) { return k === 'href' ? preloadHref : null; } };
+        }
+        return null;
+      },
+      createElement(tag) {
+        const el = { tagName: String(tag).toUpperCase(), attrs: {},
+          setAttribute(k, v) { this.attrs[k] = v; this[k] = v; } };
+        created.push(el);
+        return el;
+      },
+      head: { appendChild(el) { appended.push(el); } },
+    };
+    const fakeWin = { vis: null };
+    global.document = doc;
+    global.window = fakeWin;
+    const vm = makeVm(captured);
+    vm.cognitionVisLoaded = false;
+    vm._visPromise = null;
+    const p1 = vm.ensureVisNetwork();
+    const p2 = vm.ensureVisNetwork();
+    assert.strictEqual(p1, p2, 'in-flight vis promise is reused');
+    assert.strictEqual(appended.length, 1, 'only one vis script request/append');
+    assert.strictEqual(created[0].src, preloadHref,
+      'script uses exact versioned+fingerprinted preload href');
+    assert.strictEqual(created[0].async, true);
+    assert.strictEqual(created[0].attrs['data-vis-network'], '1');
+    fakeWin.vis = { Network: function FakeNet() {} };
+    created[0].onload();
+    const ok = await p1;
+    assert.strictEqual(ok, true);
+    assert.strictEqual(vm.cognitionVisLoaded, true);
+
+    // honest failure keeps not_loaded path (promise false, no fake canvas)
+    const failedDoc = {
+      querySelector() { return null; },
+      createElement(tag) {
+        const el = { tagName: String(tag).toUpperCase(), attrs: {},
+          setAttribute(k, v) { this.attrs[k] = v; this[k] = v; } };
+        created.push(el);
+        return el;
+      },
+      head: { appendChild() {} },
+    };
+    global.document = failedDoc;
+    global.window = { vis: null };
+    const vm2 = makeVm(captured);
+    vm2.cognitionVisLoaded = false;
+    vm2._visPromise = null;
+    const pf = vm2.ensureVisNetwork();
+    created[created.length - 1].onerror();
+    const okFail = await pf;
+    assert.strictEqual(okFail, false, 'vis load failure resolves false honestly');
+    assert.strictEqual(vm2.cognitionVisLoaded, false);
+    global.window = savedWindow;
+    global.document = savedDoc;
   }
 
   // ── 8. _cogApplyData survives re-entrant update during filter change

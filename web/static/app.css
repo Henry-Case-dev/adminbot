@@ -4579,6 +4579,14 @@ header.main-header[data-header-fit="tight"] .scope-trigger .scope-name,
 .app-shell.shell-mobile header.main-header[data-header-fit="tight"] .scope-trigger .scope-name {
   display: none;
 }
+/* Global scope has no badge; keep its label instead of an empty control.
+   If space is still insufficient, header fit switches to stacked mode. */
+header.main-header[data-header-fit="tight"] .scope-trigger[data-scope-kind="global"] .scope-name,
+.app-shell header.main-header[data-header-fit="tight"] .scope-trigger[data-scope-kind="global"] .scope-name,
+.app-shell.shell-mobile header.main-header[data-header-fit="tight"] .scope-trigger[data-scope-kind="global"] .scope-name {
+  display: inline-block; max-width: 7rem; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
 header.main-header[data-header-fit="tight"] .header-save-chip__label,
 header.main-header[data-header-fit="tight"] .header-save-chip > span[aria-hidden="true"] {
   display: none;

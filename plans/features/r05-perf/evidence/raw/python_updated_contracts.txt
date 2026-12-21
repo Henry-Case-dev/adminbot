@@ -1,0 +1,73 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+.............F.                                                          [100%]
+=================================== FAILURES ===================================
+_____________ TestMenuCommand.test_command_filter_matches_mention ______________
+
+self = <tests.test_menu.TestMenuCommand object at 0x7f320153e210>
+
+    @pytest.mark.asyncio
+    async def test_command_filter_matches_mention(self):
+        """Ревью: Command("menu") матчит и /menu, и /menu@username (группы с
+        privacy mode); чужой @username — НЕ матчит."""
+        from datetime import datetime, timezone
+        from aiogram.filters import Command
+        from aiogram.types import Chat, Message, User
+
+        def _real_msg(text):
+            return Message(
+                message_id=1,
+                date=datetime.now(timezone.utc),
+                chat=Chat(id=-100, type="supergroup"),
+                from_user=User(id=1, is_bot=False, first_name="x"),
+                text=text,
+            )
+
+        filt = Command("menu")
+        bot = MagicMock()
+        bot.username = "PERMsoc_bot"
+        bot.me = AsyncMock(return_value=User(
+            id=42, is_bot=True, first_name="PERM", username="PERMsoc_bot"))
+        assert await filt(_real_msg("/menu"), bot)
+>       assert await filt(_real_msg("/menu@PERMsoc_bot"), bot)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_menu.py:223:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/aiogram/filters/command.py:119: in __call__
+    command = await self.parse_command(text=text, bot=bot)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/aiogram/filters/command.py:188: in parse_command
+    await self.validate_mention(bot=bot, command=command)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <aiogram.filters.command.Command object at 0x7f31f4afd070>
+bot = <MagicMock id='139852456074832'>
+command = CommandObject(prefix='/', command='menu', mention='PERMsoc_bot')
+
+    async def validate_mention(self, bot: Bot, command: CommandObject) -> None:
+        if not command.mention or self.ignore_mention:
+            return
+>       usernames = await bot.usernames()
+                    ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: object MagicMock can't be used in 'await' expression
+
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/aiogram/filters/command.py:155: TypeError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_webapp_api.py::TestHealthAndMe::test_health_no_auth
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_menu.py::TestMenuCommand::test_command_filter_matches_mention
+1 failed, 230 passed, 2 warnings in 25.97s

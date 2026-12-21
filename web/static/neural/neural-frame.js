@@ -15,9 +15,12 @@
   function paths(w, h, variant) {
     variant = variant || 'wide';
     var compact = w < 460;
+    var flatTop = variant === 'vertical-flat';
+    var vertical = variant === 'vertical' || flatTop;
     var c = compact ? 8 : 12;          // main cut
     var a = compact ? 10 : 17;         // step drop
-    var top = compact ? 29 : 34;       // top structural reserve
+    var top = flatTop ? (compact ? 15 : 18)
+      : (compact ? 29 : 34);           // top structural reserve
     var bottom = compact ? 12 : 17;    // bottom band
     var left = 8;
     var right = Math.max(left + 8, w - 8);
@@ -27,12 +30,17 @@
     var cap = Math.min(Math.round(w * 0.37), compact ? 145 : 240);
     var lowCut = variant === 'diagnostic' && !compact
       ? Math.max(8, Math.min(44, Math.round(h * 0.13))) : c;
-    var rightCut = variant === 'vertical' && !compact ? 24 : c;
+    var rightCut = vertical && !compact ? 24 : c;
     var footK = variant === 'composite'
       ? Math.round(w * 0.56) : Math.round(w * 0.28);
 
     var innerTop;
-    if (variant === 'vertical') {
+    if (flatTop) {
+      innerTop = 'M ' + left + ' ' + (y + c) +
+        ' L ' + (left + c) + ' ' + y +
+        ' H ' + (right - c) +
+        ' L ' + right + ' ' + (y + c);
+    } else if (variant === 'vertical') {
       innerTop = 'M ' + left + ' ' + (y + c) +
         ' L ' + (left + c) + ' ' + y +
         ' H ' + (cap - 6) +
@@ -73,7 +81,14 @@
     var inner = innerTop + innerBottom;
 
     var topBand;
-    if (variant === 'vertical') {
+    if (flatTop) {
+      topBand = 'M 0 ' + c + ' L ' + c + ' 0 H ' + (w - c) +
+        ' L ' + w + ' ' + c +
+        ' V ' + top +
+        ' L ' + (w - c) + ' ' + (top - 4) +
+        ' H ' + c +
+        ' L 0 ' + (top - 4) + ' Z';
+    } else if (variant === 'vertical') {
       topBand = 'M 0 8 L ' + c + ' 0 H ' + (cap + a) +
         ' L ' + (cap + 2 * a) + ' ' + a +
         ' V ' + top +
@@ -120,7 +135,7 @@
         ' L ' + (footK - a) + ' ' + (h - a) +
         ' H ' + c +
         ' L 0 ' + (h - a - c) + ' Z';
-    } else if (variant === 'vertical') {
+    } else if (vertical) {
       bottomBand = 'M 0 ' + (h - bottom - 5) +
         ' L ' + c + ' ' + (h - bottom) +
         ' H ' + (w - rightCut - 2 * a) +

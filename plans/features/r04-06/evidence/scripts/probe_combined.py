@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R04-06 combined rendered probe on the integrated 2.58.373 live-fix candidate.
+"""R04-06 combined rendered probe on the integrated 2.58.374 live-fix candidate.
 
 Own loopback fixture (synthetic data only; no production/Telegram/secrets)
 serves the REAL web/ files. Verifies R04-01..05 coexist across widths,
@@ -8,8 +8,10 @@ transitions and 20 lifecycle cycles; writes safe raw JSON + screenshots.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
+import re
 import socket
 import subprocess
 import sys
@@ -166,6 +168,12 @@ def get_json(url, headers=None, timeout=15):
     req = urllib.request.Request(url, headers=headers or {}, method="GET")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode() or "{}")
+
+
+def get_raw(url, headers=None, timeout=20):
+    req = urllib.request.Request(url, headers=headers or {}, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, dict(r.headers), r.read()
 
 
 def fault(page, api):
@@ -346,7 +354,7 @@ def main():
     report = {
         "probe": "R04-06 combined rendered probe (ADMIN-UI-R2-CORRECTIVE-04)",
         "base_commit": __import__("subprocess").run(["git", "rev-parse", "HEAD"], cwd=str(root), capture_output=True, text=True).stdout.strip(),
-        "product_version": "2.58.373",
+        "product_version": "2.58.374",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
         "root": str(root),
@@ -596,7 +604,15 @@ def main():
                               masks:document.querySelectorAll('[data-nc-scroll-mask]').length}; }"""))
                     if i == 1:
                         page.screenshot(path=str(out / "frames" / f"combined_scroll_{w}_frame.jpg"), type="jpeg", quality=80)
-                page.wait_for_timeout(1200)
+                try:
+                    page.wait_for_function("""() => { const out=document.querySelector('.nc-scroll-overlay');
+                      const vis=out?out.style.visibility:null;
+                      return (vis==='hidden'||vis===''||vis==null) &&
+                        document.querySelectorAll('[data-nc-scroll-mask]').length===0; }""",
+                      timeout=5000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(100)
                 settled = page.evaluate("""() => { const out=document.querySelector('.nc-scroll-overlay');
                   return {top:Math.round(document.querySelector('main.scroll-area').scrollTop),
                     overlayVisible: out?out.style.visibility:null,
@@ -1460,6 +1476,256 @@ def main():
             post_json(api + "/__test/fault", {"shared_db_blocked": False, "status_delay_ms": 0,
                                               "vitality_quantum": False, "field_unavailable": False})
             report["sections"]["r0404_summaryfix"] = r0404_373
+
+            # ── 3b3. R04-05 live 2.58.374 preload-fix: versioned immutable
+            # preload before app.js, cold map core <=8s under slow full status,
+            # core/full subset, and honest vis failure ──
+            r0405_pre = {}
+            post_json(api + "/__test/reset")
+            # 1) Direct rendered HTML/static cache pipeline checks
+            html_status, html_headers, html_bytes = get_raw(api + "/web/")
+            html_text = html_bytes.decode("utf-8", errors="replace")
+            vis_hash = hashlib.sha256(
+                (root / "web/static/vendor/vis-network/vis-network.min.js").read_bytes()
+            ).hexdigest()[:12]
+            vis_re = re.search(
+                r'/static/vendor/vis-network/vis-network\.min\.js\?v=([^&"\']+)&h=([0-9a-f]{12})',
+                html_text)
+            vis_url = vis_re.group(0) if vis_re else None
+            app_re = re.search(r'/web/app\.js\?v=([^&"\']+)&h=([0-9a-f]{12})', html_text)
+            app_url = app_re.group(0) if app_re else None
+            app_hash = hashlib.sha256((root / "web/app.js").read_bytes()).hexdigest()[:12]
+            preload_pos = html_text.find('data-cog-vis-preload')
+            head_rel = html_text.find('rel="preload" as="script"')
+            app_pos = html_text.find('/web/app.js?v=')
+            static_info = {
+                "html_status": html_status,
+                "html_cache": html_headers.get("Cache-Control") or html_headers.get("cache-control"),
+                "vis_url": vis_url,
+                "vis_hash_expected": vis_hash,
+                "app_url": app_url,
+                "app_hash_expected": app_hash,
+                "preload_pos": preload_pos,
+                "head_rel_pos": head_rel,
+                "app_pos": app_pos,
+                "placeholder_left": "__APP_VERSION__" in html_text,
+                "preload_before_app": bool(preload_pos >= 0 and app_pos > preload_pos),
+            }
+            if vis_url:
+                vst, vhd, vbody = get_raw(api + vis_url)
+                vcache = vhd.get("Cache-Control") or vhd.get("cache-control")
+                static_info["vis_http"] = vst
+                static_info["vis_cache"] = vcache
+                static_info["vis_bytes"] = len(vbody)
+                static_info["vis_body_hash"] = hashlib.sha256(vbody).hexdigest()[:12]
+                plain_url = "/static/vendor/vis-network/vis-network.min.js?v=%s" % "2.58.374"
+                wrong_url = vis_url.replace("h=" + vis_hash, "h=000000000000")
+                try:
+                    pst, phd, _ = get_raw(api + plain_url)
+                    static_info["plain_cache"] = phd.get("Cache-Control") or phd.get("cache-control")
+                    static_info["plain_http"] = pst
+                except Exception as ePlain:
+                    static_info["plain_error"] = str(ePlain)
+                try:
+                    wst, whd, _ = get_raw(api + wrong_url)
+                    static_info["wrong_cache"] = whd.get("Cache-Control") or whd.get("cache-control")
+                    static_info["wrong_http"] = wst
+                except Exception as eWrong:
+                    static_info["wrong_error"] = str(eWrong)
+            if app_url:
+                ast, ahd, abody = get_raw(api + app_url)
+                static_info["app_http"] = ast
+                static_info["app_cache"] = ahd.get("Cache-Control") or ahd.get("cache-control")
+                static_info["app_bytes"] = len(abody)
+            r0405_pre["static"] = static_info
+            ck.check("r0405 preloadfix static: versioned+hash vis preload before app.js, exact immutable cache, wrong/plain no-store",
+                     vis_url is not None and vis_re.group(1) == "2.58.374" and vis_re.group(2) == vis_hash and
+                     not static_info["placeholder_left"] and static_info["preload_before_app"] and
+                     static_info.get("vis_http") == 200 and static_info.get("vis_bytes", 0) > 600000 and
+                     "immutable" in (static_info.get("vis_cache") or "") and
+                     "max-age=31536000" in (static_info.get("vis_cache") or "") and
+                     "no-store" in (static_info.get("wrong_cache") or "") and
+                     "no-store" in (static_info.get("plain_cache") or "") and
+                     "no-store" in (static_info.get("html_cache") or "") and
+                     app_url is not None and app_re.group(1) == "2.58.374" and app_re.group(2) == app_hash and
+                     "immutable" in (static_info.get("app_cache") or ""),
+                     static_info)
+
+            # 2) Cold Status map with full /api/status delayed 20s and vis delayed
+            # 15s after full status started (reproduces live-373 unless preload early)
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"status_delay_ms": 20000,
+                                              "vis_delay_after_status_ms": 15000,
+                                              "vis_http": 0})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            t_map0 = time.time()
+            page.goto(base + "/web/?fixture_role=global#/status", wait_until="domcontentloaded")
+            page.wait_for_function("""() => { const s=document.querySelector('[data-cog-map]');
+              return !!(s && s.getAttribute('data-cog-state')==='ready' && s.querySelector('.cognition-graph canvas')); }""",
+              timeout=8000)
+            map_ready_ms = round((time.time() - t_map0) * 1000, 1)
+            page_ready_ms = page.evaluate("() => +performance.now().toFixed(1)")
+            page.wait_for_timeout(250)
+            cold_core = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const g=vm.cognitionGraphData||{}; const canvas=s?.querySelector('.cognition-graph canvas');
+              const r=canvas?canvas.getBoundingClientRect():null;
+              const pre=document.querySelector('link[rel="preload"][as="script"][href*="/static/vendor/vis-network/vis-network.min.js"]');
+              const preHref=pre?pre.getAttribute('href'):null;
+              const scripts=[...document.querySelectorAll('script[src*="/static/vendor/vis-network/vis-network.min.js"]')]
+                .map(x=>x.getAttribute('src'));
+              const visRes=performance.getEntriesByType('resource')
+                .filter(e=>/vis-network\\.min\\.js/.test(e.name))
+                .map(e=>({name:e.name,start:+e.startTime.toFixed(1),end:+(e.responseEnd||0).toFixed(1),
+                          status:e.responseStatus||null,transfer:e.transferSize||0}));
+              const api=(window.__p6.api||[]);
+              const statusReq=api.find(x=>x.path==='/api/status');
+              const mapCalls=api.filter(x=>x.path==='/api/memory/cognitive-map')
+                .map(x=>({query:x.query||'',status:x.status,done:x.t1!=null,aborted:x.aborted}));
+              window.__corePreloadIds=new Set((g.nodes||[]).map(n=>n.id));
+              window.__corePreloadEdgeIds=new Set((g.edges||[]).map(e=>e.id));
+              return {state:s?s.getAttribute('data-cog-state'):null, detail:vm.cogMapDetail||null,
+                nodes:(g.nodes||[]).map(n=>n.id), edges:(g.edges||[]).map(e=>e.id),
+                viewNodes:vm._cogView?.nodes?.length, viewEdges:vm._cogView?.edges?.length,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                totals:(g.shownOf&&g.shownOf.totals)||null,
+                canvasH:r?Math.round(r.height):0, canvasW:r?Math.round(r.width):0,
+                preloadHref:preHref, scriptSrcs:scripts, visResources:visRes,
+                statusReq: statusReq ? {start:+statusReq.t0.toFixed(1), done:statusReq.t1!=null,
+                                        aborted:!!statusReq.aborted} : null,
+                statusPartial:!!vm.statusPartial, statusFullAt:vm.statusFullAt||0,
+                summaryState:(document.querySelector('.nc-home-summary')||{}).getAttribute?.('data-summary-state'),
+                statusError:!!vm.statusError,
+                mapCalls:mapCalls,
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length,
+                overflow:document.documentElement.scrollWidth>innerWidth+1};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_r0405_preload_cold_core_1440.jpg"),
+                            type="jpeg", quality=80)
+            r0405_pre["cold_delayed_status_core"] = {
+                "ready_ms": map_ready_ms, "page_ready_ms": page_ready_ms, **cold_core}
+            ck.check("r0405 preloadfix cold Status (full status delayed 20s, vis delay 15s after status): map core ready <=8s, 1 versioned vis request before full status",
+                     map_ready_ms <= 8000 and page_ready_ms <= 8000 and
+                     cold_core["state"] == "ready" and cold_core["detail"] == "core" and
+                     len(cold_core["nodes"]) > 0 and len(cold_core["edges"]) > 0 and
+                     cold_core["coreMarkers"] >= 1 and cold_core["loadMore"] and
+                     cold_core["canvasH"] > 0 and cold_core["summaryState"] in ("success", "partial") and
+                     not cold_core.get("statusError") and
+                     cold_core["preloadHref"] == vis_url and
+                     cold_core["scriptSrcs"] == [vis_url] and
+                     len(cold_core["visResources"]) == 1 and
+                     cold_core["visResources"][0]["name"].endswith(vis_url) and
+                     cold_core["visResources"][0]["end"] > 0 and
+                     (cold_core["statusReq"] is None or
+                      cold_core["visResources"][0]["start"] < cold_core["statusReq"]["start"]) and
+                     len(cold_core["mapCalls"]) == 1 and "detail=core" in cold_core["mapCalls"][0]["query"] and
+                     cold_core["toasts"] == 0 and not cold_core["overflow"],
+                     r0405_pre["cold_delayed_status_core"])
+            state_after_core = get_json(api + "/__test/state")
+            vis_log = state_after_core.get("vis_log") or []
+            vis_req_versions = [v for v in vis_log if "v=2.58.374&h=" in (v.get("query") or "")]
+            r0405_pre["vis_log_core"] = vis_log
+            ck.check("r0405 preloadfix server: exactly one vis request with version/h, started before full status, no unversioned/no-store duplicate",
+                     len(vis_log) == 1 and len(vis_req_versions) == 1 and
+                     vis_log[0].get("path") == "/static/vendor/vis-network/vis-network.min.js" and
+                     vis_log[0].get("status_already_started") is False and
+                     int(vis_log[0].get("delay_ms") or 0) == 0,
+                     vis_log)
+            # Show More while full status is still slow: core strict subset of full
+            page.locator("[data-cog-load-more]").first.click()
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{}; const s=document.querySelector('[data-cog-map]');
+              return !!(s && s.getAttribute('data-cog-state')==='ready' && vm.cogMapDetail==='full' && !vm.cognitionGraphLoading); }""",
+              timeout=15000)
+            page.wait_for_timeout(350)
+            cold_full = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const g=vm.cognitionGraphData||{}; const nodes=(g.nodes||[]).map(n=>n.id); const edges=(g.edges||[]).map(e=>e.id);
+              const fullIds=new Set(nodes), fullEdgeIds=new Set(edges);
+              let missN=0, missE=0;
+              window.__corePreloadIds.forEach(id=>{ if(!fullIds.has(id)) missN++; });
+              window.__corePreloadEdgeIds.forEach(id=>{ if(!fullEdgeIds.has(id)) missE++; });
+              const api=(window.__p6.api||[]);
+              return {state:s?s.getAttribute('data-cog-state'):null, detail:vm.cogMapDetail||null,
+                nodes:nodes.length, edges:edges.length, missingNodes:missN, missingEdges:missE,
+                addedNodes:nodes.length-window.__corePreloadIds.size,
+                addedEdges:edges.length-window.__corePreloadEdgeIds.size,
+                coreMarkers:document.querySelectorAll('[data-cog-core-map]').length,
+                loadMore:!!document.querySelector('[data-cog-load-more]'),
+                totals:(g.shownOf&&g.shownOf.totals)||null,
+                mapCalls:api.filter(x=>x.path==='/api/memory/cognitive-map')
+                  .map(x=>({query:x.query||'',status:x.status,done:x.t1!=null,aborted:x.aborted})),
+                visScripts:[...document.querySelectorAll('script[src*="/static/vendor/vis-network/vis-network.min.js"]')].length,
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length,
+                overflow:document.documentElement.scrollWidth>innerWidth+1};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_r0405_preload_cold_full_1440.jpg"),
+                            type="jpeg", quality=80)
+            r0405_pre["cold_delayed_status_full"] = cold_full
+            ck.check("r0405 preloadfix cold Status Show More: core strict subset of full, additions only, load-more gone, no duplicate vis request",
+                     cold_full["state"] == "ready" and cold_full["detail"] == "full" and
+                     cold_full["nodes"] > len(cold_core["nodes"]) and cold_full["edges"] > len(cold_core["edges"]) and
+                     cold_full["missingNodes"] == 0 and cold_full["missingEdges"] == 0 and
+                     cold_full["addedNodes"] > 0 and cold_full["addedEdges"] > 0 and
+                     cold_full["coreMarkers"] == 0 and not cold_full["loadMore"] and
+                     cold_full["visScripts"] == 1 and len(cold_full["mapCalls"]) == 2 and
+                     "detail=core" in cold_full["mapCalls"][0]["query"] and
+                     "detail=full" in cold_full["mapCalls"][1]["query"] and
+                     cold_full["toasts"] == 0 and not cold_full["overflow"],
+                     cold_full)
+            state_after_full = get_json(api + "/__test/state")
+            vis_after_full = state_after_full.get("vis_log") or []
+            r0405_pre["vis_log_after_full"] = vis_after_full
+            ck.check("r0405 preloadfix: no additional vis-network request after map/full",
+                     len(vis_after_full) == 1, vis_after_full)
+            r0405_pre["cold_errors"] = errs[:5]
+            ck.check("r0405 preloadfix cold flow: no page errors", not errs, errs[:3])
+            ctx.close()
+
+            # 3) vis-network failure -> honest renderer_failed, no canvas, data kept
+            post_json(api + "/__test/reset")
+            post_json(api + "/__test/fault", {"vis_http": 500, "status_delay_ms": 0})
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx.add_init_script(INIT_HOOK)
+            page = ctx.new_page(); errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None)
+            boot(page, base, "#/status")
+            page.wait_for_function("""() => { const vm=window.__adminbotVm||{}; const s=document.querySelector('[data-cog-map]');
+              return !!(vm.cognitionMapVisMissing===true && s && s.getAttribute('data-cog-state')==='renderer_failed'); }""",
+              timeout=12000)
+            page.wait_for_timeout(250)
+            vis_fail = page.evaluate("""() => { const s=document.querySelector('[data-cog-map]'); const vm=window.__adminbotVm||{};
+              const g=vm.cognitionGraphData||{};
+              const api=(window.__p6.api||[]);
+              return {state:s?s.getAttribute('data-cog-state'):null,
+                canvases:s?s.querySelectorAll('.cognition-graph canvas').length:null,
+                text:s?(s.innerText||'').trim().replace(/\\s+/g,' ').slice(0,500):'',
+                visMissing:vm.cognitionMapVisMissing===true, nodes:(g.nodes||[]).length,
+                edges:(g.edges||[]).length,
+                mapCalls:api.filter(x=>x.path==='/api/memory/cognitive-map')
+                  .map(x=>({query:x.query||'',status:x.status})),
+                toasts:[...document.querySelectorAll('.toast')].filter(x=>x.offsetWidth||x.offsetHeight).length,
+                overflow:document.documentElement.scrollWidth>innerWidth+1};
+            }""")
+            page.screenshot(path=str(out / "shots" / "combined_r0405_vis_failure_1440.jpg"),
+                            type="jpeg", quality=80)
+            r0405_pre["vis_failure"] = vis_fail
+            errs_fail = [e for e in errs if "500" not in e and "Failed to load resource" not in e]
+            r0405_pre["vis_failure_errors"] = errs_fail[:5]
+            ck.check("r0405 preloadfix vis failure: honest renderer_failed/no canvas/visible message, data core kept, 1 map request, no toast/overflow",
+                     vis_fail["state"] == "renderer_failed" and vis_fail["canvases"] == 0 and
+                     vis_fail["visMissing"] and vis_fail["nodes"] > 0 and vis_fail["edges"] > 0 and
+                     "визуализация недоступна" in vis_fail["text"] and
+                     len(vis_fail["mapCalls"]) == 1 and "detail=core" in vis_fail["mapCalls"][0]["query"] and
+                     vis_fail["toasts"] == 0 and not vis_fail["overflow"] and not errs_fail,
+                     {"ui": vis_fail, "errors": errs_fail[:3], "disabled_console": errs[:3]})
+            ctx.close()
+            post_json(api + "/__test/fault", {"vis_http": 0, "vis_delay_after_status_ms": 0,
+                                              "status_delay_ms": 0})
+            report["sections"]["r0405_preloadfix"] = r0405_pre
 
             # ── 3c. R04-05 live-like core/full subset + load-more (800/2400 full) ──
             post_json(api + "/__test/reset")

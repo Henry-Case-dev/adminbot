@@ -249,8 +249,8 @@ function mkCtx(overrides) {
         'D8: «Очистить поиск» скрыт при отказе');
       const empty = mkCtx({ configErrorStatus: 0, moduleSearch: 'zzz' });
       eq(computed.moduleFilterEmptyText.call(empty),
-        'Ничего не найдено. Очистить поиск.',
-        'D8: обычный пустой поиск сохранён');
+        'Ничего не найдено.',
+        'D8: обычный пустой поиск сохранён (без дубля кнопки)');
       ok(APP_JS.indexOf('this.configErrorStatus = (e && e.status) || 0;') >= 0,
         'D8: статус ошибки сохраняется при загрузке');
     }

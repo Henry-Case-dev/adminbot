@@ -1,0 +1,23 @@
+{
+  "pg": {
+    "models.embedding_base_url": "https://api.nano-gpt.com/api/v1",
+    "models.embedding_fallback1_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_fallback2_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_fallback_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_model_name": "gemini-embedding-001",
+    "models.llm_base_url": "https://nano-gpt.com/api/v1",
+    "models.llm_fallback_base_url": "https://apinet.cloud/v1",
+    "models.llm_fallback_display_name": "Deepseek  Apinet",
+    "models.llm_fallback_model": "deepseek-v4.1-flash",
+    "models.llm_model_name": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "models.service_primary_base_url": "https://openrouter.ai/api/v1",
+    "models.service_primary_model_name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "models.text_connections": ""
+  },
+  "env_effective": {
+    "EMBEDDING_BASE_URL": "https://apinet.cloud/v1",
+    "EMBEDDING_MODEL_NAME": "gemini-embedding-001",
+    "LLM_FALLBACK_BASE_URL": "https://api.deepseek.com",
+    "LLM_FALLBACK_MODEL": "deepseek-v4-flash"
+  }
+}

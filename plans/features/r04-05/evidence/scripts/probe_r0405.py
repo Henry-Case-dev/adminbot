@@ -171,6 +171,7 @@ def map_metrics(page, full=False):
         viewNodes: nodes, viewEdges: edges,
         busy: !!(vm && vm._cogGraphBusy),
         loading: !!(vm && vm.cognitionGraphLoading),
+        scopeText: scope ? (scope.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 500) : null,
         activeTab: vm ? vm.activeTab : null,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -235,6 +236,8 @@ def api_snapshot(api):
         "status_requests": [x for x in log if x.get("path") in
                             ("/api/status", "/api/status/summary")],
         "logs_requests": [x for x in log if x.get("path") == "/api/status/logs"],
+        "vis_log": st.get("vis_log") or [],
+        "status_full_started_at": st.get("status_full_started_at"),
         "total_api_gets": len(log),
     }
 
@@ -248,6 +251,26 @@ def client_probe(page):
       const logs = (p.api || []).filter(x => x.url.indexOf('/api/status/logs') >= 0);
       const all = p.api || [];
       const firstMapIdx = all.findIndex(x => x.url.indexOf('/api/memory/cognitive-map') >= 0);
+      let visRes = [];
+      let preloadHref = null;
+      let scriptSrcs = [];
+      try {
+        visRes = performance.getEntriesByType('resource')
+          .filter(e => /vis-network\\.min\\.js/.test(e.name))
+          .map(e => ({ name: e.name,
+            start_ms: Math.round(e.startTime),
+            response_start_ms: Math.round(e.responseStart || 0),
+            response_end_ms: Math.round(e.responseEnd || 0),
+            duration_ms: Math.round(e.duration || 0),
+            transfer: e.transferSize || 0,
+            status: e.responseStatus || null }));
+        const pre = document.querySelector(
+          'link[rel="preload"][as="script"][href*="/static/vendor/vis-network/vis-network.min.js"]');
+        preloadHref = pre ? pre.getAttribute('href') : null;
+        scriptSrcs = [...document.querySelectorAll(
+          'script[src*="/static/vendor/vis-network/vis-network.min.js"]')]
+          .map(x => x.getAttribute('src'));
+      } catch (eVis) {}
       return {
         apiCount: all.length,
         mapCalls: map,
@@ -258,6 +281,9 @@ def client_probe(page):
         summaryCalls: summary,
         fullCalls: full,
         logCalls: logs,
+        visResources: visRes,
+        visPreloadHref: preloadHref,
+        visScriptSrcs: scriptSrcs,
         errors: p.errors || [],
       };
     }""")
@@ -757,6 +783,78 @@ def run_filters_legacy(browser, base, api, out, results):
     ctx.close()
 
 
+def run_slow_status_cold(browser, base, api, out, results):
+    """Production-like cold Status: full /api/status delayed 20s AND vis asset
+    server-side delayed 15s only if requested after full status started. The
+    early preload must finish vis before that window so map core is ready <=8s.
+    """
+    reset(api)
+    fault(api, status_delay_ms=20000, vis_delay_after_status_ms=15000)
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(INIT_HOOK)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: results.setdefault("pageerrors", []).append(str(e)))
+    t0 = time.perf_counter()
+    t_ready = boot(page, base)
+    map_ready = None
+    map_timeout = None
+    t_map = None
+    try:
+        t_map = map_success_ready(page, timeout=9000)
+    except Exception as exc:
+        map_timeout = repr(exc)
+    page.wait_for_timeout(200)
+    state = map_metrics(page)
+    cp = client_probe(page)
+    srv = api_snapshot(api)
+    shot = shots_dir_capture(page, out, "slow_status_cold_1440.jpg", "[data-cog-map]")
+    within_budget = bool(t_map is not None and t_map <= 8000)
+    results["slow_status_cold"] = {
+        "timings_ms": {
+            "app_ready": t_ready,
+            "map_ready": t_map,
+            "wall_total_ms": round((time.perf_counter() - t0) * 1000, 1),
+        },
+        "within_8000ms": within_budget,
+        "map_timeout": map_timeout,
+        "map": state,
+        "client": cp,
+        "server": srv,
+        "screenshot": shot,
+        "ok": within_budget,
+    }
+    ctx.close()
+
+
+def run_vis_failure(browser, base, api, out, results):
+    reset(api)
+    fault(api, vis_http=500)
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(INIT_HOOK)
+    page = ctx.new_page()
+    boot(page, base)
+    wait_for(page, """() => {
+      const vm = window.__adminbotVm;
+      return !!(vm && vm.cognitionMapVisMissing === true);
+    }""", timeout=20000)
+    page.wait_for_timeout(200)
+    state = map_metrics(page)
+    results["vis_failure"] = {
+        "map": state,
+        "client": client_probe(page),
+        "server": api_snapshot(api),
+        "honest_no_canvas": bool(
+            state.get("visCanvases") == 0
+            and state.get("state") in ("renderer_failed", "not_loaded", "error")
+            and bool(state.get("scopeText"))),
+        "screenshot": shots_dir_capture(page, out, "vis_failure_1440.jpg",
+                                        "[data-cog-map]"),
+    }
+    results["vis_failure"]["ok"] = bool(
+        results["vis_failure"]["honest_no_canvas"])
+    ctx.close()
+
+
 def main():
     global WIDTHS
     ap = argparse.ArgumentParser()
@@ -809,6 +907,8 @@ def main():
                 "retry_cycles": lambda: run_rapid_retry_and_cycles(browser, base, api, out, results),
                 "chat": lambda: run_chat_scope(browser, base, api, out, results),
                 "filters": lambda: run_filters_legacy(browser, base, api, out, results),
+                "slow_status": lambda: run_slow_status_cold(browser, base, api, out, results),
+                "vis_failure": lambda: run_vis_failure(browser, base, api, out, results),
             }
             want = list(scenarios) if args.scenarios == "all" else args.scenarios.split(",")
             for name in want:

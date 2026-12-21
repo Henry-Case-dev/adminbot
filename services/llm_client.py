@@ -1839,18 +1839,29 @@ class LLMClient:
         except Exception:
             return ()
 
-    def _chat_capability_denied(self, base_url: str, *,
-                                extra_urls=None) -> str | None:
+    def _chat_capability_denied(self, base_url: str, *, model: str = "",
+                                purpose: str = "chat", extra_urls=None,
+                                slot: str = "", role: str = "",
+                                task_id: str = "", inheritance: str = "",
+                                connection_id: str = "",
+                                purpose_evidence: str | None = None
+                                ) -> str | None:
         extra = (self._chat_extra_urls() if extra_urls is None
                  else extra_urls)
         return routing.chat_capability_denial(
-            base_url, hot_get=hot.get, extra_chat_urls=extra)
+            base_url, hot_get=hot.get, extra_chat_urls=extra, model=model,
+            purpose=purpose, slot=slot, role=role, task_id=task_id,
+            inheritance=inheritance, connection_id=connection_id,
+            purpose_evidence=purpose_evidence)
 
     def _fallback_chat_allowed(self, *, extra_urls=None) -> tuple[bool, str]:
         if not getattr(self, "_fallback_active", False):
             return False, "fallback_not_configured"
         reason = self._chat_capability_denied(
-            getattr(self, "_fallback_base_url", ""), extra_urls=extra_urls)
+            getattr(self, "_fallback_base_url", ""),
+            model=str(getattr(self, "_fallback_model", "") or ""),
+            purpose="chat", slot="answers.reserve", role="answers",
+            extra_urls=extra_urls)
         if reason:
             return False, reason
         return True, ""
@@ -1874,7 +1885,15 @@ class LLMClient:
             if not getattr(profile, "configured", False):
                 continue
             reason = routing.chat_capability_denial(
-                profile.base_url, hot_get=hot.get, extra_chat_urls=extra)
+                profile.base_url, hot_get=hot.get, extra_chat_urls=extra,
+                model=profile.model,
+                purpose=getattr(profile, "purpose", "chat") or "chat",
+                slot=getattr(profile, "slot", "") or profile.name,
+                role=getattr(profile, "role", ""),
+                task_id=getattr(profile, "task_id", ""),
+                inheritance=getattr(profile, "inherited_from", "") or "",
+                connection_id=getattr(profile, "connection_id", ""),
+                purpose_evidence=getattr(profile, "evidence", "") or None)
             if reason:
                 key = (role, routing.endpoint_key(profile.base_url),
                        profile.model, reason)
@@ -2476,7 +2495,8 @@ class LLMClient:
         model = str(payload.get("model") or self._chat_model) \
             if isinstance(payload, dict) else str(self._chat_model)
         if purpose == "chat":
-            reason = self._chat_capability_denied(base)
+            reason = self._chat_capability_denied(
+                base, model=model, purpose=purpose)
             if reason:
                 _LLM_STATS["route_capability_skips"] += 1
                 warn_key = ("post", routing.endpoint_key(base), model, reason)
@@ -3183,7 +3203,12 @@ class LLMClient:
         cap_reason = None
         if callable(deny_fn):
             try:
-                cap_reason = deny_fn(base)
+                cap_reason = deny_fn(base, model=model_id, purpose="chat")
+            except TypeError:
+                try:
+                    cap_reason = deny_fn(base)
+                except Exception:
+                    cap_reason = None
             except Exception:
                 cap_reason = None
         if cap_reason:
@@ -3437,9 +3462,19 @@ class LLMClient:
         # fallback must never receive /chat/completions).
         deny_fn = getattr(self, "_chat_capability_denied", None)
         cap_reason = None
+        fb_model = str(
+            model or getattr(self, "_fallback_model", "") or
+            (payload.get("model") if isinstance(payload, dict) else "") or "")
         if callable(deny_fn):
             try:
-                cap_reason = deny_fn(effective_base)
+                cap_reason = deny_fn(
+                    effective_base, model=fb_model, purpose="chat",
+                    slot="answers.reserve", role="answers")
+            except TypeError:
+                try:
+                    cap_reason = deny_fn(effective_base)
+                except Exception:
+                    cap_reason = None
             except Exception:
                 cap_reason = None
         if cap_reason:
@@ -3640,7 +3675,15 @@ class LLMClient:
         cap_reason = None
         if callable(deny_fn):
             try:
-                cap_reason = deny_fn(self._fallback_base_url)
+                cap_reason = deny_fn(
+                    self._fallback_base_url,
+                    model=str(getattr(self, "_fallback_model", "") or ""),
+                    purpose="chat", slot="answers.reserve", role="answers")
+            except TypeError:
+                try:
+                    cap_reason = deny_fn(self._fallback_base_url)
+                except Exception:
+                    cap_reason = None
             except Exception:
                 cap_reason = None
         if cap_reason:
@@ -4396,11 +4439,20 @@ class LLMClient:
         legacy_reserve = TextModelProfile(
             name="answers.reserve", base_url=self._fallback_base_url,
             model=self._fallback_model, api_key=self._current_fallback_key(),
-            source="answers")
+            source="answers", role="answers", slot="answers.reserve",
+            evidence="client_legacy_reserve")
         extra_urls = self._chat_extra_urls()
         def _chat_ok(profile):
             return bool(profile.configured) and not routing.chat_capability_denial(
-                profile.base_url, hot_get=hot.get, extra_chat_urls=extra_urls)
+                profile.base_url, hot_get=hot.get, extra_chat_urls=extra_urls,
+                model=profile.model,
+                purpose=getattr(profile, "purpose", "chat") or "chat",
+                slot=getattr(profile, "slot", "") or profile.name,
+                role=getattr(profile, "role", ""),
+                task_id=getattr(profile, "task_id", ""),
+                inheritance=getattr(profile, "inherited_from", "") or "",
+                connection_id=getattr(profile, "connection_id", ""),
+                purpose_evidence=getattr(profile, "evidence", "") or None)
         legacy_primary_ok = _chat_ok(legacy_primary)
         legacy_reserve_ok = _chat_ok(legacy_reserve)
         if normalized_role == "service" and not profiles:

@@ -17,8 +17,9 @@ CSS = (ROOT / "web" / "static" / "app.css").read_text(encoding="utf-8")
 
 def test_page_header_and_single_section_search():
     assert 'class="col-span-full model-center"' in INDEX
-    assert "Модели и подключения" in INDEX
-    assert "Выберите модели для ответов, внутренних задач и медиа" in INDEX
+    # R05-UX: page repeats no title/subtitle; search and tabs lead the page.
+    assert "Выберите модели для ответов, внутренних задач и медиа" not in INDEX
+    assert 'model-center__head-text' not in INDEX
     # Одно поле поиска на странице: legacy-дубль поиска скрыт на этой вкладке.
     assert "activeTab !== 'llm_providers'" in INDEX
     assert 'data-model-center-search' in INDEX
@@ -33,7 +34,7 @@ def test_page_header_and_single_section_search():
 def test_four_internal_sections_exist_and_are_navigable():
     assert 'data-model-section-tab="s.id"' in INDEX
     assert "MODEL_CENTER_SECTIONS = [" in JS
-    for label in ("Текстовые модели", "Медиа", "Эмбеддинги", "Надёжность"):
+    for label in ("Ответы", "Медиа", "Память", "Сбои и повторы"):
         assert f"label: '{label}'" in JS
     for section in ("text", "media", "embed", "reliability"):
         assert f'data-model-section="{section}"' in INDEX, section
@@ -49,7 +50,9 @@ def test_four_internal_sections_exist_and_are_navigable():
 def test_two_base_cards_host_their_editors():
     assert "['answers', 'service']" in INDEX
     assert 'data-model-role-state' in INDEX
-    assert "Основная модель" in INDEX and "Служебная модель" in INDEX
+    assert 'data-model-role-check' in INDEX
+    assert "modelRoleTitle(roleId)" in INDEX
+    assert "return roleId === 'service' ? 'Внутренние задачи' : 'Ответы в чате'" in JS
     assert "Пишет финальные ответы бота." in INDEX
     assert ("Планирует, анализирует, обрабатывает память и выполняет "
             "остальные текстовые задачи.") in INDEX
@@ -73,12 +76,16 @@ def test_individual_task_registry_and_own_filter():
     assert "Только свои модели" in INDEX
     assert 'data-model-task-group' in INDEX
     assert 'data-model-task-edit' in INDEX
-    # Понятные человеческие названия стадий из единого реестра (backend).
+    # Понятные человеческие названия стадий из единого реестра (backend),
+    # а первичный UI использует человеческие названия, сохраняя технические
+    # в деталях и поиске.
     registry = (ROOT / "services" / "model_slots.py").read_text(
         encoding="utf-8")
     for label in ("Планировщик ответа (L1)", "Финальный ответ (Writer)",
                   "Историческая память", "Саморефлексия"):
         assert label in registry, label
+    for label in ("Когда отвечать", "Текст ответа"):
+        assert f"'{label}'" in JS, label
     assert "modelOwnTasksCount" in JS
 
 

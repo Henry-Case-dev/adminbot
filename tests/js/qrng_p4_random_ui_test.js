@@ -294,7 +294,7 @@ const p2 = (async function () {
   const grouped = computed.providerGrouped.call(ctx);
   const thematic = grouped.filter(function (g) { return g.id !== 'technical'; });
   assert.strictEqual(thematic[thematic.length - 1].title,
-    'Время ответа и защита', 'таймауты — последняя расширенная группа');
+    'Сбои и повторы', 'таймауты — последняя расширенная группа');
   assert.deepStrictEqual(
     thematic[thematic.length - 1].blocks.map(function (b) { return b.id; }),
     ['llm_guard'], 'llm_guard не потерян');

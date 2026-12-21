@@ -132,33 +132,44 @@ def _client(monkeypatch, handler, *, route_circuits=None, **kwargs):
 
 def test_embedding_only_legacy_fallback_is_rejected_for_chat_and_reserve(
         monkeypatch):
+    """An embedding-only endpoint plus an inherited (env layer) legacy
+    fallback stays denied before HTTP: the old reserve has no explicit saved
+    chat-purpose evidence."""
     values = _patch_hot(monkeypatch, {
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "main-key",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "embed-key",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "embed-key",
     })
+    env = SimpleNamespace(
+        LLM_FALLBACK_BASE_URL="https://embed-only.example/v1",
+        LLM_FALLBACK_MODEL="reserve-as-chat",
+        LLM_FALLBACK_API_KEY="embed-key",
+        LLM_BASE_URL="https://chat-main.example/v1",
+        LLM_MODEL_NAME="main-model",
+        LLM_API_KEY="main-key",
+        EMBEDDING_BASE_URL="https://embed-only.example/v1",
+        EMBEDDING_MODEL_NAME="embed-model",
+        EMBEDDING_API_KEY="embed-key",
+    )
     assert model_slots.resolve_text_profiles(
         hot_get=lambda k, d=None: values.get(k, d),
-        settings_obj=object())["answers"][0].model == "main-model"
+        settings_obj=env)["answers"][0].model == "main-model"
     profiles = model_slots.resolve_text_profiles(
         hot_get=lambda k, d=None: values.get(k, d),
-        settings_obj=object())
+        settings_obj=env)
     assert [p.model for p in profiles["answers"]] == ["main-model"]
     assert [p.model for p in profiles["service"]] == ["main-model"]
     assert routing.chat_capability_denial(
         "https://embed-only.example/v1",
         hot_get=lambda k, d=None: values.get(k, d),
-        settings_obj=object()) == "embedding_only_endpoint"
+        settings_obj=env) == "embedding_only_endpoint"
     assert routing.chat_capability_denial(
         "https://chat-main.example/v1",
         hot_get=lambda k, d=None: values.get(k, d),
-        settings_obj=object()) is None
+        settings_obj=env) is None
 
 
 def test_explicit_primary_chat_endpoint_keeps_dual_use(monkeypatch):
@@ -183,9 +194,6 @@ async def test_client_rejects_chat_to_embedding_only_and_skips_legacy_fallback(
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "k-main",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "embed-key",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "embed-key",
@@ -414,9 +422,6 @@ async def test_c01_provider_storm_no_loop_and_no_apinet_chat(monkeypatch):
         "models.llm_base_url": "https://main-paid.example/v1",
         "models.llm_model_name": "paid-model",
         "keys.llm_api_key": "main-key",
-        "models.llm_fallback_base_url": "https://embed-reserve.example/v1",
-        "models.llm_fallback_model": "embed-as-chat",
-        "keys.llm_fallback_api_key": "embed-key",
         "models.embedding_base_url": "https://embed-reserve.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "embed-key",
@@ -757,18 +762,23 @@ def test_startup_route_validation_logs_legacy_reserve_rejection(monkeypatch,
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "main-key",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "embed-key",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "embed-key",
     })
+    env = SimpleNamespace(
+        LLM_FALLBACK_BASE_URL="https://embed-only.example/v1",
+        LLM_FALLBACK_MODEL="reserve-as-chat",
+        LLM_FALLBACK_API_KEY="embed-key",
+        EMBEDDING_BASE_URL="https://embed-only.example/v1",
+        EMBEDDING_MODEL_NAME="embed-model",
+        EMBEDDING_API_KEY="embed-key",
+    )
     model_slots._CAPABILITY_REJECTED_LOGGED.clear()
     with caplog.at_level("WARNING"):
         rejected = model_slots.log_chat_route_validation(
             hot_get=lambda k, d=None: values.get(k, d),
-            settings_obj=object())
+            settings_obj=env)
     reasons = {item.get("reason") for item in rejected}
     assert "embedding_only_endpoint" in reasons
     assert any("LLM route validation rejected" in r.message
@@ -810,9 +820,6 @@ async def test_post_fallback_rejects_embedding_only_endpoint(monkeypatch):
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "k-main",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "k-embed",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "k-embed",
@@ -989,9 +996,6 @@ async def test_supervisor_legacy_fallback_rejects_embedding_only_endpoint(
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "k-main",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "k-embed",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "k-embed",
@@ -1180,13 +1184,19 @@ async def test_status_snapshot_and_probe_never_chat_embedding_only_fallback(
         "models.llm_base_url": "https://chat-main.example/v1",
         "models.llm_model_name": "main-model",
         "keys.llm_api_key": "k-main",
-        "models.llm_fallback_base_url": "https://embed-only.example/v1",
-        "models.llm_fallback_model": "reserve-as-chat",
-        "keys.llm_fallback_api_key": "k-embed",
         "models.embedding_base_url": "https://embed-only.example/v1",
         "models.embedding_model_name": "embed-model",
         "keys.embedding_api_key": "k-embed-embedding",
     }
+    import dataclasses
+    from services import provider_routing as _routing_mod
+    env_settings = dataclasses.replace(
+        status_service.settings,
+        LLM_FALLBACK_BASE_URL="https://embed-only.example/v1",
+        LLM_FALLBACK_MODEL="reserve-as-chat",
+        LLM_FALLBACK_API_KEY="k-embed")
+    monkeypatch.setattr(status_service, "settings", env_settings)
+    monkeypatch.setattr(_routing_mod, "settings", env_settings)
     cache = _Cache(values)
     hot_config.set_config_cache(cache)
     calls = []
@@ -1266,3 +1276,681 @@ async def test_status_snapshot_and_probe_never_chat_embedding_only_fallback(
         assert calls[-1].endswith("/embeddings")
     finally:
         hot_config.set_config_cache(None)
+
+
+# ── R05-ROUTE: effective slots, explicit reserve, isolation, fallback ────────
+
+def _r05_production_values(monkeypatch, overrides=None):
+    values = {
+        "models.llm_base_url": "https://nano-gpt.com/api/v1",
+        "models.llm_model_name": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "keys.llm_api_key": "k-main-r05",
+        "models.llm_fallback_base_url": "https://apinet.cloud/v1",
+        "models.llm_fallback_model": "deepseek-v4.1-flash",
+        "models.llm_fallback_display_name": "Deepseek Apinet",
+        "keys.llm_fallback_api_key": "k-reserve-r05",
+        "models.service_primary_base_url": "https://openrouter.ai/api/v1",
+        "models.service_primary_model_name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "keys.service_primary_api_key": "k-service-r05",
+        "models.embedding_base_url": "https://api.nano-gpt.com/api/v1",
+        "models.embedding_model_name": "gemini-embedding-001",
+        "keys.embedding_api_key": "k-embed-r05",
+        "models.embedding_fallback_base_url": (
+            "https://generativelanguage.googleapis.com/v1beta/openai"),
+        "models.embedding_fallback_model": "gemini-embedding-001",
+        "keys.embedding_fallback_api_key": "k-google-r05",
+        "models.embedding_fallback1_base_url": (
+            "https://generativelanguage.googleapis.com/v1beta/openai"),
+        "models.embedding_fallback1_model": "gemini-embedding-001",
+        "models.embedding_fallback2_base_url": (
+            "https://generativelanguage.googleapis.com/v1beta/openai"),
+        "models.embedding_fallback2_model": "gemini-embedding-001",
+    }
+    values.update(overrides or {})
+    return _patch_hot(monkeypatch, values)
+
+
+def _r05_production_env():
+    return SimpleNamespace(
+        EMBEDDING_BASE_URL="https://apinet.cloud/v1",  # stale env default
+        EMBEDDING_MODEL_NAME="gemini-embedding-001",
+        EMBEDDING_FALLBACK_BASE_URL=(
+            "https://generativelanguage.googleapis.com/v1beta/openai"),
+        LLM_BASE_URL="https://nano-gpt.com/api/v1",
+        LLM_MODEL_NAME="deepseek/deepseek-v4.1-flash-1017-uncensored",
+        LLM_FALLBACK_BASE_URL="https://api.deepseek.com",
+        LLM_FALLBACK_MODEL="deepseek-v4-flash",
+    )
+
+
+def test_r05_explicit_deepseek_reserve_survives_stale_apinet_embedding_env(
+        monkeypatch):
+    values = _r05_production_values(monkeypatch)
+    env = _r05_production_env()
+    get = lambda k, d=None: values.get(k, d)
+
+    profiles = model_slots.resolve_text_profiles(hot_get=get,
+                                                 settings_obj=env)
+    assert [p.model for p in profiles["answers"]] == [
+        "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "deepseek-v4.1-flash"]
+    assert [p.model for p in profiles["service"]] == [
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "deepseek-v4.1-flash"]
+    assert routing.chat_capability_denial(
+        "https://apinet.cloud/v1", hot_get=get, settings_obj=env) is None
+
+    snapshot = routing.collect_effective_slots(hot_get=get,
+                                               settings_obj=env)
+    by_slot = {item["slot"]: item for item in snapshot["slots"]}
+    reserve = by_slot["answers.reserve"]
+    assert reserve["enabled"] is True
+    assert reserve["purpose"] == "chat"
+    assert reserve["purpose_evidence"] == "explicit_saved_reserve"
+    assert reserve["endpoint"] == "https://apinet.cloud/v1"
+    assert reserve["model"] == "deepseek-v4.1-flash"
+    assert reserve["source"] == "config"
+    assert any(
+        item["slot"] == "embeddings.primary"
+        and item["endpoint"] == "https://api.nano-gpt.com/api/v1"
+        for item in snapshot["slots"])
+    assert not any(
+        item["slot"] == "embeddings.primary"
+        and item["endpoint"] == "https://apinet.cloud/v1"
+        for item in snapshot["slots"])
+    # Inactive env embedding address is tracked, not silently included in the
+    # active embedding purpose set.
+    assert any(
+        item["slot"] == "embeddings.primary"
+        and item["source"] == "env"
+        and item["endpoint"] == "https://apinet.cloud/v1"
+        for item in snapshot["inactive"])
+    serialized = json.dumps(snapshot, ensure_ascii=False)
+    assert "k-reserve-r05" not in serialized and "k-main-r05" not in serialized
+    assert "Authorization" not in serialized and "api_key" not in serialized
+
+    # The same reservation is accepted by the probe resolution and sends a
+    # real chat-completions request to the reserve model.
+    from services import llm_probe
+    calls = []
+
+    async def fake_post(client, url, headers, body):
+        calls.append((url, body.get("model"), headers.get("Authorization")))
+        return SimpleNamespace(
+            status_code=200, text="", headers={},
+            json=lambda: {"choices": [{"message": {"content": "pong"},
+                                       "finish_reason": "stop"}]})
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+    monkeypatch.setattr(
+        "services.provider_routing.settings", env)
+    try:
+        res = asyncio.run(llm_probe.probe_block(
+            "direct_fallback", "https://apinet.cloud/v1",
+            "deepseek-v4.1-flash", "k-reserve-r05"))
+    finally:
+        # restore routing module settings to its original object
+        from config.settings import settings as _orig_settings
+        monkeypatch.setattr("services.provider_routing.settings",
+                            _orig_settings)
+    assert res["ok"] is True, res
+    assert calls == [
+        ("https://apinet.cloud/v1/chat/completions",
+         "deepseek-v4.1-flash", "Bearer k-reserve-r05")]
+
+
+@pytest.mark.asyncio
+async def test_r05_same_url_two_explicit_models_own_adapters_and_error_isolation(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://shared.example/v1",
+        "models.llm_model_name": "chat-model",
+        "keys.llm_api_key": "chat-key",
+        "models.embedding_base_url": "https://shared.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "embed-key",
+        "models.llm_fallback_base_url": "",
+        "models.llm_fallback_model": "",
+        "keys.llm_fallback_api_key": "",
+    })
+    assert routing.chat_capability_denial(
+        "https://shared.example/v1",
+        hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object(), model="chat-model") is None
+
+    from services import llm_probe
+    calls = []
+
+    async def fake_post(client, url, headers, body):
+        calls.append((url, body.get("model"), headers.get("Authorization")))
+        if url.endswith("/chat/completions"):
+            return SimpleNamespace(
+                status_code=200, text="", headers={},
+                json=lambda: {"choices": [
+                    {"message": {"content": "chat-ok"},
+                     "finish_reason": "stop"}]})
+        if url.endswith("/embeddings"):
+            return SimpleNamespace(
+                status_code=200, text="", headers={},
+                json=lambda: {"data": [{"embedding": [0.1, 0.2, 0.3]}]})
+        return SimpleNamespace(status_code=404, text="", headers={},
+                               json=lambda: {})
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+
+    chat_res = await llm_probe.probe_openai(
+        "https://shared.example/v1", "chat-key", "chat-model", kind="chat")
+    emb_res = await llm_probe.probe_openai(
+        "https://shared.example/v1", "embed-key", "embed-model",
+        kind="embeddings")
+    assert chat_res["ok"] is True and emb_res["ok"] is True
+    assert calls[0] == ("https://shared.example/v1/chat/completions",
+                        "chat-model", "Bearer chat-key")
+    assert calls[1] == ("https://shared.example/v1/embeddings",
+                        "embed-model", "Bearer embed-key")
+    # A provider/API failure on the chat capability does not poison the
+    # embedding capability of the same URL: separate adapters, cache keys and
+    # route circuit purposes.
+    from services.status_service import StatusService
+    from services import status_service
+
+    class _Cache:
+        def __init__(self, vals):
+            self._settings = dict(vals)
+            self.pg = None
+
+        def get(self, key, default=None):
+            return self._settings.get(key, default)
+
+    cache = _Cache(values)
+    hot_config.set_config_cache(cache)
+    seen = []
+
+    async def fake_post_mixed(client, url, headers, body):
+        seen.append((url, body.get("model")))
+        if url.endswith("/chat/completions"):
+            return SimpleNamespace(
+                status_code=402, text='{"error":"insufficient_balance"}',
+                headers=httpx.Headers({}),
+                json=lambda: {"error": "insufficient_balance"})
+        if url.endswith("/embeddings"):
+            return SimpleNamespace(
+                status_code=200, text="", headers=httpx.Headers({}),
+                json=lambda: {"data": [{"embedding": [0.1, 0.2]}]})
+        return SimpleNamespace(status_code=404, text="", headers=httpx.Headers({}),
+                               json=lambda: {})
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post_mixed)
+    monkeypatch.setattr(
+        "services.status_service.StatusService._server_metrics",
+        staticmethod(lambda: {"cpu_percent": 1.0}))
+    monkeypatch.setattr(status_service.key_history, "maybe_save", lambda: None)
+    monkeypatch.setattr(status_service.key_history, "record", lambda **kw: None)
+    try:
+        svc = StatusService()
+        snap = await svc.build_snapshot(
+            cache, ctx=SimpleNamespace(is_global_admin=False))
+        cards = {card["module_id"]: card for card in snap["llm"]}
+        assert cards["llm_main"]["health"]["ok"] is False
+        assert cards["llm_main"]["health"]["error_category"] == (
+            routing.CATEGORY_INSUFFICIENT_BALANCE)
+        assert cards["emb_main"]["health"]["ok"] is True
+        assert cards["emb_main"]["purpose"] == "embeddings"
+        assert cards["llm_main"]["purpose"] == "chat"
+        assert ("https://shared.example/v1/embeddings", "embed-model") in seen
+        assert not any("embed-model" in str(item) and "/chat/" in item[0]
+                       for item in seen)
+    finally:
+        hot_config.set_config_cache(None)
+
+
+@pytest.mark.asyncio
+async def test_r05_embedding_only_plus_inherited_legacy_url_zero_chat_http(
+        monkeypatch):
+    """A genuinely embedding-only connection plus an inherited legacy URL
+    makes zero chat HTTP calls in client, probe and status paths."""
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "k-embed",
+    })
+    env = SimpleNamespace(
+        LLM_FALLBACK_BASE_URL="https://embed-only.example/v1",
+        LLM_FALLBACK_MODEL="reserve-as-chat",
+        LLM_FALLBACK_API_KEY="k-embed",
+        LLM_BASE_URL="https://chat-main.example/v1",
+        LLM_MODEL_NAME="main-model",
+        LLM_API_KEY="k-main",
+        EMBEDDING_BASE_URL="https://embed-only.example/v1",
+        EMBEDDING_MODEL_NAME="embed-model",
+        EMBEDDING_API_KEY="k-embed",
+    )
+    from services import llm_probe
+    calls = []
+
+    async def fake_post(client, url, headers, body):
+        calls.append(url)
+        if url.endswith("/embeddings"):
+            return SimpleNamespace(
+                status_code=200, text="", headers={},
+                json=lambda: {"data": [{"embedding": [0.1, 0.2]}]})
+        return SimpleNamespace(
+            status_code=200, text="", headers={},
+            json=lambda: {"choices": [{"message": {"content": "SHOULD_NOT"},
+                                       "finish_reason": "stop"}]})
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+    monkeypatch.setattr("services.provider_routing.settings", env)
+    try:
+        from config.settings import settings as _orig_settings
+        # Probe block uses provider_routing.settings via llm_probe imports.
+        res = await llm_probe.probe_block(
+            "direct_fallback", "https://embed-only.example/v1",
+            "reserve-as-chat", "k-embed")
+        assert res["ok"] is False
+        assert res["status"] == "unsupported_capability"
+        assert res["error_code"] == "embedding_only_endpoint"
+        assert res.get("synthetic") is True
+        assert calls == []
+        emb = await llm_probe.probe_openai(
+            "https://embed-only.example/v1", "k-embed", "embed-model",
+            kind="embeddings")
+        assert emb["ok"] is True
+        assert calls == ["https://embed-only.example/v1/embeddings"]
+    finally:
+        monkeypatch.setattr("services.provider_routing.settings",
+                            __import__("config.settings", fromlist=["settings"]).settings)
+
+    # LLM client skips the inherited fallback with zero HTTP.
+    client = _client(
+        monkeypatch, lambda r: _chat_ok(),
+        base_url="https://chat-main.example/v1", api_key="k-main",
+        chat_model="main-model",
+        fallback_base_url="https://embed-only.example/v1",
+        fallback_model="reserve-as-chat", fallback_api_key="k-embed")
+    assert client._fallback_chat_allowed()[0] is False
+    alt = []
+
+    async def primary(_path, _payload, **_kw):
+        raise LLMServerError("primary down")
+
+    async def fallback(_payload, sent=None):
+        alt.append("called")
+        raise AssertionError("embedding-only fallback must not be called")
+    monkeypatch.setattr(client, "_post_with_key", primary)
+    monkeypatch.setattr(client, "_fallback_with_retries", fallback)
+    with pytest.raises(LLMServerError):
+        await client.generate([{"role": "user", "content": "q"}])
+    assert alt == []
+
+
+@pytest.mark.asyncio
+async def test_r05_two_connections_same_host_different_paths_keys_isolated(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.text_connections": json.dumps([
+            {"id": "ca1", "name": "Alpha", "purpose": "chat",
+             "base_url": "https://gw.example/alpha/v1", "model": "alpha-model"},
+            {"id": "cb2", "name": "Beta", "purpose": "chat",
+             "base_url": "https://gw.example/beta/v1", "model": "beta-model"},
+        ]),
+        "keys.text_connection_ca1_api_key": "key-alpha-1111",
+        "keys.text_connection_cb2_api_key": "key-beta-2222",
+    })
+    get = lambda k, d=None: values.get(k, d)
+    snapshot = routing.collect_effective_slots(hot_get=get,
+                                               settings_obj=object())
+    conns = {s["connection_id"]: s for s in snapshot["slots"]
+             if s["source"] == "connection"}
+    assert set(conns) == {"ca1", "cb2"}
+    assert conns["ca1"]["endpoint"] == "https://gw.example/alpha/v1"
+    assert conns["cb2"]["endpoint"] == "https://gw.example/beta/v1"
+    assert conns["ca1"]["model"] == "alpha-model"
+    assert conns["cb2"]["model"] == "beta-model"
+    assert conns["ca1"]["purpose"] == "chat"
+
+    from services import llm_probe
+    calls = []
+
+    async def fake_post(client, url, headers, body):
+        calls.append((url, body.get("model"), headers.get("Authorization")))
+        if "alpha" in url:
+            raise AssertionError("alpha failed probe should not affect beta")
+        if url.endswith("/chat/completions") and "beta" in url:
+            return SimpleNamespace(
+                status_code=200, text="", headers={},
+                json=lambda: {"choices": [{"message": {"content": "beta-ok"},
+                                           "finish_reason": "stop"}]})
+        return SimpleNamespace(status_code=404, text="", headers={},
+                               json=lambda: {})
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+
+    # Simulate one failing connection; the other must still use its own
+    # path/model/key and succeed.
+    from services.status_service import StatusService
+    from services import status_service
+
+    async def failing_alpha(client, url, headers, body):
+        calls.append((url, body.get("model"), headers.get("Authorization")))
+        if "alpha" in url:
+            return SimpleNamespace(
+                status_code=500, text='{"error":"boom"}', headers={},
+                json=lambda: {"error": "boom"})
+        return SimpleNamespace(
+            status_code=200, text="", headers={},
+            json=lambda: {"choices": [{"message": {"content": "beta-ok"},
+                                       "finish_reason": "stop"}]})
+    monkeypatch.setattr(llm_probe, "_post_json", failing_alpha)
+    class _Cache:
+        def __init__(self, vals):
+            self._settings = dict(vals)
+            self.pg = None
+
+        def get(self, key, default=None):
+            return self._settings.get(key, default)
+
+    cache = _Cache(values)
+    hot_config.set_config_cache(cache)
+    monkeypatch.setattr(
+        "services.status_service.StatusService._server_metrics",
+        staticmethod(lambda: {"cpu_percent": 1.0}))
+    monkeypatch.setattr(status_service.key_history, "maybe_save", lambda: None)
+    monkeypatch.setattr(status_service.key_history, "record", lambda **kw: None)
+    try:
+        svc = StatusService()
+        k_alpha = svc._health_cache_key(
+            "conn", "https://gw.example/alpha/v1", "key-alpha-1111",
+            "alpha-model", "chat", purpose="chat", connection_id="ca1",
+            config_revision="rev1")
+        k_beta = svc._health_cache_key(
+            "conn", "https://gw.example/beta/v1", "key-beta-2222",
+            "beta-model", "chat", purpose="chat", connection_id="cb2",
+            config_revision="rev1")
+        assert k_alpha != k_beta
+        prof_a = model_slots.resolve_text_profile_reference("connection:ca1")
+        prof_b = model_slots.resolve_text_profile_reference("connection:cb2")
+        assert prof_a.base_url.endswith("/alpha/v1")
+        assert prof_b.base_url.endswith("/beta/v1")
+        assert prof_a.api_key == "key-alpha-1111"
+        assert prof_b.api_key == "key-beta-2222"
+        res_a = await llm_probe.probe_openai(
+            prof_a.base_url, prof_a.api_key, prof_a.model, kind="chat",
+            connection_id="ca1", slot=prof_a.slot)
+        res_b = await llm_probe.probe_openai(
+            prof_b.base_url, prof_b.api_key, prof_b.model, kind="chat",
+            connection_id="cb2", slot=prof_b.slot)
+        assert res_a["ok"] is False
+        assert res_b["ok"] is True
+        assert ("https://gw.example/alpha/v1/chat/completions",
+                "alpha-model", "Bearer key-alpha-1111") in calls
+        assert ("https://gw.example/beta/v1/chat/completions",
+                "beta-model", "Bearer key-beta-2222") in calls
+        assert not any("beta" in url and "alpha-model" in str(model)
+                       for url, model, _h in calls)
+    finally:
+        hot_config.set_config_cache(None)
+
+
+@pytest.mark.asyncio
+async def test_r05_purpose_change_and_inflight_stale_probe_do_not_overwrite(
+        monkeypatch):
+    from services import llm_probe, status_service
+    from services.status_service import StatusService
+
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "k-embed",
+        "models.text_connections": json.dumps([
+            {"id": "cp1", "name": "Switch", "purpose": "chat",
+             "base_url": "https://switch.example/v1", "model": "switch-model"},
+        ]),
+        "keys.text_connection_cp1_api_key": "switch-key-1234",
+    })
+    get = lambda k, d=None: values.get(k, d)
+    assert model_slots.connection_ref("cp1") in \
+        model_slots._configured_profile_catalog(hot_get=get,
+                                                settings_obj=object())
+    snapshot1 = routing.collect_effective_slots(hot_get=get,
+                                                settings_obj=object())
+    rev1 = snapshot1["revision"]
+    first_slot = next(s for s in snapshot1["slots"]
+                      if s["connection_id"] == "cp1")
+    assert first_slot["purpose"] == "chat" and first_slot["enabled"] is True
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+    probe_calls = []
+
+    async def slow_probe(base_url, key, model="", kind="chat"):
+        probe_calls.append((base_url, model))
+        if base_url == "https://old.example/v1":
+            started.set()
+            await release.wait()
+            return {"ok": False, "status": "error", "http_status": 500,
+                    "latency_ms": 3.0, "checked_at": "t-old",
+                    "result_source": "provider"}
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 4.0, "checked_at": "t-new",
+                "result_source": "provider"}
+    svc = StatusService()
+    monkeypatch.setattr(svc, "_ping_provider", staticmethod(slow_probe))
+    old_rev = routing.config_revision()
+    old_task = asyncio.create_task(svc._check_health(
+        "conn", "https://old.example/v1", "old-key", "old-model", "chat",
+        purpose="chat", connection_id="cp1", config_revision=old_rev))
+    await started.wait()
+
+    # Purpose change saved without restart: the record is no longer a chat
+    # connection, the catalog drops it immediately and revision changes.
+    entries, _view = model_slots.plan_connection_update(
+        "cp1", {"purpose": "embeddings"})
+    for entry in entries:
+        values[entry["key"]] = entry["value"]
+    assert model_slots.connection_ref("cp1") not in \
+        model_slots._configured_profile_catalog(hot_get=get,
+                                                settings_obj=object())
+    snapshot2 = routing.collect_effective_slots(hot_get=get,
+                                                settings_obj=object())
+    new_rev = snapshot2["revision"]
+    assert new_rev != old_rev
+    second_slot = next(s for s in snapshot2["slots"]
+                       if s["connection_id"] == "cp1")
+    assert second_slot["purpose"] == "embeddings"
+
+    # Save invalidates affected probe results; the new revision gets a fresh
+    # probe while the in-flight old result finishes later.
+    svc.invalidate_health_cache(["models.text_connections"])
+    new_health = await svc._check_health(
+        "conn", "https://new.example/v1", "new-key", "new-model", "chat",
+        purpose="chat", connection_id="cp1", config_revision=new_rev)
+    assert new_health["ok"] is True
+    release.set()
+    old_health = await old_task
+    assert old_health["ok"] is False
+    # The current configuration lookup (new revision) still returns the new
+    # result; the late old result is discarded and cannot overwrite it.
+    keys = list(svc._health_cache)
+    assert any(("|rev=" + new_rev + "|") in k for k in keys)
+    assert not any(svc._health_cache[k][1].get("status") == "error"
+                   for k in keys if ("|rev=" + new_rev + "|") in k)
+    cached_new = await svc._check_health(
+        "conn", "https://new.example/v1", "new-key", "new-model", "chat",
+        purpose="chat", connection_id="cp1", config_revision=new_rev)
+    assert cached_new["ok"] is True
+    assert len(probe_calls) == 2
+    # Simulate a stale same-key overwrite attempt: a newer probe result must
+    # not be replaced by an older sequence completion.
+    key = svc._health_cache_key(
+        "conn", "https://new.example/v1", "new-key", "new-model", "chat",
+        purpose="chat", connection_id="cp1", config_revision=new_rev)
+    seq_old = svc._bump_health_seq(key)
+    seq_new = svc._bump_health_seq(key)
+    svc._store_health_result(key, seq_new, {"ok": True, "status": "ok"})
+    svc._store_health_result(key, seq_old,
+                             {"ok": False, "status": "error"})
+    assert svc._health_cache[key][1]["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_r05_invalidation_between_probes_same_key_discards_late_old_result():
+    """Save invalidates cache (same key, same config revision); an old probe
+    in flight finishes after the new probe. The late old result must not
+    overwrite the newer cached result."""
+    from services.status_service import StatusService
+
+    svc = StatusService()
+    started_old = asyncio.Event()
+    release_old = asyncio.Event()
+    ping_calls = []
+
+    async def fake_ping(base_url, key, model="", kind="chat"):
+        ping_calls.append((base_url, model))
+        if len(ping_calls) == 1:
+            started_old.set()
+            await release_old.wait()
+            return {"ok": False, "status": "error", "http_status": 500,
+                    "latency_ms": 1.0, "checked_at": "old",
+                    "result_source": "provider"}
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 2.0, "checked_at": "new",
+                "result_source": "provider"}
+    svc._ping_provider = staticmethod(fake_ping)
+    key_args = dict(
+        base_url="https://same.example/v1", key="same-key",
+        model="same-model", kind="chat", purpose="chat",
+        connection_id="c1", config_revision="rev-same")
+    old_task = asyncio.create_task(svc._check_health("m", **key_args))
+    await started_old.wait()
+    # Display-name save invalidates provider health although the effective
+    # route revision stays identical; the in-flight probe has no cache entry.
+    assert svc.invalidate_health_cache(["models.llm_display_name"]) == 0
+    new_result = await svc._check_health("m", **key_args)
+    release_old.set()
+    old_result = await old_task
+    assert new_result["ok"] is True
+    assert old_result["ok"] is False
+    key = svc._health_cache_key(
+        "m", "https://same.example/v1", "same-key", "same-model", "chat",
+        purpose="chat", connection_id="c1", config_revision="rev-same")
+    assert svc._health_cache[key][1]["ok"] is True
+    cached = await svc._check_health("m", **key_args)
+    assert cached["ok"] is True
+    assert len(ping_calls) == 2
+    # The discarded late result is not retained under any other cache key.
+    assert not any(
+        entry[1].get("checked_at") == "old"
+        for entry in svc._health_cache.values())
+
+
+@pytest.mark.asyncio
+async def test_r05_controlled_primary_failure_uses_actual_reserve_chat(
+        monkeypatch):
+    """Controlled primary failure in isolation: the final text comes through
+    the real reserve profile (route id / request type / model / result)."""
+    values = _r05_production_values(monkeypatch)
+    requests = []
+
+    def handler(request):
+        payload = json.loads(request.content.decode("utf-8"))
+        requests.append((str(request.url), payload.get("model"),
+                         request.headers.get("authorization")))
+        if "nano-gpt.com" in str(request.url):
+            return httpx.Response(
+                503, request=request, json={"error": "primary down"})
+        if "apinet.cloud" in str(request.url):
+            return httpx.Response(
+                200, request=request, json={
+                    "model": "deepseek-v4.1-flash",
+                    "choices": [{"message": {
+                        "content": "ответ через резерв"},
+                        "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 3, "completion_tokens": 4}})
+        raise AssertionError(f"unexpected provider call {request.url}")
+
+    client = _client(
+        monkeypatch, handler,
+        base_url="https://nano-gpt.com/api/v1", api_key="k-main-r05",
+        chat_model="deepseek/deepseek-v4.1-flash-1017-uncensored",
+        max_retries=0,
+        fallback_base_url="https://apinet.cloud/v1",
+        fallback_model="deepseek-v4.1-flash",
+        fallback_api_key="k-reserve-r05")
+    result = await client.generate_with_metadata(
+        [{"role": "user", "content": "проверка резерва"}],
+        role="answers", module="direct_chat", step="writer")
+    assert result.text == "ответ через резерв"
+    assert result.model == "deepseek-v4.1-flash"
+    assert result.provider == "apinet.cloud"
+    assert result.fallback_chain
+    assert result.fallback_chain[0].model == (
+        "deepseek/deepseek-v4.1-flash-1017-uncensored")
+    assert result.fallback_chain[0].channel == "answers.primary"
+    assert [u for u, _m, _a in requests] == [
+        "https://nano-gpt.com/api/v1/chat/completions",
+        "https://apinet.cloud/v1/chat/completions"]
+    assert all(path.endswith("/chat/completions") for path, _m, _a in requests)
+    assert [m for _u, m, _a in requests] == [
+        "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "deepseek-v4.1-flash"]
+    assert requests[0][2] == "Bearer k-main-r05"
+    assert requests[1][2] == "Bearer k-reserve-r05"
+
+
+def test_r05_old_connection_record_without_purpose_compat_read_is_chat_only(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.embedding_base_url": "https://shared.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "k-embed",
+        # Pre-purpose record: registry membership is the saved config
+        # evidence, not the URL alone.
+        "models.text_connections": json.dumps([{
+            "id": "cold1", "name": "Old chat",
+            "base_url": "https://shared.example/v1",
+            "model": "old-chat-model",
+        }]),
+        "keys.text_connection_cold1_api_key": "old-key-5555",
+    })
+    get = lambda k, d=None: values.get(k, d)
+    snapshot = routing.collect_effective_slots(hot_get=get,
+                                               settings_obj=object())
+    conn = next(s for s in snapshot["slots"]
+                if s.get("connection_id") == "cold1")
+    assert conn["purpose"] == "chat"
+    assert conn["purpose_evidence"] == "connection_legacy_registry"
+    assert conn["enabled"] is True
+    assert conn["endpoint"] == "https://shared.example/v1"
+    assert conn["model"] == "old-chat-model"
+    assert routing.chat_capability_denial(
+        "https://shared.example/v1", hot_get=get, settings_obj=object(),
+        model="old-chat-model",
+        connection_id="cold1",
+        purpose_evidence="connection_legacy_registry") is None
+    # A connection explicitly marked with another purpose is not a chat route,
+    # even when its address is not registered as an embedding slot elsewhere.
+    values["models.text_connections"] = json.dumps([{
+        "id": "cold1", "name": "Old chat", "purpose": "embeddings",
+        "base_url": "https://emb-conn-only.example/v1",
+        "model": "emb-only-model",
+    }])
+    prof_emb = model_slots.resolve_text_profile_reference(
+        "connection:cold1", hot_get=get, settings_obj=object())
+    assert prof_emb is not None and prof_emb.purpose == "embeddings"
+    assert model_slots.connection_ref("cold1") not in \
+        model_slots._configured_profile_catalog(hot_get=get,
+                                                settings_obj=object())
+    assert routing.chat_capability_denial(
+        "https://emb-conn-only.example/v1", hot_get=get,
+        settings_obj=object(), model="emb-only-model",
+        purpose=prof_emb.purpose, connection_id="cold1",
+        purpose_evidence=prof_emb.evidence) == "embedding_only_endpoint"

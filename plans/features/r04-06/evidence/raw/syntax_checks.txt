@@ -1,4 +1,4 @@
-R04-06 2.58.373 syntax/static checks 2026-12-20T15:36:48Z HEAD=50dd3d24b67800ebd0b5fd0e66b3bbb618d293ea
+R04-06 2.58.374 syntax/static checks 2026-12-20T23:22:19Z HEAD=65b86d78f28f01335b747ff16f5f948834d515a4
 node_check OK web/app.js
 node_check OK web/static/neural/neural-scene.js
 node_check OK web/static/neural/neural-console.js
@@ -15,7 +15,8 @@ node_check OK tests/js/admin_ui_r2_corrective_04_cogmap_test.js
 compileall OK
 git_diff_check_source OK
 git_diff_check_base_head OK
-VERSION_CONTRACT_OK 2.58.373
+VERSION_CONTRACT_OK 2.58.374
 CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
 CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/fixtures/routes_contract.json соответствует web/api/routes.py
 CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/fixtures/shop_routes_contract.json соответствует web/api/shop.py
+PRELOAD_URL_OK True /static/vendor/vis-network/vis-network.min.js?v=2.58.374&h=f53f833ddb9b sha12 f53f833ddb9b app 2.58.374

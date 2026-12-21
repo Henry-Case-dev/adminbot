@@ -262,6 +262,15 @@
     this._scrollCapturing = false;
     this._scrollLastInputAt = 0;
     this._scrollIdleHandle = 0;
+    this._scrollBlocksDirty = true;
+    this._scrollThemeMo = null;
+    this._scrollFontHandler = null;
+    this._scrollFontToken = 0;
+    this._scrollFontLoadingHandler = null;
+    this._scrollSchemeQuery = null;
+    this._scrollSchemeHandler = null;
+    this._scrollStyleTimer = 0;
+    this._scrollSelection = null;
     this._programmaticScrollReset = null;
     this._programmaticScrollResetTimer = 0;
     this.vendor = this.vendor || {};
@@ -866,6 +875,7 @@
   // ── Brain ────────────────────────────────────────────────────────────────
   Scene.prototype._initBrain = function () {
     if (!this.brainCanvas) return;
+    var self = this;
     var c = this.brainCanvas;
     c.width = BRAIN_COLS_CSS;
     c.height = BRAIN_ROWS_CSS;
@@ -889,6 +899,14 @@
     }
     this._loadAtlas();
     this._observeBrain();
+    if (root.addEventListener && !this._summaryAtlasHook) {
+      this._summaryAtlasHook = function () {
+        if (self._atlasStarted && !ATLAS && !ATLAS_FAILED && !self._atlasTimer) {
+          self._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 220);
+        }
+      };
+      root.addEventListener('adminbot-summary-settled', this._summaryAtlasHook);
+    }
   };
 
   Scene.prototype._attachBrainPoster = function () {
@@ -1028,6 +1046,26 @@
       }
       return;
     }
+    // R05-PERF: poster is enough for the first screen. Do not spend 2.8 MB
+    // of network/main-thread decode while the first status summary/details
+    // are still arriving; start once the summary is usable, then fall back
+    // to a bounded wait for standalone/legacy pages without the app signal.
+    if (this.brainCanvas && this.brainVisible === false) {
+      clearTimeout(this._atlasTimer);
+      this._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 400);
+      return;
+    }
+    var summaryReady = false;
+    try { summaryReady = root.__adminbotSummarySettled === true; } catch (eReady) {}
+    if (!summaryReady && !ATLAS) {
+      var elapsed = nowMs() - (this._sceneStartedAt || nowMs());
+      if (elapsed < 2600) {
+        clearTimeout(this._atlasTimer);
+        this._atlasTimer = setTimeout(function () { self._startAtlasLoad(); }, 250);
+        return;
+      }
+    }
+    this._atlasTimer = 0;
     ATLAS = new Image();
     ATLAS.decoding = 'async';
     try { ATLAS.fetchPriority = 'low'; } catch (e) {}
@@ -1598,7 +1636,7 @@
         // Preserve the original mechanics; only grain spacing changes.
         try {
           this.vendor.scrollEngine.setOptions({
-            density: next >= 2 ? 3.2 : (next === 1 ? 2.7 : 2.35)
+            density: next >= 2 ? 3.2 : (next === 1 ? 2.7 : 2.0)
           });
         } catch (e) {}
       }
@@ -1732,6 +1770,10 @@
   Scene.prototype.dispose = function () {
     var self = this;
     try {
+      if (this._summaryAtlasHook && root.removeEventListener) {
+        root.removeEventListener('adminbot-summary-settled', this._summaryAtlasHook);
+      }
+      this._summaryAtlasHook = null;
       this._cancel();
       if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
       if (this._resizeTimer) clearTimeout(this._resizeTimer);
@@ -2245,14 +2287,16 @@
     '.logs-panel', '.log-panel', '.log-row',
     '.palette-root', '.modal-backdrop', '.model-task-drawer', '.shop-modal',
     '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', '.cui-ps-stage',
-    '.cui-ps-canvas', '.app-drawer', '.speech-fullscreen', 'input',
-    'textarea', 'select', '[contenteditable="true"]', 'canvas',
-    '[role="dialog"]', '.modal-card'
+    '.cui-ps-canvas', '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
+    '.main-header', '.nc-statusbar', '.app-sidebar', '.app-drawer',
+    '.speech-fullscreen', 'input', 'textarea', 'select',
+    '[contenteditable="true"]', 'canvas', '[role="dialog"]', '.modal-card'
   ].join(',');
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
     '.logs-panel', '.log-panel', '.log-row',
-    '.palette-root', '.cui-ps-popup', 'input', 'textarea', 'select',
+    '.palette-root', '.cui-ps-popup', '.nc-scope-select-effect',
+    '#scope-panel', '.scope-panel', 'input', 'textarea', 'select',
     '[contenteditable="true"]'
   ].join(',');
   // Sensitive/interactive holes for the scroll raster fallback and source
@@ -2265,8 +2309,10 @@
     '.status-logs', '.log-panel', '.log-row', '[role="alert"]',
     '.nc-problem', '[data-status-error]', '.field-error',
     '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
-    '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
-    '.app-drawer', '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
+    '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
+    '.main-header', '.nc-statusbar', '.app-sidebar', '.palette-root',
+    '.modal-backdrop', '[role="dialog"]', 'canvas', '.app-drawer',
+    '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
     '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
     '.payment', '.speech-editor'
   ].join(',');
@@ -2386,7 +2432,6 @@
     if (!scroller || !scroller.querySelectorAll) return;
     var sr = scroller.getBoundingClientRect();
     var ch = Math.max(1, sr.height || scroller.clientHeight);
-    var margin = ch * 1.25;
     var seen = [];
     function overlapsChosen(el, rect) {
       for (var i = 0; i < seen.length; i++) {
@@ -2406,7 +2451,8 @@
       try { if (el.closest && el.closest(SCROLL_EXCLUDE)) continue; } catch (e0) {}
       var r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 24) continue;
-      if (r.bottom < sr.top - margin || r.top > sr.bottom + margin) continue;
+      // Build the block index for the whole route content once per layout;
+      // scroll frames reuse it instead of re-querying/rebuilding the tree.
       var stripOnly = r.height > ch * 1.55;
       if (!stripOnly && overlapsChosen(el, r)) continue;
       var ae = document.activeElement;
@@ -2427,7 +2473,7 @@
         var sceneSelf = this;
         var walkStrips = function (root, depth) {
           if (!root || !root.children) return;
-          for (var ci = 0; ci < root.children.length && addedStrips < 24; ci++) {
+          for (var ci = 0; ci < root.children.length; ci++) {
             var childEl = root.children[ci];
             if (!childEl || !childEl.getBoundingClientRect) continue;
             try { if (childEl.closest && childEl.closest(SCROLL_EXCLUDE)) continue; } catch (eS) {}
@@ -2473,7 +2519,7 @@
     this._scrollSensitiveNodes = [];
     try {
       var snodes = scroller.querySelectorAll(SENS);
-      for (var si2 = 0; si2 < snodes.length && si2 < 160; si2++) {
+      for (var si2 = 0; si2 < snodes.length; si2++) {
         this._scrollSensitiveNodes.push(snodes[si2]);
       }
     } catch (eSn) {}
@@ -2490,12 +2536,15 @@
     }
     this._scrollBuiltTop = scroller.scrollTop || 0;
     this._scrollBuiltAt = nowMs();
-    // Immediate lightweight CONTENT-TEXT fallback for visible blocks (real
-    // live text/shape geometry, no synthetic skeleton bars) so the frontier
-    // never shows a blank panel. The bound async safe snapshot
-    // (NeuralVendor.snapshot/html2canvas) replaces it with a real raster in
-    // prewarm outside the scroll handler. Every insert goes through the cap.
-    if (this._scrollCache) {
+    this._scrollBlocksDirty = false;
+    // Synchronous text-shape fallback is only an immediate safety layer when
+    // no real raster capture backend exists. When html2canvas is available,
+    // cache misses keep the live DOM readable until the real content raster is
+    // prewarmed (the fallback is intentionally rejected by _scrollSnapUsable).
+    var captureAvailable = !!(window.NeuralVendor &&
+      typeof window.NeuralVendor.hasCapture === 'function' &&
+      window.NeuralVendor.hasCapture());
+    if (this._scrollCache && !captureAvailable) {
       var vtop = sr.top, vbot = sr.bottom;
       for (var bi2 = 0; bi2 < this._scrollBlocks.length; bi2++) {
         var blk = this._scrollBlocks[bi2];
@@ -2514,20 +2563,13 @@
     }
   };
 
-  // The block list is built around the current viewport with a margin; on a
-  // long Status/Memory/Analytics page the visible window moves beyond that
-  // margin while scrolling, so rescan lazily (throttled, never inside the
-  // scroll handler) to keep a continuous frontier instead of empty fragments.
+  // The block index covers the whole route content and is built once per
+  // layout/data/theme change; scrolling does not rebuild or re-query the tree.
   Scene.prototype._ensureScrollBlocksForViewport = function () {
     var scroller = this.vendor.scrollHost;
     if (!scroller) return false;
-    var ch = Math.max(1, scroller.clientHeight || this.cssH);
-    var top = scroller.scrollTop || 0;
-    var built = this._scrollBuiltTop;
-    var now = nowMs();
-    var shifted = built == null || Math.abs(top - built) > ch * 0.34;
-    if (!shifted) return false;
-    if (now - (this._scrollBuiltAt || 0) < 140) return false;
+    if (!this._scrollBlocksDirty && (this._scrollBlocks || []).length) return false;
+    if (!this._scrollBlocksDirty && this._scrollBuiltAt) return false;
     this._scrollStyleCache = new WeakMap();
     this._buildScrollBlocks();
     this._scrollSourceDirty = true;
@@ -2540,7 +2582,9 @@
     if (!scroller) return [];
     var sr = scroller.getBoundingClientRect();
     var ch = Math.max(1, sr.height || scroller.clientHeight);
-    var center = sr.top + sr.height * 0.5;
+    var bandTop = sr.top + sr.height * this._scrollPoint();
+    var bandBottom = bandTop + this._scrollBandHeight();
+    var bandCenter = (bandTop + bandBottom) * 0.5;
     var out = [];
     var list = this._scrollBlocks || [];
     for (var i = 0; i < list.length; i++) {
@@ -2549,8 +2593,16 @@
       if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(el)) continue;
       if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(el)) continue;
       var r = el.getBoundingClientRect();
-      if (r.bottom < sr.top - ch * 0.9 || r.top > sr.bottom + ch * 1.4) continue;
-      out.push({ el: el, dist: Math.abs((r.top + r.bottom) * 0.5 - center) });
+      // Keep the prewarm window inside the eviction margin (1.8 viewport
+      // heights) so a captured block is never evicted merely because it is
+      // at the far edge of the queue on the next capture cycle.
+      if (r.bottom < sr.top - ch * 1.7 || r.top > sr.bottom + ch * 1.7) continue;
+      // Prewarm both directions around the working band: blocks currently
+      // entering it first, then the nearest upcoming rows below and above.
+      var edgeDist = r.bottom < bandTop ? bandTop - r.bottom
+        : (r.top > bandBottom ? r.top - bandBottom : 0);
+      var centerDist = Math.abs((r.top + r.bottom) * 0.5 - bandCenter);
+      out.push({ el: el, dist: edgeDist * 4 + centerDist });
     }
     out.sort(function (a, b) { return a.dist - b.dist; });
     return out.map(function (x) { return x.el; });
@@ -2588,7 +2640,7 @@
           self._scrollIdleHandle = 0;
           if (!self.vendor.scrollHost || self._scrollSettling !== true) return;
           self._prewarmScrollNext();
-        }, { timeout: 600 });
+        }, { timeout: 220 });
         return;
       }
       self._prewarmScrollNext();
@@ -2615,30 +2667,83 @@
     return true;
   };
 
-  Scene.prototype._evictScrollCache = function (extraPixels) {
+  Scene.prototype._scrollCacheLayout = function () {
     var scroller = this.vendor.scrollHost;
-    if (!this._scrollCache || !this._scrollCache.size) return;
-    var extra = Math.max(0, Number(extraPixels) || 0);
-    var sr = scroller ? scroller.getBoundingClientRect() : null;
+    var sr = null;
+    try {
+      if (scroller && typeof scroller.getBoundingClientRect === 'function') {
+        sr = scroller.getBoundingClientRect();
+      }
+    } catch (eSr0) { sr = null; }
     var ch = Math.max(1, (scroller && scroller.clientHeight) || this.cssH || 1);
     var margin = ch * 1.8;
-    var far = [];
-    this._scrollCache.forEach(function (snap, el) {
-      var r = null;
-      try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
-      if (!sr || !r || r.bottom < sr.top - margin || r.top > sr.bottom + margin) far.push(el);
-    });
-    for (var i = 0; i < far.length; i++) this._scrollCacheRemove(far[i]);
-    // Still over cap (scene with many dense visible blocks, or an incoming
-    // snapshot would cross 3.6M px): drop oldest entries first. This runs on
-    // EVERY insert/capture path so the cap can never be overshot.
+    var band = this._scrollEffectRect || null;
+    if (!band && sr) {
+      var bt = sr.top + (sr.height || ch) * this._scrollPoint();
+      band = { top: bt, bottom: bt + this._scrollBandHeight() };
+    }
+    var entries = [];
+    var order = 0;
+    if (this._scrollCache) {
+      this._scrollCache.forEach(function (snap, el) {
+        var r = null;
+        try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
+        var far = !sr || !r || r.bottom < sr.top - margin || r.top > sr.bottom + margin;
+        var inBand = false;
+        var dist = 0;
+        if (!r) {
+          dist = 1e9;
+        } else if (band) {
+          if (r.bottom > band.top && r.top < band.bottom) {
+            inBand = true;
+            dist = 0;
+          } else {
+            dist = r.bottom <= band.top ? band.top - r.bottom : r.top - band.bottom;
+          }
+        }
+        entries.push({ el: el, r: r, far: far, inBand: inBand,
+          dist: dist, order: order++ });
+      });
+    }
+    return { entries: entries, sr: sr, band: band, margin: margin };
+  };
+
+  Scene.prototype._evictScrollCache = function (extraPixels) {
+    if (!this._scrollCache || !this._scrollCache.size) return 0;
+    var extra = Math.max(0, Number(extraPixels) || 0);
+    var info = this._scrollCacheLayout();
+    var removed = 0;
+    // Blocks outside the viewport margin never belong to the working set.
+    for (var i = 0; i < info.entries.length; i++) {
+      var fe = info.entries[i];
+      if (fe.far && this._scrollCache.has(fe.el)) {
+        this._scrollCacheRemove(fe.el);
+        fe.gone = true;
+        removed++;
+      }
+    }
+    // Still over cap: evict the farthest block from the active reading band
+    // first, and never evict a block currently inside that band while any
+    // out-of-band block remains. This keeps the row being read prepared even
+    // when prewarm has filled the cache with upcoming sections.
     while (this._scrollCache.size > 14 ||
            (this._scrollCachePixels || 0) > 3600000 ||
            (extra > 0 && (this._scrollCachePixels || 0) + extra > 3600000)) {
-      var first = this._scrollCache.keys().next();
-      if (first.done) break;
-      this._scrollCacheRemove(first.value);
+      var pool = [];
+      for (var j = 0; j < info.entries.length; j++) {
+        var e = info.entries[j];
+        if (!e.gone && !e.inBand && this._scrollCache.has(e.el)) pool.push(e);
+      }
+      if (!pool.length) break;
+      pool.sort(function (a, b) {
+        return (b.dist - a.dist) || (a.order - b.order);
+      });
+      var victim = pool[0];
+      this._scrollCacheRemove(victim.el);
+      victim.gone = true;
+      removed++;
     }
+    return removed;
   };
 
   // Single cache insertion path: enforces <=14 blocks AND <=3.6M pixels for
@@ -2652,6 +2757,41 @@
       && this._scrollSnapshotEls.has(el));
     var existingFailed = !!(existing && this._scrollSnapshotFailed
       && this._scrollSnapshotFailed.has(el));
+    // Do not replace a nearer cached row with a farther candidate when the
+    // cache is at its technical memory cap: verify before evicting anything.
+    var preInfo = this._scrollCacheLayout();
+    var cdist = 0;
+    if (preInfo.band) {
+      try {
+        var cr = el.getBoundingClientRect();
+        if (cr.bottom <= preInfo.band.top) cdist = preInfo.band.top - cr.bottom;
+        else if (cr.top >= preInfo.band.bottom) cdist = cr.top - preInfo.band.bottom;
+      } catch (eCdist) { cdist = 0; }
+    }
+    var evictable = [];
+    var farCount = 0, farPix = 0;
+    var existingPix = (existing && existing.width && existing.height)
+      ? existing.width * existing.height : 0;
+    var curSize = this._scrollCache.size - (existing ? 1 : 0);
+    var curPix = Math.max(0, (this._scrollCachePixels || 0) - existingPix);
+    for (var pi = 0; pi < preInfo.entries.length; pi++) {
+      var pe = preInfo.entries[pi];
+      if (pe.el === el || !this._scrollCache.has(pe.el)) continue;
+      var psnap = this._scrollCache.get(pe.el);
+      var ppix = (psnap && psnap.width && psnap.height) ? psnap.width * psnap.height : 0;
+      if (pe.far) { farCount++; farPix += ppix; }
+      else if (!pe.inBand) evictable.push({ el: pe.el, dist: pe.dist, order: pe.order });
+    }
+    var overAfterFar = (curSize - farCount + 1 > 14) ||
+      (curPix - farPix + pix > 3600000);
+    if (overAfterFar) {
+      evictable.sort(function (a, b) {
+        return (b.dist - a.dist) || (a.order - b.order);
+      });
+      if (!evictable.length || (cdist > 0 && cdist > evictable[0].dist)) {
+        return false;
+      }
+    }
     if (existing) this._scrollCacheRemove(el);
     this._evictScrollCache(pix);
     if (this._scrollCache.size >= 14 ||
@@ -2875,17 +3015,22 @@
         if (self._scrollSettling === true) self._scheduleScrollPrewarm(40);
         return;
       }
+      var stopQueue = false;
       if (snap && snap.width > 0 && snap.height > 0) {
         if (self._scrollCacheStore(el, snap)) {
           if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(el);
-        } else if (self._scrollSnapshotFailed) {
-          self._scrollSnapshotFailed.add(el);
+        } else if (snap.width * snap.height > 3600000) {
+          if (self._scrollSnapshotFailed) self._scrollSnapshotFailed.add(el);
+        } else {
+          // Rejected by the cache cap without evicting nearer rows: stop this
+          // idle prewarm pass instead of capturing/evicting in a loop.
+          stopQueue = true;
         }
       } else if (self._scrollSnapshotFailed) {
         self._scrollSnapshotFailed.add(el);
       }
       self._updateScrollSource(false);
-      self._scheduleScrollPrewarm(40);
+      if (!stopQueue) self._scheduleScrollPrewarm(8);
     };
     try {
       this._captureScrollBlockSnapshot(el).then(done, function () { done(null); });
@@ -2942,6 +3087,7 @@
     this._scrollStyleCache = new WeakMap();
     this._scrollBlocks = [];
     this._scrollHeadings = [];
+    this._scrollBlocksDirty = true;
     this._scrollSourceDirty = true;
     this._cancelScrollPrewarm();
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
@@ -3028,12 +3174,20 @@
       bottom: vp.top + vp.height
     };
     var overlayVisible = !!this._scrollOverlayVisible;
+    var selRange = null;
+    try {
+      var sel = window.getSelection ? window.getSelection() : null;
+      if (sel && !sel.isCollapsed && sel.rangeCount) selRange = sel.getRangeAt(0);
+    } catch (eSel) {}
     var ops = [];
     var blocks = this._scrollBlocks || [];
     for (var i = 0; i < blocks.length; i++) {
       var el = blocks[i].el;
       if (!el || !el.isConnected) continue;
       if (blocks[i].stripOnly) continue;
+      if (selRange && typeof selRange.intersectsNode === 'function') {
+        try { if (selRange.intersectsNode(el)) continue; } catch (eSelHit) {}
+      }
       var r = null;
       try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
       if (!r || r.width < 1 || r.height < 1) continue;
@@ -3046,8 +3200,10 @@
              Math.abs(r.height - snap.__ncCssH) > 1.0)) {
           // Structural size change invalidates this affected snapshot only
           // (including any in-flight capture); live DOM stays visible until a
-          // fresh content layer arrives.
+          // fresh content layer arrives. When the scroller is settled, queue
+          // a fresh capture immediately so a stale size cannot linger.
           this._invalidateScrollBlock(el);
+          if (this._scrollSettling === true) this._scheduleScrollPrewarm(30);
         }
         snap = null;
       }
@@ -3082,7 +3238,12 @@
       };
     }).filter(Boolean);
     var ctx = src.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      // No raster replacement possible: immediately return the live DOM.
+      this._clearScrollMasks();
+      if (this._scrollOverlayVisible) this._hideScrollOverlay();
+      return;
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
@@ -3091,6 +3252,7 @@
     // band, at live coordinates. No rectangular backing/scissor: transparent
     // pixels leave the live background, glass, gaps and rounded corners
     // continuous; missing snapshots simply leave the native DOM visible.
+    var drawn = [];
     for (var k = 0; k < ops.length; k++) {
       var op = ops[k];
       var capScale = op.snap.__ncCaptureScale;
@@ -3101,10 +3263,13 @@
       var dw = (op.snap.width / capScale) * sx;
       var dh = (op.snap.height / capScale) * sy;
       if (dw < 0.5 || dh < 0.5) continue;
+      var drawnOk = false;
       try {
         ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
           dx, dy, dw, dh);
+        drawnOk = true;
       } catch (eDraw) {}
+      if (drawnOk) drawn.push(op.el);
     }
     // Punch sensitive/interactive holes and active reveal regions: native DOM
     // remains visible, focused and interactive there.
@@ -3118,13 +3283,14 @@
       ctx.fillRect(reveals[p2].x, reveals[p2].y, reveals[p2].w, reveals[p2].h);
     }
     ctx.globalCompositeOperation = 'source-over';
-    // Suppress only the original glyph fill of blocks represented by the
-    // content layer while the overlay is actually visible; backgrounds,
-    // glass, borders, media and sensitive/private/ASCII controls stay native.
+    // Suppress only the original glyph fill of blocks whose replacement raster
+    // was actually drawn in this frame while the overlay is visible. A failed
+    // draw or stale/missing boundary immediately restores the live DOM;
+    // backgrounds, glass, borders, media and private/ASCII controls stay native.
     if (overlayVisible) {
       var nextMasked = [];
-      for (var mi = 0; mi < ops.length; mi++) {
-        var mel = ops[mi].el;
+      for (var mi = 0; mi < drawn.length; mi++) {
+        var mel = drawn[mi];
         if (!mel) continue;
         try {
           if (mel.getAttribute && mel.getAttribute('data-nc-scroll-mask') !== '1') {
@@ -3159,6 +3325,23 @@
     return clamp((line + band - vy) / band, 0, 1);
   };
 
+  Scene.prototype._scheduleScrollStyleInvalidation = function () {
+    var self = this;
+    if (this._scrollStyleTimer) clearTimeout(this._scrollStyleTimer);
+    this._scrollStyleTimer = setTimeout(function () {
+      self._scrollStyleTimer = 0;
+      if (!self.vendor.scrollHost) return;
+      self._scrollStyleCache = new WeakMap();
+      self._scrollBlocksDirty = true;
+      self._invalidateScrollCache();
+      self._layoutScrollViewport();
+      self._buildScrollBlocks();
+      self._scrollSourceDirty = true;
+      self._updateScrollSource(true);
+      self._scheduleScrollPrewarm(30);
+    }, 120);
+  };
+
   Scene.prototype.attachScroll = function (elements) {
     var self = this;
     var scroller = this._scrollScroller();
@@ -3177,7 +3360,7 @@
       this._buildScrollBlocks();
       this._scrollSourceDirty = true;
       this._updateScrollSource(true);
-      this._scheduleScrollPrewarm(80);
+      this._scheduleScrollPrewarm(0);
       return;
     }
     this.detachScroll();
@@ -3206,6 +3389,7 @@
     this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCapturing = false;
     this._scrollStyleCache = new WeakMap();
+    this._scrollBlocksDirty = true;
     this._scrollSettling = true;
     this._scrollSourceTop = scroller.scrollTop || 0;
     this._scrollBuiltTop = null;
@@ -3233,8 +3417,8 @@
         // their own text/card rows while they condense at the frontier;
         // brighter grains read over the dark theme but remain below overlays.
         point: this._scrollPoint(), band: band, density: 2.0,
-        size: 1.5, spread: 26, gravity: 0.1, drift: 0.3, swirl: 8,
-        stagger: 0.22, fade: 0.92, settle: 0.46, smoothing: 0.36,
+        size: 2.0, spread: 26, gravity: 0.08, drift: 0.35, swirl: 9,
+        stagger: 0.22, fade: 1.0, settle: 0.5, smoothing: 0.34,
         lagLimit: 48
       });
     } catch (e) { this.vendor.scrollEngine = null; }
@@ -3284,7 +3468,7 @@
       if (self.vendor.scrollEngine && self.vendor.scrollEngine.poke) {
         try { self.vendor.scrollEngine.poke(); } catch (ePoke) {}
       }
-      self._scheduleScrollPrewarm(60);
+      self._scheduleScrollPrewarm(0);
     };
     window.addEventListener('resize', this._scrollResize, { passive: true });
     window.addEventListener('orientationchange', this._scrollResize, { passive: true });
@@ -3406,10 +3590,11 @@
           self._scrollBuiltTop = null;
           self._scrollSourceTop = null;
           if (contentChanged) self._invalidateScrollCache();
+          self._scrollBlocksDirty = true;
           self._buildScrollBlocks();
           self._scrollSourceDirty = true;
           self._updateScrollSource(true);
-          self._scheduleScrollPrewarm((affected.length || structural) ? 80 : 160);
+          self._scheduleScrollPrewarm((affected.length || structural) ? 30 : 80);
         }, 140);
       });
       try {
@@ -3419,8 +3604,66 @@
         });
       } catch (eMo) {}
     }
+    // Theme / font-size / font-load changes affect captured text metrics and
+    // theme colors across the whole scroller; observe once and invalidate the
+    // prepared cache (never rebuild blocks inside scroll frames).
+    if (typeof MutationObserver === 'function' && document.documentElement) {
+      this._scrollThemeMo = new MutationObserver(function () {
+        self._scheduleScrollStyleInvalidation();
+      });
+      try {
+        this._scrollThemeMo.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class', 'style', 'data-theme', 'data-mode',
+            'data-font-scale', 'data-neural-ui']
+        });
+        if (document.body) {
+          this._scrollThemeMo.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class', 'style', 'data-theme', 'data-mode',
+              'data-font-scale']
+          });
+        }
+      } catch (eThemeMo) {}
+    }
+    if (document.fonts) {
+      this._scrollFontToken = (this._scrollFontToken || 0) + 1;
+      var fontToken = this._scrollFontToken;
+      this._scrollFontHandler = function () {
+        if (fontToken !== self._scrollFontToken) return;
+        self._scheduleScrollStyleInvalidation();
+      };
+      try {
+        if (document.fonts.addEventListener) {
+          document.fonts.addEventListener('loadingdone', this._scrollFontHandler);
+        }
+      } catch (eFontEv) {}
+      try {
+        if (document.fonts.ready && typeof document.fonts.ready.then === 'function' &&
+            document.fonts.status !== 'loaded') {
+          document.fonts.ready.then(function () {
+            if (fontToken === self._scrollFontToken) {
+              self._scheduleScrollStyleInvalidation();
+            }
+          });
+        }
+      } catch (eFontReady) {}
+    }
+    try {
+      if (window.matchMedia) {
+        this._scrollSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        this._scrollSchemeHandler = function () {
+          self._scheduleScrollStyleInvalidation();
+        };
+        if (this._scrollSchemeQuery.addEventListener) {
+          this._scrollSchemeQuery.addEventListener('change', this._scrollSchemeHandler);
+        } else if (this._scrollSchemeQuery.addListener) {
+          this._scrollSchemeQuery.addListener(this._scrollSchemeHandler);
+        }
+      }
+    } catch (eScheme) {}
     this._updateScrollSource(true);
-    this._scheduleScrollPrewarm(120);
+    this._scheduleScrollPrewarm(0);
   };
 
   Scene.prototype.detachScroll = function () {
@@ -3433,6 +3676,31 @@
       try { this.vendor.scrollMo.disconnect(); } catch (e) {}
       this.vendor.scrollMo = null;
     }
+    if (this._scrollStyleTimer) {
+      clearTimeout(this._scrollStyleTimer);
+      this._scrollStyleTimer = 0;
+    }
+    if (this._scrollThemeMo) {
+      try { this._scrollThemeMo.disconnect(); } catch (eTh) {}
+      this._scrollThemeMo = null;
+    }
+    if (this._scrollFontHandler && document.fonts && document.fonts.removeEventListener) {
+      try { document.fonts.removeEventListener('loadingdone', this._scrollFontHandler); } catch (eFh) {}
+    }
+    this._scrollFontHandler = null;
+    this._scrollFontToken = (this._scrollFontToken || 0) + 1;
+    if (this._scrollSchemeQuery && this._scrollSchemeHandler) {
+      try {
+        if (this._scrollSchemeQuery.removeEventListener) {
+          this._scrollSchemeQuery.removeEventListener('change', this._scrollSchemeHandler);
+        } else if (this._scrollSchemeQuery.removeListener) {
+          this._scrollSchemeQuery.removeListener(this._scrollSchemeHandler);
+        }
+      } catch (eSh) {}
+    }
+    this._scrollSchemeQuery = null;
+    this._scrollSchemeHandler = null;
+    this._scrollBlocksDirty = true;
     if (this.vendor.scrollObserver) {
       try { this.vendor.scrollObserver.disconnect(); } catch (e) {}
       this.vendor.scrollObserver = null;
@@ -3459,6 +3727,9 @@
     }
     this._clearScrollMasks();
     this._scrollOverlayVisible = false;
+    if (this.root && this.root.removeAttribute) {
+      this.root.removeAttribute('data-scroll-effect');
+    }
     this._scrollEffectRect = null;
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     if (this.vendor.scrollEngine) {
@@ -3504,6 +3775,9 @@
     if (!out) return;
     if (this._scrollClipTop == null) this._layoutScrollViewport();
     this._scrollOverlayVisible = true;
+    if (this.root && this.root.setAttribute) {
+      this.root.setAttribute('data-scroll-effect', '1');
+    }
     out.style.clipPath = 'none';
     out.style.visibility = 'visible';
     this._scrollSourceDirty = true;
@@ -3513,6 +3787,9 @@
     var out = this.vendor.scrollOutput;
     this._scrollOverlayVisible = false;
     this._clearScrollMasks();
+    if (this.root && this.root.removeAttribute) {
+      this.root.removeAttribute('data-scroll-effect');
+    }
     if (!out) return;
     out.style.visibility = 'hidden';
   };
@@ -3533,14 +3810,14 @@
     // Clean hand-off: rows settle to the assembled state with the original
     // physics (~340ms), then the native DOM is revealed alone. A new scroll
     // before then cancels this timer synchronously in _onScroll.
-    this._scheduleScrollPrewarm(40);
+    this._scheduleScrollPrewarm(0);
     this._scrollHideTimer = setTimeout(function () {
       self._scrollHideTimer = 0;
       if (!self.vendor.scrollHost || !self._scrollSettling) return;
       if ((self.vendor.scrollHost.scrollTop || 0) !== settleTop) return;
       self._updateScrollSource(true);
       self._hideScrollOverlay();
-    }, 420);
+    }, 560);
   };
 
   Scene.prototype._settleScrollImmediate = function (reason) {
@@ -3734,6 +4011,9 @@
       var vw = window.innerWidth || this.cssW || 1440;
       var vh = window.innerHeight || this.cssH || 900;
       var doc = (el.ownerDocument) || document;
+      if (el.matches && el.matches('#scope-panel, .scope-panel, .nc-scope-select-effect')) {
+        return null;
+      }
       if (el.matches && el.matches('.modal-backdrop')) {
         var inside = el.querySelector(
           '.modal-card, [role="dialog"], .shop-modal__panel, ' +
@@ -4557,6 +4837,9 @@
     var nowMs0 = Date.now();
     var target = opts._resolvedTarget ? el : this._pickRevealElement(el);
     if (!target || !target.getBoundingClientRect) return;
+    try {
+      if (target.closest && target.closest('#scope-panel, .scope-panel, .nc-scope-select-effect')) return;
+    } catch (eScopeRev) {}
     // Explicit trigger dedupe: repeated route/poll hooks in one action must
     // not replay the transition over already working content. Composition
     // groups use their own root dedupe and always render every target.

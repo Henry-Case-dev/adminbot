@@ -6,9 +6,9 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 =================================== FAILURES ===================================
 ___________ TestFactIdWritePath.test_memorize_writes_fact_id_on_edge ___________
 
-self = <tests.test_graph_scoring_round1018.TestFactIdWritePath object at 0x718d6be4a8d0>
-db = <services.database.DatabaseService object at 0x718d5feec7a0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x718d62057cb0>
+self = <tests.test_graph_scoring_round1018.TestFactIdWritePath object at 0x7b99bc149400>
+db = <services.database.DatabaseService object at 0x7b99b276f5f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b99b2102d50>
 
     @pytest.mark.asyncio
     async def test_memorize_writes_fact_id_on_edge(self, db, monkeypatch):
@@ -34,7 +34,7 @@ E       assert (None is not None)
 
 tests/test_graph_scoring_round1018.py:377: AssertionError
 ------------------------------ Captured log call -------------------------------
-ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797780878 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=1 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
+ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797808689 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=1 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
 ERROR    services.summary_memory:summary_memory.py:4689 graphrag memorize: unexpected failure | chat_id=1 | source=chat_history
 Traceback (most recent call last):
   File "/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/services/summary_memory.py", line 4665, in memorize_facts
@@ -59,8 +59,8 @@ ___________________ test_visible_status_is_single_worst_fact ___________________
 >           assert block.count('v-if="cogStatus.kind !== \'ready\'"') == 1, name
 E           AssertionError: встроенный
 E           assert 0 == 1
-E            +  where 0 = <built-in method count of str object at 0x18c66d50>('v-if="cogStatus.kind !== \'ready\'"')
-E            +    where <built-in method count of str object at 0x18c66d50> = 'data-cog-map\n                 :data-cog-state="cogStatus.kind">\n              <!-- CMV-D §2.3 спеки: на телефоне пе...div class="intel-title text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph(\'psychology\') }}</span> '.count
+E            +  where 0 = <built-in method count of str object at 0x2e3c51e0>('v-if="cogStatus.kind !== \'ready\'"')
+E            +    where <built-in method count of str object at 0x2e3c51e0> = 'data-cog-map\n                 :data-cog-state="cogStatus.kind">\n              <!-- CMV-D §2.3 спеки: на телефоне пе...div class="intel-title text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph(\'psychology\') }}</span> '.count
 
 tests/test_evol_cog_map_widget.py:305: AssertionError
 ______________________ test_completeness_line_is_neutral _______________________
@@ -161,12 +161,12 @@ ___________________________ test_cmv_node_suites_run ___________________________
                 [node, os.path.join("tests", "js", script)],
                 capture_output=True, text=True, timeout=120, cwd=ROOT)
 >           assert res.returncode == 0, script + ": " + res.stderr[-2000:]
-E           AssertionError: evol_cog_scene_test.js: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58471
+E           AssertionError: evol_cog_scene_test.js: /scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58485
 E                     if (this._prefersReducedMotion()) return false;
 E                              ^
 E
 E             TypeError: this._prefersReducedMotion is not a function
-E                 at Object._cogRequestFrame (/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58471:18)
+E                 at Object._cogRequestFrame (/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/web/app.js:58485:18)
 E                 at cycles (/scratch/worktrees/b09e23f3a1543f6e/R04-06-6911d338aab9-9f01bf7e/tests/js/evol_cog_scene_test.js:398:11)
 E
 E             Node.js v22.24.0
@@ -217,4 +217,4 @@ FAILED tests/test_evol_cog_map_widget.py::test_adapter_loaded_before_app - as...
 FAILED tests/test_evol_cog_map_widget.py::test_cmv_one_frame_owner_and_visibility_pause
 FAILED tests/test_evol_cog_map_widget.py::test_cmv_node_suites_run - Assertio...
 FAILED tests/test_evol_cog_map_widget.py::test_cmv_d_states_error_and_chat_switch_are_honest
-8 failed, 53 passed, 2 warnings in 6.90s
+8 failed, 53 passed, 2 warnings in 7.98s

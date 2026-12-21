@@ -1,0 +1,17 @@
+{
+ "ctrlk": {
+  "palette": true,
+  "paletteVisible": true,
+  "panel": false,
+  "roots": 0,
+  "canvases": 0,
+  "vueOpen": false
+ },
+ "modal": {
+  "modal": true,
+  "panel": false,
+  "roots": 0,
+  "vueOpen": false
+ },
+ "ok": true
+}

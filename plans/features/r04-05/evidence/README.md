@@ -201,19 +201,81 @@ Rendered-проба на независимой синтетической БД 
 (было 4 узла/33 ребра вне full), chat -1002 420/900 ⊂ 800/2400, chat -1001
 65/6 ⊂ 155/6; missing nodes/edges = 0/0, counters/totals равны, `all_subset_ok:
 true`, load-more только добавляет. Initial core (420/900, 572 КБ ответа) готов
-через 2 879 мс от старта навигации (1 480 мс после app-ready), full 1.25 МБ
-fixture; клик «Показать больше» → full 800/2400 ready за 548.5 мс, ровно 2
-map-запроса (`detail=core`, затем `detail=full`); все 13 сценариев `ok`,
-overflowX=false на 320/390/768/1024/1440, поиск/фильтры/fullscreen работают.
+через 2 186 мс от старта навигации (964 мс после app-ready), full 1.25 МБ
+fixture; клик «Показать больше» → full 800/2400 ready за 543.7 мс, ровно 2
+map-запроса (`detail=core`, затем `detail=full`); все 15 сценариев `ok`
+(включая slow_status и vis_failure), overflowX=false на 320/390/768/1024/1440,
+поиск/фильтры/fullscreen работают.
+
+## Live 2.58.373 fix — ранний fingerprint preload vis-network
+
+Независимая live-проверка production 2.58.373 (`090e3257d`, official Telegram
+Web K Mini App) показала: cold Status→map core ready **14.2–20.1 с** на 4
+холодных загрузках и 2 timing-пробах (`17740/14758/17744/20125/17617/17758 мс`)
+при том, что сам map API отвечал `0.33–1.9 с`, запросов `detail=core` было
+ровно 1, subset `0` missing. Причина: ленивый **unversioned/no-store**
+`/static/vendor/vis-network/vis-network.min.js` запрашивался через ~4.4–4.8 с
+после старта полного `/api/status` (~3.9 с, ~20 с timeout/failure), и его ответ
+задерживался на **12–19 с**; прямой fetch позже — 556 мс. Это отчёт
+`validation.md` в live-373 (root evidence, не изменялся); R04-05 данные/UX
+(1 core/full, subset 0 missing, search/filter/fullscreen, warm/chat) проходили.
+
+Исправление:
+- `web/index.html`: в `<head>` до CSS/app.js добавлен
+  `<link rel="preload" as="script"
+  href="/static/vendor/vis-network/vis-network.min.js?v=__APP_VERSION__"
+  data-cog-vis-preload>`. Браузер начинает fetch на этапе разбора HTML (до
+  app.js и полного `/api/status`); preload не блокирует boot (в отличие от
+  defer-скрипта). Существующий `_fingerprint_html` превращает URL в
+  `?v=<APP_VERSION>&h=<12hex>`; `CacheControlStaticFiles` отдаёт его
+  `public, max-age=31536000, immutable`, без h/неверный h — `no-store`.
+  Внешних CDN нет, CSP остаётся `script-src 'self'`.
+- `web/app.js` (`ensureVisNetwork`): ленивое подключение `<script>` берёт
+  **тот же href** из preload-link (версия+hash, без дубля/нового URL),
+  повторные вызовы переиспользуют `_visPromise`; fallback остаётся self-host
+  путём. При ошибке загрузки vis честно `renderer_failed`/`cognitionMapVisMissing`
+  без canvas и с видимым сообщением «визуализация недоступна — данные и
+  счётчики сохранены», без фиктивной карты.
+- Тесты: `test_admin_ui_r2_corrective.py::test_vis_network_preloaded_versioned_and_immutable`
+  (preload до app.js, hash, immutable/no-store), JS
+  `admin_ui_r2_corrective_04_cogmap_test.js` (reuse preload href + promise,
+  onerror=false), новый `tests/test_r04_05_vis_preload_live.py` — реальный
+  Chromium: fixture задерживает полный `/api/status` на 20 с и vis-ответ на
+  15 с, если он запрошен уже после старта full status; карта должна быть
+  ready ≤8000 мс, vis preload versioned+h и стартует до full status; отдельный
+  сценарий vis_http=500 → `renderer_failed`, canvas 0, видимый текст. Оба
+  теста проходят.
+
+Локальная production-like before/after (одинаковый fixture-window, независимая
+синтетическая БД 50 888 узлов/111 565 рёбер; `live373_fix/{before,after}/report.json`,
+`live373_fix/summary.json`, скриншоты `slow_status_cold_1440.jpg`,
+`vis_failure_1440.jpg`):
+- до (baseline web из `git archive e2127d5… web`): vis запрошен **после** старта full status
+  (`status_already_started=true`), unversioned URL, серверная задержка 15 с →
+  map ready timeout >9000 мс, state `not_loaded`, canvas 0 (при данных 420/900);
+- после: preload versioned+h стартует ~49–60 мс (до full status), ответ
+  ~10–43 мс, map core ready **2 292 мс** (fixture) / **3 398 мс** (live373_fix),
+  state `ready`, 420/900, ровно 1 `detail=core`; full Show More 543.7 мс;
+  vis failure → `renderer_failed`, canvas 0, сообщение видно.
+- initial boot/perf не ухудшился: `production_like_after` success `app_ready
+  1 222 мс` (предыдущий e2127-прогон 1 399 мс на том же стенде, разброс хоста),
+  map ready 2 186 мс (ранее 2 879 мс), все 15 сценариев `ok`, overflowX=false
+  на 320–1440, поиск/фильтры/fullscreen/ошибки/leave/20 cycles сохранены.
+- Live production after этого кандидата остаётся **NOT_VERIFIED** до деплоя
+  и R04-06; полная latency `/api/status` — отдельный предмет R05-PERF.
 
 ## Проверки (актуальный кандидат)
 
 - Python: `tests/test_r04_05_cognitive_map.py` — 10 passed (core/full,
   production-like subset invariant для global и chat -1002, single-flight,
   read-only изолированное соединение).
-  `tests/test_r04_05_cognitive_map.py tests/test_evol_cog_map_api.py
+  `tests/test_r04_05_vis_preload_live.py` — 2 passed (реальный Chromium:
+  preload/hash/immutable, map ready при задержанном full status, vis failure).
+  Группа `tests/test_r04_05_cognitive_map.py tests/test_r04_05_vis_preload_live.py
+  tests/test_admin_ui_r2_corrective.py tests/test_admin_ui_r2_corrective_02.py
+  tests/test_webapp_round1013_f5_ui.py tests/test_evol_cog_map_api.py
   tests/test_mem08_search_read_model.py tests/test_webapp_round1015_graph.py
-  tests/test_smoke_round1016_graph.py` — 97 passed.
+  tests/test_smoke_round1016_graph.py` — 130 passed.
   `tests/test_graph_scoring_round1018.py` — 19 passed / 1 pre-existing failed
   (`test_memorize_writes_fact_id_on_edge`: TypeError `role` в старом моке,
   воспроизводится на базе).
@@ -234,10 +296,13 @@ overflowX=false на 320/390/768/1024/1440, поиск/фильтры/fullscreen
 ## Остаточные риски / live
 
 - Production-профиль выполнен read-only на БД production без деплоя
-  кандидата; фактический deployed-замер после выката и Telegram
+  кандидата; фактический deployed-замер после выката (включая vis preload
+  cache headers и cold map ≤8 с при медленном full status) и Telegram
   Android/Desktop остаются NOT_VERIFIED до деплоя; чек-лист и read-only
-  HTTP-скрипт (full+core, warm/cold, <8000 мс) — в `POSTDEPLOY-R04-06.md` и
-  `scripts/postdeploy_r0405_http_check.py`.
+  HTTP-скрипт (full+core, warm/cold, <8000 мс, preload/hash/immutable) — в
+  `POSTDEPLOY-R04-06.md` и `scripts/postdeploy_r0405_http_check.py`.
+  Полная latency `/api/status` (до ~60 с) не входит в этот фикс и относится к
+  R05-PERF.
 - TTL кеша 15 с означает возможную задержку отражения самых свежих изменений
   памяти до 15 с (в пределах клиентского 30-секундного кеша и `fresh=1` на
   ручном повторе); отдельной сложной инвалидации не вводилось.

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -55,6 +56,24 @@ def _call(base: str, path: str, params: dict | None = None):
         return exc.code, raw, (time.perf_counter() - t) * 1000.0
 
 
+def _call_headers(base: str, path: str, params: dict | None = None):
+    url = base.rstrip("/") + path
+    if params:
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, method="GET")
+    init = os.environ.get("ADMINBOT_INIT_DATA", "")
+    if init:
+        req.add_header("X-Telegram-Init-Data", init)
+    t = time.perf_counter()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+            return resp.status, raw, (time.perf_counter() - t) * 1000.0, dict(resp.headers)
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        return exc.code, raw, (time.perf_counter() - t) * 1000.0, dict(exc.headers)
+
+
 def main():
     base = os.environ.get("ADMINBOT_BASE_URL", "").strip()
     init = os.environ.get("ADMINBOT_INIT_DATA", "").strip()
@@ -72,11 +91,43 @@ def main():
     out["healthz"] = {"http": code, "ms": round(ms, 1),
                       "version": (health or {}).get("version"),
                       "status": (health or {}).get("status")}
+    # R04-05 live-373: map library must be early-preloaded with a versioned
+    # content-hash URL and served immutable (no late unversioned no-store fetch).
+    web_code, web_raw, web_ms, _ = _call_headers(base, "/web/")
+    web_html = web_raw.decode("utf-8", errors="replace") if web_code == 200 else ""
+    m = re.search(
+        r"(/static/vendor/vis-network/vis-network\.min\.js\?v=[^\"&\']+"
+        r"&h=[0-9a-f]{12})", web_html)
+    vis_ok = False
+    vis_info = {"web_http": web_code, "web_ms": round(web_ms, 1)}
+    if m:
+        vis_url = m.group(1)
+        vcode, vraw, vms, vheaders = _call_headers(base, vis_url)
+        cache_ctl = (vheaders.get("Cache-Control")
+                     or vheaders.get("cache-control") or "")
+        preload_tag = web_html.rfind('<link rel="preload" as="script"')
+        app_idx = web_html.find("/web/app.js?v=")
+        vis_info.update({
+            "preload_url": vis_url,
+            "preload_before_app": bool(preload_tag >= 0
+                                       and app_idx > preload_tag),
+            "asset_http": vcode, "asset_ms": round(vms, 1),
+            "asset_bytes": len(vraw),
+            "cache_control": cache_ctl,
+        })
+        vis_ok = bool(vcode == 200 and len(vraw) > 100000
+                      and "immutable" in cache_ctl
+                      and "max-age=31536000" in cache_ctl
+                      and vis_info["preload_before_app"])
+    else:
+        vis_info["error"] = "versioned preload vis-network URL not found"
+    out["vis_preload"] = vis_info
+
     chat = os.environ.get("ADMINBOT_CHAT_ID", "").strip()
     scopes = [("global", None)]
     if chat:
         scopes.append(("chat", chat))
-    ok = code == 200 and out["healthz"]["status"] == "ok"
+    ok = code == 200 and out["healthz"]["status"] == "ok" and vis_ok
     def _map_call(params):
         code, raw, ms = _call(base, "/api/memory/cognitive-map", params)
         try:

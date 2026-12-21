@@ -12,6 +12,105 @@
 (function () {
   'use strict';
 
+  // R05-PERF: the compact splash uses inline critical CSS; full stylesheets
+  // are disabled in HTML and fetched only now that the app bundle is
+  // executing, so their bytes never compete with app.js on the critical path.
+  var _r05BootStylesPromise = null;
+  try {
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      if (window.__adminbotActivateStyles) {
+        window.__adminbotActivateStyles();
+      } else {
+        var _r05Links = document.querySelectorAll('link[data-boot-style]');
+        for (var _r05i = 0; _r05i < _r05Links.length; _r05i++) {
+          _r05Links[_r05i].disabled = false;
+          _r05Links[_r05i].setAttribute('media', 'all');
+        }
+      }
+      var _r05StyleLinks = document.querySelectorAll('link[data-boot-style]');
+      if (_r05StyleLinks.length && typeof Promise !== 'undefined') {
+        _r05BootStylesPromise = new Promise(function (resolve) {
+          var left = _r05StyleLinks.length;
+          var done = function () {
+            left--;
+            if (left <= 0) resolve();
+          };
+          for (var j = 0; j < _r05StyleLinks.length; j++) {
+            var lk = _r05StyleLinks[j];
+            try {
+              if (lk.sheet && lk.sheet.cssRules) { done(); continue; }
+            } catch (eSheet) {}
+            lk.addEventListener('load', done, { once: true });
+            lk.addEventListener('error', done, { once: true });
+          }
+        }).then(function () {
+          window.__adminbotBootStylesSettled = true;
+        });
+      } else {
+        window.__adminbotBootStylesSettled = true;
+      }
+      window.__adminbotBootStylesReady = _r05BootStylesPromise;
+    }
+  } catch (_r05StyleErr) {
+    try { window.__adminbotBootStylesSettled = true; } catch (e2) {}
+  }
+
+  // R05-PERF: start the /api/me preflight before Vue compiles the large
+  // in-DOM template so the auth RTT overlaps compilation instead of following
+  // it. The result is consumed by loadMe(); failures fall back to api() so the
+  // existing 401/authLocked handling stays authoritative.
+  var _r05BootMePromise = null;
+  try {
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      var _r05BootInitData = getInitData();
+      if (_r05BootInitData) {
+        _r05BootMePromise = fetch('/api/me', {
+          headers: { 'X-Telegram-Init-Data': _r05BootInitData }
+        }).then(function (resp) {
+          if (!resp || !resp.ok) return null;
+          return resp.json().catch(function () { return null; });
+        }).catch(function () { return null; });
+        window.__adminbotBootMe = _r05BootMePromise;
+        var _r05Hdr = { 'X-Telegram-Init-Data': _r05BootInitData };
+        window.__adminbotBootAccessCtx = Promise.all([
+          fetch('/api/access/me', { headers: _r05Hdr }).then(function (r) {
+            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
+          }).catch(function () { return null; }),
+          fetch('/api/access/chats', { headers: _r05Hdr }).then(function (r) {
+            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
+          }).catch(function () { return null; }),
+        ]);
+        // Fast summary preflight also overlaps Vue's large template compile.
+        // It resolves to an outcome (never rejects) and is consumed once by
+        // loadStatus with the same timeout/404/error semantics as api().
+        var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
+        var _r05SumTimedOut = false;
+        var _r05SumStartedAt = Date.now();
+        var _r05SumTimer = setTimeout(function () {
+          _r05SumTimedOut = true;
+          try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
+        }, 7000);
+        window.__adminbotBootSummaryAbort = _r05SumCtl;
+        window.__adminbotBootSummary = fetch('/api/status/summary', {
+          headers: _r05Hdr,
+          signal: _r05SumCtl ? _r05SumCtl.signal : null
+        }).then(function (resp) {
+          clearTimeout(_r05SumTimer);
+          return resp.json().catch(function () { return null; }).then(function (data) {
+            return { ok: !!resp.ok, status: resp.status, data: data,
+                     startedAt: _r05SumStartedAt, receivedAt: Date.now() };
+          });
+        }).catch(function (eErr) {
+          clearTimeout(_r05SumTimer);
+          return { ok: false, status: 0, error: eErr,
+                   aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
+                   timeout: _r05SumTimedOut,
+                   startedAt: _r05SumStartedAt, receivedAt: Date.now() };
+        });
+      }
+    }
+  } catch (_r05BootMeErr) { _r05BootMePromise = null; }
+
   // D05 (§18E.7/U8): минимум известных исходов для показа процента
   // полезности; меньше — «Недостаточно данных» (не 0%).
   var D05_USEFULNESS_MIN_KNOWN = 5;
@@ -1331,6 +1430,20 @@
       title: 'Direct: финальный ответ (Writer)',
       description: 'Преобразует план и данные в готовый ответ; характер задаётся отдельно.',
     },
+    // R05-UX: human names instead of internal «circuit breaker» terms.
+    // Original technical labels remain available in details/search.
+    'flags.llm_cb_enabled': {
+      title: 'Пауза после ошибок',
+      description: 'Временно не обращаться к модели после серии ошибок. Техническое имя: circuit breaker.',
+    },
+    'models.llm_cb_failure_threshold': {
+      title: 'Ошибок подряд до паузы',
+      description: 'Сколько сбоев подряд включают паузу после ошибок. Техническое имя: LLM_CB_FAILURE_THRESHOLD.',
+    },
+    'models.llm_cb_cooldown_seconds': {
+      title: 'Длительность паузы после ошибок, сек',
+      description: 'Сколько времени модель не опрашивается после серии сбоев. Техническое имя: LLM_CB_COOLDOWN_SECONDS.',
+    },
   };
   var MODULE_PROMPT_GROUPS = {
     mod_factcheck: 'prompts_factcheck',
@@ -1396,15 +1509,30 @@
   // группа. Поля/значения/транспорт не меняются (180/360 сохранены).
   // MODEL-ROUTING-UX-01 §0.4: four internal sections of the rebuilt page.
   var MODEL_CENTER_SECTIONS = [
-    { id: 'text', label: 'Текстовые модели',
-      hint: 'Ответы, служебные задачи и индивидуальные назначения' },
+    { id: 'text', label: 'Ответы',
+      hint: 'Основная модель, внутренние задачи и отдельные назначения' },
     { id: 'media', label: 'Медиа',
-      hint: 'Распознавание изображений, транскрибация, видео и генерация' },
-    { id: 'embed', label: 'Эмбеддинги',
-      hint: 'Модель памяти, резервные профили и квоты' },
-    { id: 'reliability', label: 'Надёжность',
-      hint: 'Таймауты, повторы, circuit breaker и технические подключения' },
+      hint: 'Распознавание, расшифровка, видео и изображения' },
+    { id: 'embed', label: 'Память',
+      hint: 'Модели эмбеддингов, резервные профили и квоты' },
+    { id: 'reliability', label: 'Сбои и повторы',
+      hint: 'Таймауты, повторы и пауза после ошибок' },
   ];
+  // R05-UX: human primary names for internal model stages. Raw technical
+  // names stay searchable and visible in expandable details.
+  var MODEL_TASK_UI_LABELS = {
+    'direct.l1': 'Когда отвечать',
+    'direct.writer': 'Текст ответа',
+    'Планировщик ответа (L1)': 'Когда отвечать',
+    'Финальный ответ (Writer)': 'Текст ответа',
+  };
+  // R05-UX: technical terms stay searchable/detail-visible even when the
+  // primary UI label is human-friendly.
+  var CONFIG_ITEM_SEARCH_ALIASES = {
+    'flags.llm_cb_enabled': ['circuit breaker', 'предохранитель', 'llm_cb_enabled'],
+    'models.llm_cb_failure_threshold': ['circuit breaker', 'предохранитель', 'llm_cb_failure_threshold'],
+    'models.llm_cb_cooldown_seconds': ['circuit breaker', 'предохранитель', 'llm_cb_cooldown_seconds'],
+  };
   // Блоки-подключения, которые редактируются прямо в двух базовых карточках
   // («Основная модель» / «Служебная модель»), а не в отдельной секции.
   var MODEL_ROLE_HOSTED_BLOCKS = ['direct', 'service_models'];
@@ -1422,11 +1550,11 @@
   var PROVIDER_GROUPS = [
     { id: 'prov_text', title: 'Ответы', section: 'text',
       blocks: ['direct'] },
-    { id: 'prov_service', title: 'Служебные задачи', section: 'text',
+    { id: 'prov_service', title: 'Внутренние задачи', section: 'text',
       blocks: ['service_models'] },
     { id: 'prov_background', title: 'Фоновые задачи', section: 'text',
       blocks: ['intel_history', 'intel_background', 'intel_reflection'] },
-    { id: 'prov_stt', title: 'Распознавание речи', section: 'media',
+    { id: 'prov_stt', title: 'Расшифровка речи', section: 'media',
       blocks: ['transcription'] },
     { id: 'prov_video', title: 'Видео', section: 'media',
       blocks: ['video_summary'] },
@@ -1434,9 +1562,9 @@
       blocks: ['vision'] },
     { id: 'prov_images', title: 'Генерация изображений', section: 'media',
       blocks: ['image_generation'] },
-    { id: 'prov_embeddings', title: 'Эмбеддинги', section: 'embed',
+    { id: 'prov_embeddings', title: 'Модели эмбеддингов', section: 'embed',
       blocks: ['embeddings'] },
-    { id: 'prov_policy', title: 'Время ответа и защита', section: 'reliability',
+    { id: 'prov_policy', title: 'Сбои и повторы', section: 'reliability',
       blocks: ['llm_guard'] },
   ];
   // Модуль → блоки-подключения для его вкладки «Модели» (§46/§49).
@@ -1510,7 +1638,7 @@
             { key: 'keys.llm_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'direct_fallback', title: 'Запасная модель',
-          modules: 'Прямые ответы (фолбэк)',
+          modules: 'Прямые ответы (резерв ответов)',
           fields: [
             { key: 'models.llm_fallback_display_name', label: 'Название модели', role: '' },
             { key: 'models.llm_fallback_base_url', label: 'Адрес сервера', role: 'base_url' },
@@ -1529,7 +1657,7 @@
             { key: 'keys.groq_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'transcribe_openrouter', title: 'Запасная модель транскрибации',
-          modules: 'Транскрибация (фолбэк)',
+          modules: 'Транскрибация (резерв ответов)',
           note: 'Адрес и ключ общие с блоком «Саммаризация видео» — один аккаунт OpenRouter',
           fields: [
             { key: 'models.openrouter_transcribe_display_name', label: 'Название модели', role: '' },
@@ -1551,7 +1679,7 @@
             { key: 'keys.openrouter_api_key', label: 'Ключ', role: 'api_key', secret: true },
           ] },
         { id: 'video_fallback', title: 'Запасная модель саммаризации видео',
-          modules: 'Саммаризация видео (фолбэк)',
+          modules: 'Саммаризация видео (резерв ответов)',
           fields: [
             { key: 'models.openrouter_display_name', label: 'Название модели', role: '' },
             { key: 'models.openrouter_base_url', label: 'Адрес сервера', role: 'base_url' },
@@ -1718,13 +1846,14 @@
     // глобальные для всего бота и применяются к следующему вызову без
     // перезапуска (hot-apply LLMClient). Предел попытки НЕ является дедлайном
     // всего исследования. Backoff/CB остаются в расширенных настройках.
-    { id: 'llm_guard', title: 'Таймауты и защита',
+    { id: 'llm_guard', title: 'Таймауты, повторы и пауза после ошибок',
       // MAJOR-1: не сетевой провайдер — тест-кнопки нет; значения не
       // отправляются как `model` (role '').
       testable: false,
       note: 'Весь бот: применяется к следующему вызову без перезапуска. '
         + 'Таймаут — ожидание одного ответа; предел попытки — все повторы '
-        + 'одной основной попытки, он не ограничивает всё исследование.',
+        + 'одной основной попытки, он не ограничивает всё исследование. '
+        + 'Технические настройки защитного переключателя: circuit breaker.',
       fields: [
         { key: 'models.llm_timeout', label: 'Таймаут одного запроса, сек', role: '' },
         { key: 'models.llm_max_retries', label: 'Повторов при сбое', role: '' },
@@ -2183,6 +2312,10 @@
   // B07: человекочитаемое имя группы «Временной фактчек» внутри Фактчека —
   // название раздела ТЗ «Время/источники» (кривой слэш — только в ТЗ).
   var CONFIG_GROUP_DISPLAY = {
+    models_llm_guard: {
+      title: 'Пауза после ошибок и защита',
+      description: 'Таймауты, повторы и временная пауза после серии ошибок провайдера.',
+    },
     temporal_factcheck: {
       title: 'Время и источники',
       description: ('Как фактчек относится ко времени утверждений: режим '
@@ -3328,6 +3461,28 @@
 
   function _markAppReady() {
     try {
+      if (typeof window !== 'undefined' && window.__adminbotBootStylesReady
+          && !window.__adminbotBootStylesSettled) {
+        if (!window.__adminbotWaitStylesQueued) {
+          window.__adminbotWaitStylesQueued = true;
+          var _styleWaitDone = false;
+          var _styleWaitFinish = function () {
+            if (_styleWaitDone) return;
+            _styleWaitDone = true;
+            window.__adminbotWaitStylesQueued = false;
+            window.__adminbotBootStylesSettled = true;
+            if (window.__adminbotWaitStylesTimer) {
+              clearTimeout(window.__adminbotWaitStylesTimer);
+              window.__adminbotWaitStylesTimer = null;
+            }
+            _markAppReady();
+          };
+          window.__adminbotWaitStylesTimer = setTimeout(_styleWaitFinish, 4000);
+          Promise.resolve(window.__adminbotBootStylesReady).then(
+            _styleWaitFinish, _styleWaitFinish);
+        }
+        return;
+      }
       if (document.body) document.body.classList.add('app-ready');
       var root = document.getElementById('app');
       if (root) {
@@ -3339,6 +3494,17 @@
       if (splash) splash.setAttribute('aria-busy', 'false');
       if (typeof window !== 'undefined' && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent('adminbot-app-ready'));
+      }
+      if (!window.__adminbotStatusGridScheduled) {
+        window.__adminbotStatusGridScheduled = true;
+        var showGrid = function () {
+          try { if (typeof _appVm !== 'undefined' && _appVm) _appVm.statusGridReady = true; } catch (eG) {}
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(function () { requestAnimationFrame(showGrid); });
+        } else {
+          setTimeout(showGrid, 0);
+        }
       }
     } catch (e) { /* не критично */ }
   }
@@ -3500,6 +3666,7 @@
   var _boundBackApi = null;   // R10.5-1: к какому объекту уже привязан onClick
   var _routeApplied = false;
   var _onHashChange = null;
+  var _onScopeOutside = null;  // R05-FX-02: outside tap closes real scope list
   var _onResize = null;       // F1 (§6/§7): пересчёт shell-режима
   var _onVV = null;           // HOTFIX10: visualViewport → resize OGL-фона
   var _onKeydown = null;      // MODERATE-2: глобальный Esc (закрытие модалки)
@@ -8285,6 +8452,8 @@
       providerBlocks: PROVIDER_BLOCKS,
       textRouting: null,
       textTasks: [],
+      effectiveSlots: null,
+      neuralLlmExpanded: {},
       textRoutingLoading: false,
       textRoutingError: false,
       textRoutingRequestId: 0,
@@ -8292,6 +8461,9 @@
         blockResults: {},
         blockTesting: {},
         blockSaving: {},
+        // R05-UX: persistent per-block save error (failure keeps inputs/drafts;
+        // user can retry with the same «Сохранить» button).
+        blockSaveError: {},
         // MODEL-SWAP-01..05: смена embedding-модели — предупреждение,
         // подтверждение и фоновая перестройка. Значения — только снимки
         // существующих API (GET /api/memory/embedding-change[/preview]);
@@ -8304,6 +8476,7 @@
         // подключения («Настроить»). Значение — только UI-состояние раскрытия;
         // сохранение идёт существующим F0 write-path (`saveBlock`).
         connectionSettingsOpen: {},
+        roleEditorReturnFocus: {},
         // MODEL-ROUTING-UX-01 §0.4: internal sections of the rebuilt Models &
         // Connections page, the per-task registry and its shared editor.
         modelCenterSection: 'text',
@@ -8525,6 +8698,10 @@
         scopeOpen: false,
         scopeSearch: '',
         scopeFocus: -1,
+        // Stable keyboard-focus target by option key (never an array index
+        // across filtering). scopeFocus stays its current index for legacy
+        // callers and is normalized only together with scopeFocusKey.
+        scopeFocusKey: '',
         // F6 round 10.21 (T-1993/L-4): коллизионное позиционирование панели
         // выбора контекста (иначе при коротком заголовке вкладки `right:0` +
         // min-width 260px выводил панель за левый край вьюпорта).
@@ -9309,6 +9486,7 @@
         cogMapDetail: 'core',
         cogMapCoreActive: false,
         cogMapFullAvailable: false,
+        cogLoadMoreNoResult: false,
         // F2 (graph-frontend-physics-search-round1015, ТЗ §1 frontend):
         // «Поиск по графу» — центрирование камеры на узле по имени.
         graphSearchQuery: '',          // строка поиска (v-model.trim)
@@ -9387,6 +9565,13 @@
         statusDetailBusy: false,
         statusSummaryAt: 0,
         statusFullAt: 0,
+        statusSummaryAttemptAt: 0,
+        statusSummaryResult: '',
+        statusDetailAttemptAt: 0,
+        statusDetailResult: '',
+        // R05-PERF: offscreen status diagnostics render after the compact
+        // first screen (hero summary/brain) has been painted.
+        statusGridReady: false,
         viewportWidth: (typeof window !== 'undefined' && window.innerWidth) || 1024,
         // Measured content width of the real progress-bar containers and the
         // actual monospace cell width (filled after mount/route render/resize)
@@ -9581,6 +9766,7 @@
         logWarnCount: null,
         logCountsError: '',
         logCountsBusy: false,
+        logPeriod: null,
         // ── mca-17a (10.27, carry-over §94.5/SC-14): аддитивные фильтры
         // связанных событий trace в СУЩЕСТВУЮЩЕМ log viewer (без новых
         // панелей/маршрутов/endpoint; переход из карточки — по ID).
@@ -10909,7 +11095,10 @@
         var existing = {};
         (task.choices || []).forEach(function (c) { existing[c.id] = true; });
         return (this.modelConnections || [])
-          .filter(function (conn) { return conn && conn.has_key; })
+          .filter(function (conn) {
+            return conn && conn.has_key
+              && (conn.purpose || 'chat') === 'chat';
+          })
           .map(function (conn) {
             return self.connectionChoice(conn);
           }).filter(function (c) { return !existing[c.id]; });
@@ -10950,7 +11139,9 @@
         (this.textTasks || []).forEach(function (t) {
           if (onlyOwn && t.source === 'inherited') return;
           if (q) {
-            var hay = [t.label, t.description, t.group, t.id,
+            var hay = [t.label, self.modelTaskDisplayLabel(t),
+                       self.modelTaskTechnicalLabel(t),
+                       t.description, t.group, t.id,
                        self.modelTaskModelLabel(t),
                        self.modelTaskChainLine(t)].join(' ').toLowerCase();
             if (hay.indexOf(q) < 0) return;
@@ -11218,13 +11409,13 @@
           return 'Нет доступа к разделу «Модули»';
         }
         var f = this.moduleFilter || 'all';
-        if (this.moduleSearch) return 'Ничего не найдено. Очистить поиск.';
+        if (this.moduleSearch) return 'Ничего не найдено.';
         if (f === 'on') return 'В этой области нет включённых модулей';
         if (f === 'off') return 'В этой области нет выключенных модулей';
         if (f === 'issues') {
           return 'В этой области нет модулей, требующих внимания';
         }
-        return 'Ничего не найдено. Очистить поиск.';
+        return 'В этой области нет доступных модулей';
       },
       // 3.5.1: активная вкладка — конфиг (generic-рендер по sources)
       currentTabIsConfig: function () {
@@ -12960,6 +13151,15 @@
         return 'Сердцебиение сервера: ' + this.heartbeat.label +
           (this.hbReason ? ' — ' + this.hbReason : '') +
           '; ЭКГ декоративна';
+      },
+      heartbeatLoadNote: function () {
+        var tip = this.heartbeatTip || {};
+        var stale = this.neuralStatusFreshness && (this.neuralStatusFreshness.stale
+          || this.neuralStatusFreshness.error);
+        var cpu = tip.cpu || '—';
+        var when = stale ? 'данные устарели' : ('замер ' + (tip.updated || '—'));
+        return 'CPU, ' + cpu + ' · реальная нагрузка · ' + when +
+          ' · ритм ЭКГ условный';
       },
       // ASCII-01/02: real received CPU series adapter for original ascii.rest
       // heartbeat renderer (no synthetic BPM/PQRST). Big number uses the same
@@ -15926,12 +16126,9 @@
         }
         out.push({
           key: 'api',
-          text: 'из API ' + (api.nodes || 0) + ' узлов · '
+          text: 'загружено ' + (api.nodes || 0) + ' узлов · '
             + (api.edges || 0) + ' связей',
         });
-        // «На экране» отличается от «в фильтре» только когда на экране реально
-        // что-то свёрнуто в районы (LOD 0) — иначе это одно и то же число и
-        // второй строкой оно было бы шумом, а не различием.
         var aggregated = screen.aggregated || 0;
         if (aggregated > 0) {
           out.push({
@@ -15940,11 +16137,18 @@
               + ' · ' + (screen.aggregates || 0) + ' районов ('
               + aggregated + ' записей)',
           });
-        } else if (filter.nodes != null && filter.nodes !== api.nodes) {
+        } else {
           out.push({
             key: 'screen',
             text: 'на экране ' + (screen.nodes || 0) + ' узлов · '
               + (screen.edges || 0) + ' связей',
+          });
+        }
+        if (filter.nodes != null && filter.ofNodes != null
+            && (filter.nodes !== filter.ofNodes || filter.edges !== filter.ofEdges)) {
+          out.push({
+            key: 'filter',
+            text: 'после фильтра ' + filter.nodes + ' из ' + filter.ofNodes + ' узлов',
           });
         }
         return out;
@@ -16030,6 +16234,12 @@
       // иначе «нет фактов» скрывало бы непрочитанный источник (§9.1).
       cogEmpty: function () {
         return this._cogClientState().notice.kind === 'empty';
+      },
+      cogCanLoadMore: function () {
+        return !!(this.cognitionGraphData && this.cogMapCoreActive
+          && this.cogMapFullAvailable && !this.cogLoadMoreNoResult
+          && !this.cogEmpty && !this.cogFilterEmpty
+          && (this.cognitionGraphData.nodes || []).length > 0);
       },
       // Пусто ПО ФИЛЬТРУ — другое: данные есть, но выбор их скрыл. Считается
       // от реактивного счётчика витрины; не показывается, когда видимый
@@ -16547,6 +16757,21 @@
         };
         return labels[this.confirmAction] || '';
       },
+      botControlActions: function () {
+        var st = this.statusData && this.statusData.bot
+          ? String(this.statusData.bot.state || '') : '';
+        if (st === 'stopped' || st === 'disabled') {
+          return [{ id: 'start', perm: 'action.control.start',
+                    icon: 'play_arrow', label: 'Запустить' }];
+        }
+        if (st === 'starting' || st === 'stopping') return [];
+        return [
+          { id: 'restart', perm: 'action.control.restart',
+            icon: 'restart_alt', label: 'Перезапустить' },
+          { id: 'stop', perm: 'action.control.stop',
+            icon: 'stop', label: 'Остановить' },
+        ];
+      },
       // 10.7 (1a): scope-производные — именно computed, иначе шаблонные
       // привязки без вызова (`{{ scopeLabel }}`) печатают
       // `function () { [native code] }` (Vue биндит методы).
@@ -16567,7 +16792,7 @@
         if (this.isGlobalAdmin) {
           opts.push({ key: 'global', kind: 'global', chat_id: null,
                       title: 'Весь бот', subtitle: 'Глобальные настройки',
-                      badge: 'GLOBAL', initial: 'В' });
+                      badge: '', initial: 'В' });
         }
         var chats = [];
         var dms = [];
@@ -16670,8 +16895,43 @@
       // Конечное состояние краткой сводки: success / partial / error /
       // loading. Ошибка деталей или счётчиков журнала — partial, а не
       // бесконечная загрузка; ошибка самой сводки — error с повтором.
+      statusDataStale: function () {
+        if (!this.statusData) return false;
+        if (this.statusError) return true;
+        var f = this.neuralStatusFreshness || {};
+        return !f.ok && (f.stale || f.error);
+      },
+      statusStaleLine: function () {
+        if (!this.statusDataStale) return '';
+        var ms = this.statusSummaryAt
+          || (this.statusLastOkAt ? this.statusLastOkAt * 1000 : 0)
+          || this.statusFullAt || Date.now();
+        var d = new Date(ms);
+        if (isNaN(d.getTime())) return 'Данные устарели';
+        var hh = String(d.getHours());
+        if (hh.length < 2) hh = '0' + hh;
+        var mm = String(d.getMinutes());
+        if (mm.length < 2) mm = '0' + mm;
+        return 'Данные на ' + hh + ':' + mm;
+      },
+      logPeriodLabel: function () {
+        var p = this.logPeriod;
+        if (!p || !p.oldest_ts || !p.newest_ts) return 'период журнала не сообщён';
+        var a = _tsNormalizeMs(p.oldest_ts);
+        var b = _tsNormalizeMs(p.newest_ts);
+        if (a == null || b == null) return 'период журнала не сообщён';
+        var fmt = function (ms) {
+          try {
+            var d = new Date(ms);
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' '
+              + pad(d.getHours()) + ':' + pad(d.getMinutes());
+          } catch (e) { return '—'; }
+        };
+        return 'журнал: ' + fmt(a) + ' — ' + fmt(b);
+      },
       statusSummaryState: function () {
-        if (this.statusError) return 'error';
+        if (this.statusError) return this.statusData ? 'partial' : 'error';
         if (!this.statusData) return 'loading';
         if (this.statusPartial || this.statusDetailError || this.logCountsError) {
           return 'partial';
@@ -16794,7 +17054,7 @@
           return 'подтверждённых данных статуса ещё нет';
         }
         if (this.statusPartial) {
-          if (this.statusDetailError) return 'краткая сводка · подробности недоступны';
+          if (this.statusDetailError) return 'краткая сводка';
           if (this.statusDetailBusy) return 'краткая сводка · подробности загружаются';
           return 'краткая сводка';
         }
@@ -16815,20 +17075,29 @@
         })[st] || 'Состояние неизвестно';
       },
       neuralBotVersion: function () {
-        return (this.statusData && this.statusData.bot && this.statusData.bot.version) || '—';
+        return (this.statusData && this.statusData.bot && this.statusData.bot.version) || 'версия не сообщена';
       },
       neuralUptime: function () {
         var b = this.statusData && this.statusData.bot;
-        return b ? this.humanizeUptime(b.uptime_seconds) : '—';
+        if (!b || b.uptime_seconds == null) return 'нет данных';
+        return this.humanizeUptime(b.uptime_seconds);
       },
       neuralStartedAt: function () {
         var b = this.statusData && this.statusData.bot;
         if (!b || !b.started_at) return '—';
         try { return this.fmtTs(b.started_at); } catch (e) { return '—'; }
       },
+      neuralStartedAtLabel: function () {
+        var b = this.statusData && this.statusData.bot;
+        if (!b || !b.started_at) return 'время запуска неизвестно';
+        try {
+          var t = this.fmtTs(b.started_at);
+          return t && t !== '—' ? ('запуск ' + t) : 'время запуска неизвестно';
+        } catch (e) { return 'время запуска неизвестно'; }
+      },
       neuralErrorsLabel: function () {
         var b = this.statusData && this.statusData.bot;
-        if (!b || b.errors_total == null) return 'ошибок нет данных';
+        if (!b || b.errors_total == null) return 'ошибки с запуска: нет данных';
         var n = Number(b.errors_total) || 0;
         var forms = ['ошибка', 'ошибки', 'ошибок'];
         var a = Math.abs(n) % 100, d = a % 10;
@@ -16879,21 +17148,54 @@
       neuralLlmRows: function () {
         var cards = (this.statusData && this.statusData.llm) || [];
         var self = this;
+        var expanded = this.neuralLlmExpanded || {};
         return cards.map(function (c, i) {
+          var h = c.health || {};
           var provider = c.provider || '';
           var model = c.model || '';
-          var code = self.healthTechnicalCode ? self.healthTechnicalCode(c.health) : '';
-          var reason = c.health && (c.health.capability_reason || c.health.error_code) || '';
+          var baseUrl = c.base_url || '';
+          // Provider address is separated from the model ID; never include
+          // credentials in the visible address (R05-ROUTE + R05-UX).
+          var providerAddress = '';
+          if (baseUrl) {
+            providerAddress = String(baseUrl)
+              .replace(/^(https?:\/\/)[^/@]+@/i, '$1')
+              .split('#')[0].split('?')[0];
+            if (providerAddress.length > 96) providerAddress = providerAddress.slice(0, 93) + '…';
+          } else {
+            providerAddress = provider || '—';
+          }
+          var code = self.healthTechnicalCode ? self.healthTechnicalCode(h) : '';
+          var key = (c.module_id || c.provider || 'm') + ':' + i;
+          var checkedAt = (h.checked_at && typeof self.fmtTs === 'function')
+            ? self.fmtTs(h.checked_at) : '—';
+          var needsAssignment = !!(c.capability_denied || h.capability_denied
+            || h.error_code === 'embedding_only_endpoint'
+            || (h.status === 'unsupported_capability' && h.synthetic));
           return {
-            key: (c.module_id || c.provider || 'm') + ':' + i,
-            role: c.module_title || c.module_id || provider || 'роль',
-            model: (provider ? provider + ' ' : '') + model,
-            ok: !!(c.health && c.health.ok),
-            healthText: self.healthLabel ? self.healthLabel(c.health) : '—',
-            healthBadge: self.healthBadge ? self.healthBadge(c.health) : 'badge-muted',
+            key: key,
+            detailId: 'nc-llm-detail-' + key.replace(/[^A-Za-z0-9_-]/g, '-'),
+            role: c.module_title || c.module_id || provider || 'роль не указана',
+            provider: provider,
+            providerAddress: providerAddress,
+            providerClass: c.provider || '',
+            model: model || 'модель не указана',
+            purpose: c.purpose || '',
+            slot: c.slot || '',
+            ok: h.ok === true,
+            result: self.healthLabel ? self.healthLabel(h) : '—',
+            healthText: self.healthLabel ? self.healthLabel(h) : '—',
+            healthBadge: self.healthBadge ? self.healthBadge(h) : 'badge-muted',
             healthCode: code,
+            checkedAt: checkedAt,
+            checkedAtRaw: h.checked_at || '',
+            reasonText: self.healthReasonText ? self.healthReasonText(c) : '',
+            expanded: !!expanded[key],
+            needsAssignmentCheck: needsAssignment,
             healthTitle: (code ? 'Код: ' + code : '') +
-              (reason ? (code ? ' · ' : '') + 'Причина: ' + reason : '')
+              ((h.capability_reason || h.error_code)
+                ? ((code ? ' · ' : '') + 'Причина: '
+                   + (h.capability_reason || h.error_code)) : '')
           };
         });
       },
@@ -16908,11 +17210,17 @@
         };
         return map[la.event] || 'состояние обновлено';
       },
+      neuralLastActionVisible: function () {
+        return !!(this.statusData && this.neuralLastAction && this.neuralLastAction !== '—');
+      },
       neuralContextText: function () {
         var c = (this.statusData && this.statusData.context) || null;
         if (!c || c.used == null) return '—';
         if (c.unlimited) return c.used + ' токенов, без лимита';
         return c.used + ' / ' + (c.limit == null ? '—' : c.limit) + ' токенов';
+      },
+      neuralContextTextVisible: function () {
+        return !!(this.statusData && this.neuralContextText && this.neuralContextText !== '—');
       },
       neuralContextPercent: function () {
         var c = (this.statusData && this.statusData.context) || null;
@@ -17083,6 +17391,159 @@
         }
         return title + okShown + ' из ' + shown.length + span;
       },
+      // R05-UX: human-readable availability summary (object + period + % from
+      // raw samples). Step/coverage/point volume/aggregation stay in details.
+      keyAvailabilityView: function () {
+        var kh = this.keyHistory;
+        var p = kh && kh.providers && kh.providers[0];
+        if (!p) {
+          return { ready: false, reason: this.statusLoading ? 'История доступности загружается…' : 'Нет данных об истории доступности ключа/провайдера.',
+                   title: '', percentText: '—', bars: '', details: '', ariaLabel: '' };
+        }
+        var all = (p.samples || []).filter(function (s) { return s && typeof s === 'object'; });
+        if (!all.length) {
+          return { ready: false, reason: 'Проверок доступности ещё не было.',
+                   title: '', percentText: '—', bars: '', details: '', ariaLabel: '' };
+        }
+        var known = 0, okCount = 0, failCount = 0, gapCount = 0;
+        all.forEach(function (s) {
+          if (s.ok === true) { known += 1; okCount += 1; }
+          else if (s.ok === false) { known += 1; failCount += 1; }
+          else gapCount += 1;
+        });
+        var pct = known ? Math.round((okCount / known) * 1000) / 10 : null;
+        var pctText = pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%';
+        var axis = this._neuralKeyHistoryAxis(all) || { slotSeconds: 300, spanSeconds: 0 };
+        var slot = axis.slotSeconds > 0 ? axis.slotSeconds : 300;
+        var span = axis.spanSeconds > 0 ? axis.spanSeconds : 0;
+        // Cover the full requested slot count when the series is contiguous.
+        var periodSecs = span > 0 ? span + slot : 0;
+        var periodText = periodSecs > 0 ? this._neuralDurationRu(periodSecs) : '—';
+        var object = p.module_title || p.display_name || p.module_id || 'Провайдер';
+        var w = Number(this.viewportWidth) || 1024;
+        var cols = w >= 520 ? 72 : Math.max(24, Math.min(48, Math.floor((w - 70) / 7.3)));
+        cols = Math.max(1, Math.min(all.length, cols));
+        var chars = [];
+        for (var col = 0; col < cols; col += 1) {
+          var from = Math.floor((col * all.length) / cols);
+          var to = Math.max(from + 1, Math.floor(((col + 1) * all.length) / cols));
+          var anyOk = false, anyFail = false, anyGap = false;
+          for (var i = from; i < to && i < all.length; i += 1) {
+            var s = all[i];
+            if (s.ok === true) anyOk = true;
+            else if (s.ok === false) anyFail = true;
+            else anyGap = true;
+          }
+          if (anyFail) chars.push('▁');
+          else if (anyGap && anyOk) chars.push('▄');
+          else if (anyOk) chars.push('█');
+          else chars.push(' ');
+        }
+        var bars = chars.join('');
+        var aggText = all.length > cols
+          ? ('все ' + all.length + ' интервалов в ' + cols + ' столбцов, худший статус в столбце')
+          : ('все ' + all.length + ' интервалов по одному');
+        var details = 'Точек: ' + all.length + ' · шаг ' + this._neuralDurationRu(slot) +
+          ' · покрытие: ' + known + ' из ' + all.length +
+          (gapCount ? ' (пропусков ' + gapCount + ')' : '') +
+          ' · успешно: ' + okCount + ' из ' + known +
+          ' · сбоев: ' + failCount +
+          ' · агрегация: ' + aggText + '; пропуски не считаются успехом.';
+        var title = object + ' · доступность за ' + periodText;
+        return {
+          ready: true,
+          reason: '',
+          object: object,
+          periodText: periodText,
+          percent: pct,
+          percentText: pctText,
+          title: title,
+          bars: bars,
+          details: details,
+          ariaLabel: title + ', ' + pctText + '. ' + details,
+          known: known, total: all.length, okCount: okCount,
+          failCount: failCount, gapCount: gapCount, slotSeconds: slot,
+          spanSeconds: span, columns: cols,
+        };
+      },
+      statusUptimeView: function () {
+        var list = this.statusUptimeBuckets;
+        var u = (this.statusData && this.statusData.uptime) || null;
+        if (!list.length) {
+          return { ready: false, reason: 'История доступности бота недоступна: интервалы не получены.',
+                   title: '', percentText: '—', details: '' };
+        }
+        var up = 0, down = 0, degraded = 0, unknown = 0;
+        list.forEach(function (b) {
+          if (b.status === 'up') up++;
+          else if (b.status === 'down') down++;
+          else if (b.status === 'degraded') degraded++;
+          else unknown++;
+        });
+        var known = up + down + degraded;
+        var pct = known ? Math.round(((up + degraded * 0.5) / known) * 1000) / 10 : null;
+        var pctText = pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%';
+        var parsed = [];
+        list.forEach(function (b) {
+          var ms = _tsNormalizeMs(b.ts);
+          if (ms != null) parsed.push(ms);
+        });
+        parsed.sort(function (a, b) { return a - b; });
+        var spanSec = 0, stepSec = 300;
+        if (parsed.length > 1) {
+          spanSec = Math.round((parsed[parsed.length - 1] - parsed[0]) / 1000);
+          var diffs = [];
+          for (var i = 1; i < parsed.length; i += 1) {
+            var d = Math.round((parsed[i] - parsed[i - 1]) / 1000);
+            if (d > 0) diffs.push(d);
+          }
+          diffs.sort(function (a, b) { return a - b; });
+          if (diffs.length) stepSec = diffs[Math.floor(diffs.length / 2)];
+        }
+        var periodSec = spanSec > 0 ? spanSec + stepSec : (known ? list.length * stepSec : 0);
+        var periodText = periodSec > 0 ? this._neuralDurationRu(periodSec) : '—';
+        var title = 'Доступность бота за ' + periodText;
+        var vw = Number(this.viewportWidth) || 1024;
+        var cols = vw >= 520 ? 60 : Math.max(24, Math.min(48, Math.floor((vw - 70) / 7.3)));
+        cols = Math.max(1, Math.min(list.length, cols));
+        var chars = [];
+        for (var ci = 0; ci < cols; ci += 1) {
+          var from = Math.floor((ci * list.length) / cols);
+          var to = Math.max(from + 1, Math.floor(((ci + 1) * list.length) / cols));
+          var anyUp = false, anyDown = false, anyDeg = false, anyUnknown = false;
+          for (var k = from; k < to && k < list.length; k += 1) {
+            var st = list[k].status;
+            if (st === 'up') anyUp = true;
+            else if (st === 'down') anyDown = true;
+            else if (st === 'degraded') anyDeg = true;
+            else anyUnknown = true;
+          }
+          if (anyDown) chars.push('▁');
+          else if (anyDeg || (anyUnknown && (anyUp || anyDeg))) chars.push('▄');
+          else if (anyUp) chars.push('█');
+          else chars.push(' ');
+        }
+        var bars = chars.join('');
+        var aggText = list.length > cols
+          ? ('все ' + list.length + ' интервалов в ' + cols + ' столбцов, худший статус в столбце')
+          : ('все ' + list.length + ' интервалов по одному');
+        var details = 'Шаг ' + this._neuralDurationRu(stepSec) +
+          ' · покрытие: ' + known + ' из ' + list.length +
+          ' (пропусков ' + unknown + ')' +
+          ' · доступно ' + up + ', деградация ' + degraded + ', недоступно ' + down +
+          ' · агрегация: ' + aggText + '; пропуски не считаются успехом.';
+        return {
+          ready: true,
+          title: title,
+          percent: pct,
+          percentText: pctText,
+          bars: bars,
+          details: details,
+          ariaLabel: title + ', ' + pctText + '. ' + details,
+          periodText: periodText,
+          up: up, down: down, degraded: degraded, unknown: unknown,
+        };
+      },
       neuralFrameVariant: function () {
         if (this.activeTab === 'oversight') return 'diagnostic';
         if (this.workspace) return 'composite';
@@ -17117,6 +17578,19 @@
       route: function () {
         // Neural scene reattaches local effects after the new route renders.
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
+      },
+      scopeSearch: function () {
+        // Filtering/clearing re-anchors keyboard focus to the selected option
+        // when still visible, else to the first visible row; stale full-list
+        // indices must never mark another row or steer particles.
+        if (typeof this._normalizeScopeFocus === 'function') {
+          this._normalizeScopeFocus(true);
+        }
+      },
+      scopeOptions: function () {
+        if (typeof this._normalizeScopeFocus === 'function') {
+          this._normalizeScopeFocus(false);
+        }
       },
       logLevel: function () {
         this.loadLogs();
@@ -17309,6 +17783,7 @@
         if (this.scopeOpen) {
           this.scopeOpen = false;
           this.scopeFocus = -1;
+          this.scopeFocusKey = '';
         }
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
         // Уход с вкладки магазина закрывает и панель таймеров: ожидающий
@@ -17533,9 +18008,21 @@
         if (_appVm.scopeOpen) {
           _appVm.scopeOpen = false;
           _appVm.scopeFocus = -1;
+          _appVm.scopeFocusKey = '';
         }
       };
       window.addEventListener('hashchange', _onHashChange);
+      _onScopeOutside = function (ev) {
+        var vm = _appVm;
+        if (!vm || !vm.scopeOpen) return;
+        var t = ev && ev.target;
+        if (!t || !t.closest) return;
+        try {
+          if (t.closest('.scope-wrap, #scope-panel, .scope-panel, .nc-scope-select-effect')) return;
+        } catch (eOut) {}
+        vm.closeScope();
+      };
+      document.addEventListener('pointerdown', _onScopeOutside, true);
       // F1 (§6/§7): пересчёт shell-режима при ресайзе (sidebar строго ≥1200).
       // F2 (T-2540): + пересчёт уровня A стекла (min-сторона ≥240).
       _onResize = function () {
@@ -17633,11 +18120,11 @@
           return;
         }
         self._syncBgLayer();              // HOTFIX8: флаги shell v3/aurora получены
-        // Контекст чата (activeChatId) — ДО loadConfig: первый рендер сразу
-        // в per-chat слое (F-7 T-854); без контекста — старый глобальный вид.
+        // Контекст чата (activeChatId) — ДО loadConfig/status: первый рендер
+        // сразу в per-chat слое (F-7 T-854); права/область проверены до
+        // появления навигации и данных, а summary стартует уже с нужным scope.
         self.loadAccessCtx().then(function () {
           loadScopeSettings(self);
-          if (self.canViewTab('access')) self.loadLocalAdmins();
           // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
           // watcher activeTab мог сработать ДО прихода `me` (guard
           // isGlobalAdmin), поэтому каталог тем читается и здесь.
@@ -17645,42 +18132,53 @@
               && typeof self.loadMemoryTopics === 'function') {
             self.loadMemoryTopics(true);
           }
+          // R05-PERF: non-active/global sections do not compete with the
+          // first summary; they run after the first usable status screen.
+          var bootDeferred = function () {
+            if (self.activeTab !== 'status' && typeof self._neuralStartGraphics === 'function') {
+              self._neuralStartGraphics();
+            }
+            if (self.isGlobalAdmin && self.activeTab === 'oversight') {
+              self.loadOversight();     // F-12: сводка (кэш сервера 60с)
+              // ASAP-3.1: автобюджеты (Status-компакт/Аналитика/«Бюджеты»/
+              // Саммаризация — один источник, fail-open).
+              self.loadBudgetsAuto();
+            }
+            if (self.canViewTab('access') && self.activeTab === 'access') {
+              self.loadAdmins();
+              self.loadRoles();
+            }
+            // 3.10 (Q6): probe-список «Лор чатов» — без секции chat_lore вкладка
+            // видна только при непустом списке (per-chat админ); пустой список
+            // вкладку НЕ показывает. 403/503 в probe — молча (вкладка скрыта).
+            if (!self.hasPerm('section.chat_lore')) {
+              self.loadChats(true);
+            }
+          };
+          if (typeof self._scheduleBootDeferred === 'function') {
+            self._scheduleBootDeferred(bootDeferred);
+          } else {
+            bootDeferred();
+          }
+          // ФИКС 2026-09-03: данные АКТИВНОЙ вкладки (по умолчанию 'status')
+          // не грузились до первого переключения — loaders вызывались только
+          // в setTab. Теперь после успешной авторизации вызываем per-tab
+          // loader активной вкладки (loadStatus+loadLogs+polling для 'status').
+          self.setTab(self.activeTab);
+          self.applyRoute(self.route);   // T-1099: персист + syncBackButton
+          // Rights and scope were verified by /api/me + /api/access/*; the
+          // shell/navigation is usable while config/summary finish loading.
+          _markAppReady();
+          self.$nextTick(function () { self._syncHeaderFit(); });
+          // U04.2 (v6.3): холодный старт с каноном `#/?scroll=logs` (или
+          // легаси `#/oversight?scroll=logs`) — raw hash нормализуется к '#/',
+          // скролл к блоку логов после mount Статуса ($nextTick — после
+          // сброса скролла в setTab).
+          if (typeof self._consumeLogsScrollLink === 'function'
+              && self._consumeLogsScrollLink(window.location.hash)) {
+            self.$nextTick(function () { self._scrollToLogsAnchor(); });
+          }
         });
-        if (self.isGlobalAdmin) {
-          self.loadOversight();     // F-12: сводка (кэш сервера 60с)
-          // ASAP-3.1: автобюджеты (Status-компакт/Аналитика/«Бюджеты»/
-          // Саммаризация — один источник, fail-open).
-          self.loadBudgetsAuto();
-        }
-        if (self.canViewTab('access')) {
-          self.loadAdmins();
-          self.loadRoles();
-        }
-        // 3.10 (Q6): probe-список «Лор чатов» — без секции chat_lore вкладка
-        // видна только при непустом списке (per-chat админ); пустой список
-        // вкладку НЕ показывает. 403/503 в probe — молча (вкладка скрыта).
-        if (!self.hasPerm('section.chat_lore')) {
-          self.loadChats(true);
-        }
-        // ФИКС 2026-09-03: данные АКТИВНОЙ вкладки (по умолчанию 'status')
-        // не грузились до первого переключения — loaders вызывались только
-        // в setTab. Теперь после успешной авторизации вызываем per-tab
-        // loader активной вкладки (loadStatus+loadLogs+polling для 'status').
-        self.setTab(self.activeTab);
-        self.applyRoute(self.route);   // T-1099: персист + syncBackButton
-        _markAppReady();
-        if (typeof self._neuralStartGraphics === 'function') {
-          self._neuralStartGraphics();
-        }
-        self.$nextTick(function () { self._syncHeaderFit(); });
-        // U04.2 (v6.3): холодный старт с каноном `#/?scroll=logs` (или
-        // легаси `#/oversight?scroll=logs`) — raw hash нормализуется к '#/',
-        // скролл к блоку логов после mount Статуса ($nextTick — после
-        // сброса скролла в setTab).
-        if (typeof self._consumeLogsScrollLink === 'function'
-            && self._consumeLogsScrollLink(window.location.hash)) {
-          self.$nextTick(function () { self._scrollToLogsAnchor(); });
-        }
       });
       // Опц. рекомендация ревью: контекст Telegram может появиться ПОЗЖЕ
       // готовности WebView — подписываемся на событие ready (дебаунс —
@@ -17705,6 +18203,76 @@
     },
 
     methods: {
+      toggleNeuralLlmRow: function (key) {
+        if (!key) return;
+        var next = Object.assign({}, this.neuralLlmExpanded || {});
+        next[key] = !next[key];
+        this.neuralLlmExpanded = next;
+      },
+      healthReasonText: function (card) {
+        var h = (card && card.health) || {};
+        if (!card || !h || !h.status) return 'Проверка ещё не выполнялась.';
+        if (card.capability_denied || h.capability_denied
+            || h.error_code === 'embedding_only_endpoint'
+            || h.error_code === 'purpose_not_chat'
+            || (h.status === 'unsupported_capability' && h.synthetic)) {
+          return 'Адрес назначен для эмбеддингов, а для ответов его назначение не подтверждено. '
+            + 'Измените назначение или укажите отдельное подключение для ответов.';
+        }
+        var cat = String(h.error_category || '');
+        if (cat === 'auth') {
+          return 'Провайдер не принял ключ или доступ к подключению.';
+        }
+        if (['insufficient_balance', 'insufficient_user_quota',
+             'quota_exhausted', 'rate_limit'].indexOf(cat) >= 0) {
+          return 'Лимит или баланс подключения не позволяют выполнить запрос.';
+        }
+        if (['server_error', 'timeout', 'transient_transport',
+             'unreachable'].indexOf(cat) >= 0) {
+          return 'Сервис подключения временно недоступен.';
+        }
+        if (['unsupported_capability', 'incompatible_request', 'bad_request',
+             'bad_response', 'context_overflow', 'config_defect'].indexOf(cat) >= 0) {
+          return 'API подключения не принял этот запрос или модель не поддерживает эту задачу.';
+        }
+        if (h.status === 'pending' || h.status === 'checking') {
+          return 'Проверка ещё не выполнялась.';
+        }
+        if (h.status === 'not_configured') {
+          return 'Подключение не настроено: не хватает адреса, модели или ключа.';
+        }
+        if (h.error) return String(h.error);
+        if (h.ok) return 'Провайдер ответил на минимальную проверку.';
+        return '';
+      },
+      goToModelAssignment: function (row) {
+        if (typeof this.navigateTo === 'function') {
+          this.navigateTo('#/ai/llm');
+        }
+        var isEmbed = !!(row && row.purpose === 'embeddings');
+        var section = isEmbed ? 'embed' : 'text';
+        if (typeof this.selectModelSection === 'function') {
+          this.selectModelSection(section);
+        }
+        var blockId = isEmbed ? 'embeddings' : 'direct';
+        if (!isEmbed && row && String(row.slot || '').indexOf('service.') === 0) {
+          blockId = 'service_models';
+        }
+        var self = this;
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            try {
+              self.connectionSettingsOpen = Object.assign(
+                {}, self.connectionSettingsOpen || {}, { [blockId]: true });
+              var root = document.querySelector(
+                '[data-model-role-grid], .model-role-grid, [data-block="' + blockId + '"]');
+              if (root && typeof root.scrollIntoView === 'function') {
+                root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            } catch (e) { /* focus/scroll optional */ }
+          });
+        }
+      },
       _watchHeartbeatFonts: function () {
         if (typeof document === 'undefined' || !document.fonts) return;
         var self = this;
@@ -17939,6 +18507,10 @@
             healthText: this.healthLabel(c.health),
             healthBadge: this.healthBadge(c.health),
             healthCode: this.healthTechnicalCode(c.health),
+            checkedAt: (c.health && c.health.checked_at
+                        && typeof this.fmtTs === 'function')
+              ? this.fmtTs(c.health.checked_at) : '—',
+            reasonText: this.healthReasonText ? this.healthReasonText(c) : '',
             healthTitle: (this.healthTechnicalCode(c.health)
               ? ('Код: ' + this.healthTechnicalCode(c.health)) : '') +
               ((c.health && (c.health.capability_reason || c.health.error_code))
@@ -18377,6 +18949,12 @@
         this.statusError = null;
         this.statusDetailError = '';
         this.statusDetailBusy = false;
+        this.statusSummaryAt = 0;
+        this.statusFullAt = 0;
+        this.statusSummaryAttemptAt = 0;
+        this.statusSummaryResult = '';
+        this.statusDetailAttemptAt = 0;
+        this.statusDetailResult = '';
         this.keyHistory = null;
         this.logs = [];
         this.logErrorCount = null;
@@ -18420,7 +18998,6 @@
           }
           self.loadAccessCtx().then(function () {
             loadScopeSettings(self);
-            if (self.canViewTab('access')) self.loadLocalAdmins();
             // SAC-REV-R2-F1: вкладку/её загрузчики запускаем ТОЛЬКО после
             // применения области — первый Core/overview/persona запрос уже
             // несёт X-Chat-Id, а цель сохранения — фактическая область.
@@ -18430,14 +19007,21 @@
               self._neuralStartGraphics();
             }
           });
-          if (self.canViewTab('access')) {
-            self.loadAdmins();
-            self.loadRoles();
-          }
-          // 3.10 (Q6): probe-список «Лор чатов» — без секции chat_lore
-          // вкладка видна только при непустом списке (per-chat админ).
-          if (!self.hasPerm('section.chat_lore')) {
-            self.loadChats(true);
+          var retryDeferred = function () {
+            if (self.canViewTab('access') && self.activeTab === 'access') {
+              self.loadAdmins();
+              self.loadRoles();
+            }
+            // 3.10 (Q6): probe-список «Лор чатов» — без секции chat_lore
+            // вкладка видна только при непустом списке (per-chat админ).
+            if (!self.hasPerm('section.chat_lore')) {
+              self.loadChats(true);
+            }
+          };
+          if (typeof self._scheduleBootDeferred === 'function') {
+            self._scheduleBootDeferred(retryDeferred);
+          } else {
+            retryDeferred();
           }
         });
       },
@@ -18898,9 +19482,31 @@
       },
       loadAccessCtx: async function () {
         try {
-          var data = await this.api('/api/access/me');
+          var data = null;
+          var chats = null;
+          var pre = (typeof window !== 'undefined')
+            ? window.__adminbotBootAccessCtx : null;
+          if (pre && typeof pre.then === 'function') {
+            window.__adminbotBootAccessCtx = null;
+            try {
+              var prePair = await pre;
+              if (prePair && prePair[0] && Array.isArray(prePair[1])) {
+                data = prePair[0];
+                chats = prePair[1];
+              }
+            } catch (ePre) { /* fall back to api() below */ }
+          }
+          if (!data) {
+            // /api/access/me and /api/access/chats are independent; load in
+            // parallel so the fallback pays one RTT instead of two.
+            var pair = await Promise.all([
+              this.api('/api/access/me'),
+              this.api('/api/access/chats'),
+            ]);
+            data = pair[0];
+            chats = pair[1];
+          }
           this.accessMy = data;
-          var chats = await this.api('/api/access/chats');
           this.accessChats = Array.isArray(chats) ? chats : [];
           var saved = localStorage.getItem('adminbot.active_chat_id');
           var savedOk = saved != null
@@ -19177,6 +19783,7 @@
         // ответы, чистим relations/лор/гейты/локальных админов/модалки.
         this.scopeEpoch++;
         this._statusAbortReason = 'scope';
+        var _keepStatusViewTask = this._statusSecondaryViewTask;
         if (typeof this._abortStatusRequests === 'function') {
           this._abortStatusRequests('scope');
         }
@@ -19186,11 +19793,21 @@
         this.statusDetailError = '';
         this.statusSummaryAt = 0;
         this.statusFullAt = 0;
+        this.statusSummaryAttemptAt = 0;
+        this.statusSummaryResult = '';
+        this.statusDetailAttemptAt = 0;
+        this.statusDetailResult = '';
         if ((this.activeTab === 'status'
              || (typeof this._isRandomSettingsActive === 'function'
                  && this._isRandomSettingsActive()))
             && typeof this.loadStatus === 'function') {
           this.loadStatus();
+          if (this.activeTab === 'status' && _keepStatusViewTask
+              && typeof this._scheduleStatusSecondary === 'function') {
+            this._statusSecondaryViewTask = _keepStatusViewTask;
+            this._statusSecondaryViewRan = false;
+            this._scheduleStatusSecondary(_keepStatusViewTask);
+          }
         }
         // M4B B1 (MAC-S15-03, F03): досье/«Новые факты» — один shared-снимок
         // выбранной области. Сброс выполняется при смене чата на ЛЮБОЙ
@@ -19766,6 +20383,7 @@
         }
       },
       loadBudgetInfo: async function () {
+        if (this.budgetBusy) return;
         this.budgetBusy = true;
         try {
           this.budgetInfo = await this.api('/api/workers/budget');
@@ -21224,6 +21842,7 @@
 
       // ═══ Раунд 10 (F-12 C1/C2): Oversight (global admin) ═══
       loadOversight: async function () {
+        if (this.oversightBusy) return;
         this.oversightBusy = true;
         try {
           this.oversightData = await this.api('/api/oversight/summary');
@@ -21259,10 +21878,14 @@
       // F4 (UPD п.4): метрики здоровья Личности для панели «Личность» в
       // «Сводке». Fail-open: ошибка/недоступность → null (шаблон «—»).
       loadPersonaHealth: async function () {
+        if (this._personaHealthBusy) return;
+        this._personaHealthBusy = true;
         try {
           this.personaHealth = await this.api('/api/persona/health');
         } catch (e) {
           this.personaHealth = null;
+        } finally {
+          this._personaHealthBusy = false;
         }
       },
       // ═══ ASAP-3.1 (ADR-1028-3, T-4064/4075/4076/4077): автобюджеты ═══
@@ -21272,6 +21895,7 @@
       loadBudgetsAuto: async function () {
         if (!this.uiFlag('ANALYTICS_CONTEXT_BUDGETS_ENABLED')) return;
         if (!this.isGlobalAdmin) return;
+        if (this.budgetsAutoBusy) return;
         this.budgetsAutoBusy = true;
         try {
           this.budgetsAuto = await this.api(
@@ -21313,17 +21937,103 @@
           ? 'Основное подключение и резерв настроены'
           : 'Основное подключение настроено · резервная не задана';
       },
-      openTextRoleSettings: function (roleId) {
+      roleEditorRoleId: function (blockId) {
+        return blockId === 'service_models' ? 'service' : 'answers';
+      },
+      roleEditorTitleForBlock: function (b) {
+        if (!this.isRoleHostedBlock(b)) return b && b.title ? b.title : '';
+        return 'Настройка · ' + this.modelRoleTitle(this.roleEditorRoleId(b.id));
+      },
+      modelRoleTitle: function (roleId) {
+        return roleId === 'service' ? 'Внутренние задачи' : 'Ответы в чате';
+      },
+      roleEditorReturnButton: function (roleId) {
+        try {
+          if (typeof document === 'undefined' || !document.querySelector) return null;
+          return document.querySelector(
+            '[data-model-role-settings="' + roleId + '"]');
+        } catch (e) { return null; }
+      },
+      restoreRoleEditorFocus: function (roleId) {
+        var back = this.roleEditorReturnFocus && this.roleEditorReturnFocus[roleId];
+        var old = this.roleEditorReturnFocus || {};
+        delete old[roleId];
+        this.roleEditorReturnFocus = old;
+        var target = back || this.roleEditorReturnButton(roleId);
+        if (target && typeof target.focus === 'function') {
+          try { target.focus({ preventScroll: true }); }
+          catch (e) { try { target.focus(); } catch (e2) {} }
+        }
+      },
+      focusRoleEditor: function (blockId) {
+        this.$nextTick(function () {
+          var scope = null;
+          var block = null;
+          try {
+            scope = document.querySelector('[data-model-editors]');
+            block = (scope && scope.querySelector('[data-block="' + blockId + '"]'))
+              || document.querySelector('[data-model-editors] [data-block="' + blockId + '"]')
+              || document.querySelector('[data-block="' + blockId + '"]');
+          } catch (e) { block = null; }
+          if (!block) return;
+          if (typeof block.scrollIntoView === 'function') {
+            try { block.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            catch (e2) { block.scrollIntoView(); }
+          }
+          // The editor header has a Cancel button before the fields: focus
+          // must land on the first editable field, never on Cancel.
+          var focusable = null;
+          try {
+            focusable = block.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])')
+              || block.querySelector('button:not([disabled])');
+          } catch (e3) { focusable = null; }
+          var target = focusable || block;
+          if (target && typeof target.focus === 'function') {
+            try { target.focus({ preventScroll: true }); }
+            catch (e4) { try { target.focus(); } catch (e5) {} }
+          }
+        });
+      },
+      openTextRoleSettings: function (roleId, ev) {
         var blockId = roleId === 'service' ? 'service_models' : 'direct';
         var opening = !this.connectionSettingsOpen[blockId];
         this.connectionSettingsOpen[blockId] = opening;
-        if (!opening) return;
-        this.$nextTick(function () {
-          var block = document.querySelector('[data-block="' + blockId + '"]');
-          if (block && typeof block.scrollIntoView === 'function') {
-            block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!opening) {
+          this.restoreRoleEditorFocus(roleId);
+          return;
+        }
+        var back = null;
+        try {
+          if (ev && ev.currentTarget && typeof ev.currentTarget.focus === 'function') {
+            back = ev.currentTarget;
           }
-        });
+          if (!back && typeof document !== 'undefined' && document
+              && document.activeElement && document.activeElement !== document.body) {
+            back = document.activeElement;
+          }
+        } catch (eBack) { back = null; }
+        var map = Object.assign({}, this.roleEditorReturnFocus || {});
+        map[roleId] = back || null;
+        this.roleEditorReturnFocus = map;
+        this.focusRoleEditor(blockId);
+      },
+      closeRoleSettings: function (roleId) {
+        var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        this.connectionSettingsOpen[blockId] = false;
+        this.restoreRoleEditorFocus(roleId);
+      },
+      toggleProviderBlockEditor: function (b) {
+        if (!b || !b.id) return;
+        if (this.isRoleHostedBlock(b)) {
+          var roleId = this.roleEditorRoleId(b.id);
+          if (this.connectionSettingsOpen[b.id]) {
+            this.closeRoleSettings(roleId);
+          } else {
+            this.openTextRoleSettings(roleId);
+          }
+          return;
+        }
+        this.connectionSettingsOpen[b.id] = !this.connectionSettingsOpen[b.id];
       },
       // ── MODEL-ROUTING-UX-01: секции и группы страницы ───────────────────
       selectModelSection: function (id) {
@@ -21331,6 +22041,29 @@
           return s.id === id;
         });
         this.modelCenterSection = known ? id : 'text';
+      },
+      effectiveSlotPurposeLabel: function (purpose) {
+        return purpose === 'embeddings' ? 'Память' : 'Ответы';
+      },
+      effectiveSlotSourceLabel: function (source) {
+        return ({
+          config: 'настройки',
+          config_empty: 'выключено в настройках',
+          env: 'env',
+          connection: 'подключение',
+          unset: 'не задано',
+          inherited: 'наследовано',
+        })[source] || source || 'не задано';
+      },
+      effectiveSlotInactiveReasonLabel: function (reason) {
+        return ({
+          overridden_by_config: 'заменено настройкой',
+          disabled_by_config: 'отключено в настройках',
+        })[reason] || reason || '';
+      },
+      connectionPurposeLabel: function (purpose) {
+        return purpose === 'embeddings'
+          ? 'Память (эмбеддинги)' : 'Ответы в чате';
       },
       // Группы-контейнеры одной секции. Именно МЕТОД: шаблон вызывает его с
       // аргументом (`providerGroupsFor('media')`). В computed Vue вызвал бы
@@ -21355,12 +22088,35 @@
         }
         if (roleId === 'service') {
           return this.modelRoleConfigured('service')
-            ? { cls: 'badge-ok', text: 'настроена' }
-            : { cls: 'badge-muted', text: 'наследует основную' };
+            ? { cls: 'badge-ok', text: 'Настроено' }
+            : { cls: 'badge-muted', text: 'Наследует основную' };
         }
         return this.modelRoleConfigured('answers')
-          ? { cls: 'badge-ok', text: 'настроена' }
-          : { cls: 'badge-warn', text: 'не настроена' };
+          ? { cls: 'badge-ok', text: 'Настроено' }
+          : { cls: 'badge-warn', text: 'Не настроено' };
+      },
+      modelRoleCheckStatus: function (roleId) {
+        var target = roleId === 'service' ? 'service_primary' : 'direct_main';
+        var testing = !!(this.blockTesting && this.blockTesting[target]);
+        if (testing) {
+          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '' };
+        }
+        var results = this.blockResults || {};
+        var meta = (this.blockTestMeta && this.blockTestMeta[target]) || null;
+        var res = results[target] ||
+          (this.blockTestMeta && this.blockTestMeta[target]
+            ? { ok: this.blockTestMeta[target].ok, text: this.blockTestMeta[target].text }
+            : null);
+        if (res) {
+          return {
+            state: res.ok ? 'ok' : 'error',
+            cls: res.ok ? 'badge-ok' : 'badge-err',
+            text: res.ok ? 'Проверено' : 'Ошибка проверки',
+            detail: res.text || '',
+            at: meta && meta.at ? meta.at : null,
+          };
+        }
+        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '' };
       },
       modelRolePrimary: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -21370,6 +22126,14 @@
         }
         return roleId === 'service' ? 'Наследует основную модель'
                                     : 'Модель не задана';
+      },
+      modelRoleReserveValue: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        if (!role) return 'Маршрут загружается…';
+        var p = (role.profiles || [])[1];
+        return (p && p.configured)
+          ? (p.model + (p.provider ? ' · ' + p.provider : ''))
+          : 'Не задана';
       },
       modelRoleChainLine: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -21424,6 +22188,9 @@
         if (data && Object.prototype.hasOwnProperty.call(data, 'connections')) {
           this.modelConnections = data.connections || [];
         }
+        if (data && Object.prototype.hasOwnProperty.call(data, 'effective_slots')) {
+          this.effectiveSlots = data.effective_slots || null;
+        }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
           this.modelTaskId = '';
           this.modelTaskDraft = null;
@@ -21466,6 +22233,13 @@
       },
       // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
       openConnectionEditor: function (conn, ev) {
+        // Programmatic modal opening while scope is open must not leave the
+        // scope list/portal underneath the dialog.
+        if (this.scopeOpen) {
+          this.scopeOpen = false;
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+        }
         var back = null;
         try {
           if (ev && ev.currentTarget
@@ -21484,6 +22258,7 @@
           name: conn ? (conn.name || '') : '',
           base_url: conn ? (conn.base_url || '') : '',
           model: conn ? (conn.model || '') : '',
+          purpose: conn ? (conn.purpose || 'chat') : 'chat',
           api_key: '',
         };
         this.connectionError = '';
@@ -21513,6 +22288,7 @@
           name: String(draft.name || '').trim(),
           base_url: String(draft.base_url || '').trim(),
           model: String(draft.model || '').trim(),
+          purpose: String(draft.purpose || 'chat').trim() || 'chat',
         };
         var key = String(draft.api_key || '').trim();
         if (key) body.api_key = key;
@@ -21572,6 +22348,19 @@
         }
       },
       // ── Реестр задач: читаемые подписи ─────────────────────────────────
+      modelTaskDisplayLabel: function (t) {
+        if (!t) return '';
+        if (t.id && MODEL_TASK_UI_LABELS[t.id]) return MODEL_TASK_UI_LABELS[t.id];
+        if (t.label && MODEL_TASK_UI_LABELS[t.label]) return MODEL_TASK_UI_LABELS[t.label];
+        return t.label || t.id || '';
+      },
+      modelTaskTechnicalLabel: function (t) {
+        if (!t) return '';
+        var parts = [];
+        if (t.label) parts.push(String(t.label));
+        if (t.id && String(t.id) !== String(t.label)) parts.push(String(t.id));
+        return parts.join(' · ');
+      },
       modelTaskModelLabel: function (t) {
         var first = t && t.chain && t.chain[0];
         if (!first) return 'Модель не задана';
@@ -21641,7 +22430,8 @@
           var task = (self.textTasks || []).filter(function (t) {
             return t.id === id;
           })[0];
-          return task ? task.label : id;
+          return task ? (self.modelTaskDisplayLabel
+            ? self.modelTaskDisplayLabel(task) : task.label) : id;
         });
         return 'Используют: ' + labels.join(', ');
       },
@@ -21763,7 +22553,7 @@
       resetModelTask: async function () {
         var task = this.modelTaskEditorTask;
         if (!task || this.modelTaskSaving) return;
-        if (!window.confirm('Сбросить «' + task.label
+        if (!window.confirm('Сбросить «' + this.modelTaskDisplayLabel(task)
             + '» к наследованию? Сохранённое индивидуальное подключение '
             + 'будет очищено.')) {
           return;
@@ -21806,6 +22596,9 @@
       modelCenterItemVisible: function (item) {
         if (!item || !item.key) return false;
         if (this.activeTab !== 'llm_providers') return true;
+        // Non-empty search spans all model-center sections so technical names
+        // and human labels are always discoverable from the page search.
+        if (String(this.configSearch || '').trim()) return true;
         return this.modelCenterKeySection(item.key) === this.modelCenterSection;
       },
       modelCenterItems: function (grp) {
@@ -22114,7 +22907,15 @@
             && ((this.workspaceModule
                  && this.workspaceModule.id === 'mod_experience')
                 || this.activeTab === 'status')) {
-          this.loadExperiencePipeline();
+          if (this.activeTab === 'status'
+              && typeof this._scheduleStatusSecondary === 'function') {
+            var selfExp = this;
+            this._scheduleStatusSecondary(function () {
+              selfExp.loadExperiencePipeline();
+            });
+          } else {
+            this.loadExperiencePipeline();
+          }
         }
       },
       // Причина по стадии раскрывается по одной (без «стены текста»).
@@ -26555,6 +27356,9 @@
       // через `?focus=<токен>` — общий deep-link контракт для меню/карточек.
       // ═══════════════════════════════════════════════════════════════════
       openPalette: function (seed, invoker) {
+        // Never leave the scope list or its passive portal stacked under the
+        // command palette (e.g. keyboard Ctrl+K opens palette without pointer).
+        if (this.scopeOpen) this.closeScope();
         this.paletteOpen = true;
         this.paletteQuery = (typeof seed === 'string') ? seed : '';
         this.paletteCursorId = '';
@@ -30440,6 +31244,85 @@
           return fresh.activity || 'Включено · нет подтверждённой активности';
         }
         return st.effective_runtime === false ? 'Не исполняется' : 'Работает';
+      },
+      // R05-UX: on module cards enabled state and actual work are shown
+      // separately. Absence of runs is only claimed when the server measured
+      // `observed=false`; a failed readiness check says «Не удалось проверить»,
+      // and unknown data never turns into «Пока нет запусков».
+      moduleCardEnabled: function (m) {
+        if (!m) return { state: 'unknown', text: 'Состояние неизвестно' };
+        if (!this.moduleCanRead(m)) return { state: 'denied', text: 'Нет права смотреть' };
+        var st = this.moduleStateAxes(m) || m.state || null;
+        if (m.noToggle) {
+          return { state: 'static',
+                   text: m.id === 'mod_time' ? 'Без тумблера' : 'Общий сервис' };
+        }
+        if (!st || st.desired === null || st.desired === undefined) {
+          return { state: 'unknown', text: 'Состояние неизвестно' };
+        }
+        if (st.emergency_block) {
+          return { state: 'blocked', text: 'Заблокировано аварийным переключателем' };
+        }
+        if (st.desired === false) return { state: 'off', text: 'Выключено' };
+        if (st.pending_restart) return { state: 'pending', text: 'Включено · применится после перезапуска' };
+        if (st.conflict) return { state: 'conflict', text: 'Конфликт настроек' };
+        return { state: 'on', text: 'Включено' };
+      },
+      moduleCardWork: function (m) {
+        if (!m) return { state: 'unknown', text: 'Нет данных о работе', title: '' };
+        if (!this.moduleCanRead(m)) return null;
+        var st = this.moduleStateAxes(m) || m.state || null;
+        if (!st) {
+          return { state: 'unknown', text: 'Нет данных о работе',
+                   title: 'Сервер не прислал состояние модуля' };
+        }
+        if (st.desired === false) {
+          return { state: 'off', text: 'Не выполняется', title: 'Модуль выключен' };
+        }
+        if (st.ready === false || st.check_error || st.observed_error
+            || st.observed === 'error') {
+          return { state: 'error', text: 'Не удалось проверить',
+                   title: this.moduleReasonText(st.reason_code || st.reason) };
+        }
+        if (st.observed === true || st.last_activity_at) {
+          var act = st.last_activity_at
+            ? ('Последняя активность: ' + this.fmtLogTs(st.last_activity_at)) : '';
+          return { state: 'working', text: 'Работает', title: act };
+        }
+        if (st.observed === false) {
+          return { state: 'idle', text: 'Пока нет запусков',
+                   title: 'Проверено: событий запуска нет' };
+        }
+        if (m.noToggle) {
+          return { state: 'unknown', text: 'Нет данных о запусках',
+                   title: 'Измерение не подтверждено' };
+        }
+        return { state: 'unknown', text: 'Измерение не подтверждено',
+                 title: 'Нет данных о запусках' };
+      },
+      moduleGroupCheckedShort: function (g) {
+        var items = (g && g.items) || [];
+        var vals = [];
+        for (var i = 0; i < items.length; i += 1) {
+          var f = this.moduleFreshness(items[i]);
+          if (f && f.checkedShort) vals.push(f.checkedShort);
+        }
+        if (!vals.length) return '';
+        var first = vals[0];
+        for (var j = 1; j < vals.length; j += 1) {
+          if (vals[j] !== first) return '';
+        }
+        return first;
+      },
+      moduleGroupCheckedLabel: function (g) {
+        var common = this.moduleGroupCheckedShort(g);
+        return common ? ('проверено ' + common) : '';
+      },
+      moduleCardShowsChecked: function (m, g) {
+        var f = this.moduleFreshness(m);
+        if (!f || !f.checked) return false;
+        var common = this.moduleGroupCheckedShort(g);
+        return !common || f.checkedShort !== common;
       },
       // 5 подписанных чипов осей (design §5.1/И-7): у каждого И иконка, и
       // текст (WCAG 1.4.1 — состояние не только цветом).
@@ -35060,6 +35943,110 @@
       // Раунд 10.12 (ADR-1012-1 §2.3): маленькая надпись у header каждого
       // подключения = значение первого поля с role === '' («Название модели»).
       // Пусто → прежний текст модуля (x.modules), не пусто/не хардкод.
+      providerBlockPurpose: function (b) {
+        if (!b) return '';
+        if (b.modules && b.modules !== b.title) return b.modules;
+        var map = {
+          direct: 'Ответы в чате',
+          service_models: 'Внутренние задачи',
+          transcription: 'Расшифровка речи',
+          video_summary: 'Пересказ видео',
+          vision: 'Распознавание изображений',
+          image_generation: 'Генерация изображений',
+          embeddings: 'Модели эмбеддингов',
+          llm_guard: 'Защита от сбоев и повторов',
+          search_keys: 'Ключи интернет-поиска',
+          media_share: 'Доступ к закрытым медиа',
+        };
+        return map[b.id] || 'Подключение модели';
+      },
+      providerBlockConfigured: function (b) {
+        if (!b) return false;
+        var self = this;
+        var anyConfigured = false;
+        function scanFields(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key) return;
+            if (f.secret) {
+              if (self.blockFieldConfigured(f)) anyConfigured = true;
+              return;
+            }
+            var val = self.blockFieldValue ? self.blockFieldValue(f) : '';
+            if (String(val == null ? '' : val).trim() !== '') anyConfigured = true;
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { scanFields(sb.fields); });
+        } else {
+          scanFields(b.fields);
+        }
+        return anyConfigured;
+      },
+      providerBlockState: function (b) {
+        if (!b) return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+        var targetIds = [b.id];
+        (b.subBlocks || []).forEach(function (sb) { if (sb && sb.id) targetIds.push(sb.id); });
+        var meta = null;
+        if (this.blockTestMeta) {
+          targetIds.forEach(function (id) {
+            if (!meta && this.blockTestMeta[id]) meta = this.blockTestMeta[id];
+          }, this);
+        }
+        var results = this.blockResults || {};
+        var res = null;
+        targetIds.forEach(function (id) {
+          if (!res && results[id]) res = results[id];
+        });
+        if (!res && meta) res = { ok: meta.ok, text: meta.text };
+        if (res) {
+          return {
+            state: res.ok ? 'verified' : 'error',
+            cls: res.ok ? 'badge-ok' : 'badge-err',
+            text: res.ok ? 'Проверено' : 'Ошибка проверки',
+            detail: res.text || '',
+            at: meta && meta.at ? meta.at : null,
+          };
+        }
+        if (this.providerBlockConfigured(b)) {
+          return { state: 'configured', text: 'Настроено', cls: 'badge-muted' };
+        }
+        return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+      },
+      blockHasDraft: function (b) {
+        if (!b) return false;
+        var drafts = this.blockDrafts || {};
+        var found = false;
+        function scan(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key) return;
+            if (Object.prototype.hasOwnProperty.call(drafts, f.key)
+                && drafts[f.key] !== null && drafts[f.key] !== undefined) {
+              found = true;
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { scan(sb.fields); });
+        }
+        scan(b.fields);
+        return found;
+      },
+      _clearBlockDrafts: function (b) {
+        if (!b) return;
+        var self = this;
+        function clearFields(fields) {
+          (fields || []).forEach(function (f) {
+            if (f && f.key && self.blockDrafts
+                && Object.prototype.hasOwnProperty.call(self.blockDrafts, f.key)) {
+              delete self.blockDrafts[f.key];
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { clearFields(sb.fields); });
+        }
+        clearFields(b.fields);
+      },
       blockDisplayName: function (x) {
         if (!x) return '';
         var fields = x.fields || [];
@@ -35233,7 +36220,11 @@
             ok: !!res.ok,
             text: res.ok
               ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (res.error || 'ошибка'),
+              : (this.probeFailureLabel ? this.probeFailureLabel(res)
+                                        : (res.error || 'ошибка')),
+            category: res.error_category || '',
+            errorCode: res.error_code || '',
+            capabilityReason: res.capability_reason || '',
           };
         } catch (e) {
           // F12 (10.24): серверный detail различается (llm/test 5с, images/test
@@ -35267,7 +36258,11 @@
             ok: !!res.ok,
             text: res.ok
               ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (res.error || 'ошибка'),
+              : (this.probeFailureLabel ? this.probeFailureLabel(res)
+                                        : (res.error || 'ошибка')),
+            category: res.error_category || '',
+            errorCode: res.error_code || '',
+            capabilityReason: res.capability_reason || '',
           };
         } catch (e) {
           var msg = (e && e.status === 429) ? 'Слишком часто — подождите 5 секунд'
@@ -35604,6 +36599,9 @@
       saveBlock: async function (b) {
         if (!b || this.blockSaving[b.id]) return;
         var self = this;
+        var draftSnapshot = Object.assign({}, this.blockDrafts || {});
+        var saveCompleted = false;
+        if (this.blockSaveError) this.blockSaveError[b.id] = '';
         var items = [];
         var secrets = [];
         b.fields.forEach(function (f) {
@@ -35732,6 +36730,8 @@
             var allOk = (persistResult.state === 'saved'
                          && !failedKeys.length && !skippedKeys.length);
             if (allOk) {
+              this._clearBlockDrafts(b);
+              saveCompleted = true;
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
             } else {
@@ -35742,12 +36742,30 @@
                 return (fi && fi.title) || k;
               }).join(', ');
               var savedN = (persistResult.saved || []).length;
+              var savedKeys = persistResult.saved || [];
+              // Partial success may have refreshed config inside persistItems
+              // (e.g. 409 recovery); reload to reflect saved keys, then keep
+              // every unsaved draft exactly as the user typed it.
+              if (savedN > 0) {
+                try { await this._preserveScroll(this.loadConfig); } catch (eReload) {}
+              }
+              var nextDrafts = {};
+              Object.keys(draftSnapshot).forEach(function (k) {
+                if (savedKeys.indexOf(k) < 0) nextDrafts[k] = draftSnapshot[k];
+              });
+              this.blockDrafts = nextDrafts;
+              var errText = 'Сохранено ' + savedN + ' из ' + items.length
+                + '; не сохранено: ' + (names || '—')
+                + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
               this.toast('Сохранено ' + savedN + ' из ' + items.length
                          + '; не сохранено: ' + (names || '—'),
                          savedN ? 'warn' : 'err');
-              await this._preserveScroll(this.loadConfig);
+              if (this.blockSaveError) this.blockSaveError[b.id] = errText;
+              return;
             }
           } else {
+            this._clearBlockDrafts(b);
+            saveCompleted = true;
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
           }
@@ -35771,11 +36789,20 @@
             await this.loadTextRouting();
           }
         } catch (e) {
+          var catchMsg;
           if (e.status === 409 && e.message && e.message.code === 'conflict') {
+            catchMsg = 'Конфликт версии (409) — конфигурация обновлена. Правки в форме сохранены; проверьте значения и повторите сохранение.';
             this.toast('Конфликт версии (409) — конфигурация обновлена', 'warn');
-            this._preserveScroll(this.loadConfig);
           } else {
+            catchMsg = 'Ошибка сохранения: ' + (e.message || e)
+              + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
             this.toast('Ошибка сохранения: ' + (e.message || e), 'err');
+          }
+          if (!saveCompleted) {
+            // Never reload configs on a failed block save: reload clears
+            // blockDrafts and silently reverts the user's unsaved edits.
+            if (this.blockDrafts) this.blockDrafts = Object.assign({}, draftSnapshot);
+            if (this.blockSaveError) this.blockSaveError[b.id] = catchMsg;
           }
         } finally {
           this.blockSaving[b.id] = false;
@@ -35803,12 +36830,45 @@
         } catch (e) { /* no DOM */ }
       },
 
+      // Stable scope keyboard focus: key is canonical, index is derived.
+      _normalizeScopeFocus: function (resetToSelected) {
+        if (!this.scopeOpen) {
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+          return;
+        }
+        var opts = this.scopeOptions || [];
+        if (!opts.length) {
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+          return;
+        }
+        var idx = -1;
+        if (!resetToSelected && this.scopeFocusKey) {
+          for (var i = 0; i < opts.length; i++) {
+            if (String(opts[i].key) === String(this.scopeFocusKey)) { idx = i; break; }
+          }
+        }
+        if (idx < 0) {
+          var selIdx = -1;
+          for (var j = 0; j < opts.length; j++) {
+            if (this.isScopeSelected(opts[j])) { selIdx = j; break; }
+          }
+          idx = selIdx >= 0 ? selIdx : 0;
+        }
+        this.scopeFocus = idx;
+        this.scopeFocusKey = opts[idx] ? String(opts[idx].key) : '';
+      },
+
       // ═══ T-1127 (§15.1.3): кастомный scope-dropdown (a11y listbox) ═══
       toggleScope: function () {
         this.scopeOpen = !this.scopeOpen;
         if (this.scopeOpen) {
           this.scopeSearch = '';
-          this.scopeFocus = 0;
+          // Start keyboard focus on the actually selected scope, not on the
+          // first/global row or an old full-list index.
+          this.scopeFocusKey = '';
+          this._normalizeScopeFocus(true);
           // ASAP 7 F5 (P7-C-6): re-fetch списка чатов при открытии селектора
           // — новый чат появляется без переоткрытия MiniApp; stale saved-id
           // чистится внутри loadAccessCtx (контракт C8 сохранён).
@@ -35817,6 +36877,7 @@
           this.positionScopePanel();
         } else {
           this.scopeFocus = -1;
+          this.scopeFocusKey = '';
         }
       },
 
@@ -35927,6 +36988,7 @@
         } catch (e) { /* no DOM (юнит-стабы) */ }
         this.scopeOpen = false;
         this.scopeFocus = -1;
+        this.scopeFocusKey = '';
         if (!wasOpen) return;
         var lost = !active || active === document.body
           || active === document.documentElement;
@@ -35940,13 +37002,38 @@
       // M2: стрелки/Enter по listbox (фокус-менеджмент).
       scopeMove: function (delta) {
         if (!this.scopeOpen) { this.toggleScope(); return; }
-        var n = this.scopeOptions.length;
+        var opts = this.scopeOptions || [];
+        var n = opts.length;
         if (!n) return;
-        this.scopeFocus = (this.scopeFocus + delta + n) % n;
+        var cur = -1;
+        if (this.scopeFocusKey) {
+          for (var i = 0; i < n; i++) {
+            if (String(opts[i].key) === String(this.scopeFocusKey)) { cur = i; break; }
+          }
+        }
+        if (cur < 0) {
+          for (var j = 0; j < n; j++) {
+            if (this.isScopeSelected(opts[j])) { cur = j; break; }
+          }
+        }
+        var next = cur < 0
+          ? (delta > 0 ? 0 : n - 1)
+          : (cur + delta + n) % n;
+        this.scopeFocus = next;
+        this.scopeFocusKey = opts[next] ? String(opts[next].key) : '';
       },
       scopePickFocused: function () {
+        if (this.scopeOpen && this.scopeFocusKey) {
+          var opts = this.scopeOptions || [];
+          for (var i = 0; i < opts.length; i++) {
+            if (String(opts[i].key) === String(this.scopeFocusKey)) {
+              this.pickScope(opts[i]);
+              return;
+            }
+          }
+        }
         if (this.scopeOpen && this.scopeFocus >= 0) {
-          var o = this.scopeOptions[this.scopeFocus];
+          var o = (this.scopeOptions || [])[this.scopeFocus];
           if (o) this.pickScope(o);
         } else {
           this.toggleScope();
@@ -36114,50 +37201,75 @@
           }
         });
         if (id === 'status') {
+          this._statusSecondaryViewRan = false;
           this.loadStatus();
-          // Карта не должна ждать последовательную цепочку loadCognition:
-          // запускаем её сразу (single-flight/reuse не создаёт дубля).
-          if (typeof this.loadCognitionGraph === 'function') {
-            this.loadCognitionGraph();
-          }
-          // EVOL-020 (Wave 4 UI): цепочка опыта — 8 стадий с реальными
-          // отметками (GET /api/experience/pipeline; global admin, лениво).
-          if (typeof this.loadExperiencePipeline === 'function') {
-            this.loadExperiencePipeline();
-          }
-          // M4B B3 (MAC-S7-FEED-01): дорожка «Уроки» компактной ленты
-          // «Опыта» — существующий read-only GET /api/memory/lessons
-          // (один запрос на вход; обновление — кнопкой ленты).
-          if (typeof this.loadExperienceLessons === 'function') {
-            this.loadExperienceLessons(false);
-          }
-          // U04 (v6.3): viewer логов теперь ЖИВЁТ в конце «Статуса» —
-          // лениво догружаем при входе (как раньше на входе в Аналитику;
-          // счётчики — по-прежнему в loadStatus, fetch один).
-          if (!this.logs.length && !this.logsLoading) this.loadLogs();
-          // VMQ-TIME-09: один запрос покрытия по годам на вход в «Статус»;
-          // F4 — Статус по контракту показывает ПОСЛЕДНИЙ ход, поэтому
-          // выбранный в Аналитике старый ход сбрасывается до turn=1.
-          if (typeof this.loadMemoryYearCoverage === 'function') {
-            if (this.memoryYearCoverageTurn !== 1) {
-              this.memoryYearCoverage = null;
-              this.memoryYearCoverageAt = 0;
+          // R05-PERF: graph/logs/analytics/experience are below the first
+          // screen and must not compete with the fast summary. They run after
+          // the summary is usable (one queue, no duplicate parallel calls).
+          var statusSecondary = function () {
+            // Карта не должна ждать последовательную цепочку loadCognition:
+            // запускаем её сразу (single-flight/reuse не создаёт дубля).
+            if (typeof this.loadCognitionGraph === 'function') {
+              this.loadCognitionGraph();
             }
-            this.memoryYearCoverageTurn = 1;
-            this.memoryYearCoverageTrace = '';
-            this.loadMemoryYearCoverage(true);
+            // EVOL-020 (Wave 4 UI): цепочка опыта запускается
+            // _syncExperiencePipelineScope в той же отложенной очереди.
+            // M4B B3 (MAC-S7-FEED-01): дорожка «Уроки» компактной ленты
+            // «Опыта» — существующий read-only GET /api/memory/lessons
+            // (один запрос на вход; обновление — кнопкой ленты).
+            if (typeof this.loadExperienceLessons === 'function') {
+              this.loadExperienceLessons(false);
+            }
+            if (this.isGlobalAdmin && typeof this.loadExperiencePipeline === 'function'
+                && !this.expPipelineBusy && !this.expPipelineIsCurrent()) {
+              this.loadExperiencePipeline();
+            }
+            // U04 (v6.3): viewer логов теперь ЖИВЁТ в конце «Статуса» —
+            // лениво догружаем при входе (как раньше на входе в Аналитику;
+            // счётчики — по-прежнему в loadStatus, fetch один).
+            if (!this.logs.length && !this.logsLoading) this.loadLogs();
+            // VMQ-TIME-09: один запрос покрытия по годам на вход в «Статус»;
+            // F4 — Статус по контракту показывает ПОСЛЕДНИЙ ход, поэтому
+            // выбранный в Аналитике старый ход сбрасывается до turn=1.
+            if (typeof this.loadMemoryYearCoverage === 'function') {
+              if (this.memoryYearCoverageTurn !== 1) {
+                this.memoryYearCoverage = null;
+                this.memoryYearCoverageAt = 0;
+              }
+              this.memoryYearCoverageTurn = 1;
+              this.memoryYearCoverageTrace = '';
+              this.loadMemoryYearCoverage(true);
+            }
+            this.loadCognition();          // F5/§5: блок «Осмысление»
+            this.startCognitionPolling();  // F5-Q3: polling 15с
+            // ═══ EVOL-026 (W10): «Активность по часам» + «Живая лента досье»
+            // живут в «Статусе» (перенос из «Аналитики»). Источники прежние:
+            // /api/analytics/viz/activity (кэш 60с) и /api/oversight/dossier_feed
+            // (поллинг 45с) — новых API/маршрутов нет.
+            if (typeof this.vizLoadActivity === 'function') this.vizLoadActivity();
+            if (typeof this.startDossierFeedPolling === 'function') {
+              this.startDossierFeedPolling();
+            }
+            if (typeof this.startStoriesPolling === 'function') {
+              this.startStoriesPolling();
+            }
+            if (typeof this.loadAdjacentVitrines === 'function') {
+              this.loadAdjacentVitrines();
+            }
+            // Brain/scene/Poster animation starts after the first summary is
+            // usable; the early poster img renders with the shell, so there is
+            // no size jump and no shader compile on the summary critical path.
+            if (typeof this._neuralStartGraphics === 'function') {
+              this._neuralStartGraphics();
+            }
+          };
+          this._statusSecondaryViewTask = statusSecondary;
+          if (typeof this._scheduleStatusSecondary === 'function') {
+            this._scheduleStatusSecondary(statusSecondary);
+          } else {
+            statusSecondary.call(this);
           }
           this.startStatusPolling();
-          this.loadCognition();          // F5/§5: блок «Осмысление»
-          this.startCognitionPolling();  // F5-Q3: polling 15с
-          // ═══ EVOL-026 (W10): «Активность по часам» + «Живая лента досье»
-          // живут в «Статусе» (перенос из «Аналитики»). Источники прежние:
-          // /api/analytics/viz/activity (кэш 60с) и /api/oversight/dossier_feed
-          // (поллинг 45с) — новых API/маршрутов нет.
-          if (typeof this.vizLoadActivity === 'function') this.vizLoadActivity();
-          if (typeof this.startDossierFeedPolling === 'function') {
-            this.startDossierFeedPolling();
-          }
         } else {
           this.stopStatusPolling();
           if (typeof this._abortStatusRequests === 'function') {
@@ -36181,18 +37293,10 @@
           this.cogCard = null;
           this.cogCardLinksExpanded = false;
         }
-        // MCA-12: превью «Истории памяти» — на «Статусе»; ПОЛНЫЙ виджет
-        // (EVOL-026, W10) — в «Аналитике → Память и интеллект»; поллинг один
-        // и тот же (startStoriesPolling), витрины смежных T-5169 — лениво.
-        if (typeof this.startStoriesPolling === 'function') {
-          if (id === 'status') {
-            this.startStoriesPolling();
-            if (typeof this.loadAdjacentVitrines === 'function') {
-              this.loadAdjacentVitrines();
-            }
-          } else {
-            this.stopStoriesPolling();
-          }
+        // MCA-12: превью «Истории памяти» — на «Статусе» (запускается в
+        // отложенной очереди после сводки); вне «Статуса» поллинг стоп.
+        if (id !== 'status' && typeof this.stopStoriesPolling === 'function') {
+          this.stopStoriesPolling();
         }
         if (id === 'mod_sleep') {
           // D13/T-5262: точка входа «Случайность» — ленивый снимок состояния
@@ -36282,6 +37386,7 @@
         if (id === 'access' && this.canViewTab('access')) {
           this.loadAdmins();
           this.loadRoles();
+          if (typeof this.loadLocalAdmins === 'function') this.loadLocalAdmins();
           if (this.isGlobalAdmin) this.loadMatrix();   // T-1130
         }
         // 3.10: «Лор чатов» — при первом показе грузим список чатов (для
@@ -44986,6 +46091,17 @@
       // ═══ Загрузка данных ═══
       loadMe: async function () {
         try {
+          var pre = (typeof window !== 'undefined') ? window.__adminbotBootMe : null;
+          if (pre && typeof pre.then === 'function') {
+            window.__adminbotBootMe = null;
+            var preData = await pre;
+            if (preData) {
+              this.me = preData;
+              this.authError = null;
+              this.refreshMeAvatar();
+              return;
+            }
+          }
           this.me = await this.api('/api/me');
           this.authError = null;
           // UI-полировка TMA: свежий аватар (CDN photo_url / blob-прокси);
@@ -45046,7 +46162,8 @@
             item.widget = 'list';
           }
           // W3-MODULES-UI: display-оверрайды (title/description/виджет).
-          var ov = CONFIG_ITEM_DISPLAY_OVERRIDES[item.key];
+          var ov = CONFIG_ITEM_DISPLAY_OVERRIDES[item.key]
+            || CONFIG_ITEM_UI_OVERRIDE[item.key];
           if (ov) {
             if (ov.title) item.title = ov.title;
             if (ov.description) item.description = ov.description;
@@ -45109,9 +46226,12 @@
           this._normalizeConfigItems(this.configItems);
           // MODEL-SWAP: панель «Модели и подключения» получает снимок
           // фоновой перестройки/предупреждения (read-only, fail-open).
-          if (typeof this.loadEmbeddingChange === 'function') {
-            this.loadEmbeddingChange();
-          }
+          var selfCfg = this;
+          var configExtras = function () {
+            if (typeof selfCfg.loadEmbeddingChange === 'function') {
+              selfCfg.loadEmbeddingChange();
+            }
+          };
           // 3.5.2: после перезагрузки KV-редакторы (компоненты) сами
           // пересоберут пары из item.value — внешних черновиков нет.
           // 10.20 (T-1900): baseline sticky-save = свежезагруженный конфиг.
@@ -45121,14 +46241,26 @@
           // анти-клише (fail-open).
           this._syncPromptModeFromConfig();
           if (this.activeTab === 'prompts') this.maybeLoadCliche();
-          // ASAP-3 (D17): диагностика последнего прогона композера чата.
-          this.loadDirectDiagnostics();
-          // D07 (§9B.2): global view — карта per-chat overrides для avatar
-          // stack/popover; в chat-скоупе карта не нужна (badge уже есть).
-          if (this.scopeKind === 'global') {
-            this.loadOverrideMap();
-          } else if (this.overrideMap.length) {
-            this.overrideMap = [];
+          var configExtras2 = function () {
+            // ASAP-3 (D17): диагностика последнего прогона композера чата.
+            selfCfg.loadDirectDiagnostics();
+            // D07 (§9B.2): global view — карта per-chat overrides для avatar
+            // stack/popover; в chat-скоупе карта не нужна (badge уже есть).
+            if (selfCfg.scopeKind === 'global') {
+              selfCfg.loadOverrideMap();
+            } else if (selfCfg.overrideMap.length) {
+              selfCfg.overrideMap = [];
+            }
+          };
+          if (this.activeTab === 'status'
+              && typeof this._scheduleStatusSecondary === 'function') {
+            this._scheduleStatusSecondary(function () {
+              configExtras.call(selfCfg);
+              configExtras2.call(selfCfg);
+            });
+          } else {
+            configExtras.call(this);
+            configExtras2.call(this);
           }
         } catch (e) {
           if (!this._scopeGuard(epoch)) return;   // R2: устаревшая ошибка
@@ -45297,9 +46429,18 @@
           if (!self.tabSourceForItem(tab, it)) return false;
           if (covered && covered[it.key]) return false;
           if (!q) return true;
-          return (it.title || '').toLowerCase().indexOf(q) >= 0
-            || (it.description || '').toLowerCase().indexOf(q) >= 0
-            || (it.key || '').toLowerCase().indexOf(q) >= 0;
+          if ((it.title || '').toLowerCase().indexOf(q) >= 0
+              || (it.description || '').toLowerCase().indexOf(q) >= 0
+              || (it.key || '').toLowerCase().indexOf(q) >= 0) return true;
+          var ov = CONFIG_ITEM_UI_OVERRIDE[it.key];
+          if (ov && ((ov.title || '').toLowerCase().indexOf(q) >= 0
+              || (ov.description || '').toLowerCase().indexOf(q) >= 0)) return true;
+          var aliases = CONFIG_ITEM_SEARCH_ALIASES[it.key] || [];
+          for (var ai = 0; ai < aliases.length; ai += 1) {
+            if (String(aliases[ai]).toLowerCase().indexOf(q) >= 0
+                || q.indexOf(String(aliases[ai]).toLowerCase()) >= 0) return true;
+          }
+          return false;
         });
         var byId = {};
         this.configGroups.forEach(function (g) { byId[g.id] = g; });
@@ -51162,6 +52303,179 @@
           return row && row.id;
         });
       },
+      // R05-PERF: first-screen queue for secondary status loaders. The shell
+      // and summary are visible before graph/logs/analytics/heavy diagnostics
+      // start; one queue prevents parallel duplicate bursts.
+      _statusSecondaryViewContext: function () {
+        return {
+          tab: this.activeTab || '',
+          route: this.route || '',
+          scopeEpoch: this.scopeEpoch == null ? 0 : this.scopeEpoch,
+          chatId: this.activeChatId == null ? '' : String(this.activeChatId),
+          gen: this._statusSecondaryGen || 0,
+          viewToken: this._statusViewToken || 0,
+        };
+      },
+      _statusSecondaryContextValid: function (ctx) {
+        if (!ctx) return false;
+        if (this.activeTab !== 'status') return false;
+        if (this.authLocked) return false;
+        if (String(this.route || '') !== String(ctx.route || '')) return false;
+        if ((this.scopeEpoch || 0) !== (ctx.scopeEpoch || 0)) return false;
+        if (String(this.activeChatId == null ? '' : this.activeChatId)
+            !== String(ctx.chatId || '')) return false;
+        if ((this._statusSecondaryGen || 0) !== (ctx.gen || 0)) return false;
+        if ((this._statusViewToken || 0) !== (ctx.viewToken || 0)) return false;
+        return true;
+      },
+      _clearStatusSecondary: function (reason) {
+        if (reason === 'hidden') {
+          var pending = (this._statusSecondaryQueue || [])
+            .map(function (it) { return it && it.fn; })
+            .filter(function (fn) { return typeof fn === 'function'; });
+          if (pending.length) {
+            this._statusSecondarySuspended =
+              (this._statusSecondarySuspended || []).concat(pending);
+          }
+        } else {
+          this._statusSecondarySuspended = [];
+        }
+        this._statusSecondaryGen = (this._statusSecondaryGen || 0) + 1;
+        this._statusViewToken = (this._statusViewToken || 0) + 1;
+        this._statusSecondaryQueue = [];
+        if (this._statusSecondaryFlushTimer) {
+          clearTimeout(this._statusSecondaryFlushTimer);
+          this._statusSecondaryFlushTimer = null;
+        }
+        this._statusSecondaryFlushing = false;
+        this._statusSecondaryFlushingGen = 0;
+        this._statusSecondaryClearReason = reason || '';
+      },
+      _scheduleStatusSecondary: function (fn) {
+        if (typeof fn !== 'function') return;
+        // Only the visible Status view owns this queue.
+        if (this.activeTab !== 'status' || this.authLocked) return;
+        var ctx = this._statusSecondaryViewContext();
+        this._statusSecondaryQueue = this._statusSecondaryQueue || [];
+        this._statusSecondaryQueue.push({ fn: fn, ctx: ctx });
+        if (this._statusSecondaryFlushTimer || this._statusSecondaryFlushing) return;
+        if (this.statusData && this.statusSummaryAt) {
+          this._flushStatusSecondarySoon(300);
+        } else {
+          var self = this;
+          this._statusSecondaryFlushTimer = setTimeout(function () {
+            self._statusSecondaryFlushTimer = null;
+            if (!self._statusSecondaryContextValid(ctx)) {
+              self._clearStatusSecondary('stale-timer');
+              return;
+            }
+            self._flushStatusSecondary();
+          }, 7500);
+        }
+      },
+      _flushStatusSecondarySoon: function (delay) {
+        if (!(this._statusSecondaryQueue || []).length) return;
+        if (this.activeTab !== 'status' || this.authLocked) {
+          this._clearStatusSecondary('not-status');
+          return;
+        }
+        if (this._statusSecondaryFlushing) return;
+        if (this._statusSecondaryFlushTimer) {
+          clearTimeout(this._statusSecondaryFlushTimer);
+          this._statusSecondaryFlushTimer = null;
+        }
+        var self = this;
+        var ctx = this._statusSecondaryViewContext();
+        this._statusSecondaryFlushTimer = setTimeout(function () {
+          self._statusSecondaryFlushTimer = null;
+          if (!self._statusSecondaryContextValid(ctx)) {
+            self._clearStatusSecondary('stale-timer');
+            return;
+          }
+          self._flushStatusSecondary();
+        }, typeof delay === 'number' ? delay : 250);
+      },
+      _flushStatusSecondary: function () {
+        if (this.activeTab !== 'status' || this.authLocked) {
+          this._clearStatusSecondary('flush-not-status');
+          return;
+        }
+        if (this._statusSecondaryFlushing) return;
+        var queue = (this._statusSecondaryQueue || []).slice();
+        this._statusSecondaryQueue = [];
+        if (!queue.length) return;
+        var self = this;
+        var gen = this._statusSecondaryGen || 0;
+        var viewToken = this._statusViewToken || 0;
+        // _statusToken is the data-fetch generation (stale summary/full
+        // responses are ignored inside loadStatus). Deferred view work is
+        // owned by the view context (gen/viewToken): a manual refresh must
+        // not discard the view-initialization task waiting for idle.
+        var valid = queue.filter(function (item) {
+          return self._statusSecondaryContextValid(item && item.ctx);
+        });
+        if (!valid.length) return;
+        this._statusSecondaryFlushing = true;
+        this._statusSecondaryFlushingGen = gen;
+        var run = function () {
+          if ((self._statusSecondaryGen || 0) !== gen
+              || (self._statusViewToken || 0) !== viewToken) return;
+          if (self.activeTab !== 'status' || self.authLocked) {
+            self._clearStatusSecondary('flush-invalid');
+            return;
+          }
+          for (var i = 0; i < valid.length; i++) {
+            var item = valid[i];
+            if (!self._statusSecondaryContextValid(item.ctx)) continue;
+            if (self.activeTab !== 'status' || self.authLocked) {
+              self._clearStatusSecondary('flush-token');
+              return;
+            }
+            try {
+              item.fn.call(self);
+              if (item.fn === self._statusSecondaryViewTask) {
+                self._statusSecondaryViewRan = true;
+              }
+            } catch (e) { /* deferred never breaks UI */ }
+          }
+          if ((self._statusSecondaryGen || 0) !== gen) return;
+          self._statusSecondaryFlushing = false;
+          self._statusSecondaryFlushingGen = 0;
+          if ((self._statusSecondaryQueue || []).length) {
+            self._flushStatusSecondarySoon(120);
+          }
+        };
+        var start = function () {
+          if ((self._statusSecondaryGen || 0) !== gen
+              || (self._statusViewToken || 0) !== viewToken) return;
+          if (self.activeTab !== 'status' || self.authLocked) {
+            self._clearStatusSecondary('flush-leave');
+            return;
+          }
+          if (typeof requestIdleCallback === 'function') {
+            requestIdleCallback(run, { timeout: 600 });
+          } else {
+            setTimeout(run, 60);
+          }
+        };
+        // Secondary graph/analytics/scene helpers must be present before use;
+        // their promise resolves even on load errors (fail-open).
+        if (typeof window !== 'undefined' && window.__adminbotDeferredModulesReady
+            && typeof window.__adminbotDeferredModulesReady.then === 'function') {
+          window.__adminbotDeferredModulesReady.then(start, start);
+        } else {
+          start();
+        }
+      },
+      _scheduleBootDeferred: function (fn) {
+        if (typeof fn !== 'function') return;
+        if (this.activeTab === 'status' && typeof this._scheduleStatusSecondary === 'function') {
+          this._scheduleStatusSecondary(fn);
+          return;
+        }
+        var self = this;
+        setTimeout(function () { fn.call(self); }, 250);
+      },
       _statusErrorMessage: function (e) {
         if (!e) return 'Не удалось получить статус сервера.';
         if (e.status === 401) {
@@ -51181,7 +52495,19 @@
           (e.status ? 'HTTP ' + e.status : 'ошибка сети') + ').';
       },
       _abortStatusRequests: function (reason) {
-        this._statusAbortReason = reason || 'abort';
+        var abortReason = reason || 'abort';
+        this._statusAbortReason = abortReason;
+        // Leave/scope/auth/hidden/unmount cancel queued Status-only work too;
+        // refresh/mode keep the queue for the same visible Status view.
+        if (abortReason !== 'refresh' && abortReason !== 'mode') {
+          if (typeof this._clearStatusSecondary === 'function') {
+            this._clearStatusSecondary(abortReason);
+          }
+          if (abortReason !== 'hidden') {
+            this._statusSecondaryViewTask = null;
+            this._statusSecondaryViewRan = false;
+          }
+        }
         try { if (this._statusAbortSummary) this._statusAbortSummary.abort(); } catch (e) {}
         try { if (this._statusAbortFull) this._statusAbortFull.abort(); } catch (e2) {}
         if (this._statusDelayTimer) {
@@ -51194,6 +52520,7 @@
         this.statusRefreshing = false;
         this.statusDetailBusy = false;
         this.statusDelayed = false;
+        this._statusPhase = null;
         this._statusToken = (this._statusToken || 0) + 1;
       },
       _mergeStatusLlm: function (prevCards, nextCards) {
@@ -51330,15 +52657,23 @@
       },
       _afterStatusLoaded: function () {
         if (typeof this.isGlobalAdmin === 'undefined') return;
-        if (this.isGlobalAdmin) {
-          this.loadExecPreview();
-          this.loadBudgetInfo();
-          this.loadDossierFeed();
-          if (!this.mca17cFunnel && !this.mca17cFunnelBusy) {
-            this.oversightLoadFunnel();
+        var self = this;
+        var run = function () {
+          if (self.isGlobalAdmin) {
+            self.loadExecPreview();
+            self.loadBudgetInfo();
+            self.loadDossierFeed();
+            if (!self.mca17cFunnel && !self.mca17cFunnelBusy) {
+              self.oversightLoadFunnel();
+            }
           }
+          self.loadKeyHistory();
+        };
+        if (typeof this._scheduleStatusSecondary === 'function') {
+          this._scheduleStatusSecondary(run);
+        } else {
+          run.call(this);
         }
-        this.loadKeyHistory();
       },
       loadStatus: async function (opts) {
         opts = opts || {};
@@ -51351,20 +52686,31 @@
         var randomOnly = (opts.randomOnly === true)
           || (typeof this._isRandomSettingsActive === 'function'
               && this._isRandomSettingsActive());
-        // Single in-flight chain per scope/parameters: planned and manual
-        // refreshes share it instead of overlapping requests. A summary-only
-        // Random refresh must not be blocked by an in-flight slow full chain
-        // (and a new full page must not reuse a random-only summary chain).
+        // Single in-flight summary per scope/mode: planned and manual
+        // refreshes coalesce while the fast summary is still pending. Once
+        // the summary is settled, a slow full /api/status must not block the
+        // next summary refresh: cancel the old detail chain (cancel != error)
+        // and start a fresh summary+detail attempt instead of reusing it.
         if (this._statusPromise) {
-          if (this._statusRandomOnly === randomOnly) return this._statusPromise;
-          if (typeof this._abortStatusRequests === 'function') {
-            this._abortStatusRequests('mode');
-          } else {
+          if (this._statusRandomOnly !== randomOnly) {
+            if (typeof this._abortStatusRequests === 'function') {
+              this._abortStatusRequests('mode');
+            } else {
+              return this._statusPromise;
+            }
+          } else if (this._statusPhase === 'summary') {
             return this._statusPromise;
+          } else {
+            if (typeof this._abortStatusRequests === 'function') {
+              this._abortStatusRequests('refresh');
+            } else {
+              return this._statusPromise;
+            }
           }
         }
         this._statusRandomOnly = randomOnly;
         var myToken = this._statusToken = (this._statusToken || 0) + 1;
+        this._statusPhase = 'summary';
         this._statusAbortReason = '';
         this._statusInflight = (this._statusInflight || 0) + 1;
         this.statusLoading = true;
@@ -51372,6 +52718,8 @@
         this.statusDelayed = false;
         this.statusDetailError = '';
         this.statusDetailBusy = false;
+        this.statusSummaryAttemptAt = Date.now();
+        this.statusSummaryResult = 'pending';
         if (this._statusDelayTimer) clearTimeout(this._statusDelayTimer);
         this._statusDelayTimer = setTimeout(function () {
           if (self._statusToken === myToken && self.scopeEpoch === epoch &&
@@ -51401,18 +52749,78 @@
             self.statusLoading = false;
             self.statusRefreshing = self._statusInflight > 0 && !!self.statusData;
             self.statusDelayed = false;
+            self._statusPhase = 'full';
+            try {
+              if (typeof window !== 'undefined' && !window.__adminbotSummarySettled) {
+                window.__adminbotSummarySettled = true;
+                if (typeof window.dispatchEvent === 'function' &&
+                    typeof CustomEvent === 'function') {
+                  window.dispatchEvent(new CustomEvent('adminbot-summary-settled'));
+                }
+              }
+            } catch (eSumEvt) {}
+            if (typeof self._flushStatusSecondarySoon === 'function') {
+              self._flushStatusSecondarySoon(220);
+            }
           }
         };
         this._statusPromise = (async function () {
           var summarySt = null;
           var degradedDetailNote = '';
+          var preOut = null;
           try {
             // P03: fast summary first (cheap projection, separate from heavy
             // diagnostics/probes); old servers without it fall back to /api/status.
             try {
-              summarySt = await self.api('/api/status/summary', {
-                timeoutMs: 7000, signal: summaryAc ? summaryAc.signal : null
-              });
+              var preSummary = (typeof window !== 'undefined')
+                ? window.__adminbotBootSummary : null;
+              if (preSummary && self.activeChatId != null) {
+                window.__adminbotBootSummary = null;
+                var staleBootAbort = (typeof window !== 'undefined')
+                  ? window.__adminbotBootSummaryAbort : null;
+                if (staleBootAbort) {
+                  try { staleBootAbort.abort(); } catch (eSB) {}
+                }
+                if (typeof window !== 'undefined') window.__adminbotBootSummaryAbort = null;
+                preSummary = null;
+              }
+              if (preSummary && typeof preSummary.then === 'function'
+                  && self.activeChatId == null) {
+                window.__adminbotBootSummary = null;
+                var bootAbort = (typeof window !== 'undefined')
+                  ? window.__adminbotBootSummaryAbort : null;
+                window.__adminbotBootSummaryAbort = null;
+                if (bootAbort && summaryAc) {
+                  if (summaryAc.signal.aborted) {
+                    try { bootAbort.abort(); } catch (eBA) {}
+                  } else if (typeof summaryAc.signal.addEventListener === 'function') {
+                    summaryAc.signal.addEventListener('abort', function () {
+                      try { bootAbort.abort(); } catch (eBA2) {}
+                    }, { once: true });
+                  }
+                }
+                preOut = await preSummary;
+                if (preOut && preOut.startedAt) {
+                  self.statusSummaryAttemptAt = preOut.startedAt;
+                }
+                if (preOut && preOut.ok && preOut.data != null) {
+                  summarySt = preOut.data;
+                } else {
+                  var preErr = new Error(
+                    (preOut && preOut.data && preOut.data.detail)
+                    || (preOut && preOut.status ? ('HTTP ' + preOut.status) : 'network'));
+                  if (preOut && preOut.status) preErr.status = preOut.status;
+                  if (preOut && preOut.aborted) {
+                    preErr.aborted = true;
+                    preErr.timeout = preOut.timeout === true;
+                  }
+                  throw preErr;
+                }
+              } else {
+                summarySt = await self.api('/api/status/summary', {
+                  timeoutMs: 7000, signal: summaryAc ? summaryAc.signal : null
+                });
+              }
             } catch (eSummary) {
               if (eSummary && (eSummary.status === 404 || eSummary.status === 405 ||
                   eSummary.status === 501)) {
@@ -51422,7 +52830,14 @@
                 return;
               } else {
                 if (!self._scopeGuard(epoch)) return;
+                if (self._statusToken === myToken) {
+                  self.statusSummaryResult = 'error';
+                  self.statusDetailResult = self.statusDetailResult || '';
+                }
                 self._handleStatusError(eSummary);
+                if (typeof self._flushStatusSecondarySoon === 'function') {
+                  self._flushStatusSecondarySoon(500);
+                }
                 settleSummary();
                 return;
               }
@@ -51432,21 +52847,38 @@
             var summaryIsFull = !!(summarySt && !isSummary && summarySt.bot);
             if (isSummary) {
               self._applyStatusData(summarySt, true);
-              self.statusSummaryAt = Date.now();
+              var summaryReceivedAt = (preOut && preOut.receivedAt)
+                ? preOut.receivedAt : Date.now();
+              self.statusSummaryAt = summaryReceivedAt;
+              self.statusLastOkAt = Math.floor(summaryReceivedAt / 1000);
+              self.statusSummaryResult = 'ok';
               settleSummary();
               if (!randomOnly) {
                 requestCounts();
                 self.statusRefreshing = true;
                 self.statusDetailBusy = true;
+                self.statusDetailAttemptAt = Date.now();
+                self.statusDetailResult = 'pending';
               }
             } else if (summaryIsFull) {
               self._applyStatusData(summarySt, false);
+              var summaryReceivedAtFull = (preOut && preOut.receivedAt)
+                ? preOut.receivedAt : Date.now();
+              self.statusSummaryAt = summaryReceivedAtFull;
+              self.statusLastOkAt = Math.floor(summaryReceivedAtFull / 1000);
+              self.statusSummaryResult = 'ok';
+              self.statusDetailAttemptAt = Date.now();
+              self.statusDetailResult = 'ok';
               settleSummary();
               requestCounts();
             }
             var needFull = !summaryIsFull && !(isSummary && randomOnly);
             if (needFull) {
               try {
+                if (isSummary) {
+                  self.statusDetailAttemptAt = Date.now();
+                  self.statusDetailResult = 'pending';
+                }
                 var full = await self.api('/api/status', {
                   timeoutMs: 20000, signal: fullAc ? fullAc.signal : null
                 });
@@ -51455,6 +52887,12 @@
                   self._applyStatusData(full, false);
                   self.statusDetailError = '';
                   self.statusFullAt = Date.now();
+                  self.statusDetailAttemptAt = Date.now();
+                  self.statusDetailResult = 'ok';
+                  if (!self.statusSummaryAt) self.statusSummaryAt = Date.now();
+                  if (!self.statusSummaryResult || self.statusSummaryResult === 'pending') {
+                    self.statusSummaryResult = 'ok';
+                  }
                   requestCounts();
                 }
               } catch (eFull) {
@@ -51465,9 +52903,15 @@
                   // Summary is visible; only detailed diagnostics degraded.
                   self.statusDetailError = self._statusErrorMessage(eFull);
                   self.statusDetailBusy = false;
+                  self.statusDetailResult = 'error';
                   self.statusRefreshing = false;
                 } else {
+                  self.statusSummaryResult = 'error';
+                  self.statusDetailResult = 'error';
                   self._handleStatusError(eFull);
+                  if (typeof self._flushStatusSecondarySoon === 'function') {
+                    self._flushStatusSecondarySoon(500);
+                  }
                 }
               }
             }
@@ -51479,7 +52923,11 @@
           } catch (e) {
             if (!self._scopeGuard(epoch) || self._statusToken !== myToken) return;
             if (e && e.aborted && !e.timeout && self._statusAbortReason) return;
+            self.statusSummaryResult = 'error';
             self._handleStatusError(e);
+            if (typeof self._flushStatusSecondarySoon === 'function') {
+              self._flushStatusSecondarySoon(500);
+            }
           } finally {
             if (self._statusDelayTimer) {
               clearTimeout(self._statusDelayTimer);
@@ -51494,6 +52942,7 @@
               self._statusPromise = null;
               self._statusAbortSummary = null;
               self._statusAbortFull = null;
+              self._statusPhase = null;
             }
           }
         })();
@@ -51507,7 +52956,7 @@
           // Hidden tab / locked auth: do not run background network polls.
           if (self.authLocked) return;
           if (typeof document !== 'undefined' && document.hidden) return;
-          if (self._statusPromise) return;
+          if (self._statusPromise && self._statusPhase === 'summary') return;
           self.loadStatus();
         }, 30000);
       },
@@ -51538,7 +52987,15 @@
         return (bytes / 1024).toFixed(0) + ' КБ';
       },
       healthBadge: function (health) {
-        if (!health || health.status === 'not_configured' ||
+        if (!health) return 'badge-muted';
+        if (health.capability_denied || health.synthetic
+            || health.result_source === 'config_denial') {
+          return 'badge-warn';
+        }
+        if (health.status === 'pending' || health.status === 'checking') {
+          return 'badge-muted';
+        }
+        if (health.status === 'not_configured' ||
             health.status === 'unsupported_capability' ||
             health.status === 'pending' || health.status === 'checking') {
           return 'badge-muted';
@@ -51550,24 +53007,71 @@
         }
         return 'badge-muted';
       },
-      // 10.9 (п.7.1): человеческий статус реального health-probe.
-      // U07: unsupported_capability is a product capability fact, not a
-      // network error; unknown codes get an honest neutral label while the
-      // raw code stays in technical diagnostics/details.
+      // Человеческий статус реального health-probe. Локальный конфликт
+      // назначения отличается от ответа провайдера; причина отказа
+      // (доступ/лимит/недоступность/несовместимость API) видна без раскрытия
+      // технических кодов в основной строке.
       healthLabel: function (health) {
         if (!health) return '—';
         var st = health.status;
+        if (health.capability_denied
+            || (st === 'unsupported_capability' && health.capability_reason
+                && health.synthetic !== false)
+            || health.error_code === 'embedding_only_endpoint') {
+          return 'Проверьте назначение подключения';
+        }
+        var cat = String(health.error_category || '');
+        if (cat === 'auth') return 'Нет доступа';
+        if (cat === 'insufficient_balance' || cat === 'insufficient_user_quota'
+            || cat === 'quota_exhausted' || cat === 'rate_limit') {
+          return 'Лимит';
+        }
+        if (cat === 'server_error' || cat === 'transient_transport'
+            || cat === 'unreachable' || cat === 'timeout') {
+          return 'Сервис недоступен';
+        }
+        if (cat === 'unsupported_capability' || cat === 'incompatible_request'
+            || cat === 'bad_request' || cat === 'bad_response'
+            || cat === 'context_overflow' || cat === 'config_defect') {
+          return 'Несовместимость API';
+        }
         return {
           ok: 'OK', timeout: 'Таймаут', error: 'Ошибка',
-          unreachable: 'Недоступен', not_configured: 'Не настроен',
+          unreachable: 'Недоступен', not_configured: 'Не настроено',
           unsupported_capability: 'Модель не поддерживает эту задачу',
-          pending: 'Проверка ещё не выполнена',
+          pending: 'Не проверено',
           checking: 'Проверка…',
           degraded: 'Пониженная доступность'
         }[st] || (st ? 'Состояние не распознано' : '—');
       },
       healthTechnicalCode: function (health) {
         return (health && health.status) ? String(health.status) : '';
+      },
+      probeFailureLabel: function (res) {
+        if (!res) return 'ошибка';
+        if (res.ok) return '';
+        if (res.error_code === 'embedding_only_endpoint'
+            || res.capability_denied
+            || (res.status === 'unsupported_capability'
+                && res.capability_reason && res.synthetic !== false)) {
+          return 'Проверьте назначение подключения';
+        }
+        var cat = String(res.error_category || '');
+        if (cat === 'auth') return 'Нет доступа';
+        if (cat === 'insufficient_balance' || cat === 'insufficient_user_quota'
+            || cat === 'quota_exhausted' || cat === 'rate_limit') {
+          return 'Лимит';
+        }
+        if (cat === 'server_error' || cat === 'transient_transport'
+            || cat === 'unreachable' || cat === 'timeout') {
+          return 'Сервис недоступен';
+        }
+        if (cat === 'unsupported_capability' || cat === 'incompatible_request'
+            || cat === 'bad_request' || cat === 'bad_response'
+            || cat === 'context_overflow' || cat === 'config_defect') {
+          return 'Несовместимость API';
+        }
+        return res.error || 'ошибка';
       },
 
       // ═══ Wave 2 UX: компактный strip «Доступность ключей» (Статус) ═══
@@ -52039,12 +53543,15 @@
             var counts = (res && res.counts) || null;
             self.logErrorCount = counts ? (counts.ERROR || 0) : null;
             self.logWarnCount = counts ? (counts.WARNING || 0) : null;
+            self.logPeriod = (res && res.period && typeof res.period === 'object')
+              ? res.period : null;
             self.logCountsError = counts
               ? '' : 'счётчики журнала не получены';
           } catch (e) {
             if (!inScope()) return;
             self.logErrorCount = null;
             self.logWarnCount = null;
+            self.logPeriod = null;
             var msg = 'не удалось получить счётчики журнала';
             if (e && e.timeout) {
               msg = 'журнал не ответил вовремя';
@@ -52072,6 +53579,15 @@
           return;
         }
         this._scrollToLogsAnchor();
+      },
+      openLogsWithLevel: function (level) {
+        if (level) this.logLevel = level;
+        if (this.logSummaryOnly) this.logSummaryOnly = false;
+        this.scrollToLogs();
+      },
+      explainAnalyticsAccess: function () {
+        this.toast('Аналитика доступна только глобальному администратору: '
+          + 'расходы и лимиты по чатам', 'warn');
       },
       // U04.2: consumer raw-hash для «Логи → Статус». Возвращает true, если
       // hash несёт scroll=logs / tab=logs (легаси-вкладка) на '#/' или
@@ -56403,27 +57919,45 @@
       },
       loadCognition: async function () {
         if (!this.isGlobalAdmin) return;
+        var self = this;
+        var epoch = this.scopeEpoch;
+        var route = this.route || '';
+        var tab = this.activeTab || '';
+        var viewToken = this._statusViewToken || 0;
+        var alive = function () {
+          if (typeof self._scopeGuard === 'function' && !self._scopeGuard(epoch)) return false;
+          if ((self.route || '') !== route) return false;
+          if ((self.activeTab || '') !== tab) return false;
+          if ((self._statusViewToken || 0) !== viewToken) return false;
+          return true;
+        };
         this.cognitionBusy = true;
         try {
           var q = this._cidQuery(true);
           this.cognition = await this.api(
             '/api/memory/cognition/status' + q);
+          if (!alive()) return;
           this.cognitionStats = await this.api('/api/memory/stats' + q);
+          if (!alive()) return;
           this.cognitionTimeline = await this.api(
             '/api/memory/timeline' + (q ? q + '&limit=20' : '?limit=20'));
+          if (!alive()) return;
           // S10.13-5: ленты beliefs/paradigms тоже скоупятся выбранным чатом
           // (иначе остальные блоки чатовые, а ленты — глобальные).
           var cq = this._cidQuery(false);
           var beliefs = await this.api(
             '/api/memory/dream/beliefs?kind=belief&limit=30' + cq);
+          if (!alive()) return;
           this.cognitionBeliefs = Array.isArray(beliefs) ? beliefs : [];
           var paradigms = await this.api(
             '/api/memory/dream/beliefs?kind=paradigm&limit=30' + cq);
+          if (!alive()) return;
           this.cognitionParadigms = Array.isArray(paradigms) ? paradigms : [];
           // F8 (ADR-1024-5 D3): статус/причина парадигм для Empty State.
           // Fail-open: ошибка → причина неизвестна (лента покажет текст).
           try {
             var deep = await this.api('/api/memory/deep-sleep' + q);
+            if (!alive()) return;
             this.cognitionParadigmsStatus =
               (deep && deep.paradigms_status) || null;
             this.cognitionParadigmsReason =
@@ -56446,6 +57980,7 @@
             this.cognitionNextAutoAttemptAt =
               (deep && deep.next_auto_attempt_at) || null;
           } catch (de) {
+            if (!alive()) return;
             this.cognitionParadigmsStatus = null;
             this.cognitionParadigmsReason = null;
             this.cognitionParadigmsDetail = null;
@@ -56458,6 +57993,7 @@
           // Fail-open: ошибка → пустой пул (заглушка).
           try {
             var persona = await this.api('/api/persona' + q);
+            if (!alive()) return;
             this.cognitionTraits = this._traitsAdapter(
               persona && persona.dynamic_traits);
             // F11 (§13/D2): имя бота для Hero — из того же ответа persona
@@ -56473,8 +58009,10 @@
               (persona && persona.self_facts_count != null)
                 ? persona.self_facts_count : null;
           } catch (pe) {
+            if (!alive()) return;
             this.cognitionTraits = [];
           }
+          if (!alive()) return;
           // F4/UPD п.4: метрики Личности (для «Сводки»), fail-open внутри.
           this.loadPersonaHealth();
           // F7 (D-6): метрики здоровья памяти (просрочено/не подтверждено/
@@ -56489,6 +58027,7 @@
           this.loadInitiativeVitality();
           this.loadExperienceWindows();
         } catch (e) {
+          if (!alive()) return;
           if (e.status !== 401 && e.status !== 403 && e.status !== 503) {
             this.toast('Осмысление: ' + e.message, 'err');
           }
@@ -56544,7 +58083,12 @@
           this.memoryWidgetBusy = false;
         }
       },
-      // ── Граф (T-1452): lazy self-host vis-network (ADR-1013-2) ──────────
+      // ── Граф (T-1452): early-preloaded self-host vis-network (ADR-1013-2) ─
+      // R04-05 live-373: preload-link в <head> стартует загрузку при разборе
+      // HTML (до app.js и тяжёлого /api/status) и версионируется существующим
+      // content-hash pipeline (`?v=&h=` → immutable cache). Сам <script>
+      // добавляется лениво, но берёт ТОТ ЖЕ href (без дубля/повторного URL),
+      // а повторные вызовы переиспользуют in-flight promise.
       ensureVisNetwork: function () {
         var self = this;
         if (window.vis && window.vis.Network) {
@@ -56553,16 +58097,25 @@
         }
         if (this._visPromise) return this._visPromise;
         this._visPromise = new Promise(function (resolve) {
+          var preload = null;
+          try {
+            preload = document.querySelector(
+              'link[rel="preload"][as="script"]' +
+              '[href*="/static/vendor/vis-network/vis-network.min.js"]');
+          } catch (ePreload) { preload = null; }
+          var preloadHref = preload
+            ? String(preload.getAttribute('href') || '') : '';
           var s = document.createElement('script');
-          s.src = '/static/vendor/vis-network/vis-network.min.js';
+          s.src = preloadHref || '/static/vendor/vis-network/vis-network.min.js';
           s.async = true;
+          try { s.setAttribute('data-vis-network', '1'); } catch (eAttr) {}
           s.onload = function () {
             self.cognitionVisLoaded = !!(window.vis && window.vis.Network);
             resolve(self.cognitionVisLoaded);
           };
           s.onerror = function () {
             self.cognitionVisLoaded = false;
-            resolve(false);
+            resolve(self.cognitionVisLoaded);
           };
           document.head.appendChild(s);
         });
@@ -56655,14 +58208,27 @@
           }
           var detailMeta = (payload && typeof payload.detail === 'object')
             ? payload.detail : null;
+          var prevModel = this.cognitionGraphData;
+          var prevNodesN = prevModel && prevModel.nodes ? prevModel.nodes.length : 0;
+          var prevEdgesN = prevModel && prevModel.edges ? prevModel.edges.length : 0;
           this.cogMapCoreActive = !!(detailMeta
             && detailMeta.mode === 'core');
           this.cogMapFullAvailable = !!(this.cogMapCoreActive
             && detailMeta.full_available === true);
           var aliases = (typeof this.summaryAliasesMap === 'function')
             ? this.summaryAliasesMap() : {};
-          this.cognitionGraphData = C.normalizePayload(payload,
+          var nextModel = C.normalizePayload(payload,
             { aliases: aliases });
+          var nextNodesN = nextModel && nextModel.nodes ? nextModel.nodes.length : 0;
+          var nextEdgesN = nextModel && nextModel.edges ? nextModel.edges.length : 0;
+          if (detail === 'full' && prevModel && !this.cogMapCoreActive
+              && nextNodesN <= prevNodesN && nextEdgesN <= prevEdgesN) {
+            this.cogLoadMoreNoResult = true;
+            this.cogMapFullAvailable = false;
+          } else {
+            this.cogLoadMoreNoResult = false;
+          }
+          this.cognitionGraphData = nextModel;
           // MEM-08-S3 (§4.10): effective-гейт поиска приходит ИЗ PAYLOAD
           // (env AND каталог на сервере); OFF → прежний toolbar, а набранный
           // запрос сбрасывается (результаты прежней области не живут).
@@ -59391,6 +60957,7 @@
         this.cogMapDetail = 'core';
         this.cogMapCoreActive = false;
         this.cogMapFullAvailable = false;
+        this.cogLoadMoreNoResult = false;
         this.cogLoadError = null;
         this.cogCounts = null;
         this._cogCountsSig = null;
@@ -61563,11 +63130,30 @@
           }
         } else {
           if (this.authLocked) return;
-          this.loadCognition();
-          if (typeof this.loadCognitionGraph === 'function') {
-            this.loadCognitionGraph();
+          var suspended = this._statusSecondarySuspended || [];
+          this._statusSecondarySuspended = [];
+          var hadView = false;
+          for (var _si = 0; _si < suspended.length; _si++) {
+            if (suspended[_si] === this._statusSecondaryViewTask) hadView = true;
+            this._scheduleStatusSecondary(suspended[_si]);
           }
-          this.startCognitionPolling();
+          // If the Status view-init task has not run yet (hidden before
+          // summary or during its deferred idle wait), restore it once and
+          // let it start cognition/graph/polling after the summary settles
+          // instead of also firing the direct loaders in parallel.
+          var needsView = !!(this._statusSecondaryViewTask
+            && !this._statusSecondaryViewRan);
+          if (needsView && !hadView) {
+            this._scheduleStatusSecondary(this._statusSecondaryViewTask);
+            hadView = true;
+          }
+          if (!needsView) {
+            this.loadCognition();
+            if (typeof this.loadCognitionGraph === 'function') {
+              this.loadCognitionGraph();
+            }
+            this.startCognitionPolling();
+          }
           this.startStatusPolling();
           if (!this.statusData || this.statusError || this.statusPartial) {
             this.loadStatus();
@@ -61816,7 +63402,10 @@
         if (!s) return '';
         if (s >= 86400) {
           var d = Math.round(s / 86400);
-          return d + ' дн';
+          var m10 = d % 10, m100 = d % 100;
+          var dayWord = (m10 === 1 && m100 !== 11) ? 'день'
+            : ((m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'дня' : 'дней');
+          return d + ' ' + dayWord;
         }
         if (s >= 3600) {
           var h = Math.floor(s / 3600);
@@ -61958,6 +63547,15 @@
     },
     _neuralStartGraphics: function () {
       if (this.shopCompact || !this._neuralBootFn) return;
+      if (typeof window !== 'undefined' && !window.NeuralScene
+          && window.__adminbotDeferredModulesReady && !this._neuralLibWaited) {
+        this._neuralLibWaited = true;
+        var selfLib = this;
+        window.__adminbotDeferredModulesReady.then(function () {
+          selfLib._neuralStartGraphics();
+        });
+        return;
+      }
       if (this._neuralGraphicsStarted) {
         try {
           if (_neuralScene) { _neuralScene.visible = !document.hidden; _neuralScene._applyMode(); _neuralScene._wake(); }
@@ -62017,7 +63615,7 @@
         '[data-model-task-editor], [data-status-record-dialog], ' +
         '.speech-fullscreen, .model-task-drawer__panel, .shop-modal__panel, ' +
         '.model-connection-modal__panel, .model-connection-modal, ' +
-        '.palette-panel, #scope-panel';
+        '.palette-panel';
       var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
       var schedule = function (el) {
         if (!el || (seen && seen.has(el))) return;
@@ -62161,6 +63759,10 @@
           var rNow = Date.now();
           if (self._neuralLastRouteKey === rKey &&
               rNow - (self._neuralLastRouteAt || 0) < 450) return;
+          // A duplicate route notification for the same key must not cancel a
+          // pending reveal retry from the first notification (otherwise a
+          // cold load that started before content mounted loses Decrypt).
+          if (_neuralRouteHook) { clearTimeout(_neuralRouteHook); _neuralRouteHook = 0; }
           self._neuralLastRouteKey = rKey;
           self._neuralLastRouteAt = rNow;
           _neuralScene.attachBrain();
@@ -62183,7 +63785,6 @@
           }
         } catch (e) { /* decorative scene never blocks product UI */ }
       };
-      if (_neuralRouteHook) { clearTimeout(_neuralRouteHook); _neuralRouteHook = 0; }
       run();
     },
     },
@@ -62239,6 +63840,10 @@
       if (_onResize) {
         window.removeEventListener('resize', _onResize);
         _onResize = null;
+      }
+      if (_onScopeOutside) {
+        document.removeEventListener('pointerdown', _onScopeOutside, true);
+        _onScopeOutside = null;
       }
       // HOTFIX10 (ADR-1025-18 D5): снимаем visualViewport-листенер фона.
       if (_onVV) {
@@ -65460,6 +67065,66 @@
       }
     } catch (e) { /* module is optional in unit sandboxes */ }
   }
+
+  // R05-PERF: optional/heavy UI modules (graph/analytics/neural scene) load
+  // asynchronously from fingerprinted meta URLs; the shell/auth/summary path
+  // does not wait for their bytes/parse. Their absence is guarded in app.js.
+  function _r05LoadScript(url) {
+    return new Promise(function (resolve) {
+      try {
+        var s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { resolve(); };
+        (document.head || document.documentElement).appendChild(s);
+      } catch (e) { resolve(); }
+    });
+  }
+  function _r05StartDeferredModules() {
+    try {
+      if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') {
+        return Promise.resolve();
+      }
+      var metas = document.querySelectorAll('meta[name="r05-deferred-script"]');
+      var loads = [];
+      for (var i = 0; i < metas.length; i++) {
+        var url = String(metas[i].getAttribute('content') || '').trim();
+        if (url) loads.push(_r05LoadScript(url));
+      }
+      if (!loads.length) return Promise.resolve();
+      return Promise.all(loads).then(function () {
+        try {
+          if (window.__adminbotVm && typeof window.__adminbotVm.$forceUpdate === 'function') {
+            window.__adminbotVm.$forceUpdate();
+          }
+        } catch (eF) {}
+      });
+    } catch (e) { return Promise.resolve(); }
+  }
+  try {
+    if (typeof window !== 'undefined') {
+      window.__adminbotDeferredModulesReady = _r05StartDeferredModules();
+    }
+  } catch (eDefer) {}
+
+  // R05-PERF: drop development/comment nodes from the live root before Vue
+  // compiles the in-DOM template; comments add template string/parse work but
+  // are never rendered. Source file keeps its documentation for maintainers.
+  try {
+    if (typeof document !== 'undefined' && typeof document.createTreeWalker === 'function') {
+      var _r05Root = document.getElementById('app');
+      if (_r05Root) {
+        var _r05Walker = document.createTreeWalker(_r05Root, 128 /* SHOW_COMMENT */);
+        var _r05Comments = [];
+        while (_r05Walker.nextNode()) _r05Comments.push(_r05Walker.currentNode);
+        for (var _r05c = 0; _r05c < _r05Comments.length; _r05c++) {
+          var _r05cn = _r05Comments[_r05c];
+          if (_r05cn && _r05cn.parentNode) _r05cn.parentNode.removeChild(_r05cn);
+        }
+      }
+    }
+  } catch (_r05StrippedErr) {}
 
   app.mount('#app');
   // data-vue-ready / aria-busy=false are set only by _markAppReady() once the

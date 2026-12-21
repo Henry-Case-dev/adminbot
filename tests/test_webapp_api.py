@@ -9,6 +9,7 @@ info GET/POST (edit_info, лимит 32768, 422 пустой).
 import hashlib
 import hmac
 import json
+import re
 import time
 import types
 import urllib.parse
@@ -1533,8 +1534,10 @@ class TestStatic:
         bundles; Chart.js stays self-hosted but loads lazily on chart use."""
         from pathlib import Path
         text = client.get("/web/").text
-        assert ('<script src="/static/vendor/telegram-web-app.js"></script>'
-                in text)
+        assert re.search(
+            r'<script defer src="/static/vendor/telegram-web-app\.js\?v='
+            r'[^"]+"></script>', text)
+        assert '<script src="/static/vendor/telegram-web-app.js"></script>' not in text
         assert "/static/vendor/vue.global.prod.min.js" in text
         assert "/static/vendor/dompurify-3.4.15.min.js" in text
         assert "/static/vendor/chart.umd.min.js" not in text, \
