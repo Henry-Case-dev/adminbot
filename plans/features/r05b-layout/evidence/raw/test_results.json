@@ -1,0 +1,33 @@
+{
+  "base_commit": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "product_commit": "c8ff266bf1a54baf1e16247dd667c3638709d2ab",
+  "branch": "feature/r05b-layout",
+  "js": [
+    {"command": "node tests/js/r05b_layout_test.js", "rc": 0, "marker": "R05B-LAYOUT-OK"},
+    {"command": "node tests/js/r05_ux_screens_test.js", "rc": 0, "marker": "R05-UX-SCREENS-OK"},
+    {"command": "node tests/js/admin_ui_r2_corrective_04_heartbeat_test.js", "rc": 0, "marker": "ADMIN-UI-R2-CORRECTIVE-04-HEARTBEAT-OK"},
+    {"command": "node tests/js/admin_ui_r2_corrective_03_test.js", "rc": 0, "marker": "ADMIN-UI-R2-CORRECTIVE-03-OK"},
+    {"command": "node tests/js/admin_ui_r2_round2_regressions_test.js", "rc": 0, "marker": "ADMIN-UI-R2-ROUND2-REGRESSIONS-OK"},
+    {"command": "node tests/js/admin_ui_r2_effect_fidelity_test.js", "rc": 0, "marker": "ADMIN-UI-R2-EFFECT-FIDELITY-OK"},
+    {"command": "node tests/js/admin_ui_r2_live_fix_03_test.js", "rc": 0, "marker": "ADMIN-UI-R2-LIVE-FIX-03-OK"},
+    {"command": "node tests/js/round1025_f11_status_grid_test.js", "rc": 0, "marker": "F11-STATUS-GRID-OK / F11-HEARTBEAT-OK"},
+    {"command": "node tests/js/round1025_f4_catalog_ui_test.js", "rc": 0, "marker": "MODULE-CATALOG-OK"},
+    {"command": "node tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js", "rc": 0, "marker": "HOTFIX6-LENS-HEARTBEAT-SHELL-OK"},
+    {"command": "node tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js", "rc": 0, "marker": "MOD-ACL-UX-M4A-W2A-TABS-FRESHNESS-OK"},
+    {"command": "node tests/js/mod_acl_ux_m4_catalog_test.js", "rc": 0, "marker": "MOD-ACL-UX-01 M4A CATALOG OK"},
+    {"command": "node tests/js/mod_acl_ux_m5c_corrective_test.js", "rc": 0, "marker": "MODACL-CORRECTIVE-UNIT-OK"},
+    {"command": "node tests/js/r05_fx_effects_test.js", "rc": 0, "marker": "R05-FX-EFFECTS-OK"},
+    {"command": "node tests/js/r05_route_ui_test.js", "rc": 0, "marker": "R05-ROUTE-UI-OK"}
+  ],
+  "python": {
+    "command": "/scratch/r05-venv312/bin/python -m pytest -q tests/test_r05b_layout.py tests/test_r05_ux_screens.py tests/test_admin_ui_r2_corrective_04_heartbeat.py tests/test_webapp_evol_w9_responsive.py tests/test_asap8_v6_c06a_heartbeat.py tests/test_asap8_v6_c06a_status_ui.py",
+    "rc": 0,
+    "summary": "60 passed, 1 warning"
+  },
+  "rendered_probe": {
+    "command": "TMPDIR=/tmp /scratch/r05-venv312/bin/python plans/features/r05b-layout/evidence/scripts/probe_layout.py --out plans/features/r05b-layout/evidence/raw/probe_layout.json",
+    "rc": 0,
+    "raw": "plans/features/r05b-layout/evidence/raw/probe_layout.json"
+  },
+  "diff_check": "clean"
+}

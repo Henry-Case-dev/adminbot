@@ -1,0 +1,863 @@
+{
+  "started_at": "2026-12-21T05:29:58.293652+00:00",
+  "base_commit": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "modules": {
+    "390": {
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "toolbar": {
+        "x": 24,
+        "y": 111,
+        "w": 342,
+        "h": 172,
+        "right": 366
+      },
+      "catalog": {
+        "x": 24,
+        "y": 299,
+        "w": 342,
+        "h": 5337,
+        "right": 366
+      },
+      "firstList": {
+        "x": 24,
+        "y": 349,
+        "w": 342,
+        "h": 1188,
+        "right": 366
+      },
+      "firstTitle": {
+        "x": 24,
+        "y": 299,
+        "w": 342,
+        "h": 42,
+        "right": 366
+      },
+      "groups": [
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 1,
+          "left": 24,
+          "right": 366,
+          "maxCardW": 342,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 1,
+          "left": 24,
+          "right": 366,
+          "maxCardW": 342,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 1,
+          "left": 24,
+          "right": 366,
+          "maxCardW": 342,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 1,
+          "left": 24,
+          "right": 366,
+          "maxCardW": 342,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 1,
+          "left": 24,
+          "right": 366,
+          "maxCardW": 342,
+          "cardOverflow": false
+        }
+      ],
+      "workTexts": [
+        "Работает",
+        "Пока нет запусков",
+        "Не удалось проверить",
+        "Проверяем",
+        "Нет данных о работе",
+        "Не выполняется"
+      ],
+      "workTitles": [
+        "Последняя активность: 21.12.2026, 05:22:59",
+        "Проверено: событий запуска нет",
+        "нет провайдера",
+        "Проверка работы ещё не завершилась",
+        "Готовность и работа не проверялись — сервер не оценивал модуль",
+        "Последняя активность: 21.12.2026, 04:59:59",
+        "Модуль выключен",
+        "Общий сервис: проверка запусков не выполняется"
+      ]
+    },
+    "768": {
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "toolbar": {
+        "x": 34,
+        "y": 162,
+        "w": 700,
+        "h": 130,
+        "right": 734
+      },
+      "catalog": {
+        "x": 34,
+        "y": 308,
+        "w": 700,
+        "h": 3190,
+        "right": 734
+      },
+      "firstList": {
+        "x": 34,
+        "y": 334,
+        "w": 700,
+        "h": 683,
+        "right": 734
+      },
+      "firstTitle": {
+        "x": 34,
+        "y": 308,
+        "w": 700,
+        "h": 18,
+        "right": 734
+      },
+      "groups": [
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 2,
+          "left": 34,
+          "right": 734,
+          "maxCardW": 343,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 2,
+          "left": 34,
+          "right": 734,
+          "maxCardW": 343,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 2,
+          "left": 34,
+          "right": 734,
+          "maxCardW": 343,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 2,
+          "left": 34,
+          "right": 734,
+          "maxCardW": 343,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 2,
+          "left": 34,
+          "right": 734,
+          "maxCardW": 343,
+          "cardOverflow": false
+        }
+      ],
+      "workTexts": [
+        "Работает",
+        "Пока нет запусков",
+        "Не удалось проверить",
+        "Проверяем",
+        "Нет данных о работе",
+        "Не выполняется"
+      ],
+      "workTitles": [
+        "Последняя активность: 21.12.2026, 05:22:59",
+        "Проверено: событий запуска нет",
+        "нет провайдера",
+        "Проверка работы ещё не завершилась",
+        "Готовность и работа не проверялись — сервер не оценивал модуль",
+        "Последняя активность: 21.12.2026, 04:59:59",
+        "Модуль выключен",
+        "Общий сервис: проверка запусков не выполняется"
+      ]
+    },
+    "1280": {
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "toolbar": {
+        "x": 262,
+        "y": 118,
+        "w": 980,
+        "h": 88,
+        "right": 1242
+      },
+      "catalog": {
+        "x": 262,
+        "y": 222,
+        "w": 980,
+        "h": 2061,
+        "right": 1242
+      },
+      "firstList": {
+        "x": 262,
+        "y": 248,
+        "w": 980,
+        "h": 451,
+        "right": 1242
+      },
+      "firstTitle": {
+        "x": 262,
+        "y": 222,
+        "w": 980,
+        "h": 18,
+        "right": 1242
+      },
+      "groups": [
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1242,
+          "maxCardW": 317,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1242,
+          "maxCardW": 317,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 3,
+          "left": 262,
+          "right": 1242,
+          "maxCardW": 317,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1242,
+          "maxCardW": 317,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 3,
+          "left": 262,
+          "right": 1242,
+          "maxCardW": 317,
+          "cardOverflow": false
+        }
+      ],
+      "workTexts": [
+        "Работает",
+        "Пока нет запусков",
+        "Не удалось проверить",
+        "Проверяем",
+        "Нет данных о работе",
+        "Не выполняется"
+      ],
+      "workTitles": [
+        "Последняя активность: 21.12.2026, 05:22:59",
+        "Проверено: событий запуска нет",
+        "нет провайдера",
+        "Проверка работы ещё не завершилась",
+        "Готовность и работа не проверялись — сервер не оценивал модуль",
+        "Последняя активность: 21.12.2026, 04:59:59",
+        "Модуль выключен",
+        "Общий сервис: проверка запусков не выполняется"
+      ]
+    },
+    "1600": {
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "toolbar": {
+        "x": 262,
+        "y": 118,
+        "w": 1300,
+        "h": 88,
+        "right": 1562
+      },
+      "catalog": {
+        "x": 262,
+        "y": 222,
+        "w": 1300,
+        "h": 2007,
+        "right": 1562
+      },
+      "firstList": {
+        "x": 262,
+        "y": 248,
+        "w": 1300,
+        "h": 451,
+        "right": 1562
+      },
+      "firstTitle": {
+        "x": 262,
+        "y": 222,
+        "w": 1300,
+        "h": 18,
+        "right": 1562
+      },
+      "groups": [
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1562,
+          "maxCardW": 424,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1562,
+          "maxCardW": 424,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 4,
+          "left": 262,
+          "right": 1562,
+          "maxCardW": 424,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1562,
+          "maxCardW": 424,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 4,
+          "left": 262,
+          "right": 1562,
+          "maxCardW": 424,
+          "cardOverflow": false
+        }
+      ],
+      "workTexts": [
+        "Работает",
+        "Пока нет запусков",
+        "Не удалось проверить",
+        "Проверяем",
+        "Нет данных о работе",
+        "Не выполняется"
+      ],
+      "workTitles": [
+        "Последняя активность: 21.12.2026, 05:22:59",
+        "Проверено: событий запуска нет",
+        "нет провайдера",
+        "Проверка работы ещё не завершилась",
+        "Готовность и работа не проверялись — сервер не оценивал модуль",
+        "Последняя активность: 21.12.2026, 04:59:59",
+        "Модуль выключен",
+        "Общий сервис: проверка запусков не выполняется"
+      ]
+    },
+    "1920": {
+      "docOverflow": 0,
+      "mainOverflow": 0,
+      "toolbar": {
+        "x": 262,
+        "y": 118,
+        "w": 1440,
+        "h": 88,
+        "right": 1702
+      },
+      "catalog": {
+        "x": 262,
+        "y": 222,
+        "w": 1440,
+        "h": 2007,
+        "right": 1702
+      },
+      "firstList": {
+        "x": 262,
+        "y": 248,
+        "w": 1440,
+        "h": 451,
+        "right": 1702
+      },
+      "firstTitle": {
+        "x": 262,
+        "y": 222,
+        "w": 1440,
+        "h": 18,
+        "right": 1702
+      },
+      "groups": [
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1702,
+          "maxCardW": 471,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1702,
+          "maxCardW": 471,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 4,
+          "left": 262,
+          "right": 1702,
+          "maxCardW": 471,
+          "cardOverflow": false
+        },
+        {
+          "count": "5",
+          "actual": 5,
+          "cols": 3,
+          "left": 262,
+          "right": 1702,
+          "maxCardW": 471,
+          "cardOverflow": false
+        },
+        {
+          "count": "3",
+          "actual": 3,
+          "cols": 4,
+          "left": 262,
+          "right": 1702,
+          "maxCardW": 471,
+          "cardOverflow": false
+        }
+      ],
+      "workTexts": [
+        "Работает",
+        "Пока нет запусков",
+        "Не удалось проверить",
+        "Проверяем",
+        "Нет данных о работе",
+        "Не выполняется"
+      ],
+      "workTitles": [
+        "Последняя активность: 21.12.2026, 05:22:59",
+        "Проверено: событий запуска нет",
+        "нет провайдера",
+        "Проверка работы ещё не завершилась",
+        "Готовность и работа не проверялись — сервер не оценивал модуль",
+        "Последняя активность: 21.12.2026, 04:59:59",
+        "Модуль выключен",
+        "Общий сервис: проверка запусков не выполняется"
+      ]
+    }
+  },
+  "status": {
+    "390": {
+      "hero": {
+        "x": 24,
+        "y": 111,
+        "w": 342,
+        "h": 1642,
+        "right": 366,
+        "bottom": 1753
+      },
+      "summary": {
+        "x": 24,
+        "y": 111,
+        "w": 342,
+        "h": 388,
+        "right": 366,
+        "bottom": 499
+      },
+      "links": {
+        "x": 24,
+        "y": 513,
+        "w": 342,
+        "h": 166,
+        "right": 366,
+        "bottom": 679
+      },
+      "brain": {
+        "x": 24,
+        "y": 693,
+        "w": 342,
+        "h": 324,
+        "right": 366,
+        "bottom": 1017
+      },
+      "models": {
+        "x": 24,
+        "y": 1031,
+        "w": 342,
+        "h": 722,
+        "right": 366,
+        "bottom": 1753
+      },
+      "areas": "\"summary\" \"links\" \"brain\" \"models\"",
+      "docOverflow": 0,
+      "mainOverflow": 0
+    },
+    "768": {
+      "hero": {
+        "x": 34,
+        "y": 162,
+        "w": 700,
+        "h": 1338,
+        "right": 734,
+        "bottom": 1500
+      },
+      "summary": {
+        "x": 34,
+        "y": 162,
+        "w": 700,
+        "h": 320,
+        "right": 734,
+        "bottom": 482
+      },
+      "links": {
+        "x": 34,
+        "y": 496,
+        "w": 700,
+        "h": 87,
+        "right": 734,
+        "bottom": 583
+      },
+      "brain": {
+        "x": 34,
+        "y": 597,
+        "w": 700,
+        "h": 354,
+        "right": 734,
+        "bottom": 950
+      },
+      "models": {
+        "x": 34,
+        "y": 964,
+        "w": 700,
+        "h": 536,
+        "right": 734,
+        "bottom": 1500
+      },
+      "areas": "\"summary\" \"links\" \"brain\" \"models\"",
+      "docOverflow": 0,
+      "mainOverflow": 0
+    },
+    "1280": {
+      "hero": {
+        "x": 262,
+        "y": 118,
+        "w": 980,
+        "h": 789,
+        "right": 1242,
+        "bottom": 907
+      },
+      "summary": {
+        "x": 262,
+        "y": 118,
+        "w": 637,
+        "h": 351,
+        "right": 899,
+        "bottom": 469
+      },
+      "links": {
+        "x": 262,
+        "y": 483,
+        "w": 637,
+        "h": 87,
+        "right": 899,
+        "bottom": 569
+      },
+      "brain": {
+        "x": 913,
+        "y": 118,
+        "w": 329,
+        "h": 451,
+        "right": 1242,
+        "bottom": 569
+      },
+      "models": {
+        "x": 262,
+        "y": 583,
+        "w": 980,
+        "h": 323,
+        "right": 1242,
+        "bottom": 907
+      },
+      "areas": "\"summary brain\" \"links brain\" \"models models\"",
+      "docOverflow": 0,
+      "mainOverflow": 0
+    },
+    "1600": {
+      "hero": {
+        "x": 262,
+        "y": 118,
+        "w": 1300,
+        "h": 773,
+        "right": 1562,
+        "bottom": 891
+      },
+      "summary": {
+        "x": 262,
+        "y": 118,
+        "w": 848,
+        "h": 335,
+        "right": 1110,
+        "bottom": 453
+      },
+      "links": {
+        "x": 262,
+        "y": 467,
+        "w": 848,
+        "h": 87,
+        "right": 1110,
+        "bottom": 554
+      },
+      "brain": {
+        "x": 1124,
+        "y": 118,
+        "w": 438,
+        "h": 436,
+        "right": 1562,
+        "bottom": 554
+      },
+      "models": {
+        "x": 262,
+        "y": 568,
+        "w": 1300,
+        "h": 323,
+        "right": 1562,
+        "bottom": 891
+      },
+      "areas": "\"summary brain\" \"links brain\" \"models models\"",
+      "docOverflow": 0,
+      "mainOverflow": 0
+    },
+    "1920": {
+      "hero": {
+        "x": 262,
+        "y": 118,
+        "w": 1620,
+        "h": 769,
+        "right": 1882,
+        "bottom": 887
+      },
+      "summary": {
+        "x": 262,
+        "y": 118,
+        "w": 1059,
+        "h": 320,
+        "right": 1321,
+        "bottom": 438
+      },
+      "links": {
+        "x": 262,
+        "y": 452,
+        "w": 1059,
+        "h": 70,
+        "right": 1321,
+        "bottom": 521
+      },
+      "brain": {
+        "x": 1335,
+        "y": 118,
+        "w": 548,
+        "h": 432,
+        "right": 1882,
+        "bottom": 550
+      },
+      "models": {
+        "x": 262,
+        "y": 564,
+        "w": 1620,
+        "h": 323,
+        "right": 1882,
+        "bottom": 887
+      },
+      "areas": "\"summary brain\" \"links brain\" \"models models\"",
+      "docOverflow": 0,
+      "mainOverflow": 0
+    }
+  },
+  "tooltip": {
+    "360_mid": {
+      "open": true,
+      "x": 41,
+      "y": 573,
+      "w": 278,
+      "h": 140,
+      "right": 319,
+      "bottom": 713,
+      "inViewport": true,
+      "parent": "DIV",
+      "inBody": false,
+      "classes": "hb-tip",
+      "position": "absolute",
+      "aria": "hb-tip",
+      "placement": "visible",
+      "viewport": [
+        360,
+        800
+      ]
+    },
+    "360_mid_close": {
+      "escapeClosed": true,
+      "outside": {
+        "before": true,
+        "after": false
+      }
+    },
+    "360_bottom": {
+      "open": true,
+      "x": 41,
+      "y": 461,
+      "w": 278,
+      "h": 140,
+      "right": 319,
+      "bottom": 600,
+      "inViewport": true,
+      "parent": "DIV",
+      "inBody": false,
+      "classes": "hb-tip hb-tip--above",
+      "position": "absolute",
+      "aria": "hb-tip",
+      "placement": "visible",
+      "viewport": [
+        360,
+        800
+      ]
+    },
+    "360_bottom_close": {
+      "escapeClosed": true,
+      "outside": {
+        "before": true,
+        "after": false
+      }
+    },
+    "360_clipped": {
+      "open": true,
+      "x": 41,
+      "y": 459,
+      "right": 319,
+      "bottom": 599,
+      "inViewport": true,
+      "inBody": true,
+      "position": "fixed",
+      "classes": "hb-tip hb-tip--above hb-tip--portal"
+    }
+  },
+  "errors": [],
+  "transition": {
+    "count": 5,
+    "overlays": 5,
+    "hero": {
+      "w": 980,
+      "h": 789
+    },
+    "targets": [
+      {
+        "cls": "nc-home-summary",
+        "heroWrapper": false,
+        "summary": true,
+        "modelTable": false,
+        "quickLink": false,
+        "w": 637,
+        "h": 351,
+        "groupId": 12,
+        "startedAt": 30389.399999976158,
+        "duration": 520
+      },
+      {
+        "cls": "nc-frame nc-home-brain-frame",
+        "heroWrapper": false,
+        "summary": false,
+        "modelTable": false,
+        "quickLink": false,
+        "w": 329,
+        "h": 451,
+        "groupId": 12,
+        "startedAt": 30389.399999976158,
+        "duration": 520
+      },
+      {
+        "cls": "hub-card",
+        "heroWrapper": false,
+        "summary": false,
+        "modelTable": false,
+        "quickLink": true,
+        "w": 313,
+        "h": 87,
+        "groupId": 12,
+        "startedAt": 30389.399999976158,
+        "duration": 520
+      },
+      {
+        "cls": "hub-card",
+        "heroWrapper": false,
+        "summary": false,
+        "modelTable": false,
+        "quickLink": true,
+        "w": 313,
+        "h": 87,
+        "groupId": 12,
+        "startedAt": 30389.399999976158,
+        "duration": 520
+      },
+      {
+        "cls": "nc-models card",
+        "heroWrapper": false,
+        "summary": false,
+        "modelTable": true,
+        "quickLink": false,
+        "w": 980,
+        "h": 323,
+        "groupId": 12,
+        "startedAt": 30389.399999976158,
+        "duration": 520
+      }
+    ],
+    "coversHeroFull": false,
+    "scene": {
+      "reduced": false,
+      "mode": "light",
+      "routeEpoch": 11
+    }
+  },
+  "pageerrors": []
+}
