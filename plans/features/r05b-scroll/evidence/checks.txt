@@ -1,0 +1,32 @@
+BASE 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+DEV 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+branch feature/r05b-scroll
+bundle dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc
+node tests/js/r05b_scroll_test.js                          PASS: R05B-SCROLL-OK
+node tests/js/r05_fx_effects_test.js                       PASS: R05-FX-EFFECTS-OK
+node tests/js/r05_ux_screens_test.js                       PASS: R05-UX-SCREENS-OK
+node tests/js/r05_route_ui_test.js                         PASS: R05-ROUTE-UI-OK
+node tests/js/r05_perf_entry_test.js                       PASS: R05-PERF-ENTRY-OK
+node tests/js/admin_ui_r2_corrective_test.js               PASS: ADMIN-UI-R2-CORRECTIVE-OK
+node tests/js/admin_ui_r2_corrective_03_test.js            PASS: ADMIN-UI-R2-CORRECTIVE-03-OK
+node tests/js/admin_ui_r2_corrective_04_test.js            PASS: ADMIN-UI-R2-CORRECTIVE-04-OK
+node tests/js/admin_ui_r2_effect_fidelity_test.js          PASS: ADMIN-UI-R2-EFFECT-FIDELITY-OK
+node tests/js/admin_ui_r2_round2_regressions_test.js       PASS: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+node tests/js/admin_ui_r2_corrective_04_r0403_test.js      PASS: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
+--- pytest python ---
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 2.55s
+--- pytest playwright (venv + browser 1259 shim) ---
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_r04_01_scroll_regression.py::test_masked_controls_visible_and_clone_alignment
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 44.67s
+--- git diff check ---
+git diff --check OK
