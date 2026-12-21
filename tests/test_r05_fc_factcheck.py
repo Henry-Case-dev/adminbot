@@ -734,6 +734,47 @@ class TestP0ExtractionAndBoundaries:
         units = fsp.claim_units_from_semantic_scope(scope)
         assert [u.claim_id for u in units] == ["c1", "c2"]
 
+    def test_model_scope_signature_question_includes_signature_claim(self):
+        """Старый контракт «вопрос о подписи включает подпись» переведён на
+        модель-владельную декомпозицию: модель помечает подпись role=signature,
+        сервер сохраняет её server ID/role и не исключает без основания."""
+        post = ("Суд оправдал женщину.\n\n"
+                "Подпись канала: W — значит White.")
+        frags = sem.build_source_fragments(post)
+        sig = next(f for f in frags if "White" in f["text"])
+        scope = sem.parse_scope_payload({
+            "claims": [
+                {"fragment_ids": [frags[0]["fragment_id"]],
+                 "text": frags[0]["text"], "role": "fact"},
+                {"fragment_ids": [sig["fragment_id"]],
+                 "text": sig["text"], "role": "signature",
+                 "attribution": "канал W"}],
+            "exclusions": [],
+            "queries": [{"text": "подпись канала White", "purpose": "base",
+                         "public_safe": True, "claim_ids": ["c2"]}],
+        }, fragments=frags, material_text=post,
+            request_text="Кто автор подписи канала?")
+        assert [c.role for c in scope.claims] == ["fact", "signature"]
+        assert "White" in scope.claims[1].text
+        units = fsp.claim_units_from_semantic_scope(scope)
+        assert any(u.semantic_role == "signature"
+                   and "White" in u.text for u in units)
+        # без запроса/основания модель может исключить подпись только
+        # с явным basis (сервер не удаляет молча)
+        frags2 = sem.build_source_fragments(post)
+        sig2 = next(f for f in frags2 if "White" in f["text"])
+        excluded = sem.parse_scope_payload({
+            "claims": [{"fragment_ids": [frags2[0]["fragment_id"]],
+                        "text": frags2[0]["text"], "role": "fact"}],
+            "exclusions": [{"fragment_ids": [sig2["fragment_id"]],
+                            "role": "signature",
+                            "basis": "подпись канала, не проверяемый факт"}],
+            "queries": [{"text": "суд оправдал женщину", "purpose": "base",
+                         "public_safe": True}],
+        }, fragments=frags2, material_text=post)
+        assert excluded.exclusions[0].role == "signature"
+        assert excluded.exclusions[0].basis
+
     def test_scope_plan_to_analyst_payload_carries_model_fields(self):
         scope = sem.SemanticScope(
             source_fragments=(), claims=(

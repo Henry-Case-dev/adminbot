@@ -37,6 +37,7 @@ from handlers import factcheck as hfc
 from services import factcheck_context as fcx
 from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 from services import mca_gates
 from services import temporal_factcheck as tf
@@ -186,10 +187,46 @@ def handler_env(monkeypatch):
     monkeypatch.setattr(hfc, "_pipeline_v2_enabled", lambda: False)
     monkeypatch.setattr(hfc, "get_smart_cache", lambda: FakeCache())
     old_db, old_service = hfc._db, hfc._service
-    hfc._cooldown._last.clear()
+    old_cooldown = hfc._cooldown
+    # Изоляция от ранее установленного persistent-cooldown (другие тесты
+    # вызывают setup_factcheck с db): этот блок проверяет in-memory контур.
+    hfc._cooldown = hfc.CooldownTracker(
+        getattr(settings, "FACTCHECK_COOLDOWN_SECONDS", 300.0))
     yield
     hfc._db, hfc._service = old_db, old_service
-    hfc._cooldown._last.clear()
+    hfc._cooldown = old_cooldown
+
+
+def _semantic_scope(material_text="", request_text="", **_kwargs):
+    """Controlled semantic-scope boundary (server IDs assigned by parser).
+
+    The active P0 contract requires a structured semantic scope before the
+    plan/retrieval; this double models only the external LLM boundary while
+    the orchestrator/service/planner/validation remain real.
+    """
+    text = str(material_text or request_text or "").strip() or "утверждение"
+    claim = sem.SemanticClaim(
+        claim_id="c1", text=text, fragment_ids=("src-1",),
+        source_texts=(text,))
+    return sem.SemanticScope(
+        source_fragments=(), claims=(claim,), exclusions=(),
+        queries=(sem.ScopeQuery(text=text, purpose="base",
+                                public_safe=True, claim_ids=("c1",)),))
+
+
+def _envelope_for(text):
+    return tf.TemporalClaimEnvelope(
+        claim_id="c1", chat_id=CHAT_ID, target_tg_message_id=TARGET_TG,
+        target_revision=None, target_content_hash=None,
+        trigger_tg_message_id=TRIGGER_TG, claim_text=text, claim_span=None,
+        source_type="text", attribution={}, origin_type=None,
+        origin_sender_user_id=None, origin_chat_id=None,
+        origin_display_name=None, repost_received_at=None,
+        original_published_at=None, original_published_precision=None,
+        claim_period_from=None, claim_period_to=None,
+        claim_period_precision=None, date_source="unknown",
+        date_precision="unknown", date_timezone=None, date_uncertainty={},
+        requested_mode="contextual", analysis_as_of=1795851866)
 
 
 def _verdict_service(text="проверил: заражение через стикер не подтверждается"):
@@ -197,6 +234,9 @@ def _verdict_service(text="проверил: заражение через ст�
     service.check_claim = AsyncMock(return_value=text)
     service.check_claim_envelope = AsyncMock(
         side_effect=AssertionError("envelope-ветка не ожидалась"))
+    service.analyze_factcheck_scope = AsyncMock(
+        side_effect=lambda **kw: _semantic_scope(**kw))
+    service.assess_factcheck_evidence = AsyncMock(return_value=((), {}))
     service.llm = MagicMock()
     service.llm.generate = AsyncMock(side_effect=AssertionError("LLM offline"))
     return service
@@ -450,7 +490,7 @@ class TestScenario7InsufficientEvidence:
             evidence_rows=(), fallback_used=False)
 
         async def _fake_envelope(db, ref, **kwargs):
-            return object(), None
+            return _envelope_for(FORWARD_CLAIM), None
 
         async def _fake_record(db, run, **kwargs):
             return "run-1"
@@ -460,7 +500,7 @@ class TestScenario7InsufficientEvidence:
         monkeypatch.setattr(mca_gates, "temporal_factcheck_enabled",
                             lambda: True)
 
-        async def _fake_retrieval(plan, *, aggregator):
+        async def _fake_retrieval(plan, **kwargs):
             # Сценарий §5.7 — «поиск ничего надёжного не подтвердил», а не
             # сбой поиска. С FCT-S6 U3 (28.11.2026) v2-путь включён заводским
             # значением, поэтому офлайн-двойник service.aggregator иначе даёт
@@ -486,7 +526,11 @@ class TestScenario7InsufficientEvidence:
         assert service.check_claim_envelope.await_count == 1
         sent = bot.send_message.await_args.args[1]
         assert sent not in FACTCHECK_NO_CLAIM_PHRASES
-        assert "недостаточно данных" in sent.lower()
+        # Измеримый исход недостаточности: текст Writer'а о нехватке
+        # подтверждающих ссылок, без универсального штампа старого рендера и
+        # без технического «поиск недоступен» (R05-FC / P0).
+        assert "проверяемых ссылок" in sent.lower()
+        assert "недостаточно данных для проверки" not in sent.lower()
         assert "проверка не завершена" not in sent.lower()
         assert any("verdict_stage=insufficient_evidence" in r.getMessage()
                    for r in caplog.records)

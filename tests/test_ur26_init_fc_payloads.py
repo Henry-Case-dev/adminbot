@@ -466,10 +466,18 @@ class TestFactcheckPayloadEvents:
         from config.settings import settings
         monkeypatch.setattr(type(settings), "SYSTEM2_FACTCHECK_ENABLED",
                             True, raising=False)
+        # Изоляция от возможного instance-атрибута, оставленного другим
+        # тестом (ClassVar-дефолт перекрывается instance-значением).
+        monkeypatch.delitem(settings.__dict__, "SYSTEM2_FACTCHECK_ENABLED",
+                            raising=False)
         llm = _RoutedFC(_ANALYST, stage2="Короткий подтверждённый ответ.")
         svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
                                memory=None, tool_router=None)
-        out = await svc.check_claim(
+        # Публичный check_claim переведён на structured semantic contract
+        # (см. test_factcheck_two_call_round1022.py); здесь проверяется
+        # сохранённый two-call Stage-1/Stage-2 payload-контракт его
+        # фактического исполнителя (_check_claim_pipeline).
+        out = await svc._check_claim_pipeline(
             "утверждение про налог 2022 года", search_results="выдача",
             chat_id=CHAT_A)
         assert out
@@ -510,11 +518,15 @@ class TestFactcheckPayloadEvents:
         from config.settings import settings
         monkeypatch.setattr(type(settings), "SYSTEM2_FACTCHECK_ENABLED",
                             True, raising=False)
+        # Изоляция от возможного instance-атрибута, оставленного другим
+        # тестом (ClassVar-дефолт перекрывается instance-значением).
+        monkeypatch.delitem(settings.__dict__, "SYSTEM2_FACTCHECK_ENABLED",
+                            raising=False)
         llm = _RoutedFC("совсем не JSON {{{", stage2="вербализация")
         svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
                                memory=None, tool_router=None)
-        out = await svc.check_claim("утверждение", search_results="выдача",
-                                    chat_id=CHAT_A)
+        out = await svc._check_claim_pipeline(
+            "утверждение", search_results="выдача", chat_id=CHAT_A)
         assert out
         s1 = _events(captured_events, tpe.STAGE_FC_STAGE1)
         assert len(s1) == 2
@@ -556,10 +568,46 @@ class TestFactcheckPayloadEvents:
             async def generate(self, messages, **kwargs):
                 step = str(kwargs.get("step") or "")
                 self.calls.append(step)
+                msg = str((messages or [{}])[-1].get("content") or "")
+                if step == "semantic_scope_analyze":
+                    return json.dumps({
+                        "claims": [{
+                            "fragment_ids": ["src-1"],
+                            "text": "в 2022 ввели налог",
+                            "role": "fact"}],
+                        "exclusions": [],
+                        "queries": [{
+                            "text": "в 2022 ввели налог",
+                            "purpose": "base", "public_safe": True,
+                            "claim_ids": ["c1"]}],
+                        "public_search_blocked": False,
+                        "block_reason": "",
+                    }, ensure_ascii=False)
+                if step == "semantic_assess_evidence":
+                    # Модельный контракт оценки: сниппет не является
+                    # открытым доказательством; сервер сам понижает
+                    # relation support→context для неоткрытого документа.
+                    return json.dumps({
+                        "assessments": [{
+                            "claim_id": "c1", "doc_id": "doc-1",
+                            "part_id": "part-1", "relation": "support",
+                            "rationale": "сниппет",
+                            "quote": "источник с датой публикации"}],
+                        "documents": [],
+                    }, ensure_ascii=False)
                 if step in ("temporal_verdict", "temporal_fallback"):
                     return analyst
                 if step == "temporal_validator":
                     return validator
+                if step == "semantic_verify_writer":
+                    return json.dumps({
+                        "ok": True, "defects": [],
+                        "segments": [{
+                            "text": "Было верно, сейчас устарело.",
+                            "claim_ids": ["c1"], "evidence_ids": []}],
+                    }, ensure_ascii=False)
+                if step in ("temporal_verbalize", "temporal_verbalize_repair"):
+                    return "Было верно, сейчас устарело."
                 return "Было верно, сейчас устарело."
 
         llm = _TempLLM()
@@ -606,17 +654,72 @@ class TestFactcheckPayloadEvents:
         assert "date_source=telegram_origin" in reason
         assert "pub_date=present" in reason
 
-        val = _events(captured_events, tpe.STAGE_FC_TEMPORAL_VALIDATOR)
-        assert len(val) == 1
-        assert _payload(val[0])["decision"] == "validator=validated;corrected=False"
-        assert _payload(val[0])["clock"]["clock_included"] is True
-
         verb = _events(captured_events, tpe.STAGE_FC_TEMPORAL_VERBALIZE)
         assert len(verb) == 1
         assert _payload(verb[0])["finish_reason"] == "generated"
         assert "server_time=snapshot" in _payload(verb[0])["decision"]
         assert _DIGEST_RE.match(_payload(verb[0])["text_digest"])
 
+        _assert_r17(captured_events, "в 2022 ввели налог",
+                    "Было верно, сейчас устарело")
+
+        # Отдельный шаг с фактическим открытым доказательством: стадия
+        # validator выполняется только при структурном evidence (пустая
+        # выдача выше честно даёт unbacked_positive и validator не вызывает).
+        from services import factcheck_orchestrator as _orch
+        from services import factcheck_planner as _fsp
+        from services import factcheck_semantics as _sem
+        captured_events.clear()
+        claim = _fsp.ClaimUnit(claim_id="c1", text="в 2022 ввели налог")
+        ev = _fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1",
+            url="https://example.com/x", role=_fsp.EVIDENCE_ROLE_SUPPORTS,
+            strength="direct", opened=True,
+            passage="в 2022 ввели налог", snippet_only=False)
+        cov = _fsp.ClaimCoverage(
+            claim=claim, search_status=_fsp.CLAIM_SEARCH_SOURCE_READ,
+            status_detail=_fsp.CLAIM_STATUS_VERIFIED,
+            outcome=_fsp.CLAIM_OUTCOME_CONFIRMED,
+            evidence=(ev,), citation_ids=("ev-1",))
+        from services import temporal_factcheck as tfm
+        scope = _sem.SemanticScope(
+            source_fragments=(), claims=(
+                _sem.SemanticClaim(claim_id="c1", text=claim.text),),
+            exclusions=(), queries=(
+                _sem.ScopeQuery(text=claim.text, purpose="base",
+                                public_safe=True, claim_ids=("c1",)),))
+        retrieval = _fsp.RetrievalOutcome(
+            evidence_map=_orch.EvidenceMap(
+                refs=(_orch.EvidenceRef(
+                    evidence_id="ev-1", url="https://example.com/x",
+                    support="в 2022 ввели налог",
+                    source_kind="secondary", claims=("c1",)),),
+                allowlist=("ev-1",)),
+            search_text="в 2022 ввели налог https://example.com/x",
+            queries_attempted=1, queries_used=1, refs_collected=1,
+            fetch_errors=0, budget_exhausted=False, claims=(cov,),
+            provider_calls=({"provider": "fake", "outcome": "ok",
+                             "reason": "ok"},),
+            search_status="provider_ok",
+            documents=(_sem.build_evidence_document(
+                "doc-1", url="https://example.com/x", opened=True,
+                support="в 2022 ввели налог"),),
+            assessments=(_sem.PassageAssessment(
+                claim_id="c1", doc_id="doc-1", part_id="part-1",
+                relation="support", rationale="совпадает",
+                quote="в 2022 ввели налог"),),
+            semantic_scope=scope)
+        env2 = tfm.TemporalClaimEnvelope(
+            **{**{k: getattr(env, k) for k in env.__dataclass_fields__},
+               "semantic_scope": scope})
+        run2 = await FactCheckService(_FakeSearch(), llm) \
+            .check_claim_envelope(env2, retrieval=retrieval)
+        assert run2.verdict.factual_verdict == "supported"
+
+        val = _events(captured_events, tpe.STAGE_FC_TEMPORAL_VALIDATOR)
+        assert len(val) == 1
+        assert _payload(val[0])["decision"] == "validator=validated;corrected=False"
+        assert _payload(val[0])["clock"]["clock_included"] is True
         _assert_r17(captured_events, "в 2022 ввели налог",
                     "Было верно, сейчас устарело")
 

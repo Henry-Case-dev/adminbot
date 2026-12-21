@@ -1,0 +1,21 @@
+=== tests/test_evol_fc_evidence_style.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 passed, 1 xfailed, 1 warning in 3.55s
+=== tests/test_evol_fc_admission.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+22 passed, 1 warning in 3.13s
+=== tests/test_ur26_init_fc_payloads.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 8.24s
+=== tests/test_evol_factcheck_critical.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 xfailed, 1 warning in 3.64s
+=== tests/test_rlr_factcheck_numeric_stage.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 2 xfailed, 1 warning in 2.57s
+=== tests/test_r05_fc_factcheck.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+39 passed, 1 warning in 2.89s
+=== combined 6
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+114 passed, 4 xfailed, 1 warning in 11.09s
