@@ -1,8 +1,8 @@
 {
  "probe": "R05-RELEASE combined rendered/functional probe (2.58.375)",
  "product_version": "2.58.375",
- "base_commit": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca",
- "timestamp": "2026-12-21T01:57:42.133933+00:00",
+ "base_commit": "462e46c56d26ea3d50a7a5886f5daf000e947c9d",
+ "timestamp": "2026-12-21T02:28:53.167989+00:00",
  "environment": "headless Chromium/SwiftShader over loopback synthetic fixture; real web/ files; not live Telegram",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-RELEASE-30b80c2912b7-0b593bda",
  "trap": "r375-r05-unique-trap-9f4c1a",
@@ -650,15 +650,16 @@
      "engine": true,
      "mode": "full",
      "blocks": 19,
-     "cache": 1
+     "cache": 0
     },
     "during": {
-     "top": 900,
-     "masks": 1,
+     "top": 880,
+     "masks": 0,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",
-     "cache": 2
+     "cache": 1
     },
     "settled": {
      "masks": 0,
@@ -670,15 +671,16 @@
      "engine": true,
      "mode": "full",
      "blocks": 8,
-     "cache": 4
+     "cache": 6
     },
     "during": {
-     "top": 900,
+     "top": 880,
      "masks": 1,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",
-     "cache": 5
+     "cache": 8
     },
     "settled": {
      "masks": 0,
@@ -688,13 +690,14 @@
    "#/modules": {
     "before": {
      "engine": true,
-     "mode": "full",
+     "mode": "light",
      "blocks": 5,
      "cache": 5
     },
     "during": {
-     "top": 900,
+     "top": 880,
      "masks": 1,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",
@@ -835,7 +838,7 @@
    }
   },
   {
-   "name": "widths 320: result button >=44 and 4 route reason buttons",
+   "name": "widths 320: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -891,7 +894,7 @@
    }
   },
   {
-   "name": "widths 360: result button >=44 and 4 route reason buttons",
+   "name": "widths 360: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -947,7 +950,7 @@
    }
   },
   {
-   "name": "widths 390: result button >=44 and 4 route reason buttons",
+   "name": "widths 390: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1003,7 +1006,7 @@
    }
   },
   {
-   "name": "widths 412: result button >=44 and 4 route reason buttons",
+   "name": "widths 412: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1059,7 +1062,7 @@
    }
   },
   {
-   "name": "widths 640: result button >=44 and 4 route reason buttons",
+   "name": "widths 640: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1115,7 +1118,7 @@
    }
   },
   {
-   "name": "widths 768: result button >=44 and 4 route reason buttons",
+   "name": "widths 768: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1171,7 +1174,7 @@
    }
   },
   {
-   "name": "widths 1024: result button >=44 and 4 route reason buttons",
+   "name": "widths 1024: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1227,7 +1230,7 @@
    }
   },
   {
-   "name": "widths 1366: result button >=44 and 4 route reason buttons",
+   "name": "widths 1366: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1283,7 +1286,7 @@
    }
   },
   {
-   "name": "widths 1432: result button >=44 and 4 route reason buttons",
+   "name": "widths 1432: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1339,7 +1342,7 @@
    }
   },
   {
-   "name": "widths 1440: result button >=44 and 4 route reason buttons",
+   "name": "widths 1440: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1395,7 +1398,7 @@
    }
   },
   {
-   "name": "widths 1920: result button >=44 and 4 route reason buttons",
+   "name": "widths 1920: result button >=44 and >=3 route reason buttons",
    "pass": true,
    "detail": {
     "h": 44,
@@ -1411,7 +1414,7 @@
    "name": "R04-05 cold map core ready <=8s under slow full status",
    "pass": true,
    "detail": {
-    "ready_s": 0.88,
+    "ready_s": 1.02,
     "state": "ready",
     "coreMarkers": 1,
     "loadMore": true,
@@ -1420,9 +1423,9 @@
     "detail": "core",
     "fullAvailable": true,
     "visResources": 1,
-    "visStart": 44,
-    "visEnd": 51,
-    "fullStart": 535,
+    "visStart": 47,
+    "visEnd": 55,
+    "fullStart": 623,
     "fullEnd": null,
     "fullCompleted": false,
     "visScripts": 1,
@@ -1439,15 +1442,15 @@
     "vis_log": [
      {
       "query": "v=2.58.375&h=f53f833ddb9b",
-      "ts": "2026-12-21T01:58:11.389507+00:00",
+      "ts": "2026-12-21T02:29:25.442483+00:00",
       "status_already_started": false,
       "delay_ms": 12000.0
      }
     ],
     "core": {
-     "visStart": 44,
-     "visEnd": 51,
-     "fullStart": 535,
+     "visStart": 47,
+     "visEnd": 55,
+     "fullStart": 623,
      "fullEnd": null,
      "fullCompleted": false,
      "visSrc": "/static/vendor/vis-network/vis-network.min.js?v=2.58.375&h=f53f833ddb9b",
@@ -1467,9 +1470,9 @@
     "detail": "core",
     "fullAvailable": true,
     "visResources": 1,
-    "visStart": 44,
-    "visEnd": 51,
-    "fullStart": 535,
+    "visStart": 47,
+    "visEnd": 55,
+    "fullStart": 623,
     "fullEnd": null,
     "fullCompleted": false,
     "visScripts": 1,
@@ -1511,7 +1514,7 @@
    "name": "R04-04 cold Random summary ready fast under blocked full status; no persisted full dependence",
    "pass": true,
    "detail": {
-    "ready_s": 1.03,
+    "ready_s": 1.14,
     "kind": "ready",
     "lines": [
      "Выбран IBM Quantum. Резервные источники не выбраны.",
@@ -1521,7 +1524,7 @@
     "deferred": true,
     "fieldState": "deferred",
     "lfdr": "LfDR QRNG\nдоступ проверен\nзапас: 1023",
-    "lfdrResult": "Подключение работает · 21.12.2026, 01:58:18 · 42 мс · выборка 1\nПовторить",
+    "lfdrResult": "Подключение работает · 21.12.2026, 02:29:32 · 42 мс · выборка 1\nПовторить",
     "fullCalls": 0,
     "fullDone": 0,
     "posts": 1,
@@ -1543,7 +1546,7 @@
     "deferred": true,
     "fieldState": "deferred",
     "lfdr": "LfDR QRNG\nдоступ проверен\nзапас: 1023",
-    "lfdrResult": "Подключение работает · 21.12.2026, 01:58:18 · 42 мс · выборка 1\nПовторить",
+    "lfdrResult": "Подключение работает · 21.12.2026, 02:29:32 · 42 мс · выборка 1\nПовторить",
     "fullCalls": 0,
     "fullDone": 0,
     "posts": 1,
@@ -1635,7 +1638,7 @@
   {
    "name": "ROUTE controlled primary failure uses actual reserve chat adapter (focused test)",
    "pass": true,
-   "detail": "ng_recovery.py::test_r05_controlled_primary_failure_uses_actual_reserve_chat\n  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 2.28s\n"
+   "detail": "ng_recovery.py::test_r05_controlled_primary_failure_uses_actual_reserve_chat\n  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 2.77s\n"
   },
   {
    "name": "PERF early ghost visible/animated before app.js, no card/text/404, safe background",
@@ -1670,8 +1673,8 @@
      "/api/status",
      "/api/experience/pipeline"
     ],
-    "summaryAttemptAt": 1797818313854,
-    "summaryAt": 1797818314195,
+    "summaryAttemptAt": 1797820191421,
+    "summaryAt": 1797820191858,
     "hasAt": true
    }
   },
@@ -1699,7 +1702,7 @@
    "pass": true,
    "detail": {
     "summaryState": "partial",
-    "stale": "Данные на 01:58\n·\nОбновить",
+    "stale": "Данные на 02:29\n·\nОбновить",
     "detailWording": ""
    }
   },
@@ -1742,15 +1745,16 @@
      "engine": true,
      "mode": "full",
      "blocks": 19,
-     "cache": 1
+     "cache": 0
     },
     "during": {
-     "top": 900,
-     "masks": 1,
+     "top": 880,
+     "masks": 0,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",
-     "cache": 2
+     "cache": 1
     },
     "settled": {
      "masks": 0,
@@ -1766,15 +1770,16 @@
      "engine": true,
      "mode": "full",
      "blocks": 8,
-     "cache": 4
+     "cache": 6
     },
     "during": {
-     "top": 900,
+     "top": 880,
      "masks": 1,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",
-     "cache": 5
+     "cache": 8
     },
     "settled": {
      "masks": 0,
@@ -1788,13 +1793,14 @@
    "detail": {
     "before": {
      "engine": true,
-     "mode": "full",
+     "mode": "light",
      "blocks": 5,
      "cache": 5
     },
     "during": {
-     "top": 900,
+     "top": 880,
      "masks": 1,
+     "maskMax": 2,
      "overlay": true,
      "visible": "visible",
      "attr": "1",

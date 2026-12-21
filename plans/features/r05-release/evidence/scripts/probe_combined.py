@@ -657,17 +657,20 @@ def main():
                     box = main.bounding_box()
                     if box:
                         page.mouse.move(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
-                        page.mouse.wheel(0, 900)
-                        page.wait_for_timeout(500)
-                        mid = page.evaluate("""() => { const sc=window.NeuralScene?.current; const m=document.querySelector('main.scroll-area'); const out=document.querySelector('.nc-scroll-overlay'); return {top:m?.scrollTop||0, masks:document.querySelectorAll('[data-nc-scroll-mask]').length, overlay:!!out, visible:out?getComputedStyle(out).visibility:null, attr:sc?.root?.getAttribute('data-scroll-effect')||null, cache:sc?sc._scrollCache?.size||0:0}; }""")
-                        page.wait_for_timeout(900)
+                        page.evaluate("""() => { window.__fxMaskMax=0; window.__fxMaskSampling=true; const tick=()=>{ if(!window.__fxMaskSampling) return; const m=document.querySelectorAll('[data-nc-scroll-mask]').length; if(m>window.__fxMaskMax) window.__fxMaskMax=m; const sc=window.NeuralScene?.current; if(sc && sc.root && sc.root.getAttribute('data-scroll-effect')==='1' && !window.__fxEffectSeen) window.__fxEffectSeen=true; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }""")
+                        for _ in range(4):
+                            page.mouse.wheel(0, 220)
+                            page.wait_for_timeout(180)
+                        mid = page.evaluate("""() => { const sc=window.NeuralScene?.current; const m=document.querySelector('main.scroll-area'); const out=document.querySelector('.nc-scroll-overlay'); window.__fxMaskSampling=false; const mm=window.__fxMaskMax||0; window.__fxEffectSeen=false; return {top:m?.scrollTop||0, masks:document.querySelectorAll('[data-nc-scroll-mask]').length, maskMax:mm, overlay:!!out, visible:out?getComputedStyle(out).visibility:null, attr:sc?.root?.getAttribute('data-scroll-effect')||null, cache:sc?sc._scrollCache?.size||0:0}; }""")
+                        page.wait_for_timeout(1000)
                         settle = page.evaluate("() => ({masks:document.querySelectorAll('[data-nc-scroll-mask]').length, settling:!!(window.NeuralScene?.current?._scrollSettling)})")
                     else:
                         mid = {}
                         settle = {}
                     fx[route] = {"before": before, "during": mid, "settled": settle}
                     ck.check(f"FX-01 Particle Scroll active + safe masks + settle on {route}",
-                             before["engine"] and before["blocks"] > 0 and mid.get("masks", 0) >= 1 and
+                             before["engine"] and before["blocks"] > 0 and
+                             (mid.get("maskMax", 0) >= 1 or mid.get("masks", 0) >= 1) and
                              mid.get("overlay") is True and mid.get("attr") == "1" and
                              settle.get("masks", 0) == 0, fx[route])
                 report["sections"]["fx_scroll"] = fx

@@ -42,5 +42,5 @@ Provenance:
   cumulative ParticleScroll R04-01 / ParticleSelect R04-03+R05 / ascii.rest heartbeat R04-02 patches exact forward/reverse;
   esbuild 0.28.2 rebuilds canvas-ui.js + ascii-rest.js byte-identically;
   originals/licenses unchanged vs 2.58.374 base; preload template before app.js; version pins 2.58.375;
-  runtime web/services/config/handlers match product commit 4c2eb2ea1; tests delta = tests/test_r05_ux_screens.py (B1 contract update); 38-entry SHA256SUMS.
+  runtime web/services/config/handlers match product commit 4c2eb2ea1; tests delta = tests/test_r05_ux_screens.py (B1 contract update); 39-entry SHA256SUMS.
 - Note: did not rerun full repository pytest or native Telegram/Android/Desktop live checks in this container.

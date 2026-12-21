@@ -3,13 +3,14 @@
  "task": "R05-RELEASE",
  "spec": "plans/ADMINBOT-R05-FACTCHECK-ROUTING-UI-SPEC.md",
  "branch": "release/2.58.375-r05",
- "generated_at": "2026-12-21T02:00:28.792964+00:00",
+ "generated_at": "2026-12-21T02:30:56.447383+00:00",
  "identity": {
   "base_deployed_2_58_374": "96797a6dc46364b21508398b10d932fd54c3ee6c",
   "base_master": "d5adfbd45b3d09d26ca3fcd784b470db0df71301",
   "product_commit": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca",
-  "evidence_head": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca",
-  "evidence_tree": "acb30d7f34dfbc21c74a4244c939730c00acb937",
+  "evidence_head": "462e46c56d26ea3d50a7a5886f5daf000e947c9d",
+  "evidence_tree": "4752d238c5b0d0f399e8baf4b69079be1f405eb8",
+  "note": "evidence_head/evidence_tree record the branch HEAD at provenance generation (product runtime + UX test contract fix); provenance raw/log/SHA256SUMS are committed in the following evidence-only delta with runtime/tests unchanged.",
   "merged_branches": {
    "feature/r05-fc-factcheck": "742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d",
    "feature/r05-route-fallback": "a7747fba3bb66669bb8296768f699d2b565c9676",
@@ -148,6 +149,10 @@
   "config/settings.py": {
    "sha256": "0437f01a8c6ad50ace3943faf6d7cc882b37397081db088709de49a3929bfab1",
    "bytes": 412546
+  },
+  "tests/test_r05_ux_screens.py": {
+   "sha256": "2d8ccb18a3430cbf3b5af49cf10363556cbcdaae7f39d9da6fddd85a8c3e747f",
+   "bytes": 11803
   }
  },
  "checks": {
@@ -203,9 +208,14 @@
    "pass": true,
    "detail": "4c2eb2ea1"
   },
-  "runtime_tests_match_product_commit": {
+  "runtime_unchanged_and_expected_ux_test_update": {
    "pass": true,
-   "detail": []
+   "detail": {
+    "runtime_delta": [],
+    "tests_delta": [
+     "tests/test_r05_ux_screens.py"
+    ]
+   }
   },
   "canvas_ui_r04_01": {
    "pass": true,
