@@ -61,7 +61,7 @@
     {
       "id": "factcheck",
       "title": "Фактчек",
-      "description": "Проверяет утверждения по источникам и показывает, что подтвердилось.",
+      "description": "Проверяет утверждения и показывает источники.",
       "parent_id": null,
       "master_param": "flags.factcheck_enabled",
       "runtime_gate": "per_chat",

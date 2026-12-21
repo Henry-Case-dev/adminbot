@@ -5655,6 +5655,7 @@ async def get_status_logs(
     # совместимость сохранена). Новых endpoint'ов/DDL/каталога нет
     # (R16-аддитивно, R17-безопасно: те же значения уровней, что и в логах).
     result = {"count": len(entries), "counts": ring.level_counts(),
+              "period": ring.period_snapshot(),
               "logs": entries, "events": []}
     has_filter = any(v is not None for v in (
         trace_id, chat_id, component, reason_code, pipeline_run_id))

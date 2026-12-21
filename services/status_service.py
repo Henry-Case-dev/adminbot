@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import time
+import urllib.parse
 from typing import Any
 
 import psutil
@@ -179,6 +180,25 @@ class StatusService:
         except ValueError:
             host = None
         return (host or raw or "—").lower()
+
+    @staticmethod
+    def _safe_base_url(base_url: str) -> str:
+        """R05-UX: provider address for the status table without userinfo,
+        query or fragment (no credentials in UI/logs)."""
+        raw = (base_url or "").strip()
+        if not raw:
+            return ""
+        try:
+            parsed = urllib.parse.urlsplit(raw)
+            host = parsed.hostname or ""
+            if not host:
+                return ""
+            port = (":" + str(parsed.port)) if parsed.port else ""
+            path = (parsed.path or "").rstrip("/")
+            scheme = (parsed.scheme or "https").lower()
+            return scheme + "://" + host + port + path
+        except Exception:
+            return ""
 
     @staticmethod
     def _display(pg_key: str, settings_field: str, fallback: str) -> str:
@@ -1739,6 +1759,7 @@ class StatusService:
             "group_title": provider.get("group_title", ""),
             "display_name": provider.get("display_name", ""),
             "provider": provider["provider"],
+            "base_url": self._safe_base_url(provider.get("base_url") or ""),
             "model": provider["model"],
             "model_source": provider.get("model_source", "code"),
             "key": _mask_key_for_role(provider["key"], is_global_admin),

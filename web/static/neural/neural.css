@@ -1674,7 +1674,10 @@ html[data-neural-ui] .nc-brand {
   min-height: 44px;
 }
 html[data-neural-ui] .nc-brand b { font-weight: 650; }
-html[data-neural-ui] .nc-brand--top { display: none; }
+html[data-neural-ui] .nc-brand--top {
+  display: none; flex: 0 0 auto; white-space: nowrap;
+}
+html[data-neural-ui] .nc-brand b { white-space: nowrap; }
 html[data-neural-ui] .nc-brand--side { width: 100%; justify-content: flex-start; padding-left: 8px; }
 html[data-neural-ui] .sidebar-collapsed .nc-brand--side b { display: none; }
 html[data-neural-ui] .sidebar-collapsed .nc-brand--side { justify-content: center; padding-left: 0; }
@@ -4181,4 +4184,543 @@ html[data-neural-ui] .app-shell[data-scroll-effect="1"] .nc-vhs-output {
   }
   .nc-llm-row__state { min-height: 44px; }
   .nc-llm-row__state::before { align-self: center; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   R05-UX · Status layout, availability details, flat brain frame, tables
+   ═══════════════════════════════════════════════════════════════════════ */
+html[data-neural-ui] .nc-frame[data-variant="vertical-flat"] {
+  padding: 26px 18px 24px;
+  --nc-flat: 1;
+}
+html[data-neural-ui] .nc-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  grid-template-areas:
+    "summary brain"
+    "summary links"
+    "models models";
+  gap: 14px;
+  align-items: start;
+}
+html[data-neural-ui] .nc-home-summary { grid-area: summary; align-self: start; }
+html[data-neural-ui] .nc-home-brain-frame {
+  grid-area: brain;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 14px 20px;
+}
+html[data-neural-ui] .nc-home-hero .nc-home-brain-frame { padding: 28px 14px 20px; align-self: start; }
+html[data-neural-ui] .nc-home-brain-frame > .nc-frame__content {
+  flex: 0 0 auto;
+  display: flex;
+  min-height: 0;
+  width: 100%;
+}
+html[data-neural-ui] .nc-home-brain-frame .nc-brain {
+  flex: 0 0 auto;
+  min-height: 250px;
+  width: 100%;
+}
+html[data-neural-ui] .nc-home-hero .nc-brain { min-height: 250px; }
+html[data-neural-ui] .nc-quick-links {
+  grid-area: links;
+  align-self: start;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+html[data-neural-ui] .nc-quick-links > .hub-card {
+  grid-column: auto !important;
+  margin: 0 !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 14px;
+}
+html[data-neural-ui] .nc-quick-links .hub-card-sub { font-size: 12px; line-height: 1.4; }
+html[data-neural-ui] .nc-quick-links .hub-card-state {
+  margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--ui-warning);
+}
+html[data-neural-ui] .nc-quick-links .hub-card--locked {
+  opacity: 0.78; cursor: not-allowed;
+}
+html[data-neural-ui] .nc-models {
+  grid-area: models;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: rgba(14, 16, 20, 0.94) !important;
+}
+html[data-neural-ui] .nc-models__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+html[data-neural-ui] .nc-models__legend { font-size: 12px; color: var(--ui-muted); }
+html[data-neural-ui] .nc-models__table { display: grid; gap: 0; min-width: 0; }
+html[data-neural-ui] .nc-models .nc-llm-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.05fr) minmax(170px, 1.4fr) minmax(190px, 1.75fr) minmax(72px, 0.35fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(45, 49, 56, 0.6);
+  font: 12px/1.35 var(--nc-mono);
+}
+html[data-neural-ui] .nc-models .nc-llm-row:last-child { border-bottom: 0; }
+html[data-neural-ui] .nc-models .nc-llm-row--head {
+  color: var(--ui-muted); font: 12px/1.3 var(--nc-sans);
+  padding-bottom: 6px;
+}
+html[data-neural-ui] .nc-llm-row__role { color: var(--ui-text); overflow-wrap: anywhere; }
+html[data-neural-ui] .nc-llm-row__provider { color: var(--ui-muted); overflow-wrap: anywhere; }
+html[data-neural-ui] .nc-llm-row__model {
+  display: flex; align-items: flex-start; gap: 6px; min-width: 0;
+  color: var(--ui-text);
+}
+html[data-neural-ui] .nc-llm-row__model-text {
+  min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+}
+html[data-neural-ui] .nc-copy-btn {
+  flex: 0 0 auto; min-width: 28px; min-height: 28px;
+  padding: 2px 6px; border: 1px solid var(--ui-border);
+  background: rgba(18, 20, 23, 0.85); color: var(--ui-text);
+  font: 12px/1 var(--nc-mono); cursor: pointer;
+}
+html[data-neural-ui] .nc-copy-btn:hover { background: var(--ui-raised); }
+html[data-neural-ui] .nc-llm-row__state { text-align: right; justify-self: end; white-space: nowrap; }
+html[data-neural-ui] .nc-llm-row__state[data-ok="0"] { color: var(--ui-danger); }
+html[data-neural-ui] .nc-llm-row__state[data-ok="1"] { color: var(--ui-success); }
+@media (max-width: 860px) {
+  html[data-neural-ui] .nc-home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "summary" "links" "brain" "models";
+  }
+  html[data-neural-ui] .nc-home-hero .nc-brain { order: 0 !important; min-height: 210px; }
+  html[data-neural-ui] .nc-home-brain-frame .nc-brain { min-height: 210px; }
+  html[data-neural-ui] .nc-home-brain-frame { padding: 24px 14px 18px; }
+}
+/* Below the 4-column table threshold (covers 600/768/860 and mobile),
+   render labeled rows and neutralize legacy 2-column explicit placement. */
+@media (max-width: 900px) {
+  html[data-neural-ui] .nc-models .nc-llm-row--head { display: none !important; }
+  html[data-neural-ui] .nc-models .nc-llm-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 4px; padding: 10px 0;
+  }
+  html[data-neural-ui] .nc-models .nc-llm-row > [role="cell"] {
+    grid-column: 1 !important; grid-row: auto !important;
+    align-self: start;
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px;
+    text-align: left; justify-self: stretch !important; white-space: normal;
+  }
+  html[data-neural-ui] .nc-models .nc-llm-row > [role="cell"]::before {
+    content: attr(data-label);
+    flex: 0 0 112px; color: var(--ui-muted);
+    font: 12px/1.35 var(--nc-sans);
+  }
+  html[data-neural-ui] .nc-llm-row__model { flex: 1 1 auto; }
+  html[data-neural-ui] .nc-llm-row__model .nc-llm-row__model-text { flex: 1 1 auto; }
+  html[data-neural-ui] .nc-models .nc-llm-row__state {
+    background: transparent !important; border: 0 !important;
+  }
+}
+html[data-neural-ui] .nc-availability { display: grid; gap: 4px; min-width: 0; }
+html[data-neural-ui] .nc-availability__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+html[data-neural-ui] .nc-availability__title {
+  font: 600 12px/1.35 var(--nc-sans); color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+html[data-neural-ui] .nc-availability__pct {
+  font: 600 14px/1.2 var(--nc-mono); color: var(--ui-text);
+}
+html[data-neural-ui] .nc-availability__bars {
+  margin: 0; padding: 0; font: 12px/1.2 var(--nc-mono);
+  color: var(--ui-accent); white-space: pre; overflow: hidden;
+  max-width: 100%; letter-spacing: 0;
+}
+html[data-neural-ui] .nc-availability__legend {
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  font-size: 12px; line-height: 1.35; color: var(--ui-muted);
+}
+html[data-neural-ui] .nc-availability__details > summary {
+  cursor: pointer; min-height: 28px; display: flex; align-items: center;
+  font-size: 12px; line-height: 1.35; color: var(--ui-muted);
+}
+html[data-neural-ui] .nc-availability__meta {
+  font-size: 12px; line-height: 1.45; color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}
+html[data-neural-ui] .nc-availability--empty {
+  display: flex; flex-direction: column; gap: 2px;
+}
+html[data-neural-ui] .nc-availability__reason { font-size: 12px; color: var(--ui-muted); }
+html[data-neural-ui] .status-uptime-wrap { display: grid; gap: 4px; min-width: 0; }
+html[data-neural-ui] .status-uptime-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+html[data-neural-ui] .status-uptime-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
+html[data-neural-ui] .status-uptime-percent { font: 600 14px/1.2 var(--nc-mono); color: var(--ui-text); }
+html[data-neural-ui] .status-uptime-details > summary {
+  cursor: pointer; min-height: 28px; display: flex; align-items: center;
+  font-size: 12px; color: var(--ui-muted);
+}
+html[data-neural-ui] .hb-load-note { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--ui-muted); }
+html[data-neural-ui] .status-server__sample { font-size: 12px; color: var(--ui-muted); }
+@media (pointer: coarse), (max-width: 767px) {
+  html[data-neural-ui] .nc-copy-btn { min-width: 44px; min-height: 44px; }
+  html[data-neural-ui] .nc-availability__details > summary,
+  html[data-neural-ui] .status-uptime-details > summary { min-height: 44px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   R05-UX · AI models, connections, module catalog, header scope
+   ═══════════════════════════════════════════════════════════════════════ */
+html[data-neural-ui] .header-scope-row .header-user {
+  border-left: 1px solid var(--ui-border);
+  padding-left: 8px;
+  margin-left: 4px;
+}
+@media (max-width: 640px) {
+  html[data-neural-ui] .header-scope-row .header-user {
+    border-left: 0; padding-left: 0; margin-left: 0;
+  }
+}
+/* Model center: dense readable tabs grid 4 / 2x2 / compact list */
+html[data-neural-ui] .model-center__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: rgba(14, 16, 20, 0.94) !important;
+  border: 1px solid #343a44;
+}
+html[data-neural-ui] .model-center__tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 11px;
+  text-align: left;
+  align-items: flex-start;
+  white-space: normal;
+  background: rgba(18, 20, 23, 0.88) !important;
+  border-color: #343a44 !important;
+  color: var(--ui-text);
+}
+html[data-neural-ui] .model-center__tab-label { font-size: 13px; line-height: 1.3; }
+html[data-neural-ui] .model-center__tab-hint {
+  font-size: 12px; line-height: 1.35; color: var(--ui-muted);
+  white-space: normal; overflow-wrap: anywhere;
+}
+html[data-neural-ui] .model-center__tab.is-active {
+  border-color: #7f9fd4 !important;
+  background: rgba(34, 41, 53, 0.96) !important;
+}
+@media (max-width: 999px) {
+  html[data-neural-ui] .model-center__tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 619px) {
+  html[data-neural-ui] .model-center__tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+html[data-neural-ui] .model-center__pane-note,
+html[data-neural-ui] .model-center__tech-details {
+  font-size: 12px; line-height: 1.45; color: var(--ui-muted);
+}
+html[data-neural-ui] .model-center__tech-details > summary {
+  cursor: pointer; min-height: 28px; display: flex; align-items: center;
+  font-size: 12px;
+}
+html[data-neural-ui] .model-role-card__purpose,
+html[data-neural-ui] .model-role-card__reserve,
+html[data-neural-ui] .model-role-card__meta,
+html[data-neural-ui] .model-role-card__details,
+html[data-neural-ui] .model-task-row__desc,
+html[data-neural-ui] .model-task-row__model-chain,
+html[data-neural-ui] .model-task-row__technical,
+html[data-neural-ui] .model-connections__hint,
+html[data-neural-ui] .model-connection-row__meta,
+html[data-neural-ui] .model-task-drawer__desc,
+html[data-neural-ui] .model-task-drawer__id,
+html[data-neural-ui] .model-task-drawer__note,
+html[data-neural-ui] .model-connection-modal__desc {
+  font-size: 12px;
+  line-height: 1.45;
+}
+html[data-neural-ui] .model-role-card__line {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px; align-items: start;
+  font-size: 12px; line-height: 1.4;
+}
+html[data-neural-ui] .model-role-card__line-label {
+  color: var(--ui-muted); font-size: 12px;
+}
+html[data-neural-ui] .model-role-card__line-value {
+  color: var(--ui-text); font-weight: 600;
+  overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+}
+html[data-neural-ui] .model-role-card__model { margin-top: 10px; }
+html[data-neural-ui] .model-role-card__details { margin-top: 4px; }
+html[data-neural-ui] .model-role-card__details > summary {
+  cursor: pointer; min-height: 28px; display: flex; align-items: center;
+  font-size: 12px; color: var(--ui-muted);
+}
+html[data-neural-ui] .model-role-card__chain { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+html[data-neural-ui] .model-role-card__reserve { font-size: 12px; }
+html[data-neural-ui] .model-role-card__head { flex-wrap: wrap; }
+html[data-neural-ui] .model-role-card__head .badge { min-height: 22px; }
+html[data-neural-ui] .model-task-row__technical > summary {
+  cursor: pointer; min-height: 24px; display: flex; align-items: center;
+  font-size: 12px; color: var(--ui-muted);
+}
+html[data-neural-ui] .model-task-row__technical > div { font-size: 12px; overflow-wrap: anywhere; }
+html[data-neural-ui] .model-connection-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) auto auto;
+  gap: 10px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--ui-border);
+}
+html[data-neural-ui] .model-connection-row__service { min-width: 0; }
+html[data-neural-ui] .model-connection-row__name { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+html[data-neural-ui] .model-connection-row__purpose,
+html[data-neural-ui] .model-connection-row__state {
+  font-size: 12px; color: var(--ui-muted); overflow-wrap: anywhere; min-width: 0;
+}
+html[data-neural-ui] .model-connection-row__details {
+  grid-column: 1 / -1; font-size: 12px; color: var(--ui-muted);
+}
+html[data-neural-ui] .model-connection-row__details > summary,
+html[data-neural-ui] .model-connection-row__details > summary {
+  cursor: pointer; min-height: 28px; display: flex; align-items: center; font-size: 12px;
+}
+html[data-neural-ui] .model-connection-row__endpoint,
+html[data-neural-ui] .model-connection-row__key { font-size: 12px; overflow-wrap: anywhere; }
+html[data-neural-ui] .model-connection-row__actions { display: flex; gap: 6px; flex-wrap: wrap; justify-self: end; }
+@media (max-width: 767px) {
+  html[data-neural-ui] .model-connection-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  html[data-neural-ui] .model-connection-row__actions { justify-self: start; }
+  html[data-neural-ui] .model-connection-row__actions .btn-ghost { min-height: 44px; }
+}
+/* Compact provider rows: service · purpose · state · Изменить */
+html[data-neural-ui] .prov-compact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.4fr) auto auto;
+  gap: 10px; align-items: center; width: 100%; min-width: 0;
+}
+html[data-neural-ui] .prov-compact-row .prov-title,
+html[data-neural-ui] .prov-compact-row .prov-purpose { min-width: 0; overflow-wrap: anywhere; }
+html[data-neural-ui] .prov-compact-row [data-provider-edit] { min-height: 36px; }
+html[data-neural-ui] .prov-body { display: grid; gap: 8px; min-width: 0; }
+html[data-neural-ui] .prov-block { scroll-margin-top: 90px; }
+html[data-neural-ui] .prov-block [data-role-editor-close] { min-height: 36px; }
+html[data-neural-ui] .prov-block input:focus-visible,
+html[data-neural-ui] .prov-block select:focus-visible,
+html[data-neural-ui] .prov-block textarea:focus-visible,
+html[data-neural-ui] .prov-block button:focus-visible,
+html[data-neural-ui] .model-role-card button:focus-visible,
+html[data-neural-ui] .model-center__tab:focus-visible {
+  outline: 2px solid var(--ui-accent); outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  html[data-neural-ui] .prov-compact-row {
+    grid-template-columns: minmax(0, 1fr); gap: 6px;
+  }
+  html[data-neural-ui] .prov-compact-row [data-provider-edit] { justify-self: start; min-height: 44px; }
+  html[data-neural-ui] .prov-block [data-role-editor-close] { min-height: 44px; }
+}
+/* Modules catalog: readable adaptive grid, no semantic truncation */
+html[data-neural-ui] .module-catalog .module-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important;
+  gap: 14px;
+  align-items: stretch;
+}
+html[data-neural-ui] .module-catalog .module-card {
+  padding: 14px !important;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+html[data-neural-ui] .module-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+html[data-neural-ui] .module-card .module-title {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.3;
+  min-height: calc(2 * 1.3em);
+}
+html[data-neural-ui] .module-card-phrase {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+  min-height: calc(2 * 1.45em);
+}
+html[data-neural-ui] .module-group-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+html[data-neural-ui] .module-group-meta {
+  display: flex; flex-wrap: wrap; gap: 4px 10px;
+  margin-left: auto; text-transform: none; letter-spacing: 0;
+  font-size: 12px; font-weight: 400; color: var(--ui-muted);
+}
+html[data-neural-ui] .module-group-scope {
+  color: var(--ui-text); font-weight: 600;
+}
+html[data-neural-ui] .module-card .module-control-row {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-neural-ui] .module-card .module-control-row > .module-tristate {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+html[data-neural-ui] .module-card .module-control-row > .module-tristate .module-tristate-btn {
+  max-width: 100%;
+}
+html[data-neural-ui] .module-card .module-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  white-space: normal;
+  overflow: visible;
+  font-size: 12px;
+  line-height: 1.4;
+  min-height: 2.6em;
+}
+html[data-neural-ui] .module-card .module-state-value {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+html[data-neural-ui] .module-state-enabled { color: var(--ui-text); font-weight: 600; }
+html[data-neural-ui] .module-state-enabled[data-state="off"] { color: var(--ui-muted); }
+html[data-neural-ui] .module-state-enabled[data-state="blocked"],
+html[data-neural-ui] .module-state-enabled[data-state="conflict"] { color: var(--ui-danger); }
+html[data-neural-ui] .module-state-work[data-state="working"] { color: var(--ui-success); }
+html[data-neural-ui] .module-state-work[data-state="error"] { color: var(--ui-danger); }
+html[data-neural-ui] .module-state-work[data-state="idle"],
+html[data-neural-ui] .module-state-work[data-state="unknown"],
+html[data-neural-ui] .module-state-work[data-state="off"] { color: var(--ui-muted); }
+html[data-neural-ui] .module-card-checked {
+  font-size: 12px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+html[data-neural-ui] .module-card-footer {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: auto; padding-top: 6px;
+}
+html[data-neural-ui] .module-card-footer .module-parent-chip { min-height: 28px; }
+html[data-neural-ui] .module-card .module-parent-chip__label {
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  html[data-neural-ui] .module-card { padding: 12px; }
+  html[data-neural-ui] .module-card .module-control-row { min-height: 44px; }
+  html[data-neural-ui] .model-role-card__details > summary,
+  html[data-neural-ui] .model-connection-row__details > summary,
+  html[data-neural-ui] .model-center__tech-details > summary,
+  html[data-neural-ui] .model-task-row__technical > summary { min-height: 44px; }
+  html[data-neural-ui] .module-card-footer .module-parent-chip { min-height: 44px; }
+}
+/* 12px minimum for helper copy on the changed screens */
+html[data-neural-ui] .nc-home-hero [class*="text-[10px]"],
+html[data-neural-ui] .status-grid [class*="text-[10px]"],
+html[data-neural-ui] .model-center [class*="text-[10px]"],
+html[data-neural-ui] .module-catalog [class*="text-[10px]"] {
+  font-size: 12px !important;
+}
+
+/* R05-UX polish pass */
+html[data-neural-ui] .status-uptime__bars {
+  margin: 0; padding: 0; font: 12px/1.2 var(--nc-mono);
+  color: var(--ui-accent); white-space: pre; overflow: hidden; max-width: 100%;
+}
+html[data-neural-ui] .status-uptime-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  font-size: 12px; line-height: 1.35; color: var(--ui-muted);
+}
+html[data-neural-ui] .nc-copy-btn {
+  white-space: nowrap; font-size: 12px;
+}
+@media (max-width: 620px) {
+  html[data-neural-ui] .model-center__search input.field { flex: 1 1 100%; width: 100%; }
+  html[data-neural-ui] .model-center__own-count { white-space: normal; }
+  html[data-neural-ui] .module-group-meta { margin-left: 0; flex-basis: 100%; }
+}
+
+/* R05-UX: failed block save keeps the form open with an inline retry hint */
+html[data-neural-ui] .prov-save-error {
+  margin-top: 6px; padding: 6px 8px;
+  color: var(--ui-danger);
+  border: 1px solid rgba(240, 128, 136, 0.5);
+  background: rgba(42, 24, 27, 0.55);
+  line-height: 1.4; overflow-wrap: anywhere;
+}
+
+/* R05 integration: ROUTE result button/time inside UX 4-column model table */
+html[data-neural-ui] .model-connection-row__usage {
+  font-size: 12px; color: var(--ui-muted); overflow-wrap: anywhere;
+}
+html[data-neural-ui] .nc-models .nc-llm-row__state-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  align-self: start;
+}
+html[data-neural-ui] .nc-models .nc-llm-row__state-cell .nc-llm-row__state {
+  text-align: right;
+  white-space: normal;
+  justify-self: auto;
+}
+html[data-neural-ui] .nc-models .nc-llm-row__time {
+  font-size: 12px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  html[data-neural-ui] .nc-models .nc-llm-row > .nc-llm-row__state-cell {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    align-self: start;
+  }
 }

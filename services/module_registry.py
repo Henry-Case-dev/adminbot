@@ -241,8 +241,7 @@ _register(ModuleSpec(
     id="factcheck",
     title="Фактчек",
     parent_id=None,
-    description=("Проверяет утверждения по источникам и показывает, что "
-                 "подтвердилось."),
+    description="Проверяет утверждения и показывает источники.",
     master_param="flags.factcheck_enabled",
     runtime_gate="per_chat",
     settings_groups=("flags_module_factcheck", "limits_factcheck",

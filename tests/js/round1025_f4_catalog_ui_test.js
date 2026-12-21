@@ -82,8 +82,8 @@ const MOD = INDEX.slice(branchStart, branchEnd);
   // Пустота различает поиск и фильтр (И-8).
   assert.ok(MOD.indexOf('moduleFilterEmptyText') >= 0,
     'b: пустота выбирает причину (поиск/фильтр)');
-  assert.ok(APP_JS.indexOf('Ничего не найдено. Очистить поиск.') >= 0,
-    'b: пустой поиск — «Очистить поиск»');
+  assert.ok(APP_JS.indexOf("if (this.moduleSearch) return 'Ничего не найдено.';") >= 0,
+    'b: пустой поиск — короткая причина без дубля кнопки');
   assert.ok(MOD.indexOf('data-module-clear-search') >= 0 &&
             APP_JS.indexOf('clearModuleSearch: function') >= 0,
     'b: действие «Очистить поиск» есть');

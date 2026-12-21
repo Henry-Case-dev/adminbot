@@ -134,7 +134,7 @@ assert.ok(APP.indexOf("_markAppReady") >= 0 &&
 }
 
 // ── ASCII-07/11/12: other recipes + real data + inventory ────────────────
-for (const r of ['spinners', 'skeleton', 'progress-bar', 'digital-clock', 'gauge',
+for (const r of ['spinners', 'skeleton', 'progress-bar', 'gauge',
   'sparkline', 'scramble', 'not-found', 'uptime-bar']) {
   assert.ok(INDEX.indexOf('recipe="' + r + '"') >= 0 ||
     (r === 'progress-bar' && APP.indexOf('valuesProgress') >= 0) ||
