@@ -24,6 +24,7 @@ from config.settings import settings
 from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
 from services import factcheck_service as fsvc
+from services import factcheck_semantics as sem
 from services import temporal_factcheck as tf
 
 CHAT_ID = -100777
@@ -307,18 +308,35 @@ async def _async_noop(*args, **kwargs):
 # ── FCT-504: envelope с датой и без даты — одна доказательная логика ───────
 
 class _VerdictLLM:
-    """Минимальный фейк: Analyst JSON → validator agree → текст."""
+    """Controlled model boundary: Analyst JSON → validator → Writer verify."""
 
     def __init__(self, verdict: dict):
         self.verdict = verdict
 
     async def generate(self, messages, **kw):
         import json
+        import re
         step = kw.get("step")
         if step in ("temporal_verdict", "temporal_fallback"):
             return json.dumps(self.verdict, ensure_ascii=False)
         if step == "temporal_validator":
             return json.dumps({"agree": True}, ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            msg = str((messages or [{}])[-1].get("content") or "")
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            cids = sorted(set(re.findall(r"\bc\d+\b", msg))) or ["c1"]
+            eids = sorted(set(re.findall(r"\bev-[A-Za-z0-9-]+\b", msg))) or ["ev-1"]
+            return json.dumps({"ok": True, "defects": [], "segments": [{
+                "text": txt, "claim_ids": cids[:1],
+                "evidence_ids": eids[:1]}]}, ensure_ascii=False)
+        if step == "semantic_scope_analyze":
+            return json.dumps({
+                "claims": [{"fragment_ids": ["src-1"],
+                            "text": "Индекс S&P 500 упал на 2,1%."}],
+                "exclusions": [],
+                "queries": [{"text": "s&p 500 индекс", "purpose": "base",
+                             "public_safe": True}]}, ensure_ascii=False)
         return "Краткий вывод."
 
 
@@ -353,20 +371,33 @@ class TestFCT504EnvelopeDateParity:
                               url="https://example.org/a",
                               support="S&P 500 fell 2.1% on October 30",
                               claims=("c1",))
+        scope = sem.SemanticScope(
+            source_fragments=(),
+            claims=(sem.SemanticClaim("c1", claim),), exclusions=(),
+            queries=(sem.ScopeQuery("s&p 500 индекс", "base", True),))
         outcome = _retrieval(
             evidence_map=fsp.EvidenceMap(refs=(ref,), allowlist=("ev-1",)),
-            search_text="S&P 500 fell 2.1%", queries_used=1)
+            search_text="S&P 500 fell 2.1%", queries_used=1,
+            queries_attempted=1,
+            provider_calls=({"provider": "fake", "outcome": "ok",
+                             "query": "s&p 500 индекс"},),
+            semantic_scope=scope,
+            claims=(_coverage(_claim(claim),
+                              outcome=fsp.CLAIM_OUTCOME_CONFIRMED),))
         llm = _VerdictLLM({
             "factual_verdict": "supported", "temporal_status": "current",
-            "parts": [{"part_id": "p1", "text": claim,
+            "parts": [{"part_id": "c1", "text": claim,
                        "factual_verdict": "supported",
                        "evidence_refs": ["ev-1"]}]})
         service = fsvc.FactCheckService(aggregator=None, llm=llm)
+        import dataclasses as _dc
         with_date = await service.check_claim_envelope(
-            _env(claim, published=1798761600,
-                 period=(1767225600, 1798761600)), retrieval=outcome)
+            _dc.replace(_env(claim, published=1798761600,
+                             period=(1767225600, 1798761600)),
+                        semantic_scope=scope), retrieval=outcome)
         no_date = await service.check_claim_envelope(
-            _env(claim), retrieval=outcome)
+            _dc.replace(_env(claim), semantic_scope=scope),
+            retrieval=outcome)
         assert (with_date.verdict.factual_verdict
                 == no_date.verdict.factual_verdict == "supported")
         assert [p.get("factual_verdict") for p in with_date.verdict.parts] == \
@@ -407,14 +438,29 @@ class TestProofBasisAndSnippetOnly:
 
     def test_snippet_only_never_backs_positive(self):
         claim = _claim()
+        # P0: snippet-only proof is rejected at the semantic assessment gate
+        doc = sem.build_evidence_document(
+            "doc-1", url="https://example.org/a", opened=False,
+            support="S&P 500 упал на 2,1%")
+        parsed, _meta = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+                "relation": "support", "quote": "S&P 500 упал на 2,1%",
+                "rationale": "snippet"}]},
+            claims=(sem.SemanticClaim("c1", claim.text),),
+            documents=(doc,))
+        assert parsed[0].relation == "context"
         snippet = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-1", url="https://example.org/a",
-            role="supports", strength="indirect", opened=False,
-            basis=("entity",), snippet_only=True, full_text_available=False,
+            role="background", strength="indirect", opened=False,
+            basis=("model:context",), snippet_only=True,
+            full_text_available=False,
             published_at_source="", date_status="unknown")
-        cov = dataclasses.replace(
-            _coverage(claim, outcome=fsp.CLAIM_OUTCOME_CONFIRMED),
-            evidence=(snippet,), citation_ids=("ev-1",))
+        cov = fsp.ClaimCoverage(
+            claim=claim, search_status="searched",
+            status_detail=fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES,
+            outcome=fsp.CLAIM_OUTCOME_INSUFFICIENT,
+            evidence=(snippet,), citation_ids=())
         model = _verdict(
             parts=({"part_id": "c1", "text": claim.text,
                     "factual_verdict": "supported",
@@ -463,22 +509,38 @@ class TestFCT1002ConcurrentChatsIsolation:
         ref_b = fsp.EvidenceRef(evidence_id="ev-b",
                                 url="https://example.org/b",
                                 support="Nasdaq dropped 3.4%", claims=("c1",))
+        scope_a = sem.SemanticScope(
+            (), (sem.SemanticClaim("c1", claim_a),), (),
+            (sem.ScopeQuery("s&p 500", "base", True),))
+        scope_b = sem.SemanticScope(
+            (), (sem.SemanticClaim("c1", claim_b),), (),
+            (sem.ScopeQuery("nasdaq", "base", True),))
         outcome_a = _retrieval(
             evidence_map=fsp.EvidenceMap(refs=(ref_a,), allowlist=("ev-a",)),
             search_text="S&P 500 fell 2.1%", queries_used=1,
+            queries_attempted=1,
+            provider_calls=({"provider": "fake", "outcome": "ok"},),
+            semantic_scope=scope_a,
             claims=(_coverage(_claim(claim_a),
                               outcome=fsp.CLAIM_OUTCOME_CONFIRMED),))
         outcome_b = _retrieval(
             evidence_map=fsp.EvidenceMap(refs=(ref_b,), allowlist=("ev-b",)),
             search_text="Nasdaq dropped 3.4%", queries_used=1,
+            queries_attempted=1,
+            provider_calls=({"provider": "fake", "outcome": "ok"},),
+            semantic_scope=scope_b,
             claims=(_coverage(_claim(claim_b),
                               outcome=fsp.CLAIM_OUTCOME_CONFIRMED),))
         service = fsvc.FactCheckService(
             aggregator=None, llm=_VerdictLLM({
                 "factual_verdict": "supported", "temporal_status": "current"}))
         run_a, run_b = await asyncio.gather(
-            service.check_claim_envelope(_env(claim_a), retrieval=outcome_a),
-            service.check_claim_envelope(_env(claim_b), retrieval=outcome_b))
+            service.check_claim_envelope(
+                dataclasses.replace(_env(claim_a), semantic_scope=scope_a),
+                retrieval=outcome_a),
+            service.check_claim_envelope(
+                dataclasses.replace(_env(claim_b), semantic_scope=scope_b),
+                retrieval=outcome_b))
         assert {r.get("evidence_id") for r in run_a.evidence_rows} == {"ev-a"}
         assert {r.get("evidence_id") for r in run_b.evidence_rows} == {"ev-b"}
         texts_a = " ".join(str(p.get("text")) for p in run_a.verdict.parts)
@@ -497,8 +559,12 @@ class TestFCT315ChatRagIsTypedContext:
             rag = "Ранее в чате обсуждали: тариф вырос на 7%."
             llm = _FakeLLM()
             memory = _FakeMemory(rag)
+            class _Agg:
+                async def search(self, query, max_symbols=None):
+                    return ("Внешняя выдача: тариф вырос на 7% "
+                            "(example.org).")
             service = fsvc.FactCheckService(
-                aggregator=types.SimpleNamespace(), llm=llm, memory=memory)
+                aggregator=_Agg(), llm=llm, memory=memory)
             await service._check_claim_pipeline(
                 "Правда ли, что тариф вырос?", chat_id=CHAT_ID,
                 search_results=("Внешняя выдача: тариф вырос на 7% "
@@ -528,5 +594,3 @@ class TestFCT315ChatRagIsTypedContext:
         assert merged.count("<chat_context") == 2
         assert "feed" in merged and "rag" in merged
         assert fsvc._merge_user_context("", None) is None
-# P0-OBSOLETE-LEGACY-TESTS: old envelope fake LLM protocol; structured verdict/provenance contract covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake LLM protocol; structured verdict/provenance contract covered by test_p0_r05_fc_semantics.py")

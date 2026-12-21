@@ -1,29 +1,20 @@
-"""FCT-192 U1 (28.11.2026) — детерминированная часть привязки claim↔passage.
+"""Claim↔passage relation binding under the active structured P0 contract.
 
-Контракт Architect (`evidence/fct-contract-decisions-2026-11-28/decisions.md`
-§2): (1) узкий year conflict в evidence-профиле `claim_relevance`: пассаж о
-другом явном годе не подтверждает и не опровергает тезис, а квалифицирует
-его (`qualifies`, basis `time:year_conflict`, strength `indirect`);
-(2) аддитивное поле части Analyst'а `evidence_quotes {evidence_id: фраза}`,
-форма которого приводится к контракту на входе вердикта.
-
-Границы U1 (эти два файла): проверка дословного вхождения цитаты в
-cited-пассаж и понижение непривязанных positive-частей делает merge-стадия
-(U2, `factcheck_service.py`) — здесь она не переписана и не подменяется.
-
-Проверки поведенческие: настоящий `claim_relevance` (production-решение о
-роли), production-обёртка планировщика `_relevance_for` и настоящий
-`verdict_from_payload`/`apply_validator`, без моков проверяемой логики.
+The model owns meaning (support/refute/partial/context/no_relation/unknown);
+the server owns stable IDs, provenance, quote/URL/version/numeric integrity and
+ID-based merge.  Lexical year/word-overlap gates no longer bind relations.
 """
 from __future__ import annotations
 
+import asyncio
 import dataclasses
+import json
 
 import pytest
 
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_service as fsvc
-from services import search_aggregator as sa
 from services import temporal_factcheck as tf
 
 CHAT_ID = -100777
@@ -32,27 +23,13 @@ CLAIM_2025 = "ЭкоПром снизила выбросы на 12% в 2025 го
 CLAIM_2024 = "ЭкоПром снизила выбросы на 12% в 2024 году."
 PASSAGE_2024 = "ЭкоПром снизила выбросы на 12% в 2024 году."
 PASSAGE_2025 = "ЭкоПром снизила выбросы на 12% в 2025 году."
-#: FCT-U1-R1-F1 (ревью r1 §4): 2025 — цена билета, года в пассаже нет
-PASSAGE_AMOUNT = ("Билет на выставку стоит 2025 рублей, выбросы ЭкоПром "
-                  "снизились на 12%.")
-#: кросс-язычный контроль: у тезиса год есть, у пассажа года нет
-CLAIM_CROSS = "Индекс S&P 500 упал на 2,1% 30 октября 2026 года."
-PASSAGE_CROSS = ("S&P 500 falls 2.1% on October 30 after the sell-off")
 
 
-def _claim(timeframe="2025", *, text=CLAIM_2025):
+def _claim(timeframe="2025", *, text=CLAIM_2025, numeric_assertions=()):
     return fsp.ClaimUnit(claim_id="c1", text=text, metrics=("12%",),
                          entities=("ЭкоПром",), units=("percent",),
                          timeframe=timeframe,
                          claim_type="checkable_factual_claim")
-
-
-def _relevance(passage, *, claim_text=CLAIM_2025, timeframe="2025",
-               metrics=("12%",), entities=("ЭкоПром",), require_anchor=True):
-    return sa.claim_relevance(
-        passage, claim_text=claim_text, metrics=metrics, entities=entities,
-        claim_type="checkable_factual_claim", timeframe=timeframe,
-        require_anchor=require_anchor)
 
 
 def _envelope(text):
@@ -82,129 +59,299 @@ def _payload(*, assertion_kind=None, evidence_quotes=None,
             "evaluated_period": {}, "parts": [part]}
 
 
-# ── year conflict (детерминированная eligibility) ──────────────────────────
+def _doc(doc_id, support, *, opened=True, url=None):
+    return sem.build_evidence_document(
+        doc_id, url=url or f"https://example.org/{doc_id}",
+        support=support, opened=opened)
 
-class TestYearConflict:
 
-    def test_passage_of_another_year_is_not_support(self):
-        """Тезис 2025 против пассажа 2024: не supports, а qualifies."""
-        rel = _relevance(PASSAGE_2024)
-        assert rel.role == sa.EVIDENCE_ROLE_QUALIFIES
-        assert rel.role != sa.EVIDENCE_ROLE_SUPPORTS
-        assert "time:year_conflict" in rel.basis
-        assert rel.strength == "indirect"
-        # конфликт фиксируется как содержательный признак пассажа
-        assert rel.anchor is True
+# ── semantic relation contract: model meaning + server integrity ───────────
 
-    def test_same_year_still_supports(self):
-        rel = _relevance(PASSAGE_2025)
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert rel.strength == "direct"
-        assert "time:year_conflict" not in rel.basis
+class TestSemanticRelationBinding:
 
-    @pytest.mark.parametrize("passage", [
-        "ЭкоПром снизила выбросы на 12% в 2023 году после проверки.",
-        "ЭкоПром снизила выбросы на 12% в 2023–2024 годах по данным "
-        "независимых наблюдателей.",
-        "ЭкоПром снизила выбросы на 12% в 2024 году, хотя в 2019-м "
-        "показатель рос.",
-    ])
-    def test_any_other_year_is_a_conflict(self, passage):
-        rel = _relevance(passage)
-        assert rel.role == sa.EVIDENCE_ROLE_QUALIFIES
-        assert "time:year_conflict" in rel.basis
+    def test_model_relation_is_authoritative_not_lexical_overlap(self):
+        claim = sem.SemanticClaim("c1", CLAIM_2025,
+                                  period="2025", numeric_assertions=())
+        doc = _doc("doc-1", "Предприятие сократило эмиссию на двенадцать "
+                            "процентов в 2025 году.")
+        # paraphrase without shared surface words is accepted when the model
+        # returns a verbatim quote and support relation
+        support, _ = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+                "relation": "support", "quote": doc.parts[0]["text"],
+                "rationale": "смысловое совпадение"}]},
+            claims=(claim,), documents=(doc,))
+        assert len(support) == 1 and support[0].relation == "support"
+        assert support[0].claim_id == "c1" and support[0].doc_id == "doc-1"
+        # identical words do not force support: the model's no_relation wins
+        same_words_doc = _doc("doc-2", PASSAGE_2025)
+        none, _ = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-2", "part_id": "part-1",
+                "relation": "no_relation", "quote": "",
+                "rationale": "модель сочла отрывок нерелевантным"}]},
+            claims=(claim,), documents=(same_words_doc,))
+        assert len(none) == 1 and none[0].relation == "no_relation"
 
-    def test_cross_language_without_year_is_unchanged(self):
-        """Кросс-язычный кейс без года в пассаже — прежнее поведение."""
-        rel = _relevance(PASSAGE_CROSS, claim_text=CLAIM_CROSS,
-                         timeframe="30 октября 2026", metrics=("2,1%",),
-                         entities=("S&P",))
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert rel.strength == "direct"
-        assert "time:year_conflict" not in rel.basis
+    def test_period_and_dates_from_model_are_preserved(self):
+        claim = sem.SemanticClaim("c1", CLAIM_2024, period="2024")
+        doc = _doc("doc-1", PASSAGE_2024)
+        parsed, docs = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+                "relation": "support", "quote": PASSAGE_2024,
+                "period": "2024", "source_dates": "2024-01-01",
+                "rationale": "совпадает период"},
+             ],
+             "documents": [{
+                 "doc_id": "doc-1", "origin_chain": "eco-report-2024",
+                 "material_role": "original",
+                 "publication_kind": "journal_article",
+                 "assertion_type": "report_fact"}]},
+            claims=(claim,), documents=(doc,))
+        assert len(parsed) == 1
+        a = parsed[0]
+        assert (a.period, a.source_dates) == ("2024", "2024-01-01")
+        assert a.material_role == "original"
+        assert a.publication_kind == "journal_article"
+        assert a.assertion_type == "report_fact"
+        assert docs["doc-1"]["origin_chain"] == "eco-report-2024"
 
-    def test_claim_without_year_is_unchanged(self):
-        """У тезиса нет года — год пассажа ничего не конфликтует."""
-        rel = _relevance(PASSAGE_2024, timeframe="")
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert "time:year_conflict" not in rel.basis
+    def test_assessment_integrity_rejects_foreign_ids_quotes_urls_version(self):
+        claim = sem.SemanticClaim("c1", CLAIM_2025)
+        doc = _doc("doc-1", PASSAGE_2025)
+        base = {"claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+                "relation": "support", "quote": PASSAGE_2025}
+        assert len(sem.parse_assessment_payload(
+            {"assessments": [base]}, claims=(claim,),
+            documents=(doc,))[0]) == 1
+        for bad in (
+                {**base, "claim_id": "c9"},
+                {**base, "doc_id": "doc-9"},
+                {**base, "part_id": "part-9"},
+                {**base, "quote": "выдуманная цитата"},
+                {**base, "url": "https://foreign.example/x"},
+                {**base, "version": "deadbeef"}):
+            parsed, _ = sem.parse_assessment_payload(
+                {"assessments": [bad]}, claims=(claim,),
+                documents=(doc,))
+            assert parsed == (), bad
+        # snippet-only document cannot prove support
+        snippet = _doc("doc-2", "Заголовок и сниппет", opened=False)
+        parsed, _ = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-2", "part_id": "part-1",
+                "relation": "support", "quote": "Заголовок и сниппет"}]},
+            claims=(claim,), documents=(snippet,))
+        assert parsed[0].relation == "context"
+        assert parsed[0].quote == ""
 
-    def test_year_interval_of_the_claim_covers_passage_year(self):
-        """Диапазон тезиса (2023–2025) не конфликтует с годом внутри него."""
-        rel = _relevance(PASSAGE_2024, timeframe="2023–2025")
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert "time:year_conflict" not in rel.basis
+    def test_numeric_relation_requires_same_object_metric_unit_period_base(self):
+        assertion = {"object": "ЭкоПром", "metric": "выбросы", "value": 12,
+                     "unit": "%", "sign": "-", "period": "2025",
+                     "base": "2024"}
+        assert sem.validate_numeric_assertion(assertion)[0] is True
+        claim = sem.SemanticClaim(
+            "c1", CLAIM_2025,
+            numeric_assertions=({**assertion, "valid": True,
+                                 "problems": []},))
+        good = sem.PassageAssessment(
+            "c1", "doc-1", "part-1", "support", "ok",
+            quote=PASSAGE_2025,
+            numeric_contract=({**assertion, "valid": True},))
+        assert sem.numeric_claim_problem(claim, good, PASSAGE_2025) is None
+        for field, value in (("object", "Завод"), ("metric", "цены"),
+                             ("unit", "руб"), ("period", "2024"),
+                             ("base", "2019")):
+            bad = dataclasses.replace(
+                good, numeric_contract=({**assertion, field: value,
+                                         "valid": True},))
+            assert sem.numeric_claim_problem(
+                claim, bad, PASSAGE_2025) is not None, field
+        # sign mismatch and value mismatch must not bind either
+        bad_sign = dataclasses.replace(
+            good, numeric_contract=({**assertion, "sign": "+",
+                                     "valid": True},))
+        assert sem.numeric_claim_problem(claim, bad_sign, PASSAGE_2025)
+        wrong_quote = "ЭкоПром снизила выбросы на 20% в 2025 году."
+        assert sem.numeric_claim_problem(claim, good, wrong_quote)
 
-    def test_year_inside_url_is_not_a_passage_year(self):
-        """Год из адреса пассажа — не утверждение источника."""
-        passage = ("ЭкоПром снизила выбросы на 12% по данным отчёта "
-                   "https://eco.example/2024/report")
-        rel = _relevance(passage)
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert "time:year_conflict" not in rel.basis
+    def test_rejected_numeric_assessment_is_removed_before_links(self,
+                                                                  monkeypatch):
+        assertion = {"object": "ЭкоПром", "metric": "выбросы", "value": 12,
+                     "unit": "%", "sign": "-", "period": "2025",
+                     "base": "2024"}
+        claim = sem.SemanticClaim(
+            "c1", CLAIM_2025,
+            numeric_assertions=({**assertion, "valid": True,
+                                 "problems": []},))
+        scope = sem.SemanticScope(
+            source_fragments=(), claims=(claim,), exclusions=(),
+            queries=(sem.ScopeQuery("ЭкоПром выбросы", "base", True),))
+        plan = fsp.build_retrieval_plan(
+            type("D", (), {"scope": "web", "claim_items": [],
+                           "target_ref": {"chat_id": CHAT_ID,
+                                          "target_tg_message_id": 7712}})(),
+            claim_text=claim.text, semantic_scope=scope)
+        page = "<html><body><p>Завод снизил выбросы на 12% в 2025 году.</p></body></html>"
 
-    def test_default_profile_keeps_previous_behaviour(self):
-        """Профиль по умолчанию (direct_execution/evidence_policy) не изменён."""
-        rel = _relevance(PASSAGE_2024, require_anchor=False)
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert "time:year_conflict" not in rel.basis
+        class Agg:
+            def __init__(self):
+                self.calls = []
 
-    def test_planner_wrapper_passes_claim_timeframe(self):
-        """Реальный вызов планировщика: тип пассажа определяется с годом тезиса."""
-        ref = fsp.EvidenceRef(evidence_id="ev-1", url="https://eco.example/1",
-                              support=PASSAGE_2024, source_kind="secondary")
-        rel = fsp._relevance_for(ref, _claim("2025"))
-        assert rel.role == sa.EVIDENCE_ROLE_QUALIFIES
-        assert "time:year_conflict" in rel.basis
+            async def search(self, query, max_symbols=None, **kw):
+                self.calls.append(query)
+                trace = kw.get("trace")
+                if trace is not None:
+                    trace["attempts"] = [{"provider": "fake",
+                                          "outcome": "ok", "reason": "ok"}]
+                    trace["provider"] = "fake"
+                return "Doc\nSnippet\nhttps://news.example/eco"
 
-    #: FCT-U1-R1-F1: 4-значная сумма/количество — число, а не год.
-    @pytest.mark.parametrize("passage", [
-        PASSAGE_AMOUNT,                       # repro r1: «2025 рублей»
-        "Билет на выставку стоит 2025 млн рублей, выбросы ЭкоПром "
-        "снизились на 12%.",
-        "Билет на выставку стоит $2025 млн, выбросы ЭкоПром снизились "
-        "на 12%.",
-        "ЭкоПром снизила выбросы на 12%, сэкономлено 2025 тыс. тонн.",
-    ])
-    def test_amount_instead_of_year_behaves_like_no_year(self, passage):
-        """Сумма вместо года: пассаж ведёт себя как пассаж без года."""
-        rel = _relevance(passage, claim_text=CLAIM_2024, timeframe="2024")
-        assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-        assert rel.strength == "direct"
-        assert "time:year_conflict" not in rel.basis
+        async def fetch(url, **kw):
+            return page
 
-    def test_amount_instead_of_year_keeps_supported_verdict(self):
-        """Сквозь merge: сумма не превращает supported в insufficient."""
-        rel = _relevance(PASSAGE_AMOUNT, claim_text=CLAIM_2024,
-                         timeframe="2024")
-        claim = _claim("2024", text=CLAIM_2024)
-        evidence = fsp.ClaimEvidence(
-            claim_id=claim.claim_id, evidence_id="ev-1",
-            url="https://eco.example/1", role=rel.role,
-            strength=rel.strength, opened=True, basis=rel.basis,
-            snippet_only=False, independent=True,
-            published_at_source="page", date_status="known")
-        coverage = fsp.ClaimCoverage(
-            claim=claim, search_status="source_read", status_detail="verified",
-            outcome=fsp.CLAIM_OUTCOME_CONFIRMED, evidence=(evidence,),
-            citation_ids=("ev-1",))
+        async def assessor(*, claims, documents, **kw):
+            doc = documents[0]
+            part = doc.parts[0]
+            a = sem.PassageAssessment(
+                claim_id="c1", doc_id=doc.doc_id, part_id=part["part_id"],
+                relation="support", quote=part["text"], rationale="model",
+                numeric_contract=({**assertion, "object": "Завод",
+                                   "valid": True},))
+            return (a,), {}
+
+        limits = fsp.FactcheckLimits(
+            budgets_enabled=False, budget_source="chat", budget_known=True,
+            base_seconds=None, max_seconds=None, refine_calls=None,
+            total_queries=None, search_text_chars=None,
+            primary_fetches=None, excerpt_chars=None)
+        out = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=Agg(), fetch_text=fetch, limits=limits,
+            semantic_assessor=assessor))
+        assert out.assessments == ()
+        assert out.evidence_map is None or all(
+            not ref.claims for ref in out.evidence_map.refs)
+        assert out.claims[0].citation_ids == ()
+        assert out.claims[0].outcome in (fsp.CLAIM_OUTCOME_INSUFFICIENT,
+                                         fsp.CLAIM_OUTCOME_TECHNICAL)
+
+    def test_one_document_supports_and_refutes_different_claims_by_ids(
+            self, monkeypatch):
+        c1 = "Компания снизила выбросы на 10%."
+        c2 = "Компания повысила выбросы."
+        claims = (sem.SemanticClaim("c1", c1), sem.SemanticClaim("c2", c2))
+        scope = sem.SemanticScope(
+            source_fragments=(), claims=claims, exclusions=(),
+            queries=(sem.ScopeQuery("компания выбросы", "base", True),))
+        plan = fsp.build_retrieval_plan(
+            type("D", (), {"scope": "web", "claim_items": [],
+                           "target_ref": {"chat_id": CHAT_ID,
+                                          "target_tg_message_id": 7712}})(),
+            claim_text=c1 + "\n\n" + c2, semantic_scope=scope)
+
+        class Agg:
+            def __init__(self):
+                self.calls = []
+
+            async def search(self, query, max_symbols=None, **kw):
+                self.calls.append(query)
+                trace = kw.get("trace")
+                if trace is not None:
+                    trace["attempts"] = [{"provider": "fake",
+                                          "outcome": "ok", "reason": "ok"}]
+                    trace["provider"] = "fake"
+                return ("Doc1\nSnippet1\nhttps://news.example/one\n\n"
+                        "Doc2\nSnippet2\nhttps://news.example/two")
+
+        pages = {
+            "https://news.example/one":
+                "<html><body><p>Выбросы снизились на 10%.</p></body></html>",
+            "https://news.example/two":
+                "<html><body><p>Выбросы выросли.</p></body></html>",
+        }
+
+        async def fetch(url, **kw):
+            return pages[url]
+
+        async def assessor(*, claims, documents, **kw):
+            out = []
+            for cl in claims:
+                for doc in documents:
+                    part = doc.parts[0]
+                    if doc.doc_id == "doc-1":
+                        rel = "support" if cl.claim_id == "c1" else "refute"
+                    elif doc.doc_id == "doc-2":
+                        rel = "support" if cl.claim_id == "c2" else "context"
+                    else:
+                        continue
+                    out.append(sem.PassageAssessment(
+                        claim_id=cl.claim_id, doc_id=doc.doc_id,
+                        part_id=part["part_id"], relation=rel,
+                        rationale=f"model:{rel}", quote=part["text"]))
+            return tuple(out), {}
+
+        limits = fsp.FactcheckLimits(
+            budgets_enabled=False, budget_source="chat", budget_known=True,
+            base_seconds=None, max_seconds=None, refine_calls=None,
+            total_queries=None, search_text_chars=None,
+            primary_fetches=None, excerpt_chars=None)
+        out = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=Agg(), fetch_text=fetch, limits=limits,
+            semantic_assessor=assessor))
+        cov = {c.claim.claim_id: c for c in out.claims}
+        assert cov["c1"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+        # c2: doc1 refutes it, doc2 supports it -> conflicting, never one-sided
+        assert cov["c2"].outcome == fsp.CLAIM_OUTCOME_CONFLICTING
+        ref1 = next(r for r in out.evidence_map.refs
+                    if r.url == "https://news.example/one")
+        ref2 = next(r for r in out.evidence_map.refs
+                    if r.url == "https://news.example/two")
+        assert set(ref1.claims) == {"c1", "c2"}
+        assert set(ref2.claims) == {"c2"}
+        # merge strictly by server claim IDs; reordered/foreign parts ignored
         model = tf.TemporalVerdict(
-            factual_verdict="supported", temporal_status="current",
+            factual_verdict="mixed", temporal_status="current",
             evaluated_period={}, assessment_mode="data_only", as_of=0,
-            parts=({"part_id": "c1", "factual_verdict": "supported",
-                    "evidence_refs": ["ev-1"]},))
-        merged = fsvc.merge_claim_coverage(model, (coverage,), ())
-        assert merged.factual_verdict == "supported"
-        assert merged.parts[0]["factual_verdict"] == "supported"
+            parts=(
+                {"part_id": "c2", "factual_verdict": "supported",
+                 "evidence_refs": ["ev-2"], "text": "wrong"},
+                {"part_id": "c999", "factual_verdict": "supported",
+                 "evidence_refs": ["ev-1"]}))
+        merged = fsvc.merge_claim_coverage(model, out.claims, ())
+        by_id = {p["claim_id"]: p for p in merged.parts}
+        assert set(by_id) == {"c1", "c2"}
+        assert by_id["c1"]["factual_verdict"] == "supported"
+        assert by_id["c2"]["factual_verdict"] == "mixed"
+        assert by_id["c1"]["relation_binding"] == "model_assessment"
+        assert set(by_id["c1"]["evidence_refs"]) == {"ev-1"}
+        assert set(by_id["c2"]["evidence_refs"]) == {"ev-1", "ev-2"}
+        assert "c999" not in by_id
 
-    def test_amount_and_real_other_year_still_conflict(self):
-        """Сумма не маскирует настоящий другой год в том же пассаже."""
-        passage = ("Билет на выставку стоит 2025 рублей, а в 2023 году "
-                   "выбросы ЭкоПром снизились на 12%.")
-        rel = _relevance(passage, claim_text=CLAIM_2024, timeframe="2024")
-        assert rel.role == sa.EVIDENCE_ROLE_QUALIFIES
-        assert rel.strength == "indirect"
-        assert "time:year_conflict" in rel.basis
+    def test_merge_keeps_verdicts_symmetric_for_confirmed_refuted_partial(self):
+        claim = _claim()
+        ev = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", url="https://eco.example/1",
+            role="supports", strength="direct", opened=True, passage=PASSAGE_2025,
+            basis=("model:support",), snippet_only=False)
+        for outcome, expected in (
+                (fsp.CLAIM_OUTCOME_CONFIRMED, "supported"),
+                (fsp.CLAIM_OUTCOME_REFUTED, "refuted"),
+                (fsp.CLAIM_OUTCOME_PARTIAL, "insufficient_evidence"),
+                (fsp.CLAIM_OUTCOME_CONFLICTING, "mixed")):
+            cov = fsp.ClaimCoverage(
+                claim=claim, search_status="source_read",
+                status_detail="verified", outcome=outcome,
+                evidence=(ev,), citation_ids=("ev-1",))
+            model = tf.TemporalVerdict(
+                factual_verdict="supported", temporal_status="current",
+                evaluated_period={}, assessment_mode="data_only", as_of=0,
+                parts=({"part_id": "c1", "factual_verdict": "supported",
+                        "evidence_refs": ["ev-1"]},))
+            merged = fsvc.merge_claim_coverage(model, (cov,), ())
+            assert merged.parts[0]["factual_verdict"] == expected, outcome
+            assert merged.parts[0]["relation_binding"] == "model_assessment"
 
 
 # ── evidence_quotes: форма аддитивного поля части ──────────────────────────
@@ -272,193 +419,7 @@ class TestEvidenceQuotesForm:
             "ev-1": "снизила выбросы на 12%"}
 
     def test_quotes_do_not_change_part_verdict(self):
-        """U1 не оценивает привязку: статус части решает merge-стадия (U2)."""
         verdict = tf.verdict_from_payload(
             _payload(evidence_quotes={"ev-9": "чужая выдержка"}),
             _envelope(CLAIM_2025), allowed_refs={"ev-1"})
         assert verdict.parts[0]["factual_verdict"] == "supported"
-
-
-def _binding_coverage(*, role="supports", passage="ЭкоПром снизила выбросы на 12%.",
-                      basis=("entity:ЭкоПром",), evidence_id="ev-1",
-                      second=None, claim=None):
-    """Реальный durable-вид evidence: пассаж лежит в `passage` (FCT-221
-    corrective), а `note` — пояснение/пробел, не выдержка."""
-    claim = claim or _claim()
-    rows = [fsp.ClaimEvidence(
-        claim_id=claim.claim_id, evidence_id=evidence_id,
-        url="https://eco.example/1", role=role, strength="direct",
-        opened=True, note="", passage=passage, basis=basis, snippet_only=False,
-        full_text_available=True)]
-    citation_ids = [evidence_id]
-    if second is not None:
-        rows.append(second)
-        citation_ids.append(second.evidence_id)
-    return fsp.ClaimCoverage(
-        claim=claim, search_status="source_read", status_detail="verified",
-        outcome=fsp.CLAIM_OUTCOME_CONFIRMED, evidence=tuple(rows),
-        citation_ids=tuple(citation_ids))
-
-
-def _binding_verdict(part_verdict="supported", *, evidence_quotes=None,
-                     evidence_refs=("ev-1",)):
-    payload = _payload(part_verdict=part_verdict, evidence_quotes=evidence_quotes)
-    payload["parts"][0]["evidence_refs"] = list(evidence_refs)
-    return tf.verdict_from_payload(
-        payload,
-        _envelope(CLAIM_2025), allowed_refs=set(evidence_refs))
-
-
-class TestRelationBindingMerge:
-
-    def test_valid_quote_binds_supported_part(self):
-        cov = _binding_coverage()
-        verdict = _binding_verdict(
-            evidence_quotes={"ev-1": "ЭКОПРОМ  снизила   выбросы на 12%"})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "supported"
-        assert merged.parts[0]["relation_binding"] == "quote"
-
-    def test_quote_normalization_handles_nfkc_casefold_spaces_and_outer_quotes(self):
-        cov = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
-        verdict = _binding_verdict(
-            evidence_quotes={"ev-1": " «ЭКОПРОМ\u00a0снизила выбросы на 12%» "})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["relation_binding"] == "quote"
-
-    @pytest.mark.parametrize("quote", [
-        "", "чужой текст", "снизила выбросы на 13%",
-    ])
-    def test_missing_or_non_contained_quote_downgrades(self, quote):
-        cov = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
-        verdict = _binding_verdict(evidence_quotes={"ev-1": quote})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
-        assert merged.parts[0]["relation_binding"] == ""
-        assert merged.parts[0]["gap_note"]
-
-    def test_foreign_and_snippet_only_quotes_do_not_bind(self):
-        foreign = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
-        verdict = _binding_verdict(evidence_quotes={"ev-9": "чужая выдержка"})
-        merged = fsvc.merge_claim_coverage(verdict, (foreign,), ())
-        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
-
-        snippet = dataclasses.replace(
-            foreign.evidence[0], snippet_only=True, opened=False)
-        snippet_cov = dataclasses.replace(foreign, evidence=(snippet,))
-        verdict = _binding_verdict(evidence_quotes={
-            "ev-1": "ЭкоПром снизила выбросы на 12%"})
-        merged = fsvc.merge_claim_coverage(verdict, (snippet_cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
-
-    def test_refuted_quote_binds_refuted_part(self):
-        cov = _binding_coverage(role="contradicts")
-        verdict = _binding_verdict(
-            part_verdict="refuted",
-            evidence_quotes={"ev-1": "ЭкоПром снизила выбросы на 12%"})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "refuted"
-        assert merged.parts[0]["relation_binding"] == "quote"
-
-    def test_quantitative_number_unit_basis_binds_without_quote(self):
-        cov = _binding_coverage(basis=("number:12%+percent",))
-        verdict = _binding_verdict()
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "supported"
-        assert merged.parts[0]["relation_binding"] == "metric"
-
-    def test_numeric_basis_does_not_bind_qualitative_claim(self):
-        claim = fsp.ClaimUnit(
-            claim_id="c1", text="Government approved the bill.",
-            entities=("Government",), claim_type="checkable_factual_claim")
-        cov = _binding_coverage(
-            passage="The article discusses another matter.",
-            basis=("number:2025+year",), claim=claim)
-        verdict = _binding_verdict()
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
-        assert merged.parts[0]["relation_binding"] == ""
-        assert merged.parts[0]["gap_note"]
-
-    def test_mixed_requires_binding_on_both_sides(self):
-        claim = _claim()
-        support = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-1", role="supports",
-            strength="direct", opened=True,
-            passage="ЭкоПром снизила выбросы на 12%.",
-            basis=("entity:ЭкоПром",), snippet_only=False)
-        contradict = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-2", role="contradicts",
-            strength="direct", opened=True,
-            passage="ЭкоПром не снизила выбросы на 12%.",
-            basis=("entity:ЭкоПром",), snippet_only=False)
-        cov = fsp.ClaimCoverage(
-            claim=claim, search_status="source_read", status_detail="verified",
-            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
-            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
-        verdict = _binding_verdict(
-            part_verdict="mixed",
-            evidence_quotes={"ev-1": "снизила выбросы на 12%"})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
-        assert merged.factual_verdict == "insufficient_evidence"
-
-    def test_mixed_with_both_quotes_remains_mixed(self):
-        claim = _claim()
-        support = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-1", role="supports",
-            strength="direct", opened=True,
-            passage="ЭкоПром снизила выбросы на 12%.",
-            basis=("entity:ЭкоПром",), snippet_only=False)
-        contradict = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-2", role="contradicts",
-            strength="direct", opened=True,
-            passage="ЭкоПром не снизила выбросы на 12%.",
-            basis=("entity:ЭкоПром",), snippet_only=False)
-        cov = fsp.ClaimCoverage(
-            claim=claim, search_status="source_read", status_detail="verified",
-            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
-            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
-        verdict = _binding_verdict(
-            part_verdict="mixed",
-            evidence_quotes={
-                "ev-1": "снизила выбросы на 12%",
-                "ev-2": "не снизила выбросы на 12%"},
-            evidence_refs=("ev-1", "ev-2"))
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "mixed"
-        assert merged.factual_verdict == "mixed"
-        assert merged.parts[0]["relation_binding"] == "quote"
-
-    def test_mixed_allows_metric_support_and_quote_contradiction(self):
-        claim = _claim()
-        support = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-1", role="supports",
-            strength="direct", opened=True, note="",
-            basis=("number:12%+percent",), snippet_only=False)
-        contradict = fsp.ClaimEvidence(
-            claim_id="c1", evidence_id="ev-2", role="contradicts",
-            strength="direct", opened=True,
-            passage="ЭкоПром не снизила выбросы.",
-            basis=("entity:ЭкоПром",), snippet_only=False)
-        cov = fsp.ClaimCoverage(
-            claim=claim, search_status="source_read", status_detail="verified",
-            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
-            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
-        verdict = _binding_verdict(
-            part_verdict="mixed",
-            evidence_quotes={"ev-2": "ЭкоПром не снизила выбросы"},
-            evidence_refs=("ev-1", "ev-2"))
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "mixed"
-        assert merged.factual_verdict == "mixed"
-        assert merged.parts[0]["relation_binding"] == "quote"
-
-    def test_logical_basis_is_retained_without_quote(self):
-        cov = _binding_coverage()
-        verdict = _binding_verdict()
-        verdict = dataclasses.replace(verdict, uncertainty={"basis": "logical"})
-        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
-        assert merged.parts[0]["factual_verdict"] == "supported"
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 planner lexical relevance wrapper and merge quote/metric lexical gates replaced by semantic assessment/numeric contract; covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 planner lexical relevance wrapper and merge quote/metric lexical gates replaced by semantic assessment/numeric contract; covered by test_p0_r05_fc_semantics.py")

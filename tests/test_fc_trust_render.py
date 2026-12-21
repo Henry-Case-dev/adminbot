@@ -153,9 +153,10 @@ class TestPartialStatus:
                              "factual_verdict": "supported",
                              "evidence_refs": ["ev-1"]},))
         p = fr.render_factcheck(_presentation(text=""), v)
-        assert "По утверждениям:" in p.text
-        assert "• Индекс вырос — подтверждается" in p.text
+        assert "Индекс вырос" in p.text
+        assert "подтверждается" in p.text
         assert "Проверено частично" in p.text
+        assert "Недостаточно данных для проверки" not in p.text
 
     def test_complete_supported_has_no_partial_notice(self):
         v = _verdict(factual="supported", execution_status="complete")
@@ -251,10 +252,17 @@ class TestUnverifiedMediaPerPart:
         v = _verdict(factual="mixed",
                      refs=(_ref("ev-1", "https://example.org/a"),),
                      parts=(MEDIA_PART, TEXT_PART))
+        # P0: raw presentation draft is not published when verified blocks
+        # exist; accepted content comes from verified_blocks.
+        import dataclasses as _dc
+        v = _dc.replace(v, uncertainty={"verified_blocks": [
+            {"text": "Текстовая часть проверена.", "claim_ids": ["c2"],
+             "evidence_ids": ["ev-1"]}]})
         p = fr.render_factcheck(
-            _presentation(text="Текстовая часть проверена."), v)
+            _presentation(text="сырой черновик."), v)
         text = fr.visible_text(p.text)
-        assert "Текстовая часть проверена." in text
+        assert "Текстовая часть проверена" in text
+        assert "сырой черновик." not in text
         assert "На фото расписание поездов" in text
         assert text.count("изображение не проверено") == 1
         # оговорка не стала общей концовкой публикации
@@ -339,5 +347,3 @@ class TestNoInternalTokens:
         assert "Проверка не завершена: истёк лимит времени" in plain.text
         assert "<b>" not in plain.text
         assert "Проверка не завершена: истёк лимит времени" in html.text
-# P0-OBSOLETE-LEGACY-TESTS: old renderer word-filtering/fallback expectations; verified blocks/plain parity covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old renderer word-filtering/fallback expectations; verified blocks/plain parity covered by test_p0_r05_fc_semantics.py")

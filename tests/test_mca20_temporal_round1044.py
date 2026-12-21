@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from services import mca_events
+from services import factcheck_semantics as sem
 from services import temporal_factcheck as tf
 from services.search_aggregator import AllSearchEnginesFailedException
 
@@ -174,27 +175,38 @@ class TestBuildEnvelope:
         assert not env.origin_known
 
     @pytest.mark.asyncio
-    async def test_extract_conflict_recorded_not_resolved(self):
-        """D5/SC-R2c: extracted (2019) vs Telegram (2020-метаданные) —
-        конфликт сохранён, date_source не повышен молча."""
+    async def test_envelope_keeps_canonical_dates_and_no_text_regex(self):
+        """P0: envelope stores authoritative Telegram dates; claimed period
+        comes from the model semantic scope, not regex over post text."""
         db = FakeDb({(1, 10): _row(origin_sent_at=1600000000,
                                    text="в 2019 году всё было иначе")})
         env, _ = await tf.build_envelope(
             db, tf.InputRef(kind="reply", chat_id=1,
                             target_tg_message_id=10))
         assert env.date_source == "telegram_origin"
-        conflicts = env.date_uncertainty.get("conflicts") or []
-        assert conflicts and conflicts[0]["kind"] == "extracted_vs_telegram"
+        assert env.original_published_at == 1600000000
+        assert env.claim_period_from is None
+        assert env.date_uncertainty.get("conflicts") in (None, [])
+        assert env.date_uncertainty.get("notes") in (None, [])
 
     @pytest.mark.asyncio
-    async def test_extract_failed_note(self):
-        """D15/F-3: дата-ОШИБКА извлечения ≠ дата-ОТСУТСТВИЕ."""
+    async def test_invalid_text_date_is_not_recorded_by_regex(self):
+        """P0: malformed text dates are not parsed by code; the model owns
+        period meaning and unknown stays unknown."""
         db = FakeDb({(1, 10): _row(text="случилось 45.45.2022, говорят")})
         env, _ = await tf.build_envelope(
             db, tf.InputRef(kind="reply", chat_id=1,
                             target_tg_message_id=10))
-        notes = env.date_uncertainty.get("notes") or []
-        assert "temporal_date_extract_failed" in notes
+        assert env.claim_period_from is None
+        assert env.date_uncertainty.get("notes") in (None, [])
+        # with a model scope the safe valid period is used only as supplied
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "случилось 45.45.2022, говорят", period="2022",
+            period_from=1640995200, period_to=1672531199,
+            period_precision="year"),), (), ())
+        part = tf.decompose_claim(dataclasses.replace(
+            env, semantic_scope=scope))[0]
+        assert part.period_from == 1640995200
 
 
 # ── D6/A69: относительные даты от автора фрагмента ──────────────────────────
@@ -202,26 +214,39 @@ class TestBuildEnvelope:
 class TestRelativeDates:
     @pytest.mark.asyncio
     async def test_today_resolves_to_original_2022_not_repost(self):
-        """A69: 2026-репост сообщения 2022 со «сегодня» — «сегодня»
-        разрешается относительно даты ОРИГИНАЛА."""
+        """Model period is attached to the original date; repost date is
+        kept separately and never substituted for the claimed period."""
         db = FakeDb({(1, 10): _row(origin_sent_at=1665277000,  # 2022-10-09
                                    sent_at=1760000000,         # 2025/26 repost
                                    text="сегодня случилось страшное")})
         env, _ = await tf.build_envelope(
             db, tf.InputRef(kind="reply", chat_id=1,
                             target_tg_message_id=10))
-        assert env.claim_period_from is not None
+        assert env.original_published_at == 1665277000
+        assert env.repost_received_at == 1760000000
+        assert env.claim_period_from is None  # no regex over "сегодня"
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "сегодня случилось страшное", period="9 октября 2022",
+            period_from=1665277000, period_to=1665363399,
+            period_precision="day"),), (), ())
+        part = tf.decompose_claim(dataclasses.replace(
+            env, semantic_scope=scope))[0]
         year = tf.datetime.datetime.fromtimestamp(
-            env.claim_period_from, tf.datetime.timezone.utc).year
-        assert year == 2022, "«сегодня» обязано лечь на 2022, не на репост"
+            part.period_from, tf.datetime.timezone.utc).year
+        assert year == 2022, "период «сегодня» обязан лечь на 2022, не на репост"
+        assert part.period_from != env.repost_received_at
 
     def test_relative_without_author_date_stays_unknown(self):
-        """D5: нет даты автора → `temporal_date_unknown`; now НЕ подставлять."""
-        start, end, precision, notes = tf._extract_claimed_period(
-            "сегодня всё плохо", None)
-        assert start is None and end is None
-        assert precision is None
-        assert notes == ["temporal_date_unknown"]
+        """No author date and no model period -> unknown; now not substituted."""
+        env = _env_for_cache(claim_text="сегодня всё плохо",
+                             original_published_at=None,
+                             original_published_precision=None,
+                             date_source="unknown", date_precision="unknown")
+        parts = tf.decompose_claim(env)
+        assert parts and parts[0].period_from is None
+        assert parts[0].period_to is None and parts[0].precision is None
+        period = tf._default_evaluated_period(env)
+        assert period == {"from": None, "to": None, "precision": "unknown"}
 
     def test_tz_unknown_day_becomes_boundary_interval(self):
         """D6/TH-9 (tzr1): неизвестный TZ → интервал пограничных суток."""
@@ -230,14 +255,23 @@ class TestRelativeDates:
 
     @pytest.mark.asyncio
     async def test_claim_period_beats_publication_for_content(self):
-        """D6: «в 2019…» → evaluated период = 2019, даже если пост 2026."""
+        """Model's claim period (2019) drives the part even if post is 2026."""
         db = FakeDb({(1, 10): _row(origin_sent_at=None, sent_at=1760000000,
                                    text="в 2019 году всё было иначе")})
         env, _ = await tf.build_envelope(
             db, tf.InputRef(kind="reply", chat_id=1,
                             target_tg_message_id=10))
-        assert env.claim_period_precision == "year"
-        assert env.claim_period_from is not None
+        assert env.claim_period_precision is None
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "в 2019 году всё было иначе", period="2019",
+            period_from=1546300800, period_to=1577836799,
+            period_precision="year"),), (), ())
+        enriched = dataclasses.replace(env, semantic_scope=scope)
+        part = tf.decompose_claim(enriched)[0]
+        assert part.precision == "year"
+        assert tf.datetime.datetime.fromtimestamp(
+            part.period_from, tf.datetime.timezone.utc).year == 2019
+        assert env.original_published_at == 1760000000
 
 
 # ── D7: режимы проверки ──────────────────────────────────────────────────────
@@ -294,14 +328,14 @@ def _env_for_cache(**overrides):
 # ── D11/D10: вердикт — раздельные оси, guard misleading_reuse ────────────────
 
 class TestVerdictGuard:
-    def test_misleading_reuse_requires_freshness_markers(self):
-        """CA-20-11/TH-5: пересылка ≠ намерение; без маркеров подачи —
-        downgrade до outdated (+ явный reason)."""
+    def test_misleading_reuse_is_model_owned_not_downgraded_by_markers(self):
+        """P0: temporal_status meaning belongs to the model; server only
+        validates the enum and does not rewrite it by lexical markers."""
         plain = _env_for_cache(claim_text="старое утверждение без маркеров")
         v = tf.verdict_from_payload(
             {"factual_verdict": "supported", "temporal_status":
              "misleading_reuse"}, plain)
-        assert v.temporal_status == "outdated"
+        assert v.temporal_status == "misleading_reuse"
 
     def test_misleading_reuse_with_markers_kept(self):
         marked = _env_for_cache(claim_text="происходит прямо сейчас, только что")
@@ -336,11 +370,23 @@ class TestVerdictGuard:
 
 class TestDecomposition:
     def test_multipart_own_periods(self):
-        env = _env_for_cache(claim_text="В 2019 году цену подняли. А в 2024 "
-                                        "её снова подняли.")
+        scope = sem.SemanticScope((), (
+            sem.SemanticClaim(
+                "c1", "В 2019 году цену подняли.", period="2019",
+                period_from=1546300800, period_to=1577836799,
+                period_precision="year"),
+            sem.SemanticClaim(
+                "c2", "А в 2024 её снова подняли.", period="2024",
+                period_from=1704067200, period_to=1735689599,
+                period_precision="year"),
+        ), (), ())
+        env = dataclasses.replace(
+            _env_for_cache(claim_text="В 2019 году цену подняли. А в 2024 "
+                                      "её снова подняли."),
+            semantic_scope=scope)
         parts = tf.decompose_claim(env)
-        assert len(parts) == 2
-        assert parts[0].precision == "year"
+        assert [p.part_id for p in parts] == ["c1", "c2"]
+        assert [p.precision for p in parts] == ["year", "year"]
         y0 = tf.datetime.datetime.fromtimestamp(
             parts[0].period_from, tf.datetime.timezone.utc).year
         y1 = tf.datetime.datetime.fromtimestamp(
@@ -348,20 +394,41 @@ class TestDecomposition:
         assert (y0, y1) == (2019, 2024)
 
     def test_numeric_claims_reuse_mca15_shape(self):
-        """CA-20-3: числа — NumericClaim-совместимые (metric_id/unit/value),
-        второй числовой контур не строится."""
-        env = _env_for_cache(claim_text="город вырос на 1 200 000 человек")
+        """CA-20-3: model numeric assertions map to NumericClaim shape."""
+        assertion = {"object": "город", "metric": "население",
+                     "value": 1200000, "unit": "человек",
+                     "sign": "+", "period": "2024", "base": "2020"}
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "город вырос на 1 200 000 человек",
+            numeric_assertions=({**assertion, "valid": True,
+                                 "problems": []},)),), (), ())
+        env = dataclasses.replace(
+            _env_for_cache(claim_text="город вырос на 1 200 000 человек"),
+            semantic_scope=scope)
         parts = tf.decompose_claim(env)
         nums = [p.numeric for p in parts if p.numeric]
         assert nums and nums[0]["value"] == 1200000
         assert nums[0]["unit"] == "человек"
         assert nums[0]["metric_id"].startswith("fc:")
+        assert parts[0].numeric_assertions[0]["value"] == 1200000
 
-    def test_search_queries_carry_temporal_constraints(self):
-        env = _env_for_cache(claim_text="цены подняли",
-                             original_published_at=1546300800)  # 2019
+    def test_search_queries_come_only_from_semantic_scope(self):
+        env_no_scope = _env_for_cache(claim_text="цены подняли",
+                                      original_published_at=1546300800)
+        assert tf.search_queries_for(
+            tf.decompose_claim(env_no_scope), env_no_scope) == []
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "цены подняли"),), (), (
+            sem.ScopeQuery("цены подняли 2019", "base", True),
+            sem.ScopeQuery("{'private': true}", "base", False),))
+        env = dataclasses.replace(env_no_scope, semantic_scope=scope)
         queries = tf.search_queries_for(tf.decompose_claim(env), env)
-        assert queries and "2019" in queries[0]
+        assert queries == ["цены подняли 2019"]
+        blocked = dataclasses.replace(scope, public_search_blocked=True,
+                                      block_reason="private")
+        env_blocked = dataclasses.replace(env_no_scope, semantic_scope=blocked)
+        assert tf.search_queries_for(
+            tf.decompose_claim(env_blocked), env_blocked) == []
 
 
 # ── F-1/TH-5 (R3b): отказ поиска → honest insufficient, никогда refuted ─────
@@ -375,31 +442,32 @@ class TestNoFalseVerdicts:
     @pytest.mark.asyncio
     async def test_search_engines_down_gives_insufficient(self):
         class DownAggregator:
-            async def search(self, q, max_symbols):
-                raise AllSearchEnginesFailedException("engines down")
+            async def search(self, q, max_symbols=None, **kw):
+                raise AllSearchEnginesFailedException(
+                    "engines down", reason="provider_error")
 
         class FakeLLM:
             async def generate(self, messages, **kwargs):
                 return ("{\"factual_verdict\": \"supported\", "
                         "\"temporal_status\": \"current\"}")
 
-        env = _env_for_cache()
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "курс доллара 100"),), (), (
+            sem.ScopeQuery("курс доллара 100", "base", True),))
+        env = dataclasses.replace(_env_for_cache(), semantic_scope=scope)
         run = await self._service(DownAggregator(), FakeLLM()) \
             .check_claim_envelope(env)
         assert run.verdict.factual_verdict == "insufficient_evidence"
-        # P0-FACTCHECK-CORRECTIVE (§5.1): причина честная — провайдеры не
-        # ответили (раньше любой пустой поиск давал temporal_insufficient_
-        # evidence, смешивая сбой с реальным отсутствием данных)
         assert run.verdict.reason == "provider_unavailable"
         assert run.evidence_rows == ()
 
     @pytest.mark.asyncio
     async def test_missing_source_not_proof_of_fake(self):
-        """F-2/CA-20-10: evidence без published_at честно хранит unknown;
-        вердикт вербализуется с оговоркой, не с «подделка»."""
+        """F-2/CA-20-10: evidence without published_at keeps honest unknown;
+        absence of a date is not proof of fabrication."""
         class FakeAggregator:
-            async def search(self, q, max_symbols):
-                return "статья https://example.com/a — сниппет"
+            async def search(self, q, max_symbols=None, **kw):
+                return ("Статья\nСниппет без даты\nhttps://example.com/a")
 
         class FakeLLM:
             async def generate(self, messages, **kwargs):
@@ -410,11 +478,12 @@ class TestNoFalseVerdicts:
                             "\"reason\": \"temporal_source_unavailable\"}")
                 return "Недостаточно данных"
 
-        env = _env_for_cache()
+        scope = sem.SemanticScope((), (sem.SemanticClaim(
+            "c1", "курс доллара 100"),), (), (
+            sem.ScopeQuery("курс доллара 100", "base", True),))
+        env = dataclasses.replace(_env_for_cache(), semantic_scope=scope)
         run = await self._service(FakeAggregator(), FakeLLM()) \
             .check_claim_envelope(env)
         assert run.verdict.factual_verdict == "insufficient_evidence"
         assert run.verdict.reason == "temporal_source_unavailable"
         assert run.evidence_rows and run.evidence_rows[0]["published_at"] is None
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 regex date/freshness/decomposition semantics removed; model-owned period/status covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 regex date/freshness/decomposition semantics removed; model-owned period/status covered by test_p0_r05_fc_semantics.py")

@@ -31,6 +31,7 @@ FCT-1002 — одновременные проверки разных чатов
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 
 import pytest
@@ -43,6 +44,7 @@ from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
 from services import factcheck_renderer as fr
 from services import factcheck_service as fsvc
+from services import factcheck_semantics as sem
 from services import temporal_factcheck as tf
 from services.database import DatabaseService
 from services.embedding_control_plane import (
@@ -434,8 +436,20 @@ class TestFCT1002ChatIsolation:
         coverage_b = _coverage(
             _claim_unit(claim_b, "c1"), outcome=fsp.CLAIM_OUTCOME_REFUTED,
             role="contradicts", evidence_id="ev-b", url=url_b)
-        retrieval_a = _retrieval(coverage_a, "ev-a", url_a, claim_a)
-        retrieval_b = _retrieval(coverage_b, "ev-b", url_b, claim_b)
+        scope_a = sem.SemanticScope(
+            (), (sem.SemanticClaim("c1", claim_a),), (),
+            (sem.ScopeQuery("s&p 500", "base", True),))
+        scope_b = sem.SemanticScope(
+            (), (sem.SemanticClaim("c1", claim_b),), (),
+            (sem.ScopeQuery("nasdaq", "base", True),))
+        retrieval_a = dataclasses.replace(
+            _retrieval(coverage_a, "ev-a", url_a, claim_a),
+            semantic_scope=scope_a,
+            provider_calls=({"provider": "fake", "outcome": "ok"},))
+        retrieval_b = dataclasses.replace(
+            _retrieval(coverage_b, "ev-b", url_b, claim_b),
+            semantic_scope=scope_b,
+            provider_calls=({"provider": "fake", "outcome": "ok"},))
 
         service_a = fsvc.FactCheckService(aggregator=None, llm=_scripted_llm({
             "factual_verdict": "supported", "temporal_status": "current",
@@ -454,9 +468,13 @@ class TestFCT1002ChatIsolation:
 
         run_a, run_b = await asyncio.gather(
             service_a.check_claim_envelope(
-                _envelope(claim_a, CHAT_ID), retrieval=retrieval_a),
+                dataclasses.replace(_envelope(claim_a, CHAT_ID),
+                                    semantic_scope=scope_a),
+                retrieval=retrieval_a),
             service_b.check_claim_envelope(
-                _envelope(claim_b, CHAT_B), retrieval=retrieval_b))
+                dataclasses.replace(_envelope(claim_b, CHAT_B),
+                                    semantic_scope=scope_b),
+                retrieval=retrieval_b))
 
         # роль/источник чужого чата не переворачивает вердикт
         assert run_a.verdict.factual_verdict == "supported"
@@ -691,11 +709,21 @@ class _ScriptedLLM:
         self.verdict = verdict
 
     async def generate(self, messages, **kw):
+        import re
         step = kw.get("step")
         if step in ("temporal_verdict", "temporal_fallback"):
             return json.dumps(self.verdict, ensure_ascii=False)
         if step == "temporal_validator":
             return json.dumps({"agree": True}, ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            msg = str((messages or [{}])[-1].get("content") or "")
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            cids = sorted(set(re.findall(r"\bc\d+\b", msg))) or ["c1"]
+            eids = sorted(set(re.findall(r"\bev-[A-Za-z0-9-]+\b", msg))) or ["ev-1"]
+            return json.dumps({"ok": True, "defects": [], "segments": [{
+                "text": txt, "claim_ids": cids[:1],
+                "evidence_ids": eids[:1]}]}, ensure_ascii=False)
         return "Краткий вывод."
 
 
@@ -724,5 +752,3 @@ def _checked(text, evidence_id, url, *, cause, part):
             allowlist=(evidence_id,)),
         execution_status=orch.EXECUTION_COMPLETE, execution_cause=cause,
         evidence_refs=(evidence_id,), parts=(part,))
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical retrieval protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical retrieval protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py")
