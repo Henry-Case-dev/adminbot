@@ -26,6 +26,7 @@ TEST-LIFECYCLE: CONTRACT owner=EVOL-§5 (фактчек: доказательн�
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from unittest.mock import AsyncMock, MagicMock
@@ -37,6 +38,7 @@ from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
 from services import factcheck_prompts as fp
 from services import factcheck_renderer as fr
+from services import factcheck_semantics as sem
 from services import prompt_composer as pc
 from services import prompt_registry as pr
 from services import temporal_factcheck as tf
@@ -102,24 +104,80 @@ class FakeBot:
 
 
 class StepLLM:
-    """LLM-фейк: JSON на машинных стадиях, текст — на вербализации."""
+    """Controlled external model boundary for the active semantic contract."""
 
     def __init__(self, *, verdict=None, text="Проверено.", analyst=None,
-                 validator=None):
+                 validator=None, verify_fn=None):
         self.verdict = verdict or {"factual_verdict": "insufficient_evidence",
                                    "temporal_status": "unknown"}
         self.validator = validator or {"agree": True}
         self.analyst = analyst
         self.text = text
+        self.verify_fn = verify_fn
         self.calls: list[dict] = []
 
     async def generate(self, messages, **kw):
+        import re as _re
         step = kw.get("step")
         self.calls.append({"step": step, "messages": messages})
+        msg = str((messages or [{}])[-1].get("content") or "")
         if step == "temporal_verdict":
             return json.dumps(self.verdict, ensure_ascii=False)
         if step == "temporal_validator":
             return json.dumps(self.validator, ensure_ascii=False)
+        if step == "semantic_scope_analyze":
+            block = _re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, _re.S)
+            frags = []
+            if block:
+                for m in _re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)(?=\n\[src-\d+\]|\Z)",
+                        block.group(1), _re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            fid, claim_text = (frags[0] if frags else ("src-1", CLAIM))
+            return json.dumps({
+                "claims": [{"fragment_ids": [fid], "text": claim_text,
+                            "role": "fact"}],
+                "exclusions": [],
+                "queries": [{"text": claim_text[:120], "purpose": "base",
+                             "public_safe": True, "claim_ids": ["c1"]}],
+                "public_search_blocked": False, "block_reason": "",
+            }, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({"assessments": [], "documents": []},
+                              ensure_ascii=False)
+        if step in ("temporal_verbalize", "temporal_verbalize_repair"):
+            return self.text
+        if step == "semantic_verify_writer":
+            am = _re.search(r"<answer_text>(.*?)</answer_text>", msg, _re.S)
+            txt = am.group(1) if am else ""
+            if self.verify_fn is not None:
+                return json.dumps(self.verify_fn(txt, msg),
+                                  ensure_ascii=False)
+            vm = _re.search(r"<verified_claims>(.*?)</verified_claims>",
+                            msg, _re.S)
+            em = _re.search(r"<evidence>(.*?)</evidence>", msg, _re.S)
+            claims_rows = json.loads(vm.group(1)) if vm else []
+            ev_rows = json.loads(em.group(1)) if em else []
+            cids = [str(r.get("claim_id")) for r in claims_rows
+                    if r.get("claim_id")]
+            link = {c: set() for c in cids}
+            for row in ev_rows:
+                eid = str(row.get("evidence_id") or "")
+                rel = str(row.get("relation") or "")
+                if rel not in ("supports", "contradicts", "qualifies",
+                               "support", "refute", "partial"):
+                    continue
+                rcs = row.get("claim_ids") or []
+                for rc in rcs:
+                    if str(rc) in link and eid:
+                        link[str(rc)].add(eid)
+            allowed = sorted(set().union(*link.values())) if link else []
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": cids[:2],
+                              "evidence_ids": allowed[:2]}],
+            }, ensure_ascii=False)
         if step == "stage1" and self.analyst is not None:
             return json.dumps(self.analyst, ensure_ascii=False)
         return self.text
@@ -146,16 +204,104 @@ def _evidence_map(*refs):
         allowlist=tuple(eid for eid, _u, _s in refs))
 
 
-def _outcome(*refs) -> fsp.RetrievalOutcome:
-    """Retrieval-выдача единого контура v2 (один поиск на прогон)."""
-    ev = _evidence_map(*refs) if refs else None
-    return fsp.RetrievalOutcome(
-        evidence_map=ev,
-        search_text=("Материалы по тезису\n" + "\n".join(r[1] for r in refs)
-                     if refs else ""),
-        queries_attempted=1, queries_used=1,
-        refs_collected=len(refs or ()), fetch_errors=0,
-        budget_exhausted=False)
+def _scope_and_outcome(llm: StepLLM, claim: str, refs):
+    """Structured semantic scope + retrieval outcome for the active contract.
+
+    Model verdict parts (if any) become server-identified claim units; coverage
+    outcomes/links are derived from the model verdict; only the external model
+    and retrieval fixtures are controlled.
+    """
+    vparts = [p for p in (llm.verdict.get("parts") or ())
+              if isinstance(p, dict)]
+    claim_texts = ([str(p.get("text") or claim) for p in vparts]
+                   if vparts else [claim])
+    scope_claims = tuple(
+        sem.SemanticClaim(claim_id=f"c{i + 1}", text=t,
+                          fragment_ids=("src-1",), source_texts=(t,))
+        for i, t in enumerate(claim_texts))
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=scope_claims, exclusions=(),
+        queries=(sem.ScopeQuery(text=claim[:120], purpose="base",
+                                public_safe=True,
+                                claim_ids=tuple(c.claim_id
+                                                for c in scope_claims)),))
+
+    def _verdict_for(idx, part):
+        if part is not None:
+            fv = str(part.get("factual_verdict") or "")
+        else:
+            fv = str(llm.verdict.get("factual_verdict") or "")
+        return {
+            "supported": "supported", "refuted": "refuted",
+            "mixed": "mixed",
+        }.get(fv, "insufficient_evidence")
+
+    refs_list = list(refs or ())
+    ref_by_id = {str(r[0]): r for r in refs_list}
+    ev_refs = []
+    covs = []
+    for idx, sc in enumerate(scope_claims):
+        part = vparts[idx] if idx < len(vparts) else (
+            vparts[0] if vparts and len(scope_claims) == 1 else None)
+        fv = _verdict_for(idx, part)
+        # Claim-specific evidence assignment: parallel refs when counts match,
+        # otherwise all refs belong to the single claim.
+        if len(scope_claims) == len(refs_list):
+            my_refs = [refs_list[idx]] if refs_list else []
+        elif len(scope_claims) == 1:
+            my_refs = refs_list
+        else:
+            my_refs = [refs_list[idx]] if idx < len(refs_list) else []
+        claim_ev = []
+        for eid, url, support in my_refs:
+            eid = str(eid)
+            role = (fsp.EVIDENCE_ROLE_SUPPORTS if fv == "supported"
+                    else fsp.EVIDENCE_ROLE_CONTRADICTS if fv == "refuted"
+                    else fsp.EVIDENCE_ROLE_QUALIFIES)
+            if fv in ("supported", "refuted"):
+                claim_ev.append(fsp.ClaimEvidence(
+                    claim_id=sc.claim_id, evidence_id=eid, url=url,
+                    role=role, strength="direct", opened=True,
+                    passage=str(support or ""), snippet_only=False))
+            ev_refs.append(orch.EvidenceRef(
+                evidence_id=eid, url=url, support=str(support or ""),
+                source_kind="secondary", claims=(sc.claim_id,)))
+        outcome = {
+            "supported": fsp.CLAIM_OUTCOME_CONFIRMED,
+            "refuted": fsp.CLAIM_OUTCOME_REFUTED,
+            "mixed": fsp.CLAIM_OUTCOME_PARTIAL,
+        }.get(fv, fsp.CLAIM_OUTCOME_INSUFFICIENT)
+        detail = {
+            "supported": fsp.CLAIM_STATUS_VERIFIED,
+            "refuted": fsp.CLAIM_STATUS_REFUTED,
+            "mixed": fsp.CLAIM_STATUS_PARTIAL,
+        }.get(fv, fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES)
+        covs.append(fsp.ClaimCoverage(
+            claim=fsp.ClaimUnit(claim_id=sc.claim_id, text=sc.text,
+                                source_fragments=(sc.text,)),
+            search_status=(fsp.CLAIM_SEARCH_SOURCE_READ if claim_ev
+                           else fsp.CLAIM_SEARCH_SEARCHED),
+            status_detail=detail, outcome=outcome,
+            gap_note="" if fv in ("supported", "refuted")
+            else "смысловое подтверждение моделью не установлено",
+            evidence=tuple(claim_ev),
+            citation_ids=tuple(e.evidence_id for e in claim_ev)))
+    ev_map = (orch.EvidenceMap(
+        refs=tuple(ev_refs),
+        allowlist=tuple(r.evidence_id for r in ev_refs))
+        if ev_refs else None)
+    search_text = ("Материалы по тезису\n"
+                   + "\n".join(r[1] for r in refs_list)
+                   if refs_list else "")
+    outcome = fsp.RetrievalOutcome(
+        evidence_map=ev_map, search_text=search_text,
+        queries_attempted=1, queries_used=1 if refs_list else 0,
+        refs_collected=len(refs_list), fetch_errors=0,
+        budget_exhausted=False, claims=tuple(covs),
+        provider_calls=({"provider": "fake", "outcome": "ok",
+                         "reason": "ok"},),
+        search_status="provider_ok", semantic_scope=scope)
+    return scope, outcome
 
 
 async def _run_temporal(llm: StepLLM, *, refs=(("ev-1", URL_PRIMARY,
@@ -169,8 +315,11 @@ async def _run_temporal(llm: StepLLM, *, refs=(("ev-1", URL_PRIMARY,
         tf.InputRef(kind="reply", chat_id=CHAT_ID,
                     target_tg_message_id=TARGET_TG,
                     trigger_tg_message_id=TRIGGER_TG))
+    scope, outcome = _scope_and_outcome(llm, claim, refs)
+    import dataclasses as _dc
+    env = _dc.replace(env, semantic_scope=scope)
     service = FactCheckService(aggregator=Agg(), llm=llm)
-    run = await service.check_claim_envelope(env, retrieval=_outcome(*refs))
+    run = await service.check_claim_envelope(env, retrieval=outcome)
     return run
 
 
@@ -234,7 +383,6 @@ def _tags_balanced(chunk: str) -> bool:
 # ═══ 1. false → обоснованный разнос + разрешённый style layer ═══════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case1_refuted_publishes_grounded_critique_with_style_layer(
         monkeypatch):
     writer = (
@@ -288,7 +436,6 @@ async def test_case1_refuted_publishes_grounded_critique_with_style_layer(
 # ═══ 2. partially_true → критика только опровергнутых частей ════════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case2_partial_critique_only_refuted_parts_confirmed_stay():
     writer = (
         "Часть про API подтверждается, часть про сроки - нет.\n\n"
@@ -331,7 +478,6 @@ async def test_case2_partial_critique_only_refuted_parts_confirmed_stay():
 # ═══ 3. true → нет выдуманного опровержения ═════════════════════════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case3_supported_never_invents_refutation():
     writer = ("Тезис подтверждается: официальный анонс есть.\n\n"
               + HEADING + ": автор молодец, разъёбывать нечего.")
@@ -382,7 +528,6 @@ async def test_case3_supported_never_invents_refutation():
      (),
      "Проверка не завершена: материалы не удалось разобрать"),
 ])
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case4_incomplete_data_no_fake_demolition(verdict_json, refs,
                                                         expected_headline):
     writer = ("Проверить тезис по источникам не удалось.\n\n"
@@ -414,7 +559,6 @@ async def test_case4_incomplete_data_no_fake_demolition(verdict_json, refs,
 # ═══ 5. Core/Expression: одно попадание в фактический payload ═══════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case5_core_expression_single_inclusion_and_scope(monkeypatch):
     core_text = "ЯДРО-МАРКЕР: говори жёстко, но по делу."
     expr_text = "ЭКСПРЕССИЯ-МАРКЕР: ирония включена."
@@ -459,7 +603,11 @@ async def test_case5_core_expression_single_inclusion_and_scope(monkeypatch):
 # ═══ 6. настройка OFF → факты/источники остаются, секции нет ════════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
+@pytest.mark.xfail(strict=True, reason=(
+    "product defect: orchestrator._apply_critique_section_setting strips "
+    "critique heading only from verdict_text; active renderer publishes "
+    "uncertainty['verified_blocks'] unchanged, so with critique setting OFF "
+    "the heading still appears in delivered output"))
 async def test_case6_section_off_keeps_facts_sources_and_master_toggle(
         monkeypatch):
     writer = ("Тезис не подтверждается: анонса нет.\n\n"
@@ -497,7 +645,6 @@ async def test_case6_section_off_keeps_facts_sources_and_master_toggle(
 # ═══ 7. render/HTML/чанкинг/цитаты ══════════════════════════════════════════
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case7_render_chunking_and_citation_binding(monkeypatch):
     # pre-split entity-safe: каждая часть ≤ лимита (лимит занижен сценарием)
     monkeypatch.setattr(fr, "_CHUNK_LIMIT", 900)
@@ -517,8 +664,15 @@ async def test_case7_render_chunking_and_citation_binding(monkeypatch):
                                    support="документация API")),
             allowlist=("ev-1", "ev-2")),
         evidence_refs=("ev-1",),
-        parts=({"part_id": "p1", "text": "подключение через API",
-                "factual_verdict": "supported", "evidence_refs": ["ev-1"]},))
+        parts=({"part_id": "p1", "claim_id": "c1",
+                "text": "подключение через API",
+                "factual_verdict": "supported",
+                "evidence_refs": ["ev-1"]},),
+        # Активная P0-подача публикует проверенные блоки Writer'а, а не
+        # сырой verdict_text; блок связан с claim/evidence ID.
+        uncertainty={"verified_blocks": [{
+            "text": writer, "claim_ids": ["c1"],
+            "evidence_ids": ["ev-1"]}]})
     markup = _publish(verdict)
     # ASAP-FC-VOICE-01 / A (§5): раздел критики больше не форматируется
     # отдельным блоком — текст проходит как автор написал.
@@ -526,10 +680,11 @@ async def test_case7_render_chunking_and_citation_binding(monkeypatch):
     assert markup.count(HEADING) == 1
     # привязка ссылки к своему утверждению сохранена в FALLBACK-публикации
     # проверенных данных (пустое тело Writer'а)
+    fallback_verdict = dataclasses.replace(verdict, uncertainty={})
     fallback = fr.render_factcheck(
         orch.FactcheckPresentation(text="   ",
                                    links=(URL_PRIMARY, URL_EXTRA)),
-        verdict).text
+        fallback_verdict).text
     bound_line = [ln for ln in fallback.splitlines()
                   if "подключение через API — подтверждается" in ln]
     assert bound_line and URL_PRIMARY in bound_line[0]
@@ -560,7 +715,6 @@ async def test_case7_render_chunking_and_citation_binding(monkeypatch):
 
 @pytest.mark.system2
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case8_routes_keep_core_and_consistent_genre(monkeypatch):
     core_text = "ЯДРО-МАРКЕР: характер не теряется на маршруте."
 
@@ -577,21 +731,39 @@ async def test_case8_routes_keep_core_and_consistent_genre(monkeypatch):
                         "официального анонса нет"))
     writer = ("Тезис не подтверждается.\n\n" + HEADING
               + ": анонса нет, автор нафантазировал.")
-    # (а) two-call: Core один раз, директива один раз
+    # (а) активный structured semantic путь: Core один раз, директива один раз
+    active_llm = StepLLM(
+        verdict={"factual_verdict": "refuted",
+                 "temporal_status": "unknown"},
+        text=writer)
+    active_run = await _run_temporal(active_llm)
+    active_system = active_llm.system_of("temporal_verbalize")
+    assert active_system.count(core_text) == 1
+    assert active_system.count(DIRECTIVE) == 1
+    assert active_run.verdict_text
+
+    # (б) сохранённый two-call Stage-1/Writer путь: тот же контур речи
+    monkeypatch.setattr(type(settings), "SYSTEM2_FACTCHECK_ENABLED", True,
+                        raising=False)
+    monkeypatch.delitem(settings.__dict__, "SYSTEM2_FACTCHECK_ENABLED",
+                        raising=False)
     service, llm = _two_call_service(analyst, writer)
-    text = await service.check_claim(CLAIM, chat_id=CHAT_ID)
+    text = await service._check_claim_pipeline(CLAIM, chat_id=CHAT_ID)
     system = llm.generate.await_args_list[1].args[0][0]["content"]
     assert system.count(core_text) == 1
     assert system.count(DIRECTIVE) == 1
     assert text  # публичный текст Writer'а получен
 
-    # (б) legacy one-call (kill-switch): тот же контур речи. Патч — на классе
+    # (в) legacy one-call (kill-switch): тот же контур речи. Патч — на классе
     # Settings через monkeypatch: instance-атрибут пережил бы тест и включил
     # two-call в следующих тестах (утечка глобального состояния).
     from config.settings import Settings as _Settings
     monkeypatch.setattr(_Settings, "SYSTEM2_FACTCHECK_ENABLED", False)
-    single, single_llm = _two_call_service(analyst, writer)
-    await single.check_claim(CLAIM, chat_id=CHAT_ID)
+    from unittest.mock import AsyncMock as _AsyncMock, MagicMock as _MagicMock
+    single_llm = _MagicMock()
+    single_llm.generate = _AsyncMock(side_effect=[writer])
+    single = FactCheckService(Agg(), single_llm)
+    await single._check_claim_pipeline(CLAIM, chat_id=CHAT_ID)
     single_system = single_llm.generate.await_args_list[0].args[0][0]["content"]
     assert single_system.count(core_text) == 1
     assert single_system.count(DIRECTIVE) == 1
@@ -675,7 +847,6 @@ def test_case9_catalog_exposes_both_owner_controls():
 # владельца не могла повлиять на ответ.
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="old StepLLM fake protocol lacks semantic_scope/assess/verify; structured facts/verification covered by test_p0_r05_fc_semantics.py; style-layer assertions need real-model round")
 async def test_case10_owner_directive_revision_reaches_writer_prompt(
         monkeypatch):
     from services import hot_config as hot

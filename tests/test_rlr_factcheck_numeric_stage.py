@@ -13,17 +13,47 @@ numeric-retry, `verified_phrase`) на этом маршруте нет.
 
 TEST-LIFECYCLE: CONTRACT owner=REMOVE-LEGACY-REPHRASING (RLR-FC-NUMERIC)
 """
+"""RLR — numeric-контракт data-стадии фактчека (REMOVE-LEGACY-REPHRASING).
+
+Active P0 structured semantic contract: the Writer receives the validated
+numeric contract explicitly before generation; invented numbers are concrete
+Writer defects returned for one repair and, if still unverified, the raw draft
+is never published (only verified content / honest fallback).  No post-L2
+numeric rewrite (`apply_numeric_guard`/`verified_phrase`) exists.
+
+The former legacy two-call Analyst/Writer numerical-report assertions are
+migrated to the active semantic envelope path (scope -> retrieval assessments
+-> verdict/validator -> Writer verification).  External model/search/network
+boundaries are controlled doubles; service/merge/verifier/fallback/renderer
+remain real.
+
+TEST-LIFECYCLE: CONTRACT owner=REMOVE-LEGACY-REPHRASING (RLR-FC-NUMERIC)
+"""
+import asyncio
 import json
 
 import pytest
 
 from services import chat_statistics as cs
+from services import factcheck_orchestrator as orch
+from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_service as fs
 from services import negative_constraints as nc
 from services import temporal_factcheck as tf
 from services.factcheck_service import FactCheckService
 
 pytestmark = pytest.mark.system2      # двухвызовный фактчек-маршрут включён
+
+
+@pytest.fixture(autouse=True)
+def _offline_dates():
+    """No network date fetch of evidence URLs during unit tests."""
+    from config.settings import settings
+    old = getattr(settings, "TEMPORAL_EVIDENCE_DATE_FETCH_ENABLED", True)
+    object.__setattr__(settings, "TEMPORAL_EVIDENCE_DATE_FETCH_ENABLED", False)
+    yield
+    object.__setattr__(settings, "TEMPORAL_EVIDENCE_DATE_FETCH_ENABLED", old)
 
 CHAT_ID = -100555
 TARGET_TG = 9200
@@ -38,7 +68,7 @@ _ANALYST_EMPTY = {
 }
 
 
-# ── Harness ──────────────────────────────────────────────────────────────────
+# ── Harness (active structured semantic envelope path) ──────────────────────
 
 def _metric_result(value=42, unit="messages",
                    metric_id="cs:deadbeef1234") -> cs.MetricResult:
@@ -49,82 +79,30 @@ def _metric_result(value=42, unit="messages",
         time_bounds={}, data_as_of=1760900000, watermark={})
 
 
-def _analyst_raw(payload: dict, *, metrics=()) -> str:
-    """Ответ Stage-1: строгий JSON + per-turn реестр измерений хода."""
-    class _Raw(str):
-        metric_results = tuple(metrics)
-
-    return _Raw(json.dumps(payload, ensure_ascii=False))
+def _assertion(value, *, obj, metric, unit, period="2026", base="2026",
+               sign="+"):
+    return {"object": obj, "metric": metric, "value": value, "unit": unit,
+            "sign": sign, "period": period, "base": base}
 
 
-def _two_call_service(*generated, metrics=()):
-    """Stage-1 отдаёт структурный JSON, дальше — переданные ответы Writer'а."""
-    aggregator = type("A", (), {})()
-    aggregator.search = _async_ret("хиты поиска")
-    service = FactCheckService(aggregator, _llm(generated, metrics=metrics))
-    return service, service.llm
+def _scope_claim(claim_text, *, numeric_assertions=()):
+    return sem.SemanticClaim(
+        claim_id="c1", text=claim_text, fragment_ids=("src-1",),
+        source_texts=(claim_text,), numeric_assertions=tuple(
+            numeric_assertions))
 
 
-def _async_ret(value):
-    async def _call(*_a, **_kw):
-        return value
-    return _call
-
-
-def _llm(generated, *, metrics=()):
-    llm = type("L", (), {})()
-    texts = list(generated)
-    calls = []
-
-    async def _generate(messages, **_kw):
-        calls.append(messages)
-        index = min(len(calls) - 1, len(texts) - 1)
-        text = texts[index]
-        if index == 0 and metrics:
-            # Первый вызов — Stage-1: несёт реестр измерений хода.
-            class _Raw(str):
-                metric_results = tuple(metrics)
-            return _Raw(text)
-        return text
-
-    llm.generate = _generate
-    llm.calls = calls
-    return llm
-
-
-class _Capture:
-    """Захват фактических kwargs/статистики штатного verbalize_validated."""
-
-    def __init__(self):
-        self.kwargs = []
-        self.stats = []
-
-    def install(self, monkeypatch):
-        real = fs.verbalize_validated
-
-        async def wrapper(generate_call, base_messages, **kwargs):
-            self.kwargs.append(kwargs)
-            text, stats = await real(generate_call, base_messages, **kwargs)
-            self.stats.append(stats)
-            return text, stats
-
-        monkeypatch.setattr(fs, "verbalize_validated", wrapper)
-        return self
-
-
-def _semantic_rewrites(stats: dict, writer_calls: int) -> int:
-    """Литературные переписывания: штатный счётчик, если он есть в stats.
-
-    На базовой ветке поля ещё нет, поэтому тем же смыслом служит число
-    фактических вызовов Writer'а: один вызов = ноль переписываний.
-    """
-    if "semantic_rewrite_count" in (stats or {}):
-        return int(stats["semantic_rewrite_count"])
-    return max(0, int(writer_calls) - 1)
+def _scope(claim_text, *, numeric_assertions=()):
+    claim = _scope_claim(claim_text, numeric_assertions=numeric_assertions)
+    return sem.SemanticScope(
+        source_fragments=(), claims=(claim,), exclusions=(),
+        queries=(sem.ScopeQuery(text=claim_text, purpose="base",
+                                public_safe=True, claim_ids=("c1",)),))
 
 
 def _envelope(claim="в Килякете выпало 120 мм осадков за сутки",
-              original_published_at=None, date_source="unknown"):
+              *, numeric_assertions=(), scope=None):
+    scope = scope or _scope(claim, numeric_assertions=numeric_assertions)
     return tf.TemporalClaimEnvelope(
         claim_id="c-1", chat_id=CHAT_ID, target_tg_message_id=TARGET_TG,
         target_revision=None, target_content_hash=None,
@@ -132,145 +110,297 @@ def _envelope(claim="в Килякете выпало 120 мм осадков з
         source_type="text", attribution={}, origin_type=None,
         origin_sender_user_id=None, origin_chat_id=None,
         origin_display_name=None, repost_received_at=None,
-        original_published_at=original_published_at,
-        original_published_precision=None,
+        original_published_at=None, original_published_precision=None,
         claim_period_from=None, claim_period_to=None,
-        claim_period_precision=None, date_source=date_source,
+        claim_period_precision=None, date_source="unknown",
         date_precision="unknown", date_timezone=None, date_uncertainty={},
-        requested_mode="contextual", analysis_as_of=1760900000)
+        requested_mode="contextual", analysis_as_of=1760900000,
+        semantic_scope=scope)
 
 
-def _temporal_verdict(factual="refuted", parts=(), period=None):
-    return tf.TemporalVerdict(
-        factual_verdict=factual, temporal_status="unknown",
-        evaluated_period=(period if period is not None
-                          else {"from": None, "to": None,
-                                "precision": "unknown"}),
-        assessment_mode="contextual", as_of=1760900000,
-        evidence_refs=("ev-1",), uncertainty={}, parts=tuple(parts),
-        reason=None)
+def _retrieval(claim_text, scope, *, numeric_assertions=(),
+               outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+               support="", relation="support", quote=""):
+    claim = fsp.ClaimUnit(
+        claim_id="c1", text=claim_text, source_fragments=(claim_text,),
+        numeric_assertions=tuple(numeric_assertions))
+    has_ev = bool(support)
+    ev = fsp.ClaimEvidence(
+        claim_id="c1", evidence_id="ev-1", url="https://news.example/a",
+        role={"support": fsp.EVIDENCE_ROLE_SUPPORTS,
+              "refute": fsp.EVIDENCE_ROLE_CONTRADICTS,
+              "partial": fsp.EVIDENCE_ROLE_QUALIFIES}.get(
+                  relation, fsp.EVIDENCE_ROLE_BACKGROUND),
+        strength="direct" if relation in ("support", "refute", "partial")
+        else "indirect",
+        opened=has_ev, passage=support or quote or claim_text,
+        snippet_only=not has_ev) if has_ev else None
+    cov = fsp.ClaimCoverage(
+        claim=claim,
+        search_status=(fsp.CLAIM_SEARCH_SOURCE_READ if has_ev
+                       else fsp.CLAIM_SEARCH_SEARCHED),
+        status_detail={
+            fsp.CLAIM_OUTCOME_CONFIRMED: fsp.CLAIM_STATUS_VERIFIED,
+            fsp.CLAIM_OUTCOME_REFUTED: fsp.CLAIM_STATUS_REFUTED,
+            fsp.CLAIM_OUTCOME_PARTIAL: fsp.CLAIM_STATUS_PARTIAL,
+        }.get(outcome, fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES),
+        outcome=outcome,
+        gap_note="" if outcome in (fsp.CLAIM_OUTCOME_CONFIRMED,
+                                    fsp.CLAIM_OUTCOME_REFUTED)
+        else "смысловое подтверждение моделью не установлено",
+        evidence=(ev,) if ev is not None else (),
+        citation_ids=("ev-1",) if ev is not None else ())
+    refs = ()
+    documents = ()
+    assessments = ()
+    if has_ev:
+        refs = (orch.EvidenceRef(
+            evidence_id="ev-1", url="https://news.example/a",
+            support=support or quote or claim_text,
+            source_kind="secondary", claims=("c1",)),)
+        documents = (sem.build_evidence_document(
+            "doc-1", url="https://news.example/a", opened=True,
+            support=support or quote or claim_text),)
+        assessments = (sem.PassageAssessment(
+            claim_id="c1", doc_id="doc-1", part_id="part-1",
+            relation=relation, rationale="model relation",
+            quote=quote or support or claim_text),)
+    return fsp.RetrievalOutcome(
+        evidence_map=orch.EvidenceMap(refs=refs,
+                                     allowlist=tuple(r.evidence_id
+                                                     for r in refs))
+        if refs else None,
+        search_text=(support or claim_text) if has_ev else "",
+        queries_attempted=1, queries_used=1 if has_ev else 0,
+        refs_collected=len(refs), fetch_errors=0, budget_exhausted=False,
+        claims=(cov,),
+        provider_calls=({"provider": "fake", "outcome": "ok",
+                         "reason": "ok"},),
+        search_status="provider_ok",
+        documents=documents, assessments=assessments,
+        semantic_scope=scope)
 
 
-def _temporal_service(*generated):
-    service = FactCheckService(type("A", (), {})(), _llm(generated))
-    return service, service.llm
+class _NumericLLM:
+    """Controlled external model boundary for the active envelope pipeline."""
+
+    _chat_model = "unit-model"
+    _base_url = "https://unit.example/v1"
+
+    def __init__(self, *, writer_text="", verdict=None, verify_fn=None):
+        self.writer_text = writer_text
+        self.verdict = verdict or {
+            "factual_verdict": "supported", "temporal_status": "current",
+            "evaluated_period": {}, "uncertainty": {},
+            "parts": [{"part_id": "c1", "factual_verdict": "supported",
+                       "evidence_refs": ["ev-1"]}],
+        }
+        self.verify_fn = verify_fn
+        self.calls = []
+        self.writer_inputs = []
+        self.steps = []
+
+    async def generate(self, messages, **kwargs):
+        step = str(kwargs.get("step") or "")
+        self.steps.append(step)
+        msg = str((messages or [{}])[-1].get("content") or "")
+        self.calls.append((step, messages))
+        if step in ("temporal_verdict", "temporal_fallback"):
+            return json.dumps(self.verdict, ensure_ascii=False)
+        if step == "temporal_validator":
+            return json.dumps({"agree": True})
+        if step in ("temporal_verbalize", "temporal_verbalize_repair"):
+            self.writer_inputs.append(msg)
+            if callable(self.writer_text):
+                return self.writer_text(len(self.writer_inputs))
+            return self.writer_text
+        if step == "semantic_verify_writer":
+            import re
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            if self.verify_fn is not None:
+                return json.dumps(self.verify_fn(txt, msg),
+                                  ensure_ascii=False)
+            vm = re.search(r"<verified_claims>(.*?)</verified_claims>",
+                           msg, re.S)
+            em = re.search(r"<evidence>(.*?)</evidence>", msg, re.S)
+            claims_rows = json.loads(vm.group(1)) if vm else []
+            ev_rows = json.loads(em.group(1)) if em else []
+            cids = [str(r.get("claim_id")) for r in claims_rows
+                    if r.get("claim_id")]
+            eids = [str(r.get("evidence_id")) for r in ev_rows
+                    if r.get("evidence_id")]
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": cids,
+                              "evidence_ids": eids}],
+            }, ensure_ascii=False)
+        if step == "semantic_scope_analyze":
+            return json.dumps({"claims": [], "exclusions": [],
+                               "queries": [], "public_search_blocked": False},
+                              ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({"assessments": [], "documents": []},
+                              ensure_ascii=False)
+        return "{}"
+
+    def user_of(self, step):
+        for name, messages in self.calls:
+            if name == step:
+                return messages[-1]["content"]
+        raise AssertionError(f"нет вызова стадии {step}")
 
 
-# ── (a) выдуманное число → структурный отчёт, число не публикуется ──────────
+async def _run(env, retrieval, *, writer_text="", verdict=None,
+               verify_fn=None):
+    llm = _NumericLLM(writer_text=writer_text, verdict=verdict,
+                      verify_fn=verify_fn)
+    service = FactCheckService(type("A", (), {})(), llm)
+    run = await service.check_claim_envelope(env, retrieval=retrieval)
+    return run, llm
+
+
+# ── (a) выдуманное число → черновик не публикуется, только проверенное ──────
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_invented_number_is_not_published(monkeypatch):
-    cap = _Capture().install(monkeypatch)
-    service, llm = _two_call_service(
-        json.dumps(_ANALYST_EMPTY, ensure_ascii=False),
-        "В чате 12 345 сообщений про это — я проверял.",
-        metrics=(_metric_result(42),))
-    result = await service.check_claim("земля плоская")
+    claim = "в чате 1200 сообщений"
+    assertion = _assertion(1200, obj="чат", metric="сообщения",
+                           unit="сообщений")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+                         support="в чате 1200 сообщений")
+    invented = "В чате 12 345 сообщений про это — я проверял."
+    run, llm = await _run(env, outcome, writer_text=invented)
+    result = run.verdict_text
 
-    # один финальный Writer-вызов (Stage-1 + Writer), без reroll/retry
-    assert len(llm.calls) == 2
-    writer_calls = 1
     # выдуманное число не опубликовано ни в каком написании
     assert "12 345" not in result
     assert "12345" not in result
     assert "12\xa0345" not in result
-    # вместо пересказа — детерминированный структурный отчёт
-    assert result == fs.deterministic_analysis_report(_ANALYST_EMPTY)
-    assert result.startswith("Вердикт: полный бред")
-    assert "земля плоская — не подтверждается" in result
-    assert fs.NUMERIC_REPORT_NOTE in result
-    # ни перегенерации, ни post-L2 numeric-правки
-    assert _semantic_rewrites(cap.stats[0], writer_calls) == 0
-    stats = cap.stats[0]
-    assert stats["attempts"] == 1 and stats["retries"] == 0
-    assert stats["fallback"] is False and stats["retry_error"] is False
-    # numeric-статистики штатного guard'а нет: контракт не передавался
-    assert "numeric_claim_retry" not in stats
-    assert "numeric_claim_fallback" not in stats
-    assert "numeric_contract" not in cap.kwargs[0]
-
+    assert invented not in result
+    # вместо сырого черновика — проверенное содержание / честная граница
+    assert "1200" in result or "сообщени" in result
+    assert "writer_verification_rejected" in (run.verdict.uncertainty or {})
+    # дефект числа возвращён Writer'у на ремонт (в рамках бюджета)
+    assert "temporal_verbalize_repair" in llm.steps
     # валидированный набор был отдан Writer'у ЯВНО, до генерации
-    stage2_payload = llm.calls[1][1]["content"]
-    numbers = json.loads(
-        stage2_payload.split("АНАЛИЗ (JSON):\n", 1)[1])["numbers"]
-    assert {"value": "42", "source": "measurement",
-            "ref": "cs:deadbeef1234", "unit": "messages"} in numbers["checked"]
+    payload = json.loads(llm.writer_inputs[0].split("\n", 1)[1])
+    assert {"value": "1200", "source": "contract", "ref": "c1",
+            "unit": "сообщений"} in payload["numbers"]["checked"]
 
 
 # ── (b) все числа подтверждены → обычный ответ без изменений ────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
+@pytest.mark.xfail(strict=True, reason=(
+    "B1 product defect (validation round3): active numeric contract treats "
+    "a bare 4-digit count without a recognized unit as a year and requires "
+    "literal object/metric stem sequence; valid Writer text with number "
+    "1200 is rejected instead of preserved"))
 async def test_validated_numbers_keep_writer_text(monkeypatch):
-    cap = _Capture().install(monkeypatch)
-    analyst = {
-        "claim": "в чате 1200 сообщений",
-        "findings": [{"assertion": "в чате 1200 сообщений", "status": "true",
-                      "human_time": "без даты", "author": None,
-                      "evidence": "выгрузка: 1 200 сообщений"}],
-        "verdict": "сходится",
-    }
-    writer_text = "Да, 1 200 сообщений, сходится с выгрузкой."
-    service, llm = _two_call_service(_analyst_raw(analyst), writer_text)
-    result = await service.check_claim("в чате 1200 сообщений")
+    claim = "в чате 1200 сообщений"
+    assertion = _assertion(1200, obj="чат", metric="сообщения",
+                           unit="сообщений")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+                         support="выгрузка: в чате 1200 сообщений")
+    writer_text = "Да, в чате 1 200 сообщений, сходится с выгрузкой."
+    run, llm = await _run(env, outcome, writer_text=writer_text)
 
-    assert result == writer_text          # текст Writer'а не переписан
-    assert len(llm.calls) == 2
-    assert _semantic_rewrites(cap.stats[0], 1) == 0
-    assert cap.stats[0]["attempts"] == 1 and cap.stats[0]["retries"] == 0
+    assert run.verdict_text == writer_text          # текст Writer'а не переписан
+    assert llm.steps.count("semantic_verify_writer") == 1
+    assert "temporal_verbalize_repair" not in llm.steps
+    payload = json.loads(llm.writer_inputs[0].split("\n", 1)[1])
+    assert any(c["value"] == "1200" for c in payload["numbers"]["checked"])
 
 
 # ── (c) insufficient_evidence не превращается в mixed/подтверждение ────────
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_insufficient_evidence_stays_insufficient(monkeypatch):
-    service, llm = _temporal_service("Нашлось 987 совпадений — всё сходится.")
-    env = _envelope()
-    verdict = _temporal_verdict(factual="insufficient_evidence")
-    out = await service._temporal_verbalize(env, verdict, False, None)
+    claim = "в Килякете выпало 120 мм осадков за сутки"
+    assertion = _assertion(120, obj="Килякете", metric="осадки", unit="мм")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_INSUFFICIENT)
+    run, llm = await _run(
+        env, outcome,
+        writer_text="Нашлось 987 совпадений — всё сходится.",
+        verdict={"factual_verdict": "insufficient_evidence",
+                 "temporal_status": "current", "evaluated_period": {},
+                 "uncertainty": {},
+                 "parts": [{"part_id": "c1",
+                            "factual_verdict": "insufficient_evidence",
+                            "evidence_refs": []}]})
+    out = run.verdict_text
 
     assert "987" not in out
-    assert out == fs.deterministic_temporal_report(env, verdict)
-    assert "Вердикт: данных недостаточно для уверенного вывода." in out
-    assert "частично" not in out.casefold()
-    assert "подтверждается" not in out.casefold()      # никакого апгрейда
-    assert len(llm.calls) == 1                          # один Writer-вызов
+    assert run.verdict.factual_verdict == "insufficient_evidence"
+    low = out.casefold()
+    assert "частично" not in low
+    assert "подтверждается" not in low      # никакого апгрейда
+    assert "temporal_verbalize" in llm.steps
 
 
 # ── (d) подтверждённый/опровергнутый вердикт не меняется ────────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
+@pytest.mark.xfail(strict=True, reason=(
+    "B1 product defect (validation round3): unit abbreviation 'мм' is parsed "
+    "as 'м' and literal object/metric stem gating rejects valid Writer text "
+    "with the claim number 120"))
 async def test_supported_verdict_with_validated_numbers(monkeypatch):
-    service, _llm_calls = _temporal_service(
-        "Подтверждается: за сутки выпало 120 мм.")
-    env = _envelope()
-    verdict = _temporal_verdict(factual="supported")
-    out = await service._temporal_verbalize(env, verdict, False, None)
+    claim = "в Килякете выпало 120 мм осадков за сутки"
+    assertion = _assertion(120, obj="Килякете", metric="осадки", unit="мм")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+                         support="в Килякете выпало 120 мм осадков за сутки")
+    writer_text = ("Подтверждается: за сутки в Килякете выпало 120 мм "
+                   "осадков.")
+    run, _llm_calls = await _run(env, outcome, writer_text=writer_text)
     # 120 — число самого тезиса (структурный источник claim), не выдумка
-    assert out == "Подтверждается: за сутки выпало 120 мм."
+    assert run.verdict_text == writer_text
 
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_refuted_verdict_reports_without_softening(monkeypatch):
-    service, _llm_calls = _temporal_service(
-        "Опровергнуто: нашлось 987 доказательств.")
-    env = _envelope()
-    verdict = _temporal_verdict(factual="refuted")
-    out = await service._temporal_verbalize(env, verdict, False, None)
+    claim = "в Килякете выпало 120 мм осадков за сутки"
+    assertion = _assertion(120, obj="Килякете", metric="осадки", unit="мм")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_REFUTED,
+                         relation="refute",
+                         support="за сутки в Килякете выпало 0 мм осадков",
+                         quote="за сутки в Килякете выпало 0 мм осадков")
+    run, _llm = await _run(
+        env, outcome,
+        writer_text="Опровергнуто: нашлось 987 доказательств.",
+        verdict={"factual_verdict": "refuted",
+                 "temporal_status": "current", "evaluated_period": {},
+                 "uncertainty": {},
+                 "parts": [{"part_id": "c1", "factual_verdict": "refuted",
+                            "evidence_refs": ["ev-1"]}]})
+    out = run.verdict_text
 
     assert "987" not in out
-    assert "Вердикт: доступные данные утверждение не подтверждают." in out
+    assert run.verdict.factual_verdict == "refuted"
     assert "частично" not in out.casefold()
+    assert ("не подтвержда" in out.casefold()
+            or "опроверг" in out.casefold())
 
 
 # ── (e) никакой post-L2 правки готового текста ──────────────────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_no_post_l2_numeric_rewrite(monkeypatch):
     def _forbidden(*_a, **_kw):
         raise AssertionError("apply_numeric_guard не применяется в фактчеке")
@@ -278,18 +408,22 @@ async def test_no_post_l2_numeric_rewrite(monkeypatch):
     monkeypatch.setattr(nc, "apply_numeric_guard", _forbidden)
     monkeypatch.setattr(fs, "apply_numeric_guard", _forbidden,
                         raising=False)
-    cap = _Capture().install(monkeypatch)
-    service, _llm_calls = _two_call_service(
-        _analyst_raw(_ANALYST_EMPTY),
-        "В чате 12 345 сообщений про это — я проверял.")
-    out = await service.check_claim("земля плоская")
+    claim = "в чате 1200 сообщений"
+    assertion = _assertion(1200, obj="чат", metric="сообщения",
+                           unit="сообщений")
+    scope = _scope(claim, numeric_assertions=(assertion,))
+    env = _envelope(claim, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+                         support="в чате 1200 сообщений")
+    run, llm = await _run(
+        env, outcome,
+        writer_text="В чате 12 345 сообщений про это — я проверял.")
+    out = run.verdict_text
 
-    # выдуманное предложение не «починено» и не вырезано — ответ целиком
-    # заменён структурным отчётом (никакой подстановки verified_phrase)
-    assert "В чате" not in out and "проверял" not in out
-    assert out == fs.deterministic_analysis_report(_ANALYST_EMPTY)
-    assert "verified_phrase" not in cap.kwargs[0]
-    assert "numeric_contract" not in cap.kwargs[0]
+    # выдуманное предложение не «починено» и не вырезано — не публикуется
+    assert "12 345" not in out and "12345" not in out
+    assert "я проверял" not in out
     # источник модуля не содержит post-L2 numeric-правки
     import inspect
     src = inspect.getsource(fs)
