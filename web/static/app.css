@@ -1495,13 +1495,20 @@
                  cursor: pointer; }
     .hb-tip {
       position: absolute; left: 0; right: 0; top: calc(100% + 4px);
-      z-index: var(--z-inline); margin: 0 auto; max-width: 320px;
+      z-index: var(--z-inline); margin: 0 auto;
+      max-width: min(320px, calc(100vw - 16px));
+      box-sizing: border-box;
       background: var(--glass-bg-strong); border: var(--glass-border);
       border-radius: var(--radius-md); padding: .5rem .6rem;
       font-size: .72rem; line-height: 1.45; color: var(--text-2);
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
       box-shadow: var(--glass-shadow);
+    }
+    .hb-tip--above { top: auto; bottom: calc(100% + 4px); }
+    .hb-tip--portal {
+      position: fixed; left: auto; right: auto; top: auto; bottom: auto;
+      margin: 0; max-width: none; z-index: 55;
     }
     .hb-tip b { color: var(--text-1); }
     /* Состояния §15: различимы цветом/интенсивностью (и характером в canvas). */
@@ -7607,9 +7614,11 @@ html.cover-editor-open { overflow: hidden; }
 @media (min-width: 1440px) {
   .app-shell.ia-v2 .hub-head,
   .app-shell.ia-v2 .hub-grid { max-width: 78rem; }
+  /* Модули: шапка/фильтры/список разделяют один предел .module-catalog
+     (1440px), иначе заголовок и правое действие уходят дальше карточек. */
   .app-shell.ia-v2 .module-catalog .module-list,
   .app-shell.ia-v2 .module-quick-wrap,
-  .app-shell.ia-v2 .module-toolbar { max-width: 78rem; }
+  .app-shell.ia-v2 .module-toolbar { max-width: 1440px; }
   .app-shell.ia-v2 .speech-screen { max-width: 1400px; }
 }
 

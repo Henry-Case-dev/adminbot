@@ -9537,6 +9537,9 @@
         hbDwellPending: null,          // ожидаемый tier эскалации (dwell, N сэмплов)
         hbDwellCount: 0,               // число подряд подтверждающих сэмплов
         hbTipOpen: false,              // тултип hover/tap (CPU/RAM/диск/статус/время/причина)
+        hbTipPlacement: 'bottom',      // bottom | above (measured viewport room)
+        hbTipPortal: false,            // true when an ancestor would clip the tip
+        hbTipStyle: null,              // fixed viewport coords while portaled
         hbSeries: [],                  // real received CPU telemetry samples {ts,v} (bounded)
         hbCanvasRaf: null,             // legacy compatibility (ASCII coordinator owns frames)
         hbLastDraw: 0,
@@ -31269,6 +31272,11 @@
         return { state: 'on', text: 'Включено' };
       },
       moduleCardWork: function (m) {
+        // Telemetry axis is separate from the saved/toggle axis
+        // (moduleCardEnabled): an enabled setting never confirms that a
+        // module actually works. Explicit errors and the last real activity
+        // timestamp stay visible; missing checks explain themselves on
+        // disclosure (title/aria), pending checks say «Проверяем».
         if (!m) return { state: 'unknown', text: 'Нет данных о работе', title: '' };
         if (!this.moduleCanRead(m)) return null;
         var st = this.moduleStateAxes(m) || m.state || null;
@@ -31279,26 +31287,45 @@
         if (st.desired === false) {
           return { state: 'off', text: 'Не выполняется', title: 'Модуль выключен' };
         }
+        var lastActivity = st.last_activity_at
+          ? ('Последняя активность: ' + this.fmtLogTs(st.last_activity_at)) : '';
+        var withLast = function (base) {
+          if (!lastActivity) return base;
+          return base ? (base + ' · ' + lastActivity) : lastActivity;
+        };
         if (st.ready === false || st.check_error || st.observed_error
             || st.observed === 'error') {
+          var errReason = this.moduleReasonText(st.reason_code || st.reason);
           return { state: 'error', text: 'Не удалось проверить',
-                   title: this.moduleReasonText(st.reason_code || st.reason) };
+                   title: withLast(errReason) };
+        }
+        if (st.observed === 'pending' || st.observed === 'checking'
+            || st.check_pending === true || st.checking === true
+            || st.observed_pending === true) {
+          return { state: 'checking', text: 'Проверяем',
+                   title: withLast('Проверка работы ещё выполняется') };
         }
         if (st.observed === true || st.last_activity_at) {
-          var act = st.last_activity_at
-            ? ('Последняя активность: ' + this.fmtLogTs(st.last_activity_at)) : '';
-          return { state: 'working', text: 'Работает', title: act };
+          return { state: 'working', text: 'Работает', title: lastActivity };
         }
         if (st.observed === false) {
           return { state: 'idle', text: 'Пока нет запусков',
-                   title: 'Проверено: событий запуска нет' };
+                   title: withLast('Проверено: событий запуска нет') };
         }
-        if (m.noToggle) {
-          return { state: 'unknown', text: 'Нет данных о запусках',
-                   title: 'Измерение не подтверждено' };
+        if (st.ready === true && st.effective_runtime !== false) {
+          return { state: 'checking', text: 'Проверяем',
+                   title: withLast('Проверка работы ещё не завершилась') };
         }
-        return { state: 'unknown', text: 'Измерение не подтверждено',
-                 title: 'Нет данных о запусках' };
+        var reason = m.noToggle
+          ? 'Общий сервис: проверка запусков не выполняется'
+          : (st.ready === null || st.ready === undefined
+            ? 'Готовность и работа не проверялись — сервер не оценивал модуль'
+            : 'Сервер не прислал наблюдение о работе модуля');
+        if (st.reason_code || st.reason) {
+          reason += ' (' + this.moduleReasonText(st.reason_code || st.reason) + ')';
+        }
+        return { state: 'unknown', text: 'Нет данных о работе',
+                 title: withLast(reason) };
       },
       moduleGroupCheckedShort: function (g) {
         var items = (g && g.items) || [];
@@ -51968,8 +51995,87 @@
       },
       _heartbeatTipOutside: function (ev) {
         var t = ev && ev.target;
-        if (t && t.closest && t.closest('.hb-wrap--ascii')) return;
+        if (t && t.closest && (t.closest('.hb-wrap--ascii') || t.closest('#hb-tip'))) return;
         this.hideHeartbeatTip();
+      },
+      _scheduleHeartbeatTipPosition: function () {
+        var self = this;
+        var run = function () {
+          if (self.hbTipOpen && typeof self._positionHeartbeatTip === 'function') {
+            self._positionHeartbeatTip();
+          }
+        };
+        if (typeof this.$nextTick === 'function') this.$nextTick(run);
+        else run();
+      },
+      _positionHeartbeatTip: function () {
+        // Measure real room after opening: prefer below, flip above when the
+        // viewport bottom lacks space, and portal out of any clipping ancestor
+        // (e.g. .status-block overflow:hidden) while keeping #hb-tip/aria.
+        var doc = (typeof document !== 'undefined') ? document : null;
+        if (!doc) return;
+        var wrap = null;
+        try { wrap = doc.querySelector ? doc.querySelector('.hb-wrap--ascii') : null; } catch (e0) {}
+        if (!wrap || !wrap.getBoundingClientRect) {
+          this.hbTipPortal = false;
+          this.hbTipPlacement = 'bottom';
+          this.hbTipStyle = null;
+          return;
+        }
+        var rect = wrap.getBoundingClientRect();
+        var win = (typeof window !== 'undefined') ? window : null;
+        var de = doc.documentElement || null;
+        var vw = (win && win.innerWidth) || (de && de.clientWidth) || 360;
+        var vh = (win && win.innerHeight) || (de && de.clientHeight) || 800;
+        var tip = null;
+        try { tip = doc.getElementById ? doc.getElementById('hb-tip') : null; } catch (e1) {}
+        var tipRect = tip && tip.getBoundingClientRect ? tip.getBoundingClientRect() : null;
+        var margin = 8;
+        var gap = 6;
+        var maxW = Math.max(160, Math.min(320, vw - margin * 2));
+        var tipW = tipRect && tipRect.width ? Math.min(tipRect.width, maxW) : maxW;
+        var tipH = tipRect && tipRect.height ? tipRect.height : 128;
+        var spaceBelow = vh - rect.bottom;
+        var spaceAbove = rect.top;
+        var placeAbove = (spaceBelow < tipH + gap + margin) &&
+          (spaceAbove >= spaceBelow);
+        var left = rect.left + (rect.width - tipW) / 2;
+        left = Math.max(margin, Math.min(left, vw - tipW - margin));
+        var top = placeAbove ? (rect.top - gap - tipH) : (rect.bottom + gap);
+        top = Math.max(margin, Math.min(top, vh - tipH - margin));
+        var box = { left: left, right: left + tipW, top: top, bottom: top + tipH };
+        var portal = false;
+        var node = wrap.parentElement || null;
+        while (node && node !== doc.body && node !== doc.documentElement) {
+          var cs = null;
+          try {
+            cs = (win && win.getComputedStyle) ? win.getComputedStyle(node)
+              : (typeof getComputedStyle === 'function' ? getComputedStyle(node) : null);
+          } catch (e2) {}
+          if (cs) {
+            var ox = cs.overflowX || cs.overflow || 'visible';
+            var oy = cs.overflowY || cs.overflow || 'visible';
+            var pr = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+            if (pr) {
+              var clipsX = ox !== 'visible' && (box.left < pr.left || box.right > pr.right);
+              var clipsY = oy !== 'visible' && (box.top < pr.top || box.bottom > pr.bottom);
+              if (clipsX || clipsY) { portal = true; break; }
+            }
+          }
+          node = node.parentElement || null;
+        }
+        this.hbTipPlacement = placeAbove ? 'above' : 'bottom';
+        this.hbTipPortal = portal;
+        this.hbTipStyle = portal ? {
+          position: 'fixed',
+          left: Math.round(left) + 'px',
+          top: Math.round(top) + 'px',
+          width: Math.round(tipW) + 'px',
+          maxWidth: 'none',
+          right: 'auto',
+          bottom: 'auto',
+          margin: '0'
+        } : null;
       },
       _armHeartbeatTipOutside: function () {
         var self = this;
@@ -51978,10 +52084,17 @@
         this._hbEscHandler = function (ev) {
           if (ev && ev.key === 'Escape') self.hideHeartbeatTip();
         };
+        this._hbRepositionHandler = function () {
+          self._scheduleHeartbeatTipPosition();
+        };
         if (typeof document !== 'undefined' && document.addEventListener) {
           document.addEventListener('pointerdown', this._hbOutsideHandler, true);
           document.addEventListener('touchstart', this._hbOutsideHandler, true);
           document.addEventListener('keydown', this._hbEscHandler);
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+          window.addEventListener('resize', this._hbRepositionHandler);
+          window.addEventListener('scroll', this._hbRepositionHandler, true);
         }
       },
       _disarmHeartbeatTipOutside: function () {
@@ -51992,13 +52105,21 @@
           }
           if (this._hbEscHandler) document.removeEventListener('keydown', this._hbEscHandler);
         }
+        if (typeof window !== 'undefined' && window.removeEventListener) {
+          if (this._hbRepositionHandler) {
+            window.removeEventListener('resize', this._hbRepositionHandler);
+            window.removeEventListener('scroll', this._hbRepositionHandler, true);
+          }
+        }
         this._hbOutsideHandler = null;
         this._hbEscHandler = null;
+        this._hbRepositionHandler = null;
       },
       toggleHeartbeatTip: function (ev) {
-        this.hbTipOpen = !this.hbTipOpen;
-        if (this.hbTipOpen) this._armHeartbeatTipOutside();
-        else this._disarmHeartbeatTipOutside();
+        if (this.hbTipOpen) { this.hideHeartbeatTip(); return; }
+        this.hbTipOpen = true;
+        this._armHeartbeatTipOutside();
+        this._scheduleHeartbeatTipPosition();
       },
       showHeartbeatTip: function (ev) {
         // Synthesized mouseenter after touch tap must not immediately toggle
@@ -52006,6 +52127,7 @@
         if (Date.now() - (this._hbTouchAt || 0) < 900) return;
         this.hbTipOpen = true;
         this._armHeartbeatTipOutside();
+        this._scheduleHeartbeatTipPosition();
       },
       onHeartbeatMouseLeave: function (ev) {
         if (Date.now() - (this._hbTouchAt || 0) < 900) return;
@@ -52014,6 +52136,9 @@
       hideHeartbeatTip: function () {
         this.hbTipOpen = false;
         this._disarmHeartbeatTipOutside();
+        this.hbTipPortal = false;
+        this.hbTipPlacement = 'bottom';
+        this.hbTipStyle = null;
       },
       // §15/C2 (T-2599/T-2604): Canvas 2D + rAF (WebGL запрещён). Вне
       // Canvas-окружения/при reduced-motion — статичный кадр без цикла.

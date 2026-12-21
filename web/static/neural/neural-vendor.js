@@ -80,6 +80,7 @@
     '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
     '.cui-ps-popup', '.cui-ps-canvas', '.cui-ps-stage', '.cui-ps-host',
     '.nc-vendor-overlay', '.nc-scroll-overlay', '.nc-decrypt-overlay',
+    '.hb-tip',
     '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
     // ASCII widgets (pre/code) are public telemetry; private logs/prompts are
     // excluded by their own containers instead of clearing every pre/code.

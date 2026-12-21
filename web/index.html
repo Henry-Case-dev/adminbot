@@ -10175,7 +10175,7 @@
                           data-module-group-checked>{{ moduleGroupCheckedLabel(g) }}</span>
                   </span>
                 </h2>
-                <div class="module-list" role="list">
+                <div class="module-list" role="list" :data-count="g.items.length">
                   <article class="module-card card" v-for="m in g.items" :key="m.id"
                            role="listitem" :data-mod="m.id"
                            :data-module-order="m.catalogOrder"
@@ -10289,7 +10289,8 @@
                                 class="module-state-value module-state-work"
                                 data-module-work
                                 :data-state="moduleCardWork(m).state"
-                                :title="moduleCardWork(m).title || null">{{ moduleCardWork(m).text }}</span>
+                                :title="moduleCardWork(m).title || null"
+                                :aria-label="moduleCardWork(m).title ? (moduleCardWork(m).text + ': ' + moduleCardWork(m).title) : null">{{ moduleCardWork(m).text }}</span>
                           <span v-if="moduleEffectiveBadge(m)"
                                 class="badge module-effective-inline"
                                 :class="moduleEffectiveBadge(m).cls"
@@ -20981,13 +20982,17 @@
                     <neural-ascii class="hb-ascii" decorative recipe="heartbeat"
                                   :options="heartbeatAsciiOpts" :fps="25"
                                   :label="heartbeatAria"></neural-ascii>
-                    <div v-if="hbTipOpen" id="hb-tip" class="hb-tip" role="tooltip">
-                      <div><b>{{ heartbeat.label }}</b> — {{ heartbeat.reason }}</div>
-                      <div>CPU: {{ heartbeatTip.cpu }} · RAM: {{ heartbeatTip.mem }} · Диск: {{ heartbeatTip.disk }}</div>
-                      <div>Общая нагрузка: {{ heartbeatTip.load }} — сглаженная оценка по CPU, RAM и диску</div>
-                      <div>Статус: {{ heartbeatTip.bot }} · Обновлено: {{ heartbeatTip.updated }}</div>
-                      <div class="hb-tip__note">ЭКГ декоративна · не история CPU</div>
-                    </div>
+                    <teleport to="body" :disabled="!hbTipPortal">
+                      <div v-if="hbTipOpen" id="hb-tip" class="hb-tip"
+                           :class="[hbTipPlacement === 'above' ? 'hb-tip--above' : '', hbTipPortal ? 'hb-tip--portal' : '']"
+                           :style="hbTipStyle" role="tooltip">
+                        <div><b>{{ heartbeat.label }}</b> — {{ heartbeat.reason }}</div>
+                        <div>CPU: {{ heartbeatTip.cpu }} · RAM: {{ heartbeatTip.mem }} · Диск: {{ heartbeatTip.disk }}</div>
+                        <div>Общая нагрузка: {{ heartbeatTip.load }} — сглаженная оценка по CPU, RAM и диску</div>
+                        <div>Статус: {{ heartbeatTip.bot }} · Обновлено: {{ heartbeatTip.updated }}</div>
+                        <div class="hb-tip__note">ЭКГ декоративна · не история CPU</div>
+                      </div>
+                    </teleport>
                   </div>
                   <div class="hb-load-note text-xs text-gray-500" data-heartbeat-load-note>
                     {{ heartbeatLoadNote }}
