@@ -5,8 +5,8 @@
  *                     (WebGL2 two-pass; Canvas2D compatibility fallback; 120 s cycle)
  *   • Prisma Brain  — pre-rendered 3D rotation atlas (64 unique frames, 8 fps)
  *                     over a local cold light video-noise field inside its window
- *   • VHS           — original Canvas UI GLSL shader fed by a live, safe,
- *                     geometry-linked neutral signal texture of the shell
+ *   • VHS           — original Canvas UI GLSL shader fed by the live
+ *                     background field copied same-tick at VHS cadence
  *   • Particle Scroll — original Canvas UI dust/settle engine on the real
  *                     scroll viewport with a viewport-fixed frontier
  *   • Decrypt Reveal  — original Canvas UI glyph/frontier reveal, local
@@ -159,9 +159,11 @@
     '  float dens = pow(clamp(l, 0.0, 1.0), 1.55);',
     '  float ink = line * smoothstep(0.22, 0.72, dens)',
     '           + cross * 0.34 * smoothstep(0.62, 1.0, dens);',
-    '  vec2 q = fract(p / 9.0) - 0.5;',
+    '  vec2 dots = p / 9.0;',
+    '  dots.x += 0.5 * mod(floor(dots.y), 2.0);',
+    '  vec2 q = fract(dots) - 0.5;',
     '  float hd = 1.0 - smoothstep(0.16, 0.34, length(q));',
-    '  ink = max(ink, hd * smoothstep(0.34, 0.78, dens) * 0.8);',
+    '  ink = max(ink, hd * smoothstep(0.34, 0.78, dens) * 0.5);',
     '  float grain = hash(floor(p / 2.0)) * 0.08;',
     '  vec3 col = vec3(0.86, 0.88, 0.91) * clamp(ink + grain * ink, 0.0, 1.0);',
     '  outColor = vec4(col, 1.0);',
@@ -218,9 +220,14 @@
     this._autoMode = 'full';
     this._autoCooldownUntil = 0;
     this._vhsSourceAt = 0;
-    this._vhsGeomAt = 0;
-    this._vhsGeomDirty = true;
-    this._vhsEls = [];
+    this._vhsFieldCanvas = null;
+    this._vhsFieldCtx = null;
+    this._vhsFieldAt = 0;
+    this._vhsFieldValid = false;
+    this._vhsGrainBox = null;
+    this._vhsGrainW = 0;
+    this._vhsGrainH = 0;
+    this._vhsGrainUrl = '';
     this._vhsTimer = 0;
     this._brainPhaseStart = null;
     this._brainHost = null;
@@ -228,7 +235,6 @@
     this._brainError = false;
     this._atlasTimer = 0;
     this._atlasStarted = false;
-    this._domRev = 0;
     this._revealCache = null;
     this._pendingRevealRequests = [];
     this._lastRevealTarget = null;
@@ -295,7 +301,7 @@
     this.decrypts = [];
     this.vendor = {
       vhs: null, vhsSource: null, vhsOutput: null, vhsBusy: false,
-      vhsTimer: null, vhsObserver: null, vhsOptionsSeen: '',
+      vhsTimer: null, vhsOptionsSeen: '',
       scroll: null, scrollItems: [], scrollEngine: null,
       scrollOutput: null, scrollSource: null, scrollHost: null,
       scrollEpoch: 0, scrollMo: null,
@@ -498,7 +504,7 @@
       }
     }
     this._resizeVhs();
-    this._vhsGeomDirty = true;
+    this._vhsFieldAt = 0;
     this._layoutScrollViewport();
   };
 
@@ -511,6 +517,7 @@
       self._resize();
       self._renderStatic();
       if (self.vhs) self._refreshVhs();
+      self._syncVhsGrainFallback();
       self._cancelLocalTransitions('resize');
     });
   };
@@ -833,8 +840,11 @@
     }
     this._bufCtx.putImageData(img, 0, 0);
     ctx.clearRect(0, 0, this.bgCanvas.width, this.bgCanvas.height);
-    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(this._buf, 0, 0, this.bgCanvas.width, this.bgCanvas.height);
+    ctx.restore();
     if (!staticMode) {
       var t1 = (typeof performance !== 'undefined' && performance.now)
         ? performance.now() : Date.now();
@@ -1470,9 +1480,11 @@
       this._cancel();
       this.brainFrame = 0;
       this._renderStatic();
+      this._syncVhsGrainFallback();
       return;
     }
     this._applyVhs();
+    this._syncVhsGrainFallback();
     if (wasStatic) {
       this.attachScroll();
       if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
@@ -1502,6 +1514,9 @@
     } else if (!this.glLost) {
       this._ensure2d();
       this._render2d(this.sceneTime, true);
+    }
+    if (!this.reduced && this._mode() !== 'off') {
+      this._prepareVhsField(this._tickMs || nowMs(), true);
     }
     if (this.brainCtx) {
       this._drawBrain(this.sceneTime, true);
@@ -1591,6 +1606,7 @@
         if (this.effectTimes.length > 60) this.effectTimes.shift();
       }
       this.stats.frames++;
+      if (!this.glLost) this._prepareVhsField(ms, false);
     }
 
     if (this.brainVisible && this.brainCtx) {
@@ -1627,7 +1643,7 @@
       this._renderStatic();
     } else if (layer === 'vhs') {
       this._resizeVhs();
-      this._vhsGeomDirty = true;
+      this._vhsFieldAt = 0;
       this._updateVhsSourceIfNeeded(0, true);
     } else if (layer === 'scroll') {
       // Budget changes only adjust grain density; never drop prewarmed safe
@@ -1803,10 +1819,6 @@
         document.removeEventListener('keydown', this._onEscape, true);
         this._onEscape = null;
       }
-      if (this._onAnyScrollVhs) {
-        window.removeEventListener('scroll', this._onAnyScrollVhs, true);
-        this._onAnyScrollVhs = null;
-      }
       if (this.vendor.vhs) {
         try { this.vendor.vhs.destroy(); } catch (eV) {}
         this.vendor.vhs = null;
@@ -1815,13 +1827,16 @@
         this._reducedQuery.removeEventListener('change', this._onReduced);
       }
       if (this._brainIO) this._brainIO.disconnect();
-      if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
       if (this.vendor.scrollObserver) { this.vendor.scrollObserver.disconnect(); this.vendor.scrollObserver = null; }
       this._stopRevealWatch();
       this._clearTransitions();
       this._settleScrollImmediate('dispose');
       this._disposeVhs();
       this.detachScroll();
+      if (this._vhsFieldCanvas) { this._vhsFieldCanvas.width = 0; this._vhsFieldCanvas.height = 0; }
+      this._vhsFieldCanvas = null;
+      this._vhsFieldCtx = null;
+      this._vhsFieldValid = false;
       if (this._scrollCache && this._scrollCache.clear) this._scrollCache.clear();
       this._scrollCachePixels = 0;
       if (this.bgCanvas) {
@@ -1896,6 +1911,59 @@
     return out;
   };
 
+  function makeVhsGrainDataUrl(w, h) {
+    var c;
+    try { c = document.createElement('canvas'); } catch (e) { return null; }
+    if (!c || !c.getContext) return null;
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    c.width = w; c.height = h;
+    var g;
+    try { g = c.getContext('2d'); } catch (e2) { g = null; }
+    if (!g || typeof g.createImageData !== 'function' || typeof c.toDataURL !== 'function') return null;
+    var img = g.createImageData(w, h);
+    if (!img || !img.data) return null;
+    var d = img.data;
+    var seed = 1234567;
+    function rnd() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    }
+    for (var y = 0; y < h; y++) {
+      var row = y * w * 4;
+      for (var x = 0; x < w; x++) {
+        var o = row + x * 4;
+        var v = 150 + Math.round(rnd() * 105);
+        d[o] = v; d[o + 1] = v; d[o + 2] = v;
+        d[o + 3] = rnd() < 0.55 ? Math.round(10 + rnd() * 34) : 0;
+      }
+    }
+    try {
+      g.putImageData(img, 0, 0);
+      return c.toDataURL('image/png');
+    } catch (e3) { return null; }
+  }
+
+  Scene.prototype._syncVhsGrainFallback = function (force) {
+    var box = null;
+    try { box = this.root ? this.root.querySelector('.nc-vhs') : null; } catch (e) { box = null; }
+    if (!box || !box.style || !box.classList) return;
+    if (box.classList.contains('has-engine')) return;
+    var w = Math.max(1, Math.round(
+      (typeof window !== 'undefined' && window.innerWidth) || this.cssW || 1));
+    var h = Math.max(1, Math.round(
+      (typeof window !== 'undefined' && window.innerHeight) || this.cssH || 1));
+    if (!force && this._vhsGrainBox === box && this._vhsGrainW === w &&
+        this._vhsGrainH === h && this._vhsGrainUrl) return;
+    var url = makeVhsGrainDataUrl(w, h);
+    if (!url) return;
+    this._vhsGrainBox = box;
+    this._vhsGrainW = w;
+    this._vhsGrainH = h;
+    this._vhsGrainUrl = url;
+    try { box.style.setProperty('--nc-vhs-grain', 'url("' + url + '")'); } catch (e2) {}
+  };
+
   Scene.prototype._initVhs = function () {
     var self = this;
     var box = this.root ? this.root.querySelector('.nc-vhs') : null;
@@ -1913,24 +1981,6 @@
       });
     }
     this._vhsReadyHookBound = true;
-    if (!this._vhsRouteHook && this.root && this.root.addEventListener) {
-      this._vhsRouteHook = true;
-      // Geometry cache is refreshed on scroll/resize/mutations at low cadence.
-      this._onAnyScrollVhs = function () { self._vhsGeomDirty = true; };
-      window.addEventListener('scroll', this._onAnyScrollVhs, true);
-    }
-    if (!this.vendor.vhsObserver && typeof MutationObserver === 'function') {
-      this.vendor.vhsObserver = new MutationObserver(function () {
-        self._vhsGeomDirty = true;
-        self._domRev = (self._domRev || 0) + 1;
-      });
-      try {
-        this.vendor.vhsObserver.observe(this.root, {
-          childList: true, subtree: true, attributes: true,
-          attributeFilter: ['class', 'style', 'hidden', 'data-variant']
-        });
-      } catch (e) {}
-    }
   };
 
   Scene.prototype._disposeVhs = function () {
@@ -1974,89 +2024,82 @@
     }
   };
 
-  // Collects only safe neutral visual geometry (panels, contours, dividers,
-  // headings as bars, brain window). Never reads text content, forms, prices,
-  // logs, dialogs or private data. The cached layout is refreshed at a low
-  // cadence instead of re-reading the DOM every RAF.
-  Scene.prototype._collectVhsGeometry = function (force) {
-    var now = nowMs();
-    if (!force && !this._vhsGeomDirty && now - this._vhsGeomAt < 180) return;
-    this._vhsGeomAt = now;
-    this._vhsGeomDirty = false;
-    var items = [];
-    var vw = Math.max(1, this.cssW), vh = Math.max(1, this.cssH);
-    var skipSel = '.modal-backdrop, .palette-root, .cui-ps-popup, .cui-ps-stage, ' +
-      '.cui-ps-canvas, .shop-modal, .model-task-drawer, .speech-fullscreen, ' +
-      '.app-drawer, .status-logs, .log-panel, .log-row, [data-status-logs], ' +
-      '.nc-vhs, .nc-scroll-overlay, .nc-decrypt-overlay';
-    function addEl(el, kind) {
-      if (!el || items.length >= 110) return;
-      try { if (el.closest && el.closest(skipSel)) return; } catch (e) {}
-      var r = el.getBoundingClientRect();
-      if (r.width < 4 || r.height < 4) return;
-      if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return;
-      var bg = '', border = '', bw = 0;
-      try {
-        var cs = window.getComputedStyle(el);
-        bg = cs.backgroundColor || '';
-        border = cs.borderTopColor || cs.borderLeftColor || '';
-        bw = parseFloat(cs.borderTopWidth || '0') || 0;
-      } catch (e2) {}
-      items.push({
-        kind: kind || 'box',
-        left: r.left, top: r.top, width: Math.min(r.width, vw * 1.5),
-        height: Math.min(r.height, vh * 1.5),
-        bg: bg, border: border, bw: bw
-      });
-    }
-    var root = this.root || document;
-    addEl(root.querySelector('.main-header, header.header-sticky'), 'bar');
-    addEl(root.querySelector('.app-sidebar'), 'sidebar');
-    addEl(root.querySelector('.nc-statusbar'), 'bar');
-    addEl(root.querySelector('.nc-page-frame'), 'panel');
-    addEl(root.querySelector('.nc-brain'), 'brain');
-    var cols = null;
-    try {
-      cols = root.querySelectorAll(
-        '.nc-home-summary, .nc-home-hero > .nc-frame, .hub-head, .hub-card, ' +
-        '.module-group, .module-group-title, .module-card, .w10-section, ' +
-        '.w10-section__title, .status-grid > .card, .nc-frame__content > .card, ' +
-        '.nc-frame__content > section, .nc-frame__content > .nc-home-hero, ' +
-        '.card, .nc-frame__title, .card-title, .workspace-h1, .nc-h2, ' +
-        '.nc-home-summary__head, .status-block, .nc-frame'
-      );
-    } catch (e3) { cols = null; }
-    if (cols) {
-      for (var i = 0; i < cols.length && items.length < 100; i++) {
-        var el = cols[i];
-        var tag = String(el.tagName || '').toUpperCase();
-        var cls = String(el.className || '');
-        var kind = 'box';
-        if (el.matches && el.matches('.nc-frame__title, .card-title, .workspace-h1, .nc-h2, .hub-head, .w10-section__title, .module-group-title, .nc-home-summary__head, h1, h2, h3')) {
-          kind = 'heading';
-        } else if (el.matches && el.matches('.nc-home-summary, .card, .hub-card, .module-card, .nc-frame, .w10-section, .status-block, .hub-head')) {
-          kind = 'panel';
-        }
-        addEl(el, kind);
-      }
-    }
-    this._vhsEls = items;
+  // Safe VHS field source: the already rendered background canvas (Thread
+  // light / Canvas2D hatch) is copied into an offscreen buffer immediately
+  // after the background render on the same tick, before the browser can
+  // clear the WebGL back buffer. No DOM walk, private data or VHS canvas
+  // itself enters the signal.
+  Scene.prototype._vhsSourcePeriod = function () {
+    return this._budget.vhs >= 2 ? 300 : (this._budget.vhs >= 1 ? 200 : 120);
   };
 
-  Scene.prototype._drawVhsSignal = function (canvas, w, h, time) {
-    // Geometry-linked safe signal: dark neutral panel masses, contours and
-    // heading bars at actual viewport positions, thread hatching and the cold
-    // brain window. The original VHS shader then applies wave/jitter/crease/
-    // switching/grain/chroma/scanlines continuously.
+  Scene.prototype._vhsSignalSize = function () {
     var cssW = Math.max(1, this.cssW), cssH = Math.max(1, this.cssH);
     var budgetScale = this._budget.vhs >= 2 ? 0.62 : (this._budget.vhs >= 1 ? 0.8 : 1);
     var targetW = Math.max(180, Math.min(760, Math.round(cssW * 0.5 * budgetScale)));
     var targetH = Math.max(120, Math.round(targetW * cssH / cssW));
+    return { w: targetW, h: targetH };
+  };
+
+  Scene.prototype._prepareVhsField = function (ms, force) {
+    if (this.reduced || this._mode() === 'off' || !this.visible) return false;
+    var src = this.bgCanvas;
+    if (!src || !src.width || !src.height || this.glLost ||
+        src === this.vendor.vhsSource || src === this.vendor.vhsOutput) {
+      this._vhsFieldValid = false;
+      return false;
+    }
+    var period = this._vhsSourcePeriod();
+    var t = ms || nowMs();
+    if (!force && this._vhsFieldAt && Math.abs(t - this._vhsFieldAt) < period) return false;
+    this._vhsFieldAt = t;
+    var dims = this._vhsSignalSize();
+    var copy = this._vhsFieldCanvas;
+    if (!copy) {
+      try { copy = document.createElement('canvas'); } catch (e) { copy = null; }
+      if (!copy) { this._vhsFieldValid = false; return false; }
+      this._vhsFieldCanvas = copy;
+      this._vhsFieldCtx = null;
+    }
+    if (copy.width !== dims.w || copy.height !== dims.h) {
+      copy.width = dims.w;
+      copy.height = dims.h;
+      this._vhsFieldCtx = null;
+    }
+    var fctx = this._vhsFieldCtx;
+    if (!fctx) {
+      try { fctx = copy.getContext('2d'); } catch (e2) { fctx = null; }
+      this._vhsFieldCtx = fctx;
+    }
+    if (!fctx) { this._vhsFieldValid = false; return false; }
+    try {
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.globalAlpha = 1;
+      fctx.globalCompositeOperation = 'source-over';
+      fctx.clearRect(0, 0, copy.width, copy.height);
+      fctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in fctx) fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(src, 0, 0, copy.width, copy.height);
+      this._vhsFieldValid = true;
+      return true;
+    } catch (e3) {
+      this._vhsFieldValid = false;
+      return false;
+    }
+  };
+
+  Scene.prototype._drawVhsSignal = function (canvas, w, h, time) {
+    // Safe analog signal: live background field + subtle thread hatching and
+    // time-varying horizontal interference. The original VHS shader applies
+    // wave/jitter/crease/switching/grain/chroma/scanlines continuously.
+    var dims = this._vhsSignalSize();
+    var targetW = dims.w, targetH = dims.h;
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW; canvas.height = targetH;
     }
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
+    var cssW = Math.max(1, this.cssW), cssH = Math.max(1, this.cssH);
     var sx = targetW / cssW, sy = targetH / cssH;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, targetW, targetH);
@@ -2084,46 +2127,19 @@
       }
     }
     ctx.restore();
-    // 2) Render layout-linked masses/contours/headings.
-    var els = this._vhsEls || [];
-    for (var i = 0; i < els.length; i++) {
-      var it = els[i];
-      var x = it.left * sx, y = it.top * sy;
-      var ww = Math.max(1, it.width * sx), hh = Math.max(1, it.height * sy);
-      if (it.kind === 'heading') {
-        ctx.fillStyle = 'rgba(186, 206, 234, 0.42)';
-        var barW = Math.min(ww, Math.max(8, ww * (0.55 + 0.3 * fastRand(i, 5))));
-        ctx.fillRect(x, y + hh * 0.35, barW, Math.max(1, hh * 0.3));
-        continue;
-      }
-      if (it.kind === 'brain') {
-        this._paintVhsBrainPatch(ctx, x, y, ww, hh, t);
-        continue;
-      }
-      if (it.kind === 'sidebar' || it.kind === 'bar' || it.kind === 'panel') {
-        ctx.fillStyle = it.kind === 'panel' ? 'rgba(22, 27, 37, 0.72)' :
-          'rgba(14, 17, 24, 0.82)';
-        ctx.fillRect(x, y, ww, hh);
-      } else if (it.bg && it.bg !== 'rgba(0, 0, 0, 0)' && it.bg !== 'transparent') {
-        try {
-          ctx.globalAlpha = 0.55;
-          ctx.fillStyle = it.bg;
-          ctx.fillRect(x, y, ww, hh);
-          ctx.globalAlpha = 1;
-        } catch (e) {}
-      }
-      // Draw only real borders; borderless panels can inherit light text
-      // color in computed borderTopColor and must not create invented frames.
-      if (it.bw > 0) {
-        var strokeCol = it.border && it.border !== 'rgba(0, 0, 0, 0)' &&
-          it.border !== 'rgb(229, 231, 235)' && it.border !== 'rgb(255, 255, 255)'
-          ? it.border : 'rgba(142, 164, 198, 0.30)';
-        ctx.strokeStyle = strokeCol;
-        ctx.globalAlpha = it.kind === 'panel' ? 0.42 : 0.55;
-        ctx.lineWidth = Math.max(1, Math.min(2, it.bw * Math.max(sx, sy)));
-        ctx.strokeRect(x + 0.5, y + 0.5,
-          Math.max(1, ww - 1), Math.max(1, hh - 1));
-        ctx.globalAlpha = 1;
+    // 2) Live background field (copied same-tick at VHS cadence). A missing
+    // or lost field falls back safely to the hatch/interference signal below.
+    var field = (this._vhsFieldValid && this._vhsFieldCanvas)
+      ? this._vhsFieldCanvas : this.bgCanvas;
+    if (field && field !== canvas && field !== this.vendor.vhsOutput &&
+        field.width && field.height && !this.glLost) {
+      ctx.save();
+      try {
+        ctx.globalAlpha = 0.32;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(field, 0, 0, targetW, targetH);
+      } finally {
+        ctx.restore();
       }
     }
     // 3) Spatial horizontal dashes/bits of varied length (not one looping band).
@@ -2158,46 +2174,15 @@
     ctx.restore();
   };
 
-  Scene.prototype._paintVhsBrainPatch = function (ctx, x, y, w, h, t) {
-    if (w < 4 || h < 4) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(28, 44, 72, 0.62)';
-    ctx.fillRect(x, y, w, h);
-    var step = 2;
-    var cols = Math.max(1, Math.floor(w / step));
-    var rows = Math.max(1, Math.floor(h / step));
-    var stepT = Math.floor(t * 8);
-    for (var ry = 0; ry < rows; ry++) {
-      var py = y + ry * step;
-      for (var cx = 0; cx < cols; cx++) {
-        var n = fastRand(cx * 3 + 7, ry * 5 + stepT * 3 + 11);
-        var n2 = fastRand(cx + 21, ry * 2 + Math.floor(stepT / 2));
-        if (n < 0.45 + n2 * 0.3) continue;
-        var lum = 120 + Math.floor(n2 * 120);
-        var alpha = 0.16 + n * 0.45;
-        ctx.fillStyle = 'rgba(' + Math.floor(lum * 0.76) + ',' +
-          Math.floor(lum * 0.88) + ',' + Math.min(255, Math.floor(lum * 1.02)) + ',' +
-          alpha.toFixed(3) + ')';
-        var run = n2 > 0.75 ? 2 : 1;
-        ctx.fillRect(x + cx * step, py, step * run, 1);
-      }
-    }
-    ctx.restore();
-  };
-
   Scene.prototype._updateVhsSourceIfNeeded = function (ms, force) {
     if (!this.vendor.vhs || this.reduced || this._mode() === 'off' || !this.visible) return;
     if (!this.vendor.vhs.invalidateSource) return;
-    var period = this._budget.vhs >= 2 ? 300 : (this._budget.vhs >= 1 ? 200 : 120);
+    var period = this._vhsSourcePeriod();
     if (!force && this._vhsSourceAt && Math.abs(ms - this._vhsSourceAt) < period) return;
     this._vhsSourceAt = ms || nowMs();
     var src = this.vendor.vhsSource;
     var out = this.vendor.vhsOutput;
     if (!src || !out) return;
-    this._collectVhsGeometry(!!force);
     this._drawVhsSignal(src, out.width || 640, out.height || 360, this.sceneTime);
     try { this.vendor.vhs.invalidateSource(); } catch (e) {}
   };
@@ -2215,15 +2200,13 @@
       // Recreate only the lost WebGL context; page/state/native DOM untouched.
       try { if (self.vendor.vhs) self.vendor.vhs.destroy(); } catch (e) {}
       self.vendor.vhs = null;
-      self._vhsGeomDirty = true;
       self._refreshVhs();
     }, false);
   };
 
   Scene.prototype.invalidateVhs = function () {
     // Keep the engine and its time/phase; only refresh the safe signal source.
-    this._vhsGeomDirty = true;
-    this._vhsEls = [];
+    this._vhsFieldAt = 0;
     var out = this.vendor.vhsOutput;
     if (out && out.style) out.style.visibility = 'visible';
     if (this.vendor.vhs) this._updateVhsSourceIfNeeded(0, true);
@@ -2242,11 +2225,9 @@
     if (!src) {
       src = document.createElement('canvas');
       this.vendor.vhsSource = src;
-      this._vhsGeomDirty = true;
     }
     if (!this.vendor.vhs) {
       var box = this.root.querySelector('.nc-vhs');
-      this._collectVhsGeometry(true);
       this._drawVhsSignal(src, out.width || 640, out.height || 360, this.sceneTime);
       try {
         this.vendor.vhs = NeuralVendor.createVHS({
@@ -2261,6 +2242,7 @@
       } catch (e) { this.vendor.vhs = null; }
       if (!this.vendor.vhs) {
         if (box) box.classList.remove('has-engine');
+        this._syncVhsGrainFallback();
         return;
       }
       if (box) box.classList.add('has-engine');
@@ -2269,9 +2251,8 @@
       this._vhsSourceAt = nowMs();
       this._bindVhsContextHandlers(out);
     } else {
-      // Refresh geometry/source only; never recreate the WebGL context or
+      // Refresh the field source only; never recreate the WebGL context or
       // reset the tape time phase on route/resize/modal changes.
-      this._vhsGeomDirty = true;
     }
     this._updateVhsSourceIfNeeded(0, true);
   };
@@ -3905,7 +3886,6 @@
   };
 
   Scene.prototype._onScroll = function () {
-    this._vhsGeomDirty = true;
     if (this.reduced || this._mode() === 'off') return;
     var scroller = this.vendor.scrollHost || this.scrollHost;
     if (!scroller || !this.vendor.scrollEngine) return;
@@ -3988,7 +3968,6 @@
     this._scrollSourceTop = null;
     this._scrollBuiltTop = null;
     this._cancelLocalTransitions('route');
-    this._vhsGeomDirty = true;
     if (this.vendor.vhs) this._updateVhsSourceIfNeeded(0, true);
   };
 

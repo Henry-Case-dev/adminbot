@@ -114,9 +114,10 @@ assert.ok(/size: 2\.0/.test(SCENE) && /fade: 1\.0/.test(SCENE) &&
   'FX-01 tuned original Canvas UI options preserve anchored scatter/lag mechanics');
 assert.ok(SCENE.indexOf("this.root.setAttribute('data-scroll-effect', '1')") >= 0 &&
   SCENE.indexOf("this.root.removeAttribute('data-scroll-effect')") >= 0 &&
-  /\.app-shell\[data-scroll-effect="1"\] \.nc-bg canvas/.test(CSS) &&
-  /\.app-shell\[data-scroll-effect="1"\] \.nc-vhs-output/.test(CSS),
-  'FX-01 active frontier lowers competing background/VHS noise, restored on settle');
+  !/\.app-shell\[data-scroll-effect="1"\] \.nc-bg canvas/.test(CSS) &&
+  !/\.app-shell\[data-scroll-effect="1"\] \.nc-vhs-output/.test(CSS) &&
+  CSS.indexOf('data-scroll-effect="1"') < 0,
+  'FX-01/BG2 scroll frontier keeps resting background/VHS exposure without global brightness jumps');
 assert.ok(SCROLL_SRC.indexOf('uniform float uAlphaMask') >= 0 &&
   SELECT_SRC.indexOf('createParticleSelect') >= 0 &&
   SCENE.indexOf('_setInternalMode') >= 0 &&

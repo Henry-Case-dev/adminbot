@@ -254,9 +254,10 @@ html[data-neural-ui] .app-shell[data-vhs="off"] .nc-vhs {
 .nc-vhs::after {
   content: "";
   position: absolute;
-  inset: -20%;
-  background-image: url("/static/neural/vhs-grain.png?v=1");
-  background-size: 96px 96px;
+  inset: 0;
+  background-image: var(--nc-vhs-grain, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   opacity: 0.35;
   animation: none;
 }
@@ -1566,15 +1567,6 @@ html[data-neural-ui] .nc-vhs::before {
   );
   opacity: 0.9;
 }
-html[data-neural-ui] .nc-vhs::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background-image: url("/static/neural/vhs-grain.png?v=1");
-  background-size: 96px 96px;
-  opacity: 0.35;
-  animation: none;
-}
 html[data-neural-ui] .nc-vhs__track {
   position: absolute;
   left: -4%;
@@ -2648,13 +2640,6 @@ html[data-neural-ui] .nc-vhs::before {
     transparent 3px
   );
   opacity: 0.92;
-}
-html[data-neural-ui] .nc-vhs::after {
-  content: ""; position: absolute; inset: -20%;
-  background-image: url("/static/neural/vhs-grain.png?v=1");
-  background-size: 96px 96px;
-  opacity: 0.36;
-  animation: none;
 }
 html[data-neural-ui] .nc-vhs__track {
   position: absolute; left: -4%; right: -4%; height: 30px; top: 12%;
@@ -3774,8 +3759,7 @@ html[data-neural-ui] .nc-vhs::before {
   opacity: 0.5;
 }
 html[data-neural-ui] .nc-vhs::after {
-  background-image: url("/static/neural/vhs-grain.png?v=1");
-  background-size: 128px 128px;
+  inset: 0;
   opacity: 0.12;
   animation: none !important;
 }
@@ -4132,15 +4116,8 @@ html[data-neural-ui] #scope-panel {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* While the scroll frontier actively transforms content, lower the competing
-   background hatch/VHS intensity so dust/glyphs remain readable. */
-html[data-neural-ui] .app-shell[data-scroll-effect="1"] .nc-bg canvas {
-  opacity: calc(var(--nc-bg-opacity) * 0.62) !important;
-  filter: contrast(1.0) !important;
-}
-html[data-neural-ui] .app-shell[data-scroll-effect="1"] .nc-vhs-output {
-  opacity: 0.12;
-}
+/* The scroll frontier keeps the resting background/VHS exposure unchanged:
+   no global brightness/opacity jumps during data-scroll-effect transitions. */
 /* Reduced motion: static composition, no effect-dependent readability. */
 @media (prefers-reduced-motion: reduce) {
   html[data-neural-ui] .nc-vhs-output { display: none !important; }

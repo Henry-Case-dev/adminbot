@@ -199,11 +199,20 @@ function pngRows(file) {
     };
     const fakeCtx = {
       _buf: null,
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      save: function () {},
+      restore: function () {},
       createImageData: function (w, h) {
         return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
       },
       putImageData: function (img) { this._lastImg = img; },
-      clearRect: function () {}, drawImage: function () { this._draws = (this._draws || 0) + 1; },
+      clearRect: function () {},
+      drawImage: function () {
+        this._draws = (this._draws || 0) + 1;
+        this._smoothAtDraw = this.imageSmoothingEnabled;
+        this._qualityAtDraw = this.imageSmoothingQuality;
+      },
     };
     const s = new Scene({});
     s.cssW = 1440; s.cssH = 900;
@@ -235,6 +244,10 @@ function pngRows(file) {
     assert.strictEqual(s._buf.width, firstBufW, 'T02 fallback reuses offscreen canvas');
     assert.ok((fakeCtx._draws || 0) === drawsAfterFirst + 1,
       'T02 fallback draws through shared offscreen buffer');
+    assert.strictEqual(fakeCtx._smoothAtDraw, true,
+      'T02 fallback output upscales with smoothing enabled');
+    assert.strictEqual(fakeCtx._qualityAtDraw, 'high',
+      'T02 fallback output uses high smoothing quality');
   }
 
   // ── U01 real vendored ascii.rest + adapter ──────────────────────────────
@@ -354,8 +367,11 @@ function pngRows(file) {
       'P05 scene never captures the whole document/root');
     assert.ok(SCENE_SRC.indexOf('raster: true') >= 0 &&
       SCENE_SRC.indexOf('_drawVhsSignal') >= 0 &&
-      SCENE_SRC.indexOf('_collectVhsGeometry') >= 0,
-      'V01 VHS uses original shader over a live safe geometry-linked signal source');
+      SCENE_SRC.indexOf('_prepareVhsField') >= 0 &&
+      SCENE_SRC.indexOf('_syncVhsGrainFallback') >= 0 &&
+      SCENE_SRC.indexOf('_collectVhsGeometry') < 0 &&
+      SCENE_SRC.indexOf('_paintVhsBrainPatch') < 0,
+      'V01 VHS uses original shader over the live background field (no DOM geometry walk)');
     assert.ok(SCENE_SRC.indexOf('coverAlpha: true') >= 0 &&
       /_scrollRowTarget/.test(SCENE_SRC) &&
       /_prewarmScrollNext/.test(SCENE_SRC),

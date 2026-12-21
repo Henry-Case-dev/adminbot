@@ -203,8 +203,9 @@ assert.ok(SCENE.indexOf('_drawBrainNoise') >= 0 && SCENE.indexOf('BRAIN_FRAMES')
   'B02/B03 64-frame brain cycle, local cold noise and static fallback');
 assert.ok(SCENE.indexOf("'neural.vhs'") < 0 &&
   SCENE.indexOf('neural-vhs-off') < 0 &&
-  SCENE.indexOf('vhsObserver') >= 0,
-  'V01/V02 no legacy vhs preference; no DOM snapshot observer path used');
+  SCENE.indexOf('vhsObserver') < 0 &&
+  SCENE.indexOf('_syncVhsGrainFallback') >= 0,
+  'V01/V02 no legacy vhs preference; no DOM snapshot/geometry observer path used');
 
 // ── 3. Root state/computed/methods for effects + VHS + status summary ────
 assert.strictEqual('neuralQuality' in data, false,

@@ -232,10 +232,11 @@ assert.ok(SCENE.indexOf("data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 0")
 }
 
 // ── 4. VHS source tune
-assert.ok(/if \(it\.bw > 0\)/.test(SCENE) &&
-  SCENE.indexOf('rgb(229, 231, 235)') >= 0 &&
-  /globalAlpha = 0\.34/.test(SCENE),
-  'A-V01 no invented bright borderless outlines; hatch amplitude reduced');
+assert.ok(/globalAlpha = 0\.34/.test(SCENE) &&
+  /ctx\.globalAlpha = 0\.32/.test(SCENE) &&
+  SCENE.indexOf('_collectVhsGeometry') < 0 &&
+  !/if \(it\.bw > 0\)/.test(SCENE),
+  'A-V01 VHS uses field source without invented outlines; hatch/field amplitudes preserved');
 
 // ── 5. ASCII coordinator timebase + phase continuity + widgets
 {
