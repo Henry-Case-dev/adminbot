@@ -606,7 +606,25 @@ class TestR05Extraction:
                 ("Суд оправдал Братова.\n\nОправдали мужчину.",
                  "Братова", "мужчину"),
                 ("Суд оправдал материалы.\n\nОправдали женщину.",
-                 "материалы", "женщину")):
+                 "материалы", "женщину"),
+                ("Суд оправдал гражданина.\n\nСуд оправдал гражданку.",
+                 "гражданина", "гражданку"),
+                ("Суд оправдал гражданина.\n\nОправдали гражданку.",
+                 "гражданина", "гражданку"),
+                ("Суд оправдал гражданку.\n\nСуд оправдал гражданина.",
+                 "гражданку", "гражданина"),
+                ("Гражданина оправдали.\n\nГражданку оправдали.",
+                 "Гражданина", "Гражданку"),
+                ("Суд признал гражданина виновным.\n\nСуд признал "
+                 "гражданку виновной.", "гражданина", "гражданку"),
+                ("Суд оправдал материалы.\n\nСуд оправдал материю.",
+                 "материалы", "материю"),
+                ("Суд оправдал материалы.\n\nОправдали материю.",
+                 "материалы", "материю"),
+                ("Суд оправдал Иванова.\n\nСуд оправдал Ивановича.",
+                 "Иванова", "Ивановича"),
+                ("Суд признал компанию виновной.\n\nСуд признал компанию "
+                 "виновным.", "виновной", "виновным")):
             units = _units(text)
             assert len(units) == 2, (text, [u.text for u in units])
             assert all(len(u.source_fragments) == 1 for u in units)
@@ -619,6 +637,11 @@ class TestR05Extraction:
         assert len(same) == 1 and len(same[0].source_fragments) >= 2
         for text in (
                 "Суд оправдал инженера.\n\nОправдали инженера.",
+                "Суд оправдал банк.\n\nОправдали банк.",
+                "Суд оправдал материалы.\n\nОправдали материалы.",
+                "Суд оправдал Иванова.\n\nОправдали Иванова.",
+                "Суд оправдал Иванова.\n\nИванова оправдали.",
+                "Суд оправдал Братова.\n\nОправдали Братова.",
                 "Суд оправдал мать.\n\nОправдали женщину.",
                 "Суд оправдал брата.\n\nОправдали мужчину.",
                 "Суд оправдал сестру.\n\nОправдали женщину.",
@@ -2080,6 +2103,24 @@ class TestR05FinalWriterAndInterfaxAcceptance:
             joined = " ".join(q.text.lower() for q in plan.queries)
             assert joined == expected_query, (text, joined)
             assert units[0].timeframe.lower() == expected
+        for text, expected, expected_query in (
+                ("March 5 steps forward in 2025.", "2025",
+                 "march steps forward 5 2025"),
+                ("March 5 workers to the site in 2025.", "2025",
+                 "march workers site 5 2025"),
+                ("March 5 soldiers to the square.", "",
+                 "march soldiers square 5"),
+                ("The band called March 3 performed.", "",
+                 "band called march performed 3"),
+                ("May 5 kilometers be walked by the team?", "",
+                 "may kilometers walked team 5"),
+                ("March 3 miles before noon.", "",
+                 "march miles noon 3")):
+            units = _units(text)
+            assert units[0].timeframe == expected, (text, units[0].timeframe)
+            assert units[0].event_at is None, (text, units[0].event_at)
+            joined = " ".join(q.text.lower() for q in _plan(text).queries)
+            assert joined == expected_query, (text, joined)
         for text, expected in (
                 ("The company reported on May 5, 2024 strong growth.",
                  "on May 5, 2024"),

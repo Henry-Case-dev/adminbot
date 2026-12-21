@@ -1417,8 +1417,15 @@ def _dedupe_signature(text: str) -> tuple:
     )
 
 
+def _dedupe_token(word: str) -> str:
+    """Полный нормализованный токен для сравнения аргументов (без клипа
+    ``term_key`` до 6 символов, иначе «гражданина»/«гражданку»,
+    «материалы»/«материю», «Иванова»/«Ивановича» схлопываются)."""
+    return str(word or "").lower().replace("ё", "е")
+
+
 def _dedupe_args(text: str) -> tuple[set[str], set[str], set[str]] | None:
-    """(subject, object, extra) содержательные основы вокруг сказуемого.
+    """(subject, object, extra) содержательные токены вокруг сказуемого.
 
     Используется только для смыслового слияния: разные подлежащие
     (Иванов/Петров), дополнения (инженера/врача, мужчину/женщину) и
@@ -1436,8 +1443,8 @@ def _dedupe_args(text: str) -> tuple[set[str], set[str], set[str]] | None:
     if not preds:
         return None
     first, last = preds[0], preds[-1]
-    before = [term_key(w) for w in words[:first] if term_key(w)]
-    after = [term_key(w) for w in words[last + 1:] if term_key(w)]
+    before = [_dedupe_token(w) for w in words[:first] if _dedupe_token(w)]
+    after = [_dedupe_token(w) for w in words[last + 1:] if _dedupe_token(w)]
     if after:
         subject, obj = set(before), set(after)
     else:
@@ -1526,19 +1533,46 @@ def _generic_object_gender(text: str) -> str | None:
     return None
 
 
+def _object_person_infos(text: str) -> list[tuple[str, bool]]:
+    out: list[tuple[str, bool]] = []
+    for word, safe_common in _raw_object_words(text):
+        if not safe_common:
+            continue
+        info = _person_term_info(word)
+        if info:
+            out.append(info)
+    return out
+
+
 def _object_has_gender(text: str, gender: str) -> bool:
     """Есть ли в дополнении уверенный человек-термин того же рода.
 
     Неизвестные/собственные фамилии и неодушевлённые объекты сюда не
     попадают: для них слияние допустимо только при точном равенстве объекта.
+    Если уверенные человек-термины есть, их род должен быть единым и
+    совпадать с generic-родом короткого финала.
     """
-    for word, safe_common in _raw_object_words(text):
-        if not safe_common:
-            continue
-        info = _person_term_info(word)
-        if info and info[0] == gender:
-            return True
-    return False
+    infos = _object_person_infos(text)
+    if not infos:
+        return False
+    genders = {info[0] for info in infos}
+    return len(genders) == 1 and genders == {gender}
+
+
+def _object_person_gate_compatible(text: str, old_text: str) -> bool:
+    """Гейт человек-терминов для всех merge-веток: при наличии уверенного
+    термина с другой стороны должен быть уверенный термин того же рода;
+    неизвестные/собственные/неодушевлённые объекты не смешиваются с людьми."""
+    left = _object_person_infos(text)
+    right = _object_person_infos(old_text)
+    if not left and not right:
+        return True
+    if not left or not right:
+        return False
+    left_genders = {info[0] for info in left}
+    right_genders = {info[0] for info in right}
+    return (len(left_genders) == 1 and len(right_genders) == 1
+            and left_genders == right_genders)
 
 
 def _adverb_like_token(token: str) -> bool:
@@ -1560,6 +1594,8 @@ def _dedupe_args_compatible(text: str, old_text: str,
         return True
     subj_l, obj_l, _ = left
     subj_r, obj_r, _ = right
+    if not _object_person_gate_compatible(text, old_text):
+        return False
     # Дополнение должно совпадать; допустимо только адвербиальное уточнение.
     if obj_l != obj_r:
         shared = obj_l & obj_r
@@ -1590,10 +1626,12 @@ def _dedupe_args_compatible(text: str, old_text: str,
                                           str(text or "").lower().replace("ё", "е"))]
             raw_r = [w for w in re.findall(r"[0-9a-zа-я]+",
                                           str(old_text or "").lower().replace("ё", "е"))]
-            if only_l and not all(any(k == term_key(w) and _adverb_like_token(w)
+            if only_l and not all(any(k == _dedupe_token(w)
+                                      and _adverb_like_token(w)
                                       for w in raw_l) for k in only_l):
                 return False
-            if only_r and not all(any(k == term_key(w) and _adverb_like_token(w)
+            if only_r and not all(any(k == _dedupe_token(w)
+                                      and _adverb_like_token(w)
                                       for w in raw_r) for k in only_r):
                 return False
     # Подлежащее: одно может быть опущено/уточнено, но не заменено.
@@ -1642,6 +1680,10 @@ def _dedupe_fragments(fragments: list[dict]) -> list[dict]:
                     and norm != old_norm):
                 continue
             if norm == old_norm or norm in old_norm or old_norm in norm:
+                if not _dedupe_args_compatible(
+                        text, old_text, str(frag.get("kind") or ""),
+                        str(existing.get("kind") or "")):
+                    continue
                 existing["source_fragments"] = tuple(dict.fromkeys(
                     tuple(existing.get("source_fragments") or (old_text,))
                     + tuple(frag.get("source_fragments") or (text,))
@@ -1875,10 +1917,6 @@ _EN_DATE_PART_TITLE = (
 _EN_PERIOD_RE = re.compile(
     r"\b(?i:from|between)\s+(?P<start>" + _EN_DATE_PART_TITLE + r")"
     r"\s+(?i:to|and|through|until)\s+(?P<end>" + _EN_DATE_PART_TITLE + r")\b")
-_EN_MEASURE_AFTER_DAY_RE = re.compile(
-    r"\s+(?:kilometers?|kilometres?|miles?|km|meters?|metres?|"
-    r"percent|people|persons?|minutes?|hours?|days?|weeks?|months?|"
-    r"years?|tons?|kilograms?|kg|dollars?|cents?)\b", re.IGNORECASE)
 _TZ_RE = re.compile(
     r"\b(UTC|GMT|MSK|EST|EDT|PST|CET|CEST|по Москве|по Нью-Йорку)\b",
     re.IGNORECASE)
@@ -2008,49 +2046,39 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
         after = low[end:]
         prep_match = _EN_DATE_PREP_RE.search(before)
         prep = prep_match.group(0).strip() if prep_match else ""
-        # День после месяца: "May 5", "May 5, 2024".
+        # День после месяца — только с запятой и СРАЗУ следующим годом:
+        # "May 5, 2024" / "Mar 5, 2024".
         day_after = re.match(
-            r"\s*,?\s*(\d{1,2})(?![0-9])(?:\s*,?\s*((?:19|20)\d{2}))?",
-            after)
-        # День до месяца: "5 May", "on 5 May 2024".
-        day_before = re.search(
-            r"(?<!\d)(\d{1,2})\s*$", before)
+            r"\s+(\d{1,2})\s*,\s*((?:19|20)\d{2})(?![0-9])", after)
+        # День до месяца — только с СРАЗУ следующим годом: "5 May 2024".
+        day_before = re.search(r"(?<!\d)(\d{1,2})\s*$", before)
         # Год сразу после месяца: "May 2024" / "May, 2024".
         year_after = re.match(
             r"\s*,?\s*((?:19|20)\d{2})(?![0-9])", after)
-        # Год после дня/месяца: "5 May 2024".
-        year_after_day = re.match(
-            r"\s*,?\s*((?:19|20)\d{2})(?![0-9])", after)
+        raw_day_after = re.match(r"\s+(\d{1,2})(?![0-9])", after)
         day: int | None = None
         year_token: str | None = None
         if day_after:
             day = int(day_after.group(1))
             year_token = day_after.group(2)
             end_pos = end + day_after.end()
-            if not year_token and _EN_MEASURE_AFTER_DAY_RE.match(
-                    after[day_after.end():]):
-                # «March 5 kilometers» — количество, не дата.
-                continue
-        elif day_before:
+        elif day_before and year_after:
             day = int(day_before.group(1))
             start = start - (len(before) - day_before.start())
-            end_pos = end
-            if year_after_day:
-                year_token = year_after_day.group(1)
-                end_pos = end + year_after_day.end()
-            elif _EN_MEASURE_AFTER_DAY_RE.match(after):
-                continue
-        elif year_after:
             year_token = year_after.group(1)
             end_pos = end + year_after.end()
-        elif prep:
+        elif (not raw_day_after and not day_before and year_after):
+            year_token = year_after.group(1)
+            end_pos = end + year_after.end()
+        elif prep and not raw_day_after and not day_before:
             # "in May", "during March": месяц без числа/года — допустим
             # только с датовым предлогом; иначе это модальный/обычный глагол
-            # ("the company may report...").
+            # ("the company may report..."), имя ("band called March 3")
+            # или число/количество ("March 5 workers").
             end_pos = end
         else:
-            # Слово-месяц без даты, предлога и числа не timeframe
-            # (modal "may", verb "march" и т.п.).
+            # Неполная/недатированная конструкция month+number, далёкий
+            # год в другом предложении, имя/глагол — не timeframe.
             continue
         phrase_start = start
         if prep:
