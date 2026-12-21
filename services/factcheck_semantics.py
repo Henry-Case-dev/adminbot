@@ -292,6 +292,15 @@ def _numeric_assertion_kind(assertion) -> str:
         return _NUMERIC_KIND_ALIASES.get(raw, "")
     if str(assertion.get("operation") or "").strip() or assertion.get("operands"):
         return "calculation"
+    # Legacy/partial structured shape fallback: a bare 4-digit year or a bare
+    # formal date is unambiguous without lexical semantics.
+    val = str(assertion.get("value") or "").strip()
+    has_quant = any(str(assertion.get(k) or "").strip()
+                    for k in ("object", "metric", "unit", "sign"))
+    if not has_quant and re.fullmatch(r"\d{4}", val):
+        return "year"
+    if not has_quant and _canon_date_token(val):
+        return "date"
     return "quantity"
 
 
@@ -1682,11 +1691,22 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                     results.append("numeric_not_in_specific_source")
                     continue
             if relation in ("support", "partial"):
-                if mentions or _canon_source_text_dates(source_text):
-                    if not _source_contains_temporal(
-                            assertion, kind, mentions, source_text):
+                if kind == "date":
+                    # Natural-language dates ("20 октября 1973") are not
+                    # formal numeric tokens; semantic assessment owns that
+                    # form. Only reject when a formal date token is present
+                    # in the source and differs from the claimed date.
+                    formal = [m for m in mentions
+                              if m.get("is_date") or _canon_date_token(
+                                  m.get("raw") or m.get("value"))]
+                    if formal and not _source_contains_temporal(
+                            assertion, kind, formal, source_text):
                         results.append("numeric_not_in_specific_source")
                         continue
+                elif mentions and not _source_contains_temporal(
+                        assertion, kind, mentions, source_text):
+                    results.append("numeric_not_in_specific_source")
+                    continue
             results.append(None)
             continue
         # Quantitative/count/rate/change/calculation.
@@ -2468,6 +2488,7 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
             "publication_kind": r.get("publication_kind", ""),
             "independence_group": r.get("independence_group", ""),
             "independent": bool(r.get("independent", True)),
+            "origin_chain": r.get("origin_chain", ""),
             "media_note": r.get("media_note"),
         })
     caveats = {}

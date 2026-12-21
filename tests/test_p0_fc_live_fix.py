@@ -309,6 +309,8 @@ def test_provenance_chain_grouping_and_evidence_row_propagation():
     assert ev[0].independence_group
     assert ev[0].independence_group == ev[1].independence_group
     assert ev[0].independent is True and ev[1].independent is False
+    assert ev[0].origin_chain == "press-release-1"
+    assert ev[1].origin_chain == "press-release-1"
 
 
 def test_gap_notes_and_renderer_avoid_internal_codes_truncation_duplication():
@@ -385,3 +387,80 @@ def test_service_prompt_contracts_cover_kind_meta_and_primary_queries():
     assert "перепоста" in tf.TEMPORAL_ANALYST_SYSTEM
     from services import factcheck_orchestrator as o
     assert "посчитай" in o.FACTCHECK_SUBJECT_SYSTEM_PROMPT
+
+
+def test_writer_verification_uses_plain_json_client_not_tool_loop():
+    from services import factcheck_service as fsvc
+    import json
+
+    class _LLM:
+        def __init__(self):
+            self.calls = []
+
+        async def generate(self, messages, **kw):
+            self.calls.append(kw)
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": "Факт установлен.",
+                              "claim_ids": ["c1"],
+                              "evidence_ids": ["ev-1"]}],
+                "numeric_bindings": [],
+            }, ensure_ascii=False)
+
+        async def generate_chat(self, *a, **kw):
+            raise AssertionError("data-only verify must not use tool loop")
+
+    class _Router:
+        async def dispatch(self, *a, **kw):
+            raise AssertionError("data-only verify must not dispatch tools")
+
+    llm = _LLM()
+    svc = fsvc.FactCheckService(aggregator=None, llm=llm,
+                                tool_router=_Router())
+    claim = sem.SemanticClaim("c1", "Факт установлен.")
+    res = asyncio.run(svc.verify_factcheck_writer(
+        final_text="Факт установлен.", claims=[claim],
+        evidence_rows=({"evidence_id": "ev-1", "url": "https://e/a",
+                        "support": "Факт установлен.", "opened": True},),
+        known_claim_ids={"c1"}, known_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, chat_id=CHAT))
+    assert res.ok
+    assert llm.calls and llm.calls[0]["step"] == "semantic_verify_writer"
+
+
+def test_scope_deduplicates_identical_request_and_material():
+    class _LLM:
+        def __init__(self):
+            self.payloads = []
+
+        async def generate(self, messages, **kw):
+            self.payloads.append(str(messages[-1].get("content") or ""))
+            return ('{"claims": [{"fragment_ids": ["src-1"], '
+                    '"text": "Один тезис.", "role": "fact", '
+                    '"claim_type": "fact"}], "exclusions": [], '
+                    '"queries": [{"text": "Один тезис.", '
+                    '"purpose": "base", "public_safe": true}], '
+                    '"public_search_blocked": false}')
+
+    llm = _LLM()
+    scope = asyncio.run(sem.analyze_scope(
+        llm, material_text="Один тезис.", request_text="Один тезис."))
+    assert len(scope.claims) == 1 and scope.claims[0].text == "Один тезис."
+    assert "<request></request>" in llm.payloads[0]
+
+
+def test_natural_language_date_source_and_legacy_bare_year_shape():
+    claim = sem.SemanticClaim(
+        "c1", "Официальное открытие состоялось 20 октября 1973 года.",
+        numeric_assertions=({"kind": "date", "value": "1973-10-20"},))
+    assessment = sem.PassageAssessment(
+        "c1", "doc-1", "part-1", "support", "совпадает",
+        quote="Официальное открытие состоялось 20 октября 1973 года.")
+    assert sem.numeric_claim_problem(
+        claim, assessment,
+        "Официальное открытие состоялось 20 октября 1973 года.") is None
+    # Bare legacy year/date assertion without model kind does not get
+    # rejected as an incomplete quantitative tuple.
+    assert sem.validate_numeric_assertion({"value": 1961})[0] is True
+    assert sem.validate_numeric_assertion(
+        {"value": "2026-12-18"})[0] is True

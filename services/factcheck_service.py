@@ -564,6 +564,7 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
                     "independence_group": str(getattr(
                         item, "independence_group", "") or ""),
                     "independent": bool(getattr(item, "independent", True)),
+                    "origin_chain": str(getattr(item, "origin_chain", "") or ""),
                 }
     enriched = []
     for row in rows:
@@ -586,6 +587,8 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
                 row.get("publication_kind_basis", "")),
             "independence_group": prov.get("independence_group", ""),
             "independent": prov.get("independent", True),
+            "origin_chain": prov.get("origin_chain",
+                                     row.get("origin_chain", "")),
         })
     return _pack_evidence(enriched, budget_chars=budget, route=route,
                           degrade_rows=_temporal_max_evidence())
@@ -5479,6 +5482,7 @@ class FactCheckService:
                 "publication_kind": row.get("publication_kind", ""),
                 "independence_group": row.get("independence_group", ""),
                 "independent": bool(row.get("independent", True)),
+                "origin_chain": row.get("origin_chain", ""),
                 "support": support,
             })
         if source_rows:

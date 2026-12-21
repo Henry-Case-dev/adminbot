@@ -561,6 +561,8 @@ class ClaimEvidence:
     #: FCT-405: группа копий одной публикации и независимость в её пределах
     independence_group: str = ""
     independent: bool = True
+    #: model-provided origin chain label (e.g. shared press release), if any
+    origin_chain: str = ""
     #: FCT-502: откуда дата (provider|page|"") и её статус (known|unknown)
     published_at_source: str = ""
     date_status: str = "unknown"
@@ -610,6 +612,7 @@ class ClaimEvidence:
             "role_basis": self.role_basis,
             "independence_group": self.independence_group,
             "independent": self.independent,
+            "origin_chain": self.origin_chain,
             "published_at_source": self.published_at_source,
             "date_status": self.date_status,
             # FCT-023/501/702 (аддитивно): форма, раздельные даты, медиа.
@@ -2851,10 +2854,20 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 _union(_first_chain_doc[key], did)
             else:
                 _first_chain_doc[key] = did
+    chain_labels: dict[str, str] = {}
+    for doc in documents:
+        meta = assessment_docs.get(doc.doc_id) if isinstance(assessment_docs, dict) else None
+        if isinstance(meta, dict):
+            label = str(meta.get("origin_chain") or "").strip()
+            if label:
+                chain_labels[doc.doc_id] = label
     for did in _doc_ids:
         root = _find(did)
-        chain_groups[did] = root if _parent[root] != root or any(
-            _find(other) == root and other != root for other in _doc_ids) else ""
+        if _parent[root] != root or any(
+                _find(other) == root and other != root for other in _doc_ids):
+            chain_groups[did] = root
+        else:
+            chain_groups[did] = ""
     first_by_chain: dict[str, str] = {}
 
     for claim in claims:
@@ -2934,6 +2947,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 material_role=str(getattr(a, "material_role", "")
                                   or MATERIAL_ROLE_UNKNOWN),
                 role_basis=f"model:{relation}", independence_group=group,
+                origin_chain=(chain_labels.get(did) or
+                              str(getattr(a, "origin_chain", "") or "")),
                 publication_kind=str(getattr(a, "publication_kind", "")
                                      or PUBLICATION_KIND_UNKNOWN),
                 publication_kind_basis=("model" if getattr(
