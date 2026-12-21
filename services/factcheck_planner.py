@@ -1685,6 +1685,29 @@ def _excerpt_from_html(html_text: str, *, limit: int | None = _EXCERPT_MAX_CHARS
 _PRIMARY_FETCH_MAX_BYTES = 1_000_000
 _PRIMARY_FETCH_TIMEOUT = 8.0
 
+#: Generic extraction-quality guard: short browser/JS challenge, access-denied
+#: or error placeholders are not readable document content (no claim/domain
+#: semantics; only page availability markers).
+_PAGE_UNAVAILABLE_RE = re.compile(
+    r"(checking your browser\s+before accessing|"
+    r"enable javascript(?:\s+and\s+cookies)?\s+to\s+continue|"
+    r"please confirm\s+that\s+you\s+are\s+not\s+a\s+robot|"
+    r"access\s+denied|request\s+blocked|request\s+could\s+not\s+be\s+satisfied|"
+    r"404\s+not\s+found|page\s+not\s+found|403\s+ERROR|"
+    r"payment_required|we're working on getting this fixed|"
+    r"please enable javascript|javascript\s+is\s+disabled|"
+    r"security\s+service\s+to\s+protect\s+itself\s+from\s+online\s+attacks|"
+    r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted)", re.IGNORECASE)
+
+
+def _looks_like_unusable_page(text: str) -> bool:
+    body = " ".join(str(text or "").split())
+    if not body:
+        return True
+    if len(body) < 3500 and _PAGE_UNAVAILABLE_RE.search(body):
+        return True
+    return False
+
 
 async def fetch_primary_evidence(url: str, *, fetch_text=None,
                                  max_bytes: int = _PRIMARY_FETCH_MAX_BYTES,
@@ -1735,6 +1758,11 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
     if not passage or len(passage) < 1:
         if meta is not None:
             meta["failure"] = "extract"
+        return None
+    if _looks_like_unusable_page(passage):
+        if meta is not None:
+            meta["failure"] = "extract"
+            meta["failure_code"] = "page_unavailable_or_challenge"
         return None
     published_at, _source = tf.parse_publication_date(html_text, url)
     if meta is not None:

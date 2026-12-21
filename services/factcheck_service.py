@@ -2930,6 +2930,10 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         not any(getattr(cov, "evidence", ()) for cov in cov_list)
         and not tuple(evidence or ()))
     preserve_analytical = bool(basis_marked)
+    has_contrary_coverage = any(
+        str(getattr(cov, "outcome", "") or "") in (
+            CLAIM_OUTCOME_REFUTED, CLAIM_OUTCOME_CONFLICTING)
+        for cov in cov_list)
     unresolved = False
     merged_parts: list[dict] = []
     for cov in cov_list:
@@ -2963,9 +2967,17 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             # Explicit per-part validator correction wins over coverage.
             part_verdict = validator_verdict
         validator_suppressed = False
-        if preserve_analytical:
+        _model_part_verdict = str(base.get("factual_verdict") or "")
+        _positive_override_conflict = (
+            _model_part_verdict == "supported"
+            and not no_server_evidence
+            and outcome in (CLAIM_OUTCOME_REFUTED,
+                            CLAIM_OUTCOME_CONFLICTING))
+        if preserve_analytical and not _positive_override_conflict:
             # Model analytical/logical conclusion with explicit basis and no
             # external evidence: coverage supplies status/link metadata only.
+            # A model-positive part cannot override server refuting/
+            # conflicting evidence (contradiction must stay visible).
             if base:
                 part = {
                     **{k: v for k, v in base.items()
@@ -3098,7 +3110,9 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # analytical conclusion and its part verdicts; coverage still contributes
     # IDs/status metadata.  Renderer exposes both; a later response may keep
     # the explicit basis disclaimer visible.
-    if basis_marked:
+    if basis_marked and not (
+            model_factual in ("supported", "mixed")
+            and has_contrary_coverage):
         factual = verdict.factual_verdict or factual
     if getattr(verdict, "validator_corrected_top", ""):
         factual = str(verdict.validator_corrected_top)
@@ -3820,7 +3834,8 @@ class FactCheckService:
                                    else None),
                 })
                 if cid and eid and opened and role in (
-                        "supports", "contradicts", "qualifies"):
+                        "supports", "contradicts", "qualifies",
+                        "background_only"):
                     link_map.setdefault(cid, set()).add(eid)
         if not ev_rows:
             emap = getattr(retrieval, "evidence_map", None)
@@ -5122,8 +5137,16 @@ class FactCheckService:
                 "Часть ответа не прошла проверку по источникам — ниже "
                 "показаны только подтверждённые утверждения.")
             verdict = dataclasses.replace(verdict, uncertainty=_unc)
+        _verbalize_reason = None
+        if not verdict_text:
+            if verification_out.get("rejected") and not fallback_used:
+                _verbalize_reason = "writer_verification_rejected"
+            elif fallback_used:
+                _verbalize_reason = "temporal_fallback_mode"
+            else:
+                _verbalize_reason = "verbalize_failed"
         trace.add("verbalize", "success" if verdict_text else "skipped",
-                  reason=None if verdict_text else "temporal_fallback_mode")
+                  reason=_verbalize_reason)
 
         if not verdict_text:
             verdict_text = self._temporal_fallback_text(
@@ -5740,7 +5763,7 @@ class FactCheckService:
                         (getattr(_cov, "evidence", ()) or ())
                         if str(e.evidence_id) and
                         str(e.role) in ("supports", "contradicts",
-                                        "qualifies"))
+                                        "qualifies", "background_only"))
             env_summary = (
                 f"factual={verdict.factual_verdict}; "
                 f"temporal={verdict.temporal_status}; "

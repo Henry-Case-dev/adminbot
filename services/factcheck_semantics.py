@@ -107,7 +107,7 @@ _NUM_TOKEN_RE = re.compile(
     r"(?P<date>" + _DATE_PATTERN + r")"
     r"|(?<![\w])(?:(?P<signword>минус|плюс)\s+)?"
     r"(?P<signsym>[-−+])?"
-    r"(?P<num>\d[\d\s\u00a0\u202f'.,]*\d|\d)",
+    r"(?P<num>\d(?:[\d\s\u00a0\u202f'.]|,(?=\d))*\d|\d)",
     re.IGNORECASE)
 _PREFIX_CURRENCY_RE = re.compile(
     r"[$€₽£]\s*$|\b(?:USD|EUR|RUB|GBP|CNY)\s*$", re.IGNORECASE)
@@ -480,6 +480,19 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
 - Не смешивай смену статуса/классификации/названия/учёта с физическим
   исключением из системы/состава или нахождением вне неё: сохраняй точную
   формулировку тезиса и не усиливай/не ослабляй её.
+- Не создавай meta-утверждения и пересказ задачи («Фактчек-тезис: ...»,
+  «Задача: ...», повтор команды) в claims/request_claims. Если в материале уже
+  есть проверяемые утверждения, request_claims не дублирует и не
+  пересказывает их; отдельный request_claim нужен только для самостоятельного
+  утверждения/вопроса из запроса, которого нет в материале.
+- Если материал пересказывает обвинение, версию стороны, заявление ведомства
+  или публикации, сохраняй автора/источник в attribution и формулировке
+  (role quote/opinion по смыслу); не превращай чужую версию в утверждение
+  факта.
+- Если материал содержит логический вывод, объяснение или причинную связь
+  («... значит ...», «... иначе ...», «... поэтому ...»), выдели его отдельным
+  claim с claim_type cause, сохранив связь и модальность; не подменяй его
+  только подтверждаемой посылкой.
 - Каждый исходный фрагмент должен быть покрыт: либо входит в claims, либо в
   exclusions с основанием.
 - Если фраза «ведомство сообщило, что X» — выдели отдельно факт
@@ -499,8 +512,10 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
 - Если тезис касается официального события, статуса, решения, нормы или
   официальных данных организации/ведомства — добавь запрос к первоисточнику:
   укажи название ответственной организации/органа и слова «официальный сайт»,
-  «пресс-релиз», «документ» или точное название публикации; не ограничивайся
-  пересказами и справочниками.
+  «пресс-релиз», «документ» или точное название публикации; если официальный
+  домен организации достоверно известен, используй оператор site:<домен>;
+  не выдумывай домен при неуверенности и не ограничивайся пересказами и
+  справочниками.
 - numeric_assertions заполняй только для проверяемых чисел/дат/расчётов, не
   для каждого случайного числа. Обязательно укажи kind: year (value — год),
   date (value — дата ISO/DD.MM.YYYY), quantity/count/rate/change (объект,
@@ -565,6 +580,23 @@ refute. Учитывай перефразирование, перевод, от�
   пересказ вместо точной цитаты) не является подтверждением исходного тезиса:
   если источник говорит только о статусе/классификации, это refute для тезиса
   о физическом исключении/членстве.
+- Если тезис приписывает факт/обвинение/версию стороне, следствию или
+  публикации, а источник подтверждает только то, что эта версия высказана или
+  опубликована, это support для атрибуции, но НЕ support для самого факта; без
+  независимого подтверждения используй partial/refute/context и разделяй
+  установленный факт и чужую версию.
+- Для тезиса-вывода/логической или причинной связи («значит», «поэтому»,
+  «иначе»): совпадение посылок не подтверждает вывод; если источник
+  подтверждает только посылку либо связь не следует/противоречит ей, ставь
+  refute (partial допустим только при подтверждённой главной связи с
+  оговоркой).
+- Если тезис содержит относительную дату/период («сегодня», «вчера») или
+  конкретную дату события, сравнивай её с фактической датой события в
+  источнике; при другом времени события ставь refute, даже если само событие
+  в источнике описано.
+- Мнение/прогноз не оценивай как факт по вкусу или будущему: если источник не
+  подтверждает/не опровергает фактическую часть, используй context/no_relation
+  с пояснением; фактические предпосылки внутри прогноза оценивай по смыслу.
 - Различай автора/источник речи, отрицание и модальность: возможность,
   предположение или отрицание не равны утверждению факта. Учитывай, о каком
   времени/дате идёт речь: дата публикации, дата пересылки/перепоста и дата
@@ -627,6 +659,9 @@ assertion_id), их вердикты и привязанные доказате�
 Правила:
 - segments должны в сумме воспроизводить весь текст ответа по порядку и без
   пропусков/перестановок (допускаются только различия пробелов/переносов);
+  поле linked_evidence_ids каждой проверенной записи перечисляет допустимые
+  evidence_ids для этой claim_id — указывай в сегменте только их (или не
+  указывай evidence_ids, если ссылка не нужна);
   проще всего скопировать текст ответа целиком в один сегмент или разбить по
   предложениям дословно. Каждый факт привязывай к claim_ids и evidence_ids из
   проверенной записи. Сегмент без claim_ids допустим ТОЛЬКО для чисто
@@ -1857,6 +1892,24 @@ def _evidence_period_tokens(row: dict) -> set[str]:
     return tokens
 
 
+def _evidence_support_temporal_tokens(text: str) -> set[str]:
+    """Formal year/date/number tokens present in a cited source excerpt."""
+    tokens: set[str] = set()
+    raw_text = str(text or "")
+    for mention in numeric_mentions(raw_text):
+        tokens.add(_canon_num(mention.get("value")))
+        canon = _canon_date_token(mention.get("raw") or "")
+        if canon:
+            tokens.add(canon)
+    for raw in _DATE_PATTERN_RE.findall(raw_text):
+        canon = _canon_date_token(raw)
+        if canon:
+            tokens.add(canon)
+    for raw in re.findall(r"(?<!\d)(\d{4})(?!\d)", raw_text):
+        tokens.add(_canon_num(raw))
+    return tokens
+
+
 def _formal_source_numbers(text: str) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for mention in numeric_mentions(text):
@@ -1871,6 +1924,17 @@ def _formal_source_numbers(text: str) -> list[tuple[str, str]]:
 
 
 _TEMPORAL_UNITS = {"year", "month", "day", "date", ""}
+_KNOWN_UNIT_CANONS = (frozenset(_UNIT_FAMILIES) | set(_CURRENCY_CANONS)
+                      | set(_SCALE_CANONS) | {"%", "pp"})
+
+
+def _time_parts_by_span(text: str) -> dict[tuple[int, int], str]:
+    out: dict[tuple[int, int], str] = {}
+    for m in re.finditer(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)",
+                         str(text or "")):
+        out[(m.start(1), m.end(1))] = "hour"
+        out[(m.start(2), m.end(2))] = "minute"
+    return out
 
 
 def _sign_value_conflict(entry: dict) -> bool:
@@ -1884,8 +1948,22 @@ def _sign_value_conflict(entry: dict) -> bool:
     return False
 
 
+def _unit_alias_in_context(text: str, mention: dict, unit_canon: str) -> bool:
+    if not unit_canon or not text:
+        return False
+    start = mention.get("start")
+    end = mention.get("end")
+    if start is None or end is None:
+        return False
+    window = str(text)[max(0, int(start) - 80): int(end) + 80].lower()
+    for token in re.findall(r"[a-zа-яё%$€₽£]+", window):
+        if _canon_unit_token(token) == unit_canon:
+            return True
+    return False
+
+
 def _mention_matches_binding(mention: dict, binding: dict, *,
-                             kind: str = "") -> bool:
+                             kind: str = "", text: str = "") -> bool:
     if not isinstance(binding, dict):
         return False
     m_val = _canon_num(mention.get("value"))
@@ -1923,7 +2001,35 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
         return True
     if m_unit != b_unit:
         if not m_unit or not b_unit:
-            return False
+            if m_unit:
+                return False
+            b_canon = _unit_canon(b_unit)
+            time_part = str(mention.get("time_part") or "")
+            _val_num = _canon_num(mention.get("value"))
+            _looks_temporal = bool(
+                re.fullmatch(r"\d{4}", _val_num)
+                or re.fullmatch(r"\d{1,2}", _val_num))
+            unit_ok = (
+                not b_unit
+                or (b_canon == "h" and time_part == "hour")
+                or (b_canon == "min" and time_part == "minute")
+                or (b_canon == "year"
+                    and _temporal_mention_kind(mention) == "year")
+                or (b_canon in ("day", "month", "year")
+                    and kind in ("assertion", "period", "date")
+                    and _looks_temporal)
+                or _unit_alias_in_context(text, mention, b_canon)
+                or (b_canon not in _KNOWN_UNIT_CANONS)
+            )
+            if not unit_ok:
+                return False
+            if kind == "assertion":
+                if _sign_value_conflict(binding):
+                    return False
+                b_sign = _sign_canon(binding.get("sign"))
+                if not _sign_ok(b_sign):
+                    return False
+            return abs(m_dec) == abs(b_dec)
         if kind == "assertion":
             if _sign_value_conflict(binding):
                 return False
@@ -1977,10 +2083,31 @@ def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
             got = (_canon_date_token(got_raw)
                    or _canon_date_token(binding.get("date"))
                    or _canon_date_token(binding.get("period")))
+            if not want or got != want:
+                component_ok = False
+                try:
+                    y, m, d = (int(x) for x in want.split("-"))
+                    b_val = _canon_num(got_raw)
+                    b_unit = _unit_canon(binding.get("unit") or "")
+                    if b_val:
+                        b_dec = Decimal(b_val)
+                        if b_unit == "day" and b_dec == Decimal(d):
+                            component_ok = True
+                        elif b_unit == "month" and b_dec == Decimal(m):
+                            component_ok = True
+                        elif b_unit == "year" and b_dec == Decimal(y):
+                            component_ok = True
+                        elif not b_unit and b_dec in (
+                                Decimal(y), Decimal(m), Decimal(d)):
+                            component_ok = True
+                except Exception:
+                    component_ok = False
+                if not component_ok:
+                    problems.append("numeric_value_unit_mismatch")
         else:
             got = _canon_num(got_raw)
-        if not want or got != want:
-            problems.append("numeric_value_unit_mismatch")
+            if not want or got != want:
+                problems.append("numeric_value_unit_mismatch")
         return problems
     if kind not in _NUMERIC_ASSERTION_KINDS:
         return ["invalid_assertion"]
@@ -2379,6 +2506,10 @@ def validate_writer_numeric_attestation(
             "start": mention.get("start"),
             "end": mention.get("end"),
         })
+    _time_parts = _time_parts_by_span(final_text)
+    for mention in mentions:
+        mention["time_part"] = _time_parts.get(
+            (mention.get("start"), mention.get("end")), "")
     if not mentions:
         for binding in bindings:
             if str(binding.get("mention_id") or ""):
@@ -2456,7 +2587,8 @@ def validate_writer_numeric_attestation(
                 binding, claims_by_id) in ("year", "date"):
             mention_match_kind = "period"
         if not _mention_matches_binding(mention, binding,
-                                        kind=mention_match_kind):
+                                        kind=mention_match_kind,
+                                        text=final_text):
             defects.append(_numeric_defect(
                 span, "numeric binding value/unit mismatch with mention",
                 binding.get("claim_id")))
@@ -2499,7 +2631,11 @@ def validate_writer_numeric_attestation(
             if claim_id:
                 tokens |= _claim_period_tokens(claims_by_id[claim_id])
             if evidence_id:
-                tokens |= _evidence_period_tokens(evidence_by_id[evidence_id])
+                ev_row = evidence_by_id[evidence_id]
+                tokens |= _evidence_period_tokens(ev_row)
+                tokens |= _evidence_support_temporal_tokens(
+                    str(ev_row.get("support_full")
+                        or ev_row.get("support") or ""))
             binding_value = _canon_num(binding.get("value"))
             binding_date = _canon_date_token(binding.get("value") or "")
             if binding_value not in tokens and not (
@@ -2611,7 +2747,7 @@ def validate_writer_numeric_attestation(
                     span, "source_number binding has no verified source",
                     claim_id or None))
                 continue
-            if not str(binding.get("object") or "").strip() or \
+            if not str(binding.get("object") or "").strip() and \
                     not str(binding.get("metric") or "").strip():
                 defects.append(_numeric_defect(
                     span, "source_number binding missing object/metric",
@@ -2676,13 +2812,20 @@ class WriterVerification:
 
 def _build_verify_payload(*, final_text: str, claims, assessments,
                           evidence_rows, env_summary="",
-                          uncertainty=None, search_boundary="") -> str:
+                          uncertainty=None, search_boundary="",
+                          claim_evidence_map=None) -> str:
+    link_map = None
+    if claim_evidence_map is not None:
+        link_map = {str(k): {str(x) for x in (v or ())}
+                    for k, v in claim_evidence_map.items()}
     claim_rows = []
     for c in claims or ():
         row = _claim_row(c)
         if isinstance(c, dict):
             row.update(c)
         cid = str(row.get("claim_id") or "")
+        if link_map is not None:
+            row["linked_evidence_ids"] = sorted(link_map.get(cid, set()))
         structured_assertions = []
         for idx, item in enumerate(row.get("numeric_assertions") or ()):
             if not isinstance(item, dict):
@@ -2752,6 +2895,25 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
     )
 
 
+def _verification_id_list(value) -> tuple[str, ...]:
+    if isinstance(value, (list, tuple)):
+        return tuple(str(x) for x in value
+                     if isinstance(x, (str, int)) and str(x))
+    if isinstance(value, (str, int)) and str(value):
+        return (str(value),)
+    return ()
+
+
+def _verification_truthy(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes")
+    if isinstance(value, int):
+        return bool(value)
+    return False
+
+
 def parse_verification_payload(
         payload: dict, final_text: str, *,
         known_claim_ids=None, known_evidence_ids=None,
@@ -2775,11 +2937,13 @@ def parse_verification_payload(
         if not isinstance(raw, dict):
             continue
         seg = str(raw.get("text") or "")
-        raw_cids = raw.get("claim_ids") if isinstance(raw.get("claim_ids"), list) else []
-        raw_eids = raw.get("evidence_ids") if isinstance(raw.get("evidence_ids"), list) else []
-        cids = tuple(str(x) for x in raw_cids if isinstance(x, (str, int)))
-        eids = tuple(str(x) for x in raw_eids if isinstance(x, (str, int)))
-        non_factual = raw.get("non_factual") is True
+        cids = _verification_id_list(
+            raw.get("claim_ids") if raw.get("claim_ids") is not None
+            else raw.get("claim_id"))
+        eids = _verification_id_list(
+            raw.get("evidence_ids") if raw.get("evidence_ids") is not None
+            else raw.get("evidence_id"))
+        non_factual = _verification_truthy(raw.get("non_factual"))
         seg_defects: list[dict] = []
         if known_claims is not None:
             for c in cids:
@@ -2828,8 +2992,9 @@ def parse_verification_payload(
                          "evidence_ids": eids,
                          "non_factual": non_factual})
     concat = "".join(s["text"] for s in segments)
-    if segments and concat != final_text and " ".join(concat.split()) != \
-            " ".join(str(final_text or "").split()):
+    _no_ws_concat = re.sub(r"\s+", "", concat)
+    _no_ws_final = re.sub(r"\s+", "", str(final_text or ""))
+    if segments and concat != final_text and _no_ws_concat != _no_ws_final:
         defects.append({"span": "", "kind": "segments_mismatch",
                         "detail": "segments do not reconstruct the answer text",
                         "claim_id": None})
@@ -2847,8 +3012,17 @@ def parse_verification_payload(
                 not any(d.get("span") for d in defects if d):
             defects.append({"span": "", "kind": "invalid",
                             "detail": "verification rejected", "claim_id": None})
+    raw_bindings = payload.get("numeric_bindings") or ()
+    if isinstance(raw_bindings, dict):
+        norm_bindings = []
+        for key, item in raw_bindings.items():
+            if isinstance(item, dict):
+                row = dict(item)
+                row.setdefault("mention_id", str(key))
+                norm_bindings.append(row)
+        raw_bindings = norm_bindings
     numeric_bindings = tuple(
-        dict(item) for item in (payload.get("numeric_bindings") or ())
+        dict(item) for item in raw_bindings
         if isinstance(item, dict))
     return WriterVerification(ok=bool(ok), defects=tuple(defects),
                               segments=tuple(segments), raw_ok=raw_ok,
@@ -2865,7 +3039,8 @@ async def verify_writer_text(llm, *, final_text: str, claims, assessments=(),
     user = _build_verify_payload(
         final_text=final_text, claims=claims, assessments=assessments,
         evidence_rows=evidence_rows, env_summary=env_summary,
-        uncertainty=uncertainty, search_boundary=search_boundary)
+        uncertainty=uncertainty, search_boundary=search_boundary,
+        claim_evidence_map=claim_evidence_map)
     if prior_defects:
         user += ("\n<previous_defects>"
                  + json.dumps(list(prior_defects), ensure_ascii=False)

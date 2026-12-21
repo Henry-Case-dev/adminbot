@@ -399,8 +399,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "internal.image_stage": "image-stage-w2a",
     # EVOL-018 (W2B, ревью F3): живые LLM-инструкции расширенного аудита.
     # FC-04 (corrective 05.11.2026): бамп меток ревизии (правило mixed/causality).
-    "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix-2",
-    "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix",
+    "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix3",
+    "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix3",
     "temporal.fallback": "temporal-fallback-fc08",
     "memory.fact_retry": "fact-retry-evol006",
     "memory.memorize_compress": "memorize-compress-w2b",
@@ -665,8 +665,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # (приватные имена + скобочные конкатенации без тройных кавычек).
     # FC-04 (corrective 05.11.2026): правило mixed/causality в analyst и
     # validator переписано — бамп метки ревизии и печати sha12 (seal).
-    "temporal.analyst": ("temporal-analyst-fct113-192-u1-p0-live-fix-2", "d75cf895bfad"),
-    "temporal.validator": ("temporal-validator-fc04-corrective-p0-live-fix", "67f23f08705a"),
+    "temporal.analyst": ("temporal-analyst-fct113-192-u1-p0-live-fix3", "46dabfbfaa50"),
+    "temporal.validator": ("temporal-validator-fc04-corrective-p0-live-fix3", "518956ab14f7"),
     "temporal.fallback": ("temporal-fallback-fc08", "c14641150137"),
     "memory.fact_retry": ("fact-retry-evol006", "e04f4b32ef63"),
     "memory.memorize_compress": ("memorize-compress-w2b", "fe2747b1f5cc"),
@@ -3445,7 +3445,7 @@ def factory_set_fingerprint() -> str:
 #: every other canon stays byte-identical -> set pin recomputed.
 #: LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026): active L1 planner functional
 #: schema removes artificial goal-length wording -> set pin recomputed.
-FACTORY_SET_SHA256_12 = "2902440d653b"
+FACTORY_SET_SHA256_12 = "f2fcbcef6056"
 
 
 

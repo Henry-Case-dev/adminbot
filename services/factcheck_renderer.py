@@ -591,8 +591,17 @@ def _part_bindings(verdict: CheckedVerdict | None) -> list:
         text_key = " ".join(text.casefold().split())
         if key in seen_texts:
             continue
-        part_refs = [refs[str(r)] for r in (part.get("evidence_refs") or ())
-                     if isinstance(r, str) and str(r) in refs]
+        part_refs = []
+        seen_ref_keys: set[str] = set()
+        for r in (part.get("evidence_refs") or ()):
+            if not (isinstance(r, str) and str(r) in refs):
+                continue
+            ref = refs[str(r)]
+            ref_key = str(getattr(ref, "url", "") or ref.evidence_id)
+            if ref_key in seen_ref_keys:
+                continue
+            seen_ref_keys.add(ref_key)
+            part_refs.append(ref)
         seen_texts.add(key)
         if text_key in text_index:
             # same claim text produced under another part id -> deduplicate;
@@ -647,15 +656,20 @@ def _sources_rows(verdict: CheckedVerdict | None, links, *,
 def _format_binding_cites(part_refs, pub_by_url, *, esc, esc_attr,
                           html_mode: bool) -> str:
     cites = []
+    seen_urls: set[str] = set()
     for ref in part_refs:
-        host = _safe_host(ref.url) or "источник"
+        url = str(getattr(ref, "url", "") or "")
+        if url in seen_urls:
+            continue
+        seen_urls.add(url)
+        host = _safe_host(url) or "источник"
         suffix = _source_suffix(ref.source_kind,
-                                (pub_by_url or {}).get(ref.url, ""))
+                                (pub_by_url or {}).get(url, ""))
         if html_mode:
-            cites.append(f"<a href=\"{esc_attr(ref.url)}\">{esc(host)}</a>"
+            cites.append(f"<a href=\"{esc_attr(url)}\">{esc(host)}</a>"
                          f"{esc(suffix)}")
         else:
-            cites.append(f"{ref.url}{suffix}")
+            cites.append(f"{url}{suffix}")
     return ", ".join(cites)
 
 
@@ -789,7 +803,8 @@ def _serialize(presentation: FactcheckPresentation,
                 for e in (getattr(cov, "evidence", ()) or ())
                 if str(getattr(e, "evidence_id", "") or "")
                 and str(getattr(e, "role", "")) in (
-                    "supports", "contradicts", "qualifies"))
+                    "supports", "contradicts", "qualifies",
+                    "background_only"))
     if verdict is not None and verified:
         rendered_segments: list[str] = []
         for block in verified:
