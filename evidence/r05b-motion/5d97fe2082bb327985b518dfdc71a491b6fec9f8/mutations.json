@@ -1,0 +1,171 @@
+{
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "at": "2026-12-21T05:40:01.034251+00:00",
+ "status": "preliminary-baseline",
+ "important": "Self-tests and synthetic controls prove gate math only. Real candidate defect injection (§7.4) requires the merged candidate worktree and is NOT YET RUN on old build.",
+ "executed": [
+  {
+   "id": "old_select_landing",
+   "kind": "baseline_defect_expected_fail",
+   "result": "FAIL_AS_EXPECTED",
+   "evidence": "raw/selftests.json"
+  },
+  {
+   "id": "roi_gate_math_selftest",
+   "kind": "self_test_only",
+   "result": "PASS",
+   "not_product_acceptance": true,
+   "evidence": "raw/selftests.json"
+  },
+  {
+   "id": "bg_metrics_selftest",
+   "kind": "self_test_only",
+   "result": "PASS",
+   "not_product_acceptance": true,
+   "evidence": "raw/selftests.json"
+  },
+  {
+   "id": "synthetic_no_particles",
+   "kind": "synthetic_gate_control",
+   "result": "REJECTED_AS_EXPECTED",
+   "raw": {
+    "0": false
+   }
+  },
+  {
+   "id": "synthetic_single_frame_flash",
+   "kind": "synthetic_gate_control",
+   "result": "REJECTED_AS_EXPECTED",
+   "raw": {
+    "0": false
+   }
+  },
+  {
+   "id": "synthetic_two_frame_flash",
+   "kind": "synthetic_gate_control",
+   "result": "REJECTED_AS_EXPECTED",
+   "raw": {
+    "0": false
+   }
+  },
+  {
+   "id": "synthetic_menu_first_row_only",
+   "kind": "synthetic_gate_control",
+   "result": "REJECTED_AS_EXPECTED",
+   "raw": {
+    "rows": {
+     "0": true,
+     "1": false,
+     "2": false,
+     "3": false,
+     "4": false
+    },
+    "gate_all_ok": false
+   }
+  },
+  {
+   "id": "synthetic_menu_all_rows_positive_control",
+   "kind": "synthetic_gate_control",
+   "result": "PASS_GATE",
+   "raw": {
+    "rows": {
+     "0": true,
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true
+    },
+    "gate_all_ok": true
+   }
+  }
+ ],
+ "planned_candidate_mutations": [
+  {
+   "id": "M01_all_particles_off",
+   "inject": "disable all particle output",
+   "expected_red": [
+    "scope ROI gate",
+    "scroll ROI gate",
+    "particle neighborhood check"
+   ]
+  },
+  {
+   "id": "M02_one_column_missing",
+   "inject": "skip one of four columns in scroll target",
+   "expected_red": [
+    "scroll coverage.json per-ID rows/columns",
+    "roi_gate.assess"
+   ]
+  },
+  {
+   "id": "M03_menu_first_row_only",
+   "inject": "scope focus rect = first row only",
+   "expected_red": [
+    "scope ROI gate rows 2..5",
+    "scroll top/bottom coverage"
+   ]
+  },
+  {
+   "id": "M04_canvas_under_opaque_card",
+   "inject": "hide particle canvas behind opaque surface",
+   "expected_red": [
+    "A/B diff visibility",
+    "contrast over final background"
+   ]
+  },
+  {
+   "id": "M05_plain_text_hide",
+   "inject": "mask source text without visible particles",
+   "expected_red": [
+    "particle neighborhood ring check",
+    "return text check"
+   ]
+  },
+  {
+   "id": "M06_static_raster",
+   "inject": "freeze raster instead of motion",
+   "expected_red": [
+    "adjacent-frame motion in content coordinates",
+    "progress vs scrollTop"
+   ]
+  },
+  {
+   "id": "M07_single_frame_flash",
+   "inject": "emit effect for one frame only",
+   "expected_red": [
+    "roi_gate longest run < 3 (synthetic control proven)"
+   ]
+  },
+  {
+   "id": "M08_popup_shift_80px",
+   "inject": "offset select portal by 80 CSS px",
+   "expected_red": [
+    "popup vs visible list geometry <=2 CSS px",
+    "scope rows ROI"
+   ]
+  },
+  {
+   "id": "M09_bg_grid_128px",
+   "inject": "inject 128 CSS px tiled background",
+   "expected_red": [
+    "bg_metrics periodic report >=8/12 phases (control proven)"
+   ]
+  },
+  {
+   "id": "M10_frozen_background",
+   "inject": "freeze background animation",
+   "expected_red": [
+    "luma motion/contrast check",
+    "empty/frozen fails"
+   ]
+  },
+  {
+   "id": "M11_stale_mask_after_stop",
+   "inject": "leave data-nc-scroll-mask after settle",
+   "expected_red": [
+    "settled DOM masks == 0",
+    "text return check"
+   ]
+  }
+ ]
+}

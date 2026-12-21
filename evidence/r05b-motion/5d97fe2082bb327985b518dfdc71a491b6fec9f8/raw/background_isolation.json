@@ -1,0 +1,1969 @@
+{
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "at": "2026-12-21T05:35:59.673280+00:00",
+ "environment": "headless Chromium/SwiftShader via existing fixture stand",
+ "procedure": [
+  "Thread only (content/header/sidebar/VHS/overlays hidden)",
+  "Thread + injected empty glass card (test-only div)",
+  "Thread + VHS layer (content hidden)",
+  "Real content (all layers normal)",
+  "Active Scroll layer (real scrollTop step, fixed clock)",
+  "Decrypt transition attempt (route change, fixed clock)",
+  "Brightness: background-only with/without data-scroll-effect",
+  "WebGL vs Canvas2D fallback + injected 128px tile + empty background controls"
+ ],
+ "engine_state": {
+  "threadOk": true,
+  "glLost": false,
+  "threadBackend": "webgl2",
+  "vhsExists": true,
+  "vhsClass": "nc-vhs has-engine",
+  "bgCanvas": [
+   984,
+   553
+  ],
+  "dpr": 1
+ },
+ "thread_only": {
+  "saved": [
+   "thread_only_p00.png",
+   "thread_only_p05.png",
+   "thread_only_p11.png"
+  ],
+  "luma_min": 12.285,
+  "luma_max": 12.365,
+  "luma_motion": 0.08,
+  "frame_diff_mean": 0.0992,
+  "period_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.2,
+       "ratio_max": 1.205
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 0.984,
+       "ratio_max": 0.992
+      }
+     },
+     "unknown_flagged": []
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 0.909,
+       "ratio_max": 0.916
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 0.958,
+       "ratio_max": 0.969
+      }
+     },
+     "unknown_flagged": []
+    }
+   },
+   "flagged": []
+  }
+ },
+ "thread_empty_glass": {
+  "saved": "thread_empty_glass.png"
+ },
+ "thread_vhs": {
+  "saved": "thread_vhs.png",
+  "luma_mean": 12.273,
+  "long_edges": {
+   "long_horizontal": 4,
+   "long_vertical": 0
+  }
+ },
+ "real_content": {
+  "saved": "real_content.png"
+ },
+ "scroll_active": {
+  "saved": "scroll_active.png",
+  "state": {
+   "scrollEffect": "1",
+   "overlay": "visible",
+   "masks": 2,
+   "blocks": 2,
+   "cache": 2
+  }
+ },
+ "decrypt_transition": {
+  "observed": true,
+  "saved": [
+   "decrypt_active.png"
+  ],
+  "note": "fixed clock route change #/modules -> #/ attempt; if not observed in baseline it is not claimed as verified."
+ },
+ "scroll_effect_brightness_jump": {
+  "luma_no_scroll_effect": 14.965,
+  "luma_with_scroll_effect": 13.131,
+  "delta_luma": -1.834,
+  "relative_pct": -12.25,
+  "computed_style_before": {
+   "bgOpacity": "0.68",
+   "bgFilter": "contrast(1.06)",
+   "vhsOpacity": "0.24"
+  },
+  "computed_style_after": {
+   "bgOpacity": "0.4216",
+   "bgFilter": "contrast(1)",
+   "vhsOpacity": "0.12"
+  },
+  "saved": [
+   "brightness_bg_no_scroll_effect.png",
+   "brightness_bg_with_scroll_effect.png"
+  ]
+ },
+ "vhs_geometry": {
+  "items_total": 17,
+  "by_kind": {
+   "bar": 2,
+   "sidebar": 1,
+   "panel": 9,
+   "heading": 3,
+   "box": 2
+  },
+  "with_border_stroke": 10,
+  "module_groups_and_cards_redrawn": true,
+  "sample_items": [
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     0,
+     1142,
+     58
+    ],
+    "bw": 1,
+    "bg": "rgba(14, 16, 20, 0.94)",
+    "border": "rgb(69, 76, 88)"
+   },
+   {
+    "kind": "sidebar",
+    "box": [
+     0,
+     0,
+     224,
+     768
+    ],
+    "bw": 1,
+    "bg": "rgb(16, 18, 22)",
+    "border": "rgb(45, 49, 56)"
+   },
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     742,
+     1142,
+     26
+    ],
+    "bw": 1,
+    "bg": "rgba(8, 9, 11, 0.94)",
+    "border": "rgb(45, 49, 56)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ],
+    "bw": 0,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(229, 231, 235)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ],
+    "bw": 0,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(229, 231, 235)"
+   },
+   {
+    "kind": "heading",
+    "box": [
+     258,
+     80,
+     47,
+     15
+    ],
+    "bw": 0,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(229, 231, 235)"
+   },
+   {
+    "kind": "box",
+    "box": [
+     262,
+     222,
+     1066,
+     490
+    ],
+    "bw": 0,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(229, 231, 235)"
+   },
+   {
+    "kind": "heading",
+    "box": [
+     262,
+     222,
+     1066,
+     18
+    ],
+    "bw": 0,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(229, 231, 235)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     262,
+     248,
+     346,
+     225
+    ],
+    "bw": 1,
+    "bg": "rgba(14, 16, 20, 0.94)",
+    "border": "rgb(69, 76, 88)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     622,
+     248,
+     346,
+     225
+    ],
+    "bw": 1,
+    "bg": "rgba(14, 16, 20, 0.94)",
+    "border": "rgb(69, 76, 88)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     982,
+     248,
+     346,
+     225
+    ],
+    "bw": 1,
+    "bg": "rgba(14, 16, 20, 0.94)",
+    "border": "rgb(69, 76, 88)"
+   },
+   {
+    "kind": "panel",
+    "box": [
+     262,
+     486,
+     346,
+     225
+    ],
+    "bw": 1,
+    "bg": "rgba(14, 16, 20, 0.94)",
+    "border": "rgb(69, 76, 88)"
+   }
+  ],
+  "stale_geometry_before_scroll": [
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     0,
+     1142,
+     58
+    ]
+   },
+   {
+    "kind": "sidebar",
+    "box": [
+     0,
+     0,
+     224,
+     768
+    ]
+   },
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     742,
+     1142,
+     26
+    ]
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ]
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ]
+   },
+   {
+    "kind": "heading",
+    "box": [
+     258,
+     80,
+     47,
+     15
+    ]
+   },
+   {
+    "kind": "box",
+    "box": [
+     262,
+     222,
+     1066,
+     490
+    ]
+   },
+   {
+    "kind": "heading",
+    "box": [
+     262,
+     222,
+     1066,
+     18
+    ]
+   }
+  ],
+  "stale_geometry_after_scroll_without_draw": [
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     0,
+     1142,
+     58
+    ]
+   },
+   {
+    "kind": "sidebar",
+    "box": [
+     0,
+     0,
+     224,
+     768
+    ]
+   },
+   {
+    "kind": "bar",
+    "box": [
+     224,
+     742,
+     1142,
+     26
+    ]
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ]
+   },
+   {
+    "kind": "panel",
+    "box": [
+     242,
+     72,
+     1106,
+     938
+    ]
+   },
+   {
+    "kind": "heading",
+    "box": [
+     258,
+     80,
+     47,
+     15
+    ]
+   },
+   {
+    "kind": "box",
+    "box": [
+     262,
+     222,
+     1066,
+     490
+    ]
+   },
+   {
+    "kind": "heading",
+    "box": [
+     262,
+     222,
+     1066,
+     18
+    ]
+   }
+  ],
+  "live_cards_after_scroll": [
+   [
+    262,
+    68,
+    346,
+    225
+   ],
+   [
+    622,
+    68,
+    346,
+    225
+   ],
+   [
+    982,
+    68,
+    346,
+    225
+   ],
+   [
+    262,
+    306,
+    346,
+    225
+   ],
+   [
+    622,
+    306,
+    346,
+    225
+   ],
+   [
+    262,
+    577,
+    420,
+    218
+   ],
+   [
+    802,
+    577,
+    420,
+    218
+   ]
+  ],
+  "note": "_drawVhsSignal section 2 redraws panel boxes/heading bars/strokeRect from _vhsEls; updated at VHS cadence/dirty, not in the scroll frame."
+ },
+ "analyzer_controls": {
+  "tile128_flagged": true,
+  "tile128_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.037,
+       "ratio_max": 1.037
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 35.973,
+       "ratio_max": 35.973
+      }
+     },
+     "unknown_flagged": []
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.312,
+       "ratio_max": 1.312
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 265.795,
+       "ratio_max": 265.795
+      }
+     },
+     "unknown_flagged": [
+      "256"
+     ]
+    }
+   },
+   "flagged": [
+    {
+     "axis": "rows",
+     "period": 128,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 256,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 128,
+     "phases": 12
+    }
+   ]
+  },
+  "empty_flagged": [],
+  "empty_luma_motion": 0.0,
+  "empty_frame_diff_mean": 0.0,
+  "empty_luma_std": 0.0,
+  "empty_fails_motion_and_contrast": true
+ },
+ "webgl_unavailable_fallback": {
+  "state": {
+   "threadOk": false,
+   "glLost": false,
+   "threadBackend": "canvas2d",
+   "vhsExists": false,
+   "vhsClass": "nc-vhs",
+   "bgCanvas": [
+    984,
+    553
+   ],
+   "vhsAfter": {
+    "display": "block",
+    "backgroundImage": "url(\"http://127.0.0.1:49107/static/neural/vhs-grain.png?v=1\")",
+    "backgroundSize": "128px 128px",
+    "opacity": "0.12"
+   },
+   "vhsBefore": {
+    "display": "block",
+    "backgroundImage": "repeating-linear-gradient(rgba(255, 255, 255, 0.024) 0px, rgba(255, 255, 255, 0.024) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 4px)"
+   },
+   "hasEngine": false
+  },
+  "saved": [
+   "fallback_canvas2d_p00.png",
+   "fallback_canvas2d_p05.png",
+   "fallback_canvas2d_p11.png"
+  ],
+  "luma_min": 37.041,
+  "luma_max": 37.128,
+  "luma_motion": 0.087,
+  "frame_diff_mean": 0.14,
+  "period_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.26,
+       "ratio_max": 1.268
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 4.996,
+       "ratio_max": 5.01
+      }
+     },
+     "unknown_flagged": [
+      "26",
+      "27",
+      "29",
+      "31",
+      "33",
+      "35",
+      "36",
+      "39",
+      "41",
+      "42",
+      "45",
+      "46",
+      "47",
+      "53",
+      "54",
+      "55",
+      "57",
+      "58",
+      "59",
+      "61",
+      "62",
+      "63",
+      "67",
+      "70",
+      "72",
+      "73",
+      "76",
+      "78",
+      "79",
+      "80",
+      "85",
+      "87",
+      "90",
+      "91",
+      "92",
+      "94",
+      "99",
+      "101",
+      "108",
+      "110",
+      "114",
+      "116",
+      "117",
+      "118",
+      "120",
+      "122",
+      "123",
+      "126",
+      "134",
+      "140",
+      "144",
+      "145",
+      "146",
+      "152",
+      "158",
+      "165",
+      "171",
+      "177",
+      "183",
+      "188",
+      "189",
+      "195",
+      "201",
+      "207",
+      "213",
+      "219",
+      "225",
+      "231",
+      "244"
+     ]
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 12,
+       "ratio_median": 2.522,
+       "ratio_max": 2.558
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 3.062,
+       "ratio_max": 3.088
+      }
+     },
+     "unknown_flagged": [
+      "24",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "32",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "58",
+      "60",
+      "61",
+      "63",
+      "64",
+      "65",
+      "67",
+      "68",
+      "69",
+      "70",
+      "71",
+      "72",
+      "74",
+      "77",
+      "78",
+      "79",
+      "80",
+      "82",
+      "83",
+      "84",
+      "85",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "94",
+      "95",
+      "97",
+      "98",
+      "99",
+      "101",
+      "103",
+      "104",
+      "105",
+      "106",
+      "108",
+      "109",
+      "110",
+      "111",
+      "112",
+      "117",
+      "119",
+      "120",
+      "121",
+      "122",
+      "123",
+      "126",
+      "130",
+      "133",
+      "134",
+      "136",
+      "138",
+      "139",
+      "140",
+      "141",
+      "143",
+      "144",
+      "145",
+      "147",
+      "148",
+      "149",
+      "150",
+      "153",
+      "154",
+      "155",
+      "156",
+      "157",
+      "158",
+      "159",
+      "160",
+      "163",
+      "164",
+      "166",
+      "167",
+      "168",
+      "169",
+      "171",
+      "174",
+      "175",
+      "176",
+      "181",
+      "182",
+      "184",
+      "185",
+      "187",
+      "188",
+      "189",
+      "190",
+      "191",
+      "193",
+      "194",
+      "195",
+      "196",
+      "197",
+      "199",
+      "201",
+      "202",
+      "203",
+      "205",
+      "207",
+      "208",
+      "210",
+      "211",
+      "212",
+      "213",
+      "214",
+      "216",
+      "219",
+      "220",
+      "221",
+      "222",
+      "224",
+      "227",
+      "228",
+      "233",
+      "234",
+      "237",
+      "239",
+      "245",
+      "246",
+      "247",
+      "251",
+      "255",
+      "256"
+     ]
+    }
+   },
+   "flagged": [
+    {
+     "axis": "rows",
+     "period": 26,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 27,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 29,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 31,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 33,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 35,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 36,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 39,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 41,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 42,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 45,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 46,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 47,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 53,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 54,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 55,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 57,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 58,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 59,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 61,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 62,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 63,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 67,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 70,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 72,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 73,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 76,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 78,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 79,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 80,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 85,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 87,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 90,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 91,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 92,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 94,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 99,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 101,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 108,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 110,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 114,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 116,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 117,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 118,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 120,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 122,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 123,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 126,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 134,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 140,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 144,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 145,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 146,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 152,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 158,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 165,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 171,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 177,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 183,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 188,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 189,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 195,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 201,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 207,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 213,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 219,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 225,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 231,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 244,
+     "phases": 12
+    },
+    {
+     "axis": "rows",
+     "period": 128,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 24,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 26,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 27,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 28,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 29,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 30,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 32,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 34,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 35,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 36,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 37,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 38,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 39,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 40,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 41,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 42,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 44,
+     "phases": 8
+    },
+    {
+     "axis": "cols",
+     "period": 45,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 46,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 47,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 48,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 49,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 52,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 53,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 54,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 55,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 56,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 58,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 60,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 61,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 63,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 64,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 65,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 67,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 68,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 69,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 70,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 71,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 72,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 74,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 77,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 78,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 79,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 80,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 82,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 83,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 84,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 85,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 87,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 88,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 89,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 90,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 91,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 92,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 94,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 95,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 97,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 98,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 99,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 101,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 103,
+     "phases": 11
+    },
+    {
+     "axis": "cols",
+     "period": 104,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 105,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 106,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 108,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 109,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 110,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 111,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 112,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 117,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 119,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 120,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 121,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 122,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 123,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 126,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 130,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 133,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 134,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 136,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 138,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 139,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 140,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 141,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 143,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 144,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 145,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 147,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 148,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 149,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 150,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 153,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 154,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 155,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 156,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 157,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 158,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 159,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 160,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 163,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 164,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 166,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 167,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 168,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 169,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 171,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 174,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 175,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 176,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 181,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 182,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 184,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 185,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 187,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 188,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 189,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 190,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 191,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 193,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 194,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 195,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 196,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 197,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 199,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 201,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 202,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 203,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 205,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 207,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 208,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 210,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 211,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 212,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 213,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 214,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 216,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 219,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 220,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 221,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 222,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 224,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 227,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 228,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 233,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 234,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 237,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 239,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 245,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 246,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 247,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 251,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 255,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 256,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 96,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 128,
+     "phases": 12
+    }
+   ]
+  }
+ }
+}

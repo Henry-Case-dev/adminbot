@@ -1,0 +1,5497 @@
+{
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "at": "2026-12-21T05:44:34.649664+00:00",
+ "scope_open": {
+  "scenario": "scope_open_5_rows",
+  "route": "#/",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "at": "2026-12-21T05:35:32.115433+00:00",
+  "clock": {
+   "fixed": true,
+   "sample_interval_ms": 33,
+   "samples": 12
+  },
+  "panel_present_after_click": true,
+  "panel": [
+   945.0625,
+   51,
+   260,
+   257.6875
+  ],
+  "rows_count": 5,
+  "rows": {
+   "scope.row.0": {
+    "key": "global",
+    "text": "В Весь бот Глобальные настройки",
+    "rect": [
+     952.453125,
+     96.390625,
+     245.21875,
+     51.78125
+    ],
+    "aria": "true"
+   },
+   "scope.row.1": {
+    "key": "-1001987654321",
+    "text": "Т Тестовая",
+    "rect": [
+     952.453125,
+     148.171875,
+     245.21875,
+     33.78125
+    ],
+    "aria": "false"
+   },
+   "scope.row.2": {
+    "key": "-1001987654322",
+    "text": "М Мастерская",
+    "rect": [
+     952.453125,
+     181.953125,
+     245.21875,
+     33.78125
+    ],
+    "aria": "false"
+   },
+   "scope.row.3": {
+    "key": "-1001987654323",
+    "text": "Р Редакция",
+    "rect": [
+     952.453125,
+     215.734375,
+     245.21875,
+     33.78125
+    ],
+    "aria": "false"
+   },
+   "scope.row.4": {
+    "key": "5885953495",
+    "text": "Л Личные сообщения Личные сообщения ЛС",
+    "rect": [
+     952.453125,
+     249.515625,
+     245.21875,
+     51.78125
+    ],
+    "aria": "false"
+   }
+  },
+  "effect_canvas": [
+   260,
+   258
+  ],
+  "effect_rect": [
+   945.046875,
+   51,
+   260,
+   257.6875
+  ],
+  "threshold": 12,
+  "roi_report": {
+   "scope.row.0": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.092268752876208,
+    "run": 12,
+    "ok": true,
+    "key": "global",
+    "text": "В Весь бот Глобальные настройки",
+    "rect": [
+     952.453125,
+     96.390625,
+     245.21875,
+     51.78125
+    ]
+   },
+   "scope.row.1": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.2890961262553802,
+    "run": 12,
+    "ok": true,
+    "key": "-1001987654321",
+    "text": "Т Тестовая",
+    "rect": [
+     952.453125,
+     148.171875,
+     245.21875,
+     33.78125
+    ]
+   },
+   "scope.row.2": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "key": "-1001987654322",
+    "text": "М Мастерская",
+    "rect": [
+     952.453125,
+     181.953125,
+     245.21875,
+     33.78125
+    ]
+   },
+   "scope.row.3": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "key": "-1001987654323",
+    "text": "Р Редакция",
+    "rect": [
+     952.453125,
+     215.734375,
+     245.21875,
+     33.78125
+    ]
+   },
+   "scope.row.4": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "key": "5885953495",
+    "text": "Л Личные сообщения Личные сообщения ЛС",
+    "rect": [
+     952.453125,
+     249.515625,
+     245.21875,
+     51.78125
+    ]
+   }
+  },
+  "roi_gate_all_ok": false,
+  "row_diff_any": {
+   "scope.row.0": {
+    "peak": 0.0923,
+    "frames_hit": 12
+   },
+   "scope.row.1": {
+    "peak": 0.2891,
+    "frames_hit": 12
+   },
+   "scope.row.2": {
+    "peak": 0.0,
+    "frames_hit": 0
+   },
+   "scope.row.3": {
+    "peak": 0.0,
+    "frames_hit": 0
+   },
+   "scope.row.4": {
+    "peak": 0.0,
+    "frames_hit": 0
+   }
+  },
+  "search_field_control": {
+   "max": 0.0,
+   "frames_above_1_5pct": 0
+  },
+  "outside_panel_control": {
+   "max": 0.0,
+   "frames_above_1_5pct": 0,
+   "region": "left of panel (minus 16px) and below panel (plus 16px)"
+  },
+  "selected_crops": [
+   "f00_open",
+   "f05_mid",
+   "f11_end"
+  ],
+  "errors": [],
+  "note": "A = normal composition; B = same DOM/position/menu open with only .nc-scope-select-effect hidden. Fails if rows lack visible particles."
+ },
+ "scroll_status": {
+  "scenario": "scroll_status",
+  "route": "#/",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "at": "2026-12-21T05:42:03.014706+00:00",
+  "clock": {
+   "fixed": true,
+   "frame_step_ms": 17,
+   "frames": 32,
+   "frames_per_dir": 16,
+   "step_px": 32.0,
+   "start_px": 0.0,
+   "directions": "down then up",
+   "zone": {
+    "band": 157.32,
+    "pad": 52.0,
+    "top_limit": 209.32,
+    "bottom_start": 474.68000000000006
+   }
+  },
+  "crop_rect_css": [
+   224,
+   58,
+   1142,
+   684
+  ],
+  "max_scroll": 5753,
+  "roi_gate_all_ok": false,
+  "roi_report": {
+   "summary:0": {
+    "hit": 25,
+    "eligible": 28,
+    "peak": 0.0975,
+    "run": 13,
+    "ok": true,
+    "text": "Состояние Обновить Данные на 08:41 · Обновить ВЕРСИЯ 2.58.374 за",
+    "role": "summary",
+    "sel": ".nc-home-summary",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "quicklink:0": {
+    "hit": 13,
+    "eligible": 20,
+    "peak": 0.1293,
+    "run": 6,
+    "ok": true,
+    "text": " Аналитика Расходы и лимиты по чатам",
+    "role": "action",
+    "sel": ".nc-quick-links .hub-card",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "quicklink:1": {
+    "hit": 15,
+    "eligible": 22,
+    "peak": 0.1421,
+    "run": 4,
+    "ok": true,
+    "text": " Магазин Товары за Telegram Stars, тарифы, статус покупок и воз",
+    "role": "action",
+    "sel": ".nc-quick-links .hub-card",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "models.row:0": {
+    "hit": 12,
+    "eligible": 20,
+    "peak": 0.039,
+    "run": 5,
+    "ok": true,
+    "text": "Основной диалог openai gpt-4.1 Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "models.row:1": {
+    "hit": 10,
+    "eligible": 18,
+    "peak": 0.0385,
+    "run": 5,
+    "ok": true,
+    "text": "Writer anthropic claude-sonnet-4 Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV",
+    "ancestor_masked_frames": 22,
+    "covered_by_any_block_frames": 0
+   },
+   "models.row:2": {
+    "hit": 16,
+    "eligible": 18,
+    "peak": 0.0576,
+    "run": 8,
+    "ok": true,
+    "text": "Эмбеддинги openai text-embedding-3-large Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.role:0": {
+    "hit": 13,
+    "eligible": 16,
+    "peak": 0.194,
+    "run": 7,
+    "ok": true,
+    "text": "Основной диалог",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.role:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0712,
+    "run": 7,
+    "ok": true,
+    "text": "Writer",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.role:2": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1351,
+    "run": 7,
+    "ok": true,
+    "text": "Эмбеддинги",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.provider:0": {
+    "hit": 13,
+    "eligible": 16,
+    "peak": 0.056,
+    "run": 7,
+    "ok": true,
+    "text": "openai",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.provider:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0767,
+    "run": 7,
+    "ok": true,
+    "text": "anthropic",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.provider:2": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0516,
+    "run": 7,
+    "ok": true,
+    "text": "openai",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.model:0": {
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.035,
+    "run": 8,
+    "ok": true,
+    "text": "gpt-4.1 Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.model:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0665,
+    "run": 7,
+    "ok": true,
+    "text": "claude-sonnet-4 Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.model:2": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1321,
+    "run": 7,
+    "ok": true,
+    "text": "text-embedding-3-large Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.state:0": {
+    "hit": 0,
+    "eligible": 20,
+    "peak": 0.0075,
+    "run": 0,
+    "ok": false,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.state:1": {
+    "hit": 0,
+    "eligible": 16,
+    "peak": 0.0034,
+    "run": 0,
+    "ok": false,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "cell.state:2": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0033,
+    "run": 0,
+    "ok": false,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "action.copy:0": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0008,
+    "run": 0,
+    "ok": false,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "action.copy:1": {
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0004,
+    "run": 0,
+    "ok": false,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "action.copy:2": {
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   }
+  },
+  "coverage_all": {
+   "summary:0": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 28,
+    "peak": 0.0975,
+    "run": 13,
+    "role": "summary",
+    "text": "Состояние Обновить Данные на 08:41 · Обновить ВЕРСИЯ 2.58.374 за",
+    "sel": ".nc-home-summary",
+    "ancestor_masked_frames": 25
+   },
+   "quicklink:0": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 20,
+    "peak": 0.1293,
+    "run": 6,
+    "role": "action",
+    "text": " Аналитика Расходы и лимиты по чатам",
+    "sel": ".nc-quick-links .hub-card",
+    "ancestor_masked_frames": 25
+   },
+   "quicklink:1": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 22,
+    "peak": 0.1421,
+    "run": 4,
+    "role": "action",
+    "text": " Магазин Товары за Telegram Stars, тарифы, статус покупок и воз",
+    "sel": ".nc-quick-links .hub-card",
+    "ancestor_masked_frames": 25
+   },
+   "models.row:0": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 20,
+    "peak": 0.039,
+    "run": 5,
+    "role": "row",
+    "text": "Основной диалог openai gpt-4.1 Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "ancestor_masked_frames": 25
+   },
+   "models.row:1": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 18,
+    "peak": 0.0385,
+    "run": 5,
+    "role": "row",
+    "text": "Writer anthropic claude-sonnet-4 Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "ancestor_masked_frames": 22
+   },
+   "models.row:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 18,
+    "peak": 0.0576,
+    "run": 8,
+    "role": "row",
+    "text": "Эмбеддинги openai text-embedding-3-large Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "ancestor_masked_frames": 16
+   },
+   "cell.role:0": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 16,
+    "peak": 0.194,
+    "run": 7,
+    "role": "cell",
+    "text": "Основной диалог",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "ancestor_masked_frames": 25
+   },
+   "cell.role:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0712,
+    "run": 7,
+    "role": "cell",
+    "text": "Writer",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "ancestor_masked_frames": 20
+   },
+   "cell.role:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1351,
+    "run": 7,
+    "role": "cell",
+    "text": "Эмбеддинги",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "ancestor_masked_frames": 16
+   },
+   "cell.provider:0": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 16,
+    "peak": 0.056,
+    "run": 7,
+    "role": "cell",
+    "text": "openai",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "ancestor_masked_frames": 25
+   },
+   "cell.provider:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0767,
+    "run": 7,
+    "role": "cell",
+    "text": "anthropic",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "ancestor_masked_frames": 20
+   },
+   "cell.provider:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0516,
+    "run": 7,
+    "role": "cell",
+    "text": "openai",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "ancestor_masked_frames": 16
+   },
+   "cell.model:0": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.035,
+    "run": 8,
+    "role": "cell",
+    "text": "gpt-4.1 Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "ancestor_masked_frames": 25
+   },
+   "cell.model:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0665,
+    "run": 7,
+    "role": "cell",
+    "text": "claude-sonnet-4 Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "ancestor_masked_frames": 20
+   },
+   "cell.model:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1321,
+    "run": 7,
+    "role": "cell",
+    "text": "text-embedding-3-large Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "ancestor_masked_frames": 16
+   },
+   "cell.state:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 20,
+    "peak": 0.0075,
+    "run": 0,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "ancestor_masked_frames": 25
+   },
+   "cell.state:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 16,
+    "peak": 0.0034,
+    "run": 0,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "ancestor_masked_frames": 20
+   },
+   "cell.state:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0033,
+    "run": 0,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "ancestor_masked_frames": 16
+   },
+   "action.copy:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0008,
+    "run": 0,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "ancestor_masked_frames": 25
+   },
+   "action.copy:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0004,
+    "run": 0,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "ancestor_masked_frames": 20
+   },
+   "action.copy:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "ancestor_masked_frames": 16
+   }
+  },
+  "protected_controls": {},
+  "insufficient": [],
+  "block_cover": {
+   "summary:0": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "quicklink:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "quicklink:1": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "models.row:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "models.row:1": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 22,
+    "total_frames": 32
+   },
+   "models.row:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   },
+   "cell.role:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "cell.role:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 20,
+    "total_frames": 32
+   },
+   "cell.role:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   },
+   "cell.provider:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "cell.provider:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 20,
+    "total_frames": 32
+   },
+   "cell.provider:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   },
+   "cell.model:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "cell.model:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 20,
+    "total_frames": 32
+   },
+   "cell.model:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   },
+   "cell.state:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "cell.state:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 20,
+    "total_frames": 32
+   },
+   "cell.state:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   },
+   "action.copy:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 25,
+    "total_frames": 32
+   },
+   "action.copy:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 20,
+    "total_frames": 32
+   },
+   "action.copy:2": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 16,
+    "total_frames": 32
+   }
+  },
+  "diagnostics": {
+   "scene_blocks": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      262,
+      -362,
+      1066,
+      855.84375
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "card p-4 status-block status-health sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      509.84375,
+      1066,
+      585.359375
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 status-graph sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      1109.203125,
+      1066,
+      627.828125
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "card p-4 sg-12 intel-card",
+     "tag": "DIV",
+     "stripOnly": true,
+     "rect": [
+      262,
+      1751.03125,
+      1066,
+      1724.0625
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "intel-header mb-2",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      279,
+      1768.03125,
+      1032,
+      40
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "cognition-ribbons",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      279,
+      1816.03125,
+      1032,
+      435
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "mt-3 pt-2 border-t border-white/10",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      279,
+      2263.03125,
+      1032,
+      297.859375
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "mt-3 pt-2 border-t border-white/10",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      279,
+      2572.890625,
+      1032,
+      73
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "mt-3 pt-2 border-t border-white/10",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      279,
+      2657.890625,
+      1032,
+      800.203125
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 status-sleep sg-4",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      3489.09375,
+      346,
+      363.78125
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-4",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      622,
+      3489.09375,
+      346,
+      363.78125
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "exec-preview card p-3 sg-8",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      3866.875,
+      706,
+      118
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 status-budgets sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      3998.875,
+      1066,
+      122.84375
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12 status-activity",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4135.71875,
+      1066,
+      139.1875
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12 status-stories-preview",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4288.90625,
+      1066,
+      144.78125
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4447.6875,
+      1066,
+      212.84375
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4674.53125,
+      1066,
+      87
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4775.53125,
+      1066,
+      87
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "card p-4 sg-12",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      4876.53125,
+      1066,
+      878.21875
+     ],
+     "masked": false,
+     "hasCache": false
+    }
+   ],
+   "scene_block_count": 19,
+   "cache_alpha": [
+    {
+     "cls": "nc-home-hero col-span-full",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 855.84375,
+     "sampleInk": 0.0323,
+     "masked": true
+    },
+    {
+     "cls": "card p-4 status-graph sg-12",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 627.828125,
+     "sampleInk": 0.0123,
+     "masked": false
+    }
+   ],
+   "source_zero_frames": 6,
+   "masked_preview_last": [
+    "nc-home-hero col-span-full"
+   ],
+   "frames": [
+    {
+     "frame": 0,
+     "scrollTop": 0,
+     "masks": 0,
+     "overlay": "hidden",
+     "scrollEffect": null,
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 1,
+     "scrollTop": 32,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 2,
+     "scrollTop": 64,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 3,
+     "scrollTop": 96,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 4,
+     "scrollTop": 128,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 5,
+     "scrollTop": 160,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 6,
+     "scrollTop": 192,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 7,
+     "scrollTop": 224,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 8,
+     "scrollTop": 256,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 9,
+     "scrollTop": 288,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 10,
+     "scrollTop": 320,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 3
+    },
+    {
+     "frame": 11,
+     "scrollTop": 352,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 12,
+     "scrollTop": 384,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 13,
+     "scrollTop": 416,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 14,
+     "scrollTop": 448,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 15,
+     "scrollTop": 480,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 16,
+     "scrollTop": 480,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 17,
+     "scrollTop": 448,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 18,
+     "scrollTop": 416,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 19,
+     "scrollTop": 384,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 20,
+     "scrollTop": 352,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 21,
+     "scrollTop": 320,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 22,
+     "scrollTop": 288,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 23,
+     "scrollTop": 256,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 24,
+     "scrollTop": 224,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 25,
+     "scrollTop": 192,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 26,
+     "scrollTop": 160,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 27,
+     "scrollTop": 128,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 28,
+     "scrollTop": 96,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 29,
+     "scrollTop": 64,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 30,
+     "scrollTop": 32,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    },
+    {
+     "frame": 31,
+     "scrollTop": 0,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 19,
+     "cache_scene": 2
+    }
+   ],
+   "invalid_pairs": 0
+  },
+  "cold_first_gesture": {
+   "scrollTop_after_wheel": 320,
+   "state_after_60ms": {
+    "scrollTop": 320,
+    "blocks": 19,
+    "cacheSize": 1,
+    "shapes": {
+     "snapshot": 1
+    },
+    "masks": 1,
+    "overlay": "visible",
+    "scrollEffect": "1",
+    "frame": [
+     1178,
+     684
+    ]
+   },
+   "note": "cold context, no prewarm wait; first wheel 320px"
+  },
+  "selected_frames": [
+   0,
+   15,
+   31
+  ],
+  "errors": [],
+  "note": "Targets are collected from explicit DOM selectors before masks; never from _scrollBlocks/cache/drawn telemetry. A=normal, B=.nc-scroll-overlay hidden and mask CSS restored in same DOM/scrollTop."
+ },
+ "scroll_modules": {
+  "scenario": "scroll_modules",
+  "route": "#/modules",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "at": "2026-12-21T05:43:16.548782+00:00",
+  "clock": {
+   "fixed": true,
+   "frame_step_ms": 17,
+   "frames": 32,
+   "frames_per_dir": 16,
+   "step_px": 18.25,
+   "start_px": 0.0,
+   "directions": "down then up",
+   "zone": {
+    "band": 157.32,
+    "pad": 52.0,
+    "top_limit": 209.32,
+    "bottom_start": 474.68000000000006
+   }
+  },
+  "crop_rect_css": [
+   224,
+   58,
+   1142,
+   684
+  ],
+  "max_scroll": 292,
+  "roi_gate_all_ok": false,
+  "roi_report": {
+   "toolbar.filter:0": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Все",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 0,
+    "covered_by_any_block_frames": 0
+   },
+   "toolbar.filter:1": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Включены",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 0,
+    "covered_by_any_block_frames": 0
+   },
+   "toolbar.filter:2": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Выключены",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 0,
+    "covered_by_any_block_frames": 0
+   },
+   "toolbar.filter:3": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Требуют внимания",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 0,
+    "covered_by_any_block_frames": 0
+   },
+   "group:communication": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0742,
+    "run": 9,
+    "ok": true,
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05  Саммаризация Кратки",
+    "role": "group",
+    "sel": ".module-group",
+    "tag": "SECTION",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "group:memory": {
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.0526,
+    "run": 31,
+    "ok": true,
+    "text": "ПАМЯТЬ 2 Весь бот  Время Часовой пояс и расписание Без тумблера",
+    "role": "group",
+    "sel": ".module-group",
+    "tag": "SECTION",
+    "ancestor_masked_frames": 31,
+    "covered_by_any_block_frames": 0
+   },
+   "group.title:0": {
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.1178,
+    "run": 9,
+    "ok": true,
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+    "role": "heading",
+    "sel": ".module-group-title",
+    "tag": "H2",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "group.title:1": {
+    "hit": 23,
+    "eligible": 24,
+    "peak": 0.0646,
+    "run": 12,
+    "ok": true,
+    "text": "ПАМЯТЬ 2 Весь бот",
+    "role": "heading",
+    "sel": ".module-group-title",
+    "tag": "H2",
+    "ancestor_masked_frames": 31,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0849,
+    "run": 9,
+    "ok": true,
+    "text": " Саммаризация Краткие сводки переписки чата Весь бот Состояние ",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0858,
+    "run": 9,
+    "ok": true,
+    "text": "Случайность Источник случайности для игр и инициативы Весь бот С",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.1008,
+    "run": 9,
+    "ok": true,
+    "text": " Генерация изображений Настройки генерации изображений Весь бот",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision": {
+    "hit": 17,
+    "eligible": 26,
+    "peak": 0.1026,
+    "run": 9,
+    "ok": true,
+    "text": " Распознавание изображений Распознавание картинок Весь бот Сост",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders": {
+    "hit": 17,
+    "eligible": 26,
+    "peak": 0.0897,
+    "run": 9,
+    "ok": true,
+    "text": " Напоминания Планирование напоминаний и контроль сроков Без тум",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time": {
+    "hit": 26,
+    "eligible": 30,
+    "peak": 0.0704,
+    "run": 26,
+    "ok": true,
+    "text": " Время Часовой пояс и расписание Без тумблера Без тумблера Нет ",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 30,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets": {
+    "hit": 26,
+    "eligible": 30,
+    "peak": 0.0832,
+    "run": 26,
+    "ok": true,
+    "text": " Бюджеты Суточные квоты и контекст чата Без тумблера Общий серв",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE",
+    "ancestor_masked_frames": 30,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary|card.title:0": {
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.1361,
+    "run": 9,
+    "ok": true,
+    "text": "Саммаризация",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random|card.title:1": {
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.1043,
+    "run": 9,
+    "ok": true,
+    "text": "Случайность",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images|card.title:2": {
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.2228,
+    "run": 9,
+    "ok": true,
+    "text": "Генерация изображений",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision|card.title:3": {
+    "hit": 1,
+    "eligible": 8,
+    "peak": 0.2842,
+    "run": 1,
+    "ok": false,
+    "text": "Распознавание изображений",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders|card.title:4": {
+    "hit": 1,
+    "eligible": 8,
+    "peak": 0.1328,
+    "run": 1,
+    "ok": false,
+    "text": "Напоминания",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time|card.title:5": {
+    "hit": 28,
+    "eligible": 28,
+    "peak": 0.0737,
+    "run": 28,
+    "ok": true,
+    "text": "Время",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets|card.title:6": {
+    "hit": 28,
+    "eligible": 28,
+    "peak": 0.1067,
+    "run": 28,
+    "ok": true,
+    "text": "Бюджеты",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary|card.desc:0": {
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.1597,
+    "run": 7,
+    "ok": true,
+    "text": "Краткие сводки переписки чата",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random|card.desc:1": {
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.2056,
+    "run": 7,
+    "ok": true,
+    "text": "Источник случайности для игр и инициативы",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images|card.desc:2": {
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.1866,
+    "run": 7,
+    "ok": true,
+    "text": "Настройки генерации изображений",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision|card.desc:3": {
+    "hit": 5,
+    "eligible": 8,
+    "peak": 0.1239,
+    "run": 3,
+    "ok": true,
+    "text": "Распознавание картинок",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders|card.desc:4": {
+    "hit": 5,
+    "eligible": 8,
+    "peak": 0.2313,
+    "run": 3,
+    "ok": true,
+    "text": "Планирование напоминаний и контроль сроков",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time|card.desc:5": {
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1369,
+    "run": 24,
+    "ok": true,
+    "text": "Часовой пояс и расписание",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets|card.desc:6": {
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1548,
+    "run": 24,
+    "ok": true,
+    "text": "Суточные квоты и контекст чата",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary|card.state:0": {
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "ok": false,
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random|card.state:1": {
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "ok": false,
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images|card.state:2": {
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "ok": false,
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision|card.state:3": {
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.2512,
+    "run": 7,
+    "ok": true,
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders|card.state:4": {
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.2173,
+    "run": 7,
+    "ok": true,
+    "text": "Общий сервис Не удалось проверить",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time|card.state:5": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1608,
+    "run": 14,
+    "ok": true,
+    "text": "Без тумблера Нет данных о запусках",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets|card.state:6": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1677,
+    "run": 14,
+    "ok": true,
+    "text": "Общий сервис Нет данных о запусках",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary|card.action:0": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random|card.action:1": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images|card.action:2": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision|card.action:3": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders|card.action:4": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time|card.action:5": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets|card.action:6": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_summary|card.button:0": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_random|card.button:1": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_images|card.button:2": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_vision|card.button:3": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_reminders|card.button:4": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_time|card.button:5": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "card:mod_budgets|card.button:6": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   }
+  },
+  "coverage_all": {
+   "toolbar.filter:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Все",
+    "sel": ".module-toolbar .module-filter-btn",
+    "ancestor_masked_frames": 0
+   },
+   "toolbar.filter:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Включены",
+    "sel": ".module-toolbar .module-filter-btn",
+    "ancestor_masked_frames": 0
+   },
+   "toolbar.filter:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Выключены",
+    "sel": ".module-toolbar .module-filter-btn",
+    "ancestor_masked_frames": 0
+   },
+   "toolbar.filter:3": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Требуют внимания",
+    "sel": ".module-toolbar .module-filter-btn",
+    "ancestor_masked_frames": 0
+   },
+   "group:communication": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0742,
+    "run": 9,
+    "role": "group",
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05  Саммаризация Кратки",
+    "sel": ".module-group",
+    "ancestor_masked_frames": 17
+   },
+   "group:memory": {
+    "ok": true,
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.0526,
+    "run": 31,
+    "role": "group",
+    "text": "ПАМЯТЬ 2 Весь бот  Время Часовой пояс и расписание Без тумблера",
+    "sel": ".module-group",
+    "ancestor_masked_frames": 31
+   },
+   "group.title:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.1178,
+    "run": 9,
+    "role": "heading",
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+    "sel": ".module-group-title",
+    "ancestor_masked_frames": 17
+   },
+   "group.title:1": {
+    "ok": true,
+    "hit": 23,
+    "eligible": 24,
+    "peak": 0.0646,
+    "run": 12,
+    "role": "heading",
+    "text": "ПАМЯТЬ 2 Весь бот",
+    "sel": ".module-group-title",
+    "ancestor_masked_frames": 31
+   },
+   "card:mod_summary": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0849,
+    "run": 9,
+    "role": "card",
+    "text": " Саммаризация Краткие сводки переписки чата Весь бот Состояние ",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0858,
+    "run": 9,
+    "role": "card",
+    "text": "Случайность Источник случайности для игр и инициативы Весь бот С",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.1008,
+    "run": 9,
+    "role": "card",
+    "text": " Генерация изображений Настройки генерации изображений Весь бот",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 26,
+    "peak": 0.1026,
+    "run": 9,
+    "role": "card",
+    "text": " Распознавание изображений Распознавание картинок Весь бот Сост",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 26,
+    "peak": 0.0897,
+    "run": 9,
+    "role": "card",
+    "text": " Напоминания Планирование напоминаний и контроль сроков Без тум",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time": {
+    "ok": true,
+    "hit": 26,
+    "eligible": 30,
+    "peak": 0.0704,
+    "run": 26,
+    "role": "card",
+    "text": " Время Часовой пояс и расписание Без тумблера Без тумблера Нет ",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 30
+   },
+   "card:mod_budgets": {
+    "ok": true,
+    "hit": 26,
+    "eligible": 30,
+    "peak": 0.0832,
+    "run": 26,
+    "role": "card",
+    "text": " Бюджеты Суточные квоты и контекст чата Без тумблера Общий серв",
+    "sel": ".module-card",
+    "ancestor_masked_frames": 30
+   },
+   "card:mod_summary|card.title:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.1361,
+    "run": 9,
+    "role": "text",
+    "text": "Саммаризация",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random|card.title:1": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.1043,
+    "run": 9,
+    "role": "text",
+    "text": "Случайность",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images|card.title:2": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 28,
+    "peak": 0.2228,
+    "run": 9,
+    "role": "text",
+    "text": "Генерация изображений",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision|card.title:3": {
+    "ok": false,
+    "hit": 1,
+    "eligible": 8,
+    "peak": 0.2842,
+    "run": 1,
+    "role": "text",
+    "text": "Распознавание изображений",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders|card.title:4": {
+    "ok": false,
+    "hit": 1,
+    "eligible": 8,
+    "peak": 0.1328,
+    "run": 1,
+    "role": "text",
+    "text": "Напоминания",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time|card.title:5": {
+    "ok": true,
+    "hit": 28,
+    "eligible": 28,
+    "peak": 0.0737,
+    "run": 28,
+    "role": "text",
+    "text": "Время",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 28
+   },
+   "card:mod_budgets|card.title:6": {
+    "ok": true,
+    "hit": 28,
+    "eligible": 28,
+    "peak": 0.1067,
+    "run": 28,
+    "role": "text",
+    "text": "Бюджеты",
+    "sel": ".module-card .module-title",
+    "ancestor_masked_frames": 28
+   },
+   "card:mod_summary|card.desc:0": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.1597,
+    "run": 7,
+    "role": "text",
+    "text": "Краткие сводки переписки чата",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random|card.desc:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.2056,
+    "run": 7,
+    "role": "text",
+    "text": "Источник случайности для игр и инициативы",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images|card.desc:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 26,
+    "peak": 0.1866,
+    "run": 7,
+    "role": "text",
+    "text": "Настройки генерации изображений",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision|card.desc:3": {
+    "ok": true,
+    "hit": 5,
+    "eligible": 8,
+    "peak": 0.1239,
+    "run": 3,
+    "role": "text",
+    "text": "Распознавание картинок",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders|card.desc:4": {
+    "ok": true,
+    "hit": 5,
+    "eligible": 8,
+    "peak": 0.2313,
+    "run": 3,
+    "role": "text",
+    "text": "Планирование напоминаний и контроль сроков",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time|card.desc:5": {
+    "ok": true,
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1369,
+    "run": 24,
+    "role": "text",
+    "text": "Часовой пояс и расписание",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 24
+   },
+   "card:mod_budgets|card.desc:6": {
+    "ok": true,
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1548,
+    "run": 24,
+    "role": "text",
+    "text": "Суточные квоты и контекст чата",
+    "sel": ".module-card .module-sub",
+    "ancestor_masked_frames": 24
+   },
+   "card:mod_summary|card.state:0": {
+    "ok": false,
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "role": "state",
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random|card.state:1": {
+    "ok": false,
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "role": "state",
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images|card.state:2": {
+    "ok": false,
+    "hit": 4,
+    "eligible": 18,
+    "peak": 0.2425,
+    "run": 2,
+    "role": "state",
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision|card.state:3": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.2512,
+    "run": 7,
+    "role": "state",
+    "text": "Состояние неизвестно Измерение не подтверждено",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders|card.state:4": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.2173,
+    "run": 7,
+    "role": "state",
+    "text": "Общий сервис Не удалось проверить",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time|card.state:5": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1608,
+    "run": 14,
+    "role": "state",
+    "text": "Без тумблера Нет данных о запусках",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 14
+   },
+   "card:mod_budgets|card.state:6": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1677,
+    "run": 14,
+    "role": "state",
+    "text": "Общий сервис Нет данных о запусках",
+    "sel": ".module-card [data-module-state]",
+    "ancestor_masked_frames": 14
+   },
+   "card:mod_summary|card.action:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random|card.action:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images|card.action:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision|card.action:3": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders|card.action:4": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time|card.action:5": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 10
+   },
+   "card:mod_budgets|card.action:6": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]",
+    "ancestor_masked_frames": 10
+   },
+   "card:mod_summary|card.button:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_random|card.button:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_images|card.button:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_vision|card.button:3": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_reminders|card.button:4": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 17
+   },
+   "card:mod_time|card.button:5": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 10
+   },
+   "card:mod_budgets|card.button:6": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button",
+    "ancestor_masked_frames": 10
+   }
+  },
+  "protected_controls": {
+   "toolbar.search:0": {
+    "text": "Найти модуль",
+    "sel": ".module-toolbar .module-search",
+    "visible_frames": 12,
+    "peak_diff_ratio": 0.0,
+    "ancestor_masked_frames": 0,
+    "ok_no_effect_residue": true
+   }
+  },
+  "insufficient": [],
+  "block_cover": {
+   "toolbar.filter:0": {
+    "in_any_block_frames": 0,
+    "ancestor_masked_frames": 0,
+    "total_frames": 32
+   },
+   "toolbar.filter:1": {
+    "in_any_block_frames": 0,
+    "ancestor_masked_frames": 0,
+    "total_frames": 32
+   },
+   "toolbar.filter:2": {
+    "in_any_block_frames": 0,
+    "ancestor_masked_frames": 0,
+    "total_frames": 32
+   },
+   "toolbar.filter:3": {
+    "in_any_block_frames": 0,
+    "ancestor_masked_frames": 0,
+    "total_frames": 32
+   },
+   "toolbar.search:0": {
+    "in_any_block_frames": 0,
+    "ancestor_masked_frames": 0,
+    "total_frames": 32
+   },
+   "group:communication": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "group:memory": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 31,
+    "total_frames": 32
+   },
+   "group.title:0": {
+    "in_any_block_frames": 20,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "group.title:1": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 31,
+    "total_frames": 32
+   },
+   "card:mod_summary": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 30,
+    "total_frames": 32
+   },
+   "card:mod_budgets": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 30,
+    "total_frames": 32
+   },
+   "card:mod_summary|card.title:0": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random|card.title:1": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images|card.title:2": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision|card.title:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders|card.title:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time|card.title:5": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 32
+   },
+   "card:mod_budgets|card.title:6": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 32
+   },
+   "card:mod_summary|card.desc:0": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random|card.desc:1": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images|card.desc:2": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision|card.desc:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders|card.desc:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time|card.desc:5": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 32
+   },
+   "card:mod_budgets|card.desc:6": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 32
+   },
+   "card:mod_summary|card.state:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random|card.state:1": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images|card.state:2": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision|card.state:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders|card.state:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time|card.state:5": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 32
+   },
+   "card:mod_budgets|card.state:6": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 32
+   },
+   "card:mod_summary|card.action:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random|card.action:1": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images|card.action:2": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision|card.action:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders|card.action:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time|card.action:5": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 32
+   },
+   "card:mod_budgets|card.action:6": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 32
+   },
+   "card:mod_summary|card.button:0": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_random|card.button:1": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_images|card.button:2": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_vision|card.button:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_reminders|card.button:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 17,
+    "total_frames": 32
+   },
+   "card:mod_time|card.button:5": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 32
+   },
+   "card:mod_budgets|card.button:6": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 32
+   }
+  },
+  "diagnostics": {
+   "scene_blocks": [
+    {
+     "cls": "module-group",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      262,
+      -52.390625,
+      1066,
+      489.5625
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "module-group",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      262,
+      457.171875,
+      1066,
+      244.375
+     ],
+     "masked": true,
+     "hasCache": true
+    }
+   ],
+   "scene_block_count": 2,
+   "cache_alpha": [
+    {
+     "cls": "module-group",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 489.5625,
+     "sampleInk": 0.0609,
+     "masked": true
+    },
+    {
+     "cls": "module-group",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 244.375,
+     "sampleInk": 0.0322,
+     "masked": true
+    }
+   ],
+   "source_zero_frames": 0,
+   "masked_preview_last": [
+    "module-group",
+    "module-group"
+   ],
+   "frames": [
+    {
+     "frame": 0,
+     "scrollTop": 0,
+     "masks": 0,
+     "overlay": "hidden",
+     "scrollEffect": null,
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 1,
+     "scrollTop": 18,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 2,
+     "scrollTop": 37,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 3,
+     "scrollTop": 55,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 4,
+     "scrollTop": 73,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 5,
+     "scrollTop": 91,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 6,
+     "scrollTop": 110,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 7,
+     "scrollTop": 128,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 8,
+     "scrollTop": 146,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 9,
+     "scrollTop": 164,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 10,
+     "scrollTop": 183,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 11,
+     "scrollTop": 201,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 12,
+     "scrollTop": 219,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 13,
+     "scrollTop": 237,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 14,
+     "scrollTop": 256,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 15,
+     "scrollTop": 274,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 16,
+     "scrollTop": 274,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 17,
+     "scrollTop": 256,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 18,
+     "scrollTop": 237,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 19,
+     "scrollTop": 219,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 20,
+     "scrollTop": 201,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 21,
+     "scrollTop": 183,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 22,
+     "scrollTop": 164,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 23,
+     "scrollTop": 146,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 24,
+     "scrollTop": 128,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 25,
+     "scrollTop": 110,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 26,
+     "scrollTop": 91,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 27,
+     "scrollTop": 73,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 28,
+     "scrollTop": 55,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 29,
+     "scrollTop": 37,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 30,
+     "scrollTop": 18,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    },
+    {
+     "frame": 31,
+     "scrollTop": 0,
+     "masks": 2,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 2,
+     "cache_scene": 2
+    }
+   ],
+   "invalid_pairs": 0
+  },
+  "cold_first_gesture": {
+   "scrollTop_after_wheel": 292,
+   "state_after_60ms": {
+    "scrollTop": 292,
+    "blocks": 2,
+    "cacheSize": 2,
+    "shapes": {
+     "snapshot": 2
+    },
+    "masks": 1,
+    "overlay": "visible",
+    "scrollEffect": "1",
+    "frame": [
+     1178,
+     684
+    ]
+   },
+   "note": "cold context, no prewarm wait; first wheel 320px"
+  },
+  "selected_frames": [
+   0,
+   15,
+   31
+  ],
+  "errors": [],
+  "note": "Targets are collected from explicit DOM selectors before masks; never from _scrollBlocks/cache/drawn telemetry. A=normal, B=.nc-scroll-overlay hidden and mask CSS restored in same DOM/scrollTop."
+ },
+ "scroll_ai_llm": {
+  "scenario": "scroll_ai_llm",
+  "route": "#/ai/llm",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+  "at": "2026-12-21T05:44:34.576011+00:00",
+  "clock": {
+   "fixed": true,
+   "frame_step_ms": 17,
+   "frames": 36,
+   "frames_per_dir": 18,
+   "step_px": 42.0,
+   "start_px": 620.0,
+   "directions": "down then up",
+   "zone": {
+    "band": 157.32,
+    "pad": 52.0,
+    "top_limit": 209.32,
+    "bottom_start": 474.68000000000006
+   }
+  },
+  "crop_rect_css": [
+   224,
+   58,
+   1142,
+   684
+  ],
+  "max_scroll": 1476,
+  "roi_gate_all_ok": false,
+  "roi_report": {
+   "task.group:0": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0586,
+    "run": 6,
+    "ok": true,
+    "text": "ВНУТРЕННИЕ ЗАДАЧИ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 17,
+    "covered_by_any_block_frames": 0
+   },
+   "task.group:1": {
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.0499,
+    "run": 12,
+    "ok": true,
+    "text": "ПРОВЕРКА ФАКТОВ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 34,
+    "covered_by_any_block_frames": 0
+   },
+   "task.group:2": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0437,
+    "run": 6,
+    "ok": true,
+    "text": "МЕДИА И ПАМЯТЬ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV",
+    "ancestor_masked_frames": 20,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:intel.background": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0866,
+    "run": 7,
+    "ok": true,
+    "text": "Фоновая разведка Краткий обзор фона Техническое название gpt-4.1",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 21,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task04": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.096,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task07": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.0856,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 29,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task10": {
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.093,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 33,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:factcheck.analysis": {
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.065,
+    "run": 10,
+    "ok": true,
+    "text": "Фактчек Проверка утверждений Техническое название gpt-4.1-mini g",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 32,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task05": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0979,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task08": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0909,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task03": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0819,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 18,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task06": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0976,
+    "run": 14,
+    "ok": true,
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "task.row:fixture.task09": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0895,
+    "run": 10,
+    "ok": true,
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "task:intel.background|task.name:0": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1489,
+    "run": 7,
+    "ok": true,
+    "text": "Фоновая разведка Краткий обзор фона Техническое название",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 21,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task04|task.name:1": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.1746,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task07|task.name:2": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1709,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 29,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task10|task.name:3": {
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.1685,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 33,
+    "covered_by_any_block_frames": 0
+   },
+   "task:factcheck.analysis|task.name:4": {
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1048,
+    "run": 10,
+    "ok": true,
+    "text": "Фактчек Проверка утверждений Техническое название",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 32,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task05|task.name:5": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.1646,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task08|task.name:6": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.1508,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task03|task.name:7": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1641,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 18,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task06|task.name:8": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1648,
+    "run": 14,
+    "ok": true,
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task09|task.name:9": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.1627,
+    "run": 10,
+    "ok": true,
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "task:intel.background|task.model:0": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0897,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 19,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task04|task.model:1": {
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.1146,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task07|task.model:2": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.0662,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 29,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task10|task.model:3": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1146,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 33,
+    "covered_by_any_block_frames": 0
+   },
+   "task:factcheck.analysis|task.model:4": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0849,
+    "run": 8,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 32,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task05|task.model:5": {
+    "hit": 14,
+    "eligible": 16,
+    "peak": 0.0889,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task08|task.model:6": {
+    "hit": 10,
+    "eligible": 12,
+    "peak": 0.0831,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task03|task.model:7": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0517,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 18,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task06|task.model:8": {
+    "hit": 10,
+    "eligible": 12,
+    "peak": 0.0907,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task09|task.model:9": {
+    "hit": 8,
+    "eligible": 10,
+    "peak": 0.0527,
+    "run": 8,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   },
+   "task:intel.background|task.source:0": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2538,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 19,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task04|task.source:1": {
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.2531,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 23,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task07|task.source:2": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2574,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 27,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task10|task.source:3": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.257,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 31,
+    "covered_by_any_block_frames": 0
+   },
+   "task:factcheck.analysis|task.source:4": {
+    "hit": 18,
+    "eligible": 18,
+    "peak": 0.2296,
+    "run": 8,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 30,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task05|task.source:5": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.2292,
+    "run": 5,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 26,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task08|task.source:6": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.23,
+    "run": 5,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 22,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task03|task.source:7": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2803,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 16,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task06|task.source:8": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.254,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 12,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task09|task.source:9": {
+    "hit": 8,
+    "eligible": 8,
+    "peak": 0.2447,
+    "run": 8,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV",
+    "ancestor_masked_frames": 8,
+    "covered_by_any_block_frames": 0
+   },
+   "task:intel.background|task.action:0": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 19,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task04|task.action:1": {
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 25,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task07|task.action:2": {
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 29,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task10|task.action:3": {
+    "hit": 0,
+    "eligible": 22,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 33,
+    "covered_by_any_block_frames": 0
+   },
+   "task:factcheck.analysis|task.action:4": {
+    "hit": 0,
+    "eligible": 20,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 32,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task05|task.action:5": {
+    "hit": 0,
+    "eligible": 16,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 28,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task08|task.action:6": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 24,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task03|task.action:7": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 18,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task06|task.action:8": {
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 14,
+    "covered_by_any_block_frames": 0
+   },
+   "task:fixture.task09|task.action:9": {
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "ok": false,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON",
+    "ancestor_masked_frames": 10,
+    "covered_by_any_block_frames": 0
+   }
+  },
+  "coverage_all": {
+   "task.group:0": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0586,
+    "run": 6,
+    "role": "heading",
+    "text": "ВНУТРЕННИЕ ЗАДАЧИ",
+    "sel": ".model-task-group__title",
+    "ancestor_masked_frames": 17
+   },
+   "task.group:1": {
+    "ok": true,
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.0499,
+    "run": 12,
+    "role": "heading",
+    "text": "ПРОВЕРКА ФАКТОВ",
+    "sel": ".model-task-group__title",
+    "ancestor_masked_frames": 34
+   },
+   "task.group:2": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0437,
+    "run": 6,
+    "role": "heading",
+    "text": "МЕДИА И ПАМЯТЬ",
+    "sel": ".model-task-group__title",
+    "ancestor_masked_frames": 20
+   },
+   "task.row:intel.background": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0866,
+    "run": 7,
+    "role": "row",
+    "text": "Фоновая разведка Краткий обзор фона Техническое название gpt-4.1",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 21
+   },
+   "task.row:fixture.task04": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.096,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 25
+   },
+   "task.row:fixture.task07": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.0856,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 29
+   },
+   "task.row:fixture.task10": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.093,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 33
+   },
+   "task.row:factcheck.analysis": {
+    "ok": true,
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.065,
+    "run": 10,
+    "role": "row",
+    "text": "Фактчек Проверка утверждений Техническое название gpt-4.1-mini g",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 32
+   },
+   "task.row:fixture.task05": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0979,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 28
+   },
+   "task.row:fixture.task08": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0909,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 24
+   },
+   "task.row:fixture.task03": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0819,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 18
+   },
+   "task.row:fixture.task06": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0976,
+    "run": 14,
+    "role": "row",
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 14
+   },
+   "task.row:fixture.task09": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0895,
+    "run": 10,
+    "role": "row",
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row",
+    "ancestor_masked_frames": 10
+   },
+   "task:intel.background|task.name:0": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1489,
+    "run": 7,
+    "role": "cell",
+    "text": "Фоновая разведка Краткий обзор фона Техническое название",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 21
+   },
+   "task:fixture.task04|task.name:1": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.1746,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 25
+   },
+   "task:fixture.task07|task.name:2": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1709,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 29
+   },
+   "task:fixture.task10|task.name:3": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.1685,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 33
+   },
+   "task:factcheck.analysis|task.name:4": {
+    "ok": true,
+    "hit": 24,
+    "eligible": 24,
+    "peak": 0.1048,
+    "run": 10,
+    "role": "cell",
+    "text": "Фактчек Проверка утверждений Техническое название",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 32
+   },
+   "task:fixture.task05|task.name:5": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.1646,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 28
+   },
+   "task:fixture.task08|task.name:6": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.1508,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 24
+   },
+   "task:fixture.task03|task.name:7": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1641,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 18
+   },
+   "task:fixture.task06|task.name:8": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1648,
+    "run": 14,
+    "role": "cell",
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 14
+   },
+   "task:fixture.task09|task.name:9": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.1627,
+    "run": 10,
+    "role": "cell",
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name",
+    "ancestor_masked_frames": 10
+   },
+   "task:intel.background|task.model:0": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0897,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 19
+   },
+   "task:fixture.task04|task.model:1": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.1146,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 25
+   },
+   "task:fixture.task07|task.model:2": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.0662,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 29
+   },
+   "task:fixture.task10|task.model:3": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1146,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 33
+   },
+   "task:factcheck.analysis|task.model:4": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0849,
+    "run": 8,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 32
+   },
+   "task:fixture.task05|task.model:5": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 16,
+    "peak": 0.0889,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 28
+   },
+   "task:fixture.task08|task.model:6": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 12,
+    "peak": 0.0831,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 24
+   },
+   "task:fixture.task03|task.model:7": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0517,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 18
+   },
+   "task:fixture.task06|task.model:8": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 12,
+    "peak": 0.0907,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 14
+   },
+   "task:fixture.task09|task.model:9": {
+    "ok": true,
+    "hit": 8,
+    "eligible": 10,
+    "peak": 0.0527,
+    "run": 8,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model",
+    "ancestor_masked_frames": 10
+   },
+   "task:intel.background|task.source:0": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2538,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 19
+   },
+   "task:fixture.task04|task.source:1": {
+    "ok": true,
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.2531,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 23
+   },
+   "task:fixture.task07|task.source:2": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2574,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 27
+   },
+   "task:fixture.task10|task.source:3": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.257,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 31
+   },
+   "task:factcheck.analysis|task.source:4": {
+    "ok": true,
+    "hit": 18,
+    "eligible": 18,
+    "peak": 0.2296,
+    "run": 8,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 30
+   },
+   "task:fixture.task05|task.source:5": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.2292,
+    "run": 5,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 26
+   },
+   "task:fixture.task08|task.source:6": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.23,
+    "run": 5,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 22
+   },
+   "task:fixture.task03|task.source:7": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2803,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 16
+   },
+   "task:fixture.task06|task.source:8": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.254,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 12
+   },
+   "task:fixture.task09|task.source:9": {
+    "ok": true,
+    "hit": 8,
+    "eligible": 8,
+    "peak": 0.2447,
+    "run": 8,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source",
+    "ancestor_masked_frames": 8
+   },
+   "task:intel.background|task.action:0": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 19
+   },
+   "task:fixture.task04|task.action:1": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 14,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 25
+   },
+   "task:fixture.task07|task.action:2": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 18,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 29
+   },
+   "task:fixture.task10|task.action:3": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 22,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 33
+   },
+   "task:factcheck.analysis|task.action:4": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 20,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 32
+   },
+   "task:fixture.task05|task.action:5": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 16,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 28
+   },
+   "task:fixture.task08|task.action:6": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 24
+   },
+   "task:fixture.task03|task.action:7": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 18
+   },
+   "task:fixture.task06|task.action:8": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 12,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 14
+   },
+   "task:fixture.task09|task.action:9": {
+    "ok": false,
+    "hit": 0,
+    "eligible": 10,
+    "peak": 0.0,
+    "run": 0,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "ancestor_masked_frames": 10
+   }
+  },
+  "protected_controls": {},
+  "insufficient": [],
+  "block_cover": {
+   "task.group:0": {
+    "in_any_block_frames": 18,
+    "ancestor_masked_frames": 17,
+    "total_frames": 36
+   },
+   "task.group:1": {
+    "in_any_block_frames": 34,
+    "ancestor_masked_frames": 34,
+    "total_frames": 36
+   },
+   "task.group:2": {
+    "in_any_block_frames": 20,
+    "ancestor_masked_frames": 20,
+    "total_frames": 36
+   },
+   "task.row:intel.background": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 21,
+    "total_frames": 36
+   },
+   "task.row:fixture.task04": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 25,
+    "total_frames": 36
+   },
+   "task.row:fixture.task07": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 29,
+    "total_frames": 36
+   },
+   "task.row:fixture.task10": {
+    "in_any_block_frames": 34,
+    "ancestor_masked_frames": 33,
+    "total_frames": 36
+   },
+   "task.row:factcheck.analysis": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 32,
+    "total_frames": 36
+   },
+   "task.row:fixture.task05": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 36
+   },
+   "task.row:fixture.task08": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 36
+   },
+   "task.row:fixture.task03": {
+    "in_any_block_frames": 18,
+    "ancestor_masked_frames": 18,
+    "total_frames": 36
+   },
+   "task.row:fixture.task06": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 36
+   },
+   "task.row:fixture.task09": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 36
+   },
+   "task:intel.background|task.name:0": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 21,
+    "total_frames": 36
+   },
+   "task:fixture.task04|task.name:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 25,
+    "total_frames": 36
+   },
+   "task:fixture.task07|task.name:2": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 29,
+    "total_frames": 36
+   },
+   "task:fixture.task10|task.name:3": {
+    "in_any_block_frames": 34,
+    "ancestor_masked_frames": 33,
+    "total_frames": 36
+   },
+   "task:factcheck.analysis|task.name:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 32,
+    "total_frames": 36
+   },
+   "task:fixture.task05|task.name:5": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 36
+   },
+   "task:fixture.task08|task.name:6": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 36
+   },
+   "task:fixture.task03|task.name:7": {
+    "in_any_block_frames": 18,
+    "ancestor_masked_frames": 18,
+    "total_frames": 36
+   },
+   "task:fixture.task06|task.name:8": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 36
+   },
+   "task:fixture.task09|task.name:9": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 36
+   },
+   "task:intel.background|task.model:0": {
+    "in_any_block_frames": 20,
+    "ancestor_masked_frames": 19,
+    "total_frames": 36
+   },
+   "task:fixture.task04|task.model:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 25,
+    "total_frames": 36
+   },
+   "task:fixture.task07|task.model:2": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 29,
+    "total_frames": 36
+   },
+   "task:fixture.task10|task.model:3": {
+    "in_any_block_frames": 34,
+    "ancestor_masked_frames": 33,
+    "total_frames": 36
+   },
+   "task:factcheck.analysis|task.model:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 32,
+    "total_frames": 36
+   },
+   "task:fixture.task05|task.model:5": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 36
+   },
+   "task:fixture.task08|task.model:6": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 36
+   },
+   "task:fixture.task03|task.model:7": {
+    "in_any_block_frames": 18,
+    "ancestor_masked_frames": 18,
+    "total_frames": 36
+   },
+   "task:fixture.task06|task.model:8": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 36
+   },
+   "task:fixture.task09|task.model:9": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 36
+   },
+   "task:intel.background|task.source:0": {
+    "in_any_block_frames": 20,
+    "ancestor_masked_frames": 19,
+    "total_frames": 36
+   },
+   "task:fixture.task04|task.source:1": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 23,
+    "total_frames": 36
+   },
+   "task:fixture.task07|task.source:2": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 27,
+    "total_frames": 36
+   },
+   "task:fixture.task10|task.source:3": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 31,
+    "total_frames": 36
+   },
+   "task:factcheck.analysis|task.source:4": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 30,
+    "total_frames": 36
+   },
+   "task:fixture.task05|task.source:5": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 26,
+    "total_frames": 36
+   },
+   "task:fixture.task08|task.source:6": {
+    "in_any_block_frames": 22,
+    "ancestor_masked_frames": 22,
+    "total_frames": 36
+   },
+   "task:fixture.task03|task.source:7": {
+    "in_any_block_frames": 16,
+    "ancestor_masked_frames": 16,
+    "total_frames": 36
+   },
+   "task:fixture.task06|task.source:8": {
+    "in_any_block_frames": 12,
+    "ancestor_masked_frames": 12,
+    "total_frames": 36
+   },
+   "task:fixture.task09|task.source:9": {
+    "in_any_block_frames": 8,
+    "ancestor_masked_frames": 8,
+    "total_frames": 36
+   },
+   "task:intel.background|task.action:0": {
+    "in_any_block_frames": 20,
+    "ancestor_masked_frames": 19,
+    "total_frames": 36
+   },
+   "task:fixture.task04|task.action:1": {
+    "in_any_block_frames": 26,
+    "ancestor_masked_frames": 25,
+    "total_frames": 36
+   },
+   "task:fixture.task07|task.action:2": {
+    "in_any_block_frames": 30,
+    "ancestor_masked_frames": 29,
+    "total_frames": 36
+   },
+   "task:fixture.task10|task.action:3": {
+    "in_any_block_frames": 34,
+    "ancestor_masked_frames": 33,
+    "total_frames": 36
+   },
+   "task:factcheck.analysis|task.action:4": {
+    "in_any_block_frames": 32,
+    "ancestor_masked_frames": 32,
+    "total_frames": 36
+   },
+   "task:fixture.task05|task.action:5": {
+    "in_any_block_frames": 28,
+    "ancestor_masked_frames": 28,
+    "total_frames": 36
+   },
+   "task:fixture.task08|task.action:6": {
+    "in_any_block_frames": 24,
+    "ancestor_masked_frames": 24,
+    "total_frames": 36
+   },
+   "task:fixture.task03|task.action:7": {
+    "in_any_block_frames": 18,
+    "ancestor_masked_frames": 18,
+    "total_frames": 36
+   },
+   "task:fixture.task06|task.action:8": {
+    "in_any_block_frames": 14,
+    "ancestor_masked_frames": 14,
+    "total_frames": 36
+   },
+   "task:fixture.task09|task.action:9": {
+    "in_any_block_frames": 10,
+    "ancestor_masked_frames": 10,
+    "total_frames": 36
+   }
+  },
+  "diagnostics": {
+   "scene_blocks": [
+    {
+     "cls": "model-center__search card",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      -1204,
+      1066,
+      42
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "model-role-card card",
+     "tag": "ARTICLE",
+     "stripOnly": false,
+     "rect": [
+      262,
+      -1046.734375,
+      527,
+      212.984375
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "model-role-card card",
+     "tag": "ARTICLE",
+     "stripOnly": false,
+     "rect": [
+      801,
+      -1046.734375,
+      527,
+      265.15625
+     ],
+     "masked": false,
+     "hasCache": true
+    },
+    {
+     "cls": "model-tasks card",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      -413.046875,
+      1066,
+      1059.484375
+     ],
+     "masked": true,
+     "hasCache": true
+    },
+    {
+     "cls": "card p-6 text-gray-400 col-span-full",
+     "tag": "DIV",
+     "stripOnly": false,
+     "rect": [
+      262,
+      662.4375,
+      1066,
+      90
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "prov-block card p-4 w-full",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      263,
+      836.625,
+      524,
+      462.15625
+     ],
+     "masked": false,
+     "hasCache": false
+    },
+    {
+     "cls": "prov-block card p-4 w-full",
+     "tag": "SECTION",
+     "stripOnly": false,
+     "rect": [
+      803,
+      836.625,
+      524,
+      462.15625
+     ],
+     "masked": false,
+     "hasCache": false
+    }
+   ],
+   "scene_block_count": 7,
+   "cache_alpha": [
+    {
+     "cls": "model-role-card card",
+     "shape": "snapshot",
+     "cssW": 527,
+     "cssH": 265.15625,
+     "sampleInk": 0.0858,
+     "masked": false
+    },
+    {
+     "cls": "model-role-card card",
+     "shape": "snapshot",
+     "cssW": 527,
+     "cssH": 212.984375,
+     "sampleInk": 0.0734,
+     "masked": false
+    },
+    {
+     "cls": "model-tasks card",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 1059.484375,
+     "sampleInk": 0.0675,
+     "masked": true
+    },
+    {
+     "cls": "model-center__search card",
+     "shape": "snapshot",
+     "cssW": 1066,
+     "cssH": 42,
+     "sampleInk": 0.0196,
+     "masked": false
+    }
+   ],
+   "source_zero_frames": 1,
+   "masked_preview_last": [
+    "model-tasks card"
+   ],
+   "frames": [
+    {
+     "frame": 0,
+     "scrollTop": 620,
+     "masks": 0,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 1,
+     "scrollTop": 662,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 2,
+     "scrollTop": 704,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 3,
+     "scrollTop": 746,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 4,
+     "scrollTop": 788,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 5,
+     "scrollTop": 830,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 6,
+     "scrollTop": 872,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 7,
+     "scrollTop": 914,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 8,
+     "scrollTop": 956,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 9,
+     "scrollTop": 998,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 10,
+     "scrollTop": 1040,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 11,
+     "scrollTop": 1082,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 12,
+     "scrollTop": 1124,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 13,
+     "scrollTop": 1166,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 14,
+     "scrollTop": 1208,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 15,
+     "scrollTop": 1250,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 16,
+     "scrollTop": 1292,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 17,
+     "scrollTop": 1334,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 18,
+     "scrollTop": 1334,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 19,
+     "scrollTop": 1292,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 20,
+     "scrollTop": 1250,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 21,
+     "scrollTop": 1208,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 22,
+     "scrollTop": 1166,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 23,
+     "scrollTop": 1124,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 24,
+     "scrollTop": 1082,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 25,
+     "scrollTop": 1040,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 26,
+     "scrollTop": 998,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 27,
+     "scrollTop": 956,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 28,
+     "scrollTop": 914,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 29,
+     "scrollTop": 872,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 30,
+     "scrollTop": 830,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 31,
+     "scrollTop": 788,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 32,
+     "scrollTop": 746,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 33,
+     "scrollTop": 704,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 34,
+     "scrollTop": 662,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    },
+    {
+     "frame": 35,
+     "scrollTop": 620,
+     "masks": 1,
+     "overlay": "visible",
+     "scrollEffect": "1",
+     "pair_valid": true,
+     "blocks_scene": 7,
+     "cache_scene": 4
+    }
+   ],
+   "invalid_pairs": 0
+  },
+  "cold_first_gesture": {
+   "scrollTop_after_wheel": 320,
+   "state_after_60ms": {
+    "scrollTop": 320,
+    "blocks": 7,
+    "cacheSize": 1,
+    "shapes": {
+     "snapshot": 1
+    },
+    "masks": 0,
+    "overlay": "visible",
+    "scrollEffect": "1",
+    "frame": [
+     1178,
+     684
+    ]
+   },
+   "note": "cold context, no prewarm wait; first wheel 320px"
+  },
+  "selected_frames": [
+   0,
+   17,
+   35
+  ],
+  "errors": [],
+  "note": "Targets are collected from explicit DOM selectors before masks; never from _scrollBlocks/cache/drawn telemetry. A=normal, B=.nc-scroll-overlay hidden and mask CSS restored in same DOM/scrollTop."
+ }
+}

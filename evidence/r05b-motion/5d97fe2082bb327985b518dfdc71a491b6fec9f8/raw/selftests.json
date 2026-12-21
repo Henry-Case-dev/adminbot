@@ -1,0 +1,61 @@
+{
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "at": "2026-12-21T05:39:58.124440+00:00",
+ "tests": [
+  {
+   "cmd": "node tests/r05b/select-landing.mjs",
+   "exit": 1,
+   "stdout": "1 { count: 8051, bands: 2, mae: 85.75421686746985 }\n-1 { count: 8051, bands: 2, mae: 85.06265060240987 }\n",
+   "stderr": "FAIL side=1: The expression evaluated to a falsy value:\n\n  assert(result.bands === 5 && result.mae < 1)\n\nFAIL side=-1: The expression evaluated to a falsy value:\n\n  assert(result.bands === 5 && result.mae < 1)\n\n",
+   "id": "select-landing-old",
+   "expected": "FAIL on base 5d97fe208 per §7.1"
+  },
+  {
+   "cmd": "/scratch/r05-venv312/bin/python tests/r05b/roi_gate.py",
+   "exit": 0,
+   "stdout": "ROI self-test OK\n",
+   "stderr": "",
+   "id": "roi_gate-selftest",
+   "expected": "PASS (math self-test only)"
+  },
+  {
+   "cmd": "/scratch/r05-venv312/bin/python tests/r05b/bg_metrics.py",
+   "exit": 0,
+   "stdout": "BG metrics self-test OK\n",
+   "stderr": "",
+   "id": "bg_metrics-selftest",
+   "expected": "PASS (analyzer control)"
+  }
+ ],
+ "synthetic_controls": {
+  "no_particles": {
+   "0": false
+  },
+  "single_frame_flash": {
+   "0": false
+  },
+  "two_frame_flash": {
+   "0": false
+  },
+  "menu_first_row_only": {
+   "rows": {
+    "0": true,
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false
+   },
+   "gate_all_ok": false
+  },
+  "menu_all_rows_positive_control": {
+   "rows": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true
+   },
+   "gate_all_ok": true
+  }
+ }
+}

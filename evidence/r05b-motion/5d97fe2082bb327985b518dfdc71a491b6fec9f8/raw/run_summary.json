@@ -1,0 +1,29 @@
+{
+ "root": "/scratch/worktrees/b09e23f3a1543f6e/R05B-MOTION-3b820e2abba3-98f53c67",
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "out": "/scratch/worktrees/b09e23f3a1543f6e/R05B-MOTION-3b820e2abba3-98f53c67/evidence/r05b-motion/5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "suite": "scroll",
+ "started": "2026-12-21T05:43:17.374082+00:00",
+ "sections": {
+  "scroll_ai_llm": {
+   "roi_gate_all_ok": false,
+   "coverage_targets": 53,
+   "failed_targets": [
+    "task:intel.background|task.action:0",
+    "task:fixture.task04|task.action:1",
+    "task:fixture.task07|task.action:2",
+    "task:fixture.task10|task.action:3",
+    "task:factcheck.analysis|task.action:4",
+    "task:fixture.task05|task.action:5",
+    "task:fixture.task08|task.action:6",
+    "task:fixture.task03|task.action:7",
+    "task:fixture.task06|task.action:8",
+    "task:fixture.task09|task.action:9"
+   ],
+   "insufficient": []
+  }
+ },
+ "finished": "2026-12-21T05:44:34.735903+00:00",
+ "duration_s": 77.4,
+ "errors_count": 0
+}
