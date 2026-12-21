@@ -4,3 +4,5 @@ py_compile evidence/probe scripts:
 OK
 git diff --check:
 OK
+git diff --check 090e3257..HEAD -- web tests:
+OK

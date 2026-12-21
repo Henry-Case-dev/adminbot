@@ -1,15 +1,15 @@
 {
   "label": "after",
-  "captured_at": "2026-12-20T23:59:54.756243+00:00",
+  "captured_at": "2026-12-21T00:41:38.312583+00:00",
   "stalled_css_requests": [
-    "http://127.0.0.1:59963/static/vendor/tailwind.css?v=2.58.373&h=ec5fd279871c",
-    "http://127.0.0.1:59963/static/app.css?v=2.58.373&h=a41c2777bace",
-    "http://127.0.0.1:59963/static/neural/neural.css?v=2.58.373&h=c0539d76054b"
+    "http://127.0.0.1:52667/static/vendor/tailwind.css?v=2.58.373&h=ec5fd279871c",
+    "http://127.0.0.1:52667/static/app.css?v=2.58.373&h=a41c2777bace",
+    "http://127.0.0.1:52667/static/neural/neural.css?v=2.58.373&h=c0539d76054b"
   ],
-  "app_ready_wall_ms": 4963.0,
+  "app_ready_wall_ms": 4721.7,
   "state": {
     "appReady": true,
-    "appReadyMark": 4957.299999952316,
+    "appReadyMark": 4717.100000023842,
     "summaryState": "success",
     "stylesSettled": true,
     "stylesReadyResolved": true,
@@ -33,15 +33,15 @@
     "watchdog": null,
     "errors": [
       {
-        "ts": 5002.599999964237,
+        "ts": 4766,
         "message": "ResizeObserver loop completed with undelivered notifications."
       },
       {
-        "ts": 5237.799999952316,
+        "ts": 4895.5,
         "message": "ResizeObserver loop completed with undelivered notifications."
       },
       {
-        "ts": 5300.5,
+        "ts": 4935.900000035763,
         "message": "ResizeObserver loop completed with undelivered notifications."
       }
     ]

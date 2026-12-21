@@ -13,4 +13,4 @@ tests/test_r05_perf_entry.py::test_rendered_index_early_shell_and_deferred_asset
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-29 passed, 2 warnings in 16.76s
+29 passed, 2 warnings in 12.94s

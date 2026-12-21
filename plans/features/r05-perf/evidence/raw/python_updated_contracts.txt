@@ -9,7 +9,7 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 =================================== FAILURES ===================================
 _____________ TestMenuCommand.test_command_filter_matches_mention ______________
 
-self = <tests.test_menu.TestMenuCommand object at 0x783533b9e0f0>
+self = <tests.test_menu.TestMenuCommand object at 0x7f320153e210>
 
     @pytest.mark.asyncio
     async def test_command_filter_matches_mention(self):
@@ -18,7 +18,7 @@ self = <tests.test_menu.TestMenuCommand object at 0x783533b9e0f0>
         from datetime import datetime, timezone
         from aiogram.filters import Command
         from aiogram.types import Chat, Message, User
-    
+
         def _real_msg(text):
             return Message(
                 message_id=1,
@@ -27,7 +27,7 @@ self = <tests.test_menu.TestMenuCommand object at 0x783533b9e0f0>
                 from_user=User(id=1, is_bot=False, first_name="x"),
                 text=text,
             )
-    
+
         filt = Command("menu")
         bot = MagicMock()
         bot.username = "PERMsoc_bot"
@@ -37,17 +37,17 @@ self = <tests.test_menu.TestMenuCommand object at 0x783533b9e0f0>
 >       assert await filt(_real_msg("/menu@PERMsoc_bot"), bot)
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_menu.py:223: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_menu.py:223:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /home/node/.venvs/adminbot/lib/python3.12/site-packages/aiogram/filters/command.py:119: in __call__
     command = await self.parse_command(text=text, bot=bot)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 /home/node/.venvs/adminbot/lib/python3.12/site-packages/aiogram/filters/command.py:188: in parse_command
     await self.validate_mention(bot=bot, command=command)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <aiogram.filters.command.Command object at 0x783526a7f6b0>
-bot = <MagicMock id='132169676759184'>
+self = <aiogram.filters.command.Command object at 0x7f31f4afd070>
+bot = <MagicMock id='139852456074832'>
 command = CommandObject(prefix='/', command='menu', mention='PERMsoc_bot')
 
     async def validate_mention(self, bot: Bot, command: CommandObject) -> None:
@@ -70,4 +70,4 @@ tests/test_webapp_api.py::TestHealthAndMe::test_health_no_auth
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
 FAILED tests/test_menu.py::TestMenuCommand::test_command_filter_matches_mention
-1 failed, 230 passed, 2 warnings in 32.13s
+1 failed, 230 passed, 2 warnings in 25.97s

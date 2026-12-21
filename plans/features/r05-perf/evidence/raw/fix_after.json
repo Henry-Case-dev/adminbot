@@ -2,7 +2,7 @@
   "label": "after",
   "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36",
   "web_hashes": {
-    "web/app.js": "6060f2510eb6089e1f635eed0590b4a5950ae29abd6ea35579207f01996d02db",
+    "web/app.js": "aa22e51d11b7128360818450423b2bafde7111d67973be1fdc214f9942d9a2e4",
     "web/index.html": "2cfec4fdaaf7fc491a793c43dc1148832ef9dda9d103ca87a1e27209d79dd5ec",
     "web/static/boot-ghost.js": "c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb",
     "web/static/telegram-init.js": "854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c",
@@ -11,7 +11,7 @@
     "web/static/neural/neural-scene.js": "713cb8f28ded9024ef91f0746c33107292ebfdb4f59f7145f13d4949e50d358c",
     "web/static/vendor/tailwind.css": "ec5fd279871ce5321a39449d285c6c1b671d638177d46697ccf4b44789b42b29"
   },
-  "captured_at": "2026-12-21T00:04:26.220797+00:00",
+  "captured_at": "2026-12-21T00:42:42.306765+00:00",
   "client": "emulated headless Chromium; not native Telegram",
   "network": "local loopback (fault delays via fixture)",
   "brain": {
@@ -24,7 +24,7 @@
       },
       "stages": {
         "loading": {
-          "t": 928.5,
+          "t": 846.3,
           "scrollY": 0,
           "summaryState": "loading",
           "host": {
@@ -75,7 +75,7 @@
           "grid": true
         },
         "summary": {
-          "t": 2263.2,
+          "t": 2212.2,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -126,7 +126,7 @@
           "grid": true
         },
         "scene": {
-          "t": 2795.2,
+          "t": 2626.6,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -156,10 +156,10 @@
             "wRaw": 236,
             "hRaw": 206.5
           },
-          "brainReady": "atlas",
+          "brainReady": "poster",
           "hasScene": true,
-          "frames": 3,
-          "atlasLoadedAt": 2705.800000011921,
+          "frames": 2,
+          "atlasLoadedAt": null,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -172,12 +172,12 @@
           "hostPad": "4px",
           "posterPos": "absolute",
           "canvasPos": "relative",
-          "posterOpacity": "0",
+          "posterOpacity": "0.361636",
           "posterVisibility": "hidden",
           "grid": true
         },
         "animation": {
-          "t": 3698,
+          "t": 17893.9,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -207,10 +207,10 @@
             "wRaw": 236,
             "hRaw": 206.5
           },
-          "brainReady": "atlas",
+          "brainReady": "poster",
           "hasScene": true,
-          "frames": 9,
-          "atlasLoadedAt": 2705.800000011921,
+          "frames": 395,
+          "atlasLoadedAt": null,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -401,7 +401,7 @@
       "box_size_stable": true,
       "layout_shifts": [
         {
-          "t": 2239.900000035763,
+          "t": 2185.7999999523163,
           "value": 0.3243526039123535,
           "hadRecentInput": false,
           "sources": [
@@ -458,7 +458,7 @@
           ]
         },
         {
-          "t": 2260.7000000476837,
+          "t": 2207.7999999523163,
           "value": 0.06994553947448731,
           "hadRecentInput": false,
           "sources": [
@@ -590,7 +590,7 @@
           ]
         },
         {
-          "t": 3011.600000023842,
+          "t": 2632.099999964237,
           "value": 0.005493712425231933,
           "hadRecentInput": false,
           "sources": [
@@ -625,7 +625,7 @@
       "brain_layout_shifts": [],
       "content_reflow_shifts": [
         {
-          "t": 2239.900000035763,
+          "t": 2185.7999999523163,
           "value": 0.3243526039123535,
           "hadRecentInput": false,
           "sources": [
@@ -682,7 +682,7 @@
           ]
         },
         {
-          "t": 2260.7000000476837,
+          "t": 2207.7999999523163,
           "value": 0.06994553947448731,
           "hadRecentInput": false,
           "sources": [
@@ -814,7 +814,7 @@
           ]
         },
         {
-          "t": 3011.600000023842,
+          "t": 2632.099999964237,
           "value": 0.005493712425231933,
           "hadRecentInput": false,
           "sources": [
@@ -857,7 +857,7 @@
       },
       "stages": {
         "loading": {
-          "t": 995,
+          "t": 970.9,
           "scrollY": 0,
           "summaryState": "loading",
           "host": {
@@ -908,7 +908,7 @@
           "grid": true
         },
         "summary": {
-          "t": 2273.9,
+          "t": 2254.2,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -959,13 +959,13 @@
           "grid": true
         },
         "scene": {
-          "t": 2670.8,
+          "t": 2696.1,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
             "x": 38,
-            "y": 712,
-            "docY": 712,
+            "y": 812,
+            "docY": 812,
             "w": 314,
             "h": 276,
             "wRaw": 314,
@@ -973,8 +973,8 @@
           },
           "poster": {
             "x": 42,
-            "y": 716,
-            "docY": 716,
+            "y": 816,
+            "docY": 816,
             "w": 306,
             "h": 268,
             "wRaw": 306,
@@ -982,17 +982,17 @@
           },
           "canvas": {
             "x": 42,
-            "y": 716,
-            "docY": 716,
+            "y": 816,
+            "docY": 816,
             "w": 306,
             "h": 268,
             "wRaw": 306,
             "hRaw": 267.75
           },
-          "brainReady": "atlas",
+          "brainReady": "poster",
           "hasScene": true,
-          "frames": 2,
-          "atlasLoadedAt": 2627.699999988079,
+          "frames": 3,
+          "atlasLoadedAt": null,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -1005,12 +1005,12 @@
           "hostPad": "4px",
           "posterPos": "absolute",
           "canvasPos": "relative",
-          "posterOpacity": "0.362514",
+          "posterOpacity": "0.237248",
           "posterVisibility": "hidden",
           "grid": true
         },
         "animation": {
-          "t": 3466.1,
+          "t": 3645.5,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -1042,8 +1042,8 @@
           },
           "brainReady": "atlas",
           "hasScene": true,
-          "frames": 7,
-          "atlasLoadedAt": 2627.699999988079,
+          "frames": 8,
+          "atlasLoadedAt": 2696.900000035763,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -1234,7 +1234,7 @@
       "box_size_stable": true,
       "layout_shifts": [
         {
-          "t": 162.5,
+          "t": 154.4000000357628,
           "value": 0.00020477587931710706,
           "hadRecentInput": true,
           "sources": [
@@ -1266,7 +1266,7 @@
           ]
         },
         {
-          "t": 880.6999999880791,
+          "t": 816.3000000119209,
           "value": 0.0015937204115430404,
           "hadRecentInput": false,
           "sources": [
@@ -1323,7 +1323,7 @@
           ]
         },
         {
-          "t": 2246.699999988079,
+          "t": 2230.900000035763,
           "value": 0.24677390813014485,
           "hadRecentInput": false,
           "sources": [
@@ -1430,7 +1430,7 @@
           ]
         },
         {
-          "t": 2266.300000011921,
+          "t": 2250.2000000476837,
           "value": 0.0631388155056761,
           "hadRecentInput": false,
           "sources": [
@@ -1562,7 +1562,7 @@
           ]
         },
         {
-          "t": 2867.400000035763,
+          "t": 2673.300000011921,
           "value": 0.04336454825553369,
           "hadRecentInput": false,
           "sources": [
@@ -1621,7 +1621,7 @@
       ],
       "brain_layout_shifts": [
         {
-          "t": 2246.699999988079,
+          "t": 2230.900000035763,
           "value": 0.24677390813014485,
           "hadRecentInput": false,
           "sources": [
@@ -1730,7 +1730,7 @@
       ],
       "content_reflow_shifts": [
         {
-          "t": 880.6999999880791,
+          "t": 816.3000000119209,
           "value": 0.0015937204115430404,
           "hadRecentInput": false,
           "sources": [
@@ -1787,7 +1787,7 @@
           ]
         },
         {
-          "t": 2246.699999988079,
+          "t": 2230.900000035763,
           "value": 0.24677390813014485,
           "hadRecentInput": false,
           "sources": [
@@ -1894,7 +1894,7 @@
           ]
         },
         {
-          "t": 2266.300000011921,
+          "t": 2250.2000000476837,
           "value": 0.0631388155056761,
           "hadRecentInput": false,
           "sources": [
@@ -2026,7 +2026,7 @@
           ]
         },
         {
-          "t": 2867.400000035763,
+          "t": 2673.300000011921,
           "value": 0.04336454825553369,
           "hadRecentInput": false,
           "sources": [
@@ -2094,7 +2094,7 @@
       },
       "stages": {
         "loading": {
-          "t": 1035.2,
+          "t": 946,
           "scrollY": 0,
           "summaryState": "loading",
           "host": {
@@ -2145,7 +2145,7 @@
           "grid": true
         },
         "summary": {
-          "t": 2310.4,
+          "t": 2270.3,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -2196,7 +2196,7 @@
           "grid": true
         },
         "scene": {
-          "t": 2700,
+          "t": 2701.6,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -2226,10 +2226,10 @@
             "wRaw": 340,
             "hRaw": 297.5
           },
-          "brainReady": "atlas",
+          "brainReady": "poster",
           "hasScene": true,
           "frames": 2,
-          "atlasLoadedAt": 2633.100000023842,
+          "atlasLoadedAt": null,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -2242,12 +2242,12 @@
           "hostPad": "4px",
           "posterPos": "absolute",
           "canvasPos": "relative",
-          "posterOpacity": "0.738776",
+          "posterOpacity": "0.237248",
           "posterVisibility": "hidden",
           "grid": true
         },
         "animation": {
-          "t": 4351.3,
+          "t": 3914.4,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -2279,8 +2279,8 @@
           },
           "brainReady": "atlas",
           "hasScene": true,
-          "frames": 8,
-          "atlasLoadedAt": 2633.100000023842,
+          "frames": 6,
+          "atlasLoadedAt": 2704.5,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -2471,7 +2471,7 @@
       "box_size_stable": true,
       "layout_shifts": [
         {
-          "t": 184.5,
+          "t": 161.30000001192093,
           "value": 0.00023284833878278732,
           "hadRecentInput": true,
           "sources": [
@@ -2503,8 +2503,8 @@
           ]
         },
         {
-          "t": 906.5,
-          "value": 0.0008790752617642283,
+          "t": 829.6000000238419,
+          "value": 0.0008900049142539501,
           "hadRecentInput": false,
           "sources": [
             {
@@ -2556,11 +2556,36 @@
                 "bottom": 851.390625,
                 "left": 91.015625
               }
+            },
+            {
+              "tag": "DIV",
+              "cls": "status-hero__title",
+              "inBrain": false,
+              "prev": {
+                "x": 67.765625,
+                "y": 987.359375,
+                "width": 30,
+                "height": 10.640625,
+                "top": 987.359375,
+                "right": 97.765625,
+                "bottom": 998,
+                "left": 67.765625
+              },
+              "curr": {
+                "x": 83.015625,
+                "y": 987.359375,
+                "width": 30,
+                "height": 10.640625,
+                "top": 987.359375,
+                "right": 113.015625,
+                "bottom": 998,
+                "left": 83.015625
+              }
             }
           ]
         },
         {
-          "t": 2282.800000011921,
+          "t": 2239.600000023842,
           "value": 0.19709308177698404,
           "hadRecentInput": false,
           "sources": [
@@ -2692,7 +2717,7 @@
           ]
         },
         {
-          "t": 2306.5,
+          "t": 2261,
           "value": 0.021948013066624604,
           "hadRecentInput": false,
           "sources": [
@@ -2749,7 +2774,7 @@
           ]
         },
         {
-          "t": 2793.199999988079,
+          "t": 2748.900000035763,
           "value": 0.029594167911758028,
           "hadRecentInput": false,
           "sources": [
@@ -2808,7 +2833,7 @@
       ],
       "brain_layout_shifts": [
         {
-          "t": 2282.800000011921,
+          "t": 2239.600000023842,
           "value": 0.19709308177698404,
           "hadRecentInput": false,
           "sources": [
@@ -2942,8 +2967,8 @@
       ],
       "content_reflow_shifts": [
         {
-          "t": 906.5,
-          "value": 0.0008790752617642283,
+          "t": 829.6000000238419,
+          "value": 0.0008900049142539501,
           "hadRecentInput": false,
           "sources": [
             {
@@ -2995,11 +3020,36 @@
                 "bottom": 851.390625,
                 "left": 91.015625
               }
+            },
+            {
+              "tag": "DIV",
+              "cls": "status-hero__title",
+              "inBrain": false,
+              "prev": {
+                "x": 67.765625,
+                "y": 987.359375,
+                "width": 30,
+                "height": 10.640625,
+                "top": 987.359375,
+                "right": 97.765625,
+                "bottom": 998,
+                "left": 67.765625
+              },
+              "curr": {
+                "x": 83.015625,
+                "y": 987.359375,
+                "width": 30,
+                "height": 10.640625,
+                "top": 987.359375,
+                "right": 113.015625,
+                "bottom": 998,
+                "left": 83.015625
+              }
             }
           ]
         },
         {
-          "t": 2282.800000011921,
+          "t": 2239.600000023842,
           "value": 0.19709308177698404,
           "hadRecentInput": false,
           "sources": [
@@ -3131,7 +3181,7 @@
           ]
         },
         {
-          "t": 2306.5,
+          "t": 2261,
           "value": 0.021948013066624604,
           "hadRecentInput": false,
           "sources": [
@@ -3188,7 +3238,7 @@
           ]
         },
         {
-          "t": 2793.199999988079,
+          "t": 2748.900000035763,
           "value": 0.029594167911758028,
           "hadRecentInput": false,
           "sources": [
@@ -3256,7 +3306,7 @@
       },
       "stages": {
         "loading": {
-          "t": 1017.8,
+          "t": 890.2,
           "scrollY": 0,
           "summaryState": "loading",
           "host": {
@@ -3307,7 +3357,7 @@
           "grid": true
         },
         "summary": {
-          "t": 2277.7,
+          "t": 2233.3,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -3358,7 +3408,7 @@
           "grid": true
         },
         "scene": {
-          "t": 2679.1,
+          "t": 2776,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -3391,7 +3441,7 @@
           "brainReady": "atlas",
           "hasScene": true,
           "frames": 2,
-          "atlasLoadedAt": 2612.5,
+          "atlasLoadedAt": 2695.100000023842,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -3404,12 +3454,12 @@
           "hostPad": "4px",
           "posterPos": "absolute",
           "canvasPos": "relative",
-          "posterOpacity": "0.361636",
+          "posterOpacity": "0.147717",
           "posterVisibility": "hidden",
           "grid": true
         },
         "animation": {
-          "t": 3361.6,
+          "t": 4018.3,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -3441,8 +3491,8 @@
           },
           "brainReady": "atlas",
           "hasScene": true,
-          "frames": 6,
-          "atlasLoadedAt": 2612.5,
+          "frames": 7,
+          "atlasLoadedAt": 2695.100000023842,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -3633,7 +3683,7 @@
       "box_size_stable": true,
       "layout_shifts": [
         {
-          "t": 886.5999999642372,
+          "t": 762.5,
           "value": 0.0008186156802707248,
           "hadRecentInput": false,
           "sources": [
@@ -3765,7 +3815,7 @@
           ]
         },
         {
-          "t": 2245.599999964237,
+          "t": 2202.800000011921,
           "value": 0.02688344249725342,
           "hadRecentInput": false,
           "sources": [
@@ -3897,7 +3947,7 @@
           ]
         },
         {
-          "t": 2268.699999988079,
+          "t": 2230.199999988079,
           "value": 0.020634684880574544,
           "hadRecentInput": false,
           "sources": [
@@ -4004,7 +4054,7 @@
           ]
         },
         {
-          "t": 2898,
+          "t": 2980.800000011921,
           "value": 0.020220458772447374,
           "hadRecentInput": false,
           "sources": [
@@ -4089,7 +4139,7 @@
       "brain_layout_shifts": [],
       "content_reflow_shifts": [
         {
-          "t": 886.5999999642372,
+          "t": 762.5,
           "value": 0.0008186156802707248,
           "hadRecentInput": false,
           "sources": [
@@ -4221,7 +4271,7 @@
           ]
         },
         {
-          "t": 2245.599999964237,
+          "t": 2202.800000011921,
           "value": 0.02688344249725342,
           "hadRecentInput": false,
           "sources": [
@@ -4353,7 +4403,7 @@
           ]
         },
         {
-          "t": 2268.699999988079,
+          "t": 2230.199999988079,
           "value": 0.020634684880574544,
           "hadRecentInput": false,
           "sources": [
@@ -4460,7 +4510,7 @@
           ]
         },
         {
-          "t": 2898,
+          "t": 2980.800000011921,
           "value": 0.020220458772447374,
           "hadRecentInput": false,
           "sources": [
@@ -4553,7 +4603,7 @@
       },
       "stages": {
         "loading": {
-          "t": 984.8,
+          "t": 1053.5,
           "scrollY": 0,
           "summaryState": "loading",
           "host": {
@@ -4604,7 +4654,7 @@
           "grid": true
         },
         "summary": {
-          "t": 2280.4,
+          "t": 2278.2,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -4655,58 +4705,7 @@
           "grid": true
         },
         "scene": {
-          "t": 2806.4,
-          "scrollY": 0,
-          "summaryState": "success",
-          "host": {
-            "x": 1036,
-            "y": 186,
-            "docY": 186,
-            "w": 348,
-            "h": 305,
-            "wRaw": 347.88,
-            "hRaw": 305.39
-          },
-          "poster": {
-            "x": 1040,
-            "y": 190,
-            "docY": 190,
-            "w": 340,
-            "h": 297,
-            "wRaw": 339.88,
-            "hRaw": 297.39
-          },
-          "canvas": {
-            "x": 1040,
-            "y": 190,
-            "docY": 190,
-            "w": 340,
-            "h": 297,
-            "wRaw": 339.88,
-            "hRaw": 297.39
-          },
-          "brainReady": "poster",
-          "hasScene": true,
-          "frames": 3,
-          "atlasLoadedAt": null,
-          "posterComplete": true,
-          "posterNatural": [
-            320,
-            280
-          ],
-          "canvasAttr": {
-            "w": 320,
-            "h": 280
-          },
-          "hostPad": "4px",
-          "posterPos": "absolute",
-          "canvasPos": "relative",
-          "posterOpacity": "0",
-          "posterVisibility": "hidden",
-          "grid": true
-        },
-        "animation": {
-          "t": 4089.4,
+          "t": 2681.7,
           "scrollY": 0,
           "summaryState": "success",
           "host": {
@@ -4738,8 +4737,59 @@
           },
           "brainReady": "atlas",
           "hasScene": true,
-          "frames": 9,
-          "atlasLoadedAt": 2808.2000000476837,
+          "frames": 2,
+          "atlasLoadedAt": 2624.5,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0.361636",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 3217,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 1036,
+            "y": 186,
+            "docY": 186,
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 6,
+          "atlasLoadedAt": 2624.5,
           "posterComplete": true,
           "posterNatural": [
             320,
@@ -4930,8 +4980,8 @@
       "box_size_stable": true,
       "layout_shifts": [
         {
-          "t": 910.1000000238419,
-          "value": 0.0006464644485703876,
+          "t": 919,
+          "value": 0.0006391756452814215,
           "hadRecentInput": false,
           "sources": [
             {
@@ -5062,7 +5112,7 @@
           ]
         },
         {
-          "t": 2253.2000000476837,
+          "t": 2252.199999988079,
           "value": 0.009969624987943673,
           "hadRecentInput": false,
           "sources": [
@@ -5194,7 +5244,7 @@
           ]
         },
         {
-          "t": 2276.900000035763,
+          "t": 2274.199999988079,
           "value": 6.938282321673525e-05,
           "hadRecentInput": false,
           "sources": [
@@ -5226,7 +5276,7 @@
           ]
         },
         {
-          "t": 2785.7000000476837,
+          "t": 2768.5,
           "value": 0.01875576861764832,
           "hadRecentInput": false,
           "sources": [
@@ -5303,38 +5353,6 @@
                 "right": 988.671875,
                 "bottom": 537.390625,
                 "left": 279
-              }
-            }
-          ]
-        },
-        {
-          "t": 4085.400000035763,
-          "value": 0.00010992356288580247,
-          "hadRecentInput": false,
-          "sources": [
-            {
-              "tag": "SPAN",
-              "cls": "badge badge-ok",
-              "inBrain": false,
-              "prev": {
-                "x": 347.84375,
-                "y": 839.171875,
-                "width": 119.15625,
-                "height": 24.78125,
-                "top": 839.171875,
-                "right": 467,
-                "bottom": 863.953125,
-                "left": 347.84375
-              },
-              "curr": {
-                "x": 396.6875,
-                "y": 839.171875,
-                "width": 119.15625,
-                "height": 24.78125,
-                "top": 839.171875,
-                "right": 515.84375,
-                "bottom": 863.953125,
-                "left": 396.6875
               }
             }
           ]
@@ -5343,8 +5361,8 @@
       "brain_layout_shifts": [],
       "content_reflow_shifts": [
         {
-          "t": 910.1000000238419,
-          "value": 0.0006464644485703876,
+          "t": 919,
+          "value": 0.0006391756452814215,
           "hadRecentInput": false,
           "sources": [
             {
@@ -5475,7 +5493,7 @@
           ]
         },
         {
-          "t": 2253.2000000476837,
+          "t": 2252.199999988079,
           "value": 0.009969624987943673,
           "hadRecentInput": false,
           "sources": [
@@ -5607,7 +5625,7 @@
           ]
         },
         {
-          "t": 2276.900000035763,
+          "t": 2274.199999988079,
           "value": 6.938282321673525e-05,
           "hadRecentInput": false,
           "sources": [
@@ -5639,7 +5657,7 @@
           ]
         },
         {
-          "t": 2785.7000000476837,
+          "t": 2768.5,
           "value": 0.01875576861764832,
           "hadRecentInput": false,
           "sources": [
@@ -5716,38 +5734,6 @@
                 "right": 988.671875,
                 "bottom": 537.390625,
                 "left": 279
-              }
-            }
-          ]
-        },
-        {
-          "t": 4085.400000035763,
-          "value": 0.00010992356288580247,
-          "hadRecentInput": false,
-          "sources": [
-            {
-              "tag": "SPAN",
-              "cls": "badge badge-ok",
-              "inBrain": false,
-              "prev": {
-                "x": 347.84375,
-                "y": 839.171875,
-                "width": 119.15625,
-                "height": 24.78125,
-                "top": 839.171875,
-                "right": 467,
-                "bottom": 863.953125,
-                "left": 347.84375
-              },
-              "curr": {
-                "x": 396.6875,
-                "y": 839.171875,
-                "width": 119.15625,
-                "height": 24.78125,
-                "top": 839.171875,
-                "right": 515.84375,
-                "bottom": 863.953125,
-                "left": 396.6875
               }
             }
           ]
@@ -5758,30 +5744,40 @@
   },
   "brain_frames": {
     "320": {
-      "summary": "shots/fix_after_brain_320_summary.jpg",
-      "animation": "shots/fix_after_brain_320_animation.jpg"
+      "summary": null,
+      "animation": null,
+      "summary_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_320_summary.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence'",
+      "animation_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_320_animation.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence"
     },
     "390": {
-      "summary": "shots/fix_after_brain_390_summary.jpg",
-      "animation": "shots/fix_after_brain_390_animation.jpg"
+      "summary": null,
+      "animation": null,
+      "summary_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_390_summary.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence'",
+      "animation_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_390_animation.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence"
     },
     "768": {
-      "summary": "shots/fix_after_brain_768_summary.jpg",
-      "animation": "shots/fix_after_brain_768_animation.jpg"
+      "summary": null,
+      "animation": null,
+      "summary_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_768_summary.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence'",
+      "animation_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_768_animation.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence"
     },
     "1280": {
-      "summary": "shots/fix_after_brain_1280_summary.jpg",
-      "animation": "shots/fix_after_brain_1280_animation.jpg"
+      "summary": null,
+      "animation": null,
+      "summary_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_1280_summary.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence'",
+      "animation_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_1280_animation.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidenc"
     },
     "1440": {
-      "summary": "shots/fix_after_brain_1440_summary.jpg",
-      "animation": "shots/fix_after_brain_1440_animation.jpg"
+      "summary": null,
+      "animation": null,
+      "summary_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_1440_summary.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidence'",
+      "animation_error": "'plans/features/r05-perf/evidence/shots/fix_after_brain_1440_animation.jpg' is not in the subpath of '/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36/plans/features/r05-perf/evidenc"
     }
   },
   "leave_1s": {
     "delay_leave_ms": 1000,
-    "leave_at_ms": 2439.8,
-    "leave_mark": 1817.4000000357628,
+    "leave_at_ms": 2329.3,
+    "leave_mark": 1696.7000000476837,
     "pre_leave": {
       "tab": "status",
       "summaryState": "loading",
@@ -5790,7 +5786,7 @@
       "timer": true,
       "loading": true,
       "apiCount": 5,
-      "perfNow": 1815
+      "perfNow": 1695
     },
     "after_leave": {
       "tab": "modules",
@@ -5823,7 +5819,7 @@
       "flushing": false,
       "cognitionTimer": true,
       "neuralStarted": true,
-      "neuralFrames": 15,
+      "neuralFrames": 16,
       "graphRequested": true,
       "logsRequested": true,
       "experienceRequested": true,
@@ -5832,8 +5828,8 @@
   },
   "leave_2s": {
     "delay_leave_ms": 2000,
-    "leave_at_ms": 3476.7,
-    "leave_mark": 2813,
+    "leave_at_ms": 3338.4,
+    "leave_mark": 2737.100000023842,
     "pre_leave": {
       "tab": "status",
       "summaryState": "loading",
@@ -5842,7 +5838,7 @@
       "timer": true,
       "loading": true,
       "apiCount": 5,
-      "perfNow": 2811
+      "perfNow": 2735
     },
     "after_leave": {
       "tab": "modules",
@@ -5875,7 +5871,7 @@
       "flushing": false,
       "cognitionTimer": true,
       "neuralStarted": true,
-      "neuralFrames": 14,
+      "neuralFrames": 16,
       "graphRequested": true,
       "logsRequested": true,
       "experienceRequested": true,
@@ -5892,31 +5888,31 @@
         "14": 15000,
         "15": 45000,
         "16": 12000,
-        "26": 900
+        "33": 900
       },
-      "domNodes": 909
+      "domNodes": 1032
     },
     "status_final": {
       "tab": "status",
       "canvases": 8,
       "intervals": 5,
       "intervalsMap": {
-        "26": 900,
-        "2156": 30000,
-        "2187": 15000,
-        "2188": 45000,
-        "2189": 12000
+        "33": 900,
+        "2170": 30000,
+        "2201": 15000,
+        "2202": 45000,
+        "2203": 12000
       },
-      "domNodes": 1030,
+      "domNodes": 1031,
       "cognitionTimer": true,
       "statusTimer": true,
       "queue": 0,
       "timer": false,
       "flushing": false,
       "statusPromise": false,
-      "neuralFrames": 552,
+      "neuralFrames": 509,
       "errors": [],
-      "apiCount": 420
+      "apiCount": 445
     },
     "leave_final": {
       "tab": "modules",
@@ -5925,10 +5921,10 @@
       "flushing": false,
       "cognitionTimer": false,
       "statusTimer": false,
-      "neuralFrames": 748,
+      "neuralFrames": 707,
       "intervals": 1,
       "intervalsMap": {
-        "26": 900
+        "33": 900
       },
       "lateApi": [],
       "errors": []
