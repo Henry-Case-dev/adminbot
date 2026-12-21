@@ -1,7 +1,7 @@
 {
   "label": "after",
   "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36",
-  "captured_at": "2026-12-20T22:57:53.501023+00:00",
+  "captured_at": "2026-12-21T00:00:02.776710+00:00",
   "client": "emulated headless Chromium; not native Telegram",
   "viewport": {
     "width": 390,
@@ -12,11 +12,11 @@
   "data": "loopback fixture synthetic production-shaped dataset",
   "scenarios": {
     "slow_full": {
-      "summary_ready_at_ms": 1052.7,
+      "summary_ready_at_ms": 988.2,
       "mid": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:57:54 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
+        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:03 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -44,11 +44,11 @@
           "statusDetailBusy": true,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807475011,
+          "statusSummaryAt": 1797811204197,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807474972,
+          "statusSummaryAttemptAt": 1797811203739,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807475013,
+          "statusDetailAttemptAt": 1797811204209,
           "statusDetailResult": "pending"
         }
       },
@@ -57,7 +57,7 @@
       "afterTimeout": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:57:54 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Не удалось обновить модели · Повторить",
+        "summaryText": "Состояние Обновить Работает краткая сводка ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:03 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Не удалось обновить модели · Повторить",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -85,19 +85,19 @@
           "statusDetailBusy": false,
           "statusDetailError": "Статус не ответил вовремя — таймаут запроса.",
           "statusError": null,
-          "statusSummaryAt": 1797807475011,
+          "statusSummaryAt": 1797811204197,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807474972,
+          "statusSummaryAttemptAt": 1797811203739,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807475013,
+          "statusDetailAttemptAt": 1797811204209,
           "statusDetailResult": "error"
         }
       },
-      "timeoutAtMs": 21074.3,
+      "timeoutAtMs": 21337.8,
       "recovered": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:15 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:24 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -125,11 +125,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807495110,
-          "statusFullAt": 1797807495149,
-          "statusSummaryAttemptAt": 1797807495005,
+          "statusSummaryAt": 1797811224774,
+          "statusFullAt": 1797811224842,
+          "statusSummaryAttemptAt": 1797811224701,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807495149,
+          "statusDetailAttemptAt": 1797811224842,
           "statusDetailResult": "ok"
         }
       }
@@ -138,7 +138,7 @@
       "beforeRetry": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:16 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Не удалось обновить модели · Повторить",
+        "summaryText": "Состояние Обновить Работает краткая сводка ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:25 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Не удалось обновить модели · Повторить",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -166,11 +166,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "Не удалось получить статус сервера (HTTP 503).",
           "statusError": null,
-          "statusSummaryAt": 1797807496680,
+          "statusSummaryAt": 1797811226170,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807496645,
+          "statusSummaryAttemptAt": 1797811225591,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807496682,
+          "statusDetailAttemptAt": 1797811226172,
           "statusDetailResult": "error"
         }
       },
@@ -178,7 +178,7 @@
       "afterRetry": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:19 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:28 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -206,11 +206,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807499873,
-          "statusFullAt": 1797807499933,
-          "statusSummaryAttemptAt": 1797807499753,
+          "statusSummaryAt": 1797811228017,
+          "statusFullAt": 1797811228056,
+          "statusSummaryAttemptAt": 1797811227944,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807499933,
+          "statusDetailAttemptAt": 1797811228056,
           "statusDetailResult": "ok"
         }
       }
@@ -249,7 +249,7 @@
           "statusError": "Не удалось получить статус сервера (HTTP 503).",
           "statusSummaryAt": 0,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807501257,
+          "statusSummaryAttemptAt": 1797811228865,
           "statusSummaryResult": "error",
           "statusDetailAttemptAt": 0,
           "statusDetailResult": ""
@@ -259,7 +259,7 @@
       "afterRetry": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:23 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:32 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -287,11 +287,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807503267,
-          "statusFullAt": 1797807503539,
-          "statusSummaryAttemptAt": 1797807503246,
+          "statusSummaryAt": 1797811232101,
+          "statusFullAt": 1797811232337,
+          "statusSummaryAttemptAt": 1797811231778,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807503539,
+          "statusDetailAttemptAt": 1797811232337,
           "statusDetailResult": "ok"
         }
       }
@@ -300,12 +300,12 @@
       "stale": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Данные на 01:58 · Обновить ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:25 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Данные на 03:00 · Обновить ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:33 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
         "staleVisible": true,
-        "staleText": "Данные на 01:58 · Обновить",
+        "staleText": "Данные на 03:00 · Обновить",
         "detailErrorVisible": false,
         "detailErrorText": "",
         "detailLoadingVisible": false,
@@ -328,11 +328,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": "Не удалось получить статус сервера (HTTP 503).",
-          "statusSummaryAt": 1797807505235,
-          "statusFullAt": 1797807505413,
-          "statusSummaryAttemptAt": 1797807506861,
+          "statusSummaryAt": 1797811233727,
+          "statusFullAt": 1797811233877,
+          "statusSummaryAttemptAt": 1797811235217,
           "statusSummaryResult": "error",
-          "statusDetailAttemptAt": 1797807505413,
+          "statusDetailAttemptAt": 1797811233877,
           "statusDetailResult": "ok"
         }
       },
@@ -340,7 +340,7 @@
       "afterRecovery": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:28 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:36 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -368,11 +368,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807508528,
-          "statusFullAt": 1797807508588,
-          "statusSummaryAttemptAt": 1797807508206,
+          "statusSummaryAt": 1797811236847,
+          "statusFullAt": 1797811236931,
+          "statusSummaryAttemptAt": 1797811236512,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807508588,
+          "statusDetailAttemptAt": 1797811236931,
           "statusDetailResult": "ok"
         }
       }
@@ -381,7 +381,7 @@
       "before": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:29 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
+        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:37 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -409,18 +409,18 @@
           "statusDetailBusy": true,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807509962,
+          "statusSummaryAt": 1797811238099,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807509955,
+          "statusSummaryAttemptAt": 1797811237591,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807509963,
+          "statusDetailAttemptAt": 1797811238100,
           "statusDetailResult": "pending"
         }
       },
       "afterRefresh": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:31 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
+        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:39 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -448,16 +448,15 @@
           "statusDetailBusy": true,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807511954,
+          "statusSummaryAt": 1797811239836,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807511880,
+          "statusSummaryAttemptAt": 1797811239782,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807511959,
+          "statusDetailAttemptAt": 1797811239838,
           "statusDetailResult": "pending"
         }
       },
       "requests": [
-        "/api/memory/timeline?limit=20",
         "/api/memory/dream/beliefs?kind=belief&limit=30",
         "/api/memory/dream/beliefs?kind=paradigm&limit=30",
         "/api/memory/deep-sleep",
@@ -475,38 +474,38 @@
         "/static/neural/brain/prisma-static.png?v=8",
         "/static/vendor/tailwind.css?v=2.58.373&h=ec5fd279871c",
         "/static/app.css?v=2.58.373&h=a41c2777bace",
-        "/static/neural/neural.css?v=2.58.373&h=4b218d49d1a8",
+        "/static/neural/neural.css?v=2.58.373&h=c0539d76054b",
         "/static/fonts/material-symbols-rounded.woff2?v=2.58.373",
         "/static/fonts/heartbeat-mono.woff2"
       ],
       "api": [
         {
           "path": "/api/status/summary",
-          "start": 447.80000001192093,
-          "end": 1006.8000000119209,
+          "start": 341.60000002384186,
+          "end": 791,
           "status": 200,
           "aborted": true,
           "error": null
         },
         {
           "path": "/api/status",
-          "start": 1039.8999999761581,
-          "end": 2971,
+          "start": 851.3000000119209,
+          "end": 2545.399999976158,
           "status": null,
           "aborted": true,
           "error": "AbortError"
         },
         {
           "path": "/api/status/summary",
-          "start": 2956.599999964237,
-          "end": 3027.899999976158,
+          "start": 2533.5,
+          "end": 2581.300000011921,
           "status": 200,
           "aborted": false,
           "error": null
         },
         {
           "path": "/api/status",
-          "start": 3036.099999964237,
+          "start": 2588.800000011921,
           "end": null,
           "status": null,
           "aborted": false,
@@ -516,11 +515,11 @@
       "errors": []
     },
     "db_busy": {
-      "summary_usable_at_ms": 1162.0,
+      "summary_usable_at_ms": 883.9,
       "state": {
         "appReady": true,
         "summaryState": "partial",
-        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:34 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
+        "summaryText": "Состояние Обновить Работает краткая сводка · подробности загружаются ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:42 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие — Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK Подробности моделей ещё загружаются…",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -548,11 +547,11 @@
           "statusDetailBusy": true,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807515284,
+          "statusSummaryAt": 1797811242648,
           "statusFullAt": 0,
-          "statusSummaryAttemptAt": 1797807515237,
+          "statusSummaryAttemptAt": 1797811242228,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807515285,
+          "statusDetailAttemptAt": 1797811242650,
           "statusDetailResult": "pending"
         }
       },
@@ -562,7 +561,7 @@
       "state": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:38 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:45 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -590,11 +589,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807519006,
-          "statusFullAt": 1797807519006,
-          "statusSummaryAttemptAt": 1797807518834,
+          "statusSummaryAt": 1797811245296,
+          "statusFullAt": 1797811245296,
+          "statusSummaryAttemptAt": 1797811244801,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807519006,
+          "statusDetailAttemptAt": 1797811245296,
           "statusDetailResult": "ok"
         }
       },
@@ -604,7 +603,7 @@
       "afterScopeSwitchMid": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:41 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:47 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -632,18 +631,18 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807521928,
-          "statusFullAt": 1797807522096,
-          "statusSummaryAttemptAt": 1797807521816,
+          "statusSummaryAt": 1797811247469,
+          "statusFullAt": 1797811247578,
+          "statusSummaryAttemptAt": 1797811246845,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807522096,
+          "statusDetailAttemptAt": 1797811247578,
           "statusDetailResult": "ok"
         }
       },
       "afterScopeSwitch": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:41 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:47 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -671,11 +670,11 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807521928,
-          "statusFullAt": 1797807522096,
-          "statusSummaryAttemptAt": 1797807521816,
+          "statusSummaryAt": 1797811247469,
+          "statusFullAt": 1797811247578,
+          "statusSummaryAttemptAt": 1797811246845,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807522096,
+          "statusDetailAttemptAt": 1797811247578,
           "statusDetailResult": "ok"
         }
       },
@@ -710,18 +709,18 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807521928,
-          "statusFullAt": 1797807522096,
-          "statusSummaryAttemptAt": 1797807523917,
+          "statusSummaryAt": 1797811247469,
+          "statusFullAt": 1797811247578,
+          "statusSummaryAttemptAt": 1797811248500,
           "statusSummaryResult": "pending",
-          "statusDetailAttemptAt": 1797807522096,
+          "statusDetailAttemptAt": 1797811247578,
           "statusDetailResult": "ok"
         }
       },
       "reentered": {
         "appReady": true,
         "summaryState": "success",
-        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 18:58:48 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
+        "summaryText": "Состояние Обновить Работает Опрос Telegram ВЕРСИЯ 2.58.373 запуск 17.12.2026, 20:00:51 АПТАЙМ 3д 7ч 0 ошибок с запуска ОШИБКИ В ЖУРНАЛЕ 0 за период журнала ПРЕДУПРЕЖДЕНИЯ В ЖУРНАЛЕ 0 за период журнала Последнее действие опубликовано Контекст █ █ █ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ ░ 28% Доступность ключа/провайдера · Основной диалог: на графике 19 из 22 за 1 ч 45 мин (шаг 5 мин) · всего 21 из 24 мин макс ▁██████▁███████▁██████▏ 1.00 0.00 1.00 1 ч 45 мин сейчас Модели Основной диалог openai gpt-4.1 OK Writer anthropic claude-sonnet-4 OK Эмбеддинги openai text-embedding-3-large OK",
         "kpisVisible": true,
         "summaryVersion": "2.58.373",
         "waitVisible": false,
@@ -749,35 +748,35 @@
           "statusDetailBusy": false,
           "statusDetailError": "",
           "statusError": null,
-          "statusSummaryAt": 1797807528078,
-          "statusFullAt": 1797807528119,
-          "statusSummaryAttemptAt": 1797807527710,
+          "statusSummaryAt": 1797811251234,
+          "statusFullAt": 1797811251254,
+          "statusSummaryAttemptAt": 1797811251055,
           "statusSummaryResult": "ok",
-          "statusDetailAttemptAt": 1797807528119,
+          "statusDetailAttemptAt": 1797811251254,
           "statusDetailResult": "ok"
         }
       },
       "statusApi1": [
         {
           "path": "/api/status/summary",
-          "start": 433.80000001192093,
-          "end": 1275.699999988079,
+          "start": 378,
+          "end": 932.6999999880791,
           "status": null,
           "aborted": true,
           "error": "AbortError"
         },
         {
           "path": "/api/status/summary",
-          "start": 1217.5,
-          "end": 1315.199999988079,
+          "start": 916.0999999642372,
+          "end": 950.7999999523163,
           "status": 200,
           "aborted": false,
           "error": null
         },
         {
           "path": "/api/status",
-          "start": 1329.800000011921,
-          "end": 1473.8999999761581,
+          "start": 1003,
+          "end": 1073.699999988079,
           "status": 200,
           "aborted": false,
           "error": null
@@ -786,32 +785,32 @@
       "statusApi2": [
         {
           "path": "/api/status/summary",
-          "start": 433.80000001192093,
-          "end": 1275.699999988079,
+          "start": 378,
+          "end": 932.6999999880791,
           "status": null,
           "aborted": true,
           "error": "AbortError"
         },
         {
           "path": "/api/status/summary",
-          "start": 1217.5,
-          "end": 1315.199999988079,
+          "start": 916.0999999642372,
+          "end": 950.7999999523163,
           "status": 200,
           "aborted": false,
           "error": null
         },
         {
           "path": "/api/status",
-          "start": 1329.800000011921,
-          "end": 1473.8999999761581,
+          "start": 1003,
+          "end": 1073.699999988079,
           "status": 200,
           "aborted": false,
           "error": null
         },
         {
           "path": "/api/status/summary",
-          "start": 3318.699999988079,
-          "end": 5606.5,
+          "start": 2033.3999999761581,
+          "end": 3487.2999999523163,
           "status": null,
           "aborted": true,
           "error": "AbortError"

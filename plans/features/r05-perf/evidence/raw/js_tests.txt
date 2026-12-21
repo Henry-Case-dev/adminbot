@@ -1,6 +1,11 @@
-JS suite final: OK=147 FAIL=24
+JS suite after (git worktree with HEAD product): total=171 OK=147 FAIL=24
+JS suite before (base 090e3257 archive + git metadata): total=170 OK=146 FAIL=24
+Failure sets identical: True (24 tests)
+Note: independent 145/26 run was on non-git archive copies; the two extra failures
+(evol032_health_glass_test.js, evol_glass_seam_test.js) call `git show HEAD:web/static/glass.js`
+and fail identically outside a git repository. In git context both pass.
 New R05 test: R05-PERF-ENTRY-OK
-Pre-existing failures identical to base (verified separately on 090e3257 archive):
+Pre-existing failures (identical before/after):
 FAIL tests/js/asap8_d1213_save_contract_test.js
 FAIL tests/js/asap8_w2_shell_mobile_nav_test.js
 FAIL tests/js/evol_cog_scene_test.js

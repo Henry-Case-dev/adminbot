@@ -1,0 +1,5937 @@
+{
+  "label": "after",
+  "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-PERF-dc59db9412fa-90f70f36",
+  "web_hashes": {
+    "web/app.js": "6060f2510eb6089e1f635eed0590b4a5950ae29abd6ea35579207f01996d02db",
+    "web/index.html": "2cfec4fdaaf7fc491a793c43dc1148832ef9dda9d103ca87a1e27209d79dd5ec",
+    "web/static/boot-ghost.js": "c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb",
+    "web/static/telegram-init.js": "854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c",
+    "web/static/app.css": "4a5a76bde2c0db8fdcd9d6c515d9d9c71b1632cae1a17c9166ed7fbed7969901",
+    "web/static/neural/neural.css": "c0539d76054bf63c03cd53c913e5655964a948ddd5485f73a2face371f48bfd5",
+    "web/static/neural/neural-scene.js": "713cb8f28ded9024ef91f0746c33107292ebfdb4f59f7145f13d4949e50d358c",
+    "web/static/vendor/tailwind.css": "ec5fd279871ce5321a39449d285c6c1b671d638177d46697ccf4b44789b42b29"
+  },
+  "captured_at": "2026-12-21T00:04:26.220797+00:00",
+  "client": "emulated headless Chromium; not native Telegram",
+  "network": "local loopback (fault delays via fixture)",
+  "brain": {
+    "320": {
+      "viewport": {
+        "w": 320,
+        "h": 640,
+        "dpr": 2,
+        "mobile": true
+      },
+      "stages": {
+        "loading": {
+          "t": 928.5,
+          "scrollY": 0,
+          "summaryState": "loading",
+          "host": {
+            "x": 38,
+            "y": 384,
+            "docY": 384,
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "x": 42,
+            "y": 388,
+            "docY": 388,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "x": 42,
+            "y": 388,
+            "docY": 388,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "summary": {
+          "t": 2263.2,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 850,
+            "docY": 850,
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "x": 42,
+            "y": 854,
+            "docY": 854,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "x": 42,
+            "y": 854,
+            "docY": 854,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "scene": {
+          "t": 2795.2,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 966,
+            "docY": 966,
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "x": 42,
+            "y": 970,
+            "docY": 970,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "x": 42,
+            "y": 970,
+            "docY": 970,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 3,
+          "atlasLoadedAt": 2705.800000011921,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 3698,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 966,
+            "docY": 966,
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "x": 42,
+            "y": 970,
+            "docY": 970,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "x": 42,
+            "y": 970,
+            "docY": 970,
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 9,
+          "atlasLoadedAt": 2705.800000011921,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        }
+      },
+      "sizes": {
+        "loading": {
+          "host": {
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          }
+        },
+        "summary": {
+          "host": {
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          }
+        },
+        "scene": {
+          "host": {
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          }
+        },
+        "animation": {
+          "host": {
+            "w": 244,
+            "h": 215,
+            "wRaw": 244,
+            "hRaw": 214.5
+          },
+          "poster": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          },
+          "canvas": {
+            "w": 236,
+            "h": 207,
+            "wRaw": 236,
+            "hRaw": 206.5
+          }
+        }
+      },
+      "deltas": {
+        "loading_to_summary": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_scene": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "summary_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        }
+      },
+      "poster_canvas_match": {
+        "loading": true,
+        "summary": true,
+        "scene": true,
+        "animation": true
+      },
+      "box_size_stable": true,
+      "layout_shifts": [
+        {
+          "t": 2239.900000035763,
+          "value": 0.3243526039123535,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 344.46875,
+                "width": 272,
+                "height": 269.53125,
+                "top": 344.46875,
+                "right": 296,
+                "bottom": 614,
+                "left": 24
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 298.921875,
+                "width": 246.171875,
+                "height": 19.546875,
+                "top": 298.921875,
+                "right": 283.171875,
+                "bottom": 318.46875,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 577.796875,
+                "width": 246.171875,
+                "height": 20.546875,
+                "top": 577.796875,
+                "right": 283.171875,
+                "bottom": 598.34375,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2260.7000000476837,
+          "value": 0.06994553947448731,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-kpis",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 239.859375,
+                "width": 246,
+                "height": 329.9375,
+                "top": 239.859375,
+                "right": 283,
+                "bottom": 569.796875,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 199.671875,
+                "width": 246,
+                "height": 329.9375,
+                "top": 199.671875,
+                "right": 283,
+                "bottom": 529.609375,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 577.796875,
+                "width": 246.171875,
+                "height": 20.546875,
+                "top": 577.796875,
+                "right": 283.171875,
+                "bottom": 598.34375,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 537.609375,
+                "width": 246,
+                "height": 20.546875,
+                "top": 537.609375,
+                "right": 283,
+                "bottom": 558.15625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "SMALL",
+              "cls": "",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 200.671875,
+                "width": 246,
+                "height": 31.1875,
+                "top": 200.671875,
+                "right": 283,
+                "bottom": 231.859375,
+                "left": 37
+              },
+              "curr": {
+                "x": 125.625,
+                "y": 175.421875,
+                "width": 97.65625,
+                "height": 15.59375,
+                "top": 175.421875,
+                "right": 223.28125,
+                "bottom": 191.015625,
+                "left": 125.625
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 37,
+                "y": 588.78125,
+                "width": 247.546875,
+                "height": 25.21875,
+                "top": 588.78125,
+                "right": 284.546875,
+                "bottom": 614,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-metric-group",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 606.34375,
+                "width": 246,
+                "height": 7.65625,
+                "top": 606.34375,
+                "right": 283,
+                "bottom": 614,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 566.15625,
+                "width": 246,
+                "height": 14.625,
+                "top": 566.15625,
+                "right": 283,
+                "bottom": 580.78125,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 3011.600000023842,
+          "value": 0.005493712425231933,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 588.78125,
+                "width": 247.546875,
+                "height": 25.21875,
+                "top": 588.78125,
+                "right": 284.546875,
+                "bottom": 614,
+                "left": 37
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "brain_layout_shifts": [],
+      "content_reflow_shifts": [
+        {
+          "t": 2239.900000035763,
+          "value": 0.3243526039123535,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 344.46875,
+                "width": 272,
+                "height": 269.53125,
+                "top": 344.46875,
+                "right": 296,
+                "bottom": 614,
+                "left": 24
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 298.921875,
+                "width": 246.171875,
+                "height": 19.546875,
+                "top": 298.921875,
+                "right": 283.171875,
+                "bottom": 318.46875,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 577.796875,
+                "width": 246.171875,
+                "height": 20.546875,
+                "top": 577.796875,
+                "right": 283.171875,
+                "bottom": 598.34375,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2260.7000000476837,
+          "value": 0.06994553947448731,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-kpis",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 239.859375,
+                "width": 246,
+                "height": 329.9375,
+                "top": 239.859375,
+                "right": 283,
+                "bottom": 569.796875,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 199.671875,
+                "width": 246,
+                "height": 329.9375,
+                "top": 199.671875,
+                "right": 283,
+                "bottom": 529.609375,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 577.796875,
+                "width": 246.171875,
+                "height": 20.546875,
+                "top": 577.796875,
+                "right": 283.171875,
+                "bottom": 598.34375,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 537.609375,
+                "width": 246,
+                "height": 20.546875,
+                "top": 537.609375,
+                "right": 283,
+                "bottom": 558.15625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "SMALL",
+              "cls": "",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 200.671875,
+                "width": 246,
+                "height": 31.1875,
+                "top": 200.671875,
+                "right": 283,
+                "bottom": 231.859375,
+                "left": 37
+              },
+              "curr": {
+                "x": 125.625,
+                "y": 175.421875,
+                "width": 97.65625,
+                "height": 15.59375,
+                "top": 175.421875,
+                "right": 223.28125,
+                "bottom": 191.015625,
+                "left": 125.625
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 37,
+                "y": 588.78125,
+                "width": 247.546875,
+                "height": 25.21875,
+                "top": 588.78125,
+                "right": 284.546875,
+                "bottom": 614,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-metric-group",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 606.34375,
+                "width": 246,
+                "height": 7.65625,
+                "top": 606.34375,
+                "right": 283,
+                "bottom": 614,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 566.15625,
+                "width": 246,
+                "height": 14.625,
+                "top": 566.15625,
+                "right": 283,
+                "bottom": 580.78125,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 3011.600000023842,
+          "value": 0.005493712425231933,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 588.78125,
+                "width": 247.546875,
+                "height": 25.21875,
+                "top": 588.78125,
+                "right": 284.546875,
+                "bottom": 614,
+                "left": 37
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "390": {
+      "viewport": {
+        "w": 390,
+        "h": 844,
+        "dpr": 2,
+        "mobile": true
+      },
+      "stages": {
+        "loading": {
+          "t": 995,
+          "scrollY": 0,
+          "summaryState": "loading",
+          "host": {
+            "x": 38,
+            "y": 358,
+            "docY": 358,
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "x": 42,
+            "y": 362,
+            "docY": 362,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "x": 42,
+            "y": 362,
+            "docY": 362,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "summary": {
+          "t": 2273.9,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 712,
+            "docY": 712,
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "x": 42,
+            "y": 716,
+            "docY": 716,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "x": 42,
+            "y": 716,
+            "docY": 716,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "scene": {
+          "t": 2670.8,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 712,
+            "docY": 712,
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "x": 42,
+            "y": 716,
+            "docY": 716,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "x": 42,
+            "y": 716,
+            "docY": 716,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 2,
+          "atlasLoadedAt": 2627.699999988079,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0.362514",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 3466.1,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 38,
+            "y": 812,
+            "docY": 812,
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "x": 42,
+            "y": 816,
+            "docY": 816,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "x": 42,
+            "y": 816,
+            "docY": 816,
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 7,
+          "atlasLoadedAt": 2627.699999988079,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        }
+      },
+      "sizes": {
+        "loading": {
+          "host": {
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          }
+        },
+        "summary": {
+          "host": {
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          }
+        },
+        "scene": {
+          "host": {
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          }
+        },
+        "animation": {
+          "host": {
+            "w": 314,
+            "h": 276,
+            "wRaw": 314,
+            "hRaw": 275.75
+          },
+          "poster": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          },
+          "canvas": {
+            "w": 306,
+            "h": 268,
+            "wRaw": 306,
+            "hRaw": 267.75
+          }
+        }
+      },
+      "deltas": {
+        "loading_to_summary": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_scene": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "summary_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        }
+      },
+      "poster_canvas_match": {
+        "loading": true,
+        "summary": true,
+        "scene": true,
+        "animation": true
+      },
+      "box_size_stable": true,
+      "layout_shifts": [
+        {
+          "t": 162.5,
+          "value": 0.00020477587931710706,
+          "hadRecentInput": true,
+          "sources": [
+            {
+              "tag": "PRE",
+              "cls": "boot-splash__ghost",
+              "inBrain": false,
+              "prev": {
+                "x": 68.5625,
+                "y": 397.859375,
+                "width": 252.859375,
+                "height": 48.28125,
+                "top": 397.859375,
+                "right": 321.421875,
+                "bottom": 446.140625,
+                "left": 68.5625
+              },
+              "curr": {
+                "x": 68.5625,
+                "y": 393.828125,
+                "width": 252.859375,
+                "height": 56.328125,
+                "top": 393.828125,
+                "right": 321.421875,
+                "bottom": 450.15625,
+                "left": 68.5625
+              }
+            }
+          ]
+        },
+        {
+          "t": 880.6999999880791,
+          "value": 0.0015937204115430404,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 63.234375,
+                "y": 685.03125,
+                "width": 285.765625,
+                "height": 69,
+                "top": 685.03125,
+                "right": 349,
+                "bottom": 754.03125,
+                "left": 63.234375
+              },
+              "curr": {
+                "x": 81.015625,
+                "y": 685.03125,
+                "width": 267.984375,
+                "height": 69,
+                "top": 685.03125,
+                "right": 349,
+                "bottom": 754.03125,
+                "left": 81.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 62.234375,
+                "y": 800.03125,
+                "width": 286.765625,
+                "height": 17.96875,
+                "top": 800.03125,
+                "right": 349,
+                "bottom": 818,
+                "left": 62.234375
+              },
+              "curr": {
+                "x": 80.015625,
+                "y": 800.03125,
+                "width": 268.984375,
+                "height": 17.96875,
+                "top": 800.03125,
+                "right": 349,
+                "bottom": 818,
+                "left": 80.015625
+              }
+            }
+          ]
+        },
+        {
+          "t": 2246.699999988079,
+          "value": 0.24677390813014485,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 318.28125,
+                "width": 342,
+                "height": 333.75,
+                "top": 318.28125,
+                "right": 366,
+                "bottom": 652.03125,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 717.953125,
+                "width": 342,
+                "height": 100.046875,
+                "top": 717.953125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 668.03125,
+                "width": 342,
+                "height": 149.96875,
+                "top": 668.03125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 42,
+                "y": 761.953125,
+                "width": 306,
+                "height": 56.046875,
+                "top": 761.953125,
+                "right": 348,
+                "bottom": 818,
+                "left": 42
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 272.734375,
+                "width": 316.171875,
+                "height": 19.546875,
+                "top": 272.734375,
+                "right": 353.171875,
+                "bottom": 292.28125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 423.828125,
+                "width": 316.171875,
+                "height": 20.546875,
+                "top": 423.828125,
+                "right": 353.171875,
+                "bottom": 444.375,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2266.300000011921,
+          "value": 0.0631388155056761,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 475,
+                "width": 317.546875,
+                "height": 216.953125,
+                "top": 475,
+                "right": 354.546875,
+                "bottom": 691.953125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 450.40625,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 450.40625,
+                "right": 354.546875,
+                "bottom": 645.5625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-kpis",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 224.265625,
+                "width": 316,
+                "height": 191.5625,
+                "top": 224.265625,
+                "right": 353,
+                "bottom": 415.828125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 199.671875,
+                "width": 316,
+                "height": 191.5625,
+                "top": 199.671875,
+                "right": 353,
+                "bottom": 391.234375,
+                "left": 37
+              }
+            },
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 717.953125,
+                "width": 342,
+                "height": 100.046875,
+                "top": 717.953125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 671.5625,
+                "width": 342,
+                "height": 146.4375,
+                "top": 671.5625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 423.828125,
+                "width": 316.171875,
+                "height": 20.546875,
+                "top": 423.828125,
+                "right": 353.171875,
+                "bottom": 444.375,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 399.234375,
+                "width": 316,
+                "height": 20.546875,
+                "top": 399.234375,
+                "right": 353,
+                "bottom": 419.78125,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-metric-group",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 452.375,
+                "width": 316,
+                "height": 14.625,
+                "top": 452.375,
+                "right": 353,
+                "bottom": 467,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 427.78125,
+                "width": 316,
+                "height": 14.625,
+                "top": 427.78125,
+                "right": 353,
+                "bottom": 442.40625,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2867.400000035763,
+          "value": 0.04336454825553369,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 450.40625,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 450.40625,
+                "right": 354.546875,
+                "bottom": 645.5625,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 550.359375,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 550.359375,
+                "right": 354.546875,
+                "bottom": 745.515625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 671.5625,
+                "width": 342,
+                "height": 146.4375,
+                "top": 671.5625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 771.515625,
+                "width": 342,
+                "height": 46.484375,
+                "top": 771.515625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            }
+          ]
+        }
+      ],
+      "brain_layout_shifts": [
+        {
+          "t": 2246.699999988079,
+          "value": 0.24677390813014485,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 318.28125,
+                "width": 342,
+                "height": 333.75,
+                "top": 318.28125,
+                "right": 366,
+                "bottom": 652.03125,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 717.953125,
+                "width": 342,
+                "height": 100.046875,
+                "top": 717.953125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 668.03125,
+                "width": 342,
+                "height": 149.96875,
+                "top": 668.03125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 42,
+                "y": 761.953125,
+                "width": 306,
+                "height": 56.046875,
+                "top": 761.953125,
+                "right": 348,
+                "bottom": 818,
+                "left": 42
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 272.734375,
+                "width": 316.171875,
+                "height": 19.546875,
+                "top": 272.734375,
+                "right": 353.171875,
+                "bottom": 292.28125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 423.828125,
+                "width": 316.171875,
+                "height": 20.546875,
+                "top": 423.828125,
+                "right": 353.171875,
+                "bottom": 444.375,
+                "left": 37
+              }
+            }
+          ]
+        }
+      ],
+      "content_reflow_shifts": [
+        {
+          "t": 880.6999999880791,
+          "value": 0.0015937204115430404,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 63.234375,
+                "y": 685.03125,
+                "width": 285.765625,
+                "height": 69,
+                "top": 685.03125,
+                "right": 349,
+                "bottom": 754.03125,
+                "left": 63.234375
+              },
+              "curr": {
+                "x": 81.015625,
+                "y": 685.03125,
+                "width": 267.984375,
+                "height": 69,
+                "top": 685.03125,
+                "right": 349,
+                "bottom": 754.03125,
+                "left": 81.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 62.234375,
+                "y": 800.03125,
+                "width": 286.765625,
+                "height": 17.96875,
+                "top": 800.03125,
+                "right": 349,
+                "bottom": 818,
+                "left": 62.234375
+              },
+              "curr": {
+                "x": 80.015625,
+                "y": 800.03125,
+                "width": 268.984375,
+                "height": 17.96875,
+                "top": 800.03125,
+                "right": 349,
+                "bottom": 818,
+                "left": 80.015625
+              }
+            }
+          ]
+        },
+        {
+          "t": 2246.699999988079,
+          "value": 0.24677390813014485,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 318.28125,
+                "width": 342,
+                "height": 333.75,
+                "top": 318.28125,
+                "right": 366,
+                "bottom": 652.03125,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 717.953125,
+                "width": 342,
+                "height": 100.046875,
+                "top": 717.953125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 668.03125,
+                "width": 342,
+                "height": 149.96875,
+                "top": 668.03125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 42,
+                "y": 761.953125,
+                "width": 306,
+                "height": 56.046875,
+                "top": 761.953125,
+                "right": 348,
+                "bottom": 818,
+                "left": 42
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 272.734375,
+                "width": 316.171875,
+                "height": 19.546875,
+                "top": 272.734375,
+                "right": 353.171875,
+                "bottom": 292.28125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 423.828125,
+                "width": 316.171875,
+                "height": 20.546875,
+                "top": 423.828125,
+                "right": 353.171875,
+                "bottom": 444.375,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2266.300000011921,
+          "value": 0.0631388155056761,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 475,
+                "width": 317.546875,
+                "height": 216.953125,
+                "top": 475,
+                "right": 354.546875,
+                "bottom": 691.953125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 450.40625,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 450.40625,
+                "right": 354.546875,
+                "bottom": 645.5625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-kpis",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 224.265625,
+                "width": 316,
+                "height": 191.5625,
+                "top": 224.265625,
+                "right": 353,
+                "bottom": 415.828125,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 199.671875,
+                "width": 316,
+                "height": 191.5625,
+                "top": 199.671875,
+                "right": 353,
+                "bottom": 391.234375,
+                "left": 37
+              }
+            },
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 717.953125,
+                "width": 342,
+                "height": 100.046875,
+                "top": 717.953125,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 671.5625,
+                "width": 342,
+                "height": 146.4375,
+                "top": 671.5625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 423.828125,
+                "width": 316.171875,
+                "height": 20.546875,
+                "top": 423.828125,
+                "right": 353.171875,
+                "bottom": 444.375,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 399.234375,
+                "width": 316,
+                "height": 20.546875,
+                "top": 399.234375,
+                "right": 353,
+                "bottom": 419.78125,
+                "left": 37
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-metric-group",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 452.375,
+                "width": 316,
+                "height": 14.625,
+                "top": 452.375,
+                "right": 353,
+                "bottom": 467,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 427.78125,
+                "width": 316,
+                "height": 14.625,
+                "top": 427.78125,
+                "right": 353,
+                "bottom": 442.40625,
+                "left": 37
+              }
+            }
+          ]
+        },
+        {
+          "t": 2867.400000035763,
+          "value": 0.04336454825553369,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 37,
+                "y": 450.40625,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 450.40625,
+                "right": 354.546875,
+                "bottom": 645.5625,
+                "left": 37
+              },
+              "curr": {
+                "x": 37,
+                "y": 550.359375,
+                "width": 317.546875,
+                "height": 195.15625,
+                "top": 550.359375,
+                "right": 354.546875,
+                "bottom": 745.515625,
+                "left": 37
+              }
+            },
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 24,
+                "y": 671.5625,
+                "width": 342,
+                "height": 146.4375,
+                "top": 671.5625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              },
+              "curr": {
+                "x": 24,
+                "y": 771.515625,
+                "width": 342,
+                "height": 46.484375,
+                "top": 771.515625,
+                "right": 366,
+                "bottom": 818,
+                "left": 24
+              }
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "768": {
+      "viewport": {
+        "w": 768,
+        "h": 1024,
+        "dpr": 2,
+        "mobile": true
+      },
+      "stages": {
+        "loading": {
+          "t": 1035.2,
+          "scrollY": 0,
+          "summaryState": "loading",
+          "host": {
+            "x": 48,
+            "y": 422,
+            "docY": 422,
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "x": 214,
+            "y": 426,
+            "docY": 426,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "x": 214,
+            "y": 426,
+            "docY": 426,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "summary": {
+          "t": 2310.4,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 48,
+            "y": 751,
+            "docY": 751,
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "x": 214,
+            "y": 755,
+            "docY": 755,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "x": 214,
+            "y": 755,
+            "docY": 755,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "scene": {
+          "t": 2700,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 48,
+            "y": 819,
+            "docY": 819,
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "x": 214,
+            "y": 823,
+            "docY": 823,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "x": 214,
+            "y": 823,
+            "docY": 823,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 2,
+          "atlasLoadedAt": 2633.100000023842,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0.738776",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 4351.3,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 48,
+            "y": 819,
+            "docY": 819,
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "x": 214,
+            "y": 823,
+            "docY": 823,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "x": 214,
+            "y": 823,
+            "docY": 823,
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 8,
+          "atlasLoadedAt": 2633.100000023842,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        }
+      },
+      "sizes": {
+        "loading": {
+          "host": {
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          }
+        },
+        "summary": {
+          "host": {
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          }
+        },
+        "scene": {
+          "host": {
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          }
+        },
+        "animation": {
+          "host": {
+            "w": 672,
+            "h": 306,
+            "wRaw": 672,
+            "hRaw": 305.5
+          },
+          "poster": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          },
+          "canvas": {
+            "w": 340,
+            "h": 298,
+            "wRaw": 340,
+            "hRaw": 297.5
+          }
+        }
+      },
+      "deltas": {
+        "loading_to_summary": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_scene": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        },
+        "summary_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0,
+            "hRaw": 0.0
+          }
+        }
+      },
+      "poster_canvas_match": {
+        "loading": true,
+        "summary": true,
+        "scene": true,
+        "animation": true
+      },
+      "box_size_stable": true,
+      "layout_shifts": [
+        {
+          "t": 184.5,
+          "value": 0.00023284833878278732,
+          "hadRecentInput": true,
+          "sources": [
+            {
+              "tag": "PRE",
+              "cls": "boot-splash__ghost",
+              "inBrain": false,
+              "prev": {
+                "x": 196.890625,
+                "y": 476.234375,
+                "width": 374.203125,
+                "height": 71.53125,
+                "top": 476.234375,
+                "right": 571.09375,
+                "bottom": 547.765625,
+                "left": 196.890625
+              },
+              "curr": {
+                "x": 196.890625,
+                "y": 470.265625,
+                "width": 374.203125,
+                "height": 83.453125,
+                "top": 470.265625,
+                "right": 571.09375,
+                "bottom": 553.71875,
+                "left": 196.890625
+              }
+            }
+          ]
+        },
+        {
+          "t": 906.5,
+          "value": 0.0008790752617642283,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 428.234375,
+                "y": 782.390625,
+                "width": 288.765625,
+                "height": 69,
+                "top": 782.390625,
+                "right": 717,
+                "bottom": 851.390625,
+                "left": 428.234375
+              },
+              "curr": {
+                "x": 446.015625,
+                "y": 782.390625,
+                "width": 270.984375,
+                "height": 69,
+                "top": 782.390625,
+                "right": 717,
+                "bottom": 851.390625,
+                "left": 446.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 73.234375,
+                "y": 782.390625,
+                "width": 287.765625,
+                "height": 69,
+                "top": 782.390625,
+                "right": 361,
+                "bottom": 851.390625,
+                "left": 73.234375
+              },
+              "curr": {
+                "x": 91.015625,
+                "y": 782.390625,
+                "width": 269.984375,
+                "height": 69,
+                "top": 782.390625,
+                "right": 361,
+                "bottom": 851.390625,
+                "left": 91.015625
+              }
+            }
+          ]
+        },
+        {
+          "t": 2282.800000011921,
+          "value": 0.19709308177698404,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 377.890625,
+                "width": 700,
+                "height": 371.5,
+                "top": 377.890625,
+                "right": 734,
+                "bottom": 749.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 728.96875,
+                "width": 700,
+                "height": 269.03125,
+                "top": 728.96875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 884.390625,
+                "width": 700,
+                "height": 113.609375,
+                "top": 884.390625,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 214,
+                "y": 776.96875,
+                "width": 340,
+                "height": 221.03125,
+                "top": 776.96875,
+                "right": 554,
+                "bottom": 998,
+                "left": 214
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 765.390625,
+                "width": 700,
+                "height": 103,
+                "top": 765.390625,
+                "right": 734,
+                "bottom": 868.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 51,
+                "y": 330.34375,
+                "width": 666.171875,
+                "height": 19.546875,
+                "top": 330.34375,
+                "right": 717.171875,
+                "bottom": 349.890625,
+                "left": 51
+              },
+              "curr": {
+                "x": 51,
+                "y": 432.84375,
+                "width": 666.171875,
+                "height": 20.546875,
+                "top": 432.84375,
+                "right": 717.171875,
+                "bottom": 453.390625,
+                "left": 51
+              }
+            }
+          ]
+        },
+        {
+          "t": 2306.5,
+          "value": 0.021948013066624604,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 728.96875,
+                "width": 700,
+                "height": 269.03125,
+                "top": 728.96875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 707.171875,
+                "width": 700,
+                "height": 290.828125,
+                "top": 707.171875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 709.171875,
+                "y": 434.171875,
+                "width": 8,
+                "height": 16.890625,
+                "top": 434.171875,
+                "right": 717.171875,
+                "bottom": 451.0625,
+                "left": 709.171875
+              },
+              "curr": {
+                "x": 623.078125,
+                "y": 434.171875,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 434.171875,
+                "right": 717,
+                "bottom": 451.0625,
+                "left": 623.078125
+              }
+            }
+          ]
+        },
+        {
+          "t": 2793.199999988079,
+          "value": 0.029594167911758028,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 707.171875,
+                "width": 700,
+                "height": 290.828125,
+                "top": 707.171875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 774.75,
+                "width": 700,
+                "height": 223.25,
+                "top": 774.75,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 51,
+                "y": 484.015625,
+                "width": 667.546875,
+                "height": 195.15625,
+                "top": 484.015625,
+                "right": 718.546875,
+                "bottom": 679.171875,
+                "left": 51
+              },
+              "curr": {
+                "x": 51,
+                "y": 551.59375,
+                "width": 667.546875,
+                "height": 195.15625,
+                "top": 551.59375,
+                "right": 718.546875,
+                "bottom": 746.75,
+                "left": 51
+              }
+            }
+          ]
+        }
+      ],
+      "brain_layout_shifts": [
+        {
+          "t": 2282.800000011921,
+          "value": 0.19709308177698404,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 377.890625,
+                "width": 700,
+                "height": 371.5,
+                "top": 377.890625,
+                "right": 734,
+                "bottom": 749.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 728.96875,
+                "width": 700,
+                "height": 269.03125,
+                "top": 728.96875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 884.390625,
+                "width": 700,
+                "height": 113.609375,
+                "top": 884.390625,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 214,
+                "y": 776.96875,
+                "width": 340,
+                "height": 221.03125,
+                "top": 776.96875,
+                "right": 554,
+                "bottom": 998,
+                "left": 214
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 765.390625,
+                "width": 700,
+                "height": 103,
+                "top": 765.390625,
+                "right": 734,
+                "bottom": 868.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 51,
+                "y": 330.34375,
+                "width": 666.171875,
+                "height": 19.546875,
+                "top": 330.34375,
+                "right": 717.171875,
+                "bottom": 349.890625,
+                "left": 51
+              },
+              "curr": {
+                "x": 51,
+                "y": 432.84375,
+                "width": 666.171875,
+                "height": 20.546875,
+                "top": 432.84375,
+                "right": 717.171875,
+                "bottom": 453.390625,
+                "left": 51
+              }
+            }
+          ]
+        }
+      ],
+      "content_reflow_shifts": [
+        {
+          "t": 906.5,
+          "value": 0.0008790752617642283,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 428.234375,
+                "y": 782.390625,
+                "width": 288.765625,
+                "height": 69,
+                "top": 782.390625,
+                "right": 717,
+                "bottom": 851.390625,
+                "left": 428.234375
+              },
+              "curr": {
+                "x": 446.015625,
+                "y": 782.390625,
+                "width": 270.984375,
+                "height": 69,
+                "top": 782.390625,
+                "right": 717,
+                "bottom": 851.390625,
+                "left": 446.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 73.234375,
+                "y": 782.390625,
+                "width": 287.765625,
+                "height": 69,
+                "top": 782.390625,
+                "right": 361,
+                "bottom": 851.390625,
+                "left": 73.234375
+              },
+              "curr": {
+                "x": 91.015625,
+                "y": 782.390625,
+                "width": 269.984375,
+                "height": 69,
+                "top": 782.390625,
+                "right": 361,
+                "bottom": 851.390625,
+                "left": 91.015625
+              }
+            }
+          ]
+        },
+        {
+          "t": 2282.800000011921,
+          "value": 0.19709308177698404,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 377.890625,
+                "width": 700,
+                "height": 371.5,
+                "top": 377.890625,
+                "right": 734,
+                "bottom": 749.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 728.96875,
+                "width": 700,
+                "height": 269.03125,
+                "top": 728.96875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 884.390625,
+                "width": 700,
+                "height": 113.609375,
+                "top": 884.390625,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "IMG",
+              "cls": "nc-brain__poster IN_BRAIN",
+              "inBrain": true,
+              "prev": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "curr": {
+                "x": 214,
+                "y": 776.96875,
+                "width": 340,
+                "height": 221.03125,
+                "top": 776.96875,
+                "right": 554,
+                "bottom": 998,
+                "left": 214
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 765.390625,
+                "width": 700,
+                "height": 103,
+                "top": 765.390625,
+                "right": 734,
+                "bottom": 868.390625,
+                "left": 34
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 51,
+                "y": 330.34375,
+                "width": 666.171875,
+                "height": 19.546875,
+                "top": 330.34375,
+                "right": 717.171875,
+                "bottom": 349.890625,
+                "left": 51
+              },
+              "curr": {
+                "x": 51,
+                "y": 432.84375,
+                "width": 666.171875,
+                "height": 20.546875,
+                "top": 432.84375,
+                "right": 717.171875,
+                "bottom": 453.390625,
+                "left": 51
+              }
+            }
+          ]
+        },
+        {
+          "t": 2306.5,
+          "value": 0.021948013066624604,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 728.96875,
+                "width": 700,
+                "height": 269.03125,
+                "top": 728.96875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 707.171875,
+                "width": 700,
+                "height": 290.828125,
+                "top": 707.171875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 709.171875,
+                "y": 434.171875,
+                "width": 8,
+                "height": 16.890625,
+                "top": 434.171875,
+                "right": 717.171875,
+                "bottom": 451.0625,
+                "left": 709.171875
+              },
+              "curr": {
+                "x": 623.078125,
+                "y": 434.171875,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 434.171875,
+                "right": 717,
+                "bottom": 451.0625,
+                "left": 623.078125
+              }
+            }
+          ]
+        },
+        {
+          "t": 2793.199999988079,
+          "value": 0.029594167911758028,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "svg",
+              "cls": "[object SVGAnimatedString]",
+              "inBrain": false,
+              "prev": {
+                "x": 34,
+                "y": 707.171875,
+                "width": 700,
+                "height": 290.828125,
+                "top": 707.171875,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              },
+              "curr": {
+                "x": 34,
+                "y": 774.75,
+                "width": 700,
+                "height": 223.25,
+                "top": 774.75,
+                "right": 734,
+                "bottom": 998,
+                "left": 34
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 51,
+                "y": 484.015625,
+                "width": 667.546875,
+                "height": 195.15625,
+                "top": 484.015625,
+                "right": 718.546875,
+                "bottom": 679.171875,
+                "left": 51
+              },
+              "curr": {
+                "x": 51,
+                "y": 551.59375,
+                "width": 667.546875,
+                "height": 195.15625,
+                "top": 551.59375,
+                "right": 718.546875,
+                "bottom": 746.75,
+                "left": 51
+              }
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "1280": {
+      "viewport": {
+        "w": 1280,
+        "h": 900,
+        "dpr": 1,
+        "mobile": false
+      },
+      "stages": {
+        "loading": {
+          "t": 1017.8,
+          "scrollY": 0,
+          "summaryState": "loading",
+          "host": {
+            "x": 931,
+            "y": 186,
+            "docY": 186,
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "summary": {
+          "t": 2277.7,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 931,
+            "y": 186,
+            "docY": 186,
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "scene": {
+          "t": 2679.1,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 931,
+            "y": 186,
+            "docY": 186,
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 2,
+          "atlasLoadedAt": 2612.5,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0.361636",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 3361.6,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 931,
+            "y": 186,
+            "docY": 186,
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "x": 935,
+            "y": 190,
+            "docY": 190,
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 6,
+          "atlasLoadedAt": 2612.5,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        }
+      },
+      "sizes": {
+        "loading": {
+          "host": {
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          }
+        },
+        "summary": {
+          "host": {
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          }
+        },
+        "scene": {
+          "host": {
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          }
+        },
+        "animation": {
+          "host": {
+            "w": 293,
+            "h": 258,
+            "wRaw": 293.33,
+            "hRaw": 257.66
+          },
+          "poster": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          },
+          "canvas": {
+            "w": 285,
+            "h": 250,
+            "wRaw": 285.33,
+            "hRaw": 249.66
+          }
+        }
+      },
+      "deltas": {
+        "loading_to_summary": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_scene": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "summary_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        }
+      },
+      "poster_canvas_match": {
+        "loading": true,
+        "summary": true,
+        "scene": true,
+        "animation": true
+      },
+      "box_size_stable": true,
+      "layout_shifts": [
+        {
+          "t": 886.5999999642372,
+          "value": 0.0008186156802707248,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 796.234375,
+                "y": 502.65625,
+                "width": 428.765625,
+                "height": 69,
+                "top": 502.65625,
+                "right": 1225,
+                "bottom": 571.65625,
+                "left": 796.234375
+              },
+              "curr": {
+                "x": 814.015625,
+                "y": 502.65625,
+                "width": 410.984375,
+                "height": 69,
+                "top": 502.65625,
+                "right": 1225,
+                "bottom": 571.65625,
+                "left": 814.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 301.234375,
+                "y": 502.65625,
+                "width": 427.765625,
+                "height": 69,
+                "top": 502.65625,
+                "right": 729,
+                "bottom": 571.65625,
+                "left": 301.234375
+              },
+              "curr": {
+                "x": 319.015625,
+                "y": 502.65625,
+                "width": 409.984375,
+                "height": 69,
+                "top": 502.65625,
+                "right": 729,
+                "bottom": 571.65625,
+                "left": 319.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 120.1875,
+                "bottom": 403.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 130.96875,
+                "bottom": 403.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 105.515625,
+                "bottom": 445.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 116.296875,
+                "bottom": 445.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 104.40625,
+                "bottom": 535.296875,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 115.1875,
+                "bottom": 535.296875,
+                "left": 57
+              }
+            }
+          ]
+        },
+        {
+          "t": 2245.599999964237,
+          "value": 0.02688344249725342,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 604.65625,
+                "width": 980,
+                "height": 269.34375,
+                "top": 604.65625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 656.203125,
+                "width": 980,
+                "height": 217.796875,
+                "top": 656.203125,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 485.65625,
+                "width": 980,
+                "height": 103,
+                "top": 485.65625,
+                "right": 1242,
+                "bottom": 588.65625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 537.203125,
+                "width": 980,
+                "height": 103,
+                "top": 537.203125,
+                "right": 1242,
+                "bottom": 640.203125,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 269.953125,
+                "width": 602.84375,
+                "height": 19.546875,
+                "top": 269.953125,
+                "right": 881.84375,
+                "bottom": 289.5,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 315.859375,
+                "width": 602.84375,
+                "height": 20.546875,
+                "top": 315.859375,
+                "right": 881.84375,
+                "bottom": 336.40625,
+                "left": 279
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "text-xs text-gray-400",
+              "inBrain": false,
+              "prev": {
+                "x": 976,
+                "y": 859.359375,
+                "width": 237,
+                "height": 14.640625,
+                "top": 859.359375,
+                "right": 1213,
+                "bottom": 874,
+                "left": 976
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-statusbar__hide-sm",
+              "inBrain": false,
+              "prev": {
+                "x": 479.09375,
+                "y": 880.5,
+                "width": 80.25,
+                "height": 14,
+                "top": 880.5,
+                "right": 559.34375,
+                "bottom": 894.5,
+                "left": 479.09375
+              },
+              "curr": {
+                "x": 450.171875,
+                "y": 880.5,
+                "width": 216.75,
+                "height": 14,
+                "top": 880.5,
+                "right": 666.921875,
+                "bottom": 894.5,
+                "left": 450.171875
+              }
+            }
+          ]
+        },
+        {
+          "t": 2268.699999988079,
+          "value": 0.020634684880574544,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 656.203125,
+                "width": 980,
+                "height": 217.796875,
+                "top": 656.203125,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 634.40625,
+                "width": 980,
+                "height": 239.59375,
+                "top": 634.40625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 537.203125,
+                "width": 980,
+                "height": 103,
+                "top": 537.203125,
+                "right": 1242,
+                "bottom": 640.203125,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 515.40625,
+                "width": 980,
+                "height": 103,
+                "top": 515.40625,
+                "right": 1242,
+                "bottom": 618.40625,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 864.578125,
+                "width": 204,
+                "height": 9.421875,
+                "top": 864.578125,
+                "right": 483,
+                "bottom": 874,
+                "left": 279
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 873.84375,
+                "y": 317.1875,
+                "width": 8,
+                "height": 16.890625,
+                "top": 317.1875,
+                "right": 881.84375,
+                "bottom": 334.078125,
+                "left": 873.84375
+              },
+              "curr": {
+                "x": 787.75,
+                "y": 317.1875,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 317.1875,
+                "right": 881.671875,
+                "bottom": 334.078125,
+                "left": 787.75
+              }
+            }
+          ]
+        },
+        {
+          "t": 2898,
+          "value": 0.020220458772447374,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 634.40625,
+                "width": 980,
+                "height": 239.59375,
+                "top": 634.40625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 701.984375,
+                "width": 980,
+                "height": 172.015625,
+                "top": 701.984375,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 515.40625,
+                "width": 980,
+                "height": 103,
+                "top": 515.40625,
+                "right": 1242,
+                "bottom": 618.40625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 582.984375,
+                "width": 980,
+                "height": 103,
+                "top": 582.984375,
+                "right": 1242,
+                "bottom": 685.984375,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 367.03125,
+                "width": 604.21875,
+                "height": 118.375,
+                "top": 367.03125,
+                "right": 883.21875,
+                "bottom": 485.40625,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 434.609375,
+                "width": 604.21875,
+                "height": 118.375,
+                "top": 434.609375,
+                "right": 883.21875,
+                "bottom": 552.984375,
+                "left": 279
+              }
+            }
+          ]
+        }
+      ],
+      "brain_layout_shifts": [],
+      "content_reflow_shifts": [
+        {
+          "t": 886.5999999642372,
+          "value": 0.0008186156802707248,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 796.234375,
+                "y": 502.65625,
+                "width": 428.765625,
+                "height": 69,
+                "top": 502.65625,
+                "right": 1225,
+                "bottom": 571.65625,
+                "left": 796.234375
+              },
+              "curr": {
+                "x": 814.015625,
+                "y": 502.65625,
+                "width": 410.984375,
+                "height": 69,
+                "top": 502.65625,
+                "right": 1225,
+                "bottom": 571.65625,
+                "left": 814.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 301.234375,
+                "y": 502.65625,
+                "width": 427.765625,
+                "height": 69,
+                "top": 502.65625,
+                "right": 729,
+                "bottom": 571.65625,
+                "left": 301.234375
+              },
+              "curr": {
+                "x": 319.015625,
+                "y": 502.65625,
+                "width": 409.984375,
+                "height": 69,
+                "top": 502.65625,
+                "right": 729,
+                "bottom": 571.65625,
+                "left": 319.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 120.1875,
+                "bottom": 403.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 130.96875,
+                "bottom": 403.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 105.515625,
+                "bottom": 445.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 116.296875,
+                "bottom": 445.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 104.40625,
+                "bottom": 535.296875,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 115.1875,
+                "bottom": 535.296875,
+                "left": 57
+              }
+            }
+          ]
+        },
+        {
+          "t": 2245.599999964237,
+          "value": 0.02688344249725342,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 604.65625,
+                "width": 980,
+                "height": 269.34375,
+                "top": 604.65625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 656.203125,
+                "width": 980,
+                "height": 217.796875,
+                "top": 656.203125,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 485.65625,
+                "width": 980,
+                "height": 103,
+                "top": 485.65625,
+                "right": 1242,
+                "bottom": 588.65625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 537.203125,
+                "width": 980,
+                "height": 103,
+                "top": 537.203125,
+                "right": 1242,
+                "bottom": 640.203125,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 269.953125,
+                "width": 602.84375,
+                "height": 19.546875,
+                "top": 269.953125,
+                "right": 881.84375,
+                "bottom": 289.5,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 315.859375,
+                "width": 602.84375,
+                "height": 20.546875,
+                "top": 315.859375,
+                "right": 881.84375,
+                "bottom": 336.40625,
+                "left": 279
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "text-xs text-gray-400",
+              "inBrain": false,
+              "prev": {
+                "x": 976,
+                "y": 859.359375,
+                "width": 237,
+                "height": 14.640625,
+                "top": 859.359375,
+                "right": 1213,
+                "bottom": 874,
+                "left": 976
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-statusbar__hide-sm",
+              "inBrain": false,
+              "prev": {
+                "x": 479.09375,
+                "y": 880.5,
+                "width": 80.25,
+                "height": 14,
+                "top": 880.5,
+                "right": 559.34375,
+                "bottom": 894.5,
+                "left": 479.09375
+              },
+              "curr": {
+                "x": 450.171875,
+                "y": 880.5,
+                "width": 216.75,
+                "height": 14,
+                "top": 880.5,
+                "right": 666.921875,
+                "bottom": 894.5,
+                "left": 450.171875
+              }
+            }
+          ]
+        },
+        {
+          "t": 2268.699999988079,
+          "value": 0.020634684880574544,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 656.203125,
+                "width": 980,
+                "height": 217.796875,
+                "top": 656.203125,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 634.40625,
+                "width": 980,
+                "height": 239.59375,
+                "top": 634.40625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 537.203125,
+                "width": 980,
+                "height": 103,
+                "top": 537.203125,
+                "right": 1242,
+                "bottom": 640.203125,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 515.40625,
+                "width": 980,
+                "height": 103,
+                "top": 515.40625,
+                "right": 1242,
+                "bottom": 618.40625,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 864.578125,
+                "width": 204,
+                "height": 9.421875,
+                "top": 864.578125,
+                "right": 483,
+                "bottom": 874,
+                "left": 279
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 873.84375,
+                "y": 317.1875,
+                "width": 8,
+                "height": 16.890625,
+                "top": 317.1875,
+                "right": 881.84375,
+                "bottom": 334.078125,
+                "left": 873.84375
+              },
+              "curr": {
+                "x": 787.75,
+                "y": 317.1875,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 317.1875,
+                "right": 881.671875,
+                "bottom": 334.078125,
+                "left": 787.75
+              }
+            }
+          ]
+        },
+        {
+          "t": 2898,
+          "value": 0.020220458772447374,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "card p-4 status-block status-health sg-12",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 634.40625,
+                "width": 980,
+                "height": 239.59375,
+                "top": 634.40625,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 701.984375,
+                "width": 980,
+                "height": 172.015625,
+                "top": 701.984375,
+                "right": 1242,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 515.40625,
+                "width": 980,
+                "height": 103,
+                "top": 515.40625,
+                "right": 1242,
+                "bottom": 618.40625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 582.984375,
+                "width": 980,
+                "height": 103,
+                "top": 582.984375,
+                "right": 1242,
+                "bottom": 685.984375,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 367.03125,
+                "width": 604.21875,
+                "height": 118.375,
+                "top": 367.03125,
+                "right": 883.21875,
+                "bottom": 485.40625,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 434.609375,
+                "width": 604.21875,
+                "height": 118.375,
+                "top": 434.609375,
+                "right": 883.21875,
+                "bottom": 552.984375,
+                "left": 279
+              }
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "1440": {
+      "viewport": {
+        "w": 1440,
+        "h": 900,
+        "dpr": 1,
+        "mobile": false
+      },
+      "stages": {
+        "loading": {
+          "t": 984.8,
+          "scrollY": 0,
+          "summaryState": "loading",
+          "host": {
+            "x": 1036,
+            "y": 186,
+            "docY": 186,
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "summary": {
+          "t": 2280.4,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 1036,
+            "y": 186,
+            "docY": 186,
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "brainReady": null,
+          "hasScene": false,
+          "frames": 0,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "1",
+          "posterVisibility": "visible",
+          "grid": true
+        },
+        "scene": {
+          "t": 2806.4,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 1036,
+            "y": 186,
+            "docY": 186,
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "brainReady": "poster",
+          "hasScene": true,
+          "frames": 3,
+          "atlasLoadedAt": null,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        },
+        "animation": {
+          "t": 4089.4,
+          "scrollY": 0,
+          "summaryState": "success",
+          "host": {
+            "x": 1036,
+            "y": 186,
+            "docY": 186,
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "x": 1040,
+            "y": 190,
+            "docY": 190,
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "brainReady": "atlas",
+          "hasScene": true,
+          "frames": 9,
+          "atlasLoadedAt": 2808.2000000476837,
+          "posterComplete": true,
+          "posterNatural": [
+            320,
+            280
+          ],
+          "canvasAttr": {
+            "w": 320,
+            "h": 280
+          },
+          "hostPad": "4px",
+          "posterPos": "absolute",
+          "canvasPos": "relative",
+          "posterOpacity": "0",
+          "posterVisibility": "hidden",
+          "grid": true
+        }
+      },
+      "sizes": {
+        "loading": {
+          "host": {
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          }
+        },
+        "summary": {
+          "host": {
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          }
+        },
+        "scene": {
+          "host": {
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          }
+        },
+        "animation": {
+          "host": {
+            "w": 348,
+            "h": 305,
+            "wRaw": 347.88,
+            "hRaw": 305.39
+          },
+          "poster": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          },
+          "canvas": {
+            "w": 340,
+            "h": 297,
+            "wRaw": 339.88,
+            "hRaw": 297.39
+          }
+        }
+      },
+      "deltas": {
+        "loading_to_summary": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_scene": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "loading_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        },
+        "summary_to_animation": {
+          "host": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "poster": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          },
+          "canvas": {
+            "w": 0,
+            "h": 0,
+            "wRaw": 0.0,
+            "hRaw": 0.0
+          }
+        }
+      },
+      "poster_canvas_match": {
+        "loading": true,
+        "summary": true,
+        "scene": true,
+        "animation": true
+      },
+      "box_size_stable": true,
+      "layout_shifts": [
+        {
+          "t": 910.1000000238419,
+          "value": 0.0006464644485703876,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 301.234375,
+                "y": 550.390625,
+                "width": 507.765625,
+                "height": 69,
+                "top": 550.390625,
+                "right": 809,
+                "bottom": 619.390625,
+                "left": 301.234375
+              },
+              "curr": {
+                "x": 319.015625,
+                "y": 550.390625,
+                "width": 489.984375,
+                "height": 69,
+                "top": 550.390625,
+                "right": 809,
+                "bottom": 619.390625,
+                "left": 319.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 876.234375,
+                "y": 550.390625,
+                "width": 467,
+                "height": 48,
+                "top": 550.390625,
+                "right": 1343.234375,
+                "bottom": 598.390625,
+                "left": 876.234375
+              },
+              "curr": {
+                "x": 894.015625,
+                "y": 550.390625,
+                "width": 467,
+                "height": 48,
+                "top": 550.390625,
+                "right": 1361.015625,
+                "bottom": 598.390625,
+                "left": 894.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 120.1875,
+                "bottom": 403.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 130.96875,
+                "bottom": 403.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 105.515625,
+                "bottom": 445.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 116.296875,
+                "bottom": 445.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 104.40625,
+                "bottom": 535.296875,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 115.1875,
+                "bottom": 535.296875,
+                "left": 57
+              }
+            }
+          ]
+        },
+        {
+          "t": 2253.2000000476837,
+          "value": 0.009969624987943673,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "status-block__grid status-health__segs",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 735.671875,
+                "width": 1105.984375,
+                "height": 138.328125,
+                "top": 735.671875,
+                "right": 1384.984375,
+                "bottom": 874,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 792.5625,
+                "width": 1105.984375,
+                "height": 81.4375,
+                "top": 792.5625,
+                "right": 1384.984375,
+                "bottom": 874,
+                "left": 279
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 269.953125,
+                "width": 708.296875,
+                "height": 19.546875,
+                "top": 269.953125,
+                "right": 987.296875,
+                "bottom": 289.5,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 300.265625,
+                "width": 708.296875,
+                "height": 20.546875,
+                "top": 300.265625,
+                "right": 987.296875,
+                "bottom": 320.8125,
+                "left": 279
+              }
+            },
+            {
+              "tag": "B",
+              "cls": "nc-checked-scramble",
+              "inBrain": false,
+              "prev": {
+                "x": 430.46875,
+                "y": 719.671875,
+                "width": 12,
+                "height": 16,
+                "top": 719.671875,
+                "right": 442.46875,
+                "bottom": 735.671875,
+                "left": 430.46875
+              },
+              "curr": {
+                "x": 477.6875,
+                "y": 719.171875,
+                "width": 317.890625,
+                "height": 41.390625,
+                "top": 719.171875,
+                "right": 795.578125,
+                "bottom": 760.5625,
+                "left": 477.6875
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "text-xs text-gray-400",
+              "inBrain": false,
+              "prev": {
+                "x": 1135.984375,
+                "y": 855.546875,
+                "width": 237,
+                "height": 16,
+                "top": 855.546875,
+                "right": 1372.984375,
+                "bottom": 871.546875,
+                "left": 1135.984375
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-statusbar__hide-sm",
+              "inBrain": false,
+              "prev": {
+                "x": 479.09375,
+                "y": 880.5,
+                "width": 80.25,
+                "height": 14,
+                "top": 880.5,
+                "right": 559.34375,
+                "bottom": 894.5,
+                "left": 479.09375
+              },
+              "curr": {
+                "x": 450.171875,
+                "y": 880.5,
+                "width": 216.75,
+                "height": 14,
+                "top": 880.5,
+                "right": 666.921875,
+                "bottom": 894.5,
+                "left": 450.171875
+              }
+            }
+          ]
+        },
+        {
+          "t": 2276.900000035763,
+          "value": 6.938282321673525e-05,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 979.296875,
+                "y": 301.59375,
+                "width": 8,
+                "height": 16.890625,
+                "top": 301.59375,
+                "right": 987.296875,
+                "bottom": 318.484375,
+                "left": 979.296875
+              },
+              "curr": {
+                "x": 893.203125,
+                "y": 301.59375,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 301.59375,
+                "right": 987.125,
+                "bottom": 318.484375,
+                "left": 893.203125
+              }
+            }
+          ]
+        },
+        {
+          "t": 2785.7000000476837,
+          "value": 0.01875576861764832,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "status-grid",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 652.390625,
+                "width": 1140,
+                "height": 221.609375,
+                "top": 652.390625,
+                "right": 1402,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 686.390625,
+                "width": 1140,
+                "height": 187.609375,
+                "top": 686.390625,
+                "right": 1402,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 533.390625,
+                "width": 1140,
+                "height": 103,
+                "top": 533.390625,
+                "right": 1402,
+                "bottom": 636.390625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 567.390625,
+                "width": 1140,
+                "height": 103,
+                "top": 567.390625,
+                "right": 1402,
+                "bottom": 670.390625,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 351.4375,
+                "width": 709.671875,
+                "height": 118.375,
+                "top": 351.4375,
+                "right": 988.671875,
+                "bottom": 469.8125,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 419.015625,
+                "width": 709.671875,
+                "height": 118.375,
+                "top": 419.015625,
+                "right": 988.671875,
+                "bottom": 537.390625,
+                "left": 279
+              }
+            }
+          ]
+        },
+        {
+          "t": 4085.400000035763,
+          "value": 0.00010992356288580247,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "badge badge-ok",
+              "inBrain": false,
+              "prev": {
+                "x": 347.84375,
+                "y": 839.171875,
+                "width": 119.15625,
+                "height": 24.78125,
+                "top": 839.171875,
+                "right": 467,
+                "bottom": 863.953125,
+                "left": 347.84375
+              },
+              "curr": {
+                "x": 396.6875,
+                "y": 839.171875,
+                "width": 119.15625,
+                "height": 24.78125,
+                "top": 839.171875,
+                "right": 515.84375,
+                "bottom": 863.953125,
+                "left": 396.6875
+              }
+            }
+          ]
+        }
+      ],
+      "brain_layout_shifts": [],
+      "content_reflow_shifts": [
+        {
+          "t": 910.1000000238419,
+          "value": 0.0006464644485703876,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 301.234375,
+                "y": 550.390625,
+                "width": 507.765625,
+                "height": 69,
+                "top": 550.390625,
+                "right": 809,
+                "bottom": 619.390625,
+                "left": 301.234375
+              },
+              "curr": {
+                "x": 319.015625,
+                "y": 550.390625,
+                "width": 489.984375,
+                "height": 69,
+                "top": 550.390625,
+                "right": 809,
+                "bottom": 619.390625,
+                "left": 319.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "min-w-0",
+              "inBrain": false,
+              "prev": {
+                "x": 876.234375,
+                "y": 550.390625,
+                "width": 467,
+                "height": 48,
+                "top": 550.390625,
+                "right": 1343.234375,
+                "bottom": 598.390625,
+                "left": 876.234375
+              },
+              "curr": {
+                "x": 894.015625,
+                "y": 550.390625,
+                "width": 467,
+                "height": 48,
+                "top": 550.390625,
+                "right": 1361.015625,
+                "bottom": 598.390625,
+                "left": 894.015625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 120.1875,
+                "bottom": 403.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 387.65625,
+                "width": 73.96875,
+                "height": 16.25,
+                "top": 387.65625,
+                "right": 130.96875,
+                "bottom": 403.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 105.515625,
+                "bottom": 445.90625,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 429.65625,
+                "width": 59.296875,
+                "height": 16.25,
+                "top": 429.65625,
+                "right": 116.296875,
+                "bottom": 445.90625,
+                "left": 57
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "sidebar-label",
+              "inBrain": false,
+              "prev": {
+                "x": 46.21875,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 104.40625,
+                "bottom": 535.296875,
+                "left": 46.21875
+              },
+              "curr": {
+                "x": 57,
+                "y": 519.046875,
+                "width": 58.1875,
+                "height": 16.25,
+                "top": 519.046875,
+                "right": 115.1875,
+                "bottom": 535.296875,
+                "left": 57
+              }
+            }
+          ]
+        },
+        {
+          "t": 2253.2000000476837,
+          "value": 0.009969624987943673,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "status-block__grid status-health__segs",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 735.671875,
+                "width": 1105.984375,
+                "height": 138.328125,
+                "top": 735.671875,
+                "right": 1384.984375,
+                "bottom": 874,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 792.5625,
+                "width": 1105.984375,
+                "height": 81.4375,
+                "top": 792.5625,
+                "right": 1384.984375,
+                "bottom": 874,
+                "left": 279
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-row nc-row--compact",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 269.953125,
+                "width": 708.296875,
+                "height": 19.546875,
+                "top": 269.953125,
+                "right": 987.296875,
+                "bottom": 289.5,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 300.265625,
+                "width": 708.296875,
+                "height": 20.546875,
+                "top": 300.265625,
+                "right": 987.296875,
+                "bottom": 320.8125,
+                "left": 279
+              }
+            },
+            {
+              "tag": "B",
+              "cls": "nc-checked-scramble",
+              "inBrain": false,
+              "prev": {
+                "x": 430.46875,
+                "y": 719.671875,
+                "width": 12,
+                "height": 16,
+                "top": 719.671875,
+                "right": 442.46875,
+                "bottom": 735.671875,
+                "left": 430.46875
+              },
+              "curr": {
+                "x": 477.6875,
+                "y": 719.171875,
+                "width": 317.890625,
+                "height": 41.390625,
+                "top": 719.171875,
+                "right": 795.578125,
+                "bottom": 760.5625,
+                "left": 477.6875
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "text-xs text-gray-400",
+              "inBrain": false,
+              "prev": {
+                "x": 1135.984375,
+                "y": 855.546875,
+                "width": 237,
+                "height": 16,
+                "top": 855.546875,
+                "right": 1372.984375,
+                "bottom": 871.546875,
+                "left": 1135.984375
+              },
+              "curr": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "tag": "SPAN",
+              "cls": "nc-statusbar__hide-sm",
+              "inBrain": false,
+              "prev": {
+                "x": 479.09375,
+                "y": 880.5,
+                "width": 80.25,
+                "height": 14,
+                "top": 880.5,
+                "right": 559.34375,
+                "bottom": 894.5,
+                "left": 479.09375
+              },
+              "curr": {
+                "x": 450.171875,
+                "y": 880.5,
+                "width": 216.75,
+                "height": 14,
+                "top": 880.5,
+                "right": 666.921875,
+                "bottom": 894.5,
+                "left": 450.171875
+              }
+            }
+          ]
+        },
+        {
+          "t": 2276.900000035763,
+          "value": 6.938282321673525e-05,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "nc-row__value",
+              "inBrain": false,
+              "prev": {
+                "x": 979.296875,
+                "y": 301.59375,
+                "width": 8,
+                "height": 16.890625,
+                "top": 301.59375,
+                "right": 987.296875,
+                "bottom": 318.484375,
+                "left": 979.296875
+              },
+              "curr": {
+                "x": 893.203125,
+                "y": 301.59375,
+                "width": 93.921875,
+                "height": 16.890625,
+                "top": 301.59375,
+                "right": 987.125,
+                "bottom": 318.484375,
+                "left": 893.203125
+              }
+            }
+          ]
+        },
+        {
+          "t": 2785.7000000476837,
+          "value": 0.01875576861764832,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "cls": "status-grid",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 652.390625,
+                "width": 1140,
+                "height": 221.609375,
+                "top": 652.390625,
+                "right": 1402,
+                "bottom": 874,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 686.390625,
+                "width": 1140,
+                "height": 187.609375,
+                "top": 686.390625,
+                "right": 1402,
+                "bottom": 874,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-quick-links col-span-full",
+              "inBrain": false,
+              "prev": {
+                "x": 262,
+                "y": 533.390625,
+                "width": 1140,
+                "height": 103,
+                "top": 533.390625,
+                "right": 1402,
+                "bottom": 636.390625,
+                "left": 262
+              },
+              "curr": {
+                "x": 262,
+                "y": 567.390625,
+                "width": 1140,
+                "height": 103,
+                "top": 567.390625,
+                "right": 1402,
+                "bottom": 670.390625,
+                "left": 262
+              }
+            },
+            {
+              "tag": "DIV",
+              "cls": "nc-models",
+              "inBrain": false,
+              "prev": {
+                "x": 279,
+                "y": 351.4375,
+                "width": 709.671875,
+                "height": 118.375,
+                "top": 351.4375,
+                "right": 988.671875,
+                "bottom": 469.8125,
+                "left": 279
+              },
+              "curr": {
+                "x": 279,
+                "y": 419.015625,
+                "width": 709.671875,
+                "height": 118.375,
+                "top": 419.015625,
+                "right": 988.671875,
+                "bottom": 537.390625,
+                "left": 279
+              }
+            }
+          ]
+        },
+        {
+          "t": 4085.400000035763,
+          "value": 0.00010992356288580247,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "cls": "badge badge-ok",
+              "inBrain": false,
+              "prev": {
+                "x": 347.84375,
+                "y": 839.171875,
+                "width": 119.15625,
+                "height": 24.78125,
+                "top": 839.171875,
+                "right": 467,
+                "bottom": 863.953125,
+                "left": 347.84375
+              },
+              "curr": {
+                "x": 396.6875,
+                "y": 839.171875,
+                "width": 119.15625,
+                "height": 24.78125,
+                "top": 839.171875,
+                "right": 515.84375,
+                "bottom": 863.953125,
+                "left": 396.6875
+              }
+            }
+          ]
+        }
+      ],
+      "errors": []
+    }
+  },
+  "brain_frames": {
+    "320": {
+      "summary": "shots/fix_after_brain_320_summary.jpg",
+      "animation": "shots/fix_after_brain_320_animation.jpg"
+    },
+    "390": {
+      "summary": "shots/fix_after_brain_390_summary.jpg",
+      "animation": "shots/fix_after_brain_390_animation.jpg"
+    },
+    "768": {
+      "summary": "shots/fix_after_brain_768_summary.jpg",
+      "animation": "shots/fix_after_brain_768_animation.jpg"
+    },
+    "1280": {
+      "summary": "shots/fix_after_brain_1280_summary.jpg",
+      "animation": "shots/fix_after_brain_1280_animation.jpg"
+    },
+    "1440": {
+      "summary": "shots/fix_after_brain_1440_summary.jpg",
+      "animation": "shots/fix_after_brain_1440_animation.jpg"
+    }
+  },
+  "leave_1s": {
+    "delay_leave_ms": 1000,
+    "leave_at_ms": 2439.8,
+    "leave_mark": 1817.4000000357628,
+    "pre_leave": {
+      "tab": "status",
+      "summaryState": "loading",
+      "summaryResult": "pending",
+      "queue": 4,
+      "timer": true,
+      "loading": true,
+      "apiCount": 5,
+      "perfNow": 1815
+    },
+    "after_leave": {
+      "tab": "modules",
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "apiCount": 5
+    },
+    "post_leave_api_count": 0,
+    "post_leave_api": [],
+    "waited": {
+      "tab": "modules",
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "cognitionTimer": false,
+      "statusTimer": false,
+      "neuralStarted": false,
+      "neuralFrames": 0,
+      "canvases": 1,
+      "intervals": {},
+      "errors": []
+    },
+    "reentered": {
+      "tab": "status",
+      "summaryState": "success",
+      "grid": true,
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "cognitionTimer": true,
+      "neuralStarted": true,
+      "neuralFrames": 15,
+      "graphRequested": true,
+      "logsRequested": true,
+      "experienceRequested": true,
+      "errors": []
+    }
+  },
+  "leave_2s": {
+    "delay_leave_ms": 2000,
+    "leave_at_ms": 3476.7,
+    "leave_mark": 2813,
+    "pre_leave": {
+      "tab": "status",
+      "summaryState": "loading",
+      "summaryResult": "pending",
+      "queue": 4,
+      "timer": true,
+      "loading": true,
+      "apiCount": 5,
+      "perfNow": 2811
+    },
+    "after_leave": {
+      "tab": "modules",
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "apiCount": 5
+    },
+    "post_leave_api_count": 0,
+    "post_leave_api": [],
+    "waited": {
+      "tab": "modules",
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "cognitionTimer": false,
+      "statusTimer": false,
+      "neuralStarted": false,
+      "neuralFrames": 0,
+      "canvases": 1,
+      "intervals": {},
+      "errors": []
+    },
+    "reentered": {
+      "tab": "status",
+      "summaryState": "success",
+      "grid": true,
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "cognitionTimer": true,
+      "neuralStarted": true,
+      "neuralFrames": 14,
+      "graphRequested": true,
+      "logsRequested": true,
+      "experienceRequested": true,
+      "errors": []
+    }
+  },
+  "cycle20": {
+    "initial": {
+      "tab": "status",
+      "canvases": 10,
+      "intervals": 5,
+      "intervalsMap": {
+        "6": 30000,
+        "14": 15000,
+        "15": 45000,
+        "16": 12000,
+        "26": 900
+      },
+      "domNodes": 909
+    },
+    "status_final": {
+      "tab": "status",
+      "canvases": 8,
+      "intervals": 5,
+      "intervalsMap": {
+        "26": 900,
+        "2156": 30000,
+        "2187": 15000,
+        "2188": 45000,
+        "2189": 12000
+      },
+      "domNodes": 1030,
+      "cognitionTimer": true,
+      "statusTimer": true,
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "statusPromise": false,
+      "neuralFrames": 552,
+      "errors": [],
+      "apiCount": 420
+    },
+    "leave_final": {
+      "tab": "modules",
+      "queue": 0,
+      "timer": false,
+      "flushing": false,
+      "cognitionTimer": false,
+      "statusTimer": false,
+      "neuralFrames": 748,
+      "intervals": 1,
+      "intervalsMap": {
+        "26": 900
+      },
+      "lateApi": [],
+      "errors": []
+    }
+  }
+}

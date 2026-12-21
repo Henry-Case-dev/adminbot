@@ -7,7 +7,9 @@ not native Telegram. No production/Telegram/secrets/chat content.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import pathlib
 import socket
 import statistics
@@ -180,6 +182,33 @@ INIT_SCRIPT = r"""(() => {
   requestAnimationFrame(watchApp);
 })();"""
 
+
+
+def web_fingerprint(root):
+    """Stable sha256 of the served web files for before/after identity."""
+    root = pathlib.Path(root)
+    files = [
+        "web/app.js", "web/index.html", "web/static/boot-ghost.js",
+        "web/static/telegram-init.js", "web/static/app.css",
+        "web/static/neural/neural.css", "web/static/neural/neural-scene.js",
+        "web/static/vendor/tailwind.css",
+    ]
+    out = {}
+    for rel in files:
+        p = root / rel
+        try:
+            out[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+        except Exception:
+            out[rel] = None
+    return out
+
+
+def host_state():
+    try:
+        la = [round(x, 2) for x in os.getloadavg()]
+    except Exception:
+        la = None
+    return {"loadavg": la, "cpu_count": os.cpu_count()}
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -432,30 +461,24 @@ def run_normal_series(browser, base, viewport, dpr, throttle, counts, shots_dir,
         cold.append(doc)
         ctx.close()
         print(f"[{label}] cold {i+1} done in {time.time()-_t:.1f}s marks={doc.get('marks')}", flush=True)
-    # warm: one context, prime once, then measured reloads
+    # warm: one context primed once; warmup page closed; each measured page
+    # gets the context's single init script and is closed after the run.
     if counts['warm']:
-        wctx, wpage, wdoc = make_context(browser, viewport, dpr, throttle, False)
+        wctx, wpage, wcdp = make_context(browser, viewport, dpr, throttle, False)
         try:
             wpage.goto(base + "?fixture_role=global#/status", wait_until="load", timeout=45000)
             wpage.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=45000)
-            wpage.wait_for_timeout(800)
+            wpage.wait_for_timeout(1200)
         except Exception:
             pass
-        wctx.close()
-        wctx, wpage, wdoc = make_context(browser, viewport, dpr, throttle, False)
-        # use same context for all warm loads; first load warms, then measure reloads
         try:
-            wpage.goto(base + "?fixture_role=global#/status", wait_until="load", timeout=45000)
-            wpage.wait_for_timeout(1500)
+            wpage.close()
         except Exception:
             pass
-        # We need reload measurement; create fresh page in same context for each measured run
         for i in range(counts['warm']):
             _t = time.time()
             print(f"[{label}] warm {i+1}/{counts['warm']} start", flush=True)
             p2 = wctx.new_page()
-            p2.add_init_script(INIT_SCRIPT)
-            # add_init_script only applies next navigation; new page already has context init script? add after creation applies on navigation
             cdp2 = wctx.new_cdp_session(p2)
             cdp2.send("Network.enable")
             cdp2.send("Network.setCacheDisabled", {"cacheDisabled": False})
@@ -552,6 +575,9 @@ def main():
             "data": "loopback fixture synthetic production-shaped dataset (same before/after)",
             "series": {},
             "scenarios": {},
+            "web_hashes": web_fingerprint(root),
+            "warm_methodology": "same browser context primed once; warmup page closed before measured runs; each measured page closed after run; single context init script",
+            "host_start": host_state(),
         }
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True, executable_path="/usr/bin/chromium",
@@ -578,6 +604,7 @@ def main():
                             "summary": {"cold": summarize(cold), "warm": summarize(warm)},
                         }
                 result["fixture_state"] = None
+                result["host_end"] = host_state()
             finally:
                 browser.close()
         out.parent.mkdir(parents=True, exist_ok=True)

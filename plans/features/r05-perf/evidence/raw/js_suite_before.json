@@ -1,0 +1,1282 @@
+{
+  "root": "/tmp/opencode/r05-base-090e3257",
+  "total": 170,
+  "ok": 146,
+  "fail": 24,
+  "tests": {
+    "admin_ui_r2_ascii_addendum_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "ADMIN-UI-R2-ASCII-ADDENDUM-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_03_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-03-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_04_cogmap_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-04-COGMAP-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_04_heartbeat_test.js": {
+      "code": 0,
+      "sec": 0.79,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-04-HEARTBEAT-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_04_r0403_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-04-R0403-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_04_test.js": {
+      "code": 0,
+      "sec": 0.03,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-04-OK"
+      ]
+    },
+    "admin_ui_r2_corrective_test.js": {
+      "code": 0,
+      "sec": 0.18,
+      "tail": [
+        "ADMIN-UI-R2-CORRECTIVE-OK"
+      ]
+    },
+    "admin_ui_r2_effect_fidelity_test.js": {
+      "code": 0,
+      "sec": 0.2,
+      "tail": [
+        "ADMIN-UI-R2-EFFECT-FIDELITY-OK"
+      ]
+    },
+    "admin_ui_r2_full_migration_test.js": {
+      "code": 0,
+      "sec": 0.17,
+      "tail": [
+        "ADMIN-UI-R2-FULL-MIGRATION-OK"
+      ]
+    },
+    "admin_ui_r2_live_fix_03_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "ADMIN-UI-R2-LIVE-FIX-03-OK"
+      ]
+    },
+    "admin_ui_r2_round2_regressions_test.js": {
+      "code": 0,
+      "sec": 0.38,
+      "tail": [
+        "ADMIN-UI-R2-ROUND2-REGRESSIONS-OK"
+      ]
+    },
+    "app_methods_dup_keys_guard_test.js": {
+      "code": 0,
+      "sec": 0.14,
+      "tail": [
+        "METHODS-DUP-KEYS-OK blocks=11 keys=2469 duplicate-problems=0 behavioral=ok",
+        "  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 60985, 61004"
+      ]
+    },
+    "asap31_oversight_render_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP31-OVERSIGHT-RENDER-OK"
+      ]
+    },
+    "asap41_zone_g_inspector_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "ZONE-G-INSPECTOR-OK"
+      ]
+    },
+    "asap42_step2c2_layout_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "ASAP42-STEP2C2-LAYOUT-OK"
+      ]
+    },
+    "asap43_cover_style_surgical_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "ASAP43-COVER-STYLE-SURGICAL-OK"
+      ]
+    },
+    "asap44_cover_final_closure_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "asap44 cover final closure JS: OK"
+      ]
+    },
+    "asap5_cover_manifest_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "ASAP5-COVER-MANIFEST-OK"
+      ]
+    },
+    "asap5_decision_trace_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP5-DECISION-TRACE-OK"
+      ]
+    },
+    "asap6_embedding_profiles_ui_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "EMBEDDING-PROFILES-UI-OK"
+      ]
+    },
+    "asap6_wave2_ux_tabs_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "WAVE2-UX-TABS-OK"
+      ]
+    },
+    "asap7_f2_direct_ui_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP7-F2-DIRECT-UI-OK"
+      ]
+    },
+    "asap7_f7_cover_compile_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP7-F7-COVER-COMPILE-OK"
+      ]
+    },
+    "asap7_f8_cover_prompts_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP7-F8-COVER-PROMPTS-OK"
+      ]
+    },
+    "asap8_d1213_save_contract_test.js": {
+      "code": 1,
+      "sec": 0.1,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "asap8_f9_youtube_proxy_health_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "F9-PROXY-UI-OK"
+      ]
+    },
+    "asap8_u084d_mini_lens_binding_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "MINI-LENS-BINDING-OK"
+      ]
+    },
+    "asap8_v63_w3_analytics_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "W3-ANALYTICS-UNIT-OK: 93 checks passed"
+      ]
+    },
+    "asap8_v63_w3_modules_ui_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "W3-MODULES-UI-OK"
+      ]
+    },
+    "asap8_v63_w3_status_logs_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "W3-STATUS-UNIT-OK"
+      ]
+    },
+    "asap8_v6_d05_experience_ui_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "D05-EXPERIENCE-UI-OK"
+      ]
+    },
+    "asap8_v6_d07_override_stack_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "D07-OVERRIDE-STACK-OK"
+      ]
+    },
+    "asap8_v6_p1_d09_panels_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "P1-D09-PANELS-UNIT-OK"
+      ]
+    },
+    "asap8_v6_wa2_dossier_guard_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "DOSSIER-GUARD-UNIT-OK"
+      ]
+    },
+    "asap8_w2_fullscreen_policy_test.js": {
+      "code": 0,
+      "sec": 0.46,
+      "tail": [
+        "4.5 UI-заглушек нет, dev-API сохранён OK",
+        "4.6 admin-диагностика геометрии (§8) OK",
+        "dev-API политики (объяснение + диагностика) OK",
+        "FS-POLICY-OK"
+      ]
+    },
+    "asap8_w2_shell_mobile_nav_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "asap_ui02_delta_test.js": {
+      "code": 0,
+      "sec": 0.38,
+      "tail": [
+        "ASAP-UI02-DELTA-OK"
+      ]
+    },
+    "asap_ui02_status_ribbons_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "ASAP-UI02-RIBBONS-OK"
+      ]
+    },
+    "cfg04_forms_contract_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "CFG04-FORMS-OK"
+      ]
+    },
+    "evol001_005_widgets_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "EVOL-001-005-OK"
+      ]
+    },
+    "evol032_health_glass_test.js": {
+      "code": 0,
+      "sec": 0.38,
+      "tail": [
+        "EVOL032-OK"
+      ]
+    },
+    "evol_cmv_d_fullscreen_test.js": {
+      "code": 0,
+      "sec": 0.14,
+      "tail": [
+        "EVOL-CMV-D-OK checks=119"
+      ]
+    },
+    "evol_cog_map_card_focus_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "EVOL-COG-MAP-CARD-FOCUS-OK checks=41"
+      ]
+    },
+    "evol_cog_scene_test.js": {
+      "code": 1,
+      "sec": 0.21,
+      "tail": [
+        "    at Object._cogRequestFrame (/tmp/opencode/r05-base-090e3257/web/app.js:58471:18)",
+        "    at cycles (/tmp/opencode/r05-base-090e3257/tests/js/evol_cog_scene_test.js:398:11)",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "evol_cog_visual_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "EVOL-CMV-C-VISUAL-OK checks=333",
+        "EVOL-CMV-B-VISUAL-OK checks=333"
+      ]
+    },
+    "evol_cognitive_map_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "EVOL-COG-MAP-S1-OK checks=202",
+        "EVOL-COG-MAP-S2-OK checks=108",
+        "EVOL-CMV-C-LOD-MAP-OK checks=124",
+        "EVOL-COG-MAP-S3-OK checks=84"
+      ]
+    },
+    "evol_glass_seam_test.js": {
+      "code": 0,
+      "sec": 0.57,
+      "tail": [
+        "EVOL-GLASS-SEAM-OK"
+      ]
+    },
+    "evol_w11_controls_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "EVOL-W11-CONTROLS-OK"
+      ]
+    },
+    "evol_w12_internals_test.js": {
+      "code": 0,
+      "sec": 1.68,
+      "tail": [
+        "EVOL-W12-INTERNALS-OK"
+      ]
+    },
+    "evol_w4_diagnostics_ui_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "EVOL-W4-UI-OK"
+      ]
+    },
+    "evol_w7_nav_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "JS-UNIT-OK"
+      ]
+    },
+    "evol_w9_responsive_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "EVOL-W9-RESPONSIVE-OK"
+      ]
+    },
+    "glass_probe_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "JS-UNIT-OK glass-probe"
+      ]
+    },
+    "glass_refraction_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "JS-UNIT-OK glass-refraction"
+      ]
+    },
+    "initiative_ui_rework_test.js": {
+      "code": 0,
+      "sec": 0.17,
+      "tail": [
+        "INITIATIVE-UI-OK"
+      ]
+    },
+    "lp_final_ui_copy_356_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "LP-FINAL-UI-COPY-356-OK"
+      ]
+    },
+    "m4b3_experience_feed_test.js": {
+      "code": 0,
+      "sec": 0.13,
+      "tail": [
+        "MOD-ACL-UX-M4B3-EXPERIENCE-OK"
+      ]
+    },
+    "m4b_lastcall_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "MOD-ACL-UX-M4B-B2-LASTCALL-OK"
+      ]
+    },
+    "m4b_observer_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "MOD-ACL-UX-M4B-B2-OBSERVER-OK"
+      ]
+    },
+    "mca23_response_pipeline_test.js": {
+      "code": 1,
+      "sec": 0.07,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "mem08_omnibox_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "MEM-08-S3-OK checks=103"
+      ]
+    },
+    "meme_ui_fields_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "MEME-UI-FIELDS-OK"
+      ]
+    },
+    "mod_acl_ux_m1c_ui_states_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "MOD-ACL-M1C-UI-OK"
+      ]
+    },
+    "mod_acl_ux_m3_module_routes_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "MOD-ACL-UX-01 M3 MODULE ROUTES OK — 235 проверок, модулей в реестре: 21"
+      ]
+    },
+    "mod_acl_ux_m4_catalog_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "MOD-ACL-UX-01 M4A CATALOG OK — 207 проверок"
+      ]
+    },
+    "mod_acl_ux_m4_module_params_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "MOD-ACL-UX-01 M4 MODULE PARAMS OK — 64 проверок; групп объявлено: 2; параметров у админа: 25"
+      ]
+    },
+    "mod_acl_ux_m4_review_fixes_test.js": {
+      "code": 1,
+      "sec": 0.1,
+      "tail": [
+        "    at Function._load (node:internal/modules/cjs/loader:1309:12)",
+        "    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)",
+        "    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)",
+        "    at node:internal/main/run_main_module:36:49"
+      ]
+    },
+    "mod_acl_ux_m4a_w2a_tabs_freshness_test.js": {
+      "code": 0,
+      "sec": -0.39,
+      "tail": [
+        "MOD-ACL-UX-M4A-W2A-TABS-FRESHNESS-OK — 142 проверок"
+      ]
+    },
+    "mod_acl_ux_m4a_w2b_history_test.js": {
+      "code": 0,
+      "sec": 0.17,
+      "tail": [
+        "MOD-ACL-UX-M4A-W2B-HISTORY-OK — 399 проверок"
+      ]
+    },
+    "mod_acl_ux_m4a_w2c_navigation_layout_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "OK mod-acl W2c navigation/layout: 84 checks"
+      ]
+    },
+    "mod_acl_ux_m4b_feeds_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "",
+        "0 !== 1",
+        "",
+        "    at /tmp/opencode/r05-base-090e3257/tests/js/mod_acl_ux_m4b_feeds_test.js:400:12"
+      ]
+    },
+    "mod_acl_ux_m4c1_editor_preserve_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK"
+      ]
+    },
+    "mod_acl_ux_m4c1_roles_page_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "MOD-ACL-UX-M4C1-ROLES-PAGE-OK"
+      ]
+    },
+    "mod_acl_ux_m4c2_admins_seed_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "MOD-ACL-UX-M4C2-ADMINS-SEED-OK"
+      ]
+    },
+    "mod_acl_ux_m4c2_preview_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "MOD-ACL-UX-M4C2-PREVIEW-OK"
+      ]
+    },
+    "mod_acl_ux_m4c3_write_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "MOD-ACL-UX-M4C3-WRITE-OK"
+      ]
+    },
+    "mod_acl_ux_m5c_corrective_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "MOD-ACL-UX-01 CORRECTIVE D1/D2/D4/D5 unit: 54 checks OK",
+        "MODACL-CORRECTIVE-UNIT-OK"
+      ]
+    },
+    "moderation_preview_selector_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "MODERATION-PREVIEW-SELECTOR-OK"
+      ]
+    },
+    "moderation_timers_preview_race_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "MODERATION-TIMERS-PREVIEW-RACE-OK"
+      ]
+    },
+    "module_fixture.js": {
+      "code": 0,
+      "sec": 0.02,
+      "tail": []
+    },
+    "p0_disk_status_thresholds_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "P0-DISK-STATUS-OK"
+      ]
+    },
+    "p0_stories_no_chat_render_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "P0-STORIES-NO-CHAT-RENDER-OK"
+      ]
+    },
+    "p0_vision_ui_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "P0V-UI-OK"
+      ]
+    },
+    "p0im_ov_honesty_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "P0IM-OV-HONESTY-OK"
+      ]
+    },
+    "prompt_operation_id_reload_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "OK prompt operation_id reload: all checks"
+      ]
+    },
+    "prompt_version_card_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "    at Function._load (node:internal/modules/cjs/loader:1309:12)",
+        "    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "pvr_ui_state_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "    at Object..js (node:internal/modules/cjs/loader:1913:10)",
+        "    at Module.load (node:internal/modules/cjs/loader:1505:32)",
+        "    at Function._load (node:internal/modules/cjs/loader:1309:12)",
+        "    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)"
+      ]
+    },
+    "qrng_p4_random_ui_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "QRNG-P4-UI-OK"
+      ]
+    },
+    "qrng_p5b_ibm_fields_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "QRNG-P5B-OK"
+      ]
+    },
+    "qrng_ui07_provider_block_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "QRNG-UI07-OK"
+      ]
+    },
+    "qrng_ui08_main_screen_test.js": {
+      "code": 0,
+      "sec": 0.11,
+      "tail": [
+        "QRNG-UI08-10-OK"
+      ]
+    },
+    "qrng_ui_state_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "QRNG-UI06-OK"
+      ]
+    },
+    "r04_04_random_ui_test.js": {
+      "code": 0,
+      "sec": 0.25,
+      "tail": [
+        "R04-04-UI-OK"
+      ]
+    },
+    "round1020_ui_rework_test.js": {
+      "code": 1,
+      "sec": 0.08,
+      "tail": [
+        "    at Function._load (node:internal/modules/cjs/loader:1309:12)",
+        "    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)",
+        "    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)",
+        "    at node:internal/main/run_main_module:36:49"
+      ]
+    },
+    "round1020_ui_test.js": {
+      "code": 1,
+      "sec": 0.07,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1021_ui_audit_test.js": {
+      "code": 1,
+      "sec": 0.08,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1022_aliases_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "ALIASES-UNIT-OK"
+      ]
+    },
+    "round1022_dossier_rebuild_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "DOSSIER-REBUILD-UNIT-OK"
+      ]
+    },
+    "round1022_help_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "round1022 help-ui JS gate: OK"
+      ]
+    },
+    "round1023_verbilizer_tabs_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "VERBILIZER-UNIT-OK"
+      ]
+    },
+    "round1024_aliases_render_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "ALIASES-RENDER-OK"
+      ]
+    },
+    "round1024_budget_toggle_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "BUDGET-TOGGLE-OK"
+      ]
+    },
+    "round1024_dossier_feed_test.js": {
+      "code": 1,
+      "sec": 0.08,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1024_image_key_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "IMAGE-KEY-OK"
+      ]
+    },
+    "round1024_image_module_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "IMAGE-MODULE-OK"
+      ]
+    },
+    "round1024_nodeflow_test.js": {
+      "code": 1,
+      "sec": 0.11,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1024_prompts_ui_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "PROMPTS-UI-UNIT-OK"
+      ]
+    },
+    "round1024_providers_fullscreen_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "PROVIDERS-FS-OK"
+      ]
+    },
+    "round1025_cliche_ui_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "ROUND1025-CLICHE-UI-OK"
+      ]
+    },
+    "round1025_design_tokens_test.js": {
+      "code": 0,
+      "sec": 0.17,
+      "tail": [
+        "JS-UNIT-OK"
+      ]
+    },
+    "round1025_f11_log_counts_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "F11-LOG-COUNTS-OK"
+      ]
+    },
+    "round1025_f11_status_grid_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "F11-STATUS-GRID-OK",
+        "F11-HEARTBEAT-OK"
+      ]
+    },
+    "round1025_f4_catalog_ui_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "MODULE-CATALOG-OK"
+      ]
+    },
+    "round1025_f4_module_store_test.js": {
+      "code": 0,
+      "sec": 0.13,
+      "tail": [
+        "MODULE-STORE-OK"
+      ]
+    },
+    "round1025_f5_models_test.js": {
+      "code": 1,
+      "sec": 0.06,
+      "tail": [
+        "    at Function._load (node:internal/modules/cjs/loader:1309:12)",
+        "    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)",
+        "    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)",
+        "    at node:internal/main/run_main_module:36:49"
+      ]
+    },
+    "round1025_f5_prompts_single_source_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "PROMPTS-SINGLE-SOURCE-OK"
+      ]
+    },
+    "round1025_f5_workspace_route_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "MODULE-WORKSPACE-OK"
+      ]
+    },
+    "round1025_f6_analytics_memory_test.js": {
+      "code": 1,
+      "sec": 0.08,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_f6_execution_graph_test.js": {
+      "code": 0,
+      "sec": 0.02,
+      "tail": [
+        "F6-EXECGRAPH-OK"
+      ]
+    },
+    "round1025_f7_permsoc_local_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "F7-PERMSOC-LOCAL-UNIT-OK"
+      ]
+    },
+    "round1025_f9_savebar_visual_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "F9-SAVEBAR-OK"
+      ]
+    },
+    "round1025_f9_secret_field_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "F9-SECRET-OK"
+      ]
+    },
+    "round1025_hotfix10_glass_geometry_bg_test.js": {
+      "code": 1,
+      "sec": 0.06,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_hotfix3_cliche_report_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "ROUND1025-HOTFIX3-CLICHE-REPORT-OK"
+      ]
+    },
+    "round1025_hotfix4_shell_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "JS-UNIT-OK round1025_hotfix4_shell_test"
+      ]
+    },
+    "round1025_hotfix6_lens_heartbeat_shell_test.js": {
+      "code": 0,
+      "sec": 0.14,
+      "tail": [
+        "HOTFIX6-LENS-HEARTBEAT-SHELL-OK"
+      ]
+    },
+    "round1025_hotfix7_shell_glass_heartbeat_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_hotfix8_shell_aurora_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_hotfix9_shell_flex_glass_aurora_test.js": {
+      "code": 1,
+      "sec": 0.09,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_ia_routing_test.js": {
+      "code": 1,
+      "sec": 0.06,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "round1025_save_state_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "ROUND1025-SAVE-STATE-OK"
+      ]
+    },
+    "round1025_scope_selector_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "SCOPE-SELECTOR-OK"
+      ]
+    },
+    "round1025_shell_breakpoints_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "JS-UNIT-OK round1025_shell_breakpoints_test"
+      ]
+    },
+    "round1026_polygon_background_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "POLYGON-LUMINESCENCE-OK"
+      ]
+    },
+    "round1026_s6_publish_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "S6-PUBLISH-OK"
+      ]
+    },
+    "round1026_s7_log_summary_filter_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "S7-LOG-SUMMARY-OK"
+      ]
+    },
+    "round1026_s8_execution_graph_test.js": {
+      "code": 0,
+      "sec": 0.05,
+      "tail": [
+        "S8-EXECGRAPH-OK"
+      ]
+    },
+    "round1026_s9_testing_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "SUMMARY-TESTING-UI-OK"
+      ]
+    },
+    "round1027_asap2_summary_sections_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "ASAP2-SUMMARY-SECTIONS-OK"
+      ]
+    },
+    "round1027_mca17a_observability_ui_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "MCA17A-OBSERVABILITY-UI-OK"
+      ]
+    },
+    "round1028_anu_taxonomy_p0_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "ANU-TAXONOMY-OK"
+      ]
+    },
+    "round1028_asap3_direct_context_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "ASAP3-DIRECT-CONTEXT-OK"
+      ]
+    },
+    "round1029_extra_cover_styles_test.js": {
+      "code": 0,
+      "sec": 0.14,
+      "tail": [
+        "EXTRA-COVER-STYLES-UI-OK"
+      ]
+    },
+    "round1030_pipeline_inspector_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "PIPELINE-INSPECTOR-STATIC-OK",
+        "PIPELINE-INSPECTOR-OK"
+      ]
+    },
+    "round1037_random_source_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "MCA10A-RANDOM-OK"
+      ]
+    },
+    "round1039_experience_lessons_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "MCA16-EXP-OK"
+      ]
+    },
+    "round1044_temporal_factcheck_ui_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "MCA20-TEMPORAL-UI-OK"
+      ]
+    },
+    "round1046_mca12_stories_ui_test.js": {
+      "code": 1,
+      "sec": 0.07,
+      "tail": [
+        "  expected: true,",
+        "  operator: '==',",
+        "  diff: 'simple'",
+        "}"
+      ]
+    },
+    "round1047_mca17c_ui_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "MCA17C-UI-OK"
+      ]
+    },
+    "routing_test.js": {
+      "code": 1,
+      "sec": 0.12,
+      "tail": [
+        "[adminbot] DOMPurify недоступен — текст без HTML",
+        "AssertionError [ERR_ASSERTION]: 2.2/F5: шаблон итерирует computed providerGrouped (политика + 6 групп)",
+        "    at /tmp/opencode/r05-base-090e3257/tests/js/routing_test.js:1042:12",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+      ]
+    },
+    "self_diag_hard_rules_text_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "SELF-DIAG-HARD-RULES-TEXT-OK"
+      ]
+    },
+    "shop_chat_config_web_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "SHOP-CHAT-CONFIG-WEB-OK"
+      ]
+    },
+    "shop_checkout_escape_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "SHOP-CHECKOUT-ESCAPE-OK"
+      ]
+    },
+    "shop_checkout_lifecycle_ux_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "SHOP-CHECKOUT-LIFECYCLE-UX-OK",
+        "SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK"
+      ]
+    },
+    "shop_checkout_offer_summary_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "SHOP-CHECKOUT-OFFER-SUMMARY-OK"
+      ]
+    },
+    "shop_config_simplification_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "SHOP-CONFIG-SIMPLIFICATION-JS-OK"
+      ]
+    },
+    "shop_duration_selection_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "SHOP-DURATION-SELECTION-OK"
+      ]
+    },
+    "shop_offer_presentation_ux_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "SHOP-OFFER-PRESENTATION-UX-OK"
+      ]
+    },
+    "shop_settings_ux_corrective_362_test.js": {
+      "code": 0,
+      "sec": 0.12,
+      "tail": [
+        "SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK"
+      ]
+    },
+    "shop_task_scope_ui_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "SHOP-TASK-SCOPE-UI-OK"
+      ]
+    },
+    "shop_ui_test.js": {
+      "code": 0,
+      "sec": 0.1,
+      "tail": [
+        "SHOP-UI-OK",
+        "SHOP-UI-OK"
+      ]
+    },
+    "soul1_w5_initiative_panel_test.js": {
+      "code": 0,
+      "sec": 0.09,
+      "tail": [
+        "SOUL1-W5-PANEL-OK"
+      ]
+    },
+    "speech_core_scope_ctx_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "SPEECH-CORE-SCOPE-CTX-OK"
+      ]
+    },
+    "ui_false_403_toast_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "UI-FALSE-403-TOAST-OK"
+      ]
+    },
+    "unified_ui21_test.js": {
+      "code": 0,
+      "sec": 0.08,
+      "tail": [
+        "UNIFIED-UI21-OK"
+      ]
+    },
+    "ur_ban08_ui_test.js": {
+      "code": 0,
+      "sec": 0.06,
+      "tail": [
+        "UR-BAN-08: три уровня, порядок, подписи, раскладка групп и read-only legacy проверены на реальном web/app.js",
+        "UR-BAN08-UI-OK"
+      ]
+    },
+    "ur_f_inspector_step3_test.js": {
+      "code": 1,
+      "sec": 0.08,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    },
+    "ur_ui_settings_test.js": {
+      "code": 0,
+      "sec": 0.07,
+      "tail": [
+        "UR-F-UI-OK"
+      ]
+    },
+    "vmq_time09_year_coverage_ui_test.js": {
+      "code": 0,
+      "sec": 0.04,
+      "tail": [
+        "VMQ-TIME09-UNIT-OK"
+      ]
+    },
+    "vue_mount_test.js": {
+      "code": 1,
+      "sec": 0.05,
+      "tail": [
+        "  diff: 'simple'",
+        "}",
+        "",
+        "Node.js v22.24.0"
+      ]
+    }
+  }
+}
