@@ -517,6 +517,9 @@ def main():
                     pg.wait_for_timeout(500)
                     body2 = pg.locator('main').inner_text()
                     search_info["humanSearchFindsTask"] = ('Когда отвечать' in body2)
+                    empty_el = pg.locator('[data-empty-search]')
+                    search_info["falseEmptySearchVisible"] = (
+                        empty_el.first.is_visible() if empty_el.count() else False)
                     # expand individual task technical details
                     search.fill("")
                     pg.wait_for_timeout(400)
@@ -529,6 +532,62 @@ def main():
                     pg.close()
                 except Exception as e:
                     raw["errors"].append(f"ai save/search: {e}")
+                reset(base)
+                # Role editor failed save (503): draft/input/dirty/editor stay,
+                # inline error offers retry; retry succeeds after fault clears.
+                try:
+                    pg = ctx.new_page()
+                    goto(pg, base, "#/ai/llm")
+                    pg.wait_for_selector('[data-model-role-settings="answers"]', timeout=12000)
+                    pg.wait_for_timeout(800)
+                    pg.locator('[data-model-role-settings="answers"]').click()
+                    pg.wait_for_timeout(500)
+                    inp = pg.locator('[data-model-editors] [data-block="direct_main"] input[type="text"]').first
+                    inp.fill("Несохранённая правка R05")
+                    pg.wait_for_timeout(250)
+                    fault(base, model_save_error=True)
+                    pg.locator('[data-model-editors] [data-block="direct_main"] button', has_text='Сохранить').first.click()
+                    pg.wait_for_timeout(1000)
+                    shot(pg, shots, f"{args.tag}_ai_role_save_failure_1280.jpg")
+                    fail_state = pg.evaluate("""() => {
+                      const v = window.__adminbotVm || {};
+                      const input = document.querySelector('[data-model-editors] [data-block="direct_main"] input[type="text"]');
+                      const ed = document.querySelector('[data-model-editors] [data-block="direct"]');
+                      const err = document.querySelector('[data-block-save-error]');
+                      return {
+                        inputValue: input ? input.value : null,
+                        drafts: Object.assign({}, v.blockDrafts || {}),
+                        dirtyBadges: document.querySelectorAll('[data-role-editor-dirty]').length,
+                        editorVisible: !!(ed && ed.offsetParent !== null),
+                        inlineError: err ? err.innerText.trim() : '',
+                        toasts: (v.toasts || []).map(t => ({ text: t.text, kind: t.kind })),
+                      };
+                    }""")
+                    fault(base, model_save_error=False)
+                    pg.locator('[data-model-editors] [data-block="direct_main"] button', has_text='Сохранить').first.click()
+                    pg.wait_for_timeout(1100)
+                    retry_state = pg.evaluate("""() => {
+                      const v = window.__adminbotVm || {};
+                      const input = document.querySelector('[data-model-editors] [data-block="direct_main"] input[type="text"]');
+                      return {
+                        inputValue: input ? input.value : null,
+                        dirtyBadges: document.querySelectorAll('[data-role-editor-dirty]').length,
+                        inlineErrors: document.querySelectorAll('[data-block-save-error]').length,
+                      };
+                    }""")
+                    pg.reload(wait_until="domcontentloaded")
+                    wait_ready(pg)
+                    pg.wait_for_timeout(600)
+                    pg.locator('[data-model-role-settings="answers"]').click()
+                    pg.wait_for_timeout(500)
+                    saved_after_reload = pg.locator('[data-model-editors] [data-block="direct_main"] input[type="text"]').first.input_value()
+                    inter["ai_role_save_failure"] = {
+                        "failure": fail_state, "retry": retry_state,
+                        "savedAfterReload": saved_after_reload,
+                    }
+                    pg.close()
+                except Exception as e:
+                    raw["errors"].append(f"ai role save failure: {e}")
                 reset(base)
                 # AI connections: edit modal focus/cancel, create/save/delete, secret DOM absence
                 try:

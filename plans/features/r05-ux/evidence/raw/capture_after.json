@@ -1,6 +1,6 @@
 {
  "tag": "after",
- "started_at": "2026-12-20T23:24:49.366807+00:00",
+ "started_at": "2026-12-21T00:03:00.670284+00:00",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-UX-6ec6cb91e764-1d2a55b2",
  "widths": {
   "360": {
@@ -268,7 +268,7 @@
      "brainTitle": false,
      "brainBox": {
       "x": 24,
-      "y": 681,
+      "y": 705,
       "w": 342,
       "h": 324
      },
@@ -276,7 +276,7 @@
       "x": 24,
       "y": 111,
       "w": 342,
-      "h": 376
+      "h": 400
      },
      "appReady": true,
      "activeTab": ""
@@ -488,13 +488,13 @@
      "brainTitle": false,
      "brainBox": {
       "x": 30,
-      "y": -2695,
+      "y": -2725,
       "w": 330,
       "h": 323
      },
      "summaryBox": {
       "x": 30,
-      "y": -3530,
+      "y": -3560,
       "w": 330,
       "h": 572
      },
@@ -2473,13 +2473,13 @@
      "brainTitle": false,
      "brainBox": {
       "x": 883,
-      "y": -1584,
+      "y": -1604,
       "w": 350,
       "h": 373
      },
      "summaryBox": {
       "x": 328,
-      "y": -1584,
+      "y": -1604,
       "w": 538,
       "h": 487
      },
@@ -5060,13 +5060,13 @@
    "brainTitle": false,
    "brainBox": {
     "x": 913,
-    "y": -676,
+    "y": -692,
     "w": 329,
     "h": 313
    },
    "summaryBox": {
     "x": 262,
-    "y": -676,
+    "y": -692,
     "w": 637,
     "h": 351
    },
@@ -5324,13 +5324,13 @@
    "brainTitle": false,
    "brainBox": {
     "x": 913,
-    "y": -1267,
+    "y": -1283,
     "w": 329,
     "h": 313
    },
    "summaryBox": {
     "x": 262,
-    "y": -1267,
+    "y": -1283,
     "w": 637,
     "h": 351
    },
@@ -5346,13 +5346,13 @@
   },
   "status_health_copy": {
    "errorsBtn": "Ошибки: 1за период ↓",
-   "period": "журнал: 18.12 22:27 — 20.12 23:25",
+   "period": "журнал: 18.12 23:05 — 21.12 00:03",
    "stateAfterErrorClick": {
     "logLevel": "ERROR",
     "logSummaryOnly": false
    },
    "logsVisible": true,
-   "scrollTop": 664,
+   "scrollTop": 3374,
    "stateAfterWarnClick": {
     "logLevel": "WARNING",
     "logSummaryOnly": false
@@ -5404,7 +5404,31 @@
    "technicalNameShown": true,
    "matchedGroup": 1,
    "humanSearchFindsTask": true,
+   "falseEmptySearchVisible": false,
    "taskTechnicalShown": "Техническое название\nПланировщик ответа (L1) · direct.l1"
+  },
+  "ai_role_save_failure": {
+   "failure": {
+    "inputValue": "Несохранённая правка R05",
+    "drafts": {
+     "models.llm_display_name": "Несохранённая правка R05"
+    },
+    "dirtyBadges": 1,
+    "editorVisible": true,
+    "inlineError": "Сохранено 0 из 1; не сохранено: Название модели. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.",
+    "toasts": [
+     {
+      "text": "Сохранено 0 из 1; не сохранено: Название модели",
+      "kind": "err"
+     }
+    ]
+   },
+   "retry": {
+    "inputValue": "Несохранённая правка R05",
+    "dirtyBadges": 0,
+    "inlineErrors": 0
+   },
+   "savedAfterReload": "Несохранённая правка R05"
   },
   "ai_connections": {
    "rowHeights": [
@@ -5473,7 +5497,7 @@
  "decrypt": {
   "#/": {
    "revealCalls": 2,
-   "compositions": 1,
+   "compositions": 2,
    "compositionTargets": 2,
    "targetClasses": [
     "nc-home-hero col-span-full",
@@ -5490,22 +5514,22 @@
    "epoch": 1,
    "beforeRefresh": {
     "epoch": 1,
-    "items": 0,
-    "overlays": 0,
-    "comps": 1,
+    "items": 1,
+    "overlays": 1,
+    "comps": 2,
     "reveals": 2
    },
    "afterRefresh": {
     "epoch": 1,
     "items": 0,
     "overlays": 0,
-    "comps": 1,
+    "comps": 2,
     "reveals": 2
    },
    "noRestart": true
   },
   "#/ai/llm": {
-   "revealCalls": 2,
+   "revealCalls": 3,
    "compositions": 1,
    "compositionTargets": 5,
    "targetClasses": [
@@ -5527,19 +5551,19 @@
     "items": 0,
     "overlays": 0,
     "comps": 1,
-    "reveals": 2
+    "reveals": 3
    },
    "afterRefresh": {
     "epoch": 1,
     "items": 0,
     "overlays": 0,
     "comps": 1,
-    "reveals": 2
+    "reveals": 3
    },
    "noRestart": true
   },
   "#/modules": {
-   "revealCalls": 1,
+   "revealCalls": 2,
    "compositions": 1,
    "compositionTargets": 3,
    "targetClasses": [
@@ -5559,17 +5583,17 @@
     "items": 0,
     "overlays": 0,
     "comps": 1,
-    "reveals": 1
+    "reveals": 2
    },
    "afterRefresh": {
     "epoch": 1,
     "items": 0,
     "overlays": 0,
     "comps": 1,
-    "reveals": 1
+    "reveals": 2
    },
    "noRestart": true
   }
  },
- "finished_at": "2026-12-20T23:28:24.384340+00:00"
+ "finished_at": "2026-12-21T00:06:45.323569+00:00"
 }

@@ -7,6 +7,8 @@
 
 - Base commit: `090e3257dab72a0fbc6dc79f376340762538ed69`
   (`release/2.58.373-r04`).
+- Product fix commit (после независимой проверки): `22a689fb7d976566667eba97f93bdbc69d2e47f1`
+  (предыдущий candidate `16d92a79239ec643139b5be90eb49fb2dbf08f8b`).
 - Worktree: `/scratch/worktrees/b09e23f3a1543f6e/R05-UX-6ec6cb91e764-1d2a55b2`,
   ветка `feature/r05-ux-screens`.
 - Версия не повышалась: `2.58.373`.
@@ -67,10 +69,16 @@ python plans/features/r05-ux/evidence/scripts/capture_ux.py \
 
 - `raw/capture_before.json`, `raw/capture_after.json` — метрики всех
   viewport/zoom/keyboard, интерактивные проверки и Decrypt-пробы.
-- `scripts/capture_ux.py`, `scripts/fixture_server.py` — воспроизводимый
-  захват и синтетический сервер.
-- `shots/before_*.jpg` (59), `shots/after_*.jpg` (65) — ключевые экраны и
-  состояния. Секретов, реальных переписок и ID участников нет.
+- `raw/blockers_before.json`, `raw/blockers_after.json` — отдельная
+  геометрия B1/B2/B3 и поиска на base/candidate.
+- `scripts/capture_ux.py`, `scripts/fixture_server.py`,
+  `scripts/verify_blockers.py` — воспроизводимый захват, синтетический
+  сервер и проверка исправлений независимой проверки.
+- `shots/before_*.jpg` / `shots/after_*.jpg` — ключевые экраны и
+  состояния, включая `after_models_*` (360/390/600/768/860/1024/1280/1920),
+  `after_modules_chat_*` и `after_modules_global_1280`,
+  `after_ai_role_save_failure_1280`, `after_ai_search_human_1280`.
+  Секретов, реальных переписок и ID участников нет.
 
 ## Сопоставимые результаты до/после
 
@@ -102,6 +110,70 @@ python plans/features/r05-ux/evidence/scripts/capture_ux.py \
 - Модули: `before_modules_1280/390`, `after_modules_1280/390/768/1920`,
   `after_modules_attention_1280`, `after_modules_empty_1280`,
   `after_modules_keyboard_390`, `after_modules_textzoom_390`.
+
+## Исправления по независимой проверке (B1–B3)
+
+### B1. Статус: таблица моделей на 768 px и промежуточных ширинах
+- `neural.css`: ниже 4-колоночной таблицы (`<=900px`, покрывает 600/768/860
+  и mobile) рендерятся подписанные одноколоночные строки; legacy-правила
+  `max-width:860px` с явными `grid-column/grid-row` нейтрализованы
+  (`!important` в новых селекторах), заголовок таблицы скрыт.
+- Для 4-колоночного режима (`>900px`: 1024/1280/1920) все строки и заголовок
+  используют общий шаблон с фиксированной 4-й колонкой
+  `minmax(72px, 0.35fr)`, поэтому x-координаты заголовка и ячеек совпадают;
+  длинный ID переносится внутри ячейки, кнопка «Копировать» остаётся внутри
+  строки.
+- `raw/blockers_after.json:models`: PASS на 360/390/600/768/860/1024/1280/1920
+  (0 overflow, 0 <12px, корректные колонки/подписи, заголовок совпадает с
+  ячейками, row0 h: 235/219/198/162/142/66/66/49). Base
+  `raw/blockers_before.json` показывает сломанную/иную разметку.
+- Скриншоты: `shots/after_models_{360,390,600,768,860,1024,1280,1920}.jpg` и
+  `before_models_*.jpg`.
+
+### B2. Модули в чатовом scope: tri-state внутри карточки
+- `neural.css`: `.module-card .module-control-row` снова вертикальный
+  (`flex-direction: column; align-items:flex-start; min-width:0; max-width:100%`),
+  `.module-tristate` внутри строки `display:flex; flex-wrap:wrap; max-width:100%; min-width:0`.
+- `raw/blockers_after.json:modules`: PASS global и chat на
+  360/390/768/1280/1920 — `tri.scrollWidth <= clientWidth`, все 3 кнопки
+  внутри card/tri, нет перекрытий соседних карточек/кнопок, touch-высота
+  `>=44px` на 360/390/768, шрифты `>=12px`.
+  Base `blockers_before.json` воспроизводит chat-overflow на 1280/1920
+  (`tri 268>208/212`, кнопка вне карточки) и базовый 360/768.
+- Скриншоты: `shots/after_modules_chat_{360,390,768,1280,1920}.jpg`,
+  `after_modules_global_1280.jpg` (+ base `before_*`).
+
+### B3. Редактор ролей: неудачное сохранение не теряет правки
+- `web/app.js`: `saveBlock` снимает снимок `blockDrafts` до записи; ветка
+  частичного/полного провала больше не вызывает `loadConfig` безусловно;
+  при частичном успехе reload выполняется, после чего восстанавливаются
+  черновики несохранённых ключей; при полном провале или исключении (включая
+  409) черновики и `blockSaveError[b.id]` сохраняются, редактор остаётся
+  открытым; успешное сохранение по-прежнему очищает черновики и reload-ит
+  конфиг. В шаблоне добавлен inline `role=alert[data-block-save-error]` с
+  текстом ошибки и подсказкой повторить «Сохранить».
+- `raw/blockers_after.json:save_failure`: после HTTP 503 input =
+  «Несохранённая правка R05», `blockDrafts` содержит значение, dirty-badge=1,
+  редактор видим, inline error показан; после снятия fault повторное
+  «Сохранить» сохраняет значение, очищает dirty/inline error, reload
+  подтверждает persisted value. `passFailurePreserved=true`,
+  `passRetryPersisted=true`. Base: `DeepSeek V4.1 Flash`, drafts `{}`.
+- Скриншот: `after_ai_role_save_failure_1280.jpg` (base:
+  `before_ai_save_failure_1280.jpg`); `capture_after.json:interactions.ai_role_save_failure`.
+
+### Nonblocking
+- Поиск «Когда отвечать» больше не показывает ложную карточку «Ничего не
+  найдено по запросу» (`!(activeTab === 'llm_providers' &&
+  modelTaskGroups.length)` в условии empty-search); для несогласованного
+  запроса карточка остаётся. `blockers_after.json:search.pass=true`,
+  `capture_after.json:ai_search.falseEmptySearchVisible=false`,
+  скриншот `after_ai_search_human_1280.jpg`.
+- Длительность доступности теперь «1 день» / «2 дня» / «5 дней» (склонение
+  в `_neuralDurationRu`), проверено `blockers_after.json:models.1280.availTitle`
+  = «Резерв памяти · доступность за 1 день» и тестом.
+- Продвинутые `providerAdvancedBlocks` (`search_keys`, `media_share`)
+  остаются legacy-формами внутри закрытого по умолчанию
+  «Дополнительные параметры» — не блокирует и не расширялось в этой правке.
 
 ## Проверенные пользовательские сценарии (after, 1280; `raw/capture_after.json`)
 
@@ -164,16 +236,20 @@ python plans/features/r05-ux/evidence/scripts/capture_ux.py \
 
 Прошли после финальных правок:
 
-- JS: `r05_ux_screens_test.js`, `round1025_f11_status_grid_test.js`,
-  `admin_ui_r2_ascii_addendum_test.js`, `asap8_v63_w3_status_logs_test.js`,
-  `round1025_f4_catalog_ui_test.js`, `qrng_p4_random_ui_test.js`,
-  `evol_glass_seam_test.js`, `mod_acl_ux_m4a_w2a_tabs_freshness_test.js`,
+- JS: `r05_ux_screens_test.js` (включая новый unit на `saveBlock` failure →
+  draft/error preserved без reload, success → clear+reload; CSS responsive
+  breakpoint/общий 4-й track/tri-state; поиск; склонение «день»),
+  `round1025_f11_status_grid_test.js`, `admin_ui_r2_ascii_addendum_test.js`,
+  `asap8_v63_w3_status_logs_test.js`, `round1025_f4_catalog_ui_test.js`,
+  `qrng_p4_random_ui_test.js`, `evol_glass_seam_test.js`,
+  `mod_acl_ux_m4a_w2a_tabs_freshness_test.js`,
   `mod_acl_ux_m5c_corrective_test.js`, `asap8_v63_w3_modules_ui_test.js`,
-  `round1025_design_tokens_test.js`.
+  `round1025_design_tokens_test.js` — все 11 PASS.
 - Python: `tests/test_r05_ux_screens.py`, `tests/test_model_routing_ui.py`,
   `tests/test_model_routing_render.py`, `tests/test_log_ring.py`,
   `tests/test_status_service.py`, `tests/test_asap8_v6_c06a_status_ui.py` —
   `95 passed, 1 skipped`.
+- `git diff --check` — чисто.
 - Обновлены ожидания изменившейся копии/контрактов:
   `admin_ui_r2_ascii_addendum_test.js` (убранная отладочная строка часов),
   `test_model_routing_ui.py` (новые вкладки/названия и отсутствие повторного
@@ -221,3 +297,8 @@ python plans/features/r05-ux/evidence/scripts/capture_ux.py \
   touch-ширинах 360/390/768 видимых целей <44px нет (0).
 - Остальные старые замечания из base-набора тестов не исправлялись и не
   расширяли область этой задачи.
+- После независимой проверки исправлены все 3 блокирующих пункта (B1–B3) и
+  два nonblocking-пункта (ложная пустая карточка поиска, склонение «день»);
+  продвинутые legacy-формы остаются за закрытым disclosure.
+- Живая приёмка Telegram Desktop/Android Mini App и production-доставка
+  по-прежнему не выполнялись (R05-RELEASE/DevOps/Reviewer).
