@@ -647,9 +647,10 @@ assertion_id), их вердикты и привязанные доказате�
                "non_factual": false}],
  "numeric_bindings": [{
    "mention_id": "nm-1",
-   "kind": "assertion|measurement|period|source_number",
+   "kind": "assertion|operand|measurement|period|source_number",
    "claim_id": "c1 или null", "evidence_id": "ev-1 или null",
-   "assertion_id": "c1:a0 или null", "measurement_id": "cs:... или null",
+   "assertion_id": "c1:a0 или null", "operand_index": 0,
+   "measurement_id": "cs:... или null",
    "object": "...", "metric": "...", "value": 10, "unit": "%",
    "sign": "+|-|=|±|positive|negative|zero|equal",
    "period": "...", "base": "...",
@@ -673,14 +674,19 @@ assertion_id), их вердикты и привязанные доказате�
   поля возвращай канонические значения проверенной записи, к которой
   относится число: kind=assertion — assertion_id; для количественной
   numeric_assertion (quantity/count/rate/change/calculation) также поля
-  object/metric/value/unit/sign/period/base/operands/operation; для kind
+  object/metric/value/unit/sign/period/base/operands/operation; kind=operand —
+  операнд расчётной numeric_assertion: обязательны claim_id, assertion_id,
+  operand_index (0-based), value/unit/sign/operation этого операнда из
+  assertion; операнд не заменяет результат; результат всегда отдельной
+  записью kind=assertion с assertion_id, operands и operation; для kind
   year/date достаточно assertion_id, value и claim_id (остальные поля не
   обязательны); kind=measurement — measurement_id, value, unit (и metric/
   scope, если даны); kind=period — value/unit и claim_id/evidence_id, если
   число является годом, датой или иной частью проверенного периода/базы/
   публикации; kind=source_number — число буквально из текста проверенного
   тезиса/источника (например количество), с claim_id/evidence_id и его
-  object/metric/sign/period/base. Если число не подтверждено, единица/
+  object/metric/sign/period/base; для операнда расчёта используй kind=operand,
+  а не source_number. Если число не подтверждено, единица/
   валюта/показатель/объект/знак/период/база/операция подменены или цитата
   источника иная — НЕ подставляй чужую запись, а поставь ok=false с
   дефектом kind="numeric" и точным span. Год/дата из проверенного периода
@@ -1945,6 +1951,19 @@ def _unit_alias_in_context(text: str, mention: dict, unit_canon: str) -> bool:
     return False
 
 
+def _is_binary_operator_minus(text: str, mention: dict) -> bool:
+    """Whether mention starts with a binary minus operator after an operand."""
+    raw = str(mention.get("raw") or "").strip().lower()
+    if not (raw.startswith("минус") or raw.startswith("-")
+            or raw.startswith("−")):
+        return False
+    start = mention.get("start")
+    if start is None:
+        return False
+    before = str(text or "")[:int(start)]
+    return bool(re.search(r"\d[^.!?;:\n]*$", before))
+
+
 def _mention_matches_binding(mention: dict, binding: dict, *,
                              kind: str = "", text: str = "") -> bool:
     if not isinstance(binding, dict):
@@ -1976,6 +1995,10 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
     except Exception:
         return False
     explicit = str(mention.get("explicit_sign") or "").lower()
+    if kind == "operand" and explicit == "-" and \
+            _is_binary_operator_minus(text, mention):
+        m_dec = abs(m_dec)
+        explicit = ""
 
     def _sign_ok(b_sign: str) -> bool:
         if explicit == "+" and b_sign == "-":
@@ -2456,6 +2479,172 @@ def _binding_assertion_kind(binding: dict, claims_by_id: dict) -> str:
     return ""
 
 
+def _operand_index_from_binding(binding: dict):
+    for key in ("operand_index", "operand", "operand_ref", "operand_id"):
+        if key not in binding:
+            continue
+        value = binding.get(key)
+        if value is None or value == "" or isinstance(value, bool):
+            continue
+        if isinstance(value, int):
+            return value
+        m = re.fullmatch(r"\[?(\d+)\]?", str(value).strip())
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def _is_operand_binding_kind(kind: str, binding: dict) -> bool:
+    if kind == "operand":
+        return True
+    return kind == "source_number" and any(
+        key in binding for key in
+        ("operand_index", "operand", "operand_ref", "operand_id"))
+
+
+def _has_valid_computed_result_binding(
+        claim_id: str, assertion_index: int, assertion: dict, *,
+        exclude_mid: str, by_mention: dict, known_mentions: dict,
+        claims_by_id: dict, allowed_claims: set[str],
+        final_text: str) -> bool:
+    if claim_id not in allowed_claims or claim_id not in claims_by_id:
+        return False
+    for mid, rows in by_mention.items():
+        if mid == exclude_mid or len(rows) != 1:
+            continue
+        binding = rows[0]
+        if str(binding.get("kind") or "").strip().lower() != "assertion":
+            continue
+        b_cid = str(binding.get("claim_id") or "").strip()
+        aid = str(binding.get("assertion_id") or "").strip()
+        b_idx = None
+        if ":" in aid:
+            left, right = aid.rsplit(":", 1)
+            if right.startswith("a") and right[1:].isdigit():
+                right = right[1:]
+            if right.isdigit():
+                b_idx = int(right)
+            if not b_cid:
+                b_cid = left
+            elif left and left != b_cid:
+                continue
+        if b_cid and b_cid != claim_id:
+            continue
+        if b_idx is not None and b_idx != assertion_index:
+            continue
+        mention = known_mentions.get(mid)
+        if not isinstance(mention, dict):
+            continue
+        if not _mention_matches_binding(mention, binding, kind="assertion",
+                                        text=final_text):
+            continue
+        if _assertion_matches_binding(assertion, binding):
+            continue
+        return True
+    return False
+
+
+def _operand_binding_problem(
+        binding: dict, mention: dict, *, claims_by_id: dict,
+        allowed_claims: set[str], by_mention: dict, known_mentions: dict,
+        final_text: str) -> str | None:
+    assertion_id = str(binding.get("assertion_id") or "").strip()
+    if not assertion_id:
+        return "operand binding missing assertion_id"
+    target_claim_id = str(binding.get("claim_id") or "").strip()
+    assertion_index = None
+    if ":" in assertion_id:
+        left, right = assertion_id.rsplit(":", 1)
+        if right.startswith("a") and right[1:].isdigit():
+            right = right[1:]
+        if right.isdigit():
+            assertion_index = int(right)
+        if not target_claim_id:
+            target_claim_id = left
+        elif left and left != target_claim_id:
+            return "assertion_id belongs to another claim"
+    if not target_claim_id or target_claim_id not in claims_by_id:
+        return "operand binding has no verified claim"
+    if target_claim_id not in allowed_claims:
+        return f"foreign claim_id {target_claim_id}"
+    claim = claims_by_id[target_claim_id]
+    raw_assertions = _claim_get(claim, "numeric_assertions", ()) or ()
+    assertion = None
+    if assertion_index is not None:
+        if 0 <= assertion_index < len(raw_assertions) and \
+                isinstance(raw_assertions[assertion_index], dict):
+            assertion = raw_assertions[assertion_index]
+    else:
+        for idx, item in enumerate(raw_assertions):
+            if isinstance(item, dict) and \
+                    str(item.get("assertion_id") or "") == assertion_id:
+                assertion = item
+                assertion_index = idx
+                break
+    if assertion is None or assertion_index is None:
+        return "verified numeric assertion not found"
+    if not validate_numeric_assertion(assertion)[0] or \
+            _numeric_assertion_kind(assertion) != "calculation":
+        return "operand binding requires valid calculation assertion"
+    operand_index = _operand_index_from_binding(binding)
+    if operand_index is None:
+        return "operand binding missing operand_index"
+    operands = list(assertion.get("operands") or ())
+    if operand_index < 0 or operand_index >= len(operands):
+        return "operand_index out of range"
+    operand = operands[operand_index]
+    op_val = operand.get("value") if isinstance(operand, dict) else operand
+    if op_val is None:
+        return "operand binding target has no value"
+    op_unit = (str(operand.get("unit") or "")
+               if isinstance(operand, dict) else "")
+    expected_unit = _unit_canon(op_unit or
+                                str(assertion.get("unit") or ""))
+    b_unit = _unit_canon(binding.get("unit") or "")
+    if expected_unit != b_unit:
+        return "operand unit mismatch"
+    if _canon_num(op_val) != _canon_num(binding.get("value")):
+        return "operand value mismatch"
+    b_sign = _sign_canon(binding.get("sign"))
+    op_sign_raw = (operand.get("sign") if isinstance(operand, dict)
+                   else "")
+    op_sign = _sign_canon(op_sign_raw or "")
+    if op_sign:
+        if op_sign == "-" and b_sign != "-":
+            return "operand sign mismatch"
+        if op_sign in ("+", "=") and b_sign == "-":
+            return "operand sign mismatch"
+        if op_sign not in ("+", "=", "-") and b_sign != op_sign:
+            return "operand sign mismatch"
+    else:
+        try:
+            op_dec = _dec(op_val)
+        except Exception:
+            return "operand value invalid"
+        if op_dec < 0 and b_sign != "-":
+            return "operand sign mismatch"
+        if op_dec >= 0 and b_sign == "-":
+            return "operand sign mismatch"
+    a_op = str(assertion.get("operation") or "").strip().lower()
+    b_op = str(binding.get("operation") or "").strip().lower()
+    if b_op and a_op and b_op != a_op:
+        return "operand operation mismatch"
+    for field in ("period", "base"):
+        av = _norm_ws(assertion.get(field))
+        bv = _norm_ws(binding.get(field))
+        if av and bv and av != bv:
+            return f"operand {field} mismatch"
+    if not _has_valid_computed_result_binding(
+            target_claim_id, assertion_index, assertion,
+            exclude_mid=str(mention.get("mention_id") or ""),
+            by_mention=by_mention, known_mentions=known_mentions,
+            claims_by_id=claims_by_id, allowed_claims=allowed_claims,
+            final_text=final_text):
+        return ("operand binding requires explicit computed result "
+                "assertion binding")
+    return None
+
+
 def validate_writer_numeric_attestation(
         final_text: str, numeric_bindings, *, claims=(),
         evidence_rows=(), assessments=(), metric_results=(),
@@ -2563,9 +2752,11 @@ def validate_writer_numeric_attestation(
         binding = rows[0]
         span = mention["raw"]
         kind = str(binding.get("kind") or "").strip().lower()
-        mention_match_kind = kind
-        if kind == "assertion" and _binding_assertion_kind(
-                binding, claims_by_id) in ("year", "date"):
+        is_operand_binding = _is_operand_binding_kind(kind, binding)
+        mention_match_kind = "operand" if is_operand_binding else kind
+        if not is_operand_binding and kind == "assertion" and \
+                _binding_assertion_kind(binding, claims_by_id) in (
+                    "year", "date"):
             mention_match_kind = "period"
         if not _mention_matches_binding(mention, binding,
                                         kind=mention_match_kind,
@@ -2601,6 +2792,16 @@ def validate_writer_numeric_attestation(
                     span, f"evidence {evidence_id} is not linked to any "
                     "current claim", None))
                 continue
+
+        if is_operand_binding:
+            problem = _operand_binding_problem(
+                binding, mention, claims_by_id=claims_by_id,
+                allowed_claims=allowed_claims, by_mention=by_mention,
+                known_mentions=known_mentions, final_text=final_text)
+            if problem:
+                defects.append(_numeric_defect(
+                    span, problem, claim_id or None))
+            continue
 
         if kind in ("period", "date"):
             if not claim_id and not evidence_id:
