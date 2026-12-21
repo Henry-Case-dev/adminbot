@@ -1,0 +1,61 @@
+=== B1 full-token / gender gate ===
+2 'Суд оправдал гражданина.\n\nСуд оправдал гражданку.' -> [('Суд оправдал гражданина.', 1), ('Суд оправдал гражданку.', 1)]
+2 'Суд оправдал гражданина.\n\nОправдали гражданку.' -> [('Суд оправдал гражданина.', 1), ('Оправдали гражданку.', 1)]
+2 'Суд оправдал гражданку.\n\nСуд оправдал гражданина.' -> [('Суд оправдал гражданку.', 1), ('Суд оправдал гражданина.', 1)]
+2 'Гражданина оправдали.\n\nГражданку оправдали.' -> [('Гражданина оправдали.', 1), ('Гражданку оправдали.', 1)]
+2 'Суд признал гражданина виновным.\n\nСуд признал гражданку виновной.' -> [('Суд признал гражданина виновным.', 1), ('Суд признал гражданку виновной.', 1)]
+2 'Суд оправдал материалы.\n\nСуд оправдал материю.' -> [('Суд оправдал материалы.', 1), ('Суд оправдал материю.', 1)]
+2 'Суд оправдал материалы.\n\nОправдали материю.' -> [('Суд оправдал материалы.', 1), ('Оправдали материю.', 1)]
+2 'Суд оправдал Иванова.\n\nСуд оправдал Ивановича.' -> [('Суд оправдал Иванова.', 1), ('Суд оправдал Ивановича.', 1)]
+2 'Суд признал компанию виновной.\n\nСуд признал компанию виновным.' -> [('Суд признал компанию виновной.', 1), ('Суд признал компанию виновным.', 1)]
+1 'Суд оправдал банк.\n\nОправдали банк.' -> [('Суд оправдал банк.', 2)]
+1 'Суд оправдал материалы.\n\nОправдали материалы.' -> [('Суд оправдал материалы.', 2)]
+1 'Суд оправдал Иванова.\n\nОправдали Иванова.' -> [('Суд оправдал Иванова.', 2)]
+1 'Суд оправдал Иванова.\n\nИванова оправдали.' -> [('Суд оправдал Иванова.', 2)]
+1 'Суд оправдал мать.\n\nОправдали женщину.' -> [('Суд оправдал мать.', 2)]
+1 'Суд оправдал инженера.\n\nОправдали инженера.' -> [('Суд оправдал инженера.', 2)]
+KAMCHATKA acq: [('На Камчатке присяжные оправдали мать, заморившую девочку голодом', 2, ['На Камчатке присяжные оправдали мать, заморившую девочку голодом', 'Женщину оправдали.'])]
+
+=== B2 strict English date shapes ===
+'March 5 steps forward in 2025.' tf= '2025' event_at= None queries= ['March steps forward 5 2025']
+'March 5 workers to the site in 2025.' tf= '2025' event_at= None queries= ['March workers site 5 2025']
+'March 5 soldiers to the square.' tf= '' event_at= None queries= ['March soldiers square 5']
+'The band called March 3 performed.' tf= '' event_at= None queries= ['band called March performed 3']
+'May 5 kilometers be walked by the team?' tf= '' event_at= None queries= ['May kilometers walked team 5']
+'March 3 miles before noon.' tf= '' event_at= None queries= ['March miles noon 3']
+'The protesters march 5 kilometers every day.' tf= '' event_at= None queries= ['protesters march kilometers every day 5']
+'The runners will march 3 miles in May 2025.' tf= 'in May 2025' event_at= None queries= ['runners march miles May 3 in May 2025']
+'The protesters will march 5 kilometers in May 2025.' tf= 'in May 2025' event_at= None queries= ['protesters march kilometers May 5 in May 2025']
+'The runners will march 3 miles in May.' tf= 'in May' event_at= None queries= ['runners march miles May 3 in May']
+'The company reported on May 5, 2024 strong growth.' tf= 'on May 5, 2024' event_at= 2024-05-05T00:00:00+00:00 queries= ['company reported May strong growth on May 5, 2024']
+'In March 2025 the project launched.' tf= 'In March 2025' event_at= None queries= ['March project launched In March 2025']
+'On 5 November 2024 the report was published.' tf= '5 November 2024' event_at= 2024-11-05T00:00:00+00:00 queries= ['November report published 5 November 2024']
+'May 5, 2024 was the date.' tf= 'May 5, 2024' event_at= 2024-05-05T00:00:00+00:00 queries= ['May date May 5, 2024']
+'The meeting was in May.' tf= 'in May' event_at= None queries= None
+'From May 2024 to June 2025 the project ran.' tf= 'From May 2024 to June 2025' event_at= None queries= ['May June project ran From May 2024 to June 2025']
+'The project ran between May and June 2024.' tf= 'between May and June 2024' event_at= None queries= ['project ran between May June between May and June 2024']
+'Between 5 May and 6 June 2024 the talks continued.' tf= 'Between 5 May and 6 June 2024' event_at= None queries= ['Between May June talks continued Between 5 May and 6 June 2024']
+'They stayed during March.' tf= 'during March' event_at= None queries= ['stayed during March during March']
+'Mar 5, 2024 was the launch date.' tf= 'Mar 5, 2024' event_at= 2024-03-05T00:00:00+00:00 queries= ['Mar launch date Mar 5, 2024']
+'The report was published Sept 2024.' tf= 'Sept 2024' event_at= None queries= ['report published Sept Sept 2024']
+'The markets fell in March 2024.' tf= 'in March 2024' event_at= None queries= ['markets fell March in March 2024']
+'The mayor may report results in March 2025.' tf= 'in March 2025' event_at= None queries= ['mayor may report results March in March 2025']
+'Maybe the law will pass in May 2025.' tf= 'in May 2025' event_at= None queries= ['Maybe law pass May in May 2025']
+'The marching band played in March.' tf= 'in March' event_at= None queries= ['marching band played March in March']
+'Remarkable dismay spread through Mayhem after Octoberfest.' tf= '' event_at= None queries= ['Remarkable dismay spread through Mayhem Octoberfest']
+'He may have gone in May.' tf= 'in May' event_at= None queries= None
+'The market grew in 2025.' tf= '2025' event_at= None queries= ['market grew 2025']
+'Maybe it will rain tomorrow.' tf= '' event_at= None queries= ['Maybe rain tomorrow']
+'A marching band performed.' tf= '' event_at= None queries= ['marching band performed']
+'The company may report results in 2026.' tf= '2026' event_at= None queries= ['company may report results 2026']
+'The mayor opened the session.' tf= '' event_at= None queries= ['mayor opened session']
+'May the force be with you.' tf= '' event_at= None queries= None
+
+=== Russian dates preserved ===
+'Компания «Май» выпустила отчёт.' tf= ''
+'На мартышку смотрели дети.' tf= ''
+'В мартовском отчёте выросли продажи.' tf= ''
+'1 мая 2024 года компания запустила проект.' tf= '1 мая 2024 года'
+'В марте 2024 года суд вынес решение.' tf= 'в марте 2024 года'
+'С 1 марта 2024 года по 31 декабря 2024 года длился проект.' tf= 'С 1 марта 2024 года по 31 декабря 2024 года'
+'С марта 2024 года по январь 2025 года длился проект.' tf= 'С марта 2024 года по январь 2025 года'

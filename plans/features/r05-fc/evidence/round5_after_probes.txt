@@ -1,0 +1,60 @@
+=== B1 conservative person-term dedupe ===
+2 'Суд оправдал Иванова.\n\nОправдали женщину.' -> [('Суд оправдал Иванова.', 1), ('Оправдали женщину.', 1)]
+2 'Суд оправдал Петрова.\n\nОправдали женщину.' -> [('Суд оправдал Петрова.', 1), ('Оправдали женщину.', 1)]
+2 'Суд оправдал брата.\n\nОправдали женщину.' -> [('Суд оправдал брата.', 1), ('Оправдали женщину.', 1)]
+2 'Суд оправдал отца.\n\nОправдали женщину.' -> [('Суд оправдал отца.', 1), ('Оправдали женщину.', 1)]
+2 'Суд оправдал банк.\n\nОправдали мужчину.' -> [('Суд оправдал банк.', 1), ('Оправдали мужчину.', 1)]
+2 'Суд оправдал завод.\n\nОправдали мужчину.' -> [('Суд оправдал завод.', 1), ('Оправдали мужчину.', 1)]
+2 'Суд оправдал фирму.\n\nОправдали мужчину.' -> [('Суд оправдал фирму.', 1), ('Оправдали мужчину.', 1)]
+2 'Суд оправдал газету.\n\nОправдали мужчину.' -> [('Суд оправдал газету.', 1), ('Оправдали мужчину.', 1)]
+2 'Суд оправдал мужчину.\n\nОправдали гражданку.' -> [('Суд оправдал мужчину.', 1), ('Оправдали гражданку.', 1)]
+2 'Суд оправдал гражданку.\n\nОправдали мужчину.' -> [('Суд оправдал гражданку.', 1), ('Оправдали мужчину.', 1)]
+2 'Женщина оправдала мужчину.\n\nГражданку оправдали.' -> [('Женщина оправдала мужчину.', 1), ('Гражданку оправдали.', 1)]
+2 'Суд оправдал Братова.\n\nОправдали мужчину.' -> [('Суд оправдал Братова.', 1), ('Оправдали мужчину.', 1)]
+2 'Суд оправдал материалы.\n\nОправдали женщину.' -> [('Суд оправдал материалы.', 1), ('Оправдали женщину.', 1)]
+1 'Суд оправдал инженера.\n\nОправдали инженера.' -> [('Суд оправдал инженера.', 2)]
+1 'Суд оправдал мать.\n\nОправдали женщину.' -> [('Суд оправдал мать.', 2)]
+1 'Суд оправдал брата.\n\nОправдали мужчину.' -> [('Суд оправдал брата.', 2)]
+1 'Суд оправдал сестру.\n\nОправдали женщину.' -> [('Суд оправдал сестру.', 2)]
+1 'Суд оправдал гражданина.\n\nОправдали мужчину.' -> [('Суд оправдал гражданина.', 2)]
+1 'Суд оправдал гражданку.\n\nОправдали женщину.' -> [('Суд оправдал гражданку.', 2)]
+1 'Присяжные на Камчатке оправдали мать.\n\nЖенщину оправдали.' -> [('Присяжные на Камчатке оправдали мать.', 2)]
+KAMCHATKA acq: [('На Камчатке присяжные оправдали мать, заморившую девочку голодом', 2, ['На Камчатке присяжные оправдали мать, заморившую девочку голодом', 'Женщину оправдали.'])]
+
+=== B2 capitalized English calendar / march verb ===
+'The protesters march 5 kilometers every day.' tf= '' event_at= None queries= ['protesters march kilometers every day 5']
+'The runners will march 3 miles in May 2025.' tf= 'in May 2025' event_at= None queries= ['runners march miles May 3 in May 2025']
+'The protesters will march 5 kilometers in May 2025.' tf= 'in May 2025' event_at= None queries= ['protesters march kilometers May 5 in May 2025']
+'The runners will march 3 miles in May.' tf= 'in May' event_at= None queries= ['runners march miles May 3 in May']
+'March 5 kilometers were covered by runners.' tf= '' event_at= None queries= ['March kilometers covered runners 5']
+'The company reported on May 5, 2024 strong growth.' tf= 'on May 5, 2024' event_at= 2024-05-05T00:00:00+00:00 queries= ['company reported May strong growth on May 5, 2024']
+'In March 2025 the project launched.' tf= 'In March 2025' event_at= None queries= ['March project launched In March 2025']
+'On 5 November 2024 the report was published.' tf= '5 November 2024' event_at= 2024-11-05T00:00:00+00:00 queries= ['November report published 5 November 2024']
+'May 5, 2024 was the date.' tf= 'May 5, 2024' event_at= 2024-05-05T00:00:00+00:00 queries= ['May date May 5, 2024']
+'The meeting was in May.' tf= 'in May' event_at= None queries= None
+'From May 2024 to June 2025 the project ran.' tf= 'From May 2024 to June 2025' event_at= None queries= ['May June project ran From May 2024 to June 2025']
+'The project ran between May and June 2024.' tf= 'between May and June 2024' event_at= None queries= ['project ran between May June between May and June 2024']
+'Between 5 May and 6 June 2024 the talks continued.' tf= 'Between 5 May and 6 June 2024' event_at= None queries= ['Between May June talks continued Between 5 May and 6 June 2024']
+'They stayed during March.' tf= 'during March' event_at= None queries= ['stayed during March during March']
+'Mar 5, 2024 was the launch date.' tf= 'Mar 5, 2024' event_at= 2024-03-05T00:00:00+00:00 queries= ['Mar launch date Mar 5, 2024']
+'The report was published Sept 2024.' tf= 'Sept 2024' event_at= None queries= ['report published Sept Sept 2024']
+'The markets fell in March 2024.' tf= 'in March 2024' event_at= None queries= ['markets fell March in March 2024']
+'The mayor may report results in March 2025.' tf= 'in March 2025' event_at= None queries= ['mayor may report results March in March 2025']
+'Maybe the law will pass in May 2025.' tf= 'in May 2025' event_at= None queries= ['Maybe law pass May in May 2025']
+'The marching band played in March.' tf= 'in March' event_at= None queries= ['marching band played March in March']
+'Remarkable dismay spread through Mayhem after Octoberfest.' tf= '' event_at= None queries= ['Remarkable dismay spread through Mayhem Octoberfest']
+'He may have gone in May.' tf= 'in May' event_at= None queries= None
+'The market grew in 2025.' tf= '2025' event_at= None queries= ['market grew 2025']
+'Maybe it will rain tomorrow.' tf= '' event_at= None queries= ['Maybe rain tomorrow']
+'A marching band performed.' tf= '' event_at= None queries= ['marching band performed']
+'The company may report results in 2026.' tf= '2026' event_at= None queries= ['company may report results 2026']
+'The mayor opened the session.' tf= '' event_at= None queries= ['mayor opened session']
+
+=== Russian dates / non-month forms preserved ===
+'Компания «Май» выпустила отчёт.' tf= ''
+'На мартышку смотрели дети.' tf= ''
+'В мартовском отчёте выросли продажи.' tf= ''
+'1 мая 2024 года компания запустила проект.' tf= '1 мая 2024 года'
+'В марте 2024 года суд вынес решение.' tf= 'в марте 2024 года'
+'С 1 марта 2024 года по 31 декабря 2024 года длился проект.' tf= 'С 1 марта 2024 года по 31 декабря 2024 года'
+'С марта 2024 года по январь 2025 года длился проект.' tf= 'С марта 2024 года по январь 2025 года'

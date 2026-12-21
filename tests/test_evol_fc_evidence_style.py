@@ -797,7 +797,10 @@ async def test_sc10_partial_verdict_live_style_within_structure(
     assert "По утверждениям:" not in visible
     fallback_visible = fr.visible_text(_publish_fallback(verdict))
     assert "сумма/число" in fallback_visible     # конкретный пробел, не шаблон
-    assert "<b>" in markup                       # структура сохранена
+    # R05-FC: автоматического штампа-заголовка для insufficient нет; HTML-
+    # структура (ссылки) сохранена, plain-паритет и экранирование проверены.
+    assert "<b>Недостаточно данных для проверки</b>" not in markup
+    assert "<a href=" in markup or "<i>" in markup
     # доказательства не изменены подачей
     assert set(_hrefs(markup)) <= {r.url for r in verdict.evidence.refs}
     # подтверждённый тезис не превращён в выдуманное опровержение

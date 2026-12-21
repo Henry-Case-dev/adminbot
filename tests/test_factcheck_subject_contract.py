@@ -451,9 +451,17 @@ class TestGluedRequestIntegrity:
         joined = " ".join(q.text.lower() for q in request_queries)
         # запрос построен из вопроса, а не только из материального пересказа
         assert "страны" in joined and "франц" in joined
-        # вопрос — отдельная часть плана, материальные части не потеряны
-        assert len(plan.claims) == 3
-        assert len(plan.queries) == 3
+        # R05-FC: границы фрагментов сохранены — материальные предложения
+        # остаются отдельными единицами, вопрос не склеен с материалом.
+        assert len(plan.claims) >= 3
+        titles = " | ".join(c.text for c in plan.claims)
+        for sentence in (
+                "Древняя традиция женского обрезания",
+                "На её распространение влияли",
+                "По отчёту 2016 года"):
+            assert sentence in titles
+        assert any(c.from_glued_request for c in plan.claims)
+        assert len(plan.queries) >= 3
 
     def test_ordinary_factcheck_queries_unchanged(self, planner_on):
         """Обычный «фактчек» без пользовательского текста: запросы остаются
@@ -465,8 +473,7 @@ class TestGluedRequestIntegrity:
         assert plan is not None
         assert [q.text for q in plan.queries] == [
             "древняя традиция женского обрезания существует тысячи лет 2016",
-            "распространение влияли франция великобритания германия сша "
-            "германия и сша.",
+            "распространение влияли франция великобритания германия сша",
             "отчёту 2016 года 87 случаев приходились региона 87% 2016",
         ]
 

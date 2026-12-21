@@ -149,7 +149,7 @@ class _FakeLLM:
         self.text = text
         self.exc = exc
 
-    async def generate(self, messages, *, module=None, step=None):
+    async def generate(self, messages, *, module=None, step=None, **kwargs):
         if self.exc is not None:
             raise self.exc
         return self.text

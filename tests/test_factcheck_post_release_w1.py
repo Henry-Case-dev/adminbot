@@ -539,8 +539,11 @@ class TestEmptyEvidenceAnalysisContinues:
         assert run.verdict.reason is None
         assert run.fallback_used is False
         markup = _presentation_from_run(run).lower()
-        assert "недостаточно данных" in markup
+        # R05-FC: общий штамп «Недостаточно данных для проверки» снят;
+        # содержательный ответ и отсутствие технического заголовка сохранены.
+        assert "недостаточно данных для проверки" not in markup
         assert "проверка не завершена" not in markup
+        assert "краткий вывод" in markup
 
     @pytest.mark.asyncio
     async def test_technical_failure_keeps_honest_headline(self):

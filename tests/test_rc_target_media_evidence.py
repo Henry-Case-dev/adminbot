@@ -976,7 +976,10 @@ def test_technical_headline_only_for_real_extraction_failure():
     plain_markup = fr.render_factcheck(
         orch.build_presentation(no_sources), no_sources).text
     assert "материалы не удалось разобрать" not in plain_markup.lower()
-    assert "Недостаточно данных для проверки" in plain_markup
+    # R05-FC: общий штамп «Недостаточно данных для проверки» не выводится
+    # автоматически; содержательное тело и пробел остаются в тексте.
+    assert "Недостаточно данных для проверки" not in plain_markup
+    assert "смета завышена" in plain_markup
 
 
 def test_mixed_run_headline_does_not_contradict_successful_part():

@@ -1025,11 +1025,13 @@ def _empty_content_phrase(publication, probe=None) -> str:
 
 
 def _with_publication_notice(text: str, publication) -> str:
-    """Честное ограничение входа — к готовому ответу, НЕ в тезис/поиск."""
+    """Честное ограничение входа — к готовому ответу, НЕ в тезис/поиск.
+
+    R05-FC: одна и та же причина не повторяется, если уже есть в тексте."""
     if publication is None:
         return text
     notice = publication.notice()
-    if not notice:
+    if not notice or notice in str(text or ""):
         return text
     return f"{text}\n\n{notice}"
 
@@ -1048,15 +1050,9 @@ def _emit_target_trace(publication, *, chat_id=None, trigger_tg_message_id=None,
 
 
 def _media_unverified(publication) -> bool:
-    """Содержимое изображения НЕ проверено (терминальный отказ/не прочиталось).
-
-    Один предикат на все ранние отказы: «нечего проверять» нельзя говорить,
-    когда часть публикации осталась непроверенной, — сначала причина и
-    оговорка `publication.notice()`."""
-    media = getattr(publication, "media", None)
-    return bool(getattr(publication, "media_unchecked", False)
-                or getattr(media, "vision_failed", False)
-                or getattr(publication, "album_incomplete", False))
+    """R05-FC: тот же единый предикат, что у оркестратора (без дубля)."""
+    from services.factcheck_orchestrator import _media_unverified as _canon
+    return bool(_canon(publication))
 
 
 def _gate_refusal_text(publication, phrases) -> str:

@@ -44,7 +44,11 @@ import re
 
 from services import smartmodule_phrases as ph
 from services.checkup_prompts import CHECKUP_FALLBACK_NOTICE
-from services.factcheck_renderer import _NO_LINKS_NOTICE, _VERDICT_HEADLINE
+from services.factcheck_renderer import (
+    _INTERNAL_VERDICT_LABELS,
+    _NO_LINKS_NOTICE,
+    _VERDICT_HEADLINE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +93,7 @@ HONEST_LIMITATION = HonestyClass(
                "сообщить ограничение можно и нужно (07A.3), без вывода "
                "внутреннего механизма"),
     sources=(_NO_LINKS_NOTICE,
-             _VERDICT_HEADLINE.get("insufficient_evidence", "")),
+             _INTERNAL_VERDICT_LABELS.get("insufficient_evidence", "")),
     examples=("проверил — не нашёл подтверждений",       # PC-01 (L343)
               "эта часть сейчас недоступна",             # PC-09
               "источник не ответил"),                    # PC-09 alt

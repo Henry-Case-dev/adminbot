@@ -111,12 +111,15 @@ class TestTechnicalStatus:
                      execution_cause="rate_limit")
         assert fr.headline_code(v) == "technical:execution:rate_limit"
 
-    def test_complete_insufficient_keeps_content_headline(self):
-        """complete + insufficient — содержательная нехватка, не техсбой."""
+    def test_complete_insufficient_has_no_generic_auto_headline(self):
+        """R05-FC: complete + insufficient — конкретный пробел в теле, без
+        автоматического штампа «Недостаточно данных для проверки»."""
         v = _verdict(factual="insufficient_evidence",
                      execution_status="complete", execution_cause="")
         p = fr.render_factcheck(_presentation(text="Данных мало."), v)
-        assert "<b>Недостаточно данных для проверки</b>" in p.text
+        assert "Недостаточно данных для проверки" not in p.text
+        assert "Данных мало." in p.text
+        assert fr.headline_code(v) == "verdict:insufficient_evidence"
 
 
 def ft_not_insufficient(presentation) -> bool:

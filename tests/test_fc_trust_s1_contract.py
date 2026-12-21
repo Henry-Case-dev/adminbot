@@ -348,9 +348,13 @@ class TestFCT113PropagationToAnalystAndVerdict:
         выводов сделало бы проверку фактов нерабочей."""
         unit = fsp.ClaimUnit(claim_id="c1", text=CLAIM_MARKETS)
         cov = _coverage(unit)
+        ev = dataclasses.replace(cov.evidence[0], passage=CLAIM_MARKETS)
+        cov = dataclasses.replace(cov, evidence=(ev,))
         verdict = _verdict([{"part_id": "c1", "text": unit.text,
                              "factual_verdict": "supported",
-                             "evidence_refs": ["ev-1"]}])
+                             "evidence_refs": ["ev-1"],
+                             "evidence_quotes": {
+                                 "ev-1": CLAIM_MARKETS.rstrip(".")}}])
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert merged.factual_verdict == "supported"
         assert "assertion_kind_unknown" not in (merged.uncertainty or {})
@@ -360,9 +364,14 @@ class TestFCT113PropagationToAnalystAndVerdict:
             claim_id="c1", text="Совет одобрил правило.",
             assertion_kind=fsp.ASSERTION_DECISION_STATUS)
         cov = _coverage(unit)
+        ev = dataclasses.replace(cov.evidence[0],
+                                 passage="Совет одобрил правило.")
+        cov = dataclasses.replace(cov, evidence=(ev,))
         verdict = _verdict([{"part_id": "c1", "text": unit.text,
                              "factual_verdict": "supported",
-                             "evidence_refs": ["ev-1"]}])
+                             "evidence_refs": ["ev-1"],
+                             "evidence_quotes": {
+                                 "ev-1": "Совет одобрил правило"}}])
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert merged.factual_verdict == "supported"
 

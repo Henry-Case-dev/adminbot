@@ -1,0 +1,30 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+=== B1 RESIDUAL: heading + paragraph, short paragraph omits subject ===
+'Суд оправдал инженера.\n\nОправдали врача.'
+  -> n=2 c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Оправдали врача.'(src=1, frags=['Оправдали врача.'])
+'Суд оправдал инженера.\n\nВрача оправдали.'
+  -> n=2 c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Врача оправдали.'(src=1, frags=['Врача оправдали.'])
+'Женщина оправдала мужчину.\n\nЖенщину оправдали.'
+  -> n=2 c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Женщину оправдали.'(src=1, frags=['Женщину оправдали.'])
+'Женщина оправдала мужчину.\n\nОправдали женщину.'
+  -> n=2 c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+'Иванов оправдал компанию.\n\nПетрова оправдали.'
+  -> n=2 c1:'Иванов оправдал компанию.'(src=1, frags=['Иванов оправдал компанию.']) || c2:'Петрова оправдали.'(src=1, frags=['Петрова оправдали.'])
+
+=== B2 RESIDUAL: English month substring matches inside words ===
+'The market grew in 2025.'
+  tf=['2025']
+  queries=['market grew 2025']
+'Maybe it will rain tomorrow.'
+  tf=['']
+  queries=['Maybe rain tomorrow']
+'A marching band performed.'
+  tf=['']
+  queries=['marching band performed']
+'The company may report results in 2026.'
+  tf=['2026']
+  queries=['company may report results 2026']
+'The mayor opened the session.'
+  tf=['']
+  queries=['mayor opened session']

@@ -164,6 +164,7 @@ class TestUnifiedRetrieval:
 
     @pytest.mark.asyncio
     async def test_budget_deadline_honest_degradation(self, planner_on=True):
+        old = getattr(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
         object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
         try:
             plan = fsp.build_retrieval_plan(
@@ -175,7 +176,7 @@ class TestUnifiedRetrieval:
             assert outcome.queries_attempted < len(plan.queries)
         finally:
             object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
-                               False)
+                               old)
 
     @pytest.mark.asyncio
     async def test_metrics_in_run_digest(self, v2_on, caplog):
@@ -272,6 +273,7 @@ class TestEndToEndEgress:
 
 class TestOffParity:
     def test_off_planner_none_and_handler_imports_clean(self):
+        old = getattr(settings, "FACTCHECK_PIPELINE_V2_ENABLED", False)
         object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED", False)
         try:
             assert fsp.planner_enabled() is False
@@ -279,7 +281,7 @@ class TestOffParity:
                 _decision(), claim_text="в Килякете 120 мм") is None
         finally:
             object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
-                               False)
+                               old)
         import io
         src = io.open("handlers/factcheck.py", encoding="utf-8").read()
         assert "factcheck_renderer" not in src   # OFF-паритет доставки (W5)

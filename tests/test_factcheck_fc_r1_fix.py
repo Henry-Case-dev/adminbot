@@ -733,9 +733,13 @@ class TestVapingReplayOffline:
         kinds = {r["source_kind"] for r in run.get("evidence", [])}
         assert "reference" in kinds and "primary" in kinds
         assert any(r["published_at"] for r in run.get("evidence", []))
-        # FC-04.5: частичный случай — честный заголовок недостаточности
+        # FC-04.5 / R05-FC: частичный случай больше НЕ получает общий штамп
+        # «Недостаточно данных для проверки»; конкретный пробел остаётся в
+        # разборе/теле, технический сбой не подменяет содержательный ответ.
         markup = bot.sent[0]["text"]
-        assert "Недостаточно данных" in markup
+        assert "Недостаточно данных для проверки" not in markup
+        assert "Проверка не завершена" not in markup
+        assert "EVALI" in markup
         assert "<b>Подтверждается частично</b>" not in markup
         # ASAP-FC-VOICE-01 / A (§5): «По утверждениям» — FALLBACK проверенных
         # данных, а не обязательный блок: при содержательном теле Writer'а тот

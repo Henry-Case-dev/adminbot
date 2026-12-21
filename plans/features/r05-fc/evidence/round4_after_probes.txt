@@ -1,0 +1,26 @@
+=== B1 heading + subjectless short paragraph ===
+'Суд оправдал инженера.\n\nОправдали врача.' -> [('Суд оправдал инженера.', 1), ('Оправдали врача.', 1)]
+'Суд оправдал инженера.\n\nВрача оправдали.' -> [('Суд оправдал инженера.', 1), ('Врача оправдали.', 1)]
+'Женщина оправдала мужчину.\n\nЖенщину оправдали.' -> [('Женщина оправдала мужчину.', 1), ('Женщину оправдали.', 1)]
+'Женщина оправдала мужчину.\n\nОправдали женщину.' -> [('Женщина оправдала мужчину.', 1), ('Оправдали женщину.', 1)]
+'Иванов оправдал компанию.\n\nПетрова оправдали.' -> [('Иванов оправдал компанию.', 1), ('Петрова оправдали.', 1)]
+'Суд оправдал инженера.\n\nОправдали инженера.' -> [('Суд оправдал инженера.', 2)]
+'Присяжные на Камчатке оправдали мать.\n\nЖенщину оправдали.' -> [('Присяжные на Камчатке оправдали мать.', 2)]
+KAMCHATKA acquittal -> [('На Камчатке присяжные оправдали мать, заморившую девочку голодом', 2, ['На Камчатке присяжные оправдали мать, заморившую девочку голодом', 'Женщину оправдали.'])]
+
+=== B2 English month boundaries / dates / periods ===
+'The market grew in 2025.' tf= '2025' queries= ['market grew 2025']
+'Maybe it will rain tomorrow.' tf= '' queries= ['Maybe rain tomorrow']
+'A marching band performed.' tf= '' queries= ['marching band performed']
+'The company may report results in 2026.' tf= '2026' queries= ['company may report results 2026']
+'The mayor opened the session.' tf= '' queries= ['mayor opened session']
+'The company reported on May 5, 2024 strong growth.' tf= 'on May 5, 2024' queries= ['company reported May strong growth on May 5, 2024']
+'In March 2025 the project launched.' tf= 'In March 2025' queries= ['March project launched In March 2025']
+'On 5 November 2024 the report was published.' tf= '5 November 2024' queries= ['November report published 5 November 2024']
+'From May 2024 to June 2025 the project ran.' tf= 'From May 2024 to June 2025' queries= ['May June project ran From May 2024 to June 2025']
+'The project ran between May and June 2024.' tf= 'between May and June 2024' queries= ['project ran between May June between May and June 2024']
+
+=== B3 preserved/rechecked ===
+writer: У девочки было врожденное заболевание, которое вызвало воспаление легких. -> Подтверждается |  | • Присяжные на Камчатке оправдали 44-летнюю опекуншу. — подтверждается: interfax-russia.ru — пересказ | leaked= False url= 1
+writer: Врожденное заболевание привело к воспалению легких. -> Подтверждается |  | • Присяжные на Камчатке оправдали 44-летнюю опекуншу. — подтверждается: interfax-russia.ru — пересказ | leaked= False url= 1
+writer: У девочки было врожденное заболевание, и развилось воспаление легких. -> Подтверждается |  | У девочки было врожденное заболевание, и развилось воспаление легких. |  | • Присяжные на Камчатке оправдали 44-летнюю опекуншу. — подтверждается: interfax-russia.ru — пересказ | leaked= False url= 1
