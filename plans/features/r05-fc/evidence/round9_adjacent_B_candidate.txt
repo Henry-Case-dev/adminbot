@@ -40,8 +40,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:332: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:332:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -70,8 +70,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:348: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:348:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -94,7 +94,7 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
     async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
                                                                owner_layers):
         """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
-    
+
         До правки его добавлял `speech_owner_block`; теперь — единая точка
         сборки, но слой сохранён и присутствует ровно один раз.
         """
@@ -105,8 +105,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:382: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:382:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -137,8 +137,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = llm.generate.await_args_list[0].args[0][0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:396: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:396:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы — токсичный, ироничный фактчекер, третейский судья в интернет-срачах и завсегдатай двача. Твоя за...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -170,8 +170,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = service.llm.generate.await_args_list[0].args[0][0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:411: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:411:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -230,18 +230,18 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x723d0e3b08f0>
         run_ns = types.SimpleNamespace(
             verdict_text=verdict_ns.verdict_text, verdict=verdict_ns,
             evidence_rows=(), fallback_used=False)
-    
+
         async def _fake_envelope(db, ref, **kwargs):
             return object(), None
-    
+
         async def _fake_record(db, run, **kwargs):
             return "run-1"
-    
+
         monkeypatch.setattr(tf, "build_envelope", _fake_envelope)
         monkeypatch.setattr(tf, "record_temporal_run", _fake_record)
         monkeypatch.setattr(mca_gates, "temporal_factcheck_enabled",
                             lambda: True)
-    
+
         async def _fake_retrieval(plan, *, aggregator):
             # Сценарий §5.7 — «поиск ничего надёжного не подтвердил», а не
             # сбой поиска. С FCT-S6 U3 (28.11.2026) v2-путь включён заводским
@@ -250,9 +250,9 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x723d0e3b08f0>
             # не завершена: поиск недоступен» (FCT-603), а не «недостаточно
             # данных».
             return _no_relevant_evidence_retrieval()
-    
+
         monkeypatch.setattr(fsp, "run_retrieval", _fake_retrieval)
-    
+
         service = _verdict_service()
         service.check_claim_envelope = AsyncMock(return_value=run_ns)
         req = orch.FactcheckRequest(
@@ -329,7 +329,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7b72090>
             "В чате 12 345 сообщений про это — я проверял.",
             metrics=(_metric_result(42),))
         result = await service.check_claim("земля плоская")
-    
+
         # один финальный Writer-вызов (Stage-1 + Writer), без reroll/retry
 >       assert len(llm.calls) == 2
 E       AssertionError: assert 1 == 2
@@ -361,11 +361,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7b70e90>
         writer_text = "Да, 1 200 сообщений, сходится с выгрузкой."
         service, llm = _two_call_service(_analyst_raw(analyst), writer_text)
         result = await service.check_claim("в чате 1200 сообщений")
-    
+
 >       assert result == writer_text          # текст Writer'а не переписан
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E       assert '{" ": "в чат...: "сходится"}' == 'Да, 1 200 со... с выгрузкой.'
-E         
+E
 E         - Да, 1 200 сообщений, сходится с выгрузкой.
 E         + {" ": "в чате 1200 сообщений", "findings": [{"assertion": "в чате 1200 сообщений", "status": "true", "human_time": "без даты", "author": null, "evidence": "выгрузка: 1 200 сообщений"}], "verdict": "сходится"}
 
@@ -385,7 +385,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7b731a0>
     async def test_no_post_l2_numeric_rewrite(monkeypatch):
         def _forbidden(*_a, **_kw):
             raise AssertionError("apply_numeric_guard не применяется в фактчеке")
-    
+
         monkeypatch.setattr(nc, "apply_numeric_guard", _forbidden)
         monkeypatch.setattr(fs, "apply_numeric_guard", _forbidden,
                             raising=False)
@@ -394,13 +394,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7b731a0>
             _analyst_raw(_ANALYST_EMPTY),
             "В чате 12 345 сообщений про это — я проверял.")
         out = await service.check_claim("земля плоская")
-    
+
         # выдуманное предложение не «починено» и не вырезано — ответ целиком
         # заменён структурным отчётом (никакой подстановки verified_phrase)
         assert "В чате" not in out and "проверял" not in out
 >       assert out == fs.deterministic_analysis_report(_ANALYST_EMPTY)
 E       assert '{" ": "земля...полный бред"}' == 'Вердикт: пол...ной проверки.'
-E         
+E
 E         + {" ": "земля плоская", "findings": [{"assertion": "земля плоская", "status": "false", "human_time": "в августе", "author": "Вася", "evidence": "спутники и фото"}], "verdict": "полный бред"}
 E         - Вердикт: полный бред
 E         - • земля плоская — не подтверждается (в августе)
@@ -439,7 +439,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7a17620>
             "утверждение про налог 2022 года", search_results="выдача",
             chat_id=CHAT_A)
         assert out
-    
+
         s1 = _events(captured_events, tpe.STAGE_FC_STAGE1)
         assert len(s1) == 1
         ev = s1[0]
@@ -448,7 +448,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x723cf7a17620>
         payload = _payload(ev)
 >       assert payload["finish_reason"] == "parsed_json"
 E       AssertionError: assert 'generated' == 'parsed_json'
-E         
+E
 E         - parsed_json
 E         + generated
 
