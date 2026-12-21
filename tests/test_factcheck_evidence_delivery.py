@@ -21,6 +21,7 @@ TEST-LIFECYCLE: CONTRACT owner=S15-FC-EVIDENCE (SFC-7-01..7-05, SFC-8-02/8-03).
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -78,6 +79,32 @@ class RecordingLLM:
                 user = out["messages"][-1]["content"]
                 adapted = True
         self.calls.append((step, user, adapted))
+        if step == "semantic_scope_analyze":
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", user, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = [{"fragment_ids": [fid], "text": text,
+                       "role": "fact"} for fid, text in frags]
+            return json.dumps({
+                "claims": claims, "exclusions": [],
+                "queries": [{"text": "проверка факта", "purpose": "base",
+                             "public_safe": True}],
+                "public_search_blocked": False}, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({"assessments": [], "documents": []},
+                              ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            am = re.search(r"<answer_text>(.*?)</answer_text>", user, re.S)
+            txt = am.group(1) if am else ""
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": ["c1"],
+                              "evidence_ids": []}]}, ensure_ascii=False)
         if step in ("temporal_verdict", "temporal_fallback"):
             return ANALYST
         if step == "temporal_validator":
@@ -157,7 +184,10 @@ def _outcome(refs, *, claims=(), budget_exhausted=False,
         else "sufficient_evidence",
         fetch_skipped_budget=skipped_budget,
         fetch_skipped_deadline=skipped_deadline,
-        search_text_portions=(text,), search_text_total_chars=len(text))
+        search_text_portions=(text,), search_text_total_chars=len(text),
+        provider_calls=({"provider": "fake", "outcome": "ok",
+                         "reason": "ok", "query": "q"},),
+        search_status="provider_ok")
 
 
 def _pin_resolver(monkeypatch, window: int, source: str = "proven_limit",
@@ -182,7 +212,8 @@ async def _run(monkeypatch, window, refs, *, llm=None, claims=(),
     llm = llm or RecordingLLM()
     service = FactCheckService(aggregator=None, llm=llm)
     outcome = _outcome(
-        refs, claims=claims, budget_exhausted=budget_exhausted,
+        refs, claims=(claims or _coverage(refs)),
+        budget_exhausted=budget_exhausted,
         skipped_budget=int(skipped) if budget_exhausted else 0)
     run = await service.check_claim_envelope(_env(), retrieval=outcome)
     return run, llm
@@ -238,7 +269,8 @@ async def test_capacity_resolver_called_with_actual_route(monkeypatch):
     llm = RecordingLLM()
     refs = [_ref(1, support=_support(1, 2000))]
     service = FactCheckService(aggregator=None, llm=llm)
-    await service.check_claim_envelope(_env(), retrieval=_outcome(refs))
+    await service.check_claim_envelope(
+        _env(), retrieval=_outcome(refs, claims=_coverage(refs)))
     assert ("route-model", "https://primary.example/api/v1") in calls
     # нет собственного окна: модуль не содержит присвоения 16384
     import inspect
@@ -287,7 +319,7 @@ async def test_capacity_unknown_degrades_honestly(monkeypatch):
     refs = [_ref(i, support=_support(i, 600)) for i in range(1, 26)]
     llm = RecordingLLM()
     run = await FactCheckService(None, llm).check_claim_envelope(
-        _env(), retrieval=_outcome(refs))
+        _env(), retrieval=_outcome(refs, claims=_coverage(refs)))
     analyst = llm.user_for("temporal_verdict")
     delivered = _evidence_ids(analyst)
     assert len(delivered) == 20          # аварийная деградация, не «бюджет 0»
@@ -322,7 +354,8 @@ async def test_fallback_route_recomposes_payload_to_its_capacity(monkeypatch):
     refs = [_ref(i, support=_support(i, 400)) for i in range(1, 9)]
     run = await FactCheckService(None, llm).check_claim_envelope(
         _env(), retrieval=_outcome(refs, claims=_coverage(refs)))
-    step, adapted_user, adapted = llm.calls[0]
+    step, adapted_user, adapted = next(
+        c for c in llm.calls if c[0] == "temporal_verdict")
     assert step == "temporal_verdict" and adapted is True
     delivered = _evidence_ids(adapted_user)
     assert 0 < len(delivered) < 8
@@ -347,8 +380,8 @@ async def test_budget_stopped_search_forbids_absence_conclusion(monkeypatch):
     _pin_resolver(monkeypatch, 1_000_000)
     llm = RecordingLLM()
     run = await FactCheckService(None, llm).check_claim_envelope(
-        _env(), retrieval=_outcome(refs, budget_exhausted=True,
-                                   skipped_budget=7))
+        _env(), retrieval=_outcome(refs, claims=_coverage(refs),
+                                   budget_exhausted=True, skipped_budget=7))
     analyst = llm.user_for("temporal_verdict")
     validator = llm.user_for("temporal_validator")
     assert "Поиск остановлен ограничением бюджета" in analyst
@@ -365,7 +398,7 @@ async def test_no_budget_note_on_complete_search(monkeypatch):
     _pin_resolver(monkeypatch, 1_000_000)
     llm = RecordingLLM()
     await FactCheckService(None, llm).check_claim_envelope(
-        _env(), retrieval=_outcome(refs))
+        _env(), retrieval=_outcome(refs, claims=_coverage(refs)))
     assert "Поиск остановлен ограничением бюджета" not in \
         llm.user_for("temporal_verdict")
 
@@ -461,5 +494,3 @@ def test_diagnostics_expose_stop_reason_and_delivery():
     assert diag["evidence_delivery"]["truncated"] == 1
     assert diag["evidence_delivery"]["route"]["window_tokens"] == 1000
     assert diag["evidence_delivery"]["route"]["output_reserve_tokens"] == 10
-# P0-OBSOLETE-LEGACY-TESTS: old legacy/envelope fake protocol without semantic scope/assess/verify; delivery/full-evidence contract covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old legacy/envelope fake protocol without semantic scope/assess/verify; delivery/full-evidence contract covered by test_p0_r05_fc_semantics.py")

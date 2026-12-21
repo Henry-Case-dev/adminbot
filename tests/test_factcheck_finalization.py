@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 import pytest
 
@@ -73,6 +74,35 @@ class RecordingLLM:
 
     async def generate(self, messages, *, step="", **_kw):
         self.calls.append((step, list(messages)))
+        if step == "semantic_scope_analyze":
+            msg = str(messages[-1]["content"])
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = [{"fragment_ids": [fid], "text": text,
+                       "role": "fact", "claim_type": "fact"}
+                      for fid, text in frags]
+            return json.dumps({
+                "claims": claims, "exclusions": [],
+                "queries": [{"text": "проверка факта", "purpose": "base",
+                             "public_safe": True}],
+                "public_search_blocked": False}, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({"assessments": [], "documents": []},
+                              ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            msg = str(messages[-1]["content"])
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": ["c1"],
+                              "evidence_ids": []}]}, ensure_ascii=False)
         if step in ("temporal_verdict", "temporal_fallback"):
             return self.analyst
         if step == "temporal_validator":
@@ -119,19 +149,54 @@ def _ref(i: int, *, support: str | None = None):
         source_kind="secondary", published_at=1665277000, claims=("c1",))
 
 
-def _outcome(refs, *, budget_exhausted: bool = False):
+def _coverage_for(env, refs):
+    frags = fsp._claim_unit_fragments(
+        [], env.claim_text or "",
+        request_text=(getattr(env, "request_text", "") or ""))
+    texts = [str(f.get("text") or "").strip() for f in frags if str(f.get("text") or "").strip()]
+    if not texts:
+        texts = ["часть тезиса"]
+    out = []
+    for idx, text in enumerate(texts, start=1):
+        cid = f"c{idx}"
+        evidence = tuple(
+            fsp.ClaimEvidence(
+                claim_id=cid, evidence_id=r.evidence_id, url=r.url,
+                role=fsp.EVIDENCE_ROLE_SUPPORTS, note="test",
+                strength="direct", opened=False)
+            for r in refs if cid in (getattr(r, "claims", ()) or ("c1",)))
+        unit = fsp.ClaimUnit(claim_id=cid, text=text,
+                             claim_type=fsp.CLAIM_TYPE_FACT)
+        out.append(fsp.ClaimCoverage(
+            claim=unit, search_status=fsp.CLAIM_SEARCH_SEARCHED,
+            status_detail=fsp.CLAIM_STATUS_PARTIAL,
+            outcome=(fsp.CLAIM_OUTCOME_PARTIAL if evidence
+                     else fsp.CLAIM_OUTCOME_INSUFFICIENT),
+            evidence=evidence,
+            citation_ids=tuple(e.evidence_id for e in evidence),
+            queries_count=1, candidates=len(evidence), opened=0))
+    return tuple(out)
+
+
+def _outcome(refs, *, budget_exhausted: bool = False, claims=()):
     return fsp.RetrievalOutcome(
         evidence_map=orch.EvidenceMap(
             refs=tuple(refs), allowlist=tuple(r.evidence_id for r in refs)),
         search_text="фрагмент выдачи " * 20, queries_attempted=2,
         queries_used=2, refs_collected=len(refs), fetch_errors=0,
         budget_exhausted=budget_exhausted,
-        stop_reason="budget" if budget_exhausted else "complete")
+        stop_reason="budget" if budget_exhausted else "complete",
+        claims=tuple(claims),
+        provider_calls=({"provider": "fake", "outcome": "ok",
+                         "reason": "ok", "query": "q"},),
+        search_status="provider_ok")
 
 
-async def _run(env, llm, *, refs=(), budget=False):
+async def _run(env, llm, *, refs=(), budget=False, coverage=True):
     service = FactCheckService(aggregator=None, llm=llm)
-    retrieval = _outcome(refs, budget_exhausted=budget) if refs else None
+    claims = _coverage_for(env, refs) if (refs and coverage) else ()
+    retrieval = (_outcome(refs, budget_exhausted=budget, claims=claims)
+                 if refs else None)
     return await service.check_claim_envelope(env, retrieval=retrieval)
 
 
@@ -221,7 +286,8 @@ async def test_budget_interruption_keeps_evidence_and_splits_honestly():
     refs = [_ref(1, support="Выдержка A: курс вырос вдвое."),
             _ref(2, support="Выдержка B: инфляция осталась низкой."),
             _ref(3, support="Выдержка C: безработица не изменилась.")]
-    run = await _run(_env("Курс вырос вдвое."), llm, refs=refs, budget=True)
+    run = await _run(_env("Курс вырос вдвое."), llm, refs=refs,
+                     budget=True, coverage=False)
 
     text = run.verdict_text
     # 1) собранный evidence сохранён (durable строки прогона не потеряны)
@@ -259,7 +325,14 @@ async def test_verbalizer_receives_partial_inventory_not_limit_stub():
     assert "ВЕРДИКТ (JSON):\n" in verbl
     payload = json.loads(verbl.split("ВЕРДИКТ (JSON):\n", 1)[1])
     partial = payload.get("partial") or {}
-    assert partial.get("collected"), partial
+    # Structured claim coverage: known claim status is listed in the partial
+    # inventory (not replaced by a generic limit note) and evidence rows are
+    # delivered to the Writer in the same payload.
+    assert partial.get("insufficient") or partial.get("partial"), partial
+    assert any("Курс вырос вдвое" in str(row)
+               for row in (partial.get("insufficient", [])
+                           + partial.get("partial", []))), partial
+    assert partial.get("collected") or payload.get("evidence"), payload
     assert any("бюджет" in str(row) for row in partial.get("technical", []))
     assert "partial_note" in payload
     assert "limit_note" not in payload
@@ -278,16 +351,16 @@ async def test_technical_part_is_not_reported_as_no_data():
         "evaluated_period": {"from": None, "to": None},
         "reason": None,
         "parts": [
-            {"part_id": "p1", "factual_verdict": "insufficient_evidence",
+            {"part_id": "c1", "factual_verdict": "supported",
+             "text": "Курс вырос вдвое.", "evidence_refs": ["ev-1"]},
+            {"part_id": "c2", "factual_verdict": "insufficient_evidence",
              "status_detail": "source_extract_failed",
              "text": "Источник не открылся.", "evidence_refs": []},
-            {"part_id": "p2", "factual_verdict": "supported",
-             "text": "Курс вырос вдвое.", "evidence_refs": ["ev-1"]},
         ],
     }, ensure_ascii=False)
     llm = RecordingLLM(analyst=analyst, fail_verbalize=True)
-    run = await _run(_env("Курс вырос вдвое, источник не открылся."), llm,
-                     refs=[_ref(1)], budget=True)
+    run = await _run(_env("Курс вырос вдвое. Источник не открылся."), llm,
+                     refs=[_ref(1)], budget=True, coverage=False)
     text = run.verdict_text
     assert "Технически не проверено: Источник не открылся." in text
     assert "Подтверждено: Курс вырос вдвое." in text
@@ -362,7 +435,8 @@ async def test_service_container_only_is_not_published_as_the_answer():
     only = ("<chat_context note=\"OCR dump\">сырой OCR-текст с картинки"
             "</chat_context>")
     llm = RecordingLLM(verbalizer=only)
-    run = await _run(_env("Курс вырос вдвое."), llm, refs=[_ref(1)])
+    run = await _run(_env("Курс вырос вдвое."), llm, refs=[_ref(1)],
+                     coverage=False)
     text = run.verdict_text
     assert "текст с картинки" not in text
     assert "ocr" not in text.casefold()
@@ -390,7 +464,8 @@ async def test_service_only_answer_is_not_published_as_the_answer():
     llm = RecordingLLM(
         verbalizer="factual_verdict=insufficient_evidence; ev-1; p1; c1; "
                    "reason_code=source_missing")
-    run = await _run(_env("Курс вырос вдвое."), llm, refs=[_ref(1)])
+    run = await _run(_env("Курс вырос вдвое."), llm, refs=[_ref(1)],
+                     coverage=False)
     text = run.verdict_text
     assert "insufficient_evidence" not in text
     assert "ev-1" not in text
@@ -410,20 +485,31 @@ def test_renderer_strips_service_tokens_from_verdict_text():
     assert "ev-7" not in rendered.text
 
 
+class _HitsAgg:
+    def __init__(self, results="хиты поиска"):
+        self.results = results
+        self.calls = []
+
+    async def search(self, query, max_symbols=None, **kw):
+        self.calls.append(str(query))
+        trace = kw.get("trace")
+        if trace is not None:
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
+            trace["provider"] = "fake"
+        return self.results
+
+
 @pytest.mark.asyncio
 async def test_legacy_single_path_also_keeps_service_tokens_out(monkeypatch):
-    """Одиночный legacy-путь (kill-switch/rollback) публикует тот же чистый
-    пользовательский текст, а не служебные метки."""
-    from unittest.mock import AsyncMock, MagicMock
+    """Одиночный legacy-вход check_claim публикует тот же чистый
+    пользовательский текст через активный structured semantic contract."""
     from services.factcheck_service import FactCheckService
 
-    aggregator = MagicMock()
-    aggregator.search = AsyncMock(return_value="хиты поиска")
-    llm = MagicMock()
-    llm.generate = AsyncMock(
-        return_value="Курс вырос вдвое. factual_verdict=insufficient_evidence; "
-                     "ev-3; reason_code=source_missing")
-    service = FactCheckService(aggregator, llm)
+    llm = RecordingLLM(
+        verbalizer="Курс вырос вдвое. factual_verdict=insufficient_evidence; "
+                   "ev-3; reason_code=source_missing")
+    service = FactCheckService(_HitsAgg(), llm)
     result = await service.check_claim("Курс вырос вдвое.")
     assert "Курс вырос вдвое." in result
     for forbidden in ("insufficient_evidence", "reason_code", "source_missing",
@@ -433,17 +519,14 @@ async def test_legacy_single_path_also_keeps_service_tokens_out(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_legacy_single_path_removes_container_content():
-    """Legacy-путь также вырезает контейнер с содержимым, сохраняя ответ."""
-    from unittest.mock import AsyncMock, MagicMock
+    """Legacy-вход check_claim также вырезает контейнер с содержимым,
+    сохраняя ответ."""
     from services.factcheck_service import FactCheckService
 
-    aggregator = MagicMock()
-    aggregator.search = AsyncMock(return_value="хиты поиска")
-    llm = MagicMock()
-    llm.generate = AsyncMock(
-        return_value="Курс вырос вдвое. <chat_context>OCR дамп: секрет"
-                     "</chat_context>")
-    service = FactCheckService(aggregator, llm)
+    llm = RecordingLLM(
+        verbalizer="Курс вырос вдвое. <chat_context>OCR дамп: секрет"
+                   "</chat_context>")
+    service = FactCheckService(_HitsAgg(), llm)
     result = await service.check_claim("Курс вырос вдвое.")
     assert "Курс вырос вдвое." in result
     assert "секрет" not in result
@@ -478,8 +561,10 @@ async def test_no_third_llm_stage_or_editor_and_voice_canon_bytes_kept():
     llm = RecordingLLM(verbalizer="Живой связный ответ без нового шаблона.")
     run = await _run(_env("Утверждение."), llm, refs=[_ref(1)])
 
-    assert llm.steps() == ["temporal_verdict", "temporal_validator",
-                           "temporal_verbalize"]
+    assert llm.steps() == [
+        "semantic_scope_analyze", "temporal_verdict",
+        "temporal_validator", "temporal_verbalize",
+        "semantic_verify_writer"]
     assert not [step for step in llm.steps()
                 if any(marker in step for marker in
                        ("finalize", "editor", "refine", "rewrite"))]
@@ -494,5 +579,3 @@ async def test_no_third_llm_stage_or_editor_and_voice_canon_bytes_kept():
     canon = fp.FACTCHECK_VERBALIZER_SYSTEM_PROMPT.casefold()
     assert "обязательный раздел" not in canon
     assert "уточнённый фокус" not in canon
-# P0-OBSOLETE-LEGACY-TESTS: old envelope fake LLM protocol without semantic_scope/assess/verify steps; structured path covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake LLM protocol without semantic_scope/assess/verify steps; structured path covered by test_p0_r05_fc_semantics.py")

@@ -1,0 +1,36 @@
+=== tests/test_factcheck_attribution_cfg06.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 passed, 1 warning in 3.37s
+=== tests/test_factcheck_evidence_delivery.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 4.41s
+=== tests/test_factcheck_fc_r1_fix.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 passed, 1 xfailed, 1 warning in 2.63s
+=== tests/test_factcheck_finalization.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+17 passed, 1 warning in 2.88s
+=== tests/test_factcheck_grounding_cove_round1021.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+11 passed, 1 warning in 2.32s
+=== tests/test_factcheck_orchestrator_cfg06.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+32 passed, 1 warning in 3.18s
+=== tests/test_factcheck_p0_fc.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+37 passed, 1 warning in 4.60s
+=== tests/test_factcheck_post_release_w1.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+36 passed, 2 xfailed, 1 warning in 5.24s
+=== tests/test_factcheck_post_release_w2.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 4.55s
