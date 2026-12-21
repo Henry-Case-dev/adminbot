@@ -603,11 +603,6 @@ async def test_case5_core_expression_single_inclusion_and_scope(monkeypatch):
 # ═══ 6. настройка OFF → факты/источники остаются, секции нет ════════════════
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(strict=True, reason=(
-    "product defect: orchestrator._apply_critique_section_setting strips "
-    "critique heading only from verdict_text; active renderer publishes "
-    "uncertainty['verified_blocks'] unchanged, so with critique setting OFF "
-    "the heading still appears in delivered output"))
 async def test_case6_section_off_keeps_facts_sources_and_master_toggle(
         monkeypatch):
     writer = ("Тезис не подтверждается: анонса нет.\n\n"
@@ -630,13 +625,23 @@ async def test_case6_section_off_keeps_facts_sources_and_master_toggle(
     stripped = await orch._apply_critique_section_setting(CHAT_ID, verdict)
     assert HEADING not in stripped.verdict_text
     assert "Тезис не подтверждается: анонса нет." in stripped.verdict_text
+    assert all(HEADING not in str(block.get("text") or "")
+               for block in ((stripped.uncertainty or {}).get("verified_blocks")
+                             or ()) if isinstance(block, dict))
     markup = _publish(stripped)
     visible = fr.visible_text(markup)
     assert HEADING not in visible
     assert "Тезис не подтверждается: анонса нет." in visible
-    assert "Проверка по существу: только пересказы." in visible
+    # Текст факта сохранён; cite-attach renderer ставит ссылки в конце блока
+    # перед финальной точкой, поэтому проверяем содержательную фразу.
+    assert "Проверка по существу: только пересказы" in visible
     assert "news.example.org" in visible        # источники остаются
     assert "<b>Не подтверждается</b>" in markup
+    # Прямой рендер с allow_critique=False также снимает раздел с активных
+    # verified_blocks (та же ось настройки на границе рендера).
+    direct = _publish(verdict, allow_critique=False)
+    assert HEADING not in fr.visible_text(direct)
+    assert "Тезис не подтверждается: анонса нет." in fr.visible_text(direct)
     # мастер-тумблер модуля не тронут этой осью
     assert CRITIQUE_SECTION_KEY != "flags.factcheck_enabled"
     assert bool(getattr(settings, "FACTCHECK_ENABLED", True)) is True
