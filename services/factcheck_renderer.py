@@ -803,12 +803,26 @@ def _serialize(presentation: FactcheckPresentation,
                 for e in (getattr(cov, "evidence", ()) or ())
                 if str(getattr(e, "evidence_id", "") or "")
                 and str(getattr(e, "role", "")) in (
-                    "supports", "contradicts", "qualifies",
-                    "background_only"))
+                    "supports", "contradicts", "qualifies"))
     if verdict is not None and verified:
         rendered_segments: list[str] = []
-        for block in verified:
-            seg_text = str((block or {}).get("text") or "")
+        _verified_texts = [
+            str((block or {}).get("text") or "") if isinstance(block, dict)
+            else str(block or "") for block in verified]
+        _restored_texts = None
+        if body_text:
+            try:
+                from services.factcheck_semantics import (
+                    restore_segment_whitespace,
+                )
+                _restored_texts = restore_segment_whitespace(
+                    body_text, _verified_texts)
+            except Exception:
+                _restored_texts = None
+        for _bidx, block in enumerate(verified):
+            seg_text = (_restored_texts[_bidx] if _restored_texts is not None
+                        and _bidx < len(_restored_texts)
+                        else str((block or {}).get("text") or ""))
             if not seg_text:
                 continue
             cids = [str(x) for x in ((block or {}).get("claim_ids") or ())

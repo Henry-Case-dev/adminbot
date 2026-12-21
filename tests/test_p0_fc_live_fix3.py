@@ -87,13 +87,13 @@ def test_numeric_mentions_time_and_english_date_comma_shape():
     assert not ok2 and defects2
 
 
-def test_period_binding_verified_against_cited_evidence_support():
+def test_period_binding_rejects_unrelated_evidence_support_year():
     claim = sem.SemanticClaim(
         "c1", "Событие произошло в 1984 году.",
         numeric_assertions=({"kind": "year", "value": 1984},))
     rows = ({"evidence_id": "ev-1", "url": "https://example.test/a",
              "opened": True,
-             "support": "Справочная заметка: похожее событие упоминалось в 1992 году."},)
+             "support": "Справочная заметка: другое событие упоминалось в 1992 году."},)
     text = "Событие произошло в 1984 году, ещё упоминание в 1992 году."
     bindings = [
         {"mention_id": "nm-1", "kind": "assertion", "claim_id": "c1",
@@ -105,13 +105,16 @@ def test_period_binding_verified_against_cited_evidence_support():
         text, bindings, claims=(claim,), evidence_rows=rows,
         allowed_claim_ids={"c1"}, allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
-    assert ok, defects
-    bad = [bindings[0], dict(bindings[1], value=1993)]
+    assert not ok and defects
+    # Own claim period remains acceptable.
+    own = [bindings[0], {"mention_id": "nm-2", "kind": "period",
+                         "claim_id": "c1", "value": 1984, "unit": "год"}]
+    text_own = "Событие произошло в 1984 году, ещё раз в 1984 году."
     ok2, defects2 = sem.validate_writer_numeric_attestation(
-        text, bad, claims=(claim,), evidence_rows=rows,
+        text_own, own, claims=(claim,), evidence_rows=rows,
         allowed_claim_ids={"c1"}, allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
-    assert not ok2 and defects2
+    assert ok2, defects2
 
 
 def test_assertion_date_components_and_descriptive_source_unit():
@@ -212,6 +215,31 @@ def test_active_writer_split_segments_missing_boundary_space_accept():
     assert steps == ["temporal_verbalize", "semantic_verify_writer"]
     assert text == claim_text
     assert not vout.get("rejected")
+    assert "".join(b["text"] for b in vout["blocks"]) == claim_text
+    cov = fsp.ClaimCoverage(
+        claim=fsp.ClaimUnit(claim_id="c1", text=claim_text),
+        search_status=fsp.CLAIM_SEARCH_SOURCE_READ,
+        status_detail=fsp.CLAIM_STATUS_VERIFIED,
+        outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+        evidence=(fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", url="https://e/a",
+            role="supports", strength="direct", opened=True),),
+        citation_ids=("ev-1",))
+    vd = orch.CheckedVerdict(
+        verdict_text=claim_text, route="envelope_temporal",
+        factual_verdict="supported", temporal_status="current",
+        evaluated_period={},
+        evidence=orch.EvidenceMap(
+            refs=(orch.EvidenceRef("ev-1", "https://e/a", "A"),),
+            allowlist=("ev-1",)),
+        claims=(cov,), parts=(),
+        uncertainty={"verified_blocks": list(vout["blocks"])})
+    p = orch.FactcheckPresentation(text=claim_text, links=())
+    plain = fr.render_plain(p, vd, allow_critique=False).text
+    html = fr.render_factcheck(p, vd, allow_critique=False).text
+    for out in (plain, html):
+        assert "10%в" not in out
+        assert "в 2024 году." in out
 
 
 @pytest.mark.asyncio
@@ -359,5 +387,5 @@ def test_verified_context_evidence_link_can_be_attached_by_claim():
     out = fr.render_plain(
         orch.FactcheckPresentation(text="", links=()),
         vd, allow_critique=False).text
-    assert "https://example.test/context" in out
+    assert "https://example.test/context" not in out
     assert "Событие описано в публикации" in out

@@ -1831,6 +1831,7 @@ def _timestamp_date_tokens(value) -> set[str]:
             import datetime
             dt = datetime.datetime.fromtimestamp(
                 int(value), datetime.timezone.utc)
+            tokens.add(dt.date().isoformat())
             for part in (dt.year, dt.month, dt.day, dt.hour, dt.minute):
                 tokens.add(_canon_num(part))
         except Exception:
@@ -1889,24 +1890,6 @@ def _evidence_period_tokens(row: dict) -> set[str]:
         value = row.get(field)
         if value is not None and value != "":
             tokens |= _timestamp_date_tokens(value)
-    return tokens
-
-
-def _evidence_support_temporal_tokens(text: str) -> set[str]:
-    """Formal year/date/number tokens present in a cited source excerpt."""
-    tokens: set[str] = set()
-    raw_text = str(text or "")
-    for mention in numeric_mentions(raw_text):
-        tokens.add(_canon_num(mention.get("value")))
-        canon = _canon_date_token(mention.get("raw") or "")
-        if canon:
-            tokens.add(canon)
-    for raw in _DATE_PATTERN_RE.findall(raw_text):
-        canon = _canon_date_token(raw)
-        if canon:
-            tokens.add(canon)
-    for raw in re.findall(r"(?<!\d)(\d{4})(?!\d)", raw_text):
-        tokens.add(_canon_num(raw))
     return tokens
 
 
@@ -1992,13 +1975,26 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
         b_dec = Decimal(b_val)
     except Exception:
         return False
+    explicit = str(mention.get("explicit_sign") or "").lower()
+
     def _sign_ok(b_sign: str) -> bool:
-        explicit = str(mention.get("explicit_sign") or "").lower()
         if explicit == "+" and b_sign == "-":
             return False
         if (explicit == "-" or m_dec < 0) and b_sign != "-":
             return False
+        # A literal mention without minus cannot bind as an assertion
+        # direction sign for non-assertion kinds; assertions may encode
+        # direction (e.g. "снизилась на 10%" + sign "-").
+        if kind != "assertion" and explicit != "-" and m_dec >= 0 \
+                and b_sign == "-":
+            return False
         return True
+
+    if _sign_value_conflict(binding):
+        return False
+    b_sign = _sign_canon(binding.get("sign"))
+    if not _sign_ok(b_sign):
+        return False
     if m_unit != b_unit:
         if not m_unit or not b_unit:
             if m_unit:
@@ -2023,28 +2019,13 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
             )
             if not unit_ok:
                 return False
-            if kind == "assertion":
-                if _sign_value_conflict(binding):
-                    return False
-                b_sign = _sign_canon(binding.get("sign"))
-                if not _sign_ok(b_sign):
-                    return False
-            return abs(m_dec) == abs(b_dec)
+            return (abs(m_dec) == abs(b_dec) if kind == "assertion"
+                    else m_dec == b_dec)
         if kind == "assertion":
-            if _sign_value_conflict(binding):
-                return False
-            b_sign = _sign_canon(binding.get("sign"))
-            if not _sign_ok(b_sign):
-                return False
             return _values_equal_with_units(
                 abs(m_dec), m_unit, abs(b_dec), b_unit)
         return _values_equal_with_units(m_dec, m_unit, b_dec, b_unit)
     if kind == "assertion":
-        if _sign_value_conflict(binding):
-            return False
-        b_sign = _sign_canon(binding.get("sign"))
-        if not _sign_ok(b_sign):
-            return False
         return abs(m_dec) == abs(b_dec)
     return m_dec == b_dec
 
@@ -2633,9 +2614,6 @@ def validate_writer_numeric_attestation(
             if evidence_id:
                 ev_row = evidence_by_id[evidence_id]
                 tokens |= _evidence_period_tokens(ev_row)
-                tokens |= _evidence_support_temporal_tokens(
-                    str(ev_row.get("support_full")
-                        or ev_row.get("support") or ""))
             binding_value = _canon_num(binding.get("value"))
             binding_date = _canon_date_token(binding.get("value") or "")
             if binding_value not in tokens and not (
@@ -2755,6 +2733,56 @@ def validate_writer_numeric_attestation(
                 continue
             source_checked = False
             assertion_conflict = False
+            b_val = _canon_num(binding.get("value"))
+            b_unit_c = _unit_canon(binding.get("unit") or "")
+            calc_claims = []
+            if claim_id:
+                calc_claims.append(claims_by_id[claim_id])
+            elif evidence_id:
+                if link_map:
+                    cids = [cid for cid in allowed_claims
+                            if evidence_id in link_map.get(cid, set())
+                            and cid in claims_by_id]
+                    if not cids:
+                        cids = [cid for cid in allowed_claims
+                                if cid in claims_by_id]
+                else:
+                    cids = [cid for cid in allowed_claims
+                            if cid in claims_by_id]
+                calc_claims.extend(claims_by_id[cid] for cid in cids)
+            calc_component_conflict = False
+            for _calc_claim in calc_claims:
+                for _idx, assertion in _valid_claim_assertions(_calc_claim):
+                    if _numeric_assertion_kind(assertion) != "calculation":
+                        continue
+                    comps = [assertion.get("value")]
+                    comps.extend(
+                        x.get("value") if isinstance(x, dict) else x
+                        for x in (assertion.get("operands") or ()))
+                    for comp in comps:
+                        comp_c = _canon_num(comp)
+                        if comp_c == b_val:
+                            calc_component_conflict = True
+                            break
+                        try:
+                            if _values_equal_with_units(
+                                    abs(Decimal(b_val)), b_unit_c,
+                                    abs(Decimal(comp_c)),
+                                    assertion.get("unit") or ""):
+                                calc_component_conflict = True
+                                break
+                        except Exception:
+                            pass
+                    if calc_component_conflict:
+                        break
+                if calc_component_conflict:
+                    break
+            if calc_component_conflict:
+                defects.append(_numeric_defect(
+                    span, "source_number cannot substitute computed "
+                    "assertion result/operand; use assertion binding with "
+                    "operand recomputation", claim_id or None))
+                continue
             if claim_id:
                 claim = claims_by_id[claim_id]
                 claim_text = str(_claim_get(claim, "text", "") or "")
@@ -2895,6 +2923,46 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
     )
 
 
+def restore_segment_whitespace(final_text: str, segment_texts) -> list[str] | None:
+    """Align verified segment texts to the original answer text.
+
+    Returns slices of ``final_text`` with original boundary whitespace
+    restored when segment non-whitespace content matches exactly; otherwise
+    None.  Content order/characters never change.
+    """
+    texts = [str(t or "") for t in (segment_texts or ())]
+    final = str(final_text or "")
+    if not texts:
+        return None
+    if "".join(texts) == final:
+        return texts
+    if re.sub(r"\s+", "", "".join(texts)) != re.sub(r"\s+", "", final):
+        return None
+    out: list[str] = []
+    pos = 0
+    n = len(texts)
+    for idx, seg in enumerate(texts):
+        start = pos
+        for ch in seg:
+            if ch.isspace():
+                continue
+            while pos < len(final) and final[pos].isspace():
+                pos += 1
+            if pos >= len(final) or final[pos] != ch:
+                return None
+            pos += 1
+        if idx < n - 1:
+            while pos < len(final) and final[pos].isspace():
+                pos += 1
+        else:
+            while pos < len(final) and final[pos].isspace():
+                pos += 1
+            if pos != len(final):
+                return None
+        out.append(final[start:pos])
+    return out
+
+
 def _verification_id_list(value) -> tuple[str, ...]:
     if isinstance(value, (list, tuple)):
         return tuple(str(x) for x in value
@@ -2991,6 +3059,11 @@ def parse_verification_payload(
         segments.append({"text": seg, "claim_ids": cids,
                          "evidence_ids": eids,
                          "non_factual": non_factual})
+    _restored = restore_segment_whitespace(
+        final_text, [s["text"] for s in segments])
+    if _restored is not None:
+        for _seg, _txt in zip(segments, _restored):
+            _seg["text"] = _txt
     concat = "".join(s["text"] for s in segments)
     _no_ws_concat = re.sub(r"\s+", "", concat)
     _no_ws_final = re.sub(r"\s+", "", str(final_text or ""))

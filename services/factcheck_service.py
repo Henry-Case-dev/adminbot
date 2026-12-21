@@ -2969,7 +2969,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         validator_suppressed = False
         _model_part_verdict = str(base.get("factual_verdict") or "")
         _positive_override_conflict = (
-            _model_part_verdict == "supported"
+            _model_part_verdict in ("supported", "mixed")
             and not no_server_evidence
             and outcome in (CLAIM_OUTCOME_REFUTED,
                             CLAIM_OUTCOME_CONFLICTING))
@@ -3834,8 +3834,7 @@ class FactCheckService:
                                    else None),
                 })
                 if cid and eid and opened and role in (
-                        "supports", "contradicts", "qualifies",
-                        "background_only"):
+                        "supports", "contradicts", "qualifies"):
                     link_map.setdefault(cid, set()).add(eid)
         if not ev_rows:
             emap = getattr(retrieval, "evidence_map", None)
@@ -5763,7 +5762,7 @@ class FactCheckService:
                         (getattr(_cov, "evidence", ()) or ())
                         if str(e.evidence_id) and
                         str(e.role) in ("supports", "contradicts",
-                                        "qualifies", "background_only"))
+                                        "qualifies"))
             env_summary = (
                 f"factual={verdict.factual_verdict}; "
                 f"temporal={verdict.temporal_status}; "
