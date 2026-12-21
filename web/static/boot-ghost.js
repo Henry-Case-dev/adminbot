@@ -68,13 +68,82 @@
     module.exports = root.BootGhost;
   }
   if (typeof document === 'undefined') return;
+  // R05-PERF: full CSS is preloaded and non-blocking; activate it after the
+  // splash has had its first paint so the shell/ghost appear immediately.
+  function activateBootStylesNow() {
+    if (root.__adminbotStylesActivated) return false;
+    try {
+      var links = document.querySelectorAll('link[data-boot-style]');
+      if (!links.length) return false;
+      root.__adminbotStylesActivated = true;
+      for (var i = 0; i < links.length; i++) {
+        links[i].disabled = false;
+        if (links[i].getAttribute('media') !== 'all') links[i].setAttribute('media', 'all');
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  var styleRaf = 0;
+  function activateBootStyles() {
+    if (root.__adminbotStylesActivated) return;
+    if (activateBootStylesNow()) return;
+    if (styleRaf) return;
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(function () { styleRaf = 0; activateBootStyles(); }, 30);
+      return;
+    }
+    styleRaf = requestAnimationFrame(function () {
+      styleRaf = requestAnimationFrame(function () {
+        styleRaf = 0;
+        activateBootStylesNow();
+      });
+    });
+  }
+  root.__adminbotActivateStyles = activateBootStyles;
+  // Full CSS is intentionally NOT fetched until app.js schedules it (after
+  // the app bundle is executing); a bounded fallback keeps standalone pages
+  // styled if app.js fails to boot.
+  setTimeout(activateBootStyles, 4000);
+
   var el = document.querySelector('[data-boot-ghost]');
-  if (!el) return;
+  if (!el) {
+    // Async script may execute while the parser has not reached the splash
+    // element yet; keep it in the critical path without waiting for deferred
+    // app bundles.
+    var waitTries = 0;
+    var waitForGhost = function () {
+      var found = document.querySelector('[data-boot-ghost]');
+      if (found) { startGhost(found); return; }
+      waitTries++;
+      if (waitTries < 600 && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(waitForGhost);
+      } else if (typeof setTimeout === 'function') {
+        setTimeout(function () {
+          var later = document.querySelector('[data-boot-ghost]');
+          if (later) startGhost(later);
+        }, 30);
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(waitForGhost);
+    else setTimeout(waitForGhost, 0);
+    return;
+  }
+  startGhost(el);
+
+  function startGhost(el) {
+  if (el.__bootGhostStarted) return;
+  el.__bootGhostStarted = true;
   var reduced = null;
   try { reduced = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) {}
   var raf = 0, last = 0, t = 0, stopped = false;
   function draw(tt) {
     try { el.textContent = frame(tt); } catch (e) { el.textContent = frame(0); }
+    try {
+      if (!root.__adminbotGhostFirstFrame) {
+        root.__adminbotGhostFirstFrame = true;
+        if (root.performance && root.performance.mark) root.performance.mark('adminbot:ghost-first-frame');
+      }
+    } catch (eMark) {}
   }
   function isReady() {
     try { return !!(document.body && document.body.classList.contains('app-ready')); }
@@ -139,5 +208,6 @@
   } else if (!document.hidden) {
     last = performance.now();
     raf = requestAnimationFrame(tick);
+  }
   }
 })(typeof window === 'undefined' ? globalThis : window);

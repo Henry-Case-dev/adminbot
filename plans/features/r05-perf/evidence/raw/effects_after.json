@@ -1,0 +1,140 @@
+{
+  "label": "after",
+  "captured_at": "2026-12-21T00:41:39.023285+00:00",
+  "client": "emulated headless Chromium; not native Telegram",
+  "network": "local loopback",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "dpr": 2,
+  "state": {
+    "ghostStopped": true,
+    "ghostFrames": 2,
+    "summaryState": "success",
+    "statusGridReady": true,
+    "brainReady": "atlas",
+    "brainHostRect": {
+      "x": 38,
+      "y": 812,
+      "w": 314,
+      "h": 276
+    },
+    "posterRect": {
+      "x": 42,
+      "y": 816,
+      "w": 306,
+      "h": 268
+    },
+    "canvasRect": {
+      "x": 42,
+      "y": 816,
+      "w": 306,
+      "h": 268
+    },
+    "posterComplete": true,
+    "scene": {
+      "backend": "webgl2",
+      "effective": "full",
+      "avgMs": 0,
+      "p95Ms": 0,
+      "effectMs": 0,
+      "cadence": 0,
+      "frames": 18,
+      "brainFrame": 11,
+      "dpr": 2,
+      "reduced": false,
+      "static": false,
+      "vhs": true,
+      "webgl2": true,
+      "canvas2dStatic": false,
+      "autoMode": "full",
+      "budget": {
+        "thread": 0,
+        "vhs": 0,
+        "scroll": 0,
+        "decrypt": 0
+      },
+      "layers": {
+        "thread": {
+          "enabled": true,
+          "level": 0,
+          "backend": "webgl2"
+        },
+        "vhs": {
+          "engine": true,
+          "level": 0,
+          "reason": "capability available"
+        },
+        "scroll": {
+          "engine": true,
+          "level": 0,
+          "cachedBlocks": 1
+        },
+        "decrypt": {
+          "engine": true,
+          "level": 0
+        },
+        "brain": {
+          "atlas": true,
+          "poster": true,
+          "frame": 11,
+          "fps": 8,
+          "cycleSeconds": 8
+        },
+        "select": {
+          "engine": true
+        }
+      },
+      "reasons": [],
+      "caps": {
+        "webgl2": true,
+        "canvas2d": true,
+        "htmlInCanvas": false,
+        "canvasUi": true,
+        "capture": true,
+        "dpr": 2,
+        "viewport": "390x844",
+        "visibility": true,
+        "reducedMotion": false,
+        "coarse": true
+      },
+      "brainTiming": {
+        "posterRequestedAt": 1008.6999999880791,
+        "posterLoadedAt": 1008.6999999880791,
+        "posterFailedAt": null,
+        "atlasRequestedAt": 1071.699999988079,
+        "atlasLoadedAt": 1447.199999988079,
+        "atlasFailedAt": null,
+        "firstDrawnAt": 1009.4000000357628,
+        "firstAtlasFrameAt": 1447.300000011921
+      }
+    },
+    "brainResources": [
+      {
+        "name": "prisma-static.png",
+        "start": 605,
+        "duration": 2,
+        "transferSize": 49215,
+        "decodedBodySize": 48915,
+        "cache": "network"
+      },
+      {
+        "name": "prisma-atlas.png",
+        "start": 1072,
+        "duration": 255,
+        "transferSize": 2915477,
+        "decodedBodySize": 2915177,
+        "cache": "network"
+      }
+    ],
+    "vhsCanvas": true,
+    "scrollOverlay": true,
+    "decryptCanvas": false,
+    "particleSelectCanvas": true,
+    "heartbeats": 1,
+    "asciiWidgets": 0
+  },
+  "failed_requests": [],
+  "page_errors": []
+}

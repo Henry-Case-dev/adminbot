@@ -23,8 +23,9 @@
     [v-cloak] { display: none !important; }
     html[data-neural-ui] #app[v-cloak],
     html[data-neural-ui] #app:not([data-vue-ready]) { display: none !important; }
-    html[data-neural-ui], html[data-neural-ui] body {
+    html, html[data-neural-ui], html[data-neural-ui] body {
       margin: 0; background: #08090b; color: #e9ebef;
+      color-scheme: dark;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     }
     .boot-splash {
@@ -56,29 +57,88 @@
     }
     body.app-ready .boot-splash { display: none !important; }
   </style>
-  <!-- Официальный Telegram MiniApp SDK: БЕЗ него window.Telegram отсутствует
-       → initData никогда не появляется → authLocked-баннер на всех клиентах
-       (инцидент «Миниапп открыт без Telegram-контекста»). Синхронный, ДО
-       vue/app.js — Telegram.WebApp доступен к моменту init приложения. -->
-  <!-- F4 (ADR-1016-2): self-host, без внешних CDN — устраняем
+  <!-- R05-PERF: Telegram SDK и стартовые скрипты не блокируют разбор/первую
+       отрисовку. defer сохраняет порядок выполнения (SDK → helper-адаптеры →
+       app.js → telegram-init.js) после разбора DOM; сам индикатор ghost
+       рисуется inline-разметкой и оживает отдельным async-скриптом. -->
+  <script defer src="/static/vendor/telegram-web-app.js?v=__APP_VERSION__"></script>
+  <!-- F4 10.16: self-host, без внешних CDN — устраняем
        ERR_NAME_NOT_RESOLVED/DNS-таймауты на Android. Telegram SDK
-       pinned 2026-09-14 (официальный telegram-web-app.js); синхронный
-       ДО vue/app.js — window.Telegram доступен к init приложения. -->
-  <script src="/static/vendor/telegram-web-app.js"></script>
+       pinned 2026-09-14 (официальный telegram-web-app.js); порядок с
+       остальными defer-скриптами: SDK раньше app.js. -->
+  <script async src="/static/boot-ghost.js?v=__APP_VERSION__"></script>
   <!-- F4: Tailwind — предсобранный CSS (build-time, ADR-1016-2 §3),
        Play CDN (рантайм-JIT) исключён. Пересборка: tailwind.config.js +
        `npx tailwindcss@3 -i web/static/tailwind.input.css -o web/static/vendor/tailwind.css --minify`. -->
-  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=__APP_VERSION__">
+  <!-- R05-PERF: optional/heavy modules load after the shell/app bundle is
+       executing; URLs are fingerprinted by app.py just like eager assets. -->
+  <meta name="r05-deferred-script" content="/static/vendor/dompurify-3.4.15.min.js?v=__APP_VERSION__">
+  <meta name="r05-deferred-script" content="/static/execution_graph.js?v=__APP_VERSION__">
+  <meta name="r05-deferred-script" content="/static/cognitive-map.js?v=__APP_VERSION__">
+  <meta name="r05-deferred-script" content="/static/cog-visual.js?v=__APP_VERSION__">
+  <meta name="r05-deferred-script" content="/static/neural/neural-scene.js?v=__APP_VERSION__">
   <!-- F4 T-1654: CSS-канон вынесен из inline-блока стилей — кэшируется и
-       парсится параллельно; версионирование ?v= сохранено. -->
-  <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__">
+       парсится параллельно; версионирование ?v= сохранено. R05-PERF: полный
+       CSS-набор подключается после первого кадра splash, чтобы не задерживать
+       первую отрисовку; критический CSS splash уже inline. -->
   <!-- Neural Console integrated theme (default admin surface): tokens,
        frames, ASCII components, VHS and responsive shell. -->
-  <link rel="stylesheet" href="/static/neural/neural.css?v=__APP_VERSION__">
   <!-- Legacy Liquid Glass CSS is intentionally not loaded by the Neural surface. -->
   <!-- P01 failure visibility: if the main bundle never mounts, explain and
        offer a retry instead of leaving a frozen splash forever. -->
   <script defer src="/static/boot-watchdog.js?v=__APP_VERSION__"></script>
+  <!-- F4 10.16 (ADR-1016-2 §2): Vue 3 — self-host, pinned 3.5.42 (MIT),
+       был внешний CDN (ERR_NAME_NOT_RESOLVED/таймаут на Android).
+       Синхронный ДО app.js — Vue.createApp доступен к моменту mount. -->
+  <script defer src="/static/vendor/vue.global.prod.min.js?v=__APP_VERSION__"></script>
+  <!-- M1 (release): DOMPurify — self-host, ТОЧНАЯ версия 3.4.15 (без CDN
+       range '@3' и без fail-open). Раздаётся с нашего origin (/static/vendor),
+       что также упрощает CSP (script-src 'self'). -->
+  <!-- F4 10.16: Chart.js — self-host, pinned 4.5.1 UMD (MIT), был внешний
+       CDN (устранён ради Android/ERR_NAME_NOT_RESOLVED). ДО app.js. -->
+  <!-- P02: legacy Aurora/Polygon/LiquidGlass/OGL/Delaunator layers are not
+       used by the Neural surface and are no longer downloaded or initialised.
+       Their files stay in the repository for the legacy rollback path. -->
+  <!-- F6 (ADR-1025-19 D1): adapter-слой ExecutionGraph — CLIENT-side
+       нормализация `Backend metrics → Normalized execution graph → UI`
+       (ТЗ §25). Zero-build, CSP `script-src 'self'`, ДО app.js: app.js
+       читает `window.ExecutionGraph` в computed `tokenFlowTree`. -->
+  <!-- EVOL-COG-MAP (W7-S2): адаптер «Когнитивной карты» — нормализация
+       payload `GET /api/memory/cognitive-map`, фильтры, кластеры по реальным
+       связям, камера, экранный аллокатор подписей. Zero-build, CSP
+       `script-src 'self'`, ДО app.js: app.js читает `window.CognitiveMap`
+       (рендер, подписи, состояния). Новых библиотек нет. -->
+  <!-- CMV-A (EPIC-CM-VISUAL-01 §10.1(3)): ЕДИНОЕ преобразование
+       «модель → строка vis.DataSet» и камера обзора по формуле `fitScaleRef`.
+       Zero-build, CSP `script-src 'self'`, ДО app.js (как и адаптер выше):
+       app.js берёт `window.CogVisual`; без него карта честно показывает
+       `not_loaded`, а не пустую «красивую» сцену. Новых библиотек нет. -->
+  <!-- W2-FULLSCREEN (REQ-U07-1): политика fullscreen — plain IIFE без Vue,
+       БЕЗ записи --tg-* (их пишет только telegram-init.js). ДО app.js:
+       app.js монтирует зеркало по window.__FullscreenPolicy.subscribe(). -->
+  <script defer src="/static/fullscreen-policy.js?v=__APP_VERSION__"></script>
+  <!-- VMQ-TIME-09 (19.11.2026): чистые helper'ы «покрытие памяти по годам»
+       (UMD, как адаптеры выше). Zero-build, CSP `script-src 'self'`, ДО
+       app.js: computed берут `window.StatusAnalytics`. Процентов/шкал не
+       вводит: только целые счётчики одного прогона. -->
+  <script defer src="/static/status-analytics.js?v=__APP_VERSION__"></script>
+  <!-- Neural Console integrated modules (default admin surface). Loaded
+       before app.js so the Vue root can register components synchronously. -->
+  <script defer src="/static/neural/vendor/ascii-rest.js?v=__APP_VERSION__"></script>
+  <script defer src="/static/neural/neural-vendor.js?v=__APP_VERSION__"></script>
+  <script defer src="/static/neural/neural-frame.js?v=__APP_VERSION__"></script>
+  <script defer src="/static/neural/neural-ascii.js?v=__APP_VERSION__"></script>
+  <script defer src="/static/neural/neural-console.js?v=__APP_VERSION__"></script>
+  <script defer src="/web/app.js?v=__APP_VERSION__"></script>
+  <!-- F4 10.16 (T-1653): Telegram-init вынесен из inline → external, чтобы
+       CSP `script-src 'self'` работал без 'unsafe-inline'/nonce/hash. -->
+  <script defer src="/static/telegram-init.js?v=__APP_VERSION__"></script>
+  <!-- R05-PERF: full CSS loads non-blocking after the critical shell
+       scripts; inline critical splash CSS and R05 boot-ghost activate it for
+       the first app paint. -->
+  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=__APP_VERSION__" disabled media="print" data-boot-style>
+  <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__" disabled media="print" data-boot-style>
+  <link rel="stylesheet" href="/static/neural/neural.css?v=__APP_VERSION__" disabled media="print" data-boot-style>
 </head>
 <body>
   <!-- P01 single early splash outside #app (independent from Vue): dark matte
@@ -96,7 +156,6 @@
     <span class="boot-splash__sr">Открываем админку…</span>
     <div class="boot-splash__fallback" data-boot-fallback hidden></div>
   </div>
-  <script src="/static/boot-ghost.js?v=__APP_VERSION__"></script>
   <!-- ═══ W2-GLASS (U08.3, REQ-U08-3/U08.3a) + TIERA-STRONG: SVG-фильтр линзы Tier A ═══
        Реальная edge-рефракция ЗАДНЕГО слоя: применяется через
        `backdrop-filter: … url(#lg-lens)` на стеклянных поверхностях
@@ -20427,19 +20486,27 @@
                   <div class="nc-home-summary__actions">
                     <button type="button" class="nc-btn nc-btn--quiet"
                             :aria-busy="statusLoading || statusRefreshing ? 'true' : 'false'"
-                            :disabled="statusLoading || statusRefreshing"
+                            :disabled="statusLoading"
+                            data-status-refresh
                             @click="refreshNeuralStatus()">
                       <span>Обновить</span>
                     </button>
                   </div>
                 </div>
-                <div v-if="statusData || statusError" class="nc-status-line" :data-state="neuralStatusState"
+                <div v-if="statusStaleLine" class="nc-detail-note nc-stale-line"
+                     data-status-stale role="status">
+                  <span>{{ statusStaleLine }}</span> ·
+                  <button type="button" class="nc-btn nc-btn--quiet"
+                          data-status-stale-retry @click="refreshNeuralStatus()">Обновить</button>
+                </div>
+                <div v-if="(statusData || statusError) && !statusStaleLine && (statusData || !statusError)"
+                     class="nc-status-line" :data-state="neuralStatusState"
                      :aria-label="neuralStatusAria" role="status">
                   <span class="nc-pip" aria-hidden="true"></span>
                   <span>{{ neuralStatusLabel }}</span>
                   <small v-if="neuralStatusDetail">{{ neuralStatusDetail }}</small>
                 </div>
-                <div v-if="neuralProblemText && !statusError" class="nc-problem"
+                <div v-if="neuralProblemText && !statusError && !statusStaleLine" class="nc-problem"
                      :data-state="neuralStatusState" role="status">
                   <span>{{ neuralProblemText }}</span>
                   <button v-if="!statusLoading" type="button" class="nc-btn nc-btn--quiet"
@@ -20545,12 +20612,15 @@
                       </button>
                     </div>
                   </div>
-                  <div v-if="statusDetailError" class="nc-detail-note" role="status">
-                    Подробности статуса обновятся позже: {{ statusDetailError }}
-                    <button type="button" class="nc-btn nc-btn--quiet" @click="refreshNeuralStatus()">Повторить</button>
+                  <div v-if="statusDetailError" class="nc-detail-note" role="status"
+                       data-status-detail-error>
+                    <span :title="statusDetailError">Не удалось обновить модели</span> ·
+                    <button type="button" class="nc-btn nc-btn--quiet"
+                            data-status-detail-retry @click="refreshNeuralStatus()">Повторить</button>
                   </div>
-                  <div v-if="statusPartial && statusData && statusDetailBusy && !statusDetailError" class="nc-detail-note" role="status">
-                    Краткая сводка получена; подробности моделей ещё загружаются.
+                  <div v-if="statusPartial && statusData && statusDetailBusy && !statusDetailError"
+                       class="nc-detail-note" role="status" data-status-detail-loading>
+                    Подробности моделей ещё загружаются…
                   </div>
                 </div>
               </div>
@@ -20565,7 +20635,7 @@
                     <button type="button" class="nc-btn nc-btn--quiet"
                             data-brain-retry>Повторить</button>
                   </div>
-                  <canvas data-neural-brain aria-hidden="true"></canvas>
+                  <canvas data-neural-brain width="320" height="280" aria-hidden="true"></canvas>
                 </div>
               </neural-frame>
             </section>
@@ -20601,7 +20671,7 @@
                  M4B B3 (MAC-S15-11): 503 — это «неизвестно», а не «нулевой
                  опыт»/«нет последнего вызова»; время последнего УСПЕШНОГО
                  ответа экрана показывается честной подписью. -->
-            <div v-if="statusError" class="card p-5 text-yellow-200 col-span-full nc-error-window"
+            <div v-if="statusError && !statusData" class="card p-5 text-yellow-200 col-span-full nc-error-window"
                  data-status-error role="alert">
               <div class="flex flex-wrap items-center gap-2">
                 <b>{{ statusError }}</b>
@@ -20609,19 +20679,18 @@
                         data-status-error-retry @click="refreshNeuralStatus()">Повторить</button>
               </div>
               <div class="text-xs text-gray-400 mt-1" data-status-last-ok>
-                {{ statusUnknownView.lastOkText }}.
                 <template v-if="statusData">Показаны последние подтверждённые данные, их возраст виден по времени проверки.</template>
                 <template v-else>Подтверждённых данных статуса ещё нет.</template>
               </div>
             </div>
-            <template v-if="!statusError">
+            <template v-if="!statusError || statusData">
             <!-- F11 (§12/D1, ADR-1025-23): ЕДИНЫЙ 12-колоночный контейнер
                  витрины «Статус» внутри ветки `activeTab === 'status'`.
                  `main.scroll-area` и прочие вкладки НЕ меняются (контейнер —
                  единственный ребёнок, `grid-column: 1 / -1`). Kill-switch
                  UI_STATUS_GRID_V2=OFF → `.status-grid--legacy` — одноколоночный
                  безопасный режим (НЕ byte-identical legacy-DOM; M-F11S-1). -->
-            <div class="status-grid"
+            <div v-if="statusGridReady" class="status-grid"
                  :class="{ 'status-grid--legacy': !statusGridV2 }">
             <!-- HOTFIX10 (ADR-1025-18 D1, T-2848/T-2849): изолированный
                  декоративный GlassSurface — ЕДИНСТВЕННАЯ цель vendored Liquid
@@ -23809,7 +23878,7 @@
           </neural-frame>
         </main>
         <footer class="nc-statusbar" aria-label="Состояние">
-          <span :data-problem="neuralStatusProblem ? '1' : '0'"
+          <span v-if="!statusStaleLine && !statusError" :data-problem="neuralStatusProblem ? '1' : '0'"
                 :data-state="neuralStatusState"
                 :aria-label="neuralStatusAria" :title="neuralStatusAria"><span class="nc-dot"></span>{{ neuralStatusLabel }}</span>
           <span class="nc-statusbar__hide-sm">Версия <b>{{ neuralBotVersion }}</b></span>
@@ -25341,56 +25410,5 @@
     </div>
   </script>
 
-  <!-- F4 10.16 (ADR-1016-2 §2): Vue 3 — self-host, pinned 3.5.42 (MIT),
-       был внешний CDN (ERR_NAME_NOT_RESOLVED/таймаут на Android).
-       Синхронный ДО app.js — Vue.createApp доступен к моменту mount. -->
-  <script defer src="/static/vendor/vue.global.prod.min.js"></script>
-  <!-- M1 (release): DOMPurify — self-host, ТОЧНАЯ версия 3.4.15 (без CDN
-       range '@3' и без fail-open). Раздаётся с нашего origin (/static/vendor),
-       что также упрощает CSP (script-src 'self'). -->
-  <script defer src="/static/vendor/dompurify-3.4.15.min.js"></script>
-  <!-- F4 10.16: Chart.js — self-host, pinned 4.5.1 UMD (MIT), был внешний
-       CDN (устранён ради Android/ERR_NAME_NOT_RESOLVED). ДО app.js. -->
-  <!-- P02: legacy Aurora/Polygon/LiquidGlass/OGL/Delaunator layers are not
-       used by the Neural surface and are no longer downloaded or initialised.
-       Their files stay in the repository for the legacy rollback path. -->
-  <!-- F6 (ADR-1025-19 D1): adapter-слой ExecutionGraph — CLIENT-side
-       нормализация `Backend metrics → Normalized execution graph → UI`
-       (ТЗ §25). Zero-build, CSP `script-src 'self'`, ДО app.js: app.js
-       читает `window.ExecutionGraph` в computed `tokenFlowTree`. -->
-  <script defer src="/static/execution_graph.js?v=__APP_VERSION__"></script>
-  <!-- EVOL-COG-MAP (W7-S2): адаптер «Когнитивной карты» — нормализация
-       payload `GET /api/memory/cognitive-map`, фильтры, кластеры по реальным
-       связям, камера, экранный аллокатор подписей. Zero-build, CSP
-       `script-src 'self'`, ДО app.js: app.js читает `window.CognitiveMap`
-       (рендер, подписи, состояния). Новых библиотек нет. -->
-  <script defer src="/static/cognitive-map.js?v=__APP_VERSION__"></script>
-  <!-- CMV-A (EPIC-CM-VISUAL-01 §10.1(3)): ЕДИНОЕ преобразование
-       «модель → строка vis.DataSet» и камера обзора по формуле `fitScaleRef`.
-       Zero-build, CSP `script-src 'self'`, ДО app.js (как и адаптер выше):
-       app.js берёт `window.CogVisual`; без него карта честно показывает
-       `not_loaded`, а не пустую «красивую» сцену. Новых библиотек нет. -->
-  <script defer src="/static/cog-visual.js?v=__APP_VERSION__"></script>
-  <!-- W2-FULLSCREEN (REQ-U07-1): политика fullscreen — plain IIFE без Vue,
-       БЕЗ записи --tg-* (их пишет только telegram-init.js). ДО app.js:
-       app.js монтирует зеркало по window.__FullscreenPolicy.subscribe(). -->
-  <script defer src="/static/fullscreen-policy.js?v=__APP_VERSION__"></script>
-  <!-- VMQ-TIME-09 (19.11.2026): чистые helper'ы «покрытие памяти по годам»
-       (UMD, как адаптеры выше). Zero-build, CSP `script-src 'self'`, ДО
-       app.js: computed берут `window.StatusAnalytics`. Процентов/шкал не
-       вводит: только целые счётчики одного прогона. -->
-  <script defer src="/static/status-analytics.js?v=__APP_VERSION__"></script>
-  <!-- Neural Console integrated modules (default admin surface). Loaded
-       before app.js so the Vue root can register components synchronously. -->
-  <script defer src="/static/neural/vendor/ascii-rest.js?v=__APP_VERSION__"></script>
-  <script defer src="/static/neural/neural-vendor.js?v=__APP_VERSION__"></script>
-  <script defer src="/static/neural/neural-frame.js?v=__APP_VERSION__"></script>
-  <script defer src="/static/neural/neural-ascii.js?v=__APP_VERSION__"></script>
-  <script defer src="/static/neural/neural-scene.js?v=__APP_VERSION__"></script>
-  <script defer src="/static/neural/neural-console.js?v=__APP_VERSION__"></script>
-  <script defer src="/web/app.js?v=__APP_VERSION__"></script>
-  <!-- F4 10.16 (T-1653): Telegram-init вынесен из inline → external, чтобы
-       CSP `script-src 'self'` работал без 'unsafe-inline'/nonce/hash. -->
-  <script defer src="/static/telegram-init.js?v=__APP_VERSION__"></script>
 </body>
 </html>

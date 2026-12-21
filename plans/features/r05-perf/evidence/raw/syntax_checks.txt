@@ -1,0 +1,8 @@
+node --check (web/app.js, boot-ghost.js, telegram-init.js, neural-scene.js, tests/js/r05_perf_entry_test.js):
+OK
+py_compile evidence/probe scripts:
+OK
+git diff --check:
+OK
+git diff --check 090e3257..HEAD -- web tests:
+OK

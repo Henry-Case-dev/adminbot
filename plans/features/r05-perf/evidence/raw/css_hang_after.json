@@ -1,0 +1,52 @@
+{
+  "label": "after",
+  "captured_at": "2026-12-21T00:41:38.312583+00:00",
+  "stalled_css_requests": [
+    "http://127.0.0.1:52667/static/vendor/tailwind.css?v=2.58.373&h=ec5fd279871c",
+    "http://127.0.0.1:52667/static/app.css?v=2.58.373&h=a41c2777bace",
+    "http://127.0.0.1:52667/static/neural/neural.css?v=2.58.373&h=c0539d76054b"
+  ],
+  "app_ready_wall_ms": 4721.7,
+  "state": {
+    "appReady": true,
+    "appReadyMark": 4717.100000023842,
+    "summaryState": "success",
+    "stylesSettled": true,
+    "stylesReadyResolved": true,
+    "styleLinks": [
+      {
+        "disabled": false,
+        "media": "all",
+        "hasSheet": false
+      },
+      {
+        "disabled": false,
+        "media": "all",
+        "hasSheet": false
+      },
+      {
+        "disabled": false,
+        "media": "all",
+        "hasSheet": false
+      }
+    ],
+    "watchdog": null,
+    "errors": [
+      {
+        "ts": 4766,
+        "message": "ResizeObserver loop completed with undelivered notifications."
+      },
+      {
+        "ts": 4895.5,
+        "message": "ResizeObserver loop completed with undelivered notifications."
+      },
+      {
+        "ts": 4935.900000035763,
+        "message": "ResizeObserver loop completed with undelivered notifications."
+      }
+    ]
+  },
+  "watchdog_ms": 12000,
+  "fallback_ms": 4000,
+  "passed": true
+}
