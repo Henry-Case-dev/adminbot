@@ -71,14 +71,27 @@ def test_live_search_and_open_are_separate():
         budgets_enabled=False, budget_source="test", budget_known=True,
         base_seconds=None, max_seconds=None, refine_calls=None,
         total_queries=None, search_text_chars=None, page_size=20,
-        primary_fetches=2, excerpt_chars=1500)
+        primary_fetches=None, excerpt_chars=1500)
     outcome = asyncio.run(fsp.run_retrieval(
         plan, aggregator=sa.SearchAggregator(), limits=limits))
     assert outcome.queries_attempted > 0
     # выдача и открытие документов — отдельные наблюдаемые факты
     assert outcome.queries_used > 0
-    assert isinstance(outcome.refs_collected, int)
-    assert isinstance(outcome.fetch_errors, int)
+    assert outcome.refs_collected > 0, outcome
+    opened = [(cov, ev) for cov in outcome.claims for ev in cov.evidence
+              if ev.opened and not ev.snippet_only]
+    assert opened, [(c.claim.claim_id, c.outcome, c.status_detail)
+                    for c in outcome.claims]
+    combined = " ".join(str(ev.passage or "") for _c, ev in opened).lower()
+    # открыт полный текст статьи (не сырой HTML/скрипт и не только сниппет):
+    # подтверждение оправдания + факты дела/квалификации/основания
+    assert "оправд" in combined
+    assert "105" in combined or "156" in combined
+    assert any(needle in combined for needle in
+               ("неустановлен", "особой жестокостью", "пресс-служб"))
+    assert any(len(str(ev.passage or "")) > 400 for _c, ev in opened)
+    assert "<script" not in combined and "servicepipe" not in combined
+    assert outcome.fetch_errors >= 0
 
 
 @pytest.mark.skipif(

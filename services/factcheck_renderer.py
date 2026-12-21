@@ -627,7 +627,7 @@ _SPECULATION_RE = re.compile(
 _ATTRIBUTION_RE = re.compile(
     r"(?i)(?<!\w)(?:по\s+версии|по\s+сообщению|по\s+данным|"
     r"в\s+сообщении|сообщ(?:ает|ила|или|ено|ение)|пресс-служб\w*|"
-    r"прокурат\w*\s+сообщ\w*|обвинени\w*|утвержда\w*|заявлен\w*)"
+    r"прокурат\w*\s+сообщ\w*|утвержда\w*|заявлен\w*)"
     r"(?!\w)")
 _LEAD_IN_RE = re.compile(r"^[^:]{1,16}:")
 _STOPWORDS_LOCAL = frozenset()
@@ -700,15 +700,52 @@ def _binding_terms(bindings) -> set[str]:
     return set().union(*(_ground_terms(b[0]) for b in bindings)) if bindings else set()
 
 
+def _open_evidence_refs(verdict: CheckedVerdict | None) -> list:
+    """Ссылки, пригодные как доказательный корпус финальной проверки.
+
+    Когда у вердикта есть claim-покрытие, snippet-only/неоткрытая выдержка
+    не становится подтверждением ни в одном финальном предложении. Старые
+    прямые CheckedVerdict без `claims` сохраняют прежний контракт.
+    """
+    if verdict is None or verdict.evidence is None:
+        return []
+    refs = list(verdict.evidence.refs or ())
+    claims = tuple(getattr(verdict, "claims", ()) or ())
+    if not claims:
+        return refs
+    by_id: dict[str, dict] = {}
+    for cov in claims:
+        for ev in (getattr(cov, "evidence", ()) or ()):
+            eid = str(getattr(ev, "evidence_id", "") or "")
+            if not eid:
+                continue
+            row = by_id.setdefault(eid, {"opened": False, "snippet": False})
+            row["opened"] = bool(row["opened"] or getattr(ev, "opened", False))
+            row["snippet"] = bool(row["snippet"]
+                                  or getattr(ev, "snippet_only", False))
+    out = []
+    for ref in refs:
+        eid = str(getattr(ref, "evidence_id", "") or "")
+        state = by_id.get(eid)
+        if state is not None and (state["snippet"] and not state["opened"]):
+            continue
+        if state is not None and not state["opened"]:
+            continue
+        out.append(ref)
+    return out
+
+
 def _verified_corpus(verdict: CheckedVerdict | None, bindings) -> set[str]:
     parts = [_binding_terms(bindings)]
     if verdict is not None:
-        if verdict.evidence is not None:
-            parts.append(_ground_terms(" ".join(
-                str(getattr(r, "support", "") or "")
-                for r in (verdict.evidence.refs or ()))))
+        parts.append(_ground_terms(" ".join(
+            str(getattr(r, "support", "") or "")
+            for r in _open_evidence_refs(verdict))))
         for cov in (getattr(verdict, "claims", ()) or ()):
             for ev in (getattr(cov, "evidence", ()) or ()):
+                if bool(getattr(ev, "snippet_only", False)) \
+                        and not bool(getattr(ev, "opened", False)):
+                    continue
                 parts.append(_ground_terms(
                     str(getattr(ev, "passage", "") or "")
                     + " " + str(getattr(ev, "note", "") or "")))
@@ -729,8 +766,7 @@ def _support_units(verdict: CheckedVerdict | None, bindings) -> list[set]:
     """
     units: list[set] = []
     if verdict is not None:
-        for ref in ((verdict.evidence.refs or ())
-                    if verdict.evidence is not None else ()):
+        for ref in _open_evidence_refs(verdict):
             support = str(getattr(ref, "support", "") or "")
             for piece in re.split(r"(?<=[.!?])\s+|\s*;\s*|\n+",
                                   support):
@@ -909,7 +945,11 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
     has_supported = any(str(b[1] or "") == "supported" for b in bindings)
     has_refuted = any(str(b[1] or "") == "refuted" for b in bindings)
     kept: list[dict] = []
-    for sentence, sep in _split_sentences_preserve(text):
+    sentences = _split_sentences_preserve(text)
+    non_empty_positions = [i for i, (sentence, _sep) in enumerate(sentences)
+                           if str(sentence).strip()]
+    last_position = non_empty_positions[-1] if non_empty_positions else -1
+    for position, (sentence, sep) in enumerate(sentences):
         trimmed = sentence.strip()
         if not trimmed:
             continue
@@ -923,6 +963,13 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         negative_voice = bool(_NEGATIVE_VERDICT_RE.search(trimmed))
         author_voice = bool(re.search(r"(?i)(?<!\w)автор\w*", trimmed))
         lead_in = bool(_LEAD_IN_RE.match(trimmed))
+        grounded_enough = (len(terms & corpus) / max(1, len(terms)) >= 0.6)
+        # Вводная строка в начале/середине — обычная Writer-речь (заголовок
+        # абзаца); недоказанный ЗАКЛЮЧИТЕЛЬНЫЙ итог с низким пересечением с
+        # проверенным материалом не становится оправданием противоречия
+        # статусам частей (FC-04, live 2.58.375).
+        grounded_lead_in = bool(
+            lead_in and (grounded_enough or position != last_position))
         speculation = bool(_SPECULATION_RE.search(trimmed))
         critique_heading = "критический разнос" in trimmed.lower()
         exact_part_support = bool(
@@ -967,7 +1014,7 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
             continue
         if speculation and novel and not author_critique:
             continue
-        if len(novel) >= 4 and not author_critique and not lead_in \
+        if len(novel) >= 4 and not author_critique and not grounded_lead_in \
                 and not exact_part_support \
                 and not (aligned_voice and verdict_only_bad) \
                 and len(terms & corpus) / max(1, len(terms)) < 0.5:
@@ -978,7 +1025,7 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
                         or author_critique):
                     continue
         else:
-            if not (aligned_voice or author_critique or lead_in
+            if not (aligned_voice or author_critique or grounded_lead_in
                     or len(terms) <= 1):
                 continue
         kept.append({"text": sentence, "sep": sep, "bidx": part_idx})
@@ -1165,6 +1212,7 @@ def _serialize(presentation: FactcheckPresentation,
                 if line not in missing:
                     missing.append(line)
                     bound_urls |= urls
+                    attached_urls |= urls
         if missing:
             blocks.append("\n".join(missing))
     elif body_text:

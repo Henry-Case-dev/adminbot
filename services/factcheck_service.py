@@ -3234,6 +3234,36 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         if part.get("factual_verdict") == "insufficient_evidence" and not \
                 part.get("gap_note"):
             part["gap_note"] = cov_gap or gap
+    # R05-FC (FC-04, live 2.58.375): серверное покрытие — единственный
+    # источник проверяемых частей. Модель могла вернуть лишние/старые части
+    # (склеенные, подписи, повторы) или переставить их; публикуем ровно по
+    # одной части на claim, в порядке покрытия, со стабильным claim_id и
+    # каноническим текстом тезиса. Несопоставленные части модели не становятся
+    # пользовательскими «тезисами».
+    if coverage:
+        by_claim: dict[str, dict] = {}
+        for candidate in parts:
+            cid = str(candidate.get("claim_id") or "")
+            if cid and cid not in by_claim:
+                by_claim[cid] = candidate
+        ordered: list[dict] = []
+        for cov in coverage:
+            claim = getattr(cov, "claim", None)
+            if claim is None:
+                continue
+            cid = str(getattr(claim, "claim_id", "") or "")
+            candidate = by_claim.get(cid)
+            if candidate is None:
+                continue
+            normalized = dict(candidate)
+            if cid:
+                normalized["part_id"] = cid
+            claim_text = str(getattr(claim, "text", "") or "").strip()
+            if claim_text:
+                normalized["text"] = claim_text
+            ordered.append(normalized)
+        if ordered:
+            parts = ordered
     if not matched and not parts:
         return verdict
     factual = tf._aggregate_factual_verdict(verdict.factual_verdict,
@@ -5055,6 +5085,34 @@ class FactCheckService:
         claim_rows = claim_payload_rows(coverage)
         if claim_rows:
             payload["claims"] = claim_rows
+        # R05-FC (FC-04, live 2.58.375): вербализатор получает проверенные
+        # открытые выдержки источника с провенансом, а не только статусы
+        # частей. Это существующее поле входного контракта («Ты получаешь
+        # проверенную запись фактчека … evidence»), поэтому Writer может
+        # изложить подтверждённые источником факты (основание, квалификацию,
+        # период, обжалование) без домыслов; сниппет остаётся помеченным как
+        # неоткрытый и доказательством не подаётся.
+        source_rows: list[dict] = []
+        for row in (evidence or ()):
+            if not isinstance(row, dict):
+                continue
+            support = str(row.get("support") or "").strip()
+            if not support:
+                continue
+            source_rows.append({
+                "evidence_id": str(row.get("evidence_id") or ""),
+                "url": row.get("url"),
+                "source_kind": str(row.get("source_kind") or "secondary"),
+                "publication_kind": str(row.get("publication_kind") or ""),
+                "opened": bool(row.get("opened", False)),
+                "strength": str(row.get("strength") or ""),
+                "relation": str(row.get("relation") or row.get("role") or ""),
+                "claim_part": row.get("claim_part"),
+                "published_at": row.get("published_at"),
+                "support": support,
+            })
+        if source_rows:
+            payload["evidence"] = source_rows
         payload["claim"] = env.claim_text
         # UR-C-CLOCK (UR-26.4): вербализатор видит время ОЦЕНКИ из ChatClock
         # (человекочитаемо); даты публикации остаются в своём блоке/полях.

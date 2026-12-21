@@ -1060,18 +1060,45 @@ def _default_evaluated_period(envelope: TemporalClaimEnvelope) -> dict:
 _CLAIM_PARTS_PORTION = 32
 
 def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
-    """Детерминированная декомпозиция: предложения с собственными
-    временными ограничениями; проверяемые числа — NumericClaim-совместимые
-    словари (REUSE mca-15 `NumericClaim` — метрика/единица/значение).
+    """Детерминированная декомпозиция: ЕДИНЫЕ с FC-02 границы claim-частей.
 
-    S14 §5.2/§6.6: 32 — размер ПОРЦИИ, а не потолок. Части сверх порции
-    обрабатываются следующими порциями; хвост исходного текста не
-    удаляется.
+    R05-FC (FC-02, live 2.58.375): envelope-ветка обязана использовать тот же
+    разбор, что planner/renderer: границы заголовка/абзаца/цитаты/подписи,
+    исключение реакций/emoji/подписи канала, смысловой dedupe и сохранение
+    исходных фрагментов. Прежний наивный split по ``[.!?;]`` склеивал
+    заголовок без точки с первым абзацем и проверял «Нет слов.»/«W — значит
+    White.» как тезисы.
+
+    Проверяемые числа — NumericClaim-совместимые словари (REUSE mca-15).
+    S14 §5.2/§6.6: 32 — размер ПОРЦИИ, а не потолок; хвост не удаляется.
     """
     text = envelope.claim_text or ""
     if not text.strip():
         return ()
-    raw_parts = [s.strip() for s in re.split(r"(?<=[.!?;])\s+", text) if s.strip()]
+    try:
+        from services import factcheck_planner as _fsp
+        fragments = _fsp._claim_unit_fragments(
+            [], text, request_text=(getattr(envelope, "request_text", "")
+                                     or ""))
+        raw_parts = [str(f.get("text") or "").strip()
+                     for f in fragments
+                     if str(f.get("text") or "").strip()]
+    except Exception:
+        logger.warning("[temporal] claim decomposition fallback", exc_info=True)
+        raw_parts = []
+    if not raw_parts:
+        # Аварийная деградация (планировщик недоступен/сломан): сохраняем
+        # границы абзацев/строк, а не склеиваем заголовок с абзацем.
+        normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        raw_parts = []
+        for block in re.split(r"\n\s*\n+", normalized):
+            block = re.sub(r"\s+", " ", block).strip()
+            if not block:
+                continue
+            for sentence in re.split(r"(?<=[.!?;])\s+", block):
+                sentence = sentence.strip()
+                if sentence:
+                    raw_parts.append(sentence)
     parts: list[ClaimPart] = []
     for start in range(0, len(raw_parts), _CLAIM_PARTS_PORTION):
         for offset, chunk in enumerate(

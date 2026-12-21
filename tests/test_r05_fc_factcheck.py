@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import html as html_lib
+import json
+import re
 import types
 
 import pytest
@@ -2220,3 +2223,453 @@ class TestR05FinalWriterAndInterfaxAcceptance:
             assert chunk.count("<b>") == chunk.count("</b>")
         assert rendered.text.count("https://interfax.ru/a") == 1
         assert "Женщину оправдали" in frr.visible_text(rendered.text)
+
+
+# ── R05-FC live shape (2.58.375): реальный FactCheckService/envelope ────────
+
+LIVE_FCP01_TEXT = (
+    "😡 На Камчатке присяжные оправдали мать, заморившую девочку голодом\n\n"
+    "44-летняя приемная мать почти год намеренно лишала еды 5-летнего "
+    "ребенка с врожденным заболеванием легких и игнорировала рекомендации "
+    "врачей.\n\n"
+    "Присяжные три месяца изучали материалы дела об убийстве с особой "
+    "жестокостью и решили, что преступления не было.\n\n"
+    "Женщину оправдали. Нет слов.\n\n"
+    "⚪ W — значит White."
+)
+LIVE_FC02_CAPTION = (
+    "На Камчатке присяжные оправдали 44-летнюю опекуншу по делу о смерти "
+    "пятилетней девочки. Ей вменяли убийство с особой жестокостью."
+)
+
+
+class _EnvelopeLLM:
+    """LLM-двойник внешней границы для реального `FactCheckService`.
+
+    Возвращает data-only JSON стадий аналитика/валидатора и текст
+    вербализатора, но НЕ подменяет decompose/merge/validator/query/
+    retrieval/renderer/delivery — они настоящие. `part_specs` сопоставляются
+    по тексту серверных `<claim_parts>` из payload, как это делает модель.
+    """
+
+    def __init__(self, writer_text, *, factual_verdict="insufficient_evidence",
+                 part_specs=(), extra_parts=()):
+        self.writer_text = writer_text
+        self.factual_verdict = factual_verdict
+        self.part_specs = list(part_specs)
+        self.extra_parts = list(extra_parts)
+        self.steps: list[str] = []
+        self.calls: list[dict] = []
+
+    @staticmethod
+    def _payload(message):
+        try:
+            return json.loads(str(message).split("ВЕРДИКТ (JSON):\n", 1)[-1])
+        except Exception:
+            return {}
+
+    @staticmethod
+    def _claim_parts(message):
+        match = re.search(r"<claim_parts>(.*?)</claim_parts>",
+                          str(message), re.S)
+        if not match:
+            return []
+        try:
+            raw = html_lib.unescape(match.group(1))
+            rows = json.loads(raw)
+            return rows if isinstance(rows, list) else []
+        except Exception:
+            return []
+
+    def _parts_for(self, message):
+        parts = []
+        for server_part in self._claim_parts(message):
+            text = str(server_part.get("text") or "")
+            spec = next((item for item in self.part_specs
+                         if str(item.get("needle") or "").lower()
+                         in text.lower()), None)
+            verdict = str((spec or {}).get("verdict")
+                          or "insufficient_evidence")
+            quote = str((spec or {}).get("quote") or "")
+            refs = list((spec or {}).get("refs") or
+                        (["ev-1"] if quote else []))
+            part = {
+                "part_id": str(server_part.get("part_id") or ""),
+                "text": text,
+                "factual_verdict": verdict,
+                "evidence_refs": refs,
+                "evidence_quotes": ({eid: quote for eid in refs}
+                                    if quote else {}),
+            }
+            parts.append(part)
+        parts.extend(dict(item) for item in self.extra_parts)
+        return parts
+
+    async def generate(self, messages, **kwargs):
+        step = str(kwargs.get("step") or "")
+        self.steps.append(step)
+        message = str((messages or [{}])[-1].get("content") or "")
+        self.calls.append({"step": step, "message": message})
+        if step == "temporal_verdict":
+            return json.dumps({
+                "factual_verdict": self.factual_verdict,
+                "temporal_status": "current",
+                "evaluated_period": {"from": None, "to": None,
+                                     "precision": "unknown"},
+                "parts": self._parts_for(message),
+                "uncertainty": {},
+                "reason": None,
+            }, ensure_ascii=False)
+        if step == "temporal_validator":
+            return json.dumps({"agree": True})
+        if step == "temporal_verbalize":
+            return self.writer_text
+        return "{}"
+
+    def __getattr__(self, name):
+        return ""
+
+
+def _run_real_envelope(monkeypatch, *, claim, aggregator, writer_text,
+                       part_specs=(), extra_parts=(),
+                       factual_verdict="insufficient_evidence",
+                       pages=None, rows=None, db=None, vision_error=False):
+    """`run_factcheck` с реальным `FactCheckService` и envelope_temporal:
+    внешние границы — поиск/сеть/LLM/Telegram; весь продуктовый путь
+    (decompose → plan/retrieval → analyst/validator/merge → verbalize →
+    renderer → delivery) настоящий."""
+    pool = ChatConcurrencyPool()
+    monkeypatch.setattr(orch, "get_smartmodule_concurrency_pool", lambda: pool)
+    monkeypatch.setattr(orch, "typing_active", lambda bot, chat: _NullCtx())
+    monkeypatch.setattr(orch, "smartmodule_wait_seconds", lambda: 2)
+    monkeypatch.setattr(mca_gates, "temporal_factcheck_enabled", lambda: True)
+
+    async def off_limits(chat_id=None):
+        return _off_limits(primary_fetches=None)
+    monkeypatch.setattr(fsp, "resolve_factcheck_limits", off_limits)
+
+    async def fake_fetch(self, url, **kwargs):
+        return await _page_map_async(pages or {})(url)
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fake_fetch)
+
+    if vision_error:
+        from services import mca_vision
+
+        async def vision(db_, *, chat_id, tg_message_id):
+            raise RuntimeError("vision provider down")
+        monkeypatch.setattr(mca_vision, "render_media_context_async", vision)
+
+    async def fake_build(db_, ref, **kwargs):
+        return _env_for(claim, target_tg=TARGET_TG), None
+    monkeypatch.setattr(tf, "build_envelope", fake_build)
+
+    db = db if db is not None else FakeDb(
+        rows or [_row_tg(TARGET_TG, text=claim)])
+    llm = _EnvelopeLLM(writer_text, factual_verdict=factual_verdict,
+                       part_specs=part_specs, extra_parts=extra_parts)
+    service = fsvc.FactCheckService(aggregator, llm)
+    bot = CaptureBot()
+    req = orch.FactcheckRequest(
+        chat_id=CHAT, trigger_tg_message_id=TRIGGER_TG,
+        target_tg_message_id=TARGET_TG, target_text=claim, kind="reply")
+    outcome = asyncio.run(orch.run_factcheck(
+        req, service=service, db=db, bot=bot, cache=FakeCache()))
+    return types.SimpleNamespace(
+        outcome=outcome, bot=bot, db=db, service=service, llm=llm,
+        text="\n\n".join(m["text"] for m in bot.sent),
+        visible="\n\n".join(fr.visible_text(m["text"]) for m in bot.sent))
+
+
+def _interfax_block():
+    return _pack(
+        "Присяжные на Камчатке оправдали опекуна по делу о гибели "
+        "пятилетней подопечной",
+        "44-летнюю опекуншу оправдали; дело длилось три месяца.",
+        INTERFAX_URL, date="2026-12-16")
+
+
+class TestR05EnvelopeLiveShape:
+
+    def test_envelope_decompose_reuses_planner_boundaries_and_keeps_tail(self):
+        parts = tf.decompose_claim(_env_for(LIVE_FCP01_TEXT))
+        texts = [p.text for p in parts]
+        assert len(texts) == 3, texts
+        assert texts[0] == ("На Камчатке присяжные оправдали мать, "
+                            "заморившую девочку голодом")
+        assert "44-летняя приемная мать" in texts[1]
+        assert "три месяца" in texts[2]
+        assert all("Нет слов" not in t and "значит White" not in t
+                   for t in texts)
+        # тот же разбор, что у planner; подпись/эмодзи не тезис
+        planner_units = fsp.build_claim_units([], LIVE_FCP01_TEXT)
+        assert texts == [u.text for u in planner_units]
+        # порция 32 — не потолок: хвост из 40 предложений сохраняется
+        long_claim = " ".join(f"Событие номер {i} произошло в регионе."
+                              for i in range(1, 41))
+        long_parts = tf.decompose_claim(_env_for(long_claim))
+        assert len(long_parts) == 40
+        assert long_parts[-1].text.startswith("Событие номер 40")
+
+    def test_envelope_queries_combine_material_facets_not_hardcoded(self):
+        plan = _plan(LIVE_FCP01_TEXT)
+        assert len(plan.queries) <= max(len(plan.claims), 3)
+        first = plan.queries[0].text.lower()
+        # регион + действие + квалификация/обвинение + возраст/ребёнок из
+        # разных частей, без предметных констант и вердикт-словаря
+        for needle in ("камчат", "присяж", "оправд", "убийств",
+                       "жесток", "44", "ребен"):
+            assert needle in first, (needle, first)
+        joined = " ".join(q.text.lower() for q in plan.queries)
+        for forbidden in ("прокур", "пресс-служб", "квалификац",
+                          "основание оправдания", "статья ук",
+                          "суд присяжные оправдали"):
+            assert forbidden not in joined, (forbidden, joined)
+        # независимый тезис с датой/органом/ролью получает свои термины
+        legal = ("С 12 марта 2024 года прокурор Казани сообщил, что суд "
+                 "присяжных рассмотрел дело главы фонда.")
+        legal_plan = _plan(legal)
+        legal_joined = " ".join(q.text.lower() for q in legal_plan.queries)
+        for needle in ("прокур", "казан", "суд", "присяж", "март", "2024"):
+            assert needle in legal_joined, (needle, legal_joined)
+
+    def test_opened_document_strips_scripts_nav_and_shares_paragraphs(
+            self, monkeypatch):
+        html_page = (
+            "<html><head><title>Статья</title>"
+            "<script>var leak='скриптовая утечка присяжные оправдали 105';"
+            "</script><style>.menu{display:none}</style></head><body>"
+            "<nav>Главная Политика Экономика Происшествия Спорт Архив</nav>"
+            "<article>"
+            "<p>Присяжные на Камчатке оправдали 44-летнюю опекуншу по делу "
+            "об убийстве пятилетней девочки.</p>"
+            "<p>По версии прокуратуры, с марта 2024 года по январь 2025 "
+            "года опекунша систематически недокармливала девочку.</p>"
+            "<p>Опекуну вменили ст. 105 и ст. 156 УК РФ, включая "
+            "убийство с особой жестокостью.</p>"
+            "<p>Присяжные пришли к выводу о неустановлении события "
+            "преступлений; процесс длился три месяца.</p>"
+            "<p>Приговор не вступил в законную силу; прокуратура намерена "
+            "обжаловать.</p>"
+            "</article>"
+            "<footer>Подписка на рассылку Реклама Контакты</footer>"
+            "</body></html>"
+        )
+        passage, matched = fsp._claim_passage_from_html(
+            html_page, claim=fsp.build_claim_units([], LIVE_FCP01_TEXT)[0],
+            limit=1500)
+        assert matched is True
+        low = passage.lower()
+        for needle in ("оправдали", "с марта 2024", "январ", "105", "156",
+                       "особой жестокостью", "неустановлении", "три месяца",
+                       "не вступил", "обжаловать"):
+            assert needle in low, (needle, passage)
+        assert "скриптовая утечка" not in low
+        assert "главная политика" not in low
+        assert "подписка на рассылку" not in low
+
+        # один открытый документ проверяется против всех частей материала,
+        # даже если URL вернул только запрос первой части
+        class FirstOnlyAgg(PackAgg):
+            async def search_relevant(self, query, *args, **kwargs):
+                self.calls.append(str(query))
+                return self.default if "оправдали" in str(query).lower() else ""
+
+        block = _interfax_block()
+        agg = FirstOnlyAgg(default=block)
+        monkeypatch.setattr(
+            safe_fetch.SafeFetcher, "fetch_text",
+            lambda self, url, **kw: _page_map_async(
+                {INTERFAX_URL: INTERFAX_ARTICLE})(url))
+        outcome = asyncio.run(fsp.run_retrieval(
+            _plan(LIVE_FCP01_TEXT), aggregator=agg,
+            limits=_off_limits()))
+        by_id = {cov.claim.claim_id: cov for cov in outcome.claims}
+        assert set(by_id) == {"c1", "c2", "c3"}
+        for cid in ("c1", "c2", "c3"):
+            cov = by_id[cid]
+            assert cov.evidence, (cid, cov.outcome)
+            ev = cov.evidence[0]
+            assert ev.opened is True and ev.snippet_only is False
+            passage = ev.passage.lower()
+            for needle in ("с марта 2024", "105", "156", "неустановлении",
+                           "намерены обжаловать"):
+                assert needle in passage, (cid, needle, ev.passage)
+        assert by_id["c1"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+        assert by_id["c2"].outcome != fsp.CLAIM_OUTCOME_CONFIRMED
+        assert by_id["c3"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+
+    def test_real_envelope_sent_message_sources_guard_and_no_signatures(
+            self, monkeypatch):
+        writer = (
+            "Слушай, «заморившую» тут — пересказ версии обвинения, суд "
+            "только что послал нахуй. "
+            "На Камчатке присяжные оправдали 44-летнюю опекуншу; дело "
+            "длилось три месяца. "
+            "По сообщению пресс-службы судов, присяжные не установили "
+            "события преступлений. "
+            "Обвинение включало убийство с особой жестокостью по ст. 105 "
+            "и ст. 156 УК РФ. "
+            "По версии прокуратуры, с марта 2024 года по январь 2025 года "
+            "она систематически недокармливала девочку. "
+            "Врождённое заболевание лёгких и воспаление лёгких — одно и то "
+            "же. "
+            "Приговор не вступил в законную силу; прокуратура сообщила о "
+            "намерении обжаловать. "
+            "Итого: суть новости верная, заголовок жизнеспособный."
+        )
+        result = _run_real_envelope(
+            monkeypatch, claim=LIVE_FCP01_TEXT,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            part_specs=(
+                {"needle": "оправдали мать",
+                 "verdict": "supported",
+                 "quote": INTERFAX_SUPPORT_QUOTE},
+                {"needle": "44-летняя приемная мать",
+                 "verdict": "insufficient_evidence"},
+                {"needle": "три месяца изучали",
+                 "verdict": "supported",
+                 "quote": "Процесс длился три месяца"},
+            ),
+            extra_parts=(
+                {"part_id": "p4", "text": "Нет слов.",
+                 "factual_verdict": "insufficient_evidence",
+                 "evidence_refs": []},
+                {"part_id": "p5", "text": "⚪ W — значит White.",
+                 "factual_verdict": "insufficient_evidence",
+                 "evidence_refs": []},
+                {"part_id": "p6", "text": "Женщину оправдали.",
+                 "factual_verdict": "supported",
+                 "evidence_refs": ["ev-1"]},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        assert result.llm.steps[:2] == ["temporal_verdict",
+                                         "temporal_validator"]
+        assert "temporal_verbalize" in result.llm.steps
+        visible = result.visible
+        low = visible.lower()
+        assert "Недостаточно данных для проверки" not in visible
+        assert INTERFAX_URL in result.text
+        assert result.text.count(INTERFAX_URL) == 1
+        assert visible.count("interfax-russia.ru") == 1
+        # подтверждённые открытой статьёй факты и inline ссылка
+        for needle in ("44-летн", "три месяца", "не установ", "105", "156",
+                       "особой жестокостью", "с марта 2024", "январ",
+                       "не вступил", "обжаловать"):
+            assert needle in low, (needle, visible)
+        # редакционный guard: неподтверждённая мотивация, ложная медсвязка
+        # и противоречащий недостаточности вывод не попадают в отправку
+        for forbidden in ("послал нахуй", "заболевание легких",
+                          "заболевание лёгких", "одно и то же",
+                          "суть новости верная", "заголовок жизнеспособный",
+                          "Нет слов", "значит White"):
+            assert forbidden.lower() not in low, (forbidden, visible)
+        bullet_lines = [line for line in visible.splitlines()
+                        if line.strip().startswith("•")]
+        assert 1 <= len(bullet_lines) <= 3, bullet_lines
+        claim_texts = (
+            "На Камчатке присяжные оправдали мать, заморившую девочку голодом",
+            "44-летняя приемная мать почти год намеренно лишала еды",
+            "Присяжные три месяца изучали материалы дела",
+        )
+        assert all(any(claim in line for claim in claim_texts)
+                   for line in bullet_lines), bullet_lines
+        glued = [line for line in bullet_lines
+                 if "На Камчатке присяжные оправдали мать" in line
+                 and "44-летняя приемная мать" in line]
+        assert not glued, bullet_lines
+        assert all("Женщину оправдали." not in line for line in bullet_lines)
+        # вербализатор получил открытые проверенные выдержки источника
+        verbalize_calls = [c for c in result.llm.calls
+                           if c["step"] == "temporal_verbalize"]
+        assert verbalize_calls
+        payload = _EnvelopeLLM._payload(verbalize_calls[-1]["message"])
+        assert payload.get("evidence"), payload
+        joined_support = " ".join(str(row.get("support") or "")
+                                  for row in payload["evidence"])
+        assert all(row.get("opened") for row in payload["evidence"])
+        for needle in ("105", "156", "неустановлении события",
+                       "намерены обжаловать", "с марта 2024"):
+            assert needle in joined_support.lower(), needle
+
+    def test_real_envelope_caption_fixture_sent_without_contradiction(
+            self, monkeypatch):
+        writer = (
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу по делу о "
+            "смерти пятилетней девочки. "
+            "Ей вменяли убийство с особой жестокостью по ст. 105 УК РФ. "
+            "Итого: суть новости верная, заголовок жизнеспособный."
+        )
+        rows = [_row_tg(TARGET_TG, caption=LIVE_FC02_CAPTION,
+                        media_type="photo")]
+        result = _run_real_envelope(
+            monkeypatch, claim=LIVE_FC02_CAPTION,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer, rows=rows,
+            db=FakeDb(rows), vision_error=True,
+            part_specs=(
+                {"needle": "по делу о смерти пятилетней девочки",
+                 "verdict": "supported",
+                 "quote": INTERFAX_SUPPORT_QUOTE},
+                {"needle": "вменяли убийство",
+                 "verdict": "supported",
+                 "quote": "убийство с особой жестокостью"},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        visible = result.visible
+        low = visible.lower()
+        assert "Недостаточно данных для проверки" not in visible
+        assert "Присяжные на Камчатке оправдали 44-летнюю опекуншу" in visible
+        assert "убийство с особой жестокостью" in low
+        # противоречивый итог и дубль ссылки не отправляются
+        assert "суть новости верная" not in low
+        assert result.text.count(INTERFAX_URL) == 1
+        assert visible.count("interfax-russia.ru") == 1
+        # предупреждение о нераспознанном фото — не более одного раза и не
+        # на каждом пункте
+        assert visible.lower().count("распознать не удалось") <= 1
+        assert visible.lower().count("не проверено") <= 1
+        bullet_lines = [line for line in visible.splitlines()
+                        if line.strip().startswith("•")]
+        assert len(bullet_lines) <= 2, bullet_lines
+        assert all("Ей вменяли убийство с особой жестокостью." in line
+                   or "оправдали 44-летнюю опекуншу" in line
+                   for line in bullet_lines), bullet_lines
+
+    def test_real_envelope_prose_does_not_contradict_insufficient_bullet(
+            self, monkeypatch):
+        caption_only = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        writer = (
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
+            "Опекунша не кормила девочку из-за психического расстройства. "
+            "Всё подтверждается, вопросов нет."
+        )
+        result = _run_real_envelope(
+            monkeypatch, claim=caption_only,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            factual_verdict="insufficient_evidence",
+            part_specs=(
+                {"needle": "оправдали 44-летнюю",
+                 "verdict": "insufficient_evidence"},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        visible = result.visible
+        low = visible.lower()
+        # часть не подтверждена: prose не утверждает её как факт и не
+        # противоречит bullet-статусу «данных недостаточно»
+        assert "всё подтверждается" not in low
+        assert "психическ" not in low
+        assert "из-за" not in low
+        assert "данных недостаточно" in low
+        assert "Недостаточно данных для проверки" not in visible
+        bullet_lines = [line for line in visible.splitlines()
+                        if line.strip().startswith("•")]
+        assert len(bullet_lines) == 1, bullet_lines
+        assert "данных недостаточно" in bullet_lines[0].lower()
+        # неподтверждённое утверждение не осталось в prose перед bullet
+        non_empty = [line for line in visible.splitlines() if line.strip()]
+        assert non_empty[0] == bullet_lines[0], non_empty
