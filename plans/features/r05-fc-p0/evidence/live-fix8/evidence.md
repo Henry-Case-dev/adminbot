@@ -109,8 +109,8 @@
   publication labels non-contradictory.
 - `scenario_audit.txt`: added-line and full previously-offending-file hidden
   term scans **0 hits**; protected paths diff 0.
-- `diff_check.txt`: code/tests diff-check exit 0; full-range check re-verified
-  after evidence commit.
+- `diff_check.txt`: code/tests diff-check exit 0; full-range check
+  `85d3dc83e..HEAD` re-verified exit 0 after evidence commit.
 
 ## Out-of-scope baseline observation
 
