@@ -1,0 +1,331 @@
+{
+ "release": "2.58.375",
+ "task": "R05-RELEASE",
+ "spec": "plans/ADMINBOT-R05-FACTCHECK-ROUTING-UI-SPEC.md",
+ "branch": "release/2.58.375-r05",
+ "generated_at": "2026-12-21T02:00:28.792964+00:00",
+ "identity": {
+  "base_deployed_2_58_374": "96797a6dc46364b21508398b10d932fd54c3ee6c",
+  "base_master": "d5adfbd45b3d09d26ca3fcd784b470db0df71301",
+  "product_commit": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca",
+  "evidence_head": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca",
+  "evidence_tree": "acb30d7f34dfbc21c74a4244c939730c00acb937",
+  "merged_branches": {
+   "feature/r05-fc-factcheck": "742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d",
+   "feature/r05-route-fallback": "a7747fba3bb66669bb8296768f699d2b565c9676",
+   "feature/r05-perf-entry": "326570d523f77393eda1cfd787d165805c441728",
+   "feature/r05-fx-effects": "259f276b06c989e0ebb8d5bdf4ddbbc27b2c82ae",
+   "feature/r05-ux-screens": "f2f0039a87ecd78cef495fd4b62038d2bc0b23e3"
+  },
+  "rollback_targets": {
+   "2.58.374": "96797a6dc46364b21508398b10d932fd54c3ee6c",
+   "2.58.373": "090e3257dab72a0fbc6dc79f376340762538ed69",
+   "2.58.372": "5db1a45e0ed1a470e4fcd5d77f6a8b96871c277a",
+   "2.58.371": "cc53e3ebc222a15c6c5569fbc3a1e846eef33450",
+   "2.58.370": "5916748721ed0b97a3010896b46de8d5be0dce48",
+   "2.58.369": "b47fe8682790d2224d04da2c8050e35205934cde"
+  }
+ },
+ "version": "2.58.375",
+ "vendor": {
+  "patches": {
+   "canvas_ui_r04_01": {
+    "original": "web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts",
+    "original_sha256": "3c361a3705d295d6186a0de4b81f9e993627e5033a4f300304b189f7becf65cc",
+    "src": "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+    "src_sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+    "patch": "plans/features/r04-01/evidence/provenance/canvas-ui-ParticleScrollVanilla.ts.r04.patch",
+    "patch_sha256": "c54901207de728641689511692f19e0d0e948ae6b3a4dd570049375765116dac",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   },
+   "canvas_ui_r05_select": {
+    "original": "web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts",
+    "original_sha256": "20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682",
+    "src": "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts",
+    "src_sha256": "e9225a02a6b343923df2e6e35f65ba07926b0abcb680976be4229113394e20f5",
+    "patch": "plans/features/r05-fx/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05.patch",
+    "patch_sha256": "669a3e9657dc54fce4b270389237c1fdb50bc433628637a60d01375f89931bb2",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   },
+   "ascii_rest_r04_02": {
+    "original": "web/static/neural/vendor/ascii-rest/original/heartbeat.ts",
+    "original_sha256": "024be12b4b7cb05b2e368255d8dffe18f1dc6d7580b304726f7f65458ebfa694",
+    "src": "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+    "src_sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+    "patch": "plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch",
+    "patch_sha256": "fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   }
+  },
+  "builds": {
+   "canvas_ui_build": {
+    "entry": "web/static/neural/vendor/canvas-ui/src/index.ts",
+    "bundle": "web/static/neural/vendor/canvas-ui.js",
+    "bundle_sha256": "9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f",
+    "rebuilt_sha256": "9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f",
+    "build_ok": true,
+    "rebuild_byte_identical": true,
+    "esbuild_version": "0.28.2"
+   },
+   "ascii_rest_build": {
+    "entry": "web/static/neural/vendor/ascii-rest/src/index.ts",
+    "bundle": "web/static/neural/vendor/ascii-rest.js",
+    "bundle_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+    "rebuilt_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+    "build_ok": true,
+    "rebuild_byte_identical": true,
+    "esbuild_version": "0.28.2"
+   }
+  }
+ },
+ "product_files": {
+  "web/app.js": {
+   "sha256": "3db8138819c50af4cb548ba0f179e637715ceed33ae49b3948cfa8c80d9f23f7",
+   "bytes": 3501593
+  },
+  "web/index.html": {
+   "sha256": "535820d8e01ba2bcfc405200216b3d2c744de3c476bc7b55bb8b243dafd2d894",
+   "bytes": 1882960
+  },
+  "web/static/neural/neural.css": {
+   "sha256": "9979e818a7bd4e8f76c827344f472e138fde9cd4bdd536d9331746e962683a3d",
+   "bytes": 174666
+  },
+  "web/static/neural/neural-scene.js": {
+   "sha256": "2ea9b96892ebf0a3b8f3d0f7060c6456a24f52d511626b918546613f550e13f4",
+   "bytes": 227111
+  },
+  "web/static/neural/neural-console.js": {
+   "sha256": "e30d7c4475530fd4a002363ac2b50a2448dff7ed579c3f914f92ab0736063477",
+   "bytes": 76481
+  },
+  "web/static/neural/vendor/canvas-ui.js": {
+   "sha256": "9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f",
+   "bytes": 194230
+  },
+  "web/static/neural/vendor/ascii-rest.js": {
+   "sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+   "bytes": 77919
+  },
+  "web/static/vendor/vis-network/vis-network.min.js": {
+   "sha256": "f53f833ddb9bf97efe856bb0637d4fe88f39e39999c7e94a4b8afc8de8a1a2e5",
+   "bytes": 688911
+  },
+  "services/status_service.py": {
+   "sha256": "d659d7812ec5676000a76d2b550a7995ee1a8a7bace37cca6195c054deeed50d",
+   "bytes": 99889
+  },
+  "services/provider_routing.py": {
+   "sha256": "d63a9132c74e18a257a40b8252fd100a192f67747101a6c4a8ada19c84415495",
+   "bytes": 57809
+  },
+  "services/factcheck_planner.py": {
+   "sha256": "d273d3eeec27bcbf4d5e724cc835044ceba5a023737f834d343785178292d6fa",
+   "bytes": 264736
+  },
+  "services/factcheck_renderer.py": {
+   "sha256": "210e105725c2b718ac2e44ecdd19820a01525b142012530f57d7f8e13f97ceed",
+   "bytes": 72508
+  },
+  "services/factcheck_service.py": {
+   "sha256": "212134ceeff4126945e77a4dfa7e7eaf9281c54d39d392a88bc908b70e1c5c5a",
+   "bytes": 315151
+  },
+  "services/factcheck_orchestrator.py": {
+   "sha256": "e0f335da01235aa80bcf50c10d80930a3d40bea2457555bf42277511b22e4dcd",
+   "bytes": 154970
+  },
+  "services/mca_random_source.py": {
+   "sha256": "e88f17eecef38a8a84d7aa4846602b2377e068e44baa50fe844a1610e342e65d",
+   "bytes": 406597
+  },
+  "config/settings.py": {
+   "sha256": "0437f01a8c6ad50ace3943faf6d7cc882b37397081db088709de49a3929bfab1",
+   "bytes": 412546
+  }
+ },
+ "checks": {
+  "branch": {
+   "pass": true,
+   "detail": "release/2.58.375-r05"
+  },
+  "ref_base_2_58_374": {
+   "pass": true,
+   "detail": "d5adfbd45b3d09d26ca3fcd784b470db0df71301"
+  },
+  "ref_product_commit": {
+   "pass": true,
+   "detail": "4c2eb2ea1e9a45afbbb91de6efba57ed95497cca"
+  },
+  "ref_merged_fc": {
+   "pass": true,
+   "detail": "742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d"
+  },
+  "ref_merged_route": {
+   "pass": true,
+   "detail": "a7747fba3bb66669bb8296768f699d2b565c9676"
+  },
+  "ref_merged_perf": {
+   "pass": true,
+   "detail": "326570d523f77393eda1cfd787d165805c441728"
+  },
+  "ref_merged_fx": {
+   "pass": true,
+   "detail": "259f276b06c989e0ebb8d5bdf4ddbbc27b2c82ae"
+  },
+  "ref_merged_ux": {
+   "pass": true,
+   "detail": "f2f0039a87ecd78cef495fd4b62038d2bc0b23e3"
+  },
+  "ref_deployed_2_58_374": {
+   "pass": true,
+   "detail": "96797a6dc"
+  },
+  "ref_rollback_2_58_373": {
+   "pass": true,
+   "detail": "090e3257dab72a0fbc6dc79f376340762538ed69"
+  },
+  "app_version": {
+   "pass": true,
+   "detail": "2.58.375"
+  },
+  "param_meta_version": {
+   "pass": true,
+   "detail": ""
+  },
+  "param_meta_head": {
+   "pass": true,
+   "detail": "4c2eb2ea1"
+  },
+  "runtime_tests_match_product_commit": {
+   "pass": true,
+   "detail": []
+  },
+  "canvas_ui_r04_01": {
+   "pass": true,
+   "detail": {
+    "original": "web/static/neural/vendor/canvas-ui/original/ParticleScrollVanilla.ts",
+    "original_sha256": "3c361a3705d295d6186a0de4b81f9e993627e5033a4f300304b189f7becf65cc",
+    "src": "web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts",
+    "src_sha256": "b191ad647a7f6a21ab6a6d9ad2574cc94ebd2e38133855eae3dc93eb1d7b4190",
+    "patch": "plans/features/r04-01/evidence/provenance/canvas-ui-ParticleScrollVanilla.ts.r04.patch",
+    "patch_sha256": "c54901207de728641689511692f19e0d0e948ae6b3a4dd570049375765116dac",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   }
+  },
+  "canvas_ui_r05_select": {
+   "pass": true,
+   "detail": {
+    "original": "web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts",
+    "original_sha256": "20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682",
+    "src": "web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts",
+    "src_sha256": "e9225a02a6b343923df2e6e35f65ba07926b0abcb680976be4229113394e20f5",
+    "patch": "plans/features/r05-fx/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05.patch",
+    "patch_sha256": "669a3e9657dc54fce4b270389237c1fdb50bc433628637a60d01375f89931bb2",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   }
+  },
+  "ascii_rest_r04_02": {
+   "pass": true,
+   "detail": {
+    "original": "web/static/neural/vendor/ascii-rest/original/heartbeat.ts",
+    "original_sha256": "024be12b4b7cb05b2e368255d8dffe18f1dc6d7580b304726f7f65458ebfa694",
+    "src": "web/static/neural/vendor/ascii-rest/src/pieces/heartbeat.ts",
+    "src_sha256": "4684add63fe75c6cf5eca8c9129f538f2a5f0942c72371afbb754e1a5b3cac75",
+    "patch": "plans/features/r04-02/evidence/provenance/ascii-rest-heartbeat.ts.r04.patch",
+    "patch_sha256": "fe9535a04b8e7e3cda323fe1dbe5f3f5ccdab225e785f4415dc598031deaed36",
+    "patch_body_equals_trimmed_diff": true,
+    "patch_forward_exact": true,
+    "patch_reverse_exact": true
+   }
+  },
+  "canvas_ui_build": {
+   "pass": true,
+   "detail": {
+    "entry": "web/static/neural/vendor/canvas-ui/src/index.ts",
+    "bundle": "web/static/neural/vendor/canvas-ui.js",
+    "bundle_sha256": "9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f",
+    "rebuilt_sha256": "9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f",
+    "build_ok": true,
+    "rebuild_byte_identical": true,
+    "esbuild_version": "0.28.2"
+   }
+  },
+  "ascii_rest_build": {
+   "pass": true,
+   "detail": {
+    "entry": "web/static/neural/vendor/ascii-rest/src/index.ts",
+    "bundle": "web/static/neural/vendor/ascii-rest.js",
+    "bundle_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+    "rebuilt_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+    "build_ok": true,
+    "rebuild_byte_identical": true,
+    "esbuild_version": "0.28.2"
+   }
+  },
+  "unchanged_vs_2_58_374_base:web/static/neural/vendor/canvas-ui/original": {
+   "pass": true,
+   "detail": ""
+  },
+  "unchanged_vs_2_58_374_base:web/static/neural/vendor/ascii-rest/original": {
+   "pass": true,
+   "detail": ""
+  },
+  "unchanged_vs_2_58_374_base:web/static/neural/vendor/canvas-ui/LICENSE.md": {
+   "pass": true,
+   "detail": ""
+  },
+  "unchanged_vs_2_58_374_base:web/static/neural/vendor/ascii-rest/LICENSE": {
+   "pass": true,
+   "detail": ""
+  },
+  "canvas_bundle_has_both_r04_and_r05_patches": {
+   "pass": true,
+   "detail": ""
+  },
+  "canvas_provenance_hashes_and_release": {
+   "pass": true,
+   "detail": ""
+  },
+  "ascii_provenance_hashes": {
+   "pass": true,
+   "detail": ""
+  },
+  "vis_preload_template_before_app": {
+   "pass": true,
+   "detail": ""
+  },
+  "vis_asset_sha12": {
+   "pass": true,
+   "detail": "f53f833ddb9b"
+  },
+  "fixture_version:plans/features/r05-fx/evidence/scripts/fixture_server.py": {
+   "pass": true,
+   "detail": ""
+  },
+  "fixture_version:plans/features/r05-perf/evidence/scripts/fixture_server.py": {
+   "pass": true,
+   "detail": ""
+  },
+  "fixture_version:plans/features/r05-ux/evidence/scripts/fixture_server.py": {
+   "pass": true,
+   "detail": ""
+  },
+  "fixture_version:plans/features/r05-release/evidence/scripts/fixture_server.py": {
+   "pass": true,
+   "detail": ""
+  }
+ },
+ "ok": true,
+ "failed": []
+}
