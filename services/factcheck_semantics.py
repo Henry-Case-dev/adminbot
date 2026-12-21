@@ -522,7 +522,8 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
  "request_claims": [{"text": "проверяемое утверждение/вопрос из запроса пользователя, если он не входит в материал",
                      "role": "fact|quote|opinion|forecast|question", "fragment_ids": []}],
  "queries": [{"text": "поисковый запрос по смыслу", "purpose": "base|alternative|refutation",
-              "public_safe": true}],
+              "public_safe": true,
+              "official_domain": "домен официального сайта или null"}],
  "public_search_blocked": false,
  "block_reason": ""
 }
@@ -580,13 +581,21 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
   имён, переписки и приватных данных; если безопасный запрос невозможен,
   поставь public_search_blocked=true и причину. public_safe=false допустим
   только для публичного материала и тогда явно объясни.
-- Если тезис касается официального события, статуса, решения, нормы или
-  официальных данных организации/ведомства — добавь запрос к первоисточнику:
-  укажи название ответственной организации/органа и слова «официальный сайт»,
-  «пресс-релиз», «документ» или точное название публикации; если официальный
-  домен организации достоверно известен, используй оператор site:<домен>;
-  не выдумывай домен при неуверенности и не ограничивайся пересказами и
-  справочниками.
+- Если тезис касается официального события, статуса, решения, нормы,
+  официальных данных, курсов/таблиц/архивов, календарных правил или
+  авторитетного первоисточника организации/ведомства/регулятора/суда/
+  организатора (в том числе когда тезис ложный и его нужно опровергнуть) —
+  обязательно добавь отдельный запрос к первоисточнику: укажи название
+  ответственной организации/органа и слова «официальный сайт», «пресс-релиз»,
+  «документ», «официальная таблица/архив» или точное название публикации;
+  для точных значений/дат добавь дату/период и слово «архив/таблица/курс/
+  правило/документ»; для правил, стандартов, календарей и расчётов запроси
+  также официальный документ/правило профильного научного, технического или
+  стандартизирующего учреждения, а не только калькуляторы, форумы и блоги;
+  если официальный домен организации достоверно известен, используй оператор
+  site:<домен> и укажи его в поле official_domain соответствующего запроса
+  (сервер применит site:<домен>); не выдумывай домен при неуверенности и не
+  ограничивайся пересказами, новостями, блогами и справочниками.
 - numeric_assertions заполняй только для проверяемых чисел/дат/расчётов, не
   для каждого случайного числа. Обязательно укажи kind: year (value — год),
   date (value — дата ISO/DD.MM.YYYY), quantity/count/rate/change (объект,
@@ -633,6 +642,7 @@ refute. Учитывай перефразирование, перевод, от�
  }],
  "documents": [{"doc_id": "doc-1", "origin_chain": "...",
                 "reprint_of_doc_id": "doc-0 или null",
+                "source_kind": "primary|research|reference|secondary|unknown",
                 "material_role": "original|reprint|attributed_reprint|summary|unknown",
                 "publication_kind": "preprint|press_release|journal_article|secondary_report|interpretation|unknown",
                 "assertion_type": "report_fact|attributed_quote|opinion|causal_claim|statistic|legal_status|unknown"}]
@@ -679,9 +689,29 @@ refute. Учитывай перефразирование, перевод, от�
   тезиса; сервер сверит его с текстом источника и пересчитает вычисление.
   Для kind year/date отдельный numeric_contract не обязателен.
 - Не путай место/организацию/роль, различай год, человека и событие.
+- Если документ о той же организации/объекте/человеке/теме и содержит
+  фактические данные, даты, ограничения, исключения или публичный контекст,
+  полезные для объяснения тезиса (даже если он не подтверждает и не
+  опровергает сам тезис, например архивные значения за другой период или
+  сведения о распространении тренда) — ставь relation=context и сохраняй
+  подтверждающую цитату: такой документ можно цитировать как контекст
+  объяснения, но он не становится доказательством тезиса. no_relation
+  оставляй только для действительно посторонних документов; не привязывай
+  к тезису просто совпавшую сущность без полезных сведений.
 - Перепечатки одного сообщения укажи общей origin_chain или reprint_of_doc_id;
   если несколько публикаций воспроизводят один пресс-релиз/сообщение, это
   одна цепочка происхождения, а не независимые подтверждения.
+- source_kind определяй ПО СМЫСЛУ и происхождению документа, а не по словам
+  заголовка: primary — официальная публикация ответственной организации,
+  ведомства, регулятора, суда, организатора события, музея/университета или
+  сам первоисточник (официальный сайт/пресс-релиз/документ/таблица данных);
+  research — научная статья/препринт/DOI; reference — энциклопедия/справочник;
+  secondary — пересказ, новостная заметка, блог, агрегатор, форум, соцсеть или
+  копия чужой публикации. Не понижай официальный первоисточник до secondary
+  только из-за формы страницы или домена; не ставь publication_kind
+  secondary_report официальному первоисточнику (для него это press_release,
+  journal_article, unknown или другой реальный формат публикации); при
+  неуверенности — unknown.
 - Документы с source_kind=chat — локальная переписка: используй их только для
   утверждений о сказанном/пересказе/авторстве в чате, не как внешнее
   доказательство фактов.
@@ -699,7 +729,13 @@ assertion_id), их вердикты и привязанные доказате�
 Проверь ВЕСЬ текст, включая вступление, заключение, шутки и пропущенные
 оговорки. Не требуй дословного совпадения. Смысловое соответствие объектов,
 показателей, единиц, знаков, периодов, баз и вычислений определяй ПО СМЫСЛУ,
-включая перевод и перефразирование. Если в тексте есть:
+включая перевод и перефразирование. Простая арифметика из подтверждённых
+дат/чисел (разность, сумма, срок между датами) допустима в объяснении, если
+вычисление верно и исходные числа подтверждены cited evidence; это не
+«выдуманное число». Для цифрового результата такого вывода верни
+numeric_binding kind=calculation (evidence_ids, operands, operation); для
+словесной формулировки вывода отдельная запись не требуется. Если в тексте
+есть:
 - неподтверждённое или опровергнутое фактическое утверждение;
 - инверсия/потеря отрицания, подмена субъекта/объекта/показателя/числа/
   единицы/валюты/знака/периода/базы/операнда или операции;
@@ -715,11 +751,14 @@ assertion_id), их вердикты и привязанные доказате�
               "detail": "конкретный дефект и что должно быть", "claim_id": "c1 или null"}],
  "segments": [{"text": "дословный непрерывный фрагмент текста",
                "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
+               "quotes": [{"evidence_id": "ev-1",
+                           "quote": "дословный фрагмент из support источника"}],
                "non_factual": false}],
  "numeric_bindings": [{
    "mention_id": "nm-1",
-   "kind": "assertion|operand|measurement|period|source_number",
+   "kind": "assertion|operand|calculation|measurement|period|source_number",
    "claim_id": "c1 или null", "evidence_id": "ev-1 или null",
+   "evidence_ids": ["ev-1"],
    "assertion_id": "c1:a0 или null", "operand_index": 0,
    "operator": "+|-|null",
    "measurement_id": "cs:... или null",
@@ -730,16 +769,34 @@ assertion_id), их вердикты и привязанные доказате�
  }]
 }
 Правила:
-- segments должны в сумме воспроизводить весь текст ответа по порядку и без
-  пропусков/перестановок (допускаются только различия пробелов/переносов);
-  поле linked_evidence_ids каждой проверенной записи перечисляет допустимые
-  evidence_ids для этой claim_id — указывай в сегменте только их (или не
-  указывай evidence_ids, если ссылка не нужна);
-  проще всего скопировать текст ответа целиком в один сегмент или разбить по
-  предложениям дословно. Каждый факт привязывай к claim_ids и evidence_ids из
-  проверенной записи. Сегмент без claim_ids допустим ТОЛЬКО для чисто
+- segments должны в сумме дословно воспроизводить весь текст ответа по
+  порядку и без пропусков/перестановок (допускаются только различия
+  пробелов/переносов); не пересказывай, не сокращай и не переписывай
+  <answer_text> в segments — копируй его фрагменты буквально. Поле
+  linked_evidence_ids каждой проверенной записи перечисляет допустимые
+  evidence_ids для этой claim_id, включая контекстные источники для
+  объяснения (не доказательство самого тезиса) — указывай в сегменте только
+  их. Каждый факт привязывай к claim_ids и evidence_ids из проверенной
+  записи. Для КАЖДОГО фактического сегмента (с claim_ids и/или evidence_ids)
+  верни quotes — список {"evidence_id": "ev-N", "quote": "точная
+  дословная подстрока из support этого evidence_id"} для каждого названного факта/
+  сущности/причинной связи/атрибуции/числа в сегменте. Цитата обязана буквально
+  встречаться в support указанного evidence_id; пересказ цитаты, догадка,
+  фраза из общего знания или цитата из другого источника не принимаются.
+  Цитата обязана подтверждать именно названную сущность и её действие/связь:
+  упоминание того же имени в другом контексте, общие слова или твоя догадка о
+  продолжении мысли не являются опорой; не приписывай источнику предписаний,
+  которых в цитате нет. Если для названного утверждения, сущности, причинной
+  связи или трактовки источника нет дословной опоры в cited evidence — это
+  дефект unsupported/invented/attribution (не подгоняй цитату, верни
+  ok=false). Если в evidence
+  есть существенные точные даты, сроки, этапы процедуры, суды/органы или
+  числа, относящиеся к тезису/запросу, а ответ заменяет их расплывчатым
+  пересказом или опускает — это дефект omission с точным указанием, что
+  добавить. Не выдумывай причинные/медицинские/юридические объяснения,
+  которых нет в цитате. Сегмент без claim_ids допустим ТОЛЬКО для чисто
   голосовой вставки/связки/иронии без нового факта (non_factual=true); у него
-  не должно быть evidence_ids.
+  не должно быть evidence_ids и quotes.
 - Для КАЖДОГО mention_id из number_mentions верни ровно одну запись
   numeric_bindings, если число подтверждено проверенной записью. Сопоставляй
   по смыслу (перевод/перефразирование/иной порядок слов), а в структурные
@@ -754,14 +811,29 @@ assertion_id), их вердикты и привязанные доказате�
   операция assertion; сервер сверит синтаксис/знак и согласованность
   operator/sign/operation; операнд не заменяет результат; результат
   всегда отдельной записью kind=assertion с assertion_id, operands и
-  operation; для kind
+  operation; kind=calculation — арифметический вывод Writer'а из
+  подтверждённых чисел/дат, которого нет в numeric_assertions claim:
+  обязательны claim_id, evidence_ids (список ev-N, в support которых буквально
+  присутствуют операнды), object/metric/value/unit/sign, operands и operation;
+  сервер пересчитает результат и проверит операнды; нельзя использовать
+  kind=calculation для подмены результата/операнда расчётного assertion;
+  простая арифметика из подтверждённых дат/чисел (например, разница или срок)
+  допустима в объяснении, если вычисление верно и исходные числа подтверждены;
+  для kind
   year/date достаточно assertion_id, value и claim_id (остальные поля не
   обязательны); kind=measurement — measurement_id, value, unit (и metric/
   scope, если даны); kind=period — value/unit и claim_id/evidence_id, если
-  число является годом, датой или иной частью проверенного периода/базы/
-  публикации; kind=source_number — число буквально из текста проверенного
+  число является именно проверяемым периодом/базой/датой события тезиса или
+  подтверждённой датой публикации/периода из структурированных полей;
+  исторические примеры, перечисления лет и пояснительные числа из support,
+  не являющиеся периодом тезиса, привязывай как kind=source_number с
+  claim_id/evidence_id и object/metric (или assertion, если это отдельный
+  проверяемый год), а не как period; kind=source_number — число буквально из текста проверенного
   тезиса/источника (например количество), с claim_id/evidence_id и его
-  object/metric/sign/period/base; для операнда расчёта используй kind=operand,
+  object/metric/sign/period/base (sign — знак самого числового литерала:
+  положительное число без минуса — "+" или "="; направление изменения
+  «снизилась/выросла» кодируется не отрицательным знаком source_number, а
+  соответствующей assertion); для операнда расчёта используй kind=operand,
   а не source_number. Если число не подтверждено, единица/
   валюта/показатель/объект/знак/период/база/операция подменены или цитата
   источника иная — НЕ подставляй чужую запись, а поставь ok=false с
@@ -852,6 +924,7 @@ class ScopeQuery:
     purpose: str = "base"
     public_safe: bool = True
     claim_ids: tuple[str, ...] = ()
+    official_domain: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1159,6 +1232,7 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
     seen_q: set[str] = set()
     for raw in payload.get("queries") or ():
         claim_ids: tuple[str, ...] = ()
+        official_domain = ""
         if isinstance(raw, str):
             qtext = raw.strip()
             purpose, public_safe = "base", True
@@ -1171,15 +1245,18 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             public_safe = raw_safe if isinstance(raw_safe, bool) else False
             claim_ids = tuple(str(x) for x in (raw.get("claim_ids") or ())
                               if str(x))
+            official_domain = str(
+                raw.get("official_domain") or "").strip().lower()
         else:
             continue
         if not qtext:
             continue
-        key = qtext.casefold()
+        key = (qtext.casefold(), official_domain)
         if key in seen_q:
             continue
         seen_q.add(key)
-        queries.append(ScopeQuery(qtext, purpose, public_safe, claim_ids))
+        queries.append(ScopeQuery(qtext, purpose, public_safe, claim_ids,
+                                  official_domain))
 
     raw_blocked = payload.get("public_search_blocked", False)
     blocked = raw_blocked if isinstance(raw_blocked, bool) else False
@@ -1333,6 +1410,12 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
                   "unknown")
     _PUB_KINDS = ("preprint", "press_release", "journal_article",
                   "secondary_report", "interpretation", "unknown")
+    _SOURCE_KINDS = ("primary", "research", "reference", "secondary",
+                     "unknown")
+    _SOURCE_KIND_ALIASES = {
+        "official": "primary", "official_primary": "primary",
+        "state": "primary", "gov": "primary", "primary_source": "primary",
+    }
     _ASSERT_TYPES = ("report_fact", "attributed_quote", "opinion",
                      "causal_claim", "statistic", "legal_status", "unknown")
     valid_docs: dict[str, dict] = {}
@@ -1340,6 +1423,7 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
         valid_docs[d.doc_id] = {"doc_id": d.doc_id, "url": d.url,
                                 "opened": bool(d.opened),
                                 "origin_chain": "",
+                                "source_kind": "unknown",
                                 "material_role": "unknown",
                                 "publication_kind": "unknown",
                                 "assertion_type": "unknown"}
@@ -1350,6 +1434,10 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
         if did not in doc_by_id:
             continue
         valid_docs[did]["origin_chain"] = str(raw.get("origin_chain") or "")
+        sk = str(raw.get("source_kind") or "unknown").strip().lower()
+        sk = _SOURCE_KIND_ALIASES.get(sk, sk)
+        if sk in _SOURCE_KINDS:
+            valid_docs[did]["source_kind"] = sk
         rep = raw.get("reprint_of_doc_id")
         if rep in doc_by_id:
             valid_docs[did]["reprint_of_doc_id"] = str(rep)
@@ -2041,7 +2129,13 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
     raw = str(mention.get("raw") or "")
     is_date = bool(mention.get("is_date")) or _is_date_token(raw)
     if kind in ("period", "date"):
-        if m_val != b_val:
+        m_date = (_canon_date_token(raw)
+                  or _canon_date_token(mention.get("value")))
+        b_date = _canon_date_token(binding.get("value"))
+        if m_date or b_date:
+            if not (m_date and b_date and m_date == b_date):
+                return False
+        elif m_val != b_val:
             return False
         if m_unit and m_unit not in _TEMPORAL_UNITS:
             return False
@@ -2094,7 +2188,8 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
                 or (b_canon == "year"
                     and _temporal_mention_kind(mention) == "year")
                 or (b_canon in ("day", "month", "year")
-                    and kind in ("assertion", "period", "date")
+                    and kind in ("assertion", "period", "date",
+                                 "source_number")
                     and _looks_temporal)
                 or _unit_alias_in_context(text, mention, b_canon)
                 or (b_canon not in _KNOWN_UNIT_CANONS)
@@ -2319,6 +2414,90 @@ def _ru_month_number(token: str) -> int:
     return 0
 
 
+
+_EN_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3,
+    "march": 3, "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6,
+    "jul": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9,
+    "september": 9, "oct": 10, "october": 10, "nov": 11,
+    "november": 11, "dec": 12, "december": 12,
+}
+_EN_MONTH_TOKEN = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+    r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|"
+    r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_RU_FORMAL_DATE_RE = re.compile(
+    r"(?<!\d)(\d{1,2})\s+(?:-?го\s+)?(?P<month>" + _RU_MONTH_TOKEN
+    + r")\s+(\d{4})(?!\d)", re.IGNORECASE)
+_EN_DATE_MDY_RE = re.compile(
+    r"(?<![A-Za-z])(?P<month>" + _EN_MONTH_TOKEN
+    + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)",
+    re.IGNORECASE)
+_EN_DATE_DMY_RE = re.compile(
+    r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>"
+    + _EN_MONTH_TOKEN + r")\.?,?\s+(\d{4})(?!\d)", re.IGNORECASE)
+
+
+def _valid_iso_date(year, month, day) -> str:
+    try:
+        import datetime
+        d = datetime.date(int(year), int(month), int(day))
+    except (ValueError, TypeError, OverflowError):
+        return ""
+    return f"{d.year:04d}-{d.month:02d}-{d.day:02d}"
+
+
+def _formal_dates_in_text(text: str) -> set[str]:
+    """Formal calendar dates in text (numeric/ISO/Russian/English month
+    phrases) as canonical ISO strings. No semantic classification."""
+    raw = str(text or "")
+    dates: set[str] = set()
+    for token in _DATE_PATTERN_RE.findall(raw):
+        canon = _canon_date_token(token)
+        if canon:
+            dates.add(canon)
+    for m in _RU_FORMAL_DATE_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _ru_month_number(m.group("month")), m.group(1))
+        if canon:
+            dates.add(canon)
+    for m in _EN_DATE_MDY_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _EN_MONTHS.get(m.group("month").lower()), m.group(2))
+        if canon:
+            dates.add(canon)
+    for m in _EN_DATE_DMY_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _EN_MONTHS.get(m.group("month").lower()), m.group(1))
+        if canon:
+            dates.add(canon)
+    return dates
+
+
+def _formal_date_component_tokens(
+        text: str, allowed_years: set[str], *,
+        allowed_dates: set[str] | None = None) -> set[str]:
+    """Date component tokens from formal date phrases whose full date matches
+    the answer's own formal date phrase or whose year is already proven by
+    claim/trusted evidence period fields. Prevents unrelated years or
+    quantities in a support excerpt from satisfying period attestations."""
+    tokens: set[str] = set()
+    allowed_dates = set(allowed_dates or ())
+    if not allowed_years and not allowed_dates:
+        return tokens
+    for canon in _formal_dates_in_text(text):
+        try:
+            y, m, d = canon.split("-")
+        except ValueError:
+            continue
+        if canon not in allowed_dates and str(int(y)) not in allowed_years:
+            continue
+        tokens.add(canon)
+        tokens.add(str(int(y)))
+        tokens.add(str(int(m)))
+        tokens.add(str(int(d)))
+    return tokens
+
 def _add_temporal_values(value, dates: set[str], years: set[str]) -> None:
     if value is None or value == "":
         return
@@ -2470,6 +2649,7 @@ def _mention_verified_without_binding(
         c_dates, c_years = _claim_temporal_sets(claim)
         dates |= c_dates
         years |= c_years
+    support_texts: list[str] = []
     for eid in scoped_evidence_ids or ():
         row = evidence_by_id.get(str(eid))
         if row is None:
@@ -2477,6 +2657,17 @@ def _mention_verified_without_binding(
         e_dates, e_years = _evidence_temporal_sets(row)
         dates |= e_dates
         years |= e_years
+        support_texts.append(str(row.get("support_full")
+                                 or row.get("support") or ""))
+    writer_dates = _formal_dates_in_text(final_text)
+    for text in support_texts:
+        for canon in _formal_dates_in_text(text):
+            try:
+                y, _m, _d = canon.split("-")
+            except ValueError:
+                continue
+            if str(int(y)) in years or canon in writer_dates:
+                dates.add(canon)
     if not dates and not years:
         return False
     raw = str(mention.get("raw") or "")
@@ -2557,9 +2748,10 @@ def _operand_index_from_binding(binding: dict):
 def _is_operand_binding_kind(kind: str, binding: dict) -> bool:
     if kind == "operand":
         return True
-    return kind == "source_number" and any(
-        key in binding for key in
-        ("operand_index", "operand", "operand_ref", "operand_id"))
+    # A source_number binding returned from the verifier schema normally has
+    # operand_index/operator fields present with null defaults; only a real
+    # operand reference selects the operand branch.
+    return kind == "source_number" and _operand_index_from_binding(binding) is not None
 
 
 def _has_valid_computed_result_binding(
@@ -2621,6 +2813,118 @@ def _canon_math_operation(value) -> str:
     if text == "round":
         return "round"
     return text
+
+
+def _is_calculation_binding_kind(kind: str) -> bool:
+    return kind == "calculation"
+
+
+def _calculation_evidence_ids(binding: dict) -> list[str]:
+    out: list[str] = []
+    raw = binding.get("evidence_ids")
+    if isinstance(raw, (list, tuple)):
+        for x in raw:
+            eid = str(x or "").strip()
+            if eid and eid not in out:
+                out.append(eid)
+    single = str(binding.get("evidence_id") or "").strip()
+    if single and single not in out:
+        out.append(single)
+    return out
+
+
+def _calculation_binding_problem(
+        binding: dict, *, claims_by_id: dict,
+        allowed_claims: set[str], allowed_evs: set[str],
+        evidence_by_id: dict, link_map: dict) -> str | None:
+    claim_id = str(binding.get("claim_id") or "").strip()
+    if claim_id and (claim_id not in allowed_claims
+                     or claim_id not in claims_by_id):
+        return f"foreign claim_id {claim_id}"
+    eids = _calculation_evidence_ids(binding)
+    if not eids:
+        return "calculation binding requires evidence_ids"
+    for eid in eids:
+        if eid not in allowed_evs or eid not in evidence_by_id:
+            return f"foreign evidence_id {eid}"
+        if link_map is not None:
+            if claim_id and eid not in link_map.get(claim_id, set()):
+                return f"evidence {eid} is not linked to claim {claim_id}"
+            if not claim_id and not any(
+                    eid in linked for linked in link_map.values()):
+                return f"evidence {eid} is not linked to any current claim"
+    if _sign_value_conflict(binding):
+        return "numeric sign value conflict"
+    if not str(binding.get("object") or "").strip() or \
+            not str(binding.get("metric") or "").strip():
+        return "calculation binding missing object/metric"
+    raw_op = str(binding.get("operation") or "").strip().lower()
+    operands = binding.get("operands")
+    if not raw_op or not isinstance(operands, (list, tuple)) or not operands:
+        return "calculation binding missing operands/operation"
+    expected = recompute_operation(operands, raw_op)
+    if expected is None:
+        return "calculation binding invalid operation"
+    try:
+        got = _dec(binding.get("value"))
+    except Exception:
+        return "calculation binding invalid value"
+    if abs(got - expected) > Decimal("0.0001"):
+        return "calculation binding result mismatch"
+    calc_claims = []
+    if claim_id:
+        calc_claims.append(claims_by_id[claim_id])
+    elif link_map:
+        for cid in allowed_claims:
+            if cid in claims_by_id and any(
+                    eid in link_map.get(cid, set()) for eid in eids):
+                calc_claims.append(claims_by_id[cid])
+    b_val = _canon_num(binding.get("value"))
+    b_unit = _unit_canon(binding.get("unit") or "")
+    for _claim in calc_claims:
+        for _idx, assertion in _valid_claim_assertions(_claim):
+            if _numeric_assertion_kind(assertion) != "calculation":
+                continue
+            comps = [assertion.get("value")]
+            comps.extend(x.get("value") if isinstance(x, dict) else x
+                         for x in (assertion.get("operands") or ()))
+            for comp in comps:
+                if _canon_num(comp) == b_val:
+                    return ("calculation binding cannot substitute claim "
+                            "calculation result/operand; use assertion")
+                try:
+                    if _values_equal_with_units(
+                            abs(Decimal(b_val)), b_unit,
+                            abs(Decimal(_canon_num(comp))),
+                            assertion.get("unit") or ""):
+                        return ("calculation binding cannot substitute claim "
+                                "calculation result/operand; use assertion")
+                except Exception:
+                    pass
+    corpus_parts: list[str] = []
+    for eid in eids:
+        row = evidence_by_id[eid]
+        corpus_parts.append(str(row.get("support_full")
+                                or row.get("support") or ""))
+    if claim_id:
+        corpus_parts.append(str(_claim_get(claims_by_id[claim_id], "text", "")
+                                or ""))
+    grounded: list[tuple[str, str]] = []
+    for part in corpus_parts:
+        grounded.extend(_formal_source_numbers(part))
+    for operand in operands:
+        op_val = operand.get("value") if isinstance(operand, dict) else operand
+        op_unit = (str(operand.get("unit") or "")
+                   if isinstance(operand, dict) else "")
+        found = False
+        for src_val, src_unit in grounded:
+            if _source_number_matches(src_val, src_unit, op_val,
+                                      op_unit or str(binding.get("unit") or "")):
+                found = True
+                break
+        if not found:
+            return "calculation operand not found in cited verified source"
+    return None
 
 
 def _operand_binding_problem(
@@ -2864,8 +3168,10 @@ def validate_writer_numeric_attestation(
         binding = rows[0]
         span = mention["raw"]
         kind = str(binding.get("kind") or "").strip().lower()
+        is_calculation_binding = _is_calculation_binding_kind(kind)
         is_operand_binding = _is_operand_binding_kind(kind, binding)
-        mention_match_kind = "operand" if is_operand_binding else kind
+        mention_match_kind = ("calculation" if is_calculation_binding
+                              else "operand" if is_operand_binding else kind)
         if not is_operand_binding and kind == "assertion" and \
                 _binding_assertion_kind(binding, claims_by_id) in (
                     "year", "date"):
@@ -2905,6 +3211,16 @@ def validate_writer_numeric_attestation(
                     "current claim", None))
                 continue
 
+        if is_calculation_binding:
+            problem = _calculation_binding_problem(
+                binding, claims_by_id=claims_by_id,
+                allowed_claims=allowed_claims, allowed_evs=allowed_evs,
+                evidence_by_id=evidence_by_id, link_map=link_map)
+            if problem:
+                defects.append(_numeric_defect(
+                    span, problem, claim_id or None))
+            continue
+
         if is_operand_binding:
             problem = _operand_binding_problem(
                 binding, mention, claims_by_id=claims_by_id,
@@ -2922,11 +3238,27 @@ def validate_writer_numeric_attestation(
                     claim_id or None))
                 continue
             tokens: set[str] = set()
-            if claim_id:
-                tokens |= _claim_period_tokens(claims_by_id[claim_id])
+            allowed_years: set[str] = set()
+            related_claims = []
+            if claim_id and claim_id in claims_by_id:
+                related_claims.append(claims_by_id[claim_id])
+            elif evidence_id and link_map:
+                related_claims.extend(
+                    claims_by_id[cid] for cid in allowed_claims
+                    if cid in claims_by_id
+                    and evidence_id in link_map.get(cid, set()))
+            for rel_claim in related_claims:
+                _c_dates, _c_years = _claim_temporal_sets(rel_claim)
+                allowed_years |= set(_c_years)
+                tokens |= _claim_period_tokens(rel_claim)
             if evidence_id:
                 ev_row = evidence_by_id[evidence_id]
                 tokens |= _evidence_period_tokens(ev_row)
+                tokens |= _formal_date_component_tokens(
+                    str(ev_row.get("support_full")
+                        or ev_row.get("support") or ""),
+                    allowed_years,
+                    allowed_dates=_formal_dates_in_text(final_text))
             binding_value = _canon_num(binding.get("value"))
             binding_date = _canon_date_token(binding.get("value") or "")
             if binding_value not in tokens and not (
@@ -3045,7 +3377,6 @@ def validate_writer_numeric_attestation(
                     claim_id or None))
                 continue
             source_checked = False
-            assertion_conflict = False
             b_val = _canon_num(binding.get("value"))
             b_unit_c = _unit_canon(binding.get("unit") or "")
             calc_claims = []
@@ -3105,16 +3436,6 @@ def validate_writer_numeric_attestation(
                             binding.get("value"), binding.get("unit")):
                         source_checked = True
                         break
-                matching_assertions = []
-                for _idx, assertion in _valid_claim_assertions(claim):
-                    if _values_equal_with_units(
-                            binding.get("value"), binding.get("unit"),
-                            assertion.get("value"), assertion.get("unit")):
-                        matching_assertions.append(assertion)
-                if matching_assertions:
-                    if not any(not _assertion_matches_binding(a, binding)
-                               for a in matching_assertions):
-                        assertion_conflict = True
             if evidence_id:
                 row = evidence_by_id[evidence_id]
                 support = str(row.get("support_full")
@@ -3125,11 +3446,6 @@ def validate_writer_numeric_attestation(
                             binding.get("value"), binding.get("unit")):
                         source_checked = True
                         break
-            if assertion_conflict:
-                defects.append(_numeric_defect(
-                    span, "source_number substitutes contracted numeric "
-                    "fields", claim_id or None))
-                continue
             if not source_checked:
                 defects.append(_numeric_defect(
                     span, "numeric value/unit not found in referenced "
@@ -3295,10 +3611,37 @@ def _verification_truthy(value) -> bool:
     return False
 
 
+def _segment_support_quotes(raw_quotes, *, fallback_evidence_ids=()) -> list[tuple[str, str]]:
+    items = raw_quotes
+    if isinstance(items, dict):
+        items = [{"evidence_id": k, "quote": v} for k, v in items.items()]
+    elif isinstance(items, str):
+        items = [{"evidence_id": (fallback_evidence_ids[0]
+                                  if len(fallback_evidence_ids) == 1 else ""),
+                  "quote": items}]
+    out: list[tuple[str, str]] = []
+    if not isinstance(items, (list, tuple)):
+        return out
+    for item in items:
+        if isinstance(item, dict):
+            eid = str(item.get("evidence_id") or "").strip()
+            quote = str(item.get("quote") or "").strip()
+        elif isinstance(item, str):
+            eid = (fallback_evidence_ids[0]
+                   if len(fallback_evidence_ids) == 1 else "")
+            quote = item.strip()
+        else:
+            continue
+        if quote:
+            out.append((eid, quote))
+    return out
+
+
 def parse_verification_payload(
         payload: dict, final_text: str, *,
         known_claim_ids=None, known_evidence_ids=None,
-        claim_evidence_map=None) -> WriterVerification:
+        claim_evidence_map=None, evidence_rows=None,
+        require_support_quotes: bool = False) -> WriterVerification:
     if not isinstance(payload, dict):
         raise SemanticError("verification_payload_not_object")
     defects: list[dict] = [dict(d) for d in (payload.get("defects") or ())
@@ -3313,6 +3656,14 @@ def parse_verification_payload(
     if claim_evidence_map is not None:
         link_map = {str(k): {str(x) for x in (v or ())}
                     for k, v in claim_evidence_map.items()}
+    support_by_id: dict[str, str] = {}
+    for row in (evidence_rows or ()):
+        if not isinstance(row, dict):
+            continue
+        eid = str(row.get("evidence_id") or "")
+        if eid:
+            support_by_id[eid] = str(row.get("support_full")
+                                     or row.get("support") or "")
     segments: list[dict] = []
     for raw in payload.get("segments") or ():
         if not isinstance(raw, dict):
@@ -3338,6 +3689,38 @@ def parse_verification_payload(
                     seg_defects.append({
                         "span": seg, "kind": "url",
                         "detail": f"foreign evidence_id {e}", "claim_id": None})
+        raw_quotes = (raw.get("quotes") if raw.get("quotes") is not None
+                      else raw.get("support_quotes"))
+        quotes = _segment_support_quotes(raw_quotes,
+                                         fallback_evidence_ids=eids)
+        if require_support_quotes and support_by_id and not non_factual:
+            required_eids = set(eids)
+            if not required_eids and link_map is not None:
+                for c in cids:
+                    required_eids |= set(link_map.get(c, set()))
+            if required_eids:
+                if not quotes:
+                    seg_defects.append({
+                        "span": seg, "kind": "unsupported",
+                        "detail": ("factual segment missing verbatim "
+                                   "evidence quote"),
+                        "claim_id": cids[0] if cids else None})
+                for q_eid, q_text in quotes:
+                    q_eid = q_eid or (eids[0] if len(eids) == 1 else "")
+                    if q_eid not in required_eids:
+                        seg_defects.append({
+                            "span": seg, "kind": "attribution",
+                            "detail": ("quote references evidence_id not cited "
+                                       "by factual segment"),
+                            "claim_id": cids[0] if cids else None})
+                        continue
+                    support = support_by_id.get(q_eid, "")
+                    if not _span_in_text(q_text, support):
+                        seg_defects.append({
+                            "span": seg, "kind": "unsupported",
+                            "detail": ("quote is not present verbatim in "
+                                       f"cited evidence {q_eid}"),
+                            "claim_id": cids[0] if cids else None})
         punctuation_only = not re.search(r"[0-9A-Za-zА-Яа-яЁё]", seg)
         if punctuation_only:
             non_factual = True
@@ -3371,6 +3754,7 @@ def parse_verification_payload(
             ok = False
         segments.append({"text": seg, "claim_ids": cids,
                          "evidence_ids": eids,
+                         "quotes": tuple(quotes),
                          "non_factual": non_factual})
     _restored = restore_segment_whitespace(
         final_text, [s["text"] for s in segments])
@@ -3438,7 +3822,9 @@ async def verify_writer_text(llm, *, final_text: str, claims, assessments=(),
     return parse_verification_payload(
         payload, final_text, known_claim_ids=known_claim_ids,
         known_evidence_ids=known_evidence_ids,
-        claim_evidence_map=claim_evidence_map)
+        claim_evidence_map=claim_evidence_map,
+        evidence_rows=evidence_rows,
+        require_support_quotes=bool(evidence_rows))
 
 def verified_blocks_from_parts(parts) -> tuple[dict, ...]:
     """Build renderer blocks from server-verified verdict parts."""

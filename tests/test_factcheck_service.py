@@ -4,6 +4,7 @@ build_user_content: XML-структура, is_forward/forward_source, user_hint
 опционален, escape_xml_text. check_claim: пайплайн aggregator→LLM→cleanup,
 подстановка {max_symbols}, проброс ошибок.
 """
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -12,6 +13,7 @@ from config.settings import settings
 from services.factcheck_service import FactCheckService
 from services.llm_client import LLMBadResponseError, LLMError
 from services.search_aggregator import AllSearchEnginesFailedException
+
 
 
 class TestBuildUserContent:
@@ -117,10 +119,10 @@ class _SemanticLLM:
         if step == "semantic_verify_writer":
             am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
             txt = am.group(1) if am else ""
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": ["c1"],
-                              "evidence_ids": ["ev-1"]}]})
+                              "evidence_ids": ["ev-1"]}]}, msg))
         return "{}"
 
 

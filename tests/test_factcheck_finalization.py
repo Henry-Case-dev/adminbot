@@ -25,6 +25,7 @@ L2 Verbalizer → Renderer, а не наличие констант:
 TEST-LIFECYCLE: CONTRACT owner=S16-FC-FINALIZE (SFC-9-01..9-04, SFC-10-06).
 """
 from __future__ import annotations
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 
 import hashlib
 import json
@@ -60,6 +61,7 @@ PROMPT_SEALS = {
     "FACTCHECK_SYSTEM_PROMPT": "dcbd765fb860",
     "FACTCHECK_CRITIQUE_DIRECTIVE": "cfcd9009df17",
 }
+
 
 
 class RecordingLLM:
@@ -99,10 +101,10 @@ class RecordingLLM:
             msg = str(messages[-1]["content"])
             am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
             txt = am.group(1) if am else ""
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": ["c1"],
-                              "evidence_ids": []}]}, ensure_ascii=False)
+                              "evidence_ids": []}]}, msg), ensure_ascii=False)
         if step in ("temporal_verdict", "temporal_fallback"):
             return self.analyst
         if step == "temporal_validator":

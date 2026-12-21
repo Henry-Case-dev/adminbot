@@ -170,9 +170,11 @@ def _active(writer_text, verifier_payload, *, claim_text,
                 answer = re.search(
                     r"<answer_text>(.*?)</answer_text>", msg, re.S).group(1)
                 payload = dict(verifier_payload)
+                import tests.test_p0_r05_fc_round4_numeric as _r4
                 payload["segments"] = [{
                     "text": answer, "claim_ids": ["c1"],
-                    "evidence_ids": ["ev-1"]}]
+                    "evidence_ids": ["ev-1"],
+                    "quotes": _r4._quotes_for_prompt(msg, ["ev-1"])}]
                 return json.dumps(payload, ensure_ascii=False)
             return await super().generate(messages, **kw)
 

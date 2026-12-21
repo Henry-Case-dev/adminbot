@@ -200,9 +200,11 @@ def test_active_writer_split_segments_missing_boundary_space_accept():
                     "ok": True, "defects": [],
                     "segments": [
                         {"text": "Компания снизила выбросы на 10%",
-                         "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+                         "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
+                         "quotes": r4._quotes_for_prompt(msg, ["ev-1"])},
                         {"text": "в 2024 году.",
-                         "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+                         "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
+                         "quotes": r4._quotes_for_prompt(msg, ["ev-1"])},
                     ],
                     "numeric_bindings": bindings,
                 }, ensure_ascii=False)
@@ -267,7 +269,10 @@ async def test_writer_rejection_trace_reason_is_specific_not_temporal_fallback()
                                  "detail": "generic semantic defect",
                                  "claim_id": "c1"}],
                     "segments": [{"text": claim, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": r4._quotes_for_prompt(
+                                      str((messages or [{}])[-1].get("content") or ""),
+                                      ["ev-1"])}],
                     "numeric_bindings": [],
                 }, ensure_ascii=False)
             return await super().generate(messages, **kw)

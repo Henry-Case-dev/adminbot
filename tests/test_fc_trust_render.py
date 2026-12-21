@@ -173,12 +173,12 @@ class TestPublicationKindLabels:
         ("https://www.nature.com/articles/s41586-026-00001-1", "research",
          "journal_article", "исследование, научная статья"),
         ("https://www.eurekalert.org/news-releases/123", "secondary",
-         "press_release", "пересказ, пресс-релиз — не прямое доказательство"),
+         "press_release", "пересказ (пресс-релиз — не прямое доказательство)"),
         ("https://example.org/story/2026/01/markets", "secondary",
          "secondary_report", "пересказ"),
         ("https://example.org/opinion/2026/what-we-think", "secondary",
-         "interpretation", "пересказ, авторская интерпретация — не прямое "
-                           "доказательство"),
+         "interpretation", "пересказ (авторская интерпретация — не "
+                           "прямое доказательство)"),
     ])
     def test_part_cite_carries_russian_publication_label(
             self, url, source_kind, pub_kind, label):
@@ -204,7 +204,7 @@ class TestPublicationKindLabels:
             claims=(_claim("c1", _evidence("ev-1", url, "press_release")),))
         p = fr.render_factcheck(
             _presentation(text="Краткий вывод.", links=(url,)), v)
-        assert ("— пересказ, пресс-релиз — не прямое доказательство"
+        assert ("— пересказ (пресс-релиз — не прямое доказательство)"
                 in fr.visible_text(p.text))
 
     def test_non_direct_label_does_not_upgrade_direct_look(self):

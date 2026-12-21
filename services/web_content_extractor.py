@@ -550,6 +550,57 @@ class WebContentExtractor:
             safe_error=last_safe_error
         )
 
+    async def extract_cloud(self, target_url: str,
+                            *, ceiling: int | None = None
+                            ) -> ExtractedDocument:
+        """Try existing cloud extraction providers (Tavily / Exa) without a
+        second SafeFetcher attempt.  Used only as an alternative when the
+        primary fetch failed or returned a JS/challenge/error placeholder."""
+        last_safe_error = None
+        tried: list[str] = []
+        for name, fn, key in (
+                ("tavily", self._extract_tavily, self._tavily_api_key),
+                ("exa", self._extract_exa, self._exa_api_key)):
+            if key is not None and not str(key).strip():
+                continue
+            started = time.monotonic()
+            try:
+                payload = await fn(target_url)
+                if isinstance(payload, tuple) and len(payload) == 4:
+                    text, links, published_at, published_source = payload
+                else:
+                    text, links, published_at, published_source = (
+                        payload, (), "", "")
+                stripped = str(text or "").strip()
+                if not stripped:
+                    raise ValueError("empty cloud content")
+                tried.append(f"{name}:ok")
+                logger.info(
+                    "[web_extractor] cloud level ok | provider=%s | "
+                    "latency_ms=%.0f | chars=%d",
+                    name, (time.monotonic() - started) * 1000.0,
+                    len(stripped))
+                return self._finalize_document(
+                    target_url, stripped, name, links, published_at,
+                    published_source, ceiling, tuple(tried),
+                    short_content=len(stripped) <= _MIN_CONTENT_CHARS)
+            except safe_fetch.SafeFetchError as exc:
+                last_safe_error = exc
+                if exc.code in _POLICY_BLOCK_CODES:
+                    raise WebContentExtractionFailedException(
+                        f"destination blocked | code={exc.code}",
+                        safe_error=exc) from exc
+                tried.append(f"{name}:{exc.code}")
+            except Exception as exc:
+                tried.append(f"{name}:{type(exc).__name__}")
+                logger.warning(
+                    "[web_extractor] cloud level failed | provider=%s | "
+                    "error=%s", name, exc)
+        raise WebContentExtractionFailedException(
+            f"all cloud extraction levels failed | "
+            f"url={safe_fetch.mask_url(target_url)}",
+            safe_error=last_safe_error)
+
     async def _extract_dvach_document(self, target_url: str,
                                       ceiling: int | None
                                       ) -> ExtractedDocument:

@@ -1430,6 +1430,14 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
             qtext = str(getattr(q, "text", "") or "").strip()
             if not qtext:
                 continue
+            official_domain = str(
+                getattr(q, "official_domain", "") or "").strip().lower()
+            if official_domain and re.fullmatch(
+                    r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+                    r"(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+",
+                    official_domain) and \
+                    f"site:{official_domain}" not in qtext.casefold():
+                qtext = f"{qtext} site:{official_domain}"
             key = qtext.casefold()
             if key in seen_q:
                 continue
@@ -1697,7 +1705,11 @@ _PAGE_UNAVAILABLE_RE = re.compile(
     r"payment_required|we're working on getting this fixed|"
     r"please enable javascript|javascript\s+is\s+disabled|"
     r"security\s+service\s+to\s+protect\s+itself\s+from\s+online\s+attacks|"
-    r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted)", re.IGNORECASE)
+    r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted|"
+    r"пожалуйста,?\s+подтвердите,?\s+что\s+вы\s+не\s+робот|"
+    r"включите\s+javascript|загрузка\s+проверки|"
+    r"доступ\s+запрещ[её]н|ошибка\s+403|страница\s+не\s+найдена|"
+    r"сервис\s+недоступен|слишком\s+много\s+запросов)", re.IGNORECASE)
 
 
 def _looks_like_unusable_page(text: str) -> bool:
@@ -1740,6 +1752,12 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
         if meta is not None:
             meta["failure"] = "unreadable"
         return None
+    injected_fetch = fetch_text is not None
+    passage = ""
+    matched = True
+    html_text = ""
+    failure = ""
+    failure_code = ""
     try:
         if fetch_text is None:
             from services.safe_fetch import SafeFetcher
@@ -1749,29 +1767,61 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
     except Exception as exc:
         logger.info("[factcheck_planner] primary fetch failed | url=%s",
                     url, exc_info=True)
+        failure = "unreadable"
+        failure_code = str(getattr(exc, "code", "") or "")
+    if not failure:
+        full_text = extract_full_document_text(html_text)
+        passage, matched = full_text, True
+        if not passage or len(passage) < 1:
+            failure = "extract"
+        elif _looks_like_unusable_page(passage):
+            failure = "extract"
+            failure_code = "page_unavailable_or_challenge"
+            passage = ""
+    cloud_used = ""
+    if failure and not injected_fetch:
+        # Existing alternative extraction providers (Tavily/Exa) for
+        # JS/challenge/blocked pages; never a second fetch contour or a snippet
+        # promoted to proof.  Only real extracted text becomes opened evidence.
+        try:
+            from services.web_content_extractor import WebContentExtractor
+            extractor = WebContentExtractor()
+            try:
+                cloud_doc = await extractor.extract_cloud(str(url))
+            finally:
+                await extractor.close()
+            cloud_text = str(cloud_doc.text or "").strip()
+            if cloud_text and not _looks_like_unusable_page(cloud_text):
+                passage = cloud_text
+                matched = True
+                failure = ""
+                failure_code = ""
+                cloud_used = str(getattr(cloud_doc, "provider", "") or "")
+                if meta is not None:
+                    meta["full_text_available"] = bool(
+                        int(getattr(cloud_doc, "total_chars", 0) or 0)
+                        > len(cloud_text))
+        except Exception:
+            logger.info("[factcheck_planner] cloud extraction fallback failed "
+                        "| url=%s", url, exc_info=True)
+    if failure:
         if meta is not None:
-            meta["failure"] = "unreadable"
-            meta["failure_code"] = str(getattr(exc, "code", "") or "")
+            meta["failure"] = failure
+            meta["failure_code"] = failure_code
         return None
-    full_text = extract_full_document_text(html_text)
-    passage, matched = full_text, True
-    if not passage or len(passage) < 1:
-        if meta is not None:
-            meta["failure"] = "extract"
-        return None
-    if _looks_like_unusable_page(passage):
-        if meta is not None:
-            meta["failure"] = "extract"
-            meta["failure_code"] = "page_unavailable_or_challenge"
-        return None
-    published_at, _source = tf.parse_publication_date(html_text, url)
+    published_at, _source = tf.parse_publication_date(
+        html_text if html_text else "", url)
     if meta is not None:
-        meta["_document_html"] = str(html_text or "")
+        if html_text:
+            meta["_document_html"] = str(html_text or "")
         meta["_document_text"] = passage
         meta["passage_matched"] = bool(matched)
-        full_length = len(re.sub(r"\s{2,}", " ", _TAG_RE.sub(" ", str(
-            html_text or ""))).strip())
-        meta["full_text_available"] = full_length > len(passage)
+        if cloud_used:
+            meta["fetch_provider"] = cloud_used
+        else:
+            full_length = len(re.sub(r"\s{2,}", " ", _TAG_RE.sub(" ", str(
+                html_text or ""))).strip())
+            meta["full_text_available"] = full_length > len(passage)
         meta["published_at_source"] = "page" if published_at else ""
         meta["date_status"] = "known" if published_at else "unknown"
         # FCT-501 (S4 U1): момент фактического получения документа — отдельная
@@ -2802,6 +2852,14 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         ev_id_by_doc[doc_id] = ev_id
         if meta is not None:
             meta["evidence_id"] = ev_id
+        model_doc_meta = (assessment_docs.get(doc_id)
+                          if isinstance(assessment_docs, dict) else None)
+        model_source_kind = (
+            str(model_doc_meta.get("source_kind") or "")
+            if isinstance(model_doc_meta, dict) else "")
+        if doc.opened and model_source_kind in (
+                "primary", "research", "reference", "secondary"):
+            meta["source_kind"] = model_source_kind
         linked_claims = tuple(doc_claims.get(doc_id, ()))
         support = str(doc.support or "")
         # opened documents carry full extracted text; unopened only snippet

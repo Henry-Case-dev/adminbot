@@ -13,6 +13,7 @@ numeric-retry, `verified_phrase`) на этом маршруте нет.
 
 TEST-LIFECYCLE: CONTRACT owner=REMOVE-LEGACY-REPHRASING (RLR-FC-NUMERIC)
 """
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 """RLR — numeric-контракт data-стадии фактчека (REMOVE-LEGACY-REPHRASING).
 
 Active P0 structured semantic contract: the Writer receives the validated
@@ -44,6 +45,7 @@ from services import temporal_factcheck as tf
 from services.factcheck_service import FactCheckService
 
 pytestmark = pytest.mark.system2      # двухвызовный фактчек-маршрут включён
+
 
 
 @pytest.fixture(autouse=True)
@@ -219,8 +221,8 @@ class _NumericLLM:
             am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
             txt = am.group(1) if am else ""
             if self.verify_fn is not None:
-                return json.dumps(self.verify_fn(txt, msg),
-                                  ensure_ascii=False)
+                return json.dumps(_attach_test_quotes(
+                    self.verify_fn(txt, msg), msg), ensure_ascii=False)
             vm = re.search(r"<verified_claims>(.*?)</verified_claims>",
                            msg, re.S)
             em = re.search(r"<evidence>(.*?)</evidence>", msg, re.S)
@@ -273,12 +275,12 @@ class _NumericLLM:
                         break
                 if found is not None:
                     bindings.append(found)
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids,
                               "evidence_ids": eids}],
                 "numeric_bindings": bindings,
-            }, ensure_ascii=False)
+            }, msg), ensure_ascii=False)
         if step == "semantic_scope_analyze":
             return json.dumps({"claims": [], "exclusions": [],
                                "queries": [], "public_search_blocked": False},

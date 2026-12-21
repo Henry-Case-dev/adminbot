@@ -1076,7 +1076,7 @@ class SearchAggregator:
         tavily_timeout: float = 5.0,      # ТЗ: таймаут >5с → фолбек (D105)
         exa_timeout: float = 10.0,        # Exa медленнее (живой краулинг)
         ddg_timeout: float = 15.0,
-        max_results: int = 5,
+        max_results: int = 10,
     ) -> None:
         # Миграция read-пути: ключи из админки (keys.tavily/exa) — в приоритете
         # над env; в дефолтах бейкдились бы при импорте.

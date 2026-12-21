@@ -403,7 +403,9 @@ def test_writer_verification_uses_plain_json_client_not_tool_loop():
                 "ok": True, "defects": [],
                 "segments": [{"text": "Факт установлен.",
                               "claim_ids": ["c1"],
-                              "evidence_ids": ["ev-1"]}],
+                              "evidence_ids": ["ev-1"],
+                              "quotes": [{"evidence_id": "ev-1",
+                                          "quote": "Факт установлен."}]}],
                 "numeric_bindings": [],
             }, ensure_ascii=False)
 
@@ -567,14 +569,18 @@ def test_verifier_schema_defect_triggers_repair_not_blind_rejection():
                             {"text": "Коротко: ", "claim_ids": [],
                              "evidence_ids": [], "non_factual": False},
                             {"text": claim, "claim_ids": ["c1"],
-                             "evidence_ids": ["ev-1"]},
+                             "evidence_ids": ["ev-1"],
+                             "quotes": [{"evidence_id": "ev-1",
+                                         "quote": claim}]},
                         ],
                         "numeric_bindings": [],
                     }, ensure_ascii=False)
                 return json.dumps({
                     "ok": True, "defects": [],
                     "segments": [{"text": claim, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": [{"evidence_id": "ev-1",
+                                              "quote": claim}]}],
                     "numeric_bindings": [],
                 }, ensure_ascii=False)
             if step == "temporal_verbalize_repair":

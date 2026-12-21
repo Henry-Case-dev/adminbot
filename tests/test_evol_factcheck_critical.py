@@ -25,6 +25,7 @@
 TEST-LIFECYCLE: CONTRACT owner=EVOL-§5 (фактчек: доказательность + разнос)
 """
 from __future__ import annotations
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 
 import dataclasses
 import json
@@ -62,6 +63,7 @@ DIRECTIVE = fp.FACTCHECK_CRITIQUE_DIRECTIVE
 
 
 # ── Фейки (без сети/БД/LLM) ─────────────────────────────────────────────────
+
 
 class FakeDB:
     """Минимальный DB-фейк для ``tf.build_envelope`` (origin-строка)."""
@@ -152,8 +154,8 @@ class StepLLM:
             am = _re.search(r"<answer_text>(.*?)</answer_text>", msg, _re.S)
             txt = am.group(1) if am else ""
             if self.verify_fn is not None:
-                return json.dumps(self.verify_fn(txt, msg),
-                                  ensure_ascii=False)
+                return json.dumps(_attach_test_quotes(
+                    self.verify_fn(txt, msg), msg), ensure_ascii=False)
             vm = _re.search(r"<verified_claims>(.*?)</verified_claims>",
                             msg, _re.S)
             em = _re.search(r"<evidence>(.*?)</evidence>", msg, _re.S)
@@ -173,11 +175,11 @@ class StepLLM:
                     if str(rc) in link and eid:
                         link[str(rc)].add(eid)
             allowed = sorted(set().union(*link.values())) if link else []
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids[:2],
                               "evidence_ids": allowed[:2]}],
-            }, ensure_ascii=False)
+            }, msg), ensure_ascii=False)
         if step == "stage1" and self.analyst is not None:
             return json.dumps(self.analyst, ensure_ascii=False)
         return self.text

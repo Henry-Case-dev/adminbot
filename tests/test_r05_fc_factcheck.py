@@ -6,6 +6,7 @@ merge, renderer and delivery are the real product code.  Model owns meaning
 and queries; server owns IDs, provenance, numeric integrity and delivery.
 """
 from __future__ import annotations
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 
 import asyncio
 import dataclasses
@@ -64,6 +65,7 @@ INTERFAX_ARTICLE = (
 
 
 # ── external boundary doubles ───────────────────────────────────────────────
+
 
 class Bot:
     id = 861000000
@@ -367,7 +369,8 @@ class LLM:
             am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
             txt = am.group(1) if am else ""
             if self.verify_fn is not None:
-                return json.dumps(self.verify_fn(txt, msg), ensure_ascii=False)
+                return json.dumps(_attach_test_quotes(
+                    self.verify_fn(txt, msg), msg), ensure_ascii=False)
             vm = re.search(r"<verified_claims>(.*?)</verified_claims>",
                            msg, re.S)
             em = re.search(r"<evidence>(.*?)</evidence>", msg, re.S)
@@ -388,11 +391,11 @@ class LLM:
                     if str(rc) in link:
                         link[str(rc)].add(eid)
             allowed_eids = sorted(set().union(*link.values())) if link else []
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids[:2],
                               "evidence_ids": allowed_eids[:2]}],
-            }, ensure_ascii=False)
+            }, msg), ensure_ascii=False)
         return "{}"
 
     def __getattr__(self, name):

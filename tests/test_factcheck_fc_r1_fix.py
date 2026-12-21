@@ -22,6 +22,7 @@ TEST-LIFECYCLE: CONTRACT owner=FC-R1 (слайс CFG-06, wave 2.58.107)
   роль, мусорный список доменов без объяснения исключён; рендеринг не
   искажает вердикт аналитика.
 """
+from tests.support.verifier_fixtures import attach_test_quotes as _attach_test_quotes
 import dataclasses
 import json
 import re
@@ -79,6 +80,7 @@ CDC_HTML = (
     'и одышкой, число случаев выросло за год.</p></body></html>')
 
 CDC_PUBLISHED_AT = 1775808000     # 2026-04-10T08:00:00Z
+
 
 
 def _decision(claim=VAPING_CLAIM, scope="web"):
@@ -824,10 +826,10 @@ class ReplayLLM:
                     cids = []
             if not cids:
                 cids = ["c1"]
-            return json.dumps({
+            return json.dumps(_attach_test_quotes({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids,
-                              "evidence_ids": []}]}, ensure_ascii=False)
+                              "evidence_ids": []}]}, msg), ensure_ascii=False)
         if step == "temporal_verdict":
             return json.dumps({
                 "factual_verdict": self.top,

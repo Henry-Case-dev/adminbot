@@ -65,6 +65,23 @@ def _assertion_binding(mid, *, assertion=ASSERTION_10, **overrides):
     return row
 
 
+def _quotes_for_prompt(msg, evidence_ids=("ev-1",)):
+    """Exact support substrings for controlled verifier fixtures."""
+    try:
+        m = re.search(r"<evidence>(.*?)</evidence>", str(msg or ""), re.S)
+        rows = json.loads(m.group(1)) if m else []
+        support = {str(r.get("evidence_id")): str(r.get("support") or "")
+                   for r in rows if isinstance(r, dict)}
+        out = []
+        for eid in evidence_ids:
+            text = support.get(str(eid), "").strip()
+            if text:
+                out.append({"evidence_id": str(eid), "quote": text[:300]})
+        return out
+    except Exception:
+        return []
+
+
 class _ActiveLLM:
     """Controlled model boundary for active temporal verbalize path."""
     def __init__(self, writer_text, binding_builder, *, repair_text=None,
@@ -93,7 +110,8 @@ class _ActiveLLM:
                 "ok": True,
                 "defects": [],
                 "segments": [{"text": answer, "claim_ids": ["c1"],
-                              "evidence_ids": ["ev-1"]}],
+                              "evidence_ids": ["ev-1"],
+                              "quotes": _quotes_for_prompt(msg, ["ev-1"])}],
                 "numeric_bindings": bindings,
             }, ensure_ascii=False)
         return "{}"
@@ -265,7 +283,8 @@ def test_active_writer_repair_can_fix_defective_numeric_text():
                 return json.dumps({
                     "ok": True, "defects": [],
                     "segments": [{"text": answer, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": _quotes_for_prompt(msg, ["ev-1"])}],
                     "numeric_bindings": bindings,
                 }, ensure_ascii=False)
             return await super().generate(messages, **kw)
@@ -492,7 +511,8 @@ def test_active_verify_payload_includes_full_evidence_remainder_and_caveats():
                 return json.dumps({
                     "ok": True, "defects": [],
                     "segments": [{"text": answer, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": _quotes_for_prompt(msg, ["ev-1"])}],
                     "numeric_bindings": [],
                 }, ensure_ascii=False)
             return "Ответ."

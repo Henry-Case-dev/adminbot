@@ -3834,7 +3834,8 @@ class FactCheckService:
                                    else None),
                 })
                 if cid and eid and opened and role in (
-                        "supports", "contradicts", "qualifies"):
+                        "supports", "contradicts", "qualifies",
+                        "background_only"):
                     link_map.setdefault(cid, set()).add(eid)
         if not ev_rows:
             emap = getattr(retrieval, "evidence_map", None)
@@ -5762,7 +5763,7 @@ class FactCheckService:
                         (getattr(_cov, "evidence", ()) or ())
                         if str(e.evidence_id) and
                         str(e.role) in ("supports", "contradicts",
-                                        "qualifies"))
+                                        "qualifies", "background_only"))
             env_summary = (
                 f"factual={verdict.factual_verdict}; "
                 f"temporal={verdict.temporal_status}; "
@@ -5915,8 +5916,12 @@ class FactCheckService:
                         "<verification_defects>"
                         + json.dumps(list(prior_defects), ensure_ascii=False)
                         + "</verification_defects>\nТвою проверку отклонили: "
-                          "исправь именно эти дефекты, сохрани живой "
-                          "авторский голос и не добавляй новых фактов.")
+                          "исправь именно эти дефекты, сохранив живой "
+                          "авторский голос, подтверждённое объяснение, "
+                          "расчёты, точные даты/сроки/этапы и дословные "
+                          "цитаты источников; не выбрасывай подтверждённые "
+                          "части ответа и не заменяй его голым списком, "
+                          "не добавляй новых неподтверждённых фактов.")
                     repair_messages = list(messages) + [
                         {"role": "assistant", "content": out_repaired},
                         {"role": "user", "content": defect_note},

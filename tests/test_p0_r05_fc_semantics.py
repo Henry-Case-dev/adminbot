@@ -305,7 +305,29 @@ class FakeLLM:
             am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
             txt = am.group(1) if am else ""
             if self.verify_fn is not None:
-                return json.dumps(self.verify_fn(txt, msg), ensure_ascii=False)
+                payload = self.verify_fn(txt, msg)
+                try:
+                    _evm = re.search(r"<evidence>(.*?)</evidence>", msg, re.S)
+                    _rows = json.loads(_evm.group(1)) if _evm else []
+                    _support = {str(r.get("evidence_id")): str(r.get("support") or "")
+                                for r in _rows if isinstance(r, dict)}
+                    for _seg in payload.get("segments") or ():
+                        if not isinstance(_seg, dict):
+                            continue
+                        _eids = _seg.get("evidence_ids") or ()
+                        if (not _seg.get("quotes") and _eids
+                                and not _seg.get("non_factual")):
+                            _qs = []
+                            for _eid in _eids:
+                                _s = _support.get(str(_eid), "").strip()
+                                if _s:
+                                    _qs.append({"evidence_id": str(_eid),
+                                                "quote": _s[:300]})
+                            if _qs:
+                                _seg["quotes"] = _qs
+                except Exception:
+                    pass
+                return json.dumps(payload, ensure_ascii=False)
             return json.dumps({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt,

@@ -537,19 +537,33 @@ def _source_suffix(source_kind: str, publication_kind: str = "") -> str:
     формулировка формы публикации. Для пресс-релиза/интерпретации рядом
     честная пометка — они не выглядят прямым доказательством.
     """
-    bits: list[str] = []
     source_label = _SOURCE_KIND_LABELS.get(str(source_kind or ""), "")
-    if source_label:
-        bits.append(source_label)
     publication_label = _PUBLICATION_KIND_LABELS.get(
         str(publication_kind or ""), "")
-    if publication_label and publication_label != source_label:
+    if publication_label and publication_label == source_label:
+        publication_label = ""
+    if str(source_kind or "") == "primary" and \
+            str(publication_kind or "") == "secondary_report":
+        # An official primary source cannot be a secondary retelling.
+        publication_label = ""
+    publication_text = ""
+    if publication_label:
         if publication_kind in _NON_DIRECT_PUBLICATION_KINDS:
-            bits.append(f"{publication_label} — "
-                        f"{_NON_DIRECT_PUBLICATION_NOTE}")
+            publication_text = (f"{publication_label} — "
+                                f"{_NON_DIRECT_PUBLICATION_NOTE}")
         else:
-            bits.append(publication_label)
-    return f" — {', '.join(bits)}" if bits else ""
+            publication_text = publication_label
+    if source_label and publication_text:
+        if publication_kind in _NON_DIRECT_PUBLICATION_KINDS:
+            # Parentheses keep a non-direct form note attached to the same
+            # source instead of looking like a dangling unlinked source.
+            return f" — {source_label} ({publication_text})"
+        return f" — {source_label}, {publication_text}"
+    if source_label:
+        return f" — {source_label}"
+    if publication_text:
+        return f" — {publication_text}"
+    return ""
 
 
 def _part_bindings(verdict: CheckedVerdict | None) -> list:
@@ -878,8 +892,10 @@ def _serialize(presentation: FactcheckPresentation,
         if rendered_segments:
             blocks.append("".join(rendered_segments).strip())
         missing: list[str] = []
+        media_notes: list[str] = []
         seen_media_notes: set[str] = set()
         body_flat = " ".join(body_text.lower().split())
+        blocks_flat = " ".join(" ".join(blocks).lower().split())
         for idx, binding in enumerate(bindings_all):
             part_verdict = str(binding[1] or "")
             must_disclose = (
@@ -887,7 +903,19 @@ def _serialize(presentation: FactcheckPresentation,
                 or str(binding[4] or "") in ("partial", "source_extract_failed",
                                              "source_unreadable",
                                              "search_not_started"))
-            if idx in covered and not binding[5] and not must_disclose:
+            # A verified Writer block already covers this part: do not append
+            # a duplicate/contradictory residual bullet for the same claim.
+            if idx in covered:
+                if binding[5]:
+                    media_text = (binding[6] or _MEDIA_PART_NOTE).strip()
+                    media_key = " ".join(media_text.lower().split())
+                    if (media_key and media_key not in seen_media_notes
+                            and media_key not in body_flat
+                            and media_key not in blocks_flat
+                            and all(media_key not in x.lower()
+                                    for x in media_notes)):
+                        media_notes.append(media_text)
+                        seen_media_notes.add(media_key)
                 continue
             line, urls = _binding_line(
                 binding, pub_by_url, esc=esc, esc_attr=esc_attr,
@@ -898,6 +926,9 @@ def _serialize(presentation: FactcheckPresentation,
                     missing.append(line)
                     bound_urls |= urls
                     attached_urls |= urls
+        if media_notes:
+            blocks.append("\n".join(
+                esc(x) if html_mode else x for x in media_notes))
         if missing:
             blocks.append("\n".join(missing))
     elif verdict is not None and bindings_all:

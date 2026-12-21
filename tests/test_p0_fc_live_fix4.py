@@ -99,7 +99,8 @@ def test_active_writer_rejects_computed_source_number_substitution():
                 return json.dumps({
                     "ok": True, "defects": [],
                     "segments": [{"text": answer, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": r4._quotes_for_prompt(msg, ["ev-1"])}],
                     "numeric_bindings": [{
                         "mention_id": "nm-1", "kind": "source_number",
                         "claim_id": "c1", "evidence_id": "ev-1",
@@ -151,7 +152,8 @@ def test_descriptive_unit_sign_consistency_direct_and_active():
                 return json.dumps({
                     "ok": True, "defects": [],
                     "segments": [{"text": answer, "claim_ids": ["c1"],
-                                  "evidence_ids": ["ev-1"]}],
+                                  "evidence_ids": ["ev-1"],
+                                  "quotes": r4._quotes_for_prompt(msg, ["ev-1"])}],
                     "numeric_bindings": bad,
                 }, ensure_ascii=False)
             return await super().generate(messages, **kw)
