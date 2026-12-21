@@ -22,6 +22,7 @@ import pytest
 
 from config.settings import settings
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 
 
@@ -42,7 +43,14 @@ def _decision(claim: str, scope: str = "web"):
 
 
 def _plan(claim: str):
-    return fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+    scope = sem.SemanticScope(
+        source_fragments=(),
+        claims=(sem.SemanticClaim("c1", claim, metrics=("120 мм",)
+                                  if "120" in claim else ()),),
+        exclusions=(),
+        queries=(sem.ScopeQuery(claim, "base", True),))
+    return fsp.build_retrieval_plan(_decision(claim), claim_text=claim,
+                                    semantic_scope=scope)
 
 
 # ── Имя участника: остаётся в клейме и в запросе ────────────────────────────
@@ -93,9 +101,7 @@ def test_numeric_claim_keeps_numbers(planner_on):
     unit = plan.claims[0]
     assert "120" in unit.text
     assert any("120" in metric for metric in unit.metrics)
-    numeric = [q for q in plan.queries if q.intent == fsp.INTENT_NUMERIC]
-    assert numeric, "числовой интент должен строиться"
-    assert "120" in numeric[0].text
+    assert any("120" in q.text for q in plan.queries)
 
 
 def test_negation_claim_keeps_negation(planner_on):
@@ -112,8 +118,8 @@ def test_quoted_claim_keeps_quote(planner_on):
     plan = _plan(claim)
     assert plan is not None and plan.queries
     assert "«" in plan.claim_text and "»" in plan.claim_text
-    assert any(q.intent == fsp.INTENT_ORIGIN for q in plan.queries), \
-        "цитата должна проверяться по происхождению"
+    assert any("«" in q.text or "в отчёте" in q.text.lower()
+               for q in plan.queries)
 
 
 # ── Техническая гигиена (не про людей) ──────────────────────────────────────
@@ -126,11 +132,11 @@ def test_planner_has_no_chat_context_input(planner_on):
                                  ctx=object())
 
 
-def test_query_length_cap_kept(planner_on):
+def test_model_query_text_is_preserved_without_lexical_rewrite(planner_on):
     claim = "В Килякете " + " ".join(f"слово{i}" for i in range(200))
     plan = _plan(claim)
     assert plan is not None and plan.queries
-    assert max(len(q.text) for q in plan.queries) <= fsp._QUERY_MAX_CHARS
+    assert plan.queries[0].text == claim
 
 
 def test_secret_masking_of_urls_and_logs_intact():

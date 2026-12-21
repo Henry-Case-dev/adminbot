@@ -2536,6 +2536,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     global_deadline_hit = False
     cancelled = False
     actual_provider_attempts = 0
+    untraced_queries = 0
 
     def _accepts_params(fn, names):
         try:
@@ -2615,23 +2616,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         latency = int((loop.time() - started) * 1000)
         attempts = list(trace.get("attempts") or ())
         if not attempts:
-            provider_name = str(trace.get("provider") or "")
-            if exc is None:
-                attempts = [{"provider": provider_name,
-                             "outcome": "ok" if str(chunk or "").strip()
-                             else "empty",
-                             "reason": ("ok" if provider_name
-                                        else "aggregator_call"),
-                             "latency_ms": latency}]
-            else:
-                reason = str(getattr(exc, "reason", "") or "provider_error")
-                out_kind = ("empty" if reason == "empty_results"
-                            else "irrelevant" if reason == "irrelevant_results"
-                            else "error")
-                attempts = [{"provider": provider_name,
-                             "outcome": out_kind,
-                             "reason": reason,
-                             "latency_ms": latency}]
+            untraced_queries += 1
         for att in attempts:
             row = dict(att)
             row["query"] = qtext
@@ -2871,20 +2856,26 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                               allowlist=tuple(r.evidence_id for r in refs)) if refs else None
 
     # Determine search status (distinguish provider error vs empty vs unread)
-    outcome_ok = sum(1 for a in provider_calls if a.get("outcome") == "ok")
-    outcome_empty = sum(1 for a in provider_calls if a.get("outcome") == "empty")
-    outcome_error = sum(1 for a in provider_calls if a.get("outcome") == "error")
+    traced_ok = [a for a in provider_calls
+                 if a.get("provider") and a.get("outcome") == "ok"]
+    outcome_ok = len(traced_ok)
+    outcome_empty = sum(1 for a in provider_calls
+                        if a.get("provider") and a.get("outcome") == "empty")
+    outcome_error = sum(1 for a in provider_calls
+                        if a.get("provider") and a.get("outcome") == "error")
     if cancelled:
         search_status = "cancelled"
+    elif untraced_queries and not outcome_ok:
+        search_status = "provider_trace_unavailable"
     elif provider_calls and outcome_ok == 0 and outcome_error > 0:
         search_status = ("provider_unavailable"
                          if outcome_empty == 0 else "provider_partial_error")
     elif provider_calls and outcome_ok == 0 and outcome_empty > 0:
         search_status = "empty_results"
-    elif provider_calls and outcome_ok > 0:
+    elif outcome_ok > 0 and actual_provider_attempts > 0:
         search_status = "provider_ok"
     else:
-        search_status = "not_started"
+        search_status = "provider_trace_unavailable" if untraced_queries else "not_started"
     opened_count = sum(1 for d in documents if d.opened)
     if search_status == "provider_ok" and documents and opened_count == 0:
         # provider returned candidates but every page was unreadable/extract failed

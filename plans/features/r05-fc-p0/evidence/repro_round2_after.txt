@@ -1,0 +1,36 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[factcheck_planner] numeric integrity defect | claim=c1 | doc=doc-1 | problem=numeric_not_in_specific_source
+== B1 Law01 semantic fields / temporal ==
+role/type/negation/entities/metrics: fact None () ()
+fallback semantic claim period/numeric without model fields: None None
+== B2 numeric full tuple ==
+missing fields: (False, ['missing_unit', 'missing_sign', 'missing_period', 'missing_base'])
+foreign fields claim/collision: numeric_not_in_specific_source
+substring 10 vs 100: numeric_not_in_specific_source
+assessment unit conversion 1km vs 1000m: None
+validate km/m assertions: (True, []) (True, [])
+writer numeric 'Компания снизила выбросы на 10%.' -> ()
+writer numeric 'Длина трассы 1 км.' -> ('1',)
+writer numeric 'Завод снизил выбросы на 10%.' -> ('10',)
+writer numeric 'Компания-конкурент снизила выбросы на 10%.' -> ('10',)
+writer numeric 'В 2030 году компания снизила выбросы на 10%.' -> ('2030',)
+writer conversion 1000 м -> ()
+rejected residual assessments/ref.claims/outcome: () () insufficient_evidence numeric_integrity:numeric_not_in_specific_source
+== B3 verification / renderer ==
+foreign/unbound verification ok= False defects= 5
+voice with evidence ok= False
+exact reconstruction mismatch ok= False
+renderer plain foreign/unbound/glue output repr: 'Подтверждается\n\nA — https://e/a — пересказ. Second sentence.'
+contains evil url: False
+packed truncated: True 336 all_rows len: 921
+verify payload contains full evidence: True
+verify payload includes caveat/search_boundary: True
+== B4 budget/cancel/fake trace ==
+refine budget calls: ['AMD base'] stop: resource_limit budget_exhausted: True status: resource_limit
+synthesized provider_calls: ()
+search_status with 2-arg agg no trace: provider_trace_unavailable
+mixed query scope blocked/queries: False ['public bridge']
+all unsafe scope blocked/queries: True [] private_query_not_public_safe
+cancel: True cancelled ['cancelled']
+deadline: global_deadline True ['deadline_exceeded']

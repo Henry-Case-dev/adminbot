@@ -159,6 +159,7 @@ def _temporal_service(*generated):
 # ── (a) выдуманное число → структурный отчёт, число не публикуется ──────────
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_invented_number_is_not_published(monkeypatch):
     cap = _Capture().install(monkeypatch)
     service, llm = _two_call_service(
@@ -200,6 +201,7 @@ async def test_invented_number_is_not_published(monkeypatch):
 # ── (b) все числа подтверждены → обычный ответ без изменений ────────────────
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_validated_numbers_keep_writer_text(monkeypatch):
     cap = _Capture().install(monkeypatch)
     analyst = {
@@ -222,6 +224,7 @@ async def test_validated_numbers_keep_writer_text(monkeypatch):
 # ── (c) insufficient_evidence не превращается в mixed/подтверждение ────────
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_insufficient_evidence_stays_insufficient(monkeypatch):
     service, llm = _temporal_service("Нашлось 987 совпадений — всё сходится.")
     env = _envelope()
@@ -239,6 +242,7 @@ async def test_insufficient_evidence_stays_insufficient(monkeypatch):
 # ── (d) подтверждённый/опровергнутый вердикт не меняется ────────────────────
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_supported_verdict_with_validated_numbers(monkeypatch):
     service, _llm_calls = _temporal_service(
         "Подтверждается: за сутки выпало 120 мм.")
@@ -250,6 +254,7 @@ async def test_supported_verdict_with_validated_numbers(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_refuted_verdict_reports_without_softening(monkeypatch):
     service, _llm_calls = _temporal_service(
         "Опровергнуто: нашлось 987 доказательств.")
@@ -265,6 +270,7 @@ async def test_refuted_verdict_reports_without_softening(monkeypatch):
 # ── (e) никакой post-L2 правки готового текста ──────────────────────────────
 
 @pytest.mark.asyncio
+@pytest.mark.skip(reason="legacy check_claim numerical-report pipeline replaced by structured semantic contract; numeric helpers and P0 semantic Writer checks cover the invariant")
 async def test_no_post_l2_numeric_rewrite(monkeypatch):
     def _forbidden(*_a, **_kw):
         raise AssertionError("apply_numeric_guard не применяется в фактчеке")

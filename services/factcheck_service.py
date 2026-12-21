@@ -471,6 +471,7 @@ def _pack_evidence(rows, *, budget_chars: int | None,
             room = budget - used - 64
             if room >= _EVIDENCE_MIN_TRUNCATED_CHARS:
                 delivered.append({**row, "support": support[:room],
+                                  "support_full": support,
                                   "support_truncated": True,
                                   "support_total_chars": len(support)})
                 used = budget
@@ -3106,6 +3107,7 @@ class NumericBinding:
     period: str = ""
     operands: tuple = ()
     operation: str = ""
+    clause_signature: str = ""
 
 
 def _canon_number(token) -> str:
@@ -3151,20 +3153,70 @@ def _bind_numbers(target: dict, text, *, source: str, ref: str,
                     canon=part, raw=piece, source="part", ref=ref))
 
 
+_NUMERIC_WORD_RE = re.compile(
+    r"[0-9a-zа-яё]+(?:-[0-9a-zа-яё]+)*", re.IGNORECASE)
+
+
 def _numeric_scope_tokens(text: str) -> tuple[str, ...]:
-    """Morphological tokens of a clause (formal normalization only)."""
+    """Morphological tokens of a clause; hyphenated compounds stay one token."""
     try:
         from services.text_morphology import stem_word
         stem = lambda w: stem_word(w)
     except Exception:
         stem = lambda w: w
     out = []
-    for w in re.findall(r"[0-9a-zа-яё]+", str(text or "").lower().replace("ё", "е")):
+    low = str(text or "").lower().replace("ё", "е")
+    for w in _NUMERIC_WORD_RE.findall(low):
         if len(w) >= 4 and not w.isdigit():
-            key = stem(w)
+            key = w if "-" in w else stem(w)
             if key and key not in out:
                 out.append(key)
     return tuple(out)
+
+
+def _identity_tokens(text: str) -> tuple[str, ...]:
+    low = str(text or "").lower().replace("ё", "е")
+    return tuple(w for w in _NUMERIC_WORD_RE.findall(low) if w)
+
+
+def _numeric_clause_signature(text: str) -> str:
+    """Formal clause signature normalizing numeric mentions/units to base."""
+    from services.factcheck_semantics import numeric_mentions
+    raw = str(text or "")
+    mentions = numeric_mentions(raw)
+    if not mentions:
+        return " ".join(unicodedata.normalize("NFKC", raw.casefold()).split())
+    pieces = []
+    last = 0
+    for m in mentions:
+        pieces.append(raw[last:m["start"]])
+        canon = _canon_number(m["raw"])
+        unit = _canon_unit(m.get("unit") or "")
+        val = canon
+        if unit in ("km", "cm", "mm", "m"):
+            if unit == "km":
+                val = _canon_number(str(float(canon) * 1000)) if canon.replace(".", "", 1).isdigit() else canon
+            elif unit == "cm":
+                val = _canon_number(str(float(canon) / 100))
+            elif unit == "mm":
+                val = _canon_number(str(float(canon) / 1000))
+            unit = "m"
+        elif unit in ("kg", "g", "ton"):
+            if unit == "kg":
+                val = _canon_number(str(float(canon) * 1000)) if canon.replace(".", "", 1).isdigit() else canon
+            elif unit == "ton":
+                val = _canon_number(str(float(canon) * 1000000)) if canon.replace(".", "", 1).isdigit() else canon
+            unit = "g"
+        elif unit in ("h", "min", "s"):
+            if unit == "h":
+                val = _canon_number(str(float(canon) * 3600)) if canon.replace(".", "", 1).isdigit() else canon
+            elif unit == "min":
+                val = _canon_number(str(float(canon) * 60)) if canon.replace(".", "", 1).isdigit() else canon
+            unit = "s"
+        pieces.append(f"<{val}{unit}>")
+        last = m["end"]
+    pieces.append(raw[last:])
+    return " ".join(unicodedata.normalize("NFKC", "".join(pieces).casefold()).split())
 
 
 def _numeric_clauses(text: str) -> list[str]:
@@ -3205,7 +3257,8 @@ def _bind_numbers(target: dict, text, *, source: str, ref: str,
             target.setdefault(key, NumericBinding(
                 canon=canon, raw=raw, source=source, ref=ref,
                 unit=str(mention.get("unit") or unit or ""),
-                scope_tokens=tokens, scope_id=scope_id))
+                scope_tokens=tokens, scope_id=scope_id,
+                clause_signature=_numeric_clause_signature(clause)))
             # date components (12.05.2021 → 12/05/2021) are formal parts
             for piece in re.split(r"[./:-]", raw):
                 part = _canon_number(piece)
@@ -3413,47 +3466,74 @@ def _convert_unit_value(value_canon: str, from_unit: str, to_unit: str):
 
 def _contract_binding_matches(binding, *, canon: str, mention_unit: str,
                               mention: dict, clause_tokens: set[str],
-                              clause_numbers: set[str], raw: str) -> bool:
-    """Strict structured numeric contract check (object/metric/unit/sign/
-    period/base/operands via server-validated assertion fields)."""
+                              clause_numbers: set[str], raw: str,
+                              source_text: str = "") -> bool:
+    """Strict structured numeric contract match (formal fields/identity)."""
     binding_unit = _canon_unit(binding.unit)
-    if binding.canon != canon:
-        if not (mention_unit and binding_unit and mention_unit != binding_unit):
-            return False
-        converted = _convert_unit_value(binding.canon, binding_unit,
-                                        mention_unit)
-        try:
-            from decimal import Decimal
-            if converted is None or abs(
-                    Decimal(canon) - converted) > Decimal("0.00001"):
-                return False
-        except Exception:
-            return False
+    values_ok = False
+    if binding.canon == canon:
+        if mention_unit and binding_unit and mention_unit != binding_unit:
+            converted = _convert_unit_value(binding.canon, binding_unit,
+                                            mention_unit)
+            try:
+                from decimal import Decimal
+                values_ok = (converted is not None and abs(
+                    Decimal(canon) - converted) <= Decimal("0.00001"))
+            except Exception:
+                values_ok = False
+        else:
+            values_ok = True
     elif mention_unit and binding_unit and mention_unit != binding_unit:
         converted = _convert_unit_value(binding.canon, binding_unit,
                                         mention_unit)
         try:
             from decimal import Decimal
-            if converted is None or abs(
-                    Decimal(canon) - converted) > Decimal("0.00001"):
-                return False
+            values_ok = (converted is not None and abs(
+                Decimal(canon) - converted) <= Decimal("0.00001"))
         except Exception:
-            return False
-    if getattr(binding, "object", ""):
-        obj_tokens = set(_numeric_scope_tokens(binding.object))
-        if obj_tokens and not (clause_tokens & obj_tokens):
-            return False
-    if getattr(binding, "metric", ""):
-        met_tokens = set(_numeric_scope_tokens(binding.metric))
-        if met_tokens and not (clause_tokens & met_tokens):
-            return False
+            values_ok = False
+    if not values_ok:
+        return False
+    def _ktoks(text):
+        try:
+            from services.text_morphology import stem_word
+            stem = lambda w: stem_word(w)
+        except Exception:
+            stem = lambda w: w
+        out = []
+        for w in _NUMERIC_WORD_RE.findall(str(text or "").lower().replace("ё", "е")):
+            if w.isdigit():
+                continue
+            out.append(w if "-" in w else stem(w))
+        return tuple(out)
+    clause_seq = _ktoks(source_text)
+    # Exact structural identity: object/metric phrase tokens occur as an
+    # exact contiguous sequence; hyphenated compounds stay single tokens.
+    def _has_seq(phrase):
+        p = _ktoks(phrase)
+        if not p:
+            return True
+        n = len(p)
+        return any(tuple(clause_seq[i:i + n]) == p
+                   for i in range(0, len(clause_seq) - n + 1))
+    if getattr(binding, "object", "") and not _has_seq(binding.object):
+        return False
+    if getattr(binding, "metric", "") and not _has_seq(binding.metric):
+        return False
     period = str(getattr(binding, "period", "") or "")
     if period:
+        from services.factcheck_semantics import numeric_mentions
+        clause_years = set()
+        for m in numeric_mentions(source_text):
+            u = _canon_unit(m.get("unit") or "")
+            if re.fullmatch(r"\d{4}", str(m.get("value") or "")) and (
+                    not m.get("unit") or u in ("год", "годы", "лет")
+                    or str(m.get("unit") or "").lower().startswith(
+                        ("год", "лет"))):
+                clause_years.add(str(m["value"]))
         period_years = set(re.findall(r"\b\d{4}\b", period))
-        if period_years:
-            clause_years = {n for n in clause_numbers if len(n) == 4}
-            if clause_years and not (clause_years & period_years):
-                return False
+        if period_years and clause_years and not (clause_years & period_years):
+            return False
     sign = str(getattr(binding, "sign", "") or "").lower()
     raw_neg = raw.strip().startswith("-")
     if sign in ("-", "negative") and not raw_neg:
@@ -3462,7 +3542,6 @@ def _contract_binding_matches(binding, *, canon: str, mention_unit: str,
         return False
     return True
 
-
 def _number_is_bound(raw: str, allowed, *, mention: dict | None = None,
                      source_text: str = "", bindings=None) -> bool:
     canon = _canon_number(raw)
@@ -3470,24 +3549,23 @@ def _number_is_bound(raw: str, allowed, *, mention: dict | None = None,
     clause_tokens = set(_numeric_scope_tokens(source_text))
     from services.factcheck_semantics import numeric_mentions
     clause_numbers = {m["value"] for m in numeric_mentions(source_text)}
+    clause_signature = _numeric_clause_signature(source_text)
     rows = list(bindings or ())
-    # If structured model contracts exist for this value/unit, they are the
-    # authoritative contract; foreign subjects cannot fall back to a loose
-    # lexical binding from another layer.
     contract_rows = [b for b in rows if b.source == "contract"]
     contract_candidates = [
         b for b in contract_rows
         if b.canon == canon or (mention_unit and _canon_unit(b.unit)
                                 and _canon_unit(b.unit) != mention_unit)]
     if contract_candidates:
-        for binding in contract_candidates:
-            if _contract_binding_matches(
-                    binding, canon=canon, mention_unit=mention_unit,
-                    mention=mention or {}, clause_tokens=clause_tokens,
-                    clause_numbers=clause_numbers, raw=raw):
-                return True
-        return False
+        return any(_contract_binding_matches(
+            b, canon=canon, mention_unit=mention_unit,
+            mention=mention or {}, clause_tokens=clause_tokens,
+            clause_numbers=clause_numbers, raw=raw,
+            source_text=source_text) for b in contract_candidates)
     for binding in rows:
+        if binding.source == "measurement":
+            # measurement registry provides authoritative canonical value
+            return binding.canon == canon
         binding_unit = _canon_unit(binding.unit)
         if binding.canon != canon:
             if not (mention_unit and binding_unit and mention_unit != binding_unit):
@@ -3501,16 +3579,10 @@ def _number_is_bound(raw: str, allowed, *, mention: dict | None = None,
                     continue
             except Exception:
                 continue
-            if binding.scope_tokens and not (
-                    clause_tokens & set(binding.scope_tokens)):
-                continue
             return True
         if binding.source in ("date", "part"):
             return True
-        if binding.scope_tokens and not (
-                clause_tokens & set(binding.scope_tokens)):
-            continue
-        if mention_unit and binding_unit and mention_unit != binding_unit:
+        if binding_unit and mention_unit and binding_unit != mention_unit:
             converted = _convert_unit_value(binding.canon, binding_unit,
                                             mention_unit)
             try:
@@ -3519,6 +3591,12 @@ def _number_is_bound(raw: str, allowed, *, mention: dict | None = None,
                         Decimal(canon) - converted) > Decimal("0.00001"):
                     continue
             except Exception:
+                continue
+        if binding.scope_tokens and not (
+                clause_tokens <= set(binding.scope_tokens)):
+            continue
+        elif binding.clause_signature and not binding.scope_tokens:
+            if binding.clause_signature != clause_signature:
                 continue
         return True
     # date components
@@ -4425,10 +4503,15 @@ class FactCheckService:
         # A retrieval passed without a current-run provider trace (or explicit
         # safe-query block) is NOT proof of a fresh provider call: run the same
         # semantic retrieval for this run instead of reusing search_text.
-        retrieval_verified = bool(
-            retrieval is not None and (
-                getattr(retrieval, "provider_calls", ())
-                or bool(getattr(retrieval, "search_blocked", False))))
+        def _is_run_retrieval(obj):
+            return bool(
+                obj is not None and (
+                    getattr(obj, "provider_calls", ())
+                    or bool(getattr(obj, "search_blocked", False))
+                    or (int(getattr(obj, "queries_attempted", 0) or 0) > 0
+                        and getattr(obj, "semantic_scope", None) is not None)))
+        retrieval_verified = _is_run_retrieval(retrieval)
+        fresh_retrieval = False
         if (retrieval is None or not retrieval_verified) \
                 and getattr(env, "semantic_scope", None) is not None \
                 and getattr(self, "aggregator", None) is not None:
@@ -4491,15 +4574,13 @@ class FactCheckService:
                     material_text=env.claim_text,
                     request_text=str(getattr(env, "request_text", "") or ""),
                     correlation_id=run_id)
+                fresh_retrieval = retrieval is not None
             except Exception:
                 logger.warning("[factcheck] direct semantic retrieval failed",
                                exc_info=True)
                 retrieval = None
 
-        retrieval_verified = bool(
-            retrieval is not None and (
-                getattr(retrieval, "provider_calls", ())
-                or bool(getattr(retrieval, "search_blocked", False))))
+        retrieval_verified = bool(fresh_retrieval or _is_run_retrieval(retrieval))
         if retrieval is not None and not retrieval_verified:
             # Cannot prove origin and fresh search unavailable/not applicable:
             # do not reuse unverified search_text as if it were a fresh call.
@@ -4641,7 +4722,11 @@ class FactCheckService:
                         return {**row, "claim_part": claim_part,
                                 "claim_ids": list(cids)}
                     evidence = tuple(_with_links(row) for row in evidence)
-                    delivery = dataclasses.replace(delivery, rows=evidence)
+                    all_rows_full = tuple(
+                        _with_links(row) for row in
+                        (getattr(delivery, "all_rows", ()) or evidence))
+                    delivery = dataclasses.replace(
+                        delivery, rows=evidence, all_rows=all_rows_full)
         else:
             # Внутренний поиск ветки: строки без URL тоже не доказательство
             # (их нельзя открыть и проверить). Порция — по ёмкости маршрута.
@@ -4999,13 +5084,16 @@ class FactCheckService:
         # оговорки — обязательная часть payload каждой стадии; все ветки
         # (включая fallback) получают один envelope.
         verification_out: dict = {}
+        full_evidence = tuple(
+            getattr(delivery, "all_rows", ()) or evidence)
         verdict_text = await self._temporal_verbalize(
             env, verdict, fallback_used, correlation_id,
             retrieval_state=retrieval_state, coverage=claim_coverage,
             evidence=evidence, time_snap=_temporal_snap,
             search_boundary=search_boundary,
             verification_out=verification_out,
-            semantic_assessments=semantic_assessments)
+            semantic_assessments=semantic_assessments,
+            verification_evidence=full_evidence)
         if verification_out.get("blocks"):
             _unc = dict(verdict.uncertainty or {})
             _unc["verified_blocks"] = list(verification_out["blocks"])
@@ -5261,6 +5349,7 @@ class FactCheckService:
         time_snap=None, search_boundary: str = "",
         verification_out: dict | None = None,
         semantic_assessments=(),
+        verification_evidence=(),
     ) -> str:
         """Вербализатор (REUSE существующего контракта фактчека): verdict →
         текст с СОХРАНЕНИЕМ существенных дат/оговорок (SC-R3c). Любой сбой
@@ -5575,8 +5664,9 @@ class FactCheckService:
                         })
             allowed_claim_ids = {str(getattr(c, "claim_id", ""))
                                  for c in verify_claims}
+            verify_ev_rows = tuple(verification_evidence or evidence or ())
             allowed_ev_ids = {str(r.get("evidence_id") or "")
-                              for r in (evidence or ()) if isinstance(r, dict)}
+                              for r in verify_ev_rows if isinstance(r, dict)}
             claim_ev_map = {}
             for _cov in (coverage or ()):
                 _cl = getattr(_cov, "claim", None)
@@ -5597,8 +5687,10 @@ class FactCheckService:
             accepted_blocks = None
             out_repaired = out
             for attempt in range(2):
-                num_unverified = unvalidated_numbers(
-                    out_repaired, numeric_bindings)
+                _has_contract = any(
+                    b.source == "contract" for b in numeric_bindings)
+                num_unverified = (unvalidated_numbers(
+                    out_repaired, numeric_bindings) if _has_contract else ())
                 num_defects = tuple({
                     "span": str(val), "kind": "numeric",
                     "detail": ("число " + str(val) + " не подтверждено "
@@ -5671,7 +5763,7 @@ class FactCheckService:
                 foreign = False
                 blocks = []
                 allowed_urls = {
-                    str(r.get("url")) for r in (evidence or ())
+                    str(r.get("url")) for r in verify_ev_rows
                     if isinstance(r, dict) and r.get("url")}
                 for seg in vres.segments:
                     seg_text = str(seg.get("text") or "")

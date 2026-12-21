@@ -81,15 +81,32 @@ class DB:
 
 class Agg:
     """Search boundary double: records real calls; configurable result/error."""
-    def __init__(self, result="Title\nSnippet text\nhttps://news.example/a", error=None):
+    def __init__(self, result="Title\nSnippet text\nhttps://news.example/a",
+                 error=None, *, no_trace=False):
         self.result = result; self.error = error; self.calls = []
+        self.no_trace = no_trace
     async def search(self, query, max_symbols=None, **kw):
         self.calls.append(str(query))
+        trace = kw.get("trace")
         if self.error is not None:
+            if trace is not None and not self.no_trace:
+                reason = str(getattr(self.error, "reason", "") or "provider_error")
+                kind = ("empty" if reason == "empty_results"
+                        else "irrelevant" if reason == "irrelevant_results"
+                        else "error")
+                trace["attempts"] = [{"provider": "fake", "outcome": kind,
+                                      "reason": reason}]
+                trace["provider"] = "fake"
             raise self.error
         if callable(self.result):
-            return self.result(query)
-        return self.result
+            out = self.result(query)
+        else:
+            out = self.result
+        if trace is not None and not self.no_trace:
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
+            trace["provider"] = "fake"
+        return out
     async def search_relevant(self, query, max_symbols=None, relevance_terms=None, **kw):
         if relevance_terms is not None:
             raise AssertionError("factcheck must not use lexical relevance prefilter")
@@ -439,8 +456,10 @@ def test_numeric_contract_cross_subject_leak_and_computation():
         "Компания снизила выбросы на 90%.", bindings) == ("90",)
     assert fsvc.unvalidated_numbers(
         "Компания снизила выбросы на 10%.", bindings) == ()
+    # non-contract raw-clause bindings are formal-exact; semantic paraphrase
+    # is accepted only via the structured model numeric contract path
     assert fsvc.unvalidated_numbers(
-        "Предприятие уменьшило выбросы на 10 процентов.", bindings) == ()
+        "Предприятие уменьшило выбросы на 10 процентов.", bindings) == ("10",)
     assert fsvc.unvalidated_numbers(
         "Компания снизила выбросы на 10 долларов.", bindings) == ("10",)
     # computed result must be recomputed server-side
@@ -1565,3 +1584,75 @@ def test_verification_voice_segment_allowed_without_evidence_links():
         payload, "Факт. Шутка.", known_claim_ids={"c1"},
         known_evidence_ids={"ev-1"}, claim_evidence_map={"c1": {"ev-1"}})
     assert v2.ok is False
+
+
+
+def test_no_trace_aggregator_is_not_reported_as_provider_ok(monkeypatch):
+    claim = "AMD — производитель процессоров."
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", claim),),
+        exclusions=(), queries=(sem.ScopeQuery("AMD query", "base", True),))
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim, semantic_scope=scope)
+    agg = Agg("T\nS\nhttps://news.example/a", no_trace=True)
+    _patch_env(monkeypatch, agg=agg,
+               pages={"https://news.example/a": "<html><body><p>AMD.</p></body></html>"})
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=agg, limits=_off_limits()))
+    assert out.provider_calls == ()
+    assert out.search_status == "provider_trace_unavailable"
+    assert out.search_status != "provider_ok"
+
+
+def test_active_writer_numeric_contract_conversion_and_foreign_rejection():
+    km = {"object": "Трасса", "metric": "длина", "value": 1, "unit": "км",
+          "sign": "+", "period": "2024", "base": "проект"}
+    bindings = fsvc.build_numeric_contract(
+        claim_text="Длина трассы 1 км.",
+        numeric_assertions=[{**km, "valid": True, "claim_id": "c1"}])
+    assert fsvc.unvalidated_numbers("Длина трассы 1000 м.", bindings) == ()
+    assert fsvc.unvalidated_numbers("Длина трассы 2000 м.", bindings) == ("2000",)
+    company = {"object": "Компания", "metric": "выбросы", "value": 10,
+               "unit": "%", "sign": "+", "period": "2024", "base": "2023"}
+    cb = fsvc.build_numeric_contract(
+        claim_text="Компания снизила выбросы на 10%.",
+        numeric_assertions=[{**company, "valid": True, "claim_id": "c1"}])
+    assert fsvc.unvalidated_numbers("Компания снизила выбросы на 10%.", cb) == ()
+    assert fsvc.unvalidated_numbers(
+        "Компания-конкурент снизила выбросы на 10%.", cb) == ("10",)
+    assert fsvc.unvalidated_numbers(
+        "Завод снизил выбросы на 10%.", cb) == ("10",)
+    assert sem.numeric_claim_problem(
+        sem.SemanticClaim("c1", "Длина трассы 1 км.",
+                          numeric_assertions=({**km, "valid": True},)),
+        sem.PassageAssessment("c1", "doc-1", "part-1", "support", "x",
+            quote="Длина трассы 1000 м.",
+            numeric_contract=({**km, "value": 1000, "unit": "м",
+                               "valid": True},)),
+        "Длина трассы 1000 м.") is None
+
+
+def test_renderer_rejects_foreign_url_and_preserves_segment_spaces():
+    refs = (orch.EvidenceRef("ev-1", "https://e/a", "A"),)
+    vd = orch.CheckedVerdict(
+        verdict_text="draft", route="envelope_temporal",
+        factual_verdict="supported", temporal_status="current",
+        evaluated_period={},
+        evidence=orch.EvidenceMap(refs=refs, allowlist=("ev-1",)),
+        parts=({"part_id": "c1", "claim_id": "c1", "text": "A",
+                "factual_verdict": "supported", "evidence_refs": ["ev-1"]},),
+        uncertainty={"verified_blocks": [
+            {"text": "A. ", "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+            {"text": "Second sentence.", "claim_ids": [], "evidence_ids": [],
+             "non_factual": True},
+            {"text": "См. https://evil.example/x.", "claim_ids": ["c1"],
+             "evidence_ids": ["ev-1"]}]})
+    p = orch.FactcheckPresentation(text="draft", links=(),
+                                   reply_to_message_id=1)
+    plain = fr._serialize(p, vd, html_mode=False)
+    assert "evil.example" not in plain
+    assert "пересказ.Second" not in plain
+    assert "пересказ. Second sentence." in plain

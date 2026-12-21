@@ -771,17 +771,31 @@ def _serialize(presentation: FactcheckPresentation,
                 pid = str(part.get("claim_id") or part.get("part_id") or "")
                 if pid and pid in cids:
                     covered.add(idx)
-            rendered = esc(seg_text) if html_mode else seg_text
-            cites, fresh_urls = _cites_for_ids(eids, sentence=rendered)
+            # Block URLs inside verified segment text must be in current-run
+            # EvidenceMap registry; foreign URL blocks publication.
+            run_urls = {str(r.url) for r in
+                        (verdict.evidence.refs if verdict.evidence else ())
+                        if getattr(r, "url", None)}
+            stripped_urls = [u.rstrip(".,;:!?)]}") for u in
+                             re.findall(r"https?://[^\s<>'\"]+", seg_text)]
+            if any(u not in run_urls for u in stripped_urls):
+                continue
+            raw_rendered = esc(seg_text) if html_mode else seg_text
+            cites, fresh_urls = _cites_for_ids(eids, sentence=raw_rendered)
             if cites:
-                rendered = rendered.rstrip()
+                import re as _re
+                m_ws = _re.search(r"\s*$", raw_rendered)
+                ws = m_ws.group(0) if m_ws else ""
+                core = raw_rendered[:len(raw_rendered) - len(ws)] if ws else raw_rendered
                 tail = ""
-                if rendered and rendered[-1] in ".!?…":
-                    tail = rendered[-1]
-                    rendered = rendered[:-1]
-                rendered = f"{rendered} — {cites}{tail}"
+                if core and core[-1] in ".!?…":
+                    tail = core[-1]
+                    core = core[:-1]
+                rendered = f"{core} — {cites}{tail}{ws}"
                 attached_urls.update(fresh_urls)
                 bound_urls.update(fresh_urls)
+            else:
+                rendered = raw_rendered
             rendered_segments.append(rendered)
         if rendered_segments:
             blocks.append("".join(rendered_segments).strip())

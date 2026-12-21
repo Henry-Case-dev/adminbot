@@ -1038,6 +1038,76 @@ async def assess_claims(llm, *, claims, documents, temporal_context=None,
 
 # ── Numeric integrity against a concrete claim/passage ──────────────────────
 
+_UNIT_FACTORS = {
+    ("km", "m"): Decimal(1000), ("m", "km"): Decimal("0.001"),
+    ("m", "cm"): Decimal(100), ("cm", "m"): Decimal("0.01"),
+    ("m", "mm"): Decimal(1000), ("mm", "m"): Decimal("0.001"),
+    ("km", "cm"): Decimal(100000), ("cm", "km"): Decimal("0.00001"),
+    ("cm", "mm"): Decimal(10), ("mm", "cm"): Decimal("0.1"),
+    ("kg", "g"): Decimal(1000), ("g", "kg"): Decimal("0.001"),
+    ("ton", "kg"): Decimal(1000), ("kg", "ton"): Decimal("0.001"),
+    ("h", "min"): Decimal(60), ("min", "h"): Decimal(60) ** -1,
+    ("min", "s"): Decimal(60), ("s", "min"): Decimal(60) ** -1,
+    ("h", "s"): Decimal(3600), ("s", "h"): Decimal(3600) ** -1,
+}
+_UNIT_ALIASES = {
+    "км": "km", "километр": "km", "километры": "km", "километров": "km",
+    "м": "m", "метр": "m", "метры": "m", "метров": "m",
+    "см": "cm", "сантиметр": "cm", "сантиметры": "cm", "сантиметров": "cm",
+    "мм": "mm", "миллиметр": "mm", "миллиметры": "mm", "миллиметров": "mm",
+    "кг": "kg", "килограмм": "kg", "килограммы": "kg", "килограммов": "kg",
+    "г": "g", "грамм": "g", "граммы": "g", "граммов": "g",
+    "т": "ton", "тонна": "ton", "тонны": "ton", "тонн": "ton",
+    "ч": "h", "час": "h", "часа": "h", "часов": "h",
+    "мин": "min", "минута": "min", "минуты": "min", "минут": "min",
+    "с": "s", "сек": "s", "секунда": "s", "секунды": "s", "секунд": "s",
+}
+
+
+def _unit_canon(value) -> str:
+    u = _norm_ws(value)
+    if u in _UNIT_ALIASES:
+        return _UNIT_ALIASES[u]
+    if u.startswith(("километр",)):
+        return "km"
+    if u.startswith(("метр",)):
+        return "m"
+    if u.startswith(("сантиметр",)):
+        return "cm"
+    if u.startswith(("миллиметр",)):
+        return "mm"
+    if u.startswith(("килограмм",)):
+        return "kg"
+    if u.startswith(("грамм",)):
+        return "g"
+    if u.startswith(("тонн", "тонна", "тонны")):
+        return "ton"
+    if u.startswith("час"):
+        return "h"
+    if u.startswith("минут"):
+        return "min"
+    if u.startswith("секунд"):
+        return "s"
+    if u.startswith(("процент",)):
+        return "%"
+    return u
+
+
+def _values_equal_with_units(v1, u1, v2, u2) -> bool:
+    try:
+        a = _dec(v1)
+        b = _dec(v2)
+    except Exception:
+        return False
+    cu1, cu2 = _unit_canon(u1), _unit_canon(u2)
+    if cu1 == cu2:
+        return abs(a - b) <= Decimal("0.0001")
+    factor = _UNIT_FACTORS.get((cu1, cu2))
+    if factor is None:
+        return False
+    return abs(a * factor - b) <= Decimal("0.0001")
+
+
 def numeric_claim_problem(claim, assessment: PassageAssessment,
                           quote_text: str) -> str | None:
     """Check structured numeric assertions in the SPECIFIC relation.
@@ -1073,17 +1143,18 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                 got_val = _canon_num(contract.get("value"))
             except Exception:
                 continue
-            if want_val != got_val:
-                continue
             fields_ok = True
-            for field in ("object", "metric", "unit", "sign", "period",
-                          "base"):
+            for field in ("object", "metric", "sign", "period", "base"):
                 a = _norm_ws(assertion.get(field, "") or "")
                 b = _norm_ws(contract.get(field, "") or "")
                 if not a or not b or a != b:
                     fields_ok = False
                     break
             if not fields_ok:
+                continue
+            if not _values_equal_with_units(
+                    want_val, assertion.get("unit", ""),
+                    got_val, contract.get("unit", "")):
                 continue
             op = assertion.get("operation")
             operands = assertion.get("operands") or contract.get("operands")
@@ -1107,7 +1178,7 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                         v in source_numbers for v in operand_values):
                     continue
             else:
-                if want_val not in source_numbers:
+                if want_val not in source_numbers and got_val not in source_numbers:
                     continue
             matched = True
             break
@@ -1148,7 +1219,7 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
             "evidence_id": r.get("evidence_id"),
             "url": r.get("url"),
             "opened": bool(r.get("opened")),
-            "support": str(r.get("support") or ""),
+            "support": str(r.get("support_full") or r.get("support") or ""),
             "claim_part": r.get("claim_part"),
             "claim_ids": r.get("claim_ids"),
             "relation": r.get("relation"),

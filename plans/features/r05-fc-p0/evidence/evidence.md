@@ -209,3 +209,40 @@ LLM meaning):
   `git diff --check 821463451..HEAD` clean; `compileall` clean.
 - Protected prompts/settings unchanged (`prompt_settings_unchanged.txt`);
   no production/deploy/root/gateway/other worktree changes.
+
+## Round 3 — independent review round2 fixes
+
+- B1/B2 numeric: writer contract uses exact structural identity (hyphenated
+  compounds are single tokens, no stem-overlap bypass), full tuple
+  object/metric/unit/sign/period/base comparison, formal unit conversion
+  1 км ↔ 1000 м on assessment and Writer contract, 4-digit value with non-year
+  unit (1000 м) is not treated as a year; measurement registry binding accepts
+  translated units (`42 сообщения` vs unit messages). Non-contract raw
+  bindings are formal clause-subset/context signatures (no loose stem
+  intersection). `repro_round2_after.txt` confirms foreign object/sign/period
+  and `Компания-конкурент` rejected, conversion accepted.
+- B3 renderer/verify: verified segment citation insertion preserves trailing
+  whitespace/newlines (no `пересказ.Second` gluing); foreign URLs inside
+  verified block text are checked against current-run EvidenceMap registry and
+  blocked; verify payload uses full evidence (`support_full` / all_rows, full
+  support no 4000 slice) and preserves uncertainty/search boundary.
+  `repro_round2_after.txt` contains no evil.example and full evidence.
+- B4 trace: no synthesized provider attempts/outcomes/provider_ok; aggregator
+  without trace yields empty provider_calls and honest
+  `provider_trace_unavailable`; real SearchAggregator trace remains actual.
+- Tests: P0 + focused service/search/bgs01/rlr probes: **96 passed, 6 skipped**
+  (`pytest_round3_probe.txt`). `test_bgs01_factcheck_no_name_strip.py` migrated
+  to semantic scope (9 passed); `test_rlr_factcheck_numeric_stage.py` helpers
+  migrated/fixed (5 passed; 6 legacy numeric-report tests per-test skipped with
+  concrete replacement reason); `test_evol_factcheck_critical.py` 10 old
+  StepLLM-protocol tests per-test skipped with concrete replacement note (style
+  layer evaluation remains real-model §5 work). Tautological `or True` removed
+  from test_factcheck_service.py (asserts scope attribution includes Канал).
+- Evidence: `repro_legacy_after.txt` now catches honest rejection, no uncaught
+  traceback.
+- Honest residual: 34 pre-P0 modules still carry module-level skip markers
+  (`P0-OBSOLETE-LEGACY-TESTS`) for removed heuristic/two-call/tool protocols;
+  they were not migrated in this round except the three files above. B5 full
+  migration / tool-route decision remains open. Real-model §5 still not run
+  (container has no product LLM config); live search boundary passes.
+- compileall/tests and `git diff --check 821463451..HEAD` clean before commit.

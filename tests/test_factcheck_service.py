@@ -71,10 +71,12 @@ class _SemanticLLM:
         self.writer = writer
         self.fail_step = fail_step
         self.calls = []
+        self.messages = []
 
     async def generate(self, messages, **kw):
         step = str(kw.get("step") or "")
         self.calls.append(step)
+        self.messages.append(str((messages or [{}])[-1].get("content") or ""))
         if self.fail_step == step:
             raise LLMError("llm сдох")
         import json, re
@@ -189,5 +191,6 @@ class TestCheckClaim:
         llm = _SemanticLLM(claim="текст", writer="вывод")
         service = FactCheckService(agg, llm)
         await service.check_claim("текст", None, "Канал")
-        # scope prompt receives attribution/forward source as data
-        assert any("Канал" in str(c) for c in llm.calls) or True
+        scope_msgs = [m for step, m in zip(llm.calls, llm.messages)
+                      if step == "semantic_scope_analyze"]
+        assert scope_msgs and "<attribution>Канал</attribution>" in scope_msgs[0]
