@@ -304,6 +304,9 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
     'repeated global scope label removed from cards');
   assert.ok(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*300px\),\s*1fr\)\)\s*!important/.test(CSS_NEURAL),
     'module grid adapts by readable 300px minimum');
+  assert.ok(/\.module-card \.module-control-row \{[^}]*flex-direction:\s*column/.test(CSS_NEURAL) &&
+    /\.module-card \.module-control-row > \.module-tristate \{[^}]*flex-wrap:\s*wrap/.test(CSS_NEURAL),
+    'chat-scope tri-state stacks under its label and wraps inside the card');
   assert.ok(/module-card \.module-title \{[^}]*white-space:\s*normal\s*!important/.test(CSS_NEURAL) &&
     /module-card-phrase \{[^}]*display:\s*block\s*!important/.test(CSS_NEURAL),
     'module title/phrase are not cut with ellipsis');
@@ -455,6 +458,24 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
   }
 }
 
+// ── 6c. Failed block save preserves draft/error; search false-empty removed ─
+{
+  assert.ok(INDEX.indexOf('!(activeTab === \'llm_providers\' && modelTaskGroups.length)') >= 0,
+    'task-only search does not render false «Ничего не найдено» card');
+  assert.ok(INDEX.indexOf('blockSaveError[sb.id]') >= 0 &&
+    INDEX.indexOf('data-block-save-error') >= 0 &&
+    APP.indexOf('blockSaveError[b.id] = errText') >= 0 &&
+    APP.indexOf('blockSaveError[b.id] = catchMsg') >= 0,
+    'failed block save keeps form open with inline retry error');
+  assert.ok(/Object\.keys\(draftSnapshot\)\.forEach/.test(APP) &&
+    APP.indexOf('if (savedN > 0)') >= 0,
+    'failed save restores unsaved drafts instead of wiping them via unconditional reload');
+  const r = methods._neuralDurationRu;
+  assert.strictEqual(r.call({}, 86400), '1 день');
+  assert.strictEqual(r.call({}, 2 * 86400), '2 дня');
+  assert.strictEqual(r.call({}, 5 * 86400), '5 дней');
+}
+
 // ── 7. Header scope: one clear switcher; rights separated from scope ───────
 {
   assert.ok(INDEX.indexOf('scope-trigger') >= 0);
@@ -480,7 +501,11 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
   assert.ok(/@media \(pointer: coarse\), \(max-width: 767px\)[\s\S]{0,400}min-height:\s*44px/.test(CSS_NEURAL),
     '44px touch targets in coarse/mobile rules');
   assert.ok(/\.nc-copy-btn\s*\{[^}]*white-space:\s*nowrap/.test(CSS_NEURAL));
-  assert.ok(/grid-column:\s*1;\s*grid-row:\s*auto;/.test(CSS_NEURAL) &&
+  assert.ok(/grid-template-columns: minmax\(120px, 1\.05fr\) minmax\(170px, 1\.4fr\) minmax\(190px, 1\.75fr\) minmax\(72px, 0\.35fr\)/.test(CSS_NEURAL),
+    'table header and rows share the same fixed 4th track (aligned columns)');
+  assert.ok(/@media \(max-width: 900px\) \{[\s\S]{0,900}\.nc-models \.nc-llm-row--head \{ display: none !important; \}[\s\S]{0,500}grid-column: 1 !important; grid-row: auto !important;/.test(CSS_NEURAL),
+    '<=900 labeled model rows override legacy 2-column placement; 4-col table stays above');
+  assert.ok(/grid-column:\s*1\s*!important;\s*grid-row:\s*auto\s*!important;/.test(CSS_NEURAL) &&
     /\.nc-models \.nc-llm-row__state \{[^}]*background:\s*transparent/.test(CSS_NEURAL),
     'mobile labeled model rows reset legacy grid placement and badge strip');
   assert.ok(INDEX.indexOf('data-copy-model') >= 0 &&
@@ -490,4 +515,56 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
     'visible focus for changed controls');
 }
 
-console.log('R05-UX-SCREENS-OK');
+(async function () {
+  // saveBlock failure: no reload, draft/input preserved, inline error set.
+  const toasts = [];
+  function saveCtx(persistResult) {
+    let loadCalls = 0;
+    const ctx = {
+      configItems: [{ key: 'models.llm_display_name', title: 'Название модели',
+        type: 'str', per_chat: false, value: 'Старое имя' }],
+      blockDrafts: { 'models.llm_display_name': 'Несохранённая правка' },
+      blockSaving: {}, blockSaveError: {}, blockResults: {}, blockTesting: {},
+      $nextTick: function (fn) { if (typeof fn === 'function') fn(); },
+      _clearBlockDrafts: methods._clearBlockDrafts,
+      _findConfigItem: function (k) {
+        return (this.configItems || []).filter(x => x.key === k)[0] || null;
+      },
+      toast: function (text, kind) { toasts.push({ text: text, kind: kind }); },
+      _preserveScroll: async function (fn, ctx) { return await fn.call(ctx || this); },
+      loadConfig: async function () { loadCalls += 1; this.blockDrafts = {}; },
+      loadTextRouting: async function () {},
+      persistItems: async function () { return persistResult; },
+      getLoadCalls: function () { return loadCalls; },
+    };
+    return ctx;
+  }
+  const field = { key: 'models.llm_display_name', label: 'Название модели' };
+  const block = { id: 'direct_main', title: 'Основная модель', fields: [field] };
+  const failCtx = saveCtx({ state: 'error', saved: [], skipped: [],
+    failed: [{ key: 'models.llm_display_name', reason: 'http_503' }] });
+  await methods.saveBlock.call(failCtx, block);
+  assert.strictEqual(failCtx.getLoadCalls(), 0,
+    'failed role save must not reload config and wipe drafts');
+  assert.strictEqual(failCtx.blockDrafts['models.llm_display_name'], 'Несохранённая правка',
+    'failed role save preserves the current draft');
+  assert.ok(failCtx.blockSaveError['direct_main'].indexOf('не сохранено') >= 0 &&
+    failCtx.blockSaveError['direct_main'].indexOf('Сохранить') >= 0,
+    'failed role save exposes inline error and retry hint');
+  assert.ok(toasts.length && toasts[toasts.length - 1].kind === 'err',
+    'failed role save still reports error toast');
+
+  const okCtx = saveCtx({ state: 'saved', saved: ['models.llm_display_name'],
+    skipped: [], failed: [] });
+  await methods.saveBlock.call(okCtx, block);
+  assert.strictEqual(okCtx.getLoadCalls(), 1,
+    'successful role save reloads config');
+  assert.strictEqual(okCtx.blockDrafts['models.llm_display_name'], undefined,
+    'successful role save clears saved draft');
+  assert.strictEqual(okCtx.blockSaveError['direct_main'], '',
+    'successful role save clears inline error');
+  console.log('R05-UX-SCREENS-OK');
+})().catch(function (e) {
+  console.error(e && e.stack || e);
+  process.exit(1);
+});

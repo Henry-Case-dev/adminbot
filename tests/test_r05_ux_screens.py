@@ -111,6 +111,10 @@ def test_ai_models_cards_editor_and_compact_rows():
     assert "data-model-role-check" in INDEX
     assert "data-model-role-settings" in INDEX
     assert "data-role-editor-close" in INDEX and "data-role-editor-dirty" in INDEX
+    assert "blockSaveError" in APP and "data-block-save-error" in INDEX
+    assert "blockSaveError: {}" in APP
+    assert "if (savedN > 0)" in APP and "Object.keys(draftSnapshot)" in APP
+    assert "!(activeTab === 'llm_providers' && modelTaskGroups.length)" in INDEX
     assert 'prov-compact-row' in INDEX and "data-provider-edit" in INDEX
     assert 'class="prov-body" v-if="connectionSettingsOpen[b.id]"' in INDEX
     assert "data-provider-state" in INDEX
@@ -157,8 +161,11 @@ def test_typography_touch_focus_and_tabs_grid():
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in CSS
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in CSS
     assert "grid-template-columns: minmax(0, 1fr)" in CSS
-    assert "grid-column: 1; grid-row: auto;" in CSS
+    assert "minmax(72px, 0.35fr)" in CSS
+    assert "@media (max-width: 900px)" in CSS
+    assert "grid-column: 1 !important; grid-row: auto !important;" in CSS
     assert ".nc-models .nc-llm-row__state" in CSS
+    assert "flex-direction: column;" in CSS and "flex-wrap: wrap;" in CSS
     assert "prov-compact-row" in CSS
     assert ".nc-copy-btn" in CSS
 

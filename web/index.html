@@ -6391,6 +6391,10 @@
                           {{ blockResults[sb.id].text }}
                         </span>
                       </div>
+                      <div v-if="blockSaveError[sb.id]" class="prov-save-error text-xs"
+                           role="alert" data-block-save-error>
+                        {{ blockSaveError[sb.id] }}
+                      </div>
                     </div>
                   </template>
                   <template v-else>
@@ -6468,6 +6472,10 @@
                             :class="blockResults[b.id].ok ? 'text-green-400' : 'text-red-400'">
                         {{ blockResults[b.id].text }}
                       </span>
+                    </div>
+                    <div v-if="blockSaveError[b.id]" class="prov-save-error text-xs"
+                         role="alert" data-block-save-error>
+                      {{ blockSaveError[b.id] }}
                     </div>
                     </div>
                   </template>
@@ -6896,6 +6904,7 @@
                 <div class="text-xs">{{ emptyTabReason }}</div>
               </div>
               <div v-else-if="currentTabGroups.length === 0 && !configError && !workspaceModule
+                            && !(activeTab === 'llm_providers' && modelTaskGroups.length)
                             && !(activeTab === 'permsoc' && !isChatContext())"
                    class="card p-6 text-gray-400 col-span-full" data-empty-search
                    role="status" aria-live="polite">

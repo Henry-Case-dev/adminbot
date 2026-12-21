@@ -8326,6 +8326,9 @@
         blockResults: {},
         blockTesting: {},
         blockSaving: {},
+        // R05-UX: persistent per-block save error (failure keeps inputs/drafts;
+        // user can retry with the same «Сохранить» button).
+        blockSaveError: {},
         // MODEL-SWAP-01..05: смена embedding-модели — предупреждение,
         // подтверждение и фоновая перестройка. Значения — только снимки
         // существующих API (GET /api/memory/embedding-change[/preview]);
@@ -36192,6 +36195,9 @@
       saveBlock: async function (b) {
         if (!b || this.blockSaving[b.id]) return;
         var self = this;
+        var draftSnapshot = Object.assign({}, this.blockDrafts || {});
+        var saveCompleted = false;
+        if (this.blockSaveError) this.blockSaveError[b.id] = '';
         var items = [];
         var secrets = [];
         b.fields.forEach(function (f) {
@@ -36321,6 +36327,7 @@
                          && !failedKeys.length && !skippedKeys.length);
             if (allOk) {
               this._clearBlockDrafts(b);
+              saveCompleted = true;
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
             } else {
@@ -36331,13 +36338,30 @@
                 return (fi && fi.title) || k;
               }).join(', ');
               var savedN = (persistResult.saved || []).length;
+              var savedKeys = persistResult.saved || [];
+              // Partial success may have refreshed config inside persistItems
+              // (e.g. 409 recovery); reload to reflect saved keys, then keep
+              // every unsaved draft exactly as the user typed it.
+              if (savedN > 0) {
+                try { await this._preserveScroll(this.loadConfig); } catch (eReload) {}
+              }
+              var nextDrafts = {};
+              Object.keys(draftSnapshot).forEach(function (k) {
+                if (savedKeys.indexOf(k) < 0) nextDrafts[k] = draftSnapshot[k];
+              });
+              this.blockDrafts = nextDrafts;
+              var errText = 'Сохранено ' + savedN + ' из ' + items.length
+                + '; не сохранено: ' + (names || '—')
+                + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
               this.toast('Сохранено ' + savedN + ' из ' + items.length
                          + '; не сохранено: ' + (names || '—'),
                          savedN ? 'warn' : 'err');
-              await this._preserveScroll(this.loadConfig);
+              if (this.blockSaveError) this.blockSaveError[b.id] = errText;
+              return;
             }
           } else {
             this._clearBlockDrafts(b);
+            saveCompleted = true;
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
           }
@@ -36361,11 +36385,20 @@
             await this.loadTextRouting();
           }
         } catch (e) {
+          var catchMsg;
           if (e.status === 409 && e.message && e.message.code === 'conflict') {
+            catchMsg = 'Конфликт версии (409) — конфигурация обновлена. Правки в форме сохранены; проверьте значения и повторите сохранение.';
             this.toast('Конфликт версии (409) — конфигурация обновлена', 'warn');
-            this._preserveScroll(this.loadConfig);
           } else {
+            catchMsg = 'Ошибка сохранения: ' + (e.message || e)
+              + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
             this.toast('Ошибка сохранения: ' + (e.message || e), 'err');
+          }
+          if (!saveCompleted) {
+            // Never reload configs on a failed block save: reload clears
+            // blockDrafts and silently reverts the user's unsaved edits.
+            if (this.blockDrafts) this.blockDrafts = Object.assign({}, draftSnapshot);
+            if (this.blockSaveError) this.blockSaveError[b.id] = catchMsg;
           }
         } finally {
           this.blockSaving[b.id] = false;
@@ -62442,7 +62475,10 @@
         if (!s) return '';
         if (s >= 86400) {
           var d = Math.round(s / 86400);
-          return d + ' дн';
+          var m10 = d % 10, m100 = d % 100;
+          var dayWord = (m10 === 1 && m100 !== 11) ? 'день'
+            : ((m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'дня' : 'дней');
+          return d + ' ' + dayWord;
         }
         if (s >= 3600) {
           var h = Math.floor(s / 3600);
