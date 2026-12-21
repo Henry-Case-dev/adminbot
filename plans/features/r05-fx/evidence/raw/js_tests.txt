@@ -1,0 +1,29 @@
+PASS tests/js/admin_ui_r2_corrective_04_test.js :: ADMIN-UI-R2-CORRECTIVE-04-OK
+PASS tests/js/admin_ui_r2_corrective_04_heartbeat_test.js :: ADMIN-UI-R2-CORRECTIVE-04-HEARTBEAT-OK
+PASS tests/js/admin_ui_r2_corrective_04_r0403_test.js :: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
+PASS tests/js/r04_04_random_ui_test.js :: R04-04-UI-OK
+PASS tests/js/admin_ui_r2_corrective_04_cogmap_test.js :: ADMIN-UI-R2-CORRECTIVE-04-COGMAP-OK
+PASS tests/js/admin_ui_r2_corrective_03_test.js :: ADMIN-UI-R2-CORRECTIVE-03-OK
+PASS tests/js/admin_ui_r2_live_fix_03_test.js :: ADMIN-UI-R2-LIVE-FIX-03-OK
+PASS tests/js/admin_ui_r2_full_migration_test.js :: ADMIN-UI-R2-FULL-MIGRATION-OK
+PASS tests/js/admin_ui_r2_effect_fidelity_test.js :: ADMIN-UI-R2-EFFECT-FIDELITY-OK
+PASS tests/js/admin_ui_r2_corrective_test.js :: ADMIN-UI-R2-CORRECTIVE-OK
+PASS tests/js/admin_ui_r2_round2_regressions_test.js :: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+PASS tests/js/admin_ui_r2_ascii_addendum_test.js :: ADMIN-UI-R2-ASCII-ADDENDUM-OK
+PASS tests/js/asap_ui02_delta_test.js :: ASAP-UI02-DELTA-OK
+PASS tests/js/round1025_scope_selector_test.js :: SCOPE-SELECTOR-OK
+PASS tests/js/evol_w7_nav_test.js :: JS-UNIT-OK
+PASS tests/js/round1022_help_test.js :: round1022 help-ui JS gate: OK
+PASS tests/js/evol_glass_seam_test.js :: EVOL-GLASS-SEAM-OK
+PASS tests/js/p0_disk_status_thresholds_test.js :: P0-DISK-STATUS-OK
+PASS tests/js/evol_w11_controls_test.js :: EVOL-W11-CONTROLS-OK
+PASS tests/js/qrng_ui_state_test.js :: QRNG-UI06-OK
+PASS tests/js/qrng_ui07_provider_block_test.js :: QRNG-UI07-OK
+PASS tests/js/qrng_ui08_main_screen_test.js :: QRNG-UI08-10-OK
+PASS tests/js/qrng_p4_random_ui_test.js :: QRNG-P4-UI-OK
+PASS tests/js/qrng_p5b_ibm_fields_test.js :: QRNG-P5B-OK
+PASS tests/js/round1037_random_source_test.js :: MCA10A-RANDOM-OK
+PASS tests/js/m4b3_experience_feed_test.js :: MOD-ACL-UX-M4B3-EXPERIENCE-OK
+PASS tests/js/evol_cmv_d_fullscreen_test.js :: EVOL-CMV-D-OK checks=119
+PASS tests/js/app_methods_dup_keys_guard_test.js ::   WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 61086, 61105
+PASS tests/js/r05_fx_effects_test.js :: R05-FX-EFFECTS-OK

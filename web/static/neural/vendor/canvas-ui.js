@@ -1345,8 +1345,9 @@ void main() {
     currentEl.id = `${uid}-value`;
     const chevron = svgIcon(CHEVRON_PATH, "cui-ps-chevron", "1.5");
     trigger.append(labelEl, valueEl, chevron);
+    const surfaceOnly = Boolean(config.overlay && config.passive);
     const htmlInCanvasAvailable = supportsHtmlInCanvas();
-    let native = htmlInCanvasAvailable;
+    let native = htmlInCanvasAvailable && !surfaceOnly;
     let host = native ? document.createElement("canvas") : document.createElement("div");
     host.className = "cui-ps-host";
     host.style.display = "none";
@@ -1748,6 +1749,7 @@ void main() {
     let triggerRadius = 10;
     let pw = 0;
     let ph = 0;
+    let focusRect = null;
     let hostX = 0;
     let hostY = 0;
     let popupRadius = 18;
@@ -2070,6 +2072,15 @@ void main() {
       }
       return bounds;
     }
+    function focusGridBounds() {
+      if (!surfaceOnly || !focusRect) return null;
+      const x = Math.max(0, Math.min(pw, focusRect.x));
+      const y = Math.max(0, Math.min(ph, focusRect.y));
+      const w = Math.max(0, Math.min(pw - x, focusRect.w));
+      const h = Math.max(0, Math.min(ph - y, focusRect.h));
+      if (w < 1 || h < 1) return null;
+      return { x, y, w, h };
+    }
     function measure() {
       triggerRadius = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 0;
       const triggerRect = trigger.getBoundingClientRect();
@@ -2100,7 +2111,8 @@ void main() {
         popup.style.height = `${ph}px`;
         popup.style.maxHeight = `${ph}px`;
         popupRadius = parseFloat(getComputedStyle(popup).borderTopLeftRadius) || 0;
-        valueRect = { x: 0, y: 0, w: pw, h: ph };
+        const fg = focusGridBounds();
+        valueRect = fg ? { x: fg.x, y: fg.y, w: fg.w, h: fg.h } : { x: 0, y: 0, w: pw, h: ph };
       } else {
         tw = trigger.offsetWidth;
         th = trigger.offsetHeight;
@@ -2229,18 +2241,25 @@ void main() {
       return { x: r.x, y: r.y, w, h: r.h };
     }
     function buildGrid() {
+      const fg = focusGridBounds();
+      const gridW = fg ? fg.w : pw;
+      const gridH = fg ? fg.h : ph;
       cell = Math.max(1, config.particleSize) * (modeIndex() === 2 ? 2 : 1);
-      while (Math.ceil(pw / cell) * Math.ceil(ph / cell) > MAX_CELLS) cell += 0.5;
-      cols = Math.max(1, Math.ceil(pw / cell));
-      rows = Math.max(1, Math.ceil(ph / cell));
+      while (Math.ceil(gridW / cell) * Math.ceil(gridH / cell) > MAX_CELLS) cell += 0.5;
+      cols = Math.max(1, fg ? Math.floor(gridW / cell) : Math.ceil(gridW / cell));
+      rows = Math.max(1, fg ? Math.floor(gridH / cell) : Math.ceil(gridH / cell));
       mask = new Uint8Array(cols * rows);
-      const popupX = hostX + PAD;
-      const popupY = hostY + PAD;
+      const popupX = hostX + PAD + (fg ? fg.x : 0);
+      const popupY = hostY + PAD + (fg ? fg.y : 0);
       const list = [];
       const corners = [];
       const r = popupRadius;
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
+          if (fg) {
+            list.push(row * cols + col);
+            continue;
+          }
           const cx = (col + 0.5) * cell;
           const cy = (row + 0.5) * cell;
           const qx = Math.max(Math.abs(cx - pw / 2) - (pw / 2 - r), 0);
@@ -2321,6 +2340,7 @@ void main() {
       }
     }
     function drawReplica() {
+      if (surfaceOnly) return null;
       const hw = pw + PAD * 2;
       const hh = ph + PAD * 2;
       if (!replica) replica = document.createElement("canvas");
@@ -2504,6 +2524,10 @@ void main() {
     }
     function origin(i, out) {
       out[0] = valueRect.x + rand[i * 6] * valueRect.w;
+      if (config.overlay) {
+        out[1] = (side > 0 ? valueRect.y + valueRect.h - cell * 0.8 : valueRect.y + cell * 0.8) + (rand[i * 6 + 1] - 0.5) * cell * 0.6;
+        return;
+      }
       out[1] = (side > 0 ? th - cell * 0.8 : cell * 0.8) + (rand[i * 6 + 1] - 0.5) * cell * 0.6;
     }
     const state = { x: 0, y: 0, size: 0, tex: 0, alpha: 0, mask: 0 };
@@ -2545,16 +2569,22 @@ void main() {
           y2 += wobble2 * 0.7 * noiseY(i, t);
         }
         if (wasHome[i]) {
-          const slack = pw * 0.15 + 8;
-          const left = hostX + PAD - slack;
-          x2 = Math.min(Math.max(x2, left), left + pw + slack * 2);
+          const focusMode = surfaceOnly && focusRect !== null;
+          const boundX = focusMode ? valueRect.x : hostX + PAD;
+          const boundW = focusMode ? valueRect.w : pw;
+          const slack = boundW * 0.15 + 8;
+          const left = boundX - slack;
+          x2 = Math.min(Math.max(x2, left), left + boundW + slack * 2);
           const loose = 1 - smooth(0.55, 1, s);
-          const beyond = Math.max(0, -x2, x2 - tw);
+          const beyondRight = focusMode ? boundX + boundW : tw;
+          const beyond = Math.max(0, -x2, x2 - beyondRight);
           const droop = (beyond * 0.65 + beyond * beyond * 6e-3) * loose * (0.7 + 0.6 * rand[i * 6 + 3]);
           const rough = 1 - smooth(0.15, 0.85, s);
           const ragged = (rand[i * 6 + 1] * 3 + noiseY(i, t) * 0.8) * cell * rough;
           y2 += side * (droop + ragged);
-          const top = (side > 0 ? th - cell : cell) + side * droop;
+          const boundTop = focusMode ? valueRect.y : 0;
+          const boundH = focusMode ? valueRect.h : th;
+          const top = (side > 0 ? boundTop + boundH - cell : boundTop + cell) + side * droop;
           const over2 = side > 0 ? top - y2 : y2 - top;
           if (over2 > 0) y2 += side * over2 * 0.7;
         }
@@ -2617,7 +2647,9 @@ void main() {
     function beginOpen(t) {
       const k = speed();
       const spread = clamp01(config.spread);
-      const centerX = hostX + PAD + pw / 2;
+      const focusMode = surfaceOnly && focusGridBounds() !== null;
+      const centerX = focusMode ? valueRect.x + valueRect.w / 2 : hostX + PAD + pw / 2;
+      const spanW = focusMode ? valueRect.w : pw;
       const o = [0, 0];
       let maxDist = 1;
       for (let i = 0; i < count; i++) {
@@ -2625,7 +2657,7 @@ void main() {
         maxDist = Math.max(maxDist, Math.hypot(homeX[i] - o[0], homeY[i] - o[1]));
       }
       const axis = (valueRect.x + valueRect.w / 2 + centerX) / 2;
-      const reach = Math.max(axis - (hostX + PAD), hostX + PAD + pw - axis, 1);
+      const reach = Math.max(axis - (hostX + PAD), hostX + PAD + spanW - axis, 1);
       for (let i = 0; i < count; i++) {
         evaluate(i, t);
         const r = i * 6;
@@ -2660,7 +2692,7 @@ void main() {
           dur[i] = (0.4 + 0.28 * dist + 0.1 * rand[r + 5]) / k;
           c1x[i] = (0.6 + 2.6 * spread) * (0.6 + 0.4 * rand[r + 2]);
           c1y[i] = Math.min(0.62, 0.5 * Math.pow(across, 1.1) * (0.75 + 0.5 * rand[r + 3]));
-          c2x[i] = (tx - centerX) / (pw / 2) * spread * (8 + 24 * rand[r + 5]);
+          c2x[i] = (tx - centerX) / Math.max(1, spanW / 2) * spread * (8 + 24 * rand[r + 5]);
           c2y[i] = side * (rand[r + 1] - 0.5) * 10;
           wasHome[i] = 1;
         }
@@ -2670,8 +2702,8 @@ void main() {
       }
       shadowFrom = currentShadow(t);
       shadowTo = 1;
-      shadowStart = t + 0.42 / k;
-      shadowDur = 0.4 / k;
+      shadowStart = t + (surfaceOnly ? 0 : 0.42 / k);
+      shadowDur = surfaceOnly ? 0.04 : 0.4 / k;
     }
     function beginClose(t) {
       const k = speed();
@@ -2912,7 +2944,7 @@ void main() {
         n++;
       }
       const shadow = currentShadow(t);
-      const panelVisible = panelReady && (phase === "opening" || phase === "closing");
+      const panelVisible = !surfaceOnly && panelReady && (phase === "opening" || phase === "closing");
       if (panelVisible) {
         const corner = Math.round(shadow * 255);
         for (let i = 0; i < cornerCells.length; i++) mask[cornerCells[i]] = corner;
@@ -3007,6 +3039,14 @@ void main() {
       output.style.display = "block";
       if (!wasClosing) {
         measure();
+        if (surfaceOnly && !focusGridBounds()) {
+          phase = "open";
+          openedWithParticles = false;
+          output.style.display = "none";
+          rendererClear();
+          scrollHighlightIntoView();
+          return;
+        }
         buildGrid();
         panelReady = false;
       } else {
@@ -3020,7 +3060,7 @@ void main() {
       const t = performance.now() / 1e3;
       if (native) {
         requestNativePaint();
-      } else {
+      } else if (!surfaceOnly) {
         const image = drawReplica();
         if (image) {
           rendererUploadPanel(image);
@@ -3047,6 +3087,15 @@ void main() {
       popup.style.pointerEvents = "none";
       onOpenChange?.(false);
       const accent = accentFor(indexOf(selected));
+      if (surfaceOnly) {
+        phase = "closed";
+        cancelClosePending();
+        if (morphActive) endMorph();
+        host.style.display = "none";
+        output.style.display = "none";
+        rendererClear();
+        return;
+      }
       if (!animated || effectsDisabled()) {
         phase = "closed";
         cancelClosePending();
@@ -3164,6 +3213,10 @@ void main() {
       } else {
         hideMenu(false);
         if (!morphActive) rendererClear();
+      }
+      if (surfaceOnly) {
+        output.style.display = "none";
+        rendererClear();
       }
       scrollHighlightIntoView();
     }
@@ -3423,6 +3476,33 @@ void main() {
     let relayoutFrame = 0;
     function relayout() {
       if (destroyed) return;
+      if (surfaceOnly) {
+        if (phase === "closed") {
+          measure();
+          return;
+        }
+        const wasOpening = phase === "opening";
+        measure();
+        if (!focusGridBounds()) {
+          finishAll();
+          output.style.display = "none";
+          rendererClear();
+          return;
+        }
+        if (wasOpening) {
+          buildGrid();
+          panelReady = false;
+          uploadGlyphs();
+          shadeAll(accentFor(indexOf(selected)));
+          const t = performance.now() / 1e3;
+          beginOpen(t);
+          step(t);
+          kick();
+        } else if (raf) {
+          kick();
+        }
+        return;
+      }
       if (phase === "closed") {
         if (config.overlay) measure();
         return;
@@ -3616,6 +3696,41 @@ void main() {
       open: openMenu,
       close: () => closeMenu(),
       relayout,
+      setFocusRect(rect) {
+        focusRect = rect && rect.w > 0 && rect.h > 0 ? { x: rect.x, y: rect.y, w: rect.w, h: rect.h } : null;
+        if (surfaceOnly && phase === "open") measure();
+      },
+      pulse() {
+        if (destroyed || config.disabled || !surfaceOnly || !focusRect) return;
+        if (!focusRect || focusRect.w < 1 || focusRect.h < 1) return;
+        if (effectsDisabled() || !particlesOn()) return;
+        cancelClosePending();
+        if (phase === "opening" || phase === "closing") finishAll();
+        const index = indexOf(selected);
+        setHighlight(index >= 0 && !items[index].disabled ? index : enabledFrom(0, 1), false);
+        setOpenAttr(true);
+        popup.style.pointerEvents = "";
+        output.style.display = "block";
+        host.style.display = "block";
+        hideMenu(true);
+        measure();
+        if (!focusGridBounds()) {
+          phase = "open";
+          output.style.display = "none";
+          rendererClear();
+          return;
+        }
+        buildGrid();
+        panelReady = false;
+        phase = "opening";
+        openedWithParticles = true;
+        uploadGlyphs();
+        shadeAll(accentFor(index >= 0 ? index : 0));
+        const t = performance.now() / 1e3;
+        beginOpen(t);
+        step(t);
+        kick();
+      },
       focus: () => trigger.focus(),
       destroy() {
         destroyed = true;

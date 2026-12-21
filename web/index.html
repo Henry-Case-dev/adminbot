@@ -389,7 +389,8 @@
             <div v-if="scopeOpen" id="scope-panel"
                  class="scope-panel card-solid glass-overlay" role="listbox"
                  aria-label="Выбор контекста" :style="scopePanelStyle"
-                 :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)">
+                 :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)"
+                 :data-scope-focus-key="scopeFocusKey">
               <!-- F3 (§5, reviewer Low): поиск в селекторе доступен ВСЕГДА,
                    а не только при >8 опциях (единый способ найти чат/ЛС). -->
               <input class="field text-xs mb-1"
@@ -398,7 +399,7 @@
                       class="scope-option" role="option"
                       :data-scope-key="o.key"
                       :aria-selected="isScopeSelected(o) ? 'true' : 'false'"
-                      :class="{ active: isScopeSelected(o) || scopeFocus === idx }"
+                      :class="{ active: isScopeSelected(o) || (scopeFocus === idx && scopeFocusKey === o.key) }"
                       :tabindex="-1"
                       @click="pickScope(o)">
                 <img v-if="o.avatarUrl" :src="o.avatarUrl" alt=""
