@@ -1,7 +1,7 @@
 # R05-FC (фактчек) — рабочий пакет
 
 - База: `090e3257dab72a0fbc6dc79f376340762538ed69` (`release/2.58.373-r04`).
-- Продуктовый кандидат: `4929b8c02db9c751b564ddd42784c0c34d420afa`.
+- Продуктовый кандидат: `dfbd5f913353cc972cd75ff1bb1fa7261d03df8f`.
 - Ветка проверки: `feature/r05-fc-factcheck`.
 
 ## Итог
@@ -11,18 +11,17 @@
 - Смежные контракты фактчека: 1138 passed, 7 skipped.
 - Детали, raw-пробы, baseline/after и обезличенная цепочка:
   [`evidence/evidence.md`](evidence/evidence.md),
-  `evidence/{baseline_pytest_090e3257,fixed_pytest_candidate,round5_after_probes,round5_reviewer_probe_after,round5_b2_event_at_after}.txt`,
+  `evidence/{baseline_pytest_090e3257,fixed_pytest_candidate,round6_after_probes,round6_reviewer_probe_after,round6_b1_cause_after}.txt`,
   `evidence/chain_true_interfax.json`.
 
 ## Что проверять
 
-- FC-01/02: границы/модальность/отрицание/субъект/объект, включая
-  conservative person-term dedupe и короткий бессубъектный финал; медиа-provenance
-  и caption независимо от OCR, единый terminal `_media_unverified`.
+- FC-01/02: границы/модальность/отрицание/субъект/объект, полный токен
+  аргументов без 6-символьного клипа, conservative person-term gate на всех
+  merge-ветках, heading+paragraph и короткий бессубъектный финал.
 - FC-03: открытые абзацы и per-claim passages, русские и английские границы
-  месяцев/дат/периодов, капитализированные английские месяцы и реальные даты,
-  симметричное сильное опровержение, отсутствие verdict-специфичных запросов и
-  роста бюджета.
+  месяцев/дат/периодов, строгие английские датовые формы без `month+number`
+  и далёкого года, отсутствие verdict-специфичных запросов и роста бюджета.
 - FC-04: валидация финального Writer-текста, включая причинные связи между
   клаузами, inline-ссылка рядом с выводом, порядок partial/mixed, отсутствие
   дублей/разрыва HTML при чанкинге.
