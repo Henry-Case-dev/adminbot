@@ -25,6 +25,7 @@ TEST-LIFECYCLE: CONTRACT owner=CFG-06
 from __future__ import annotations
 
 import json
+import re
 from unittest.mock import MagicMock
 
 import pytest
@@ -165,11 +166,53 @@ class SpyAggregator:
                 "https://example.org/meteo")
 
 
+class _ScopeLLM:
+    """Controlled semantic-scope model boundary for the active planner path.
+
+    Parses server source fragments and returns structured claims/queries; the
+    semantic extraction of attribution and safe public queries is model-owned.
+    """
+
+    async def generate(self, messages, **kw):
+        if str(kw.get("step") or "") == "semantic_scope_analyze":
+            msg = str(messages[-1]["content"])
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = []
+            queries = []
+            for fid, text in frags:
+                attribution = ""
+                claim_text = text
+                wrap = re.match(
+                    r"^(.{1,60}?)\s+(?:сказал|сказала|говорил|говорила|"
+                    r"утверждает|сообщил|сообщила)[,:]?\s+что\s+(.+)$",
+                    text, re.I)
+                if wrap:
+                    attribution = wrap.group(1)
+                    claim_text = wrap.group(2)
+                claims.append({
+                    "fragment_ids": [fid], "text": claim_text,
+                    "role": "fact", "attribution": attribution})
+                queries.append({"text": claim_text[:180], "purpose": "base",
+                                "public_safe": True})
+            return json.dumps({
+                "claims": claims, "exclusions": [], "queries": queries,
+                "public_search_blocked": False}, ensure_ascii=False)
+        return "{}"
+
+
 class FakeService:
     """Ловушка вместо FactCheckService: фиксирует точные вызовы."""
 
     def __init__(self, aggregator=None):
         self.aggregator = aggregator
+        self.llm = _ScopeLLM()
         self.check_claim_calls = []
         self.envelope_calls = []
 
@@ -666,5 +709,3 @@ class TestToolRouteAttribution:
         assert payload["status"] == "ready"
         assert set(payload) == _READY_KEYS
         assert "вася" in payload["claim"].lower()       # клейм не менялся
-# P0-OBSOLETE-LEGACY-TESTS: old legacy check_claim fake/route protocol; structured subject/attribution scope covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old legacy check_claim fake/route protocol; structured subject/attribution scope covered by test_p0_r05_fc_semantics.py")

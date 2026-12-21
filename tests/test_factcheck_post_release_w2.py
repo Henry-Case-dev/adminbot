@@ -23,6 +23,7 @@ TEST-LIFECYCLE: REGRESSION owner=FC-06C (удалённые переключат
 import asyncio
 import dataclasses
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -89,6 +90,34 @@ class _JournalLLM:
         step = str(kw.get("step"))
         self.steps.append(step)
         self.calls.append((step, [dict(m) for m in messages]))
+        if step == "semantic_scope_analyze":
+            msg = str(messages[-1]["content"])
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = [{"fragment_ids": [fid], "text": text, "role": "fact"}
+                      for fid, text in frags]
+            return json.dumps({
+                "claims": claims, "exclusions": [],
+                "queries": [{"text": "проверка факта", "purpose": "base",
+                             "public_safe": True}],
+                "public_search_blocked": False}, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({"assessments": [], "documents": []},
+                              ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            msg = str(messages[-1]["content"])
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": ["c1"],
+                              "evidence_ids": []}]}, ensure_ascii=False)
         if step in ("temporal_verdict", "temporal_fallback"):
             return json.dumps(self.verdict, ensure_ascii=False)
         if step == "temporal_validator":
@@ -132,7 +161,10 @@ def _outcome(**kw):
     base = dict(evidence_map=None, search_text="", queries_attempted=1,
                 queries_used=0, refs_collected=0, fetch_errors=0,
                 budget_exhausted=False, provider_failures=0,
-                empty_results=0, irrelevant_results=0)
+                empty_results=0, irrelevant_results=0,
+                provider_calls=({"provider": "fake", "outcome": "ok",
+                                 "reason": "ok", "query": "q"},),
+                search_status="provider_ok")
     base.update(kw)
     return fsp.RetrievalOutcome(**base)
 
@@ -222,8 +254,10 @@ class TestFC08AnalystDirective:
         llm = _JournalLLM()
         await FactCheckService(aggregator=None, llm=llm).check_claim_envelope(
             await _envelope(), retrieval=outcome)
-        assert llm.steps == ["temporal_verdict", "temporal_validator",
-                             "temporal_verbalize"]
+        assert llm.steps == [
+            "semantic_scope_analyze", "temporal_verdict",
+            "temporal_validator", "temporal_verbalize",
+            "semantic_verify_writer"]
 
 
 # ── §6.3 (FC-06C): deferred cleanup ─────────────────────────────────────────
@@ -360,5 +394,3 @@ class TestFC06CDeprecatedStoredValues:
         assert cache.get("temporal.tool_enabled") is True
         # строка БД НЕ удалена (обработка безопасна/обратима)
         assert "temporal.freshness_current_ttl_hours" in conn.rows
-# P0-OBSOLETE-LEGACY-TESTS: old verbalizer payload/directive fake protocol; structured semantic payload covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old verbalizer payload/directive fake protocol; structured semantic payload covered by test_p0_r05_fc_semantics.py")

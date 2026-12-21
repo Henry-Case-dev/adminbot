@@ -19,6 +19,7 @@ TEST-LIFECYCLE: CONTRACT owner=P0-FACTCHECK/FC-01..FC-09
 import asyncio
 import dataclasses
 import json
+import re
 
 import pytest
 
@@ -48,6 +49,7 @@ from services.search_aggregator import (
     is_relevant_result,
 )
 from services import temporal_factcheck as tf
+from services import factcheck_semantics as sem
 
 CHAT_ID = -100777
 TARGET_TG = 7700
@@ -121,6 +123,20 @@ class FakeService:
         self.verdict = verdict
         self.check_claim_calls = []
 
+    async def analyze_factcheck_scope(self, *, material_text,
+                                      request_text="", **kw):
+        frags = sem.build_source_fragments(
+            material_text, provenance="material")
+        claims = tuple(
+            sem.SemanticClaim(claim_id=f"c{i}", text=f["text"],
+                              fragment_ids=(f["fragment_id"],))
+            for i, f in enumerate(frags, start=1))
+        qtext = (str(material_text or "").strip()
+                 or str(request_text or "").strip() or "проверка факта")
+        return sem.SemanticScope(
+            source_fragments=frags, claims=claims, exclusions=(),
+            queries=(sem.ScopeQuery(qtext[:200], "base", True),))
+
     async def check_claim(self, target_text, user_hint, forward_source, *,
                           chat_id=None, chat_context=None,
                           search_results=None):
@@ -156,6 +172,28 @@ def _decision(claim):
         confidence=0.8, target_ref={})
 
 
+def _semantic_scope(claim, queries):
+    """Controlled semantic-scope fixture (server IDs + model queries)."""
+    frags = sem.build_source_fragments(str(claim or ""), provenance="material")
+    claims = tuple(
+        sem.SemanticClaim(claim_id=f"c{i}", text=f["text"],
+                          fragment_ids=(f["fragment_id"],))
+        for i, f in enumerate(frags, start=1))
+    scope_queries = []
+    for q in queries:
+        if isinstance(q, dict):
+            scope_queries.append(sem.ScopeQuery(
+                str(q.get("text") or ""),
+                str(q.get("purpose") or "base"),
+                bool(q.get("public_safe", True)),
+                tuple(q.get("claim_ids") or ())))
+        else:
+            scope_queries.append(sem.ScopeQuery(str(q), "base", True))
+    return sem.SemanticScope(
+        source_fragments=frags, claims=claims, exclusions=(),
+        queries=tuple(scope_queries))
+
+
 def _origin_row(text):
     return {"text": text, "caption": None, "origin_type": None,
             "origin_sent_at": None, "sent_at": 1792200000,
@@ -177,15 +215,24 @@ def planner_on():
 
 class TestFC01Composite:
     def test_each_claim_part_gets_its_own_query(self, planner_on):
-        plan = fsp.build_retrieval_plan(_decision(COMPOSITE),
-                                        claim_text=COMPOSITE)
+        queries = [
+            "Telegram добавит ИИ-агентов Claude и ChatGPT через API",
+            "Функция появится в сборке 283365 на macOS 13.1.0",
+            "Дуров убил Claude Code",
+        ]
+        scope = _semantic_scope(COMPOSITE, queries)
+        plan = fsp.build_retrieval_plan(
+            _decision(COMPOSITE), claim_text=COMPOSITE,
+            semantic_scope=scope)
         assert plan is not None
-        assert 2 <= len(plan.queries) <= 3          # бюджет не увеличен
-        joined = " ".join(q.text.lower() for q in plan.queries)
+        assert len(plan.claims) == 3
+        texts = {q.text for q in plan.queries}
+        assert texts == set(queries)                 # model queries passed through
+        joined = " ".join(texts).lower()
         assert "telegram" in joined and "claude" in joined
         assert "283365" in joined                    # версия/сборка в запросе
         # не один общий запрос: части покрыты разными формулировками
-        assert len({q.text.lower() for q in plan.queries}) > 1
+        assert len(texts) > 1
 
     def test_server_parts_when_model_silent(self):
         env, _ = await_envelope(COMPOSITE)
@@ -224,17 +271,40 @@ class TestFCT013HiddenCuts:
         assert "автоматической" in texts          # 6-я часть не потеряна
 
     def test_all_matching_passages_attach_to_a_part(self):
-        """Раньше `scored[:2]` оставлял у части только две совпавшие выдержки,
-        остальные молча выпадали из основания части."""
+        """Server parts never keyword-guess evidence links (P0 semantic
+        contract); ALL model-provided claim<->evidence links are preserved
+        through coverage merge without a hidden cap of 2."""
+        import services.factcheck_service as fsvc
         env, _ = await_envelope(SIX_PARTS)
         evidence = [
             {"evidence_id": f"ev-{i}", "url": f"https://e/{i}",
              "support": "Telegram добавят ИИ-агентов через API"}
             for i in range(1, 5)
         ]
+        # formal server parts carry no heuristic links
         parts = _server_parts(env, evidence)
-        first = next(p for p in parts if p["part_id"] == "p1")
-        assert len(first["evidence_refs"]) == 4
+        assert parts and all(p["evidence_refs"] == [] for p in parts)
+        # all model assessment links for a claim arrive via claim coverage
+        unit = fsp.ClaimUnit(claim_id="c1", text="Telegram добавят ИИ-агентов",
+                             claim_type=fsp.CLAIM_TYPE_FACT)
+        items = tuple(
+            fsp.ClaimEvidence(
+                claim_id="c1", evidence_id=f"ev-{i}", url=f"https://e/{i}",
+                role=fsp.EVIDENCE_ROLE_SUPPORTS, note="model:support",
+                strength="direct", opened=True)
+            for i in range(1, 5))
+        cov = fsp.ClaimCoverage(
+            claim=unit, search_status=fsp.CLAIM_SEARCH_SOURCE_READ,
+            status_detail=fsp.CLAIM_STATUS_VERIFIED,
+            outcome=fsp.CLAIM_OUTCOME_CONFIRMED, evidence=items,
+            citation_ids=tuple(e.evidence_id for e in items),
+            queries_count=1, candidates=4, opened=4)
+        verdict = tf.TemporalVerdict(
+            factual_verdict="insufficient_evidence",
+            temporal_status="unknown", evaluated_period={},
+            assessment_mode="contextual", as_of=1)
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), evidence)
+        first = merged.parts[0]
         assert set(first["evidence_refs"]) == {f"ev-{i}" for i in range(1, 5)}
 
     def test_deterministic_report_shows_every_part(self):
@@ -270,16 +340,28 @@ async def _envelope(text):
 
 class TestFC02Morphology:
     def test_relevant_publication_with_other_words_passes(self, planner_on):
+        """P0 semantic contract: a paraphrase is accepted by the model's
+        meaning assessment (quote from the opened passage), not by lexical
+        overlap between claim and source."""
+        import asyncio
         claim = "врачи зафиксировали всплеск заболеваемости среди молодёжи"
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
-        assert plan is not None
-        terms = fsp._claim_terms(plan.queries[0].text, limit=10)
-        # пересказ другими словами: «заболевших» вместо «заболеваемости»,
-        # «рост» вместо «всплеск» (generic-синоним уже в запросе)
-        hits = ("Резкий рост заболевших среди молодых людей\n"
-                "Медики сообщили о увеличении числа случаев\n"
-                "https://example.org/health")
-        assert is_relevant_result(hits, terms) is True
+        scope = _semantic_scope(claim, ["рост заболеваемости среди молодёжи"])
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
+        assert plan is not None and plan.claims
+        doc = sem.build_evidence_document(
+            "doc-1", url="https://example.org/health", opened=True,
+            support="Резкий рост заболевших среди молодых людей. "
+                    "Медики сообщили о увеличении числа случаев.")
+        quote = "Резкий рост заболевших среди молодых людей."
+        parsed, _ = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+                "relation": "support", "rationale": "пересказ по смыслу",
+                "quote": quote}]},
+            claims=plan.claims, documents=(doc,))
+        assert len(parsed) == 1 and parsed[0].relation == "support"
+        assert parsed[0].claim_id == "c1"
 
     def test_single_word_match_is_not_relevance(self):
         terms = ["telegram", "агентов", "claude", "chatgpt", "подключат"]
@@ -309,23 +391,62 @@ SECONDARY = ("Вторичная публикация о событии Telegram
              "https://news.example.org/a")
 
 
+class _JsonLLMResp:
+    def __init__(self, payload):
+        self.payload = payload
+
+    async def generate(self, messages, **kw):
+        return json.dumps(self.payload, ensure_ascii=False)
+
+
 class TestFC03SecondarySources:
     @pytest.mark.asyncio
     async def test_primary_unavailable_keeps_secondary(self, planner_on):
-        plan = fsp.build_retrieval_plan(_decision(COMPOSITE),
-                                        claim_text=COMPOSITE)
-        agg = _Agg(SECONDARY)
+        claim = "Telegram подключит Claude и ChatGPT через API"
+        scope = _semantic_scope(
+            claim, ["Telegram Claude ChatGPT API агенты"])
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
+        primary_block = ("Первоисточник Telegram\n"
+                         "Агенты подключат Claude\n"
+                         "https://telegram.org/blog/agents")
+        secondary_block = ("Вторичная публикация о событии Telegram\n"
+                           "Claude и ChatGPT подключат через API\n"
+                           "https://news.example.org/a")
+        agg = _Agg(primary_block + "\n\n" + secondary_block)
 
         async def broken_fetch(url, **kw):
-            raise RuntimeError("primary down")
+            if "telegram.org" in url:
+                raise RuntimeError("primary down")
+            return ("<html><body><p>Вторичная публикация: Claude и ChatGPT "
+                    "подключат через API силами Telegram.</p></body></html>")
 
-        outcome = await fsp.run_retrieval(plan, aggregator=agg,
-                                          fetch_text=broken_fetch)
+        async def assessor(*, claims, documents, **kw):
+            rows = []
+            for cl in claims:
+                for doc in documents:
+                    part = doc.parts[0]
+                    ptext = str(part.get("text") or "")
+                    rel = ("support" if "news.example.org" in str(doc.url)
+                           else "context")
+                    rows.append({
+                        "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                        "part_id": part["part_id"], "relation": rel,
+                        "rationale": "model:" + rel,
+                        "quote": ptext[:120].strip()})
+            return await sem.assess_claims(
+                _JsonLLMResp({"assessments": rows}), claims=claims,
+                documents=documents)
+
+        outcome = await fsp.run_retrieval(
+            plan, aggregator=agg, fetch_text=broken_fetch,
+            semantic_assessor=assessor)
         assert outcome.evidence_map is not None
         assert outcome.fetch_errors >= 1                 # первоисточник упал
         assert classify_retrieval(outcome) == RETRIEVAL_OK
         refs = outcome.evidence_map.refs
         assert refs and all(r.url for r in refs)         # ссылки проверяемы
+        assert any("news.example.org" in str(r.url) and r.claims for r in refs)
         rows = tf.evidence_rows_from_refs(refs)
         assert rows and rows[0]["url"]
 
@@ -372,8 +493,12 @@ class TestFC05Budget:
 
     @pytest.mark.asyncio
     async def test_budget_exhausted_marks_outcome(self, planner_on):
-        plan = fsp.build_retrieval_plan(_decision(COMPOSITE),
-                                        claim_text=COMPOSITE)
+        scope = _semantic_scope(COMPOSITE, [
+            "Telegram Claude ChatGPT API", "сборка 283365 macOS",
+            "Дуров Claude Code"])
+        plan = fsp.build_retrieval_plan(
+            _decision(COMPOSITE), claim_text=COMPOSITE,
+            semantic_scope=scope)
         assert len(plan.queries) >= 2
 
         class Slow:
@@ -479,8 +604,10 @@ class TestFC07Partial:
         # фазы) публикуется fallback-разбор, где различимы обе части.
         fallback = fr.render_factcheck(
             orch.FactcheckPresentation(text=" ", links=()), verdict).text
-        assert "По утверждениям:" in fallback
+        # Fallback split still distinguishes both parts without losing checks
+        assert "функция появится" in fallback
         assert "подтверждается" in fallback
+        assert "Дуров убил Claude Code" in fallback
         assert "данных недостаточно" in fallback
         assert "проверяемой ссылки нет" in fr.visible_text(fallback)
 
@@ -611,6 +738,77 @@ class _JsonLLM:
         import json
         step = kw.get("step")
         self.steps.append(step)
+        msg = str((messages or [{}])[-1].get("content") or "")
+        if step == "semantic_scope_analyze":
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = [{"fragment_ids": [fid], "text": text,
+                       "role": "fact", "claim_type": "fact"}
+                      for fid, text in frags]
+            queries = [{"text": text[:180], "purpose": "base",
+                        "public_safe": True} for _fid, text in frags]
+            if not queries:
+                queries = [{"text": "проверка факта", "purpose": "base",
+                            "public_safe": True}]
+            return json.dumps({
+                "claims": claims, "exclusions": [], "queries": queries,
+                "public_search_blocked": False}, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            cm = re.search(r"<claims>(.*?)</claims>", msg, re.S)
+            dm = re.search(r"<documents>(.*?)</documents>", msg, re.S)
+            claims = json.loads(cm.group(1)) if cm else []
+            docs = json.loads(dm.group(1)) if dm else []
+            out = []
+            for cl in claims:
+                for doc in docs:
+                    parts = doc.get("parts") or []
+                    part = parts[0] if parts else {
+                        "part_id": "part-1",
+                        "text": str(doc.get("snippet") or "")}
+                    ptext = str(part.get("text") or "")
+                    quote = ptext[:120].strip()
+                    if not quote:
+                        continue
+                    opened = bool(doc.get("opened", False))
+                    rel = ("support" if opened else "context")
+                    out.append({
+                        "claim_id": cl.get("claim_id"),
+                        "doc_id": doc.get("doc_id"),
+                        "part_id": part.get("part_id"),
+                        "relation": rel,
+                        "rationale": "model:" + rel,
+                        "quote": quote, "numeric_contract": [],
+                        "origin_chain": ""})
+            return json.dumps({"assessments": out, "documents": []},
+                              ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            txt = am.group(1) if am else ""
+            vm = re.search(
+                r"<verified_claims>(.*?)</verified_claims>", msg, re.S)
+            cids = []
+            if vm:
+                try:
+                    rows = json.loads(vm.group(1))
+                    for row in rows:
+                        cid = str(row.get("claim_id")
+                                  or row.get("part_id") or "")
+                        if cid:
+                            cids.append(cid)
+                except Exception:
+                    cids = []
+            if not cids:
+                cids = ["c1"]
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": cids,
+                              "evidence_ids": []}]}, ensure_ascii=False)
         if step == "temporal_verdict":
             return json.dumps(self.verdict, ensure_ascii=False)
         if step == "temporal_validator":
@@ -683,9 +881,19 @@ class TestF1CascadeRealPath:
 
         agg._search_tavily = tavily
         agg._search_exa = exa
-        plan = fsp.build_retrieval_plan(_decision(COMPOSITE),
-                                        claim_text=COMPOSITE)
-        outcome = await fsp.run_retrieval(plan, aggregator=agg)
+        scope = _semantic_scope(COMPOSITE, [
+            "Telegram Claude ChatGPT API", "сборка 283365 macOS",
+            "Дуров Claude Code"])
+        plan = fsp.build_retrieval_plan(
+            _decision(COMPOSITE), claim_text=COMPOSITE,
+            semantic_scope=scope)
+
+        async def ok_fetch(url, **kw):
+            return ("<html><body><p>Агенты Telegram подключат Claude, "
+                    "ChatGPT через API, сборка 283365.</p></body></html>")
+
+        outcome = await fsp.run_retrieval(plan, aggregator=agg,
+                                          fetch_text=ok_fetch)
         assert outcome.queries_used >= 1 and outcome.refs_collected >= 1
         assert classify_retrieval(outcome) == RETRIEVAL_OK
         assert outcome.evidence_map is not None
@@ -711,7 +919,10 @@ class TestF2EnvelopeEvidencePath:
         outcome = fsp.RetrievalOutcome(
             evidence_map=None, search_text=OFF_TOPIC_BLOCK,
             queries_attempted=1, queries_used=1, refs_collected=0,
-            fetch_errors=0, budget_exhausted=False)
+            fetch_errors=0, budget_exhausted=False,
+            provider_calls=({"provider": "fake", "outcome": "ok",
+                             "reason": "ok", "query": "q"},),
+            search_status="provider_ok")
         assert classify_retrieval(outcome) == RETRIEVAL_NO_RESULTS
         run = await _service().check_claim_envelope(env, retrieval=outcome)
         assert run.evidence_rows == ()                  # url=None не evidence
@@ -732,7 +943,10 @@ class TestF2EnvelopeEvidencePath:
         outcome = fsp.RetrievalOutcome(
             evidence_map=None, search_text=OFF_TOPIC_BLOCK,
             queries_attempted=1, queries_used=1, refs_collected=0,
-            fetch_errors=3, budget_exhausted=False)
+            fetch_errors=3, budget_exhausted=False,
+            provider_calls=({"provider": "fake", "outcome": "ok",
+                             "reason": "ok", "query": "q"},),
+            search_status="provider_ok")
         assert classify_retrieval(outcome) == RETRIEVAL_PROCESSING_FAILED
         run = await _service().check_claim_envelope(env, retrieval=outcome)
         assert run.verdict.reason == "source_missing"
@@ -812,22 +1026,82 @@ class TestF4BudgetPerPart:
         claim = ("В сборке 283365 от macOS 13.1.0 (2024) добавили агентов. "
                  "Telegram подключил Claude. "
                  "Дуров убил Claude Code.")
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+        queries = [
+            {"text": "сборка 283365 macOS агенты", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c1"]},
+            {"text": "Telegram подключил Claude", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c2"]},
+            {"text": "Дуров убил Claude Code", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c3"]},
+        ]
+        scope = _semantic_scope(claim, queries)
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
         assert plan is not None
-        assert len(plan.queries) == 3
+        assert len(plan.claims) == 3
+        assert [q.text for q in plan.queries] == [q["text"] for q in queries]
+        assert [q.claim_id for q in plan.queries] == ["c1", "c2", "c3"]
         joined = " ".join(q.text.lower() for q in plan.queries)
-        assert "telegram" in joined            # часть 2 покрыта
-        assert "дуров" in joined or "code" in joined   # часть 3 покрыта
-        assert len({q.text.lower() for q in plan.queries}) == 3
+        assert "telegram" in joined
+        assert "дуров" in joined or "code" in joined
 
-    def test_refinements_use_only_remaining_budget(self, planner_on):
+    @pytest.mark.asyncio
+    async def test_refinements_use_only_remaining_budget(self, planner_on):
         claim = ("В 2019 году выпало 120 мм осадков. "
                  "Урожай погиб. Инженеры признали ошибку.")
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
-        assert plan is not None and len(plan.queries) == 3
-        # при полном бюджете уточнения не вытесняют запросы частей
-        intents = [q.intent for q in plan.queries]
-        assert intents == [fsp.INTENT_ENTITY_CHECK] * 3
+        queries = [
+            {"text": "осадки 120 мм 2019", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c1"]},
+            {"text": "урожай погиб", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c2"]},
+            {"text": "инженеры признали ошибку", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c3"]},
+            {"text": "опровержение осадков 2019", "purpose": "refutation",
+             "public_safe": True, "claim_ids": ["c1"]},
+        ]
+        scope = _semantic_scope(claim, queries)
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
+        assert plan is not None
+        assert [q.purpose for q in plan.queries] == [
+            fsp.QUERY_PURPOSE_BASE, fsp.QUERY_PURPOSE_BASE,
+            fsp.QUERY_PURPOSE_BASE, fsp.QUERY_PURPOSE_REFINE]
+        assert [q.text for q in plan.queries[:3]] == [
+            q["text"] for q in queries[:3]]
+
+        class _RecAgg:
+            def __init__(self):
+                self.calls = []
+
+            async def search(self, q, max_symbols=None, **kw):
+                self.calls.append(str(q))
+                trace = kw.get("trace")
+                if trace is not None:
+                    trace["attempts"] = [{"provider": "fake",
+                                          "outcome": "ok",
+                                          "reason": "ok",
+                                          "latency_ms": 1}]
+                    trace["provider"] = "fake"
+                return "Заголовок\nсниппет\nhttps://e.example/1"
+
+            async def search_relevant(self, q, max_symbols=None, **kw):
+                return await self.search(q, max_symbols, **kw)
+
+        async def ok_fetch(url, **kw):
+            return "<html><body><p>текст</p></body></html>"
+
+        limits = fsp.FactcheckLimits(
+            budgets_enabled=True, budget_source="test", budget_known=True,
+            base_seconds=None, max_seconds=None, refine_calls=None,
+            total_queries=3, search_text_chars=None, page_size=10,
+            claim_portion=10, primary_fetches=None, excerpt_chars=None)
+        agg = _RecAgg()
+        outcome = await fsp.run_retrieval(
+            plan, aggregator=agg, fetch_text=ok_fetch, limits=limits)
+        # total budget honoured; refinement does not displace base queries
+        assert agg.calls == [q["text"] for q in queries[:3]]
+        assert outcome.queries_attempted == 3
+        assert outcome.budget_exhausted is True
 
 
 class TestF5NoContradictoryParts:
@@ -850,7 +1124,10 @@ class TestF5NoContradictoryParts:
             search_text="Агенты Telegram подключены к Claude\n"
                         "https://example.org/a",
             queries_attempted=1, queries_used=1, refs_collected=1,
-            fetch_errors=0, budget_exhausted=False)
+            fetch_errors=0, budget_exhausted=False,
+            provider_calls=({"provider": "fake", "outcome": "ok",
+                             "reason": "ok", "query": "q"},),
+            search_status="provider_ok")
         llm = _JsonLLM(verdict={"factual_verdict": "supported",
                                 "temporal_status": "current",
                                 "evidence_refs": ["ev-1"]})
@@ -936,8 +1213,8 @@ class _DeadlineAgg:
             raise TimeoutError("engine timeout")
         raise AllSearchEnginesFailedException("down")
 
-    async def search(self, query, max_symbols):
-        raise AllSearchEnginesFailedException("down")
+    async def search(self, query, max_symbols=None, **kw):
+        return await self.search_relevant(query, max_symbols)
 
 
 class _FailingVerbalizer:
@@ -948,7 +1225,25 @@ class _FailingVerbalizer:
         self.steps = []
 
     async def generate(self, messages, **kw):
-        self.steps.append(kw.get("step"))
+        step = kw.get("step")
+        self.steps.append(step)
+        if step == "semantic_scope_analyze":
+            msg = str((messages or [{}])[-1].get("content") or "")
+            block = re.search(
+                r"<source_fragments>\n(.*?)\n</source_fragments>", msg, re.S)
+            frags = []
+            if block:
+                for m in re.finditer(
+                        r"\[(src-\d+)\] \([^)]*\)\n(.*?)"
+                        r"(?=\n\[src-\d+\]|\Z)", block.group(1), re.S):
+                    frags.append((m.group(1), m.group(2).strip()))
+            claims = [{"fragment_ids": [fid], "text": text,
+                       "role": "fact"} for fid, text in frags]
+            return json.dumps({
+                "claims": claims, "exclusions": [],
+                "queries": [{"text": "проверка факта", "purpose": "base",
+                             "public_safe": True}],
+                "public_search_blocked": False}, ensure_ascii=False)
         raise RuntimeError("verbalizer down")
 
 
@@ -989,8 +1284,12 @@ class TestFC05RealServicePath:
 
     @pytest.mark.asyncio
     async def test_budget_outcome_class_reason_and_headline(self, planner_on):
-        plan = fsp.build_retrieval_plan(_decision(COMPOSITE),
-                                        claim_text=COMPOSITE)
+        scope = _semantic_scope(COMPOSITE, [
+            "Telegram Claude ChatGPT API", "сборка 283365 macOS",
+            "Дуров Claude Code"])
+        plan = fsp.build_retrieval_plan(
+            _decision(COMPOSITE), claim_text=COMPOSITE,
+            semantic_scope=scope)
         assert plan is not None
         agg = _DeadlineAgg()
         outcome = await fsp.run_retrieval(plan, aggregator=agg,
@@ -1225,5 +1524,3 @@ class TestFC08RealVisionPath:
         sent = "\n".join(m["text"] for m in bot.sent)
         assert "распознавание ещё не готово" in sent   # честная оговорка
         assert "283365" not in sent                    # OCR не выдуман
-# P0-OBSOLETE-LEGACY-TESTS: old planner query heuristics and legacy envelope fake protocol; new budget/cancel/media/provenance contract covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old planner query heuristics and legacy envelope fake protocol; new budget/cancel/media/provenance contract covered by test_p0_r05_fc_semantics.py")

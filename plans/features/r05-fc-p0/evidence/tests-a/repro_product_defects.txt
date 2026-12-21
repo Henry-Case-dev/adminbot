@@ -1,0 +1,10 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[factcheck] writer answer rejected by semantic verification | chat=-1 | action=verified_only
+mca_event=temporal_verbalize | ts=1797838155 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=423f27fd241d4cf287b02ef024a02467 | chat_id=-1 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+BUG1 after apply_validator: insufficient_evidence ['insufficient_evidence', 'insufficient_evidence']
+BUG1 after merge_claim_coverage: supported ['supported']
+BUG2 model parts before: [('p1', 'refuted')] factual mixed
+BUG2 model parts after : [('c1', 'insufficient_evidence')] factual mixed
+BUG3 direct envelope verdict_text: 'Проверку не удалось выполнить: поисковые сервисы не ответили. Это технический сбой, а не отсутствие фактов. Дата сообщения: 01.01.1970. Проверялось на период 31.12.1969—02.01.1970.'

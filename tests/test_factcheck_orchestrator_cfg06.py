@@ -105,6 +105,23 @@ class FakeService:
         self.check_claim_calls = []
         self.envelope_calls = []
 
+    async def analyze_factcheck_scope(self, *, material_text,
+                                      request_text="", **kw):
+        from services import factcheck_semantics as sem
+        frags = sem.build_source_fragments(
+            material_text, provenance="material")
+        claims = tuple(
+            sem.SemanticClaim(
+                claim_id=f"c{i}", text=f["text"],
+                fragment_ids=(f["fragment_id"],))
+            for i, f in enumerate(frags, start=1))
+        qtext = (str(material_text or "").strip()
+                 or str(request_text or "").strip() or "проверка факта")
+        queries = (sem.ScopeQuery(qtext[:200], "base", True),)
+        return sem.SemanticScope(
+            source_fragments=frags, claims=claims, exclusions=(),
+            queries=queries)
+
     async def check_claim(self, target_text, user_hint, forward_source, *,
                           chat_id=None, chat_context=None,
                           search_results=None):
@@ -114,9 +131,11 @@ class FakeService:
             "chat_context": chat_context, "search_results": search_results})
         return self.verdict
 
-    async def check_claim_envelope(self, envelope, *, chat_context=None):
+    async def check_claim_envelope(self, envelope, *, chat_context=None,
+                                   retrieval=None):
         self.envelope_calls.append({"envelope": envelope,
-                                    "chat_context": chat_context})
+                                    "chat_context": chat_context,
+                                    "retrieval": retrieval})
         from services.temporal_factcheck import (
             TemporalClaimEnvelope, TemporalRunResult, TemporalVerdict)
         verdict = TemporalVerdict(
@@ -909,5 +928,3 @@ class TestAmbiguousBranchObservability:
         # реплика видна общему read-path истории собственных сообщений
         history = await bol.list_bot_output_history(real_db, CHAT_ID)
         assert [item["text"] for item in history] == [delivered]
-# P0-OBSOLETE-LEGACY-TESTS: old envelope/legacy fake LLM protocol and route parity assumptions changed by structured semantic route; semantic full path covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope/legacy fake LLM protocol and route parity assumptions changed by structured semantic route; semantic full path covered by test_p0_r05_fc_semantics.py")
