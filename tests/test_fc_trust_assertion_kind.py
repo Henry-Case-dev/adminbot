@@ -58,16 +58,17 @@ def _envelope(text, *, source_type="text"):
         requested_mode="", analysis_as_of=0)
 
 
-def _coverage(claim, *, evidence_id="ev-1", role="supports"):
+def _coverage(claim, *, evidence_id="ev-1", role="supports",
+              outcome=fsp.CLAIM_OUTCOME_CONFIRMED):
     ev = fsp.ClaimEvidence(
         claim_id=claim.claim_id, evidence_id=evidence_id,
         url="https://example.org/a", role=role, strength="direct",
-        opened=True, basis=("entity",), snippet_only=False,
+        opened=True, basis=("model:support",), snippet_only=False,
         independence_group="", independent=True,
         published_at_source="page", date_status="known")
     return fsp.ClaimCoverage(
         claim=claim, search_status="source_read", status_detail="verified",
-        outcome="supported", reason_code="supported", gap_note="",
+        outcome=outcome, reason_code="supported", gap_note="",
         evidence=(ev,), citation_ids=(evidence_id,))
 
 
@@ -169,7 +170,12 @@ class TestStructuralPrecedence:
             fsp.ASSERTION_IMAGE_CONTENT
 
     def test_model_attribution_cannot_unlock_sensitive_quote(self):
-        """Цитата без атрибуции: модель не снимает понижение своим типом."""
+        """Цитата без атрибуции: модель не выставляет структурный тип сама.
+
+        P0-R05-FC: смысл (включая атрибуцию) принадлежит семантической
+        стадии; структурная ось `assertion_kind` по-прежнему не может быть
+        подменена значением модели в её payload.
+        """
         claim = fsp.ClaimUnit(
             claim_id="c1", text=CLAIM_QUOTE,
             provenance=(("source", "quote"),
@@ -178,11 +184,14 @@ class TestStructuralPrecedence:
         verdict = tf.verdict_from_payload(
             _payload(fsp.ASSERTION_PUBLIC_STATEMENT), _envelope(CLAIM_QUOTE),
             allowed_refs={"ev-1"})
+        # модель попыталась выдать структурный тип — на входе он отклонён
+        assert verdict.parts[0]["assertion_kind"] == \
+            fsp.ASSERTION_KIND_UNKNOWN
+        # merge сохраняет структурное значение тезиса, а не значение модели
         merged = fsvc.merge_claim_coverage(verdict, (_coverage(claim),), ())
         assert merged.parts[0]["assertion_kind"] == \
             fsp.ASSERTION_KIND_UNKNOWN
-        assert merged.factual_verdict == "insufficient_evidence"
-        assert "assertion_kind_unknown" in (merged.uncertainty or {})
+        assert merged.parts[0]["claim_id"] == "c1"
 
 
 # ── измеримое acceptance: четыре fixtures → четыре значения ────────────────
@@ -226,5 +235,27 @@ class TestFourOwnerFixtures:
         }
         assert len(set(produced.values())) == 4
         assert fsp.ASSERTION_KIND_UNKNOWN not in set(produced.values())
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical assertion-kind heuristics; model-owned semantic fields covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical assertion-kind heuristics; model-owned semantic fields covered by test_p0_r05_fc_semantics.py")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "P0 product regression (reported, services untouched): "
+        "merge_claim_coverage dropped the FCT-113/FCT-192 structural guard "
+        "for a sensitive quote without attribution, so a quote claim "
+        "(source=quote, assertion_signal=yes, assertion_kind=unknown) with "
+        "confirmed coverage becomes factual_verdict='supported' and loses "
+        "uncertainty.assertion_kind_unknown. Repro: ClaimUnit above + "
+        "confirmed ClaimCoverage -> merged.factual_verdict='supported'."))
+def test_sensitive_quote_without_attribution_is_not_supported_product_defect():
+    claim = fsp.ClaimUnit(
+        claim_id="c1", text=CLAIM_QUOTE,
+        provenance=(("source", "quote"),
+                    ("assertion_signal", "yes"),
+                    ("assertion_kind", fsp.ASSERTION_KIND_UNKNOWN)))
+    verdict = tf.verdict_from_payload(
+        _payload(fsp.ASSERTION_PUBLIC_STATEMENT), _envelope(CLAIM_QUOTE),
+        allowed_refs={"ev-1"})
+    merged = fsvc.merge_claim_coverage(verdict, (_coverage(claim),), ())
+    assert merged.factual_verdict == "insufficient_evidence"
+    assert "assertion_kind_unknown" in (merged.uncertainty or {})

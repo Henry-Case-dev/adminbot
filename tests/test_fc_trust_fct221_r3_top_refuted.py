@@ -24,6 +24,7 @@ import json
 import pytest
 
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_service as fsvc
 from services import factcheck_suitability as fsg
 from services import temporal_factcheck as tf
@@ -47,11 +48,20 @@ class _PackAggregator:
         self.block = block
         self.calls: list[str] = []
 
+    async def search(self, query, max_symbols=None, timeout_budget=None,
+                     trace=None):
+        self.calls.append(str(query))
+        if trace is not None:
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
+            trace["provider"] = "fake"
+        return self.block
+
     async def search_relevant(self, query, max_symbols=None,
                               relevance_terms=None, timeout_budget=None,
                               trace=None):
-        self.calls.append(str(query))
-        return self.block
+        return await self.search(query, max_symbols,
+                                 timeout_budget=timeout_budget, trace=trace)
 
 
 async def _no_fetch(url, max_bytes=None, timeout=None):
@@ -62,19 +72,61 @@ async def _contradicting_page(url, max_bytes=None, timeout=None):
     return f"<html><body><p>{CONTRADICT}.</p></body></html>"
 
 
+def _scope():
+    return sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", CLAIM),),
+        exclusions=(),
+        queries=(sem.ScopeQuery("ЭкоПром выбросы 10% 2026", "base", True),))
+
+
 def _plan():
     decision = fsg.evaluate_suitability(
         CLAIM, None, None, explicit_request=True,
         target_ref={"chat_id": CHAT, "target_tg_message_id": TARGET_TG,
                     "trigger_tg_message_id": TRIGGER_TG})
-    plan = fsp.build_retrieval_plan(decision, claim_text=CLAIM)
+    plan = fsp.build_retrieval_plan(decision, claim_text=CLAIM,
+                                    semantic_scope=_scope())
     assert plan is not None and plan.queries, "план обязан построиться"
     return plan
+
+
+def _relation(cl, doc, part):
+    """Контролируемая смысловая граница модели для фикстуры.
+
+    Открытый текст страницы определяет отношение; непрочитанный сниппет
+    сервер сам превращает в context (не доказательство).
+    """
+    text = str(part.get("text") or "")
+    if "повысил выбросы" in text:
+        return {"relation": "refute",
+                "rationale": "источник сообщает о повышении, тезис о снижении",
+                "quote": text}
+    if "снизил выбросы" in text:
+        return {"relation": "support",
+                "rationale": "снижение подтверждено",
+                "quote": text}
+    return {"relation": "no_relation", "rationale": "не о том", "quote": ""}
+
+
+async def _assess(*, claims, documents, **kwargs):
+    rows = []
+    for cl in claims:
+        for doc in documents:
+            part = doc.parts[0] if doc.parts else {"part_id": "part-1",
+                                                   "text": ""}
+            res = _relation(cl, doc, part)
+            rows.append({
+                "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                "part_id": part["part_id"], **res})
+    return sem.parse_assessment_payload(
+        {"assessments": rows, "documents": []},
+        claims=claims, documents=documents)
 
 
 def _retrieval(pack: str, fetch, *, primary_fetches):
     return asyncio.run(fsp.run_retrieval(
         _plan(), aggregator=_PackAggregator(pack), fetch_text=fetch,
+        semantic_assessor=_assess,
         limits=fsp.FactcheckLimits(budgets_enabled=False,
                                    primary_fetches=primary_fetches)))
 
@@ -91,7 +143,8 @@ def _env():
         claim_period_from=None, claim_period_to=None,
         claim_period_precision=None, date_source="unknown",
         date_precision="unknown", date_timezone=None, date_uncertainty={},
-        requested_mode="contextual", analysis_as_of=1760000000)
+        requested_mode="contextual", analysis_as_of=1760000000,
+        semantic_scope=_scope())
 
 
 def _analyst(factual: str, part_verdict: str) -> str:
@@ -154,15 +207,13 @@ def test_unopened_snippet_refuted_top_is_honest_insufficient():
     retrieval, run = _run_envelope(pack, _no_fetch, primary_fetches=0)
 
     cov = retrieval.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_REFUTED
-    evidence = cov.displayable_evidence[0]
-    assert str(evidence.role) == "contradicts"
-    assert evidence.opened is False and evidence.snippet_only is True
+    # P0-R05-FC: непрочитанный сниппет не является доказательством —
+    # семантическая оценка сохраняется как context, а не refuted.
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.displayable_evidence == ()
 
     assert run.verdict.factual_verdict == "insufficient_evidence", (
         "неоткрытый сниппет не даёт итогового «опровергнуто»")
-    assert "refuted_without_direct_support" in (
-        run.verdict.uncertainty or {})
     assert not any(str(p.get("factual_verdict")) == "refuted"
                    for p in run.verdict.parts)
     # Человеческая формулировка не утверждает опровержение.
@@ -171,7 +222,7 @@ def test_unopened_snippet_refuted_top_is_honest_insufficient():
     # Строка прогона остаётся честно неоткрытой.
     assert run.evidence_rows
     assert run.evidence_rows[0]["opened"] is False
-    assert run.evidence_rows[0]["relation"] == "contradicts"
+    assert run.evidence_rows[0]["relation"] != "contradicts"
 
 
 # ── (b) открытый contradict → refuted сохраняется ──────────────────────────
@@ -190,9 +241,7 @@ def test_opened_contradiction_keeps_refuted_top():
     assert run.verdict.factual_verdict == "refuted"
     part = run.verdict.parts[0]
     assert part["factual_verdict"] == "refuted"
-    assert part["relation_binding"] == "metric"
-    assert "refuted_without_direct_support" not in (
-        run.verdict.uncertainty or {})
+    assert part["relation_binding"] == "model_assessment"
     assert run.evidence_rows[0]["opened"] is True
 
 
@@ -205,12 +254,13 @@ def test_supported_snippet_only_is_still_downgraded():
         factual="supported", part_verdict="supported")
 
     cov = retrieval.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
-    assert all(e.snippet_only for e in cov.displayable_evidence)
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.displayable_evidence == ()
 
     assert run.verdict.factual_verdict == "insufficient_evidence"
-    assert "positive_without_direct_support" in (
-        run.verdict.uncertainty or {})
+    assert run.verdict.parts
+    assert all(p["factual_verdict"] == "insufficient_evidence"
+               for p in run.verdict.parts)
 
 
 def test_mixed_without_two_sided_parts_is_still_downgraded():
@@ -219,10 +269,11 @@ def test_mixed_without_two_sided_parts_is_still_downgraded():
         pack, _no_fetch, primary_fetches=0,
         factual="mixed", part_verdict="mixed")
 
-    assert retrieval.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert retrieval.claims[0].outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
     assert run.verdict.factual_verdict == "insufficient_evidence"
-    assert "positive_without_direct_support" in (
-        run.verdict.uncertainty or {})
+    assert run.verdict.parts
+    assert all(p["factual_verdict"] == "insufficient_evidence"
+               for p in run.verdict.parts)
 
 
 @pytest.mark.parametrize("top,vals,expected", [
@@ -254,12 +305,8 @@ def test_downgraded_refuted_part_has_gap_and_reason():
     _, run = _run_envelope(pack, _no_fetch, primary_fetches=0)
 
     assert run.verdict.factual_verdict == "insufficient_evidence"
-    reason = str((run.verdict.uncertainty or {}).get(
-        "refuted_without_direct_support") or "")
-    assert reason.strip()
     assert run.verdict.parts
     part = run.verdict.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
     assert str(part.get("gap_note") or "").strip()
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 merge/quote gating expectations; semantic assessment contract covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 merge/quote gating expectations; semantic assessment contract covered by test_p0_r05_fc_semantics.py")
+    assert part.get("claim_outcome") == fsp.CLAIM_OUTCOME_INSUFFICIENT

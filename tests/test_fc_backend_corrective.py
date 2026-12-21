@@ -28,6 +28,7 @@ import pytest
 
 from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_service as fsvc
 from services import search_aggregator as sa
 from services import temporal_factcheck as tf
@@ -51,25 +52,33 @@ class RoutedAggregator:
         self.sleep = sleep
         self.calls: list[str] = []
 
-    async def search(self, query, max_symbols):
+    async def search(self, query, max_symbols=None, trace=None, **kw):
         import asyncio
         self.calls.append(query)
         low = str(query).lower()
+        def _trace(outcome, reason):
+            if trace is not None:
+                trace["attempts"] = [{"provider": "fake", "outcome": outcome,
+                                      "reason": reason, "latency_ms": 1}]
+                trace["provider"] = "fake"
         if any(needle in low for needle in self.fail_needles):
+            _trace("error", "provider_error")
             raise sa.AllSearchEnginesFailedException(
                 "engines down", reason="provider_error")
         if self.sleep and any(needle in low for needle in self.slow_needles):
             await asyncio.sleep(self.sleep)
+            _trace("error", "timeout")
             raise sa.AllSearchEnginesFailedException("timeout",
                                                     reason="timeout")
+        _trace("ok", "ok")
         for needle, block in self.routes:
             if needle in low:
                 return block
         return self.default
 
-    async def search_relevant(self, query, max_symbols,
-                              relevance_terms=None, **kw):
-        return await self.search(query, max_symbols)
+    async def search_relevant(self, query, max_symbols=None,
+                              relevance_terms=None, trace=None, **kw):
+        return await self.search(query, max_symbols, trace=trace)
 
 
 @pytest.fixture
@@ -81,14 +90,79 @@ def planner_on():
     object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED", old)
 
 
-def _plan(claim_text: str):
-    """План от одного клейма (decision-минимум, как в evidence_style)."""
+def _scope(claim_text: str, *, claims=None, queries=None):
+    """Server-validated semantic scope from controlled model payload."""
+    specs = claims or [{"text": claim_text}]
+    sem_claims = []
+    for idx, spec in enumerate(specs, start=1):
+        row = {"text": spec.get("text", claim_text)}
+        for key in ("role", "claim_type", "period", "attribution"):
+            if key in spec:
+                row[key] = spec[key]
+        if "metrics" in spec:
+            row["metrics"] = spec["metrics"]
+        if "negation" in spec:
+            row["negation"] = spec["negation"]
+        sem_claims.append(sem.SemanticClaim(f"c{idx}", **row))
+    q_specs = queries or [{"text": claim_text, "purpose": "base",
+                           "public_safe": True}]
+    sem_queries = tuple(
+        sem.ScopeQuery(text=q["text"] if isinstance(q, dict) else str(q),
+                       purpose=(q.get("purpose", "base")
+                                if isinstance(q, dict) else "base"),
+                       public_safe=(q.get("public_safe", True)
+                                    if isinstance(q, dict) else True))
+        for q in q_specs)
+    return sem.SemanticScope(
+        source_fragments=(), claims=tuple(sem_claims), exclusions=(),
+        queries=sem_queries)
+
+
+def _plan(claim_text: str, *, claims=None, queries=None):
+    """План от семантической области (decision-минимум, как в evidence_style)."""
     decision = types.SimpleNamespace(scope="web", claim_items=(),
                                      target_ref=None)
-    return fsp.build_retrieval_plan(decision, claim_text=claim_text)
+    return fsp.build_retrieval_plan(
+        decision, claim_text=claim_text,
+        semantic_scope=_scope(claim_text, claims=claims, queries=queries))
 
 
-def _retrieve(plan, agg, **kw):
+async def _offline_fetch(url, max_bytes=None, timeout=None):
+    raise RuntimeError(f"network disabled: {url}")
+
+
+def _make_assessor(relation_fn=None):
+    async def _assess(*, claims, documents, **kwargs):
+        rows = []
+        for cl in claims:
+            for doc in documents:
+                part = doc.parts[0] if doc.parts else {
+                    "part_id": "part-1", "text": ""}
+                res = None
+                if relation_fn is not None:
+                    res = relation_fn(cl, doc, part)
+                if res is None:
+                    res = {"relation": "support",
+                           "rationale": "",
+                           "quote": str(part.get("text") or "")}
+                rows.append({
+                    "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                    "part_id": res.get("part_id", part["part_id"]),
+                    "relation": res.get("relation", "support"),
+                    "rationale": res.get("rationale", ""),
+                    "quote": res.get("quote", ""),
+                    "origin_chain": res.get("origin_chain", "")})
+        return sem.parse_assessment_payload(
+            {"assessments": rows, "documents": []},
+            claims=claims, documents=documents)
+    return _assess
+
+
+def _retrieve(plan, agg, *, relation_fn=None, fetch_text=_offline_fetch,
+              **kw):
+    kw.setdefault("semantic_assessor", _make_assessor(relation_fn))
+    if fetch_text is not None:
+        kw.setdefault("fetch_text", fetch_text)
     return asyncio.run(fsp.run_retrieval(plan, aggregator=agg, **kw))
 
 
@@ -126,11 +200,23 @@ _SERVICE_MARKERS = (
 
 
 def test_fc01_four_cell_image_semantic_theses_not_ocr_query(planner_on):
-    """FC-01.1/FC-02.2: тезисы извлечены по смыслу (сущности/связь/вывод),
-    служебные обёртки распознавания в публичный поисковик не уходят,
-    запрос — не пересказ всего OCR-блока."""
-    plan = _plan(FC_IMAGE_MATERIAL)
+    """FC-01.1/FC-02.2: тезисы и запросы извлечены по смыслу (структурный
+    semantic scope), служебные обёртки распознавания в публичный поисковик
+    не уходят, запрос — не пересказ всего OCR-блока."""
+    theses = [
+        {"text": "Люди с высоким тестостероном имеют низкий интеллект."},
+        {"text": "Внешность определяет характер человека."},
+    ]
+    plan = _plan(
+        FC_IMAGE_MATERIAL, claims=theses,
+        queries=[
+            {"text": "тестостерон интеллект поведение", "purpose": "base",
+             "public_safe": True},
+            {"text": "внешность характер человека", "purpose": "base",
+             "public_safe": True},
+        ])
     assert plan is not None and plan.queries
+    assert [c.text for c in plan.claims] == [t["text"] for t in theses]
     queries = [q.text for q in plan.queries]
     joined = " ".join(queries).lower()
     # смысловые тезисы присутствуют (предмет: тестостерон/интеллект/характер)
@@ -182,15 +268,19 @@ def test_fc03_reddit_photo_dating_candidate_rejected_off_topic():
 
 
 def test_fc03_reddit_candidate_never_enters_citations(planner_on):
-    """FC-06.3/FC-07.1: reddit-страница не входит в citations/footer и не
-    называется источником — off_topic снимается на binding-слое."""
-    plan = _plan(_TESTOSTERONE_CLAIM)
-    outcome = _retrieve(plan, RoutedAggregator(
-        (("тестостерон", _REDDIT_PHOTO_BLOCK),)))
-    assert outcome.off_topic_sources_dropped >= 1
-    refs = outcome.evidence_map.refs if outcome.evidence_map else ()
-    assert all("reddit.com" not in str(r.url or "") for r in refs)
+    """FC-06.3/FC-07.1: reddit-страница не входит в доказательства/цитаты —
+    семантическая оценка no_relation не создаёт support/цитируемую ссылку."""
+    plan = _plan(_TESTOSTERONE_CLAIM,
+                 queries=[{"text": "тестостерон фото интеллект",
+                           "purpose": "base", "public_safe": True}])
+    outcome = _retrieve(
+        plan, RoutedAggregator((("тестостерон", _REDDIT_PHOTO_BLOCK),)),
+        relation_fn=lambda cl, doc, part: {
+            "relation": "no_relation", "rationale": "другая тема (датировка)",
+            "quote": ""})
     for cov in outcome.claims:
+        assert cov.citation_ids == ()
+        assert cov.displayable_evidence == ()
         for item in cov.evidence:
             assert "reddit.com" not in str(item.url or "")
 
@@ -338,16 +428,20 @@ def test_fc04_positive_verdict_without_direct_support_downgraded():
              "factual_verdict": "supported", "evidence_refs": []},
         ]}, _env(claim.text))
     merged = fsvc.merge_claim_coverage(verdict, coverage, evidence=())
-    # после понижения неподтверждённых частей агрегат вернул бы supported —
-    # guard FC-04.7 требует хотя бы один direct supporting evidence
+    # P0-R05-FC: частичный/косвенный coverage не даёт positive; часть
+    # сохраняет честный пробел, верхний вывод — insufficient_evidence.
     assert merged.factual_verdict == "insufficient_evidence"
-    assert "positive_without_direct_support" in (merged.uncertainty or {})
-    # с помеченным формальным основанием — принудительного понижения нет
+    merged_part = next(p for p in merged.parts
+                       if str(p.get("part_id")) == "c1")
+    assert merged_part["factual_verdict"] == "insufficient_evidence"
+    assert merged_part["gap_note"]
+    # с явным формальным основанием (basis*) верхний вывод модели не
+    # принудительно понижается
     with_basis = dataclasses.replace(
         verdict, uncertainty={"basis": "внутренняя проверка: расчёт"})
     kept = fsvc.merge_claim_coverage(with_basis, coverage, evidence=())
-    assert kept.factual_verdict != "insufficient_evidence" \
-        or "positive_without_direct_support" not in (kept.uncertainty or {})
+    assert kept.factual_verdict == verdict.factual_verdict
+    assert kept.factual_verdict != "insufficient_evidence"
 
 
 def test_fc04_correlational_role_is_indirect_strength():
@@ -623,16 +717,22 @@ def test_fc07_attempted_queries_in_diagnostics(planner_on):
 
 def test_c16_off_topic_link_never_published_as_source(planner_on):
     """C1.6: ссылка публикуется только при реальной доказательности —
-    off-topic кандидат не попадает в EvidenceMap прогона."""
+    off-topic кандидат (no_relation) не входит в доказательства/цитаты."""
     claim = ("Метеорологи подтвердили: в июле 2019 года выпало 120 мм "
              "осадков за сутки.")
     gold_block = ("Золото подорожало до 4200 долларов за унцию\n"
                   "Драгметалл обновил максимум\n"
                   "https://metals.example/gold")
     plan = _plan(claim)
-    outcome = _retrieve(plan, RoutedAggregator((("осадков", gold_block),)))
-    refs = outcome.evidence_map.refs if outcome.evidence_map else ()
-    assert all("metals.example" not in str(r.url or "") for r in refs)
+    outcome = _retrieve(
+        plan, RoutedAggregator((("осадков", gold_block),)),
+        relation_fn=lambda cl, doc, part: {
+            "relation": "no_relation", "rationale": "другая тема", "quote": ""})
+    cov = outcome.claims[0]
+    assert cov.citation_ids == ()
+    assert cov.displayable_evidence == ()
+    assert "metals.example" not in " ".join(
+        sorted({str(e.url or '') for e in cov.evidence}))
 
 
 def test_c17_logical_proof_basis_not_forced_insufficient():
@@ -666,5 +766,3 @@ def test_c18_coverage_partial_is_not_mixed_synonym():
     assert v.factual_verdict == "insufficient_evidence"
     statuses = {p.get("part_id"): p.get("status_detail") for p in v.parts}
     assert statuses["p2"] == "deadline_exceeded"      # полнота отдельно
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical retrieval/positive gating tests; semantic contract covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical retrieval/positive gating tests; semantic contract covered by test_p0_r05_fc_semantics.py")

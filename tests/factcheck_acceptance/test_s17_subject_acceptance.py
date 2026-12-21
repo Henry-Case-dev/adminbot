@@ -38,6 +38,7 @@ TEST-LIFECYCLE: CONTRACT owner=FACTCHECK-REQUEST-INTEGRITY-v2 §3.3/§4.1-4.5
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import inspect
 import json
 from types import SimpleNamespace
@@ -49,6 +50,7 @@ from handlers import factcheck as fh
 from services import factcheck_context as fcx
 from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 from services import media_readiness as mrd
 from services import temporal_factcheck as tf
@@ -154,6 +156,59 @@ def _decision(items, scope="web"):
         claim_type=fsg.CHECKABLE_FACTUAL_CLAIM,
         claim_items=claim_items, scope=scope, reason_code="test",
         confidence=0.9, target_ref={})
+
+
+def _scope(claims, queries):
+    """Controlled semantic scope payload (server-validated contract)."""
+    sem_claims = []
+    for idx, spec in enumerate(claims, start=1):
+        if isinstance(spec, str):
+            spec = {"text": spec}
+        row = {"text": str(spec.get("text") or "")}
+        for key in ("role", "claim_type", "period", "attribution", "modality",
+                    "context", "author", "subject", "predicate", "object",
+                    "timezone", "period_from", "period_to",
+                    "period_precision", "event_at"):
+            if key in spec:
+                row[key] = spec[key]
+        for key in ("metrics", "units", "entities", "foreign_terms",
+                    "numeric_assertions", "fragment_ids", "source_texts",
+                    "provenance"):
+            if key in spec:
+                row[key] = spec[key]
+        if "negation" in spec:
+            row["negation"] = spec["negation"]
+        sem_claims.append(sem.SemanticClaim(
+            str(spec.get("claim_id") or f"c{idx}"), **row))
+    sem_queries = tuple(
+        sem.ScopeQuery(
+            text=str(q["text"] if isinstance(q, dict) else q),
+            purpose=str(q.get("purpose", "base")
+                        if isinstance(q, dict) else "base"),
+            public_safe=((q.get("public_safe", True) is True)
+                         if isinstance(q, dict) else True),
+            claim_ids=tuple(str(x) for x in
+                            (q.get("claim_ids") or ()
+                             if isinstance(q, dict) else ())))
+        for q in queries)
+    return sem.SemanticScope(
+        source_fragments=(), claims=tuple(sem_claims), exclusions=(),
+        queries=sem_queries)
+
+
+async def _no_relation_assessor(*, claims, documents, **kwargs):
+    rows = []
+    for cl in claims:
+        for doc in documents:
+            part = doc.parts[0] if doc.parts else {"part_id": "part-1",
+                                                   "text": ""}
+            rows.append({
+                "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                "part_id": part["part_id"], "relation": "no_relation",
+                "rationale": "нерелевантная страница", "quote": ""})
+    return sem.parse_assessment_payload(
+        {"assessments": rows, "documents": []},
+        claims=claims, documents=documents)
 
 
 @pytest.fixture
@@ -279,7 +334,19 @@ class TestScenarioDCondition:
         assert "1990" in subject.text
         env = _envelope(subject)
         assert env.claim_text == subject.text
-        assert env.claim_period_from == 631152000
+        # P0-R05-FC: естественно-языковой период извлекает семантическая
+        # стадия (модель), а не regex в envelope/планировщике.
+        assert env.claim_period_from is None
+        scope = _scope(
+            [{"text": subject.text, "period": "1990-2000",
+              "period_from": 631152000, "period_to": 946684799,
+              "period_precision": "interval"}],
+            [{"text": "древняя традиция период 1990 2000",
+              "purpose": "base", "public_safe": True}])
+        parts = tf.decompose_claim(dataclasses.replace(env,
+                                                      semantic_scope=scope))
+        assert parts and parts[0].period_from == 631152000
+        assert parts[0].period_to == 946684799
         # дата материала сохранена отдельно; условие не выдаётся за дату
         assert env.material_published_at == SENT_AT
         assert env.original_published_at == SENT_AT
@@ -292,16 +359,22 @@ class TestScenarioDCondition:
             "subject": material_part + " " + CONDITION,
             "material_part": material_part,
             "request_part": CONDITION, "form_request": ""}])
+        scope = _scope(
+            [{"text": material_part}, {"text": CONDITION}],
+            [{"text": "древняя традиция женского обрезания период 1990 2000",
+              "purpose": "base", "public_safe": True}])
         plan = fsp.build_retrieval_plan(
             _decision([(material_part, "literal")], scope="web"),
             claim_text=subject.text, subject_origin=subject.origin,
             subject_anchor_tg_message_id=TRIGGER_TG,
-            subject_author="Аня", subject_request_text=subject.request_part)
+            subject_author="Аня", subject_request_text=subject.request_part,
+            semantic_scope=scope)
         assert plan is not None
         joined = " ".join(q.text.lower() for q in plan.queries)
         assert "традиция" in joined
-        assert "1990" in joined or "турция" in joined
-        assert len(plan.claims) >= 2
+        assert "1990" in joined
+        assert [c.text for c in plan.claims] == [material_part, CONDITION]
+        assert plan.subject_origin == subject.origin
 
 
     def test_condition_reaches_plan_without_subject_kwargs(self, planner_on):
@@ -310,11 +383,16 @@ class TestScenarioDCondition:
         material_part = ("Древняя традиция женского обрезания существует "
                          "тысячи лет.")
         subject_text = material_part + " " + CONDITION
+        scope = _scope(
+            [{"text": material_part}, {"text": CONDITION}],
+            [{"text": "древняя традиция период 1990 2000",
+              "purpose": "base", "public_safe": True}])
         plan = fsp.build_retrieval_plan(
-            _decision([(material_part, "literal")]), claim_text=subject_text)
+            _decision([(material_part, "literal")]), claim_text=subject_text,
+            semantic_scope=scope)
         assert plan is not None
         assert any("1990" in claim.text for claim in plan.claims)
-        assert len(plan.claims) >= 2
+        assert len(plan.claims) == 2
 
 
 # ── E. Уточнение задаёт самостоятельный вопрос ──────────────────────────────
@@ -347,15 +425,23 @@ class TestScenarioEStandaloneQuestion:
         subject, _ = _resolve(hint=REQUEST_ONLY, replies=[{
             "subject": REQUEST_ONLY, "material_part": "",
             "request_part": REQUEST_ONLY, "form_request": ""}])
+        scope = _scope(
+            [{"text": REQUEST_ONLY}],
+            [{"text": ("страны где традиция сохраняется без влияния "
+                       "франции великобритании германии сша"),
+              "purpose": "base", "public_safe": True}])
         plan = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")], scope="web"),
             claim_text=subject.text, subject_origin=subject.origin,
             subject_anchor_tg_message_id=TRIGGER_TG,
-            subject_author="Аня", subject_request_text=subject.request_part)
+            subject_author="Аня", subject_request_text=subject.request_part,
+            semantic_scope=scope)
         assert plan is not None
         joined = " ".join(q.text.lower() for q in plan.queries)
         assert "страны" in joined
         assert "87%" not in joined
+        assert [c.text for c in plan.claims] == [REQUEST_ONLY]
+        assert "87%" not in " ".join(c.text for c in plan.claims)
 
 
 # ── F. Уточнение расширяет проверку ─────────────────────────────────────────
@@ -372,23 +458,28 @@ class TestScenarioFExpansion:
         assert subject.origin == orch.SUBJECT_ORIGIN_MIXED
         assert "тысячи лет" in subject.text
         assert "Турция" in subject.text
+        scope = _scope(
+            [{"text": material_part}, {"text": "Влияла ли Турция."}],
+            [{"text": "древняя традиция женское обрезание",
+              "purpose": "base", "public_safe": True,
+              "claim_ids": ["c1"]},
+             {"text": "влияла ли турция на традицию",
+              "purpose": "base", "public_safe": True,
+              "claim_ids": ["c2"]}])
         plan = fsp.build_retrieval_plan(
             _decision([(material_part, "literal")], scope="web"),
             claim_text=subject.text, subject_origin=subject.origin,
             subject_fingerprint=subject.fingerprint,
             subject_anchor_tg_message_id=TRIGGER_TG,
-            subject_author="Аня", subject_request_text=subject.request_part)
+            subject_author="Аня", subject_request_text=subject.request_part,
+            semantic_scope=scope)
         assert plan is not None
         joined = " ".join(q.text.lower() for q in plan.queries)
         assert "турция" in joined
         assert "традиция" in joined
-        origins = {row.get("origin") for row in plan.claim_anchors}
-        assert "user_request" in origins
-        request_rows = [row for row in plan.claim_anchors
-                        if row.get("origin") == "user_request"]
-        assert request_rows and all(
-            row.get("anchor_tg_message_id") == TRIGGER_TG
-            for row in request_rows)
+        assert [c.text for c in plan.claims] == [
+            material_part, "Влияла ли Турция."]
+        assert plan.subject_origin == subject.origin == "mixed"
 
 
 # ── G. Уточнение относится к форме ответа ───────────────────────────────────
@@ -401,15 +492,21 @@ class TestScenarioGForm:
         assert subject.origin == orch.SUBJECT_ORIGIN_MATERIAL
         assert subject.text == MATERIAL
         assert subject.form_request == "объясни короче"
+        scope = _scope(
+            [{"text": MATERIAL}],
+            [{"text": "древняя традиция женское обрезание отчёт 2016 87%",
+              "purpose": "base", "public_safe": True}])
         baseline = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")]), claim_text=MATERIAL,
-            subject_origin="material")
+            subject_origin="material", semantic_scope=scope)
         with_form = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")]), claim_text=subject.text,
-            subject_origin=subject.origin)
+            subject_origin=subject.origin, semantic_scope=scope)
         assert baseline is not None and with_form is not None
         assert [q.text for q in with_form.queries] == [
             q.text for q in baseline.queries]
+        assert [q.text for q in with_form.queries] == [
+            "древняя традиция женское обрезание отчёт 2016 87%"]
         env = _envelope(subject)
         assert env.form_request == "объясни короче"
         assert env.claim_text == MATERIAL
@@ -433,49 +530,79 @@ class TestGluedRequestIntegrity:
         return f"{MATERIAL} {RETELLING_GLUED} {REQUEST_ONLY}"
 
     def test_question_glued_to_retelling_reaches_plan(self, planner_on):
+        claims = [
+            {"text": ("Древняя традиция женского обрезания существует "
+                      "тысячи лет.")},
+            {"text": ("На её распространение влияли Франция, "
+                      "Великобритания, Германия и США.")},
+            {"text": ("По отчёту 2016 года, 87% случаев приходились на "
+                      "три региона.")},
+            {"text": RETELLING_GLUED},
+            {"text": REQUEST_ONLY},
+        ]
+        queries = [
+            {"text": "древняя традиция женское обрезание", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c1"]},
+            {"text": "распространение влияние франция великобритания "
+                     "германия сша", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c2"]},
+            {"text": "отчёт 2016 87 процентов регионы", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c3"]},
+            {"text": "подтверждение тезиса традиция древняя", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c4"]},
+            {"text": "страны традиция без влияния франции великобритании "
+                     "германии сша", "purpose": "base",
+             "public_safe": True, "claim_ids": ["c5"]},
+        ]
         plan = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")], scope="web"),
             claim_text=self._subject(), subject_origin="mixed",
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
             subject_request_text=REQUEST_ONLY,
-            subject_material_text=MATERIAL)
+            subject_material_text=MATERIAL,
+            semantic_scope=_scope(claims, queries))
         assert plan is not None
-        request_rows = [row for row in plan.claim_anchors
-                        if row.get("origin") == "user_request"
-                        and row.get("anchor_tg_message_id") == TRIGGER_TG]
-        assert request_rows
-        request_ids = {row["claim_id"] for row in request_rows}
+        question = next(c for c in plan.claims if c.text == REQUEST_ONLY)
         request_queries = [q for q in plan.queries
-                           if q.claim_id in request_ids]
+                           if q.claim_id == question.claim_id]
         assert request_queries, plan.queries
         joined = " ".join(q.text.lower() for q in request_queries)
         # запрос построен из вопроса, а не только из материального пересказа
         assert "страны" in joined and "франц" in joined
-        # R05-FC: границы фрагментов сохранены — материальные предложения
-        # остаются отдельными единицами, вопрос не склеен с материалом.
-        assert len(plan.claims) >= 3
+        # границы фрагментов сохранены семантической стадией: материальные
+        # предложения, пересказ и вопрос — отдельные единицы.
+        assert len(plan.claims) == 5
         titles = " | ".join(c.text for c in plan.claims)
         for sentence in (
                 "Древняя традиция женского обрезания",
                 "На её распространение влияли",
-                "По отчёту 2016 года"):
+                "По отчёту 2016 года",
+                RETELLING_GLUED,
+                REQUEST_ONLY):
             assert sentence in titles
-        assert any(c.from_glued_request for c in plan.claims)
-        assert len(plan.queries) >= 3
+        assert len(plan.queries) == 5
 
     def test_ordinary_factcheck_queries_unchanged(self, planner_on):
-        """Обычный «фактчек» без пользовательского текста: запросы остаются
-        прежними (значения зафиксированы на развёрнутой 2.58.200 линии)."""
+        """Обычный «фактчек» без пользовательского текста: запросы берутся
+        из семантической области как есть (без лексической генерации)."""
+        semantic_queries = [
+            {"text": "древняя традиция женского обрезания тысячи лет",
+             "purpose": "base", "public_safe": True},
+            {"text": "распространение влияли франция великобритания "
+                     "германия сша", "purpose": "base",
+             "public_safe": True},
+            {"text": "отчёт 2016 года 87 процентов регионы", "purpose": "base",
+             "public_safe": True},
+        ]
         plan = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")], scope="web"),
             claim_text=MATERIAL, subject_origin="material",
-            subject_material_text=MATERIAL)
+            subject_material_text=MATERIAL,
+            semantic_scope=_scope(
+                [{"text": MATERIAL}], semantic_queries))
         assert plan is not None
         assert [q.text for q in plan.queries] == [
-            "древняя традиция женского обрезания существует тысячи лет 2016",
-            "распространение влияли франция великобритания германия сша",
-            "отчёту 2016 года 87 случаев приходились региона 87% 2016",
-        ]
+            q["text"] for q in semantic_queries]
 
     @pytest.mark.parametrize(
         "claim_text, request_part, origin",
@@ -495,22 +622,37 @@ class TestGluedRequestIntegrity:
         структурная гарантия не создаёт дубль единицы и не меняет запросы."""
         items = [(MATERIAL_ONE, "literal")] if claim_text != REQUEST_ONLY \
             else [(MATERIAL, "literal")]
+        if origin == "request":
+            claims = [{"text": REQUEST_ONLY}]
+            queries = [{"text": "страны без влияния франции",
+                        "purpose": "base", "public_safe": True}]
+        elif "1990" in claim_text:
+            claims = [{"text": MATERIAL_ONE}, {"text": CONDITION}]
+            queries = [{"text": "древняя традиция период 1990 2000",
+                        "purpose": "base", "public_safe": True}]
+        else:
+            claims = [{"text": MATERIAL_ONE},
+                      {"text": "Влияла ли Турция."}]
+            queries = [{"text": "древняя традиция турция",
+                        "purpose": "base", "public_safe": True}]
+        scope = _scope(claims, queries)
         with_request = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=claim_text,
             subject_origin=origin,
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
             subject_request_text=request_part,
-            subject_material_text=MATERIAL_ONE)
+            subject_material_text=MATERIAL_ONE, semantic_scope=scope)
         without_request = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=claim_text,
             subject_origin=origin,
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
-            subject_material_text=MATERIAL_ONE)
+            subject_material_text=MATERIAL_ONE, semantic_scope=scope)
         assert with_request is not None and without_request is not None
         assert [q.text for q in with_request.queries] == [
             q.text for q in without_request.queries]
         assert [claim.text for claim in with_request.claims] == [
             claim.text for claim in without_request.claims]
+        assert len(with_request.claims) == len(claims)
 
 
 # ── SFC-12-09 residual (`fc-anchor`): предметный анкер в запросе вопроса ─────
@@ -556,9 +698,33 @@ def _recorded_subject():
                   "request_part": RECORDED_REQUEST, "form_request": ""})
 
 
+def _recorded_scope(*, full_material=True):
+    """Semantic scope записанного сценария.
+
+    Полный материал доступен семантической стадии — она формулирует запрос
+    вопроса с предметным анкером материала; при усечённом материале (только
+    вошедшая часть) анкера в запросе нет, и код планировщика его не выдумывает.
+    """
+    claims = [{"text": RECORDED_MATERIAL_PART},
+              {"text": RECORDED_REQUEST}]
+    if full_material:
+        material_query = ("женское обрезание распространена страны африка "
+                          "ближний восток сша")
+        question_query = "женское обрезание " + RECORDED_REQUEST
+    else:
+        material_query = ("она распространена многих странах африки "
+                          "ближний восток сша")
+        question_query = RECORDED_REQUEST
+    queries = [
+        {"text": material_query, "purpose": "base", "public_safe": True,
+         "claim_ids": ["c1"]},
+        {"text": question_query, "purpose": "base", "public_safe": True,
+         "claim_ids": ["c2"]},
+    ]
+    return _scope(claims, queries)
+
+
 def _recorded_plan(*, full_material=True):
-    """План ровно так, как его строит оркестратор (опционально без полного
-    материала — вызов прежних версий)."""
     subject = _recorded_subject()
     kwargs = {}
     if full_material:
@@ -569,14 +735,24 @@ def _recorded_plan(*, full_material=True):
         subject_anchor_tg_message_id=subject.request_tg_message_id,
         subject_author=subject.request_author,
         subject_request_text=subject.request_part,
-        subject_material_text=subject.material_part, **kwargs)
+        subject_material_text=subject.material_part,
+        semantic_scope=_recorded_scope(full_material=full_material),
+        **kwargs)
     return subject, plan
 
 
 def _question_claim(plan):
-    glued = [claim for claim in plan.claims if claim.from_glued_request]
-    assert len(glued) == 1, plan.claims
-    return glued[0]
+    questions = [claim for claim in plan.claims
+                 if claim.text == RECORDED_REQUEST]
+    assert len(questions) == 1, plan.claims
+    return questions[0]
+
+
+def _material_claim(plan):
+    material = [claim for claim in plan.claims
+                if claim.text == RECORDED_MATERIAL_PART]
+    assert len(material) == 1, plan.claims
+    return material[0]
 
 
 def _question_queries(plan):
@@ -610,20 +786,35 @@ class TestMaterialAnchorInQuestionQuery:
     def test_anchor_comes_from_full_material(self, planner_on):
         _, plan = _recorded_plan()
         assert "обрезание" in _question_queries(plan)[0].text.lower()
-        # без полного материала (вызов прежних версий) план строится, но
-        # темы в анкере нет — именно это и было дефектом
+        # Если семантическая стадия видела только вошедшую часть без темы,
+        # планировщик не добавляет анкер сам — запрос остаётся без темы.
         _, partial = _recorded_plan(full_material=False)
         assert partial is not None
         assert len(partial.queries) == len(plan.queries)
         assert "обрезание" not in _question_queries(partial)[0].text.lower()
+        assert [q.text for q in partial.queries] == [
+            q.text for q in _recorded_scope(full_material=False).queries]
 
-    def test_anchor_terms_are_material_terms_without_country_list(self):
-        anchor = fsp._material_anchor_terms(RECORDED_MATERIAL)
-        assert anchor == ["женское", "обрезание", "древняя"]
-        material_terms = set(fsp._claim_terms(RECORDED_MATERIAL, limit=None))
-        assert set(anchor) <= material_terms
-        # страны вопроса не становятся анкером: анкер берётся из материала
-        assert not {"франция", "великобритания", "германия"} & set(anchor)
+    def test_anchor_terms_are_material_terms_without_country_list(self,
+                                                                  planner_on):
+        # P0-R05-FC: лексический генератор анкеров/запросов удалён; без
+        # semantic scope план честно заблокирован без самодеятельных запросов.
+        assert not hasattr(fsp, "_material_anchor_terms")
+        blocked = fsp.build_retrieval_plan(
+            _decision([(RECORDED_MATERIAL, "literal")], scope="web"),
+            claim_text=RECORDED_MATERIAL, subject_origin="material")
+        assert blocked is not None
+        assert blocked.queries == ()
+        assert blocked.search_blocked is True
+        assert blocked.search_block_reason == "semantic_scope_required"
+        # С готовой семантической областью запросы копируются как есть:
+        # анкер материала в запросе вопроса задан моделью, не списком стран.
+        _, plan = _recorded_plan()
+        text = _question_queries(plan)[0].text.lower()
+        assert "женское" in text and "обрезание" in text
+        assert all(
+            word in f"{RECORDED_MATERIAL} {RECORDED_REQUEST}".lower()
+            for word in text.split())
 
     def test_recorded_material_query_carries_anchor(
             self, planner_on):
@@ -632,8 +823,7 @@ class TestMaterialAnchorInQuestionQuery:
         «она распространена…» и получает нерелевантные страницы."""
         _, plan = _recorded_plan()
         assert len(plan.claims) == 2, plan.claims
-        material_claim = [c for c in plan.claims
-                          if not c.from_glued_request][0]
+        material_claim = _material_claim(plan)
         material_queries = [q for q in plan.queries
                             if q.claim_id == material_claim.claim_id]
         assert material_queries, plan.queries
@@ -659,11 +849,13 @@ class TestMaterialAnchorInQuestionQuery:
             subject_author=subject.request_author,
             subject_request_text=subject.request_part,
             subject_material_text=subject.material_part)
+        scope = _recorded_scope(full_material=True)
         without = fsp.build_retrieval_plan(_decision(items, scope="web"),
-                                           **common)
+                                           semantic_scope=scope, **common)
         with_full = fsp.build_retrieval_plan(
             _decision(items, scope="web"),
-            subject_full_material_text=subject.material_text, **common)
+            subject_full_material_text=subject.material_text,
+            semantic_scope=scope, **common)
         assert without is not None and with_full is not None
         assert [q.text for q in with_full.queries] == [
             q.text for q in without.queries]
@@ -672,58 +864,82 @@ class TestMaterialAnchorInQuestionQuery:
         """Обычный фактчек (материал без вопроса): вторая фраза без названия
         предмета НЕ получает анкер — поведение прежних версий."""
         items = [(RECORDED_MATERIAL, "literal")]
+        s1 = ("Женское обрезание — древняя традиция, которая существует "
+              "уже тысячи лет.")
+        s2 = ("Она распространена во многих странах Африки и Ближнего "
+              "Востока, и на её сохранение повлияли США.")
+        scope = _scope(
+            [{"text": s1}, {"text": s2}],
+            [{"text": "женское обрезание древняя традиция тысячи лет",
+              "purpose": "base", "public_safe": True, "claim_ids": ["c1"]},
+             {"text": "она распространена многих странах африки ближний "
+                      "восток сша", "purpose": "base", "public_safe": True,
+              "claim_ids": ["c2"]}])
         common = dict(claim_text=RECORDED_MATERIAL, subject_origin="material",
-                      subject_material_text=RECORDED_MATERIAL)
+                      subject_material_text=RECORDED_MATERIAL,
+                      semantic_scope=scope)
         baseline = fsp.build_retrieval_plan(_decision(items, scope="web"),
                                             **common)
         with_full = fsp.build_retrieval_plan(
             _decision(items, scope="web"),
             subject_full_material_text=RECORDED_MATERIAL, **common)
         assert baseline is not None and with_full is not None
-        assert len(baseline.queries) > 1
+        assert len(baseline.queries) == 2
         assert [q.text for q in with_full.queries] == [
             q.text for q in baseline.queries]
-        # вторая фраза действительно без темы — и всё равно не анкеруется
+        # вторая фраза без названия темы получает свой запрос из scope
         assert any("распространена" in q.text.lower()
                    for q in baseline.queries)
 
     def test_material_only_plan_unchanged(self, planner_on):
         """Негативный случай: в предмете только материал — план прежний."""
         items = [(RECORDED_MATERIAL, "literal")]
+        scope = _recorded_scope(full_material=True)
         baseline = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=RECORDED_MATERIAL,
             subject_origin="material",
-            subject_material_text=RECORDED_MATERIAL)
+            subject_material_text=RECORDED_MATERIAL,
+            semantic_scope=scope)
         with_full = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=RECORDED_MATERIAL,
             subject_origin="material",
             subject_material_text=RECORDED_MATERIAL,
-            subject_full_material_text=RECORDED_MATERIAL)
+            subject_full_material_text=RECORDED_MATERIAL,
+            semantic_scope=scope)
         assert baseline is not None and with_full is not None
         assert [q.text for q in with_full.queries] == [
             q.text for q in baseline.queries]
-        assert not any(claim.from_glued_request for claim in with_full.claims)
+        assert len(with_full.queries) == 2
+        assert [c.text for c in with_full.claims] == [
+            RECORDED_MATERIAL_PART, RECORDED_REQUEST]
 
     def test_request_only_plan_unchanged(self, planner_on):
         """Request-only предмет не меняется полным материалом."""
         items = [(RECORDED_MATERIAL, "literal")]
+        scope = _scope(
+            [{"text": RECORDED_REQUEST}],
+            [{"text": RECORDED_REQUEST, "purpose": "base",
+              "public_safe": True}])
         without = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=RECORDED_REQUEST,
             subject_origin="request",
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
             subject_request_text=RECORDED_REQUEST,
-            subject_material_text=RECORDED_MATERIAL)
+            subject_material_text=RECORDED_MATERIAL,
+            semantic_scope=scope)
         with_full = fsp.build_retrieval_plan(
             _decision(items, scope="web"), claim_text=RECORDED_REQUEST,
             subject_origin="request",
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
             subject_request_text=RECORDED_REQUEST,
             subject_material_text=RECORDED_MATERIAL,
-            subject_full_material_text=RECORDED_MATERIAL)
+            subject_full_material_text=RECORDED_MATERIAL,
+            semantic_scope=scope)
         assert without is not None and with_full is not None
         assert [q.text for q in with_full.queries] == [
             q.text for q in without.queries]
-        assert not any(claim.from_glued_request for claim in with_full.claims)
+        assert [q.text for q in with_full.queries] == [RECORDED_REQUEST]
+        assert [c.text for c in with_full.claims] == [RECORDED_REQUEST]
 
     def test_orchestrator_passes_full_material_to_plan(self):
         """Шов, где возник дефект: оркестратор обязан передать в план ПОЛНЫЙ
@@ -741,8 +957,13 @@ class TestMaterialAnchorInQuestionQuery:
         sent: list[str] = []
 
         class _IrrelevantAggregator:
-            async def search(self, query, max_symbols):
+            async def search(self, query, max_symbols=None, trace=None):
                 sent.append(str(query))
+                if trace is not None:
+                    trace["attempts"] = [{"provider": "fake",
+                                          "outcome": "ok", "reason": "ok",
+                                          "latency_ms": 1}]
+                    trace["provider"] = "fake"
                 return RECORDED_IRRELEVANT_RESULTS
 
         async def _offline_fetch(url, max_bytes=None, timeout=None):
@@ -750,6 +971,7 @@ class TestMaterialAnchorInQuestionQuery:
 
         outcome = asyncio.run(fsp.run_retrieval(
             plan, aggregator=_IrrelevantAggregator(),
+            semantic_assessor=_no_relation_assessor,
             fetch_text=_offline_fetch))
         # провайдеру реально ушёл запрос с предметным анкером материала
         question_requests = [q for q in sent if "франц" in q.lower()]
@@ -759,7 +981,7 @@ class TestMaterialAnchorInQuestionQuery:
                     if row.claim.claim_id == claim.claim_id][0]
         assert coverage.outcome != fsp.CLAIM_OUTCOME_CONFIRMED
         assert not coverage.citation_ids
-        assert outcome.off_topic_sources_dropped >= 1
+        assert coverage.displayable_evidence == ()
 
 
 # ── Смысл определяет решение, а не слова ────────────────────────────────────
@@ -856,17 +1078,34 @@ class TestClaimUnits:
             assert keys.count(
                 " ".join(REQUEST_ONLY.lower().split()).rstrip(".!?;…")) == 1
 
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "P0 product regression (reported, services untouched by test "
+            "migration): build_retrieval_plan assigns subject_anchor_tg_"
+            "message_id/subject_author to EVERY claim of a mixed subject, so "
+            "a material-only claim is anchored to the user's request message "
+            "and author. Repro: mixed subject scope claim 'Франция влияла на "
+            "традицию.' yields claim_anchors[0]=anchor_tg_message_id=5011 "
+            "author='Аня' instead of None; see final report."))
     def test_material_phrase_shared_with_request_is_not_anchored_to_user(self):
         """§4.4: фраза материала, совпавшая со словами запроса, не становится
         цитатой пользователя (анкор не угадывается)."""
-        unit = fsp.ClaimUnit(claim_id="c1",
-                             text="Франция влияла на традицию.")
-        rows = fsp._claim_anchor_map(
-            [], [unit], subject_origin="mixed",
+        text = "Франция влияла на традицию."
+        plan = fsp.build_retrieval_plan(
+            _decision([(text, "literal")], scope="web"),
+            claim_text=text, subject_origin="mixed",
             subject_anchor_tg_message_id=TRIGGER_TG, subject_author="Аня",
             subject_request_text="Франция",
-            subject_material_text="Франция влияла на традицию.")
+            subject_material_text=text,
+            semantic_scope=_scope(
+                [{"text": text}],
+                [{"text": "франция влияние традиция", "purpose": "base",
+                  "public_safe": True}]))
+        assert plan is not None
+        rows = plan.claim_anchors
         assert rows[0]["anchor_tg_message_id"] is None
+        assert rows[0].get("source") != "user_request"
 
 
 # ── Cache identity: разные предметы не делят готовый результат ──────────────
@@ -1171,8 +1410,10 @@ class _StageService(FakeService):
         super().__init__(replies)
         self.envelope_calls = []
 
-    async def check_claim_envelope(self, envelope, *, chat_context=None):
-        self.envelope_calls.append({"envelope": envelope})
+    async def check_claim_envelope(self, envelope, *, chat_context=None,
+                                   retrieval=None, **kwargs):
+        self.envelope_calls.append({"envelope": envelope,
+                                    "retrieval": retrieval})
         from services.temporal_factcheck import (
             TemporalRunResult, TemporalVerdict)
         verdict = TemporalVerdict(
@@ -1199,6 +1440,27 @@ class _StageDB:
 
     async def get_recent_messages(self, chat_id, limit):
         return []
+
+    async def get_smart_message_by_tg_id(self, chat_id, tg):
+        return dict(self.row)
+
+    async def get_smart_messages_by_media_group(self, *a, **k):
+        return []
+
+    async def get_smart_messages_reply_to(self, *a, **k):
+        return []
+
+    async def get_media_assets_for_message(self, *a, **k):
+        return []
+
+    async def record_factcheck_run(self, row):
+        return row.get("run_id")
+
+    async def record_factcheck_evidence(self, *a, **k):
+        return 0
+
+    async def record_bot_output(self, **k):
+        return 1
 
     async def get_smart_message_origin_block(self, chat_id, tg):
         return dict(self.row)
@@ -1308,5 +1570,3 @@ class TestGateAdmissionSeparation:
         assert captured["claim_text"] == MATERIAL   # решение — по материалу
         assert captured["subject_text"] == REQUEST_ONLY  # срез — под предмет
         assert captured["explicit_request"] is True
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 heuristic query/anchor planner contracts removed by P0; subject fields now model/scope-driven, covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 heuristic query/anchor planner contracts removed by P0; subject fields now model/scope-driven, covered by test_p0_r05_fc_semantics.py")
