@@ -1,0 +1,4 @@
+== full diff --check base..HEAD
+rc=0
+== product/tests diff --check
+rc=0

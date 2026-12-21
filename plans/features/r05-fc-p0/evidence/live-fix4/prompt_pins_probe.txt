@@ -1,0 +1,6 @@
+seal_integrity {}
+factory_set_fingerprint f2fcbcef6056
+FACTORY_SET_SHA256_12 f2fcbcef6056
+factcheck.subject factcheck-subject-s13-p0-live-fix ('factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e') ba33debd4c1e
+temporal.analyst temporal-analyst-fct113-192-u1-p0-live-fix3 ('temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50') 46dabfbfaa50
+temporal.validator temporal-validator-fc04-corrective-p0-live-fix3 ('temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7') 518956ab14f7
