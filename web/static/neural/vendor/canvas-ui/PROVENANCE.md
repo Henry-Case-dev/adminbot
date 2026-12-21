@@ -171,3 +171,5 @@ mirror:
 | `web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts` (upstream, unchanged) | `20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682` |
 
 Rebuild command: `npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts --bundle --format=iife --legal-comments=none --outfile=web/static/neural/vendor/canvas-ui.js` (esbuild 0.28.2; byte-identical verified by `plans/features/r05-fx/evidence/scripts/verify_provenance_r05.py`). Historical R04-01/R04-03 patch files remain as round records; the R05 patch is the current cumulative `original -> src` for ParticleSelect.
+
+Release 2.58.375 (R05-RELEASE) integrates the same cumulative R04-01 ParticleScroll + R04-03/R05 ParticleSelect adapter sources and the R04-02 ascii.rest heartbeat adapter; esbuild 0.28.2 rebuilds both `canvas-ui.js` and `ascii-rest.js` byte-identically (combined hashes above; ascii.rest hash in its own PROVENANCE.md). Upstream `original/` files and both licenses remain unchanged.

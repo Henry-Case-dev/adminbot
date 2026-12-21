@@ -16120,9 +16120,9 @@
           var dbBits = [];
           if (db.nodes != null) dbBits.push(db.nodes + ' узлов');
           if (db.edges != null) dbBits.push(db.edges + ' связей');
-          out.push({ key: 'db', text: 'в базе ' + dbBits.join(' · ') });
-        } else {
-          out.push({ key: 'db', text: 'объём базы не сообщён' });
+          if (dbBits.length) {
+            out.push({ key: 'db', text: 'в базе ' + dbBits.join(' · ') });
+          }
         }
         out.push({
           key: 'api',
