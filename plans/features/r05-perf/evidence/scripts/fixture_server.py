@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 WEB = ROOT / "web"
 STATIC = WEB / "static"
-VERSION = "2.58.373"
+VERSION = "2.58.375"
 
 _HASH_CACHE = {}
 def _file_hash(path):
