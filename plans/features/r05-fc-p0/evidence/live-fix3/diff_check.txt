@@ -1,0 +1,53 @@
+== base..HEAD full diff --check
+rc=0
+== product/tests diff --check
+rc=0
+== protected paths diff
+== changed files
+plans/features/r05-fc-p0/evidence/live-fix3/compileall.txt
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/diag_smoke_summary.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/diagnostics_A1.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/diagnostics_A14.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/diagnostics_A5.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/diagnostics_A8.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/runner_stdout.txt
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/events.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/final_state.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/report.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/run.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/summary.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T152621Z-p0-fc-A1-a3c5c6/timeline.md
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/events.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/final_state.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/report.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/run.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/summary.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T153733Z-p0-fc-A5-0b8d89/timeline.md
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/events.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/final_state.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/report.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/run.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/summary.json
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T155137Z-p0-fc-A8-9898b0/timeline.md
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T160039Z-p0-fc-A14-67b413/events.jsonl
+plans/features/r05-fc-p0/evidence/live-fix3/diag-smoke/vtsim-20261221T160039Z-p0-fc-A14-67b413/run.json
+plans/features/r05-fc-p0/evidence/live-fix3/evidence.md
+plans/features/r05-fc-p0/evidence/live-fix3/prompt_diff.patch
+plans/features/r05-fc-p0/evidence/live-fix3/prompt_pins_probe.txt
+plans/features/r05-fc-p0/evidence/live-fix3/pytest_affected.txt
+plans/features/r05-fc-p0/evidence/live-fix3/pytest_focused.txt
+plans/features/r05-fc-p0/evidence/live-fix3/pytest_voice01_baseline.txt
+plans/features/r05-fc-p0/evidence/live-fix3/run_p0_factcheck_live_diag.py
+plans/features/r05-fc-p0/evidence/live-fix3/scenario_protected_audit.txt
+services/factcheck_planner.py
+services/factcheck_renderer.py
+services/factcheck_semantics.py
+services/factcheck_service.py
+services/prompt_registry.py
+services/temporal_factcheck.py
+tests/test_asap_fc_voice01_verbalizer.py
+tests/test_expression_isolation_followup.py
+tests/test_p0_fc_live_fix3.py
+tests/test_p0_prompts_core.py
+== hidden/P0 scenario terms in changed product/tests
+NONE
