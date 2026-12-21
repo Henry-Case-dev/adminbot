@@ -71,11 +71,42 @@ _PUBLISHED_META_RES = (
 )
 
 #: коды SafeFetcher, при которых облачные фолбеки запрещены (опасное назначение).
-_POLICY_BLOCK_CODES = frozenset({
+POLICY_BLOCK_CODES = frozenset({
     "scheme_not_allowed", "credentials_in_url", "invalid_url",
     "destination_blocked", "metadata_endpoint_blocked", "redirect_blocked",
     "too_many_redirects",
 })
+_POLICY_BLOCK_CODES = POLICY_BLOCK_CODES
+
+
+def validate_cloud_target_url(target_url: str) -> str:
+    """Validate URL policy before any cloud extraction provider sees it.
+
+    Uses the existing SafeFetcher normalization + literal-destination policy
+    (scheme, credentials, host/port, loopback/private/metadata literals).
+    Raises WebContentExtractionFailedException with safe_error on policy
+    rejection; returns the canonical URL for allowed public destinations.
+    """
+    try:
+        normalized = safe_fetch.normalize_url(target_url)
+        parts = urlsplit(normalized)
+        host = parts.hostname or ""
+        reason = safe_fetch.destination_reason(host)
+        if reason == "metadata_endpoint":
+            raise safe_fetch.SafeFetchError(
+                "metadata_endpoint_blocked", "resolve",
+                "destination blocked (metadata_endpoint)")
+        if reason:
+            raise safe_fetch.SafeFetchError(
+                "destination_blocked", "resolve",
+                f"destination blocked ({reason})")
+        return normalized
+    except safe_fetch.SafeFetchError as exc:
+        if exc.code in POLICY_BLOCK_CODES:
+            raise WebContentExtractionFailedException(
+                f"destination blocked | code={exc.code}",
+                safe_error=exc) from exc
+        raise
 
 
 class WebContentExtractionFailedException(Exception):
@@ -550,12 +581,34 @@ class WebContentExtractor:
             safe_error=last_safe_error
         )
 
+    async def _preflight_cloud_target(self, target_url: str) -> str:
+        """Validate policy/DNS destination before any cloud provider call."""
+        normalized = validate_cloud_target_url(target_url)
+        try:
+            await safe_fetch.aguarded_target(normalized, trusted=False)
+        except safe_fetch.SafeFetchError as exc:
+            if exc.code in POLICY_BLOCK_CODES:
+                raise WebContentExtractionFailedException(
+                    f"destination blocked | code={exc.code}",
+                    safe_error=exc) from exc
+            # resolve_failed is not a destination-policy rejection; the
+            # provider may still resolve a public hostname (existing behavior).
+            logger.info(
+                "[web_extractor] cloud preflight resolution unavailable | "
+                "code=%s | url=%s", exc.code,
+                safe_fetch.mask_url(normalized))
+        return normalized
+
     async def extract_cloud(self, target_url: str,
                             *, ceiling: int | None = None
                             ) -> ExtractedDocument:
         """Try existing cloud extraction providers (Tavily / Exa) without a
         second SafeFetcher attempt.  Used only as an alternative when the
-        primary fetch failed or returned a JS/challenge/error placeholder."""
+        primary fetch failed or returned a JS/challenge/error placeholder.
+
+        Policy preflight (normalization/credentials/SSRF) always runs before
+        any provider call; rejected destinations never reach Tavily/Exa."""
+        target_url = await self._preflight_cloud_target(target_url)
         last_safe_error = None
         tried: list[str] = []
         for name, fn, key in (
@@ -742,7 +795,9 @@ class WebContentExtractor:
         results = response.json().get("results") or []
         if not results or not str(results[0].get("raw_content") or "").strip():
             raise ValueError("tavily: empty raw_content")
-        return str(results[0]["raw_content"]), (), "", ""
+        published_at = str(results[0].get("published_date") or "")
+        return (str(results[0]["raw_content"]), (),
+                published_at, ("provider" if published_at else ""))
 
     async def _extract_exa(self, target_url: str
                            ) -> tuple[str, tuple[str, ...], str, str]:
@@ -760,7 +815,9 @@ class WebContentExtractor:
         results = response.json().get("results") or []
         if not results or not str(results[0].get("text") or "").strip():
             raise ValueError("exa: empty text")
-        return str(results[0]["text"]), (), "", ""
+        published_at = str(results[0].get("publishedDate") or "")
+        return (str(results[0]["text"]), (),
+                published_at, ("provider" if published_at else ""))
 
     async def close(self) -> None:
         """Закрыть ленивые клиенты (on_shutdown, прецедент Epic 33/37)."""

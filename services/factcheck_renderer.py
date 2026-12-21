@@ -537,24 +537,31 @@ def _source_suffix(source_kind: str, publication_kind: str = "") -> str:
     формулировка формы публикации. Для пресс-релиза/интерпретации рядом
     честная пометка — они не выглядят прямым доказательством.
     """
-    source_label = _SOURCE_KIND_LABELS.get(str(source_kind or ""), "")
+    source_kind_s = str(source_kind or "")
+    publication_kind_s = str(publication_kind or "")
+    is_primary = source_kind_s == "primary"
+    source_label = _SOURCE_KIND_LABELS.get(source_kind_s, "")
     publication_label = _PUBLICATION_KIND_LABELS.get(
-        str(publication_kind or ""), "")
+        publication_kind_s, "")
     if publication_label and publication_label == source_label:
         publication_label = ""
-    if str(source_kind or "") == "primary" and \
-            str(publication_kind or "") == "secondary_report":
+    if is_primary and publication_kind_s == "secondary_report":
         # An official primary source cannot be a secondary retelling.
         publication_label = ""
     publication_text = ""
     if publication_label:
-        if publication_kind in _NON_DIRECT_PUBLICATION_KINDS:
+        if publication_kind_s in _NON_DIRECT_PUBLICATION_KINDS \
+                and not is_primary:
             publication_text = (f"{publication_label} — "
                                 f"{_NON_DIRECT_PUBLICATION_NOTE}")
         else:
+            # A primary official source is direct evidence even when its
+            # publication form is a press release or attributed interpretation;
+            # keep the form label but never append a contradictory
+            # "not direct proof" note.
             publication_text = publication_label
     if source_label and publication_text:
-        if publication_kind in _NON_DIRECT_PUBLICATION_KINDS:
+        if publication_kind_s in _NON_DIRECT_PUBLICATION_KINDS:
             # Parentheses keep a non-direct form note attached to the same
             # source instead of looking like a dangling unlinked source.
             return f" — {source_label} ({publication_text})"

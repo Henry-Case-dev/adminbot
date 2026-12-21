@@ -4,6 +4,7 @@ httpx.MockTransport-прецедент test_llm_client._make_client. DDG-уро�
 мокается через services.search_aggregator.DDGS (sync-класс duckduckgo-search
 8.x; AsyncDDGS удалён в PR#268 — не существует).
 """
+import json
 import logging
 
 import httpx
@@ -260,3 +261,45 @@ class TestLifecycle:
         assert aggregator._client is not None
         await aggregator.close()
         assert aggregator._client is None
+
+
+class TestNoArtificialResultLimit:
+    @pytest.mark.asyncio
+    async def test_tavily_all_mocked_results_preserved_without_cap(
+            self, monkeypatch):
+        hits = [{"title": f"Тайтл {i}", "content": f"Снипет {i}",
+                 "url": f"https://t.example/{i}"} for i in range(1, 16)]
+        aggregator, requests = _make_aggregator(
+            _json_handler({"results": hits}), monkeypatch)
+        result = await aggregator.search("запрос", 4000)
+        body = json.loads(requests[0][1].content)
+        assert "max_results" not in body
+        assert result.count("https://t.example/") == 15
+        assert all(f"https://t.example/{i}" in result for i in range(1, 16))
+
+    @pytest.mark.asyncio
+    async def test_exa_all_mocked_results_preserved_without_cap(self, monkeypatch):
+        hits = [{"title": f"Экса {i}", "url": f"https://e.example/{i}",
+                 "text": f"Снипет {i}"} for i in range(1, 16)]
+        aggregator, requests = _make_aggregator(
+            _json_handler({"results": hits}), monkeypatch)
+        aggregator._tavily_api_key = ""
+        result = await aggregator.search("запрос", 4000)
+        body = json.loads(requests[0][1].content)
+        assert "numResults" not in body
+        assert result.count("https://e.example/") == 15
+
+    @pytest.mark.asyncio
+    async def test_ddg_all_mocked_results_preserved_without_cap(self, monkeypatch):
+        hits = [{"title": f"ДДГ {i}", "href": f"https://d.example/{i}",
+                 "body": f"Снипет {i}"} for i in range(1, 16)]
+
+        class _ManyDDGS(_FakeDDGS):
+            def text(self, query, max_results=None):
+                return hits
+
+        monkeypatch.setattr("services.search_aggregator.DDGS", _ManyDDGS)
+        aggregator, _requests = _make_aggregator(
+            _error_handler(500), monkeypatch)
+        result = await aggregator.search("запрос", 4000)
+        assert result.count("https://d.example/") == 15

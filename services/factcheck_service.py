@@ -5818,16 +5818,25 @@ class FactCheckService:
                             if str(c) in allowed_claim_ids]
                     eids = [str(e) for e in (seg.get("evidence_ids") or ())
                             if str(e) in allowed_ev_ids]
-                    non_factual = seg.get("non_factual") is True
+                    raw_non_factual = seg.get("non_factual") is True
                     punctuation_only = not re.search(
                         r"[0-9A-Za-zА-Яа-яЁё]", seg_text)
+                    if raw_non_factual and (cids or eids):
+                        foreign.append({"span": seg_text,
+                                        "kind": "attribution",
+                                        "detail": ("non_factual segment "
+                                                   "cannot carry claim_ids "
+                                                   "or evidence_ids"),
+                                        "claim_id": cids[0] if cids else None})
+                    non_factual = bool(not cids and not eids
+                                       and (raw_non_factual or punctuation_only))
                     if len(cids) != len(seg.get("claim_ids") or ()) or \
                             len(eids) != len(seg.get("evidence_ids") or ()):
                         foreign.append({"span": seg_text,
                                         "kind": "attribution",
                                         "detail": "segment references unknown claim/evidence id",
                                         "claim_id": None})
-                    if not cids and not non_factual and not punctuation_only:
+                    if not cids and not non_factual:
                         foreign.append({"span": seg_text,
                                         "kind": "unsupported",
                                         "detail": "segment without claim_ids/no non_factual",
@@ -5861,7 +5870,8 @@ class FactCheckService:
                         "text": seg_text,
                         "claim_ids": cids,
                         "evidence_ids": eids,
-                        "non_factual": non_factual or punctuation_only,
+                        "non_factual": non_factual,
+                        "quotes": tuple(seg.get("quotes") or ()),
                     })
                 numeric_defects = ()
                 if _has_contract or getattr(vres, "numeric_bindings", ()):
@@ -5895,8 +5905,16 @@ class FactCheckService:
                             for cid in cids:
                                 allowed_ev |= claim_ev_map.get(str(cid), set())
                             eids = [e for e in eids if str(e) in allowed_ev]
-                            if not eids and allowed_ev:
-                                eids = sorted(allowed_ev)
+                            if not eids:
+                                # Never auto-attach unquoted evidence. A
+                                # segment with no explicit evidence_ids may
+                                # inherit only evidence IDs it explicitly
+                                # quoted verbatim (already parser-validated).
+                                quoted_eids = [
+                                    str(q_eid) for q_eid, _q in
+                                    (blk.get("quotes") or ())
+                                    if str(q_eid) in allowed_ev]
+                                eids = list(dict.fromkeys(quoted_eids))
                         else:
                             eids = []
                         normalized_blocks.append({

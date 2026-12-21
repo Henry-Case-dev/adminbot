@@ -1076,7 +1076,7 @@ class SearchAggregator:
         tavily_timeout: float = 5.0,      # ТЗ: таймаут >5с → фолбек (D105)
         exa_timeout: float = 10.0,        # Exa медленнее (живой краулинг)
         ddg_timeout: float = 15.0,
-        max_results: int = 10,
+        max_results: int | None = None,
     ) -> None:
         # Миграция read-пути: ключи из админки (keys.tavily/exa) — в приоритете
         # над env; в дефолтах бейкдились бы при импорте.
@@ -1086,6 +1086,11 @@ class SearchAggregator:
         self._tavily_timeout = tavily_timeout
         self._exa_timeout = exa_timeout
         self._ddg_timeout = ddg_timeout
+        # No local artificial result cap: by default the provider's own default
+        # governs per-request volume; an explicit caller-supplied value is
+        # forwarded verbatim (and every result returned is formatted, never
+        # silently sliced).  Provider-side pagination limits remain provider-
+        # owned; this aggregator adds no hidden ceiling.
         self._max_results = max_results
         self._client: httpx.AsyncClient | None = None
 
@@ -1282,14 +1287,16 @@ class SearchAggregator:
         timeout = self._tavily_timeout
         if timeout_budget is not None:
             timeout = max(0.5, min(timeout, float(timeout_budget)))
+        payload = {
+            "query": query,
+            "search_depth": "basic",
+        }
+        if self._max_results is not None:
+            payload["max_results"] = int(self._max_results)
         response = await client.post(
             TAVILY_URL,
             headers={"Authorization": f"Bearer {self._tavily_api_key}"},
-            json={
-                "query": query,
-                "max_results": self._max_results,
-                "search_depth": "basic",
-            },
+            json=payload,
             timeout=httpx.Timeout(timeout),
         )
         response.raise_for_status()
@@ -1320,15 +1327,17 @@ class SearchAggregator:
         timeout = self._exa_timeout
         if timeout_budget is not None:
             timeout = max(0.5, min(timeout, float(timeout_budget)))
+        payload = {
+            "query": query,
+            "type": "auto",
+            "contents": {"text": {"maxCharacters": 2000}},
+        }
+        if self._max_results is not None:
+            payload["numResults"] = int(self._max_results)
         response = await client.post(
             EXA_URL,
             headers={"x-api-key": self._exa_api_key},
-            json={
-                "query": query,
-                "numResults": self._max_results,
-                "type": "auto",
-                "contents": {"text": {"maxCharacters": 2000}},
-            },
+            json=payload,
             timeout=httpx.Timeout(timeout),
         )
         response.raise_for_status()
@@ -1361,7 +1370,9 @@ class SearchAggregator:
         if timeout_budget is not None:
             timeout = max(1.0, min(timeout, float(timeout_budget)))
         with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
-            return ddgs.text(query, max_results=self._max_results)
+            if self._max_results is None:
+                return ddgs.text(query)
+            return ddgs.text(query, max_results=int(self._max_results))
 
     async def _search_ddg(self, query: str,
                           timeout_budget: float | None = None) -> str:

@@ -2474,6 +2474,49 @@ def _formal_dates_in_text(text: str) -> set[str]:
     return dates
 
 
+def _formal_date_spans(text: str) -> list[tuple[int, int, str]]:
+    """(start, end, canonical ISO date) for formal date phrases/tokens."""
+    raw = str(text or "")
+    spans: list[tuple[int, int, str]] = []
+    for m in _DATE_PATTERN_RE.finditer(raw):
+        canon = _canon_date_token(m.group(0))
+        if canon:
+            spans.append((m.start(), m.end(), canon))
+    for m in _RU_FORMAL_DATE_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _ru_month_number(m.group("month")), m.group(1))
+        if canon:
+            spans.append((m.start(), m.end(), canon))
+    for m in _EN_DATE_MDY_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _EN_MONTHS.get(m.group("month").lower()), m.group(2))
+        if canon:
+            spans.append((m.start(), m.end(), canon))
+    for m in _EN_DATE_DMY_RE.finditer(raw):
+        canon = _valid_iso_date(
+            m.group(3), _EN_MONTHS.get(m.group("month").lower()), m.group(1))
+        if canon:
+            spans.append((m.start(), m.end(), canon))
+    return spans
+
+
+def _formal_date_for_mention(text: str, mention: dict) -> str:
+    """If a numeric mention is part of a formal date phrase in the answer,
+    return that full canonical date so component checks can require the same
+    full date, not merely an allowed year."""
+    if not isinstance(mention, dict):
+        return ""
+    start = mention.get("start")
+    end = mention.get("end")
+    if start is None or end is None:
+        return ""
+    start, end = int(start), int(end)
+    for s, e, canon in _formal_date_spans(text):
+        if s <= start and end <= e:
+            return canon
+    return ""
+
+
 def _formal_date_component_tokens(
         text: str, allowed_years: set[str], *,
         allowed_dates: set[str] | None = None) -> set[str]:
@@ -2838,8 +2881,9 @@ def _calculation_binding_problem(
         allowed_claims: set[str], allowed_evs: set[str],
         evidence_by_id: dict, link_map: dict) -> str | None:
     claim_id = str(binding.get("claim_id") or "").strip()
-    if claim_id and (claim_id not in allowed_claims
-                     or claim_id not in claims_by_id):
+    if not claim_id:
+        return "calculation binding missing claim_id"
+    if claim_id not in allowed_claims or claim_id not in claims_by_id:
         return f"foreign claim_id {claim_id}"
     eids = _calculation_evidence_ids(binding)
     if not eids:
@@ -3259,6 +3303,13 @@ def validate_writer_numeric_attestation(
                         or ev_row.get("support") or ""),
                     allowed_years,
                     allowed_dates=_formal_dates_in_text(final_text))
+            mention_formal_date = _formal_date_for_mention(
+                final_text, mention)
+            if mention_formal_date and mention_formal_date not in tokens:
+                defects.append(_numeric_defect(
+                    span, f"formal date {mention_formal_date} is not present "
+                    "in the referenced verified period", claim_id or None))
+                continue
             binding_value = _canon_num(binding.get("value"))
             binding_date = _canon_date_token(binding.get("value") or "")
             if binding_value not in tokens and not (
@@ -3675,8 +3726,14 @@ def parse_verification_payload(
         eids = _verification_id_list(
             raw.get("evidence_ids") if raw.get("evidence_ids") is not None
             else raw.get("evidence_id"))
-        non_factual = _verification_truthy(raw.get("non_factual"))
+        raw_non_factual = _verification_truthy(raw.get("non_factual"))
         seg_defects: list[dict] = []
+        if raw_non_factual and (cids or eids):
+            seg_defects.append({
+                "span": seg, "kind": "attribution",
+                "detail": ("non_factual segment cannot carry claim_ids or "
+                           "evidence_ids"),
+                "claim_id": cids[0] if cids else None})
         if known_claims is not None:
             for c in cids:
                 if c not in known_claims:
@@ -3689,6 +3746,12 @@ def parse_verification_payload(
                     seg_defects.append({
                         "span": seg, "kind": "url",
                         "detail": f"foreign evidence_id {e}", "claim_id": None})
+        punctuation_only = not re.search(r"[0-9A-Za-zА-Яа-яЁё]", seg)
+        voice_only = (not cids and not eids
+                      and (raw_non_factual or punctuation_only))
+        # A segment with claim_ids is factual even if the model set
+        # non_factual=true; quotes remain mandatory for it.
+        non_factual = bool(voice_only)
         raw_quotes = (raw.get("quotes") if raw.get("quotes") is not None
                       else raw.get("support_quotes"))
         quotes = _segment_support_quotes(raw_quotes,
@@ -3721,9 +3784,6 @@ def parse_verification_payload(
                             "detail": ("quote is not present verbatim in "
                                        f"cited evidence {q_eid}"),
                             "claim_id": cids[0] if cids else None})
-        punctuation_only = not re.search(r"[0-9A-Za-zА-Яа-яЁё]", seg)
-        if punctuation_only:
-            non_factual = True
         if not cids and not non_factual:
             seg_defects.append({
                 "span": seg, "kind": "unsupported",

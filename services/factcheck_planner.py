@@ -1707,9 +1707,10 @@ _PAGE_UNAVAILABLE_RE = re.compile(
     r"security\s+service\s+to\s+protect\s+itself\s+from\s+online\s+attacks|"
     r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted|"
     r"пожалуйста,?\s+подтвердите,?\s+что\s+вы\s+не\s+робот|"
-    r"включите\s+javascript|загрузка\s+проверки|"
-    r"доступ\s+запрещ[её]н|ошибка\s+403|страница\s+не\s+найдена|"
-    r"сервис\s+недоступен|слишком\s+много\s+запросов)", re.IGNORECASE)
+    r"включите\s+javascript(?:\s+и\s+cookies)?(?:\s+для\s+продолжения)?|"
+    r"^загрузка\s+проверки(?:\.{0,3}|…)?$|"
+    r"^доступ\s+запрещ[её]н\.?\s+ошибка\s+403(?:\.|$))",
+    re.IGNORECASE)
 
 
 def _looks_like_unusable_page(text: str) -> bool:
@@ -1779,28 +1780,48 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
             failure_code = "page_unavailable_or_challenge"
             passage = ""
     cloud_used = ""
+    cloud_published_at = ""
+    cloud_published_source = ""
     if failure and not injected_fetch:
         # Existing alternative extraction providers (Tavily/Exa) for
         # JS/challenge/blocked pages; never a second fetch contour or a snippet
         # promoted to proof.  Only real extracted text becomes opened evidence.
         try:
-            from services.web_content_extractor import WebContentExtractor
-            extractor = WebContentExtractor()
-            try:
-                cloud_doc = await extractor.extract_cloud(str(url))
-            finally:
-                await extractor.close()
-            cloud_text = str(cloud_doc.text or "").strip()
-            if cloud_text and not _looks_like_unusable_page(cloud_text):
-                passage = cloud_text
-                matched = True
-                failure = ""
-                failure_code = ""
-                cloud_used = str(getattr(cloud_doc, "provider", "") or "")
-                if meta is not None:
-                    meta["full_text_available"] = bool(
-                        int(getattr(cloud_doc, "total_chars", 0) or 0)
-                        > len(cloud_text))
+            from services.web_content_extractor import (
+                POLICY_BLOCK_CODES, WebContentExtractor,
+                validate_cloud_target_url,
+            )
+            if failure_code in POLICY_BLOCK_CODES:
+                # SafeFetcher rejected the destination (SSRF/credentials/etc):
+                # never forward it to a third-party cloud provider.
+                logger.info("[factcheck_planner] cloud extraction skipped | "
+                            "policy_block_code=%s | url=%s",
+                            failure_code, url)
+            else:
+                # Re-validate URL policy before constructing/calling any cloud
+                # extractor so an injected or alternative extractor cannot see
+                # a forbidden destination either.
+                cloud_target = validate_cloud_target_url(str(url))
+                extractor = WebContentExtractor()
+                try:
+                    cloud_doc = await extractor.extract_cloud(cloud_target)
+                finally:
+                    await extractor.close()
+                cloud_text = str(cloud_doc.text or "").strip()
+                if cloud_text and not _looks_like_unusable_page(cloud_text):
+                    passage = cloud_text
+                    matched = True
+                    failure = ""
+                    failure_code = ""
+                    cloud_used = str(getattr(cloud_doc, "provider", "") or "")
+                    cloud_published_at = getattr(
+                        cloud_doc, "published_at", "")
+                    cloud_published_source = str(
+                        getattr(cloud_doc, "published_at_source", "") or "")
+                    if meta is not None:
+                        meta["full_text_available"] = bool(
+                            int(getattr(cloud_doc, "total_chars", 0) or 0)
+                            > len(cloud_text))
         except Exception:
             logger.info("[factcheck_planner] cloud extraction fallback failed "
                         "| url=%s", url, exc_info=True)
@@ -1809,8 +1830,26 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
             meta["failure"] = failure
             meta["failure_code"] = failure_code
         return None
-    published_at, _source = tf.parse_publication_date(
-        html_text if html_text else "", url)
+    if cloud_used:
+        published_at = None
+        if isinstance(cloud_published_at, (int, float)) and not isinstance(
+                cloud_published_at, bool):
+            published_at = int(cloud_published_at)
+        elif cloud_published_at:
+            try:
+                published_at = tf._parse_date_value(cloud_published_at)
+            except Exception:
+                published_at = None
+        if published_at is None:
+            published_at, _source = tf.parse_publication_date("", url)
+        source_tag = (cloud_published_source
+                      if published_at else "")
+        if published_at and not source_tag:
+            source_tag = "provider"
+    else:
+        published_at, _source = tf.parse_publication_date(
+            html_text if html_text else "", url)
+        source_tag = "page" if published_at else ""
     if meta is not None:
         if html_text:
             meta["_document_html"] = str(html_text or "")
@@ -1822,7 +1861,7 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
             full_length = len(re.sub(r"\s{2,}", " ", _TAG_RE.sub(" ", str(
                 html_text or ""))).strip())
             meta["full_text_available"] = full_length > len(passage)
-        meta["published_at_source"] = "page" if published_at else ""
+        meta["published_at_source"] = source_tag
         meta["date_status"] = "known" if published_at else "unknown"
         # FCT-501 (S4 U1): момент фактического получения документа — отдельная
         # ось от published_at; НЕ подставляется как дата публикации.

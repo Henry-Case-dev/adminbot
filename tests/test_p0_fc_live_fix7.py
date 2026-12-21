@@ -9,6 +9,9 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from datetime import datetime, timezone
+
+import pytest
 
 from services import factcheck_planner as fsp
 from services import factcheck_renderer as fr
@@ -47,11 +50,11 @@ def test_period_binding_accepts_formal_date_components_of_matching_source():
     # A formal date of a different year or a quantity cannot satisfy period.
     wrong_rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
                    "opened": True,
-                   "support": "Другое событие 07.03.2031; скидка 14%."},)
+                   "support": "Другое событие 07.04.2087; скидка 14%."},)
     for bad_text, bad in (
-            ("Событие произошло в 2031 году.",
+            ("Событие произошло в 2087 году.",
              [{"mention_id": "nm-1", "kind": "period", "claim_id": "c1",
-               "evidence_id": "ev-1", "value": 2031, "unit": "год"}]),
+               "evidence_id": "ev-1", "value": 2087, "unit": "год"}]),
             ("Событие произошло 14 марта 2088 года.",
              [{"mention_id": "nm-1", "kind": "period", "claim_id": "c1",
                "evidence_id": "ev-1", "value": 14, "unit": "день"}]),
@@ -71,13 +74,13 @@ def test_period_binding_accepts_formal_date_components_of_matching_source():
         numeric_assertions=({"kind": "year", "value": 2088},))
     full_rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
                   "opened": True,
-                  "support": "Другое событие 07.03.2045 подтверждает контекст."},)
+                  "support": "Другое событие 07.03.2089 подтверждает контекст."},)
     ok_full, defects_full = sem.validate_writer_numeric_attestation(
-        "На 7 марта 2045 года было другое событие.",
+        "На 7 марта 2089 года было другое событие.",
         [{"mention_id": "nm-1", "kind": "period", "claim_id": "c1",
           "evidence_id": "ev-1", "value": 7, "unit": "день"},
          {"mention_id": "nm-2", "kind": "period", "claim_id": "c1",
-          "evidence_id": "ev-1", "value": 2045, "unit": "год"}],
+          "evidence_id": "ev-1", "value": 2089, "unit": "год"}],
         claims=(dated_claim,), evidence_rows=full_rows,
         allowed_claim_ids={"c1"}, allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -234,6 +237,18 @@ def test_renderer_attaches_publication_role_and_skips_covered_residual():
             " — пересказ (авторская интерпретация — не прямое доказательство)")
     assert fr._source_suffix("primary", "") == " — первоисточник"
     assert fr._source_suffix("primary", "secondary_report") == " — первоисточник"
+    assert fr._source_suffix(
+        "primary", "press_release") == " — первоисточник (пресс-релиз)"
+    assert fr._source_suffix(
+        "primary", "interpretation") == (
+            " — первоисточник (авторская интерпретация)")
+    assert "не прямое доказательство" not in fr._source_suffix(
+        "primary", "press_release")
+    assert "не прямое доказательство" not in fr._source_suffix(
+        "primary", "interpretation")
+    assert fr._source_suffix(
+        "secondary", "press_release") == (
+            " — пересказ (пресс-релиз — не прямое доказательство)")
     claim1 = fsp.ClaimUnit(claim_id="c1", text="Первый тезис.")
     claim2 = fsp.ClaimUnit(claim_id="c2", text="Второй тезис.")
     cov1 = fsp.ClaimCoverage(
@@ -291,7 +306,9 @@ def test_cloud_extraction_fallback_opens_challenge_page(monkeypatch):
             calls["url"] = url
             return type("Doc", (), {
                 "text": "Официальная таблица: значение 10.",
-                "provider": "exa", "total_chars": 34})()
+                "provider": "exa", "total_chars": 34,
+                "published_at": "2010-06-02T10:00:00Z",
+                "published_at_source": "provider"})()
 
         async def close(self):
             calls["closed"] = True
@@ -305,25 +322,39 @@ def test_cloud_extraction_fallback_opens_challenge_page(monkeypatch):
     assert calls.get("url") == "https://official.example/doc"
     assert calls.get("closed") is True
     assert meta.get("fetch_provider") == "exa"
+    assert ref.published_at == int(datetime(
+        2010, 6, 2, 10, tzinfo=timezone.utc).timestamp())
+    assert meta.get("published_at_source") == "provider"
+    assert meta.get("date_status") == "known"
 
 
 def test_extract_cloud_uses_existing_provider_cascade(monkeypatch):
     from services import web_content_extractor as wce
+    from services import safe_fetch
     extractor = wce.WebContentExtractor()
     extractor._tavily_api_key = "test-key"
     extractor._exa_api_key = "test-key"
+
+    async def allow_preflight(url, *, trusted=False):
+        return safe_fetch.GuardedTarget(
+            url=str(url), host="official.example", port=443,
+            scheme="https", resolved=("93.184.216.34",))
 
     async def fail_tavily(url):
         raise ValueError("challenge extraction unavailable")
 
     async def ok_exa(url):
-        return ("Таблица: значение 10.", (), "", "")
+        return ("Таблица: значение 10.", (), "2010-06-02T10:00:00Z",
+                "provider")
 
+    monkeypatch.setattr(safe_fetch, "aguarded_target", allow_preflight)
     monkeypatch.setattr(extractor, "_extract_tavily", fail_tavily)
     monkeypatch.setattr(extractor, "_extract_exa", ok_exa)
     doc = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
     assert doc.provider == "exa"
     assert "Таблица: значение 10." in doc.text
+    assert doc.published_at == "2010-06-02T10:00:00Z"
+    assert doc.published_at_source == "provider"
 
 
 def test_service_prompts_declare_grounding_and_primary_source_contracts():
@@ -337,19 +368,19 @@ def test_service_prompts_declare_grounding_and_primary_source_contracts():
 
 
 def test_source_number_schema_null_operand_fields_are_not_operand_kind():
-    claim = sem.SemanticClaim("c1", "Полёт продолжался 108 минут.")
+    claim = sem.SemanticClaim("c1", "Полёт продолжался 47 минут.")
     rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
-             "opened": True, "support": "Полёт продолжался 108 минут."},)
+             "opened": True, "support": "Полёт продолжался 47 минут."},)
     binding = [{
         "mention_id": "nm-1", "kind": "source_number", "claim_id": "c1",
         "evidence_id": "ev-1", "assertion_id": None,
         "operand_index": None, "operator": None, "measurement_id": None,
-        "object": "полёт", "metric": "длительность", "value": 108,
+        "object": "полёт", "metric": "длительность", "value": 47,
         "unit": "минуты", "sign": "=", "period": None, "base": None,
         "operands": [], "operation": None,
     }]
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Полёт продолжался 108 минут.", binding, claims=(claim,),
+        "Полёт продолжался 47 минут.", binding, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -357,7 +388,7 @@ def test_source_number_schema_null_operand_fields_are_not_operand_kind():
     # Explicit operand_index still selects operand validation.
     bad = [dict(binding[0], operand_index=0)]
     ok2, defects2 = sem.validate_writer_numeric_attestation(
-        "Полёт продолжался 108 минут.", bad, claims=(claim,),
+        "Полёт продолжался 47 минут.", bad, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -366,8 +397,8 @@ def test_source_number_schema_null_operand_fields_are_not_operand_kind():
 
 def test_active_writer_accepts_null_operand_fields_on_source_number():
     import tests.test_p0_r05_fc_round4_numeric as r4
-    claim_text = "Полёт продолжался 108 минут."
-    writer_text = "Полёт продолжался 108 минут."
+    claim_text = "Полёт продолжался 47 минут."
+    writer_text = "Полёт продолжался 47 минут."
 
     class SchemaNullLLM(r4._ActiveLLM):
         async def generate(self, messages, **kw):
@@ -389,7 +420,7 @@ def test_active_writer_accepts_null_operand_fields_on_source_number():
                         "assertion_id": None, "operand_index": None,
                         "operator": None, "measurement_id": None,
                         "object": "полёт", "metric": "длительность",
-                        "value": 108, "unit": "минуты", "sign": "=",
+                        "value": 47, "unit": "минуты", "sign": "=",
                         "period": None, "base": None,
                         "operands": [], "operation": None,
                     }],
@@ -409,52 +440,53 @@ def test_derived_calculation_binding_requires_grounded_operands_and_recompute():
     claim = sem.SemanticClaim("c1", "Курс изменился.")
     rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
              "opened": True,
-             "support": "Курс 89,6883 рубля и 83,4458 рубля."},)
+             "support": "Значение 120,50 рубля и 90,25 рубля."},)
     binding = [{
         "mention_id": "nm-1", "kind": "calculation", "claim_id": "c1",
         "evidence_ids": ["ev-1"], "object": "разница", "metric": "курс",
-        "value": 6.2425, "unit": "рубль", "sign": "=",
-        "operands": [{"value": 89.6883}, {"value": 83.4458}],
+        "value": 30.25, "unit": "рубль", "sign": "=",
+        "operands": [{"value": 120.5}, {"value": 90.25}],
         "operation": "subtract",
     }]
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Разница составила 6,2425 рубля.", binding, claims=(claim,),
+        "Разница составила 30,25 рубля.", binding, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
     assert ok, defects
     bad_cases = [
         [dict(binding[0], value=7)],  # wrong recomputed result
-        [dict(binding[0], operands=[{"value": 89.6883},
+        [dict(binding[0], operands=[{"value": 120.5},
                                     {"value": 80.0}])],  # operand absent
         [dict(binding[0], evidence_ids=[])],  # no cited source
         [dict(binding[0], evidence_ids=["ev-9"])],  # foreign source
+        [dict(binding[0], claim_id=None)],  # missing mandatory claim_id
     ]
     for bad in bad_cases:
         ok_bad, defects_bad = sem.validate_writer_numeric_attestation(
-            "Разница составила 6,2425 рубля.", bad, claims=(claim,),
+            "Разница составила 30,25 рубля.", bad, claims=(claim,),
             evidence_rows=rows, allowed_claim_ids={"c1"},
             allowed_evidence_ids={"ev-1", "ev-9"},
             claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
         assert not ok_bad and defects_bad
     # A claim calculation result/operand cannot be substituted this way.
     calc_claim = sem.SemanticClaim(
-        "c1", "12% минус 10% равно 2%.", numeric_assertions=({
+        "c1", "18% минус 5% равно 13%.", numeric_assertions=({
             "kind": "calculation", "object": "разница",
-            "metric": "проценты", "value": 2, "unit": "%", "sign": "+",
-            "operands": [{"value": 12}, {"value": 10}],
+            "metric": "проценты", "value": 13, "unit": "%", "sign": "+",
+            "operands": [{"value": 18}, {"value": 5}],
             "operation": "subtract", "valid": True, "problems": []},))
     calc_rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
                   "opened": True,
-                  "support": "12% минус 10% равно 2%."},)
+                  "support": "18% минус 5% равно 13%."},)
     subst = [{
         "mention_id": "nm-1", "kind": "calculation", "claim_id": "c1",
         "evidence_ids": ["ev-1"], "object": "разница",
-        "metric": "проценты", "value": 12, "unit": "%", "sign": "=",
-        "operands": [{"value": 10}, {"value": 2}], "operation": "add",
+        "metric": "проценты", "value": 18, "unit": "%", "sign": "=",
+        "operands": [{"value": 5}, {"value": 13}], "operation": "add",
     }]
     ok_subst, defects_subst = sem.validate_writer_numeric_attestation(
-        "Разница составила 12%.", subst, claims=(calc_claim,),
+        "Разница составила 18%.", subst, claims=(calc_claim,),
         evidence_rows=calc_rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -491,22 +523,22 @@ def test_covered_media_part_keeps_unverified_note_without_residual_bullet():
 
 def test_source_number_same_value_in_evidence_context_is_allowed():
     claim = sem.SemanticClaim(
-        "c1", "В 2100 году будет 366 дней.",
+        "c1", "В 2092 году будет 14 праздничных дней.",
         numeric_assertions=({
-            "kind": "quantity", "object": "дней в году 2100",
-            "metric": "дней в году", "value": 366, "unit": "дни",
-            "sign": "=", "period": "2100", "base": "делится на 4"},))
+            "kind": "quantity", "object": "дней в периоде 2092",
+            "metric": "дней", "value": 14, "unit": "дни",
+            "sign": "=", "period": "2092", "base": "обычный год"},))
     rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
              "opened": True,
-             "support": "В 2000 году было 366 дней, а в 2100 — 365."},)
+             "support": "В 2091 году было 14 дней, а в 2092 — 12."},)
     binding = [{
         "mention_id": "nm-1", "kind": "source_number", "claim_id": "c1",
-        "evidence_id": "ev-1", "object": "дней в году 2000",
-        "metric": "дней в году", "value": 366, "unit": "дни",
-        "sign": "=", "period": "2000", "base": "високосный год",
+        "evidence_id": "ev-1", "object": "дней в периоде 2091",
+        "metric": "дней", "value": 14, "unit": "дни",
+        "sign": "=", "period": "2091", "base": "прошлый год",
     }]
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Было 366 дней.", binding, claims=(claim,),
+        "Было 14 дней.", binding, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -516,7 +548,7 @@ def test_source_number_same_value_in_evidence_context_is_allowed():
 def test_active_writer_accepts_derived_calculation_binding():
     import tests.test_p0_r05_fc_round4_numeric as r4
     claim_text = "Курс изменился."
-    writer_text = "Разница составила 6,2425 рубля."
+    writer_text = "Разница составила 30,25 рубля."
 
     class DerivedLLM(r4._ActiveLLM):
         async def generate(self, messages, **kw):
@@ -536,9 +568,9 @@ def test_active_writer_accepts_derived_calculation_binding():
                         "mention_id": "nm-1", "kind": "calculation",
                         "claim_id": "c1", "evidence_ids": ["ev-1"],
                         "object": "разница", "metric": "курс",
-                        "value": 6.2425, "unit": "рубль", "sign": "=",
-                        "operands": [{"value": 89.6883},
-                                     {"value": 83.4458}],
+                        "value": 30.25, "unit": "рубль", "sign": "=",
+                        "operands": [{"value": 120.5},
+                                     {"value": 90.25}],
                         "operation": "subtract",
                     }],
                 }, ensure_ascii=False)
@@ -547,7 +579,7 @@ def test_active_writer_accepts_derived_calculation_binding():
     llm = DerivedLLM(writer_text, lambda mid, m: None)
     text, llm, vout = r4._run_active(
         writer_text, claim_text, None, lambda mid, m: None, llm=llm,
-        evidence_text="Курс 89,6883 рубля и 83,4458 рубля.")
+        evidence_text="Значение 120,50 рубля и 90,25 рубля.")
     assert text == writer_text and not vout.get("rejected")
     assert [s for s, _ in llm.calls] == [
         "temporal_verbalize", "semantic_verify_writer"]
@@ -581,25 +613,25 @@ def test_source_number_temporal_component_units_accepted_for_dates():
     claim = sem.SemanticClaim("c1", "Событие упомянуто в источнике.")
     rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
              "opened": True,
-             "support": "Событие произошло 20 июля 1969 года."},)
+             "support": "Событие произошло 14 марта 2088 года."},)
     binding = [{
         "mention_id": "nm-1", "kind": "source_number", "claim_id": "c1",
-        "evidence_id": "ev-1", "object": "дата высадки", "metric": "день",
-        "value": 20, "unit": "день", "sign": "=", "period": "20 июля 1969",
+        "evidence_id": "ev-1", "object": "дата события", "metric": "день",
+        "value": 14, "unit": "день", "sign": "=", "period": "14 марта 2088",
     }, {
         "mention_id": "nm-2", "kind": "source_number", "claim_id": "c1",
-        "evidence_id": "ev-1", "object": "дата высадки", "metric": "год",
-        "value": 1969, "unit": "год", "sign": "=", "period": "1969",
+        "evidence_id": "ev-1", "object": "дата события", "metric": "год",
+        "value": 2088, "unit": "год", "sign": "=", "period": "2088",
     }]
     ok, defects = sem.validate_writer_numeric_attestation(
-        "20 июля 1969 года состоялось событие.", binding, claims=(claim,),
+        "14 марта 2088 года состоялось событие.", binding, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
     assert ok, defects
     bad = [dict(binding[0], unit="км"), binding[1]]
     ok_bad, defects_bad = sem.validate_writer_numeric_attestation(
-        "20 июля 1969 года состоялось событие.", bad, claims=(claim,),
+        "14 марта 2088 года состоялось событие.", bad, claims=(claim,),
         evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1"},
         claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
@@ -660,3 +692,164 @@ def test_context_evidence_is_citable_for_explanation_and_rendered():
         vd, html_mode=False)
     assert "https://ctx.example/a" not in out
     assert "Контекстное наблюдение подтверждено источником" in out
+
+
+def test_same_year_wrong_month_formal_date_components_reject():
+    claim = sem.SemanticClaim(
+        "c1", "Событие произошло в 2088 году.",
+        numeric_assertions=({"kind": "year", "value": 2088},))
+    wrong_rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
+                   "opened": True,
+                   "support": "Другое событие 07.04.2088."},)
+    bad_binding = [
+        {"mention_id": "nm-1", "kind": "period", "claim_id": "c1",
+         "evidence_id": "ev-1", "value": 7, "unit": "день"},
+        {"mention_id": "nm-2", "kind": "period", "claim_id": "c1",
+         "evidence_id": "ev-1", "value": 2088, "unit": "год"},
+    ]
+    ok_bad, defects_bad = sem.validate_writer_numeric_attestation(
+        "На 7 марта 2088 года было событие.", bad_binding, claims=(claim,),
+        evidence_rows=wrong_rows, allowed_claim_ids={"c1"},
+        allowed_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
+    assert not ok_bad and defects_bad
+    good_rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
+                  "opened": True,
+                  "support": "Другое событие 07.03.2088."},)
+    ok_good, defects_good = sem.validate_writer_numeric_attestation(
+        "На 7 марта 2088 года было событие.", bad_binding, claims=(claim,),
+        evidence_rows=good_rows, allowed_claim_ids={"c1"},
+        allowed_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
+    assert ok_good, defects_good
+
+
+def test_non_factual_flag_cannot_bypass_claim_quotes_direct():
+    claim = sem.SemanticClaim("c1", "Орган сообщил о правиле.")
+    rows = ({"evidence_id": "ev-1", "url": "https://e.test/a",
+             "opened": True,
+             "support": "Орган сообщил о правиле в документе."},)
+    payload = {
+        "ok": True, "defects": [],
+        "segments": [{"text": "Орган сообщил о правиле.",
+                      "claim_ids": ["c1"], "evidence_ids": [],
+                      "non_factual": True}],
+    }
+    parsed = sem.parse_verification_payload(
+        payload, "Орган сообщил о правиле.", known_claim_ids={"c1"},
+        known_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, evidence_rows=rows,
+        require_support_quotes=True)
+    assert not parsed.ok
+    assert any("non_factual" in d["detail"] for d in parsed.defects)
+    good = {
+        "ok": True, "defects": [],
+        "segments": [
+            {"text": "Орган сообщил о правиле.",
+             "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
+             "quotes": [{"evidence_id": "ev-1",
+                         "quote": "Орган сообщил о правиле"}],
+             "non_factual": False},
+            {"text": " Шутка.", "claim_ids": [], "evidence_ids": [],
+             "non_factual": True},
+        ],
+    }
+    ok = sem.parse_verification_payload(
+        good, "Орган сообщил о правиле. Шутка.",
+        known_claim_ids={"c1"}, known_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, evidence_rows=rows,
+        require_support_quotes=True)
+    assert ok.ok, ok.defects
+
+
+def test_active_non_factual_claim_without_quotes_rejected_no_auto_attach():
+    import tests.test_p0_r05_fc_round4_numeric as r4
+    claim_text = "Орган сообщил о правиле."
+    writer_text = "Орган сообщил о правиле."
+
+    class NonFactualLLM(r4._ActiveLLM):
+        async def generate(self, messages, **kw):
+            step = str(kw.get("step") or "")
+            if step == "semantic_verify_writer":
+                msg = str((messages or [{}])[-1].get("content") or "")
+                self.calls.append((step, msg))
+                answer = re.search(
+                    r"<answer_text>(.*?)</answer_text>", msg, re.S).group(1)
+                return json.dumps({
+                    "ok": True, "defects": [],
+                    "segments": [{"text": answer, "claim_ids": ["c1"],
+                                  "evidence_ids": [],
+                                  "non_factual": True}],
+                    "numeric_bindings": [],
+                }, ensure_ascii=False)
+            return await super().generate(messages, **kw)
+
+    llm = NonFactualLLM(writer_text, lambda mid, m: None,
+                        repair_text=writer_text)
+    text, llm, vout = r4._run_active(
+        writer_text, claim_text, None, lambda mid, m: None, llm=llm,
+        evidence_text=writer_text)
+    assert text == ""
+    assert vout.get("rejected") is True
+    assert not vout.get("blocks")
+
+
+def test_cloud_policy_rejection_blocks_cloud_fallback_before_provider(
+        monkeypatch):
+    from services import factcheck_planner as planner_mod
+    from services import safe_fetch
+    from services import web_content_extractor as wce
+    calls = []
+
+    class FakeExtractor:
+        async def extract_cloud(self, url, **kw):
+            calls.append(url)
+            raise AssertionError("cloud provider must not be called")
+
+        async def close(self):
+            calls.append("closed")
+
+    monkeypatch.setattr(wce, "WebContentExtractor", FakeExtractor)
+    for url, code in (
+            ("http://127.0.0.1/internal", "destination_blocked"),
+            ("http://user:pass@example.test/x", "credentials_in_url")):
+        async def fail_fetch(self, target, *a, **kw):
+            raise safe_fetch.SafeFetchError(code, "resolve", "policy")
+        monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fail_fetch)
+        meta = {}
+        ref = asyncio.run(planner_mod.fetch_primary_evidence(url, meta=meta))
+        assert ref is None
+        assert meta.get("failure_code") == code
+    assert calls == []
+
+
+def test_extract_cloud_blocks_dangerous_urls_before_any_provider(monkeypatch):
+    from services import web_content_extractor as wce
+    calls = []
+    extractor = wce.WebContentExtractor(
+        tavily_api_key="test-key", exa_api_key="test-key")
+
+    async def boom(url):
+        calls.append(url)
+        raise AssertionError("provider must not be called")
+
+    monkeypatch.setattr(extractor, "_extract_tavily", boom)
+    monkeypatch.setattr(extractor, "_extract_exa", boom)
+    for url, code in (
+            ("http://127.0.0.1/internal", "destination_blocked"),
+            ("http://user:pass@example.test/x", "credentials_in_url")):
+        with pytest.raises(wce.WebContentExtractionFailedException) as exc:
+            asyncio.run(extractor.extract_cloud(url))
+        assert exc.value.safe_error is not None
+        assert exc.value.safe_error.code == code
+    assert calls == []
+
+
+def test_challenge_marker_does_not_drop_legitimate_short_content():
+    from services import factcheck_planner as planner_mod
+    legitimate = (
+        "В инструкции сказано, что доступ запрещён для гостей, а страница "
+        "не найдена только при неверном адресе.")
+    assert not planner_mod._looks_like_unusable_page(legitimate)
+    assert not planner_mod._looks_like_unusable_page(
+        "Сервис недоступен — типичная фраза в статусе примера.")

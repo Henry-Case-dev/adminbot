@@ -105,7 +105,7 @@ class TestProviderFieldPropagation:
         agg._tavily_api_key = ""
         await agg.search("курс биткоина", 4000)
         body = json.loads(requests[0].content)
-        assert set(body) == {"query", "numResults", "type", "contents"}
+        assert set(body) == {"query", "type", "contents"}
 
     @pytest.mark.asyncio
     async def test_tavily_published_date_rfc2822_normalised(self, monkeypatch):
@@ -116,7 +116,7 @@ class TestProviderFieldPropagation:
         assert len(requests) == 1, "один сетевой вызов на поиск"
         body = json.loads(requests[0].content)
         # Параметры запроса НЕ менялись (никакого include_published_date).
-        assert set(body) == {"query", "max_results", "search_depth"}
+        assert set(body) == {"query", "search_depth"}
 
     @pytest.mark.asyncio
     async def test_hit_without_date_gets_no_date_line(self, monkeypatch):

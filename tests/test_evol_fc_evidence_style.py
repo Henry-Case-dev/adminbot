@@ -261,20 +261,39 @@ class StyleLLM:
             cids = [str(r.get("claim_id")) for r in claims_rows
                     if r.get("claim_id")]
             link = {c: set() for c in cids}
+            for row in claims_rows:
+                cid = str(row.get("claim_id") or "")
+                if cid not in link:
+                    continue
+                for eid in (row.get("linked_evidence_ids") or ()):
+                    if str(eid):
+                        link[cid].add(str(eid))
             for row in ev_rows:
                 rel = str(row.get("relation") or "")
                 if rel not in ("supports", "contradicts", "qualifies",
                                "support", "refute", "partial"):
                     continue
                 eid = str(row.get("evidence_id") or "")
-                for rc in (row.get("claim_ids") or ()):
+                claim_ids = row.get("claim_ids") or (
+                    [row.get("claim_part")] if row.get("claim_part") else ())
+                for rc in claim_ids:
                     if str(rc) in link and eid:
                         link[str(rc)].add(eid)
             allowed = sorted(set().union(*link.values())) if link else []
+            support_by_id = {
+                str(r.get("evidence_id") or ""): str(r.get("support") or "")
+                for r in ev_rows if isinstance(r, dict)}
+            quotes = []
+            for eid in allowed[:2]:
+                support = support_by_id.get(eid, "").strip()
+                if support:
+                    quotes.append({"evidence_id": eid,
+                                   "quote": support[:300]})
             return json.dumps({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids[:2],
-                              "evidence_ids": allowed[:2]}],
+                              "evidence_ids": allowed[:2],
+                              "quotes": quotes}],
             }, ensure_ascii=False)
         return self.text
 
