@@ -1656,3 +1656,116 @@ def test_renderer_rejects_foreign_url_and_preserves_segment_spaces():
     assert "evil.example" not in plain
     assert "пересказ.Second" not in plain
     assert "пересказ. Second sentence." in plain
+
+
+
+def test_per_claim_deadline_and_budget_statuses_keep_reason_and_status_detail():
+    claim = "AMD — производитель процессоров."
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", claim),),
+        exclusions=(), queries=(
+            sem.ScopeQuery("AMD base", "base", True, ("c1",)),
+            sem.ScopeQuery("AMD refine", "alternative", True, ("c1",)),))
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim, semantic_scope=scope)
+    class Agg:
+        async def search(self, query, max_symbols=None, **kw):
+            return "T\nS\nhttps://news.example/a"
+    limits = fsp.FactcheckLimits(
+        budgets_enabled=True, budget_source="test", budget_known=True,
+        base_seconds=60, max_seconds=120, refine_calls=0,
+        total_queries=10, search_text_chars=None, page_size=10,
+        primary_fetches=1, excerpt_chars=1000)
+    async def _no_fetch(*_a, **_kw):
+        raise RuntimeError("network disabled in test")
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=Agg(), limits=limits, fetch_text=_no_fetch))
+    cov = out.claims[0]
+    assert cov.search_status == fsp.CLAIM_SEARCH_RESOURCE_LIMIT
+    assert cov.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
+    assert "лимитом объёма" in cov.gap_note
+    out_dl = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=Agg(), limits=_off_limits(), budget_seconds=0,
+        fetch_text=_no_fetch))
+    cov_dl = out_dl.claims[0]
+    assert cov_dl.search_status == fsp.CLAIM_SEARCH_DEADLINE
+    assert cov_dl.status_detail == fsp.CLAIM_STATUS_DEADLINE
+    assert "лимиту времени" in cov_dl.gap_note
+
+
+def test_active_semantic_path_dispatches_tool_router_tools(monkeypatch):
+    from services.llm_client import LLMChatResult, LLMToolCall
+    from services import temporal_factcheck as tf
+
+    scope_json = json.dumps({
+        "claims": [{"fragment_ids": ["src-1"], "text": "A",
+                    "role": "fact", "claim_type": "fact"}],
+        "exclusions": [],
+        "queries": [{"text": "A", "purpose": "base",
+                     "public_safe": True}],
+        "public_search_blocked": False}, ensure_ascii=False)
+
+    class ChatLLM:
+        def __init__(self):
+            self.chat_calls = 0
+        async def generate_chat(self, messages, **kw):
+            self.chat_calls += 1
+            if self.chat_calls == 1:
+                return LLMChatResult(
+                    content=None,
+                    tool_calls=[LLMToolCall(
+                        id="t1", name="dig_into_lore",
+                        arguments='{"query": "A"}')],
+                    finish_reason="tool_calls")
+            if "semantic_scope_analyze" in str(messages[-1]):
+                return LLMChatResult(content=scope_json, tool_calls=None,
+                                     finish_reason="stop")
+            return LLMChatResult(
+                content=json.dumps({"factual_verdict":
+                                    "insufficient_evidence",
+                                    "temporal_status": "unknown"}),
+                tool_calls=None, finish_reason="stop")
+        async def generate(self, messages, **kw):
+            return json.dumps({"factual_verdict": "insufficient_evidence",
+                               "temporal_status": "unknown"})
+
+    class Router:
+        def __init__(self):
+            self.dispatched = []
+        async def dispatch(self, name, arguments, ctx):
+            self.dispatched.append((name, arguments, ctx.chat_id))
+            return "lore result"
+
+    router = Router()
+    llm = ChatLLM()
+    svc = fsvc.FactCheckService(aggregator=None, llm=llm,
+                                tool_router=router)
+    env = tf.TemporalClaimEnvelope(
+        claim_id="c1", chat_id=CHAT, target_tg_message_id=TARGET_TG,
+        target_revision=None, target_content_hash=None,
+        trigger_tg_message_id=TRIGGER_TG, claim_text="A", claim_span=None,
+        source_type="text", attribution={}, origin_type=None,
+        origin_sender_user_id=None, origin_chat_id=None,
+        origin_display_name=None, repost_received_at=None,
+        original_published_at=None, original_published_precision=None,
+        claim_period_from=None, claim_period_to=None,
+        claim_period_precision=None, date_source="unknown",
+        date_precision="unknown", date_timezone=None, date_uncertainty={},
+        requested_mode="contextual", analysis_as_of=1)
+    asyncio.run(svc.check_claim_envelope(env))
+    assert router.dispatched
+    assert router.dispatched[0][0] == "dig_into_lore"
+    assert router.dispatched[0][2] == CHAT
+
+
+def test_extract_full_document_text_drops_formal_nav_boilerplate():
+    html = ("<html><body><nav>Главная | Новости | Реклама</nav>"
+            "<article><p>Метеостанция подтвердила 120 мм осадков за сутки."
+            "</p></article><footer>Подписка на рассылку</footer></body></html>")
+    text = fsp.extract_full_document_text(html)
+    assert "120 мм" in text
+    assert "Главная | Новости" not in text
+    assert "Подписка на рассылку" not in text

@@ -635,16 +635,16 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
         used_fragment_ids.update(fids)
         exclusions.append(SemanticExclusion(tuple(fids), role, basis))
 
-    claim_rows: list[dict] = []
+    claim_rows: list[tuple[dict, bool]] = []
     for raw in payload.get("claims") or ():
         if isinstance(raw, dict):
-            claim_rows.append(raw)
+            claim_rows.append((raw, False))
     # request may itself be a claim/question that should be checked
     for raw in payload.get("request_claims") or ():
         if isinstance(raw, dict):
-            claim_rows.append(raw)
+            claim_rows.append((raw, True))
     claims: list[SemanticClaim] = []
-    for raw in claim_rows:
+    for raw, from_request in claim_rows:
         fids = [str(x) for x in (raw.get("fragment_ids") or ())
                 if str(x) in frag_by_id]
         text = str(raw.get("text") or "").strip()
@@ -693,7 +693,9 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             period=str(raw.get("period") or ""),
             numeric_assertions=tuple(assert_rows),
             context=str(raw.get("context") or ""),
-            provenance=tuple((f"fragment:{f}", f) for f in fids),
+            provenance=(tuple((f"fragment:{f}", f) for f in fids)
+                        + ((("source", "user_request"),)
+                           if from_request else ())),
             claim_type=raw_claim_type,
             entities=_model_str_list(raw.get("entities")),
             metrics=_model_str_list(raw.get("metrics")),

@@ -136,3 +136,9 @@ git diff --check
 PYTHONPATH=. /scratch/r05-venv312/bin/python \
   plans/features/r05-fc-p0/evidence/tests-a/repro_product_defects.py
 ```
+
+## Resolution note
+
+The 3 strict xfails reported above (BUG1/BUG2 plus BUG3) and the remaining
+group defects were fixed at root in `plans/features/r05-fc-p0/evidence/product-fix/evidence.md`;
+xfail markers were removed and all tests now pass normally.

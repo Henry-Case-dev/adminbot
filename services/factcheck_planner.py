@@ -1198,10 +1198,13 @@ def claim_units_from_semantic_scope(scope, *,
         sc_to = getattr(sc, "period_to", None)
         valid_from = sc_from if sc_from is not None else claim_valid_from
         valid_to = sc_to if sc_to is not None else claim_valid_to
+        sc_prov = dict(getattr(sc, "provenance", ()) or ())
         provenance = (("semantic_role", role),
                       ("fragments", ",".join(frag_ids)),
-                      ("coverage", str(dict(getattr(sc, "provenance", ()) or ())
-                                       .get("coverage", "model"))))
+                      ("coverage", str(sc_prov.get("coverage", "model"))))
+        if str(sc_prov.get("source", "") or ""):
+            provenance = provenance + (("source",
+                                        str(sc_prov.get("source"))),)
         if attribution_detected:
             provenance = provenance + (("assertion_signal", "yes"),)
         units.append(ClaimUnit(
@@ -1479,20 +1482,70 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                 valid_from=claim_valid_from,
                 valid_to=claim_valid_to,
                 original_posted_at=original_posted_at),)
-        # Structural anchors only from server-known subject anchor; no
-        # textual substring matching between claims and messages.
-        anchor_rows = tuple({
-            "claim_id": u.claim_id,
-            "anchor_tg_message_id": (
-                subject_anchor_tg_message_id
-                if subject_anchor_tg_message_id not in (None, "", 0) else None),
-            "anchor_chat_id": (
-                subject_anchor_chat_id
-                if subject_anchor_chat_id not in (None, "", 0) else None),
-            "author": str(subject_author or (u.author or "")),
-            "source": "user_request" if subject_origin == "request" else "",
-            "origin": subject_origin or "",
-        } for u in units)
+        # Per-claim material/request provenance and anchors: in a mixed
+        # subject only the claim structurally attributable to the user request
+        # (server request_claims marker or exact request-part text that is not
+        # also material text) gets the request message/author anchor.  A
+        # material phrase sharing words with the request stays material-only.
+        req_low = " ".join(str(subject_request_text or "").split()).casefold()
+        mat_low = " ".join(str(subject_material_text or "").split()).casefold()
+
+        def _norm_claim_text(value) -> str:
+            return " ".join(str(value or "").split()).casefold()
+
+        def _is_request_unit(unit) -> bool:
+            prov = dict(getattr(unit, "provenance", ()) or ())
+            if str(prov.get("source", "") or "") == "user_request":
+                return True
+            if subject_origin == "request":
+                return True
+            if subject_origin != "mixed":
+                return False
+            low = _norm_claim_text(getattr(unit, "text", ""))
+            if not low:
+                return False
+            in_material = bool(mat_low and (
+                low in mat_low or mat_low in low))
+            from_request = bool(req_low and (
+                low in req_low or req_low in low))
+            return bool(from_request and not in_material)
+
+        def _anchor_row(u):
+            request_side = _is_request_unit(u)
+            has_anchor = subject_anchor_tg_message_id not in (None, "", 0)
+            if request_side:
+                anchor_tg = subject_anchor_tg_message_id if has_anchor else None
+                anchor_chat = (subject_anchor_chat_id if has_anchor else None)
+                author = str(subject_author or (u.author or ""))
+                source = "user_request"
+            elif subject_origin == "request":
+                anchor_tg = subject_anchor_tg_message_id if has_anchor else None
+                anchor_chat = (subject_anchor_chat_id if has_anchor else None)
+                author = str(subject_author or (u.author or ""))
+                source = "user_request"
+            elif subject_origin == "material":
+                anchor_tg = subject_anchor_tg_message_id if has_anchor else None
+                anchor_chat = (subject_anchor_chat_id if has_anchor else None)
+                author = str(subject_author or (u.author or ""))
+                source = "user_request" if subject_origin == "request" else ""
+            else:
+                anchor_tg = None
+                anchor_chat = None
+                author = str(getattr(u, "author", "") or "")
+                source = ""
+            return {
+                "claim_id": u.claim_id,
+                "anchor_tg_message_id": (
+                    int(anchor_tg)
+                    if anchor_tg not in (None, "", 0) else None),
+                "anchor_chat_id": (
+                    int(anchor_chat)
+                    if anchor_chat not in (None, "", 0) else None),
+                "author": author,
+                "source": source,
+                "origin": subject_origin or "",
+            }
+        anchor_rows = tuple(_anchor_row(u) for u in units)
         units = _units_with_anchor_fields(units, anchor_rows)
         blocked = bool(getattr(semantic_scope, "public_search_blocked", False))
         block_reason = str(getattr(semantic_scope, "block_reason", "") or "")
@@ -1703,6 +1756,9 @@ def extract_full_document_text(html_text: str) -> str:
     text so the semantic model can match every claim against it.
     """
     raw = str(html_text or "")
+    # Formal HTML5 landmark boilerplate: navigation/footer are not article
+    # content (structural markup only, no text heuristics).
+    raw = re.sub(r"(?is)<(nav|footer)\b[^>]*>.*?</\1\s*>", " ", raw)
     extracted = ""
     if re.search(r"<(?:html|body|article|main|p|div)\b", raw, re.I):
         try:
@@ -2746,7 +2802,11 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 doc_meta_by_url[url] = {
                     "fetch_failure": failure,
                     "retrieved_at": None,
-                    "published_at_source": "",
+                    "published_at": getattr(cand, "published_at", None),
+                    "published_at_source": (
+                        str(getattr(cand, "published_at_source", "") or "")
+                        if getattr(cand, "published_at", None) is not None
+                        else ""),
                     "candidate": cand,
                     "evidence_id": "",
                 }
@@ -2758,11 +2818,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                     title=cand.title)
                 documents.append(doc)
                 doc_by_url[url] = doc
+                page_date = getattr(ref, "published_at", None)
+                provider_date = getattr(cand, "published_at", None)
+                date_value = page_date if page_date is not None else provider_date
+                date_source = (
+                    "page" if page_date is not None
+                    else (str(getattr(cand, "published_at_source", "") or
+                              "provider") if provider_date is not None else ""))
                 doc_meta_by_url[url] = {
                     "candidate": cand,
-                    "published_at": getattr(ref, "published_at", None),
-                    "published_at_source": (
-                        "page" if getattr(ref, "published_at", None) else ""),
+                    "published_at": date_value,
+                    "published_at_source": date_source,
                     "source_kind": getattr(ref, "source_kind", "") or
                     classify_source_kind(url),
                     "retrieved_at": meta.get("retrieved_at"),
@@ -3045,10 +3111,20 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                                        "source_extract_failed"):
                     outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_SOURCE_UNREADABLE
         # search_status per claim
+        _claim_deadline = bool(
+            per_claim_deadline.get(cid)
+            or (global_deadline_hit and per_claim_attempts.get(cid, 0) == 0))
+        _claim_budget = bool(
+            per_claim_budget.get(cid)
+            or (resource_limit_hit and per_claim_attempts.get(cid, 0) == 0))
         if any(e.opened for e in evidence_items):
             c_search_status = CLAIM_SEARCH_SOURCE_READ
         elif evidence_items:
             c_search_status = CLAIM_SEARCH_SEARCHED
+        elif _claim_deadline:
+            c_search_status = CLAIM_SEARCH_DEADLINE
+        elif _claim_budget:
+            c_search_status = CLAIM_SEARCH_RESOURCE_LIMIT
         elif per_claim_provider_failed.get(cid) or per_claim_rate_limit.get(cid) or per_claim_timeout.get(cid):
             c_search_status = CLAIM_SEARCH_PROVIDER_FAILED
         elif counters["unreadable"] or counters["extract_failed"]:
@@ -3066,6 +3142,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 gap_note = "; ".join(gaps[:3])
             elif outcome == CLAIM_OUTCOME_PARTIAL:
                 gap_note = "; ".join(gaps[:3])
+            elif per_claim_rate_limit.get(cid):
+                gap_note = ("поисковый сервис ограничил частоту запросов "
+                            "(429)")
+            elif per_claim_timeout.get(cid):
+                gap_note = "поисковый сервис не ответил вовремя (таймаут)"
+            elif per_claim_provider_failed.get(cid):
+                gap_note = "поисковый сервис недоступен — технический сбой"
+            elif _claim_deadline:
+                gap_note = "поиск прерван по лимиту времени"
+            elif _claim_budget:
+                gap_note = "поиск остановлен лимитом объёма запросов"
             elif search_status == "provider_unavailable":
                 gap_note = "поисковые провайдеры недоступны"
             elif search_status == "empty_results":
@@ -3089,6 +3176,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             queries_count=per_claim_attempts.get(cid, 0),
             candidates=len(candidates),
             opened=sum(1 for e in evidence_items if e.opened),
+            budget_exhausted=bool(
+                _claim_budget and per_claim_attempts.get(cid, 0) == 0),
             provider_status=tuple(
                 f"{a.get('provider')}:{a.get('outcome')}"
                 for a in provider_calls
@@ -3117,17 +3206,24 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         stop_reason = STOP_RESOURCE_LIMIT
     elif global_deadline_hit:
         stop_reason = STOP_GLOBAL_DEADLINE
-    elif counters["provider_failures"] and not candidates:
+    elif (counters["provider_failures"] and not candidates
+          and not counters["queries_used"]):
         stop_reason = (STOP_RATE_LIMIT if counters["rate_limits"]
                        else STOP_PROVIDER_TIMEOUT if counters["timeouts"]
                        else STOP_PROVIDERS_UNAVAILABLE)
     elif any(c.outcome in (CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED,
                            CLAIM_OUTCOME_CONFLICTING) for c in cov_rows):
         stop_reason = STOP_SUFFICIENT_EVIDENCE
-    elif counters["queries_used"] or counters["empty"]:
+    elif counters["queries_attempted"] == 0:
         stop_reason = STOP_PATHS_EXHAUSTED
-    else:
+    elif counters["queries_used"] == 0 and counters["provider_failures"] > 0:
+        stop_reason = (STOP_RATE_LIMIT if counters["rate_limits"]
+                       else STOP_PROVIDER_TIMEOUT if counters["timeouts"]
+                       else STOP_PROVIDERS_UNAVAILABLE)
+    elif counters["queries_used"] == 0:
         stop_reason = STOP_NO_PROGRESS
+    else:
+        stop_reason = STOP_PATHS_EXHAUSTED
 
     return RetrievalOutcome(
         evidence_map=evidence_map, search_text=search_text,
@@ -3137,6 +3233,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         budget_exhausted=bool(resource_limit_hit or global_deadline_hit),
         provider_failures=counters["provider_failures"],
         empty_results=counters["empty"],
+        refine_calls=refine_attempted,
+        budget_seconds=budget,
         claims=tuple(cov_rows),
         stop_reason=stop_reason,
         budgets_enabled=bool(limits.budgets_enabled),

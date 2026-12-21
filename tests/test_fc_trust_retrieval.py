@@ -747,6 +747,7 @@ async def test_mixed_attempts_keep_technical_claim_outcome(
     from services import factcheck_renderer as _fr
     assert _fr._TECHNICAL_PART_LABELS.get(cov.status_detail)
     assert "не нашлось" not in cov.gap_note
+    assert gap_marker in cov.gap_note
     assert outcome.stop_reason == expected_stop
     assert outcome.stop_reason != fsp.STOP_NO_PROGRESS
     summary = outcome.coverage_summary()
@@ -757,9 +758,6 @@ async def test_mixed_attempts_keep_technical_claim_outcome(
         assert outcome.provider_timeouts == 1
     else:
         assert outcome.provider_failures >= 1
-    # NOTE (P0 candidate product observation): mixed empty+technical attempts
-    # yield generic gap_note "проверяемые документы не получены" rather than
-    # cause-specific wording; status_detail keeps the technical cause.
 
 
 @pytest.mark.asyncio

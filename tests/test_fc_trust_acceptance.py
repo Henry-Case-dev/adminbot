@@ -1132,16 +1132,6 @@ def test_s7_06_off_topic_and_testosterone_reddit_never_published(monkeypatch):
     assert delivered_cov.displayable_evidence == ()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "P0 product regression (reported, services untouched by test migration): "
-        "run_semantic_retrieval keeps EvidenceRef for no_relation/context "
-        "documents in EvidenceMap.links(), and build_presentation copies all "
-        "links, so an off-topic source is rendered under 'Источники'. Repro: "
-        "EnvelopeService with assessment relation=no_relation for an opened "
-        "or snippet page still yields example.org/currency in delivered.text; "
-        "see test_s7_06 C setup and final report."))
 def test_s7_06_off_topic_source_link_not_published_product_defect(monkeypatch):
     claim = ("Миронов заявил, что новогодние каникулы перенесены на "
              "февраль 2027 года.")
@@ -1888,15 +1878,6 @@ def test_s7_12_concurrency_injection_and_mutation(monkeypatch):
     assert "supports" in _roles(anchored.claims[0])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "P0 product regression (reported, services untouched): logical claim "
-        "with explicit basis* gets merged.factual_verdict='supported' but "
-        "merge_claim_coverage overwrites its part with "
-        "factual_verdict='insufficient_evidence' from empty-search coverage; "
-        "rendered output shows 'Подтверждается' plus '— данных недостаточно'. "
-        "Repro: test_s7_09 logical_claim + basis -> merged.parts[0]."))
 def test_s7_09_logical_basis_part_status_product_defect():
     logical_claim = "Семнадцать умножить на три равно пятидесяти одному."
     logical = _stage_chain(
@@ -1906,15 +1887,6 @@ def test_s7_09_logical_basis_part_status_product_defect():
     assert logical.merged.parts[0]["factual_verdict"] == "supported"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "P0 product regression (reported, services untouched): "
-        "run_semantic_retrieval executes plan queries with purpose='refine' "
-        "(alternative/refutation from semantic scope) and logs them, but never "
-        "assigns RetrievalOutcome.refine_calls (remains 0). Repro: "
-        "test_s7_09 refine scenario -> outcome.refine_calls == 0 while "
-        "claim.queries purposes == ['base', 'refine']."))
 def test_s7_09_refine_calls_metric_product_defect():
     claim = ("Центробанк снизил ключевую ставку на 0,5 процента в октябре "
              "2026 года.")
@@ -1938,15 +1910,6 @@ def test_s7_09_refine_calls_metric_product_defect():
     assert refine.outcome.refine_calls >= 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "P0 product regression (reported, services untouched): provider "
-        "publication date from the search pack ('дата публикации: ...') is "
-        "discarded in run_semantic_retrieval document meta for opened pages "
-        "without HTML date metadata; evidence published_at=None/"
-        "date_status='unknown' instead of 2026-11-10. Repro: pack with "
-        "date=2026-11-10 + page without meta -> evidence date unknown."))
 def test_s7_01_provider_publication_date_preserved_product_defect():
     claim = ("Правительство перенесло новогодние каникулы на февраль "
              "2027 года.")

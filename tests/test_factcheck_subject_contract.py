@@ -443,8 +443,19 @@ class TestScenarioFExpansion:
             material_part, "Влияла ли Турция."]
         anchors = plan.claim_anchors
         assert len(anchors) == 2
-        assert all(row["anchor_tg_message_id"] == TRIGGER_TG
-                   for row in anchors)
+        by_text = {c.claim_id: c.text for c in plan.claims}
+        material_row = next(row for row in anchors
+                            if by_text.get(row["claim_id"]) == material_part)
+        request_row = next(row for row in anchors
+                           if by_text.get(row["claim_id"])
+                           == "Влияла ли Турция.")
+        # per-claim provenance: material-only claim is not anchored to the
+        # user request; request part keeps request message/author.
+        assert material_row["anchor_tg_message_id"] is None
+        assert material_row["source"] != "user_request"
+        assert request_row["anchor_tg_message_id"] == TRIGGER_TG
+        assert request_row["author"] == "Аня"
+        assert request_row["source"] == "user_request"
         assert all(row["origin"] == subject.origin for row in anchors)
         assert plan.subject_origin == subject.origin
 
@@ -527,8 +538,20 @@ class TestGluedRequestIntegrity:
         joined = " ".join(q.text.lower() for q in request_queries)
         assert "страны" in joined and "франц" in joined
         assert len(plan.queries) >= 2
-        assert all(row["anchor_tg_message_id"] == TRIGGER_TG
-                   for row in plan.claim_anchors)
+        by_id = {c.claim_id: c.text for c in plan.claims}
+        anchors = plan.claim_anchors
+        request_row = next(row for row in anchors
+                           if by_id.get(row["claim_id"]) == REQUEST_ONLY)
+        material_rows = [row for row in anchors
+                         if by_id.get(row["claim_id"]) != REQUEST_ONLY]
+        assert request_row["anchor_tg_message_id"] == TRIGGER_TG
+        assert request_row["author"] == "Аня"
+        assert request_row["source"] == "user_request"
+        assert material_rows
+        assert all(row["anchor_tg_message_id"] is None
+                   for row in material_rows)
+        assert all(row["source"] != "user_request"
+                   for row in material_rows)
 
     def test_ordinary_factcheck_queries_unchanged(self, planner_on):
         """Без semantic scope planner не выдумывает запросы (honest blocked);

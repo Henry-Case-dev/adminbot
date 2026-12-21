@@ -584,6 +584,60 @@ async def resolve_check_subject(service, *, material_text: str,
             resolved_by="fallback", note="resolve_error")
 
 
+def _public_links_for_verdict(verdict: CheckedVerdict) -> tuple[str, ...]:
+    """Egress links: current-run EvidenceMap URLs relevant to verified claims.
+
+    When per-claim coverage exists, only links cited/displayable for a claim
+    (or explicitly referenced by a verified part) are public.  no_relation/
+    context documents stay internal provenance and are never published.
+    """
+    links = verdict.evidence.links()
+    if not links:
+        return ()
+    claims = tuple(getattr(verdict, "claims", ()) or ())
+    if not claims:
+        return links
+    refs_by_id = {
+        str(ref.evidence_id): ref
+        for ref in (verdict.evidence.refs or ())
+        if getattr(ref, "evidence_id", None)
+    }
+    allowed: set[str] = set()
+    has_claim_evidence = False
+    for cov in claims:
+        if getattr(cov, "evidence", ()) or getattr(cov, "citation_ids", ()):
+            has_claim_evidence = True
+        for eid in (getattr(cov, "citation_ids", ()) or ()):
+            ref = refs_by_id.get(str(eid))
+            if ref is not None and ref.url:
+                allowed.add(str(ref.url))
+        for ev in (getattr(cov, "evidence", ()) or ()):
+            if str(getattr(ev, "role", "") or "") in (
+                    "supports", "contradicts", "qualifies"):
+                url = str(getattr(ev, "url", "") or "")
+                if url:
+                    allowed.add(url)
+    has_part_refs = bool(getattr(verdict, "evidence_refs", ()))
+    for eid in (getattr(verdict, "evidence_refs", ()) or ()):
+        ref = refs_by_id.get(str(eid))
+        if ref is not None and ref.url:
+            allowed.add(str(ref.url))
+    for part in (getattr(verdict, "parts", ()) or ()):
+        if not isinstance(part, dict):
+            continue
+        if part.get("evidence_refs"):
+            has_part_refs = True
+        for eid in (part.get("evidence_refs") or ()):
+            ref = refs_by_id.get(str(eid))
+            if ref is not None and ref.url:
+                allowed.add(str(ref.url))
+    if not allowed and not has_claim_evidence and not has_part_refs:
+        # Legacy/fake service path with no claim evidence metadata: the
+        # EvidenceMap was already filtered upstream (off-topic URLs removed).
+        return links
+    return tuple(u for u in links if u in allowed)
+
+
 def build_presentation(verdict: CheckedVerdict, *,
                        reply_to_message_id: int | None = None,
                        notice: str = "") -> FactcheckPresentation:
@@ -594,7 +648,7 @@ def build_presentation(verdict: CheckedVerdict, *,
     if not text:
         raise LLMBadResponseError("factcheck_v2: empty presentation")
     return FactcheckPresentation(
-        text=text, links=verdict.evidence.links(),
+        text=text, links=_public_links_for_verdict(verdict),
         reply_to_message_id=reply_to_message_id, parse_mode=None,
         notice=str(notice or ""))
 
@@ -1848,6 +1902,9 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                 getattr(subject, "request_part", "") or "").strip()
         analyze_scope_fn = getattr(service, "analyze_factcheck_scope", None)
         if analyze_scope_fn is not None:
+            _scope_kwargs = {}
+            if _accepts_kwarg(analyze_scope_fn, "chat_id"):
+                _scope_kwargs["chat_id"] = req.chat_id
             semantic_scope = await analyze_scope_fn(
                 material_text=material_for_scope,
                 request_text=request_for_scope,
@@ -1863,7 +1920,7 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                     getattr(envelope, "original_published_at", None))),
                 media_ranges=_media_ranges(
                     material_for_scope, _media_segments(publication)),
-                correlation_id=pipeline_run_id)
+                correlation_id=pipeline_run_id, **_scope_kwargs)
         elif getattr(service, "llm", None) is not None:
             from services import factcheck_semantics as _sem
             semantic_scope = await _sem.analyze_scope(
@@ -1962,11 +2019,14 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         if assess_fn is not None and semantic_scope is not None:
             async def _assessor(*, claims, documents, temporal_context=None,
                                 material_text="", request_text=""):
+                _kw = {}
+                if _accepts_kwarg(assess_fn, "chat_id"):
+                    _kw["chat_id"] = req.chat_id
                 return await assess_fn(
                     claims=claims, documents=documents,
                     temporal_context=temporal_context,
                     material_text=material_text, request_text=request_text,
-                    correlation_id=pipeline_run_id)
+                    correlation_id=pipeline_run_id, **_kw)
             assessor = _assessor
         try:
             retrieval_outcome = await fsp.run_retrieval(
@@ -2021,12 +2081,22 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
     if (verdict.evidence.refs == () and retrieval_outcome is not None
             and retrieval_outcome.evidence_map is not None
             and retrieval_outcome.evidence_map.refs):
-        verdict = dataclasses.replace(
-            verdict, evidence=retrieval_outcome.evidence_map)
-        logger.info("[factcheck_v2] evidence map | chat=%s | refs=%d | "
-                    "links=%d", req.chat_id,
-                    len(retrieval_outcome.evidence_map.refs),
-                    len(retrieval_outcome.evidence_map.links()))
+        from dataclasses import replace as _dc_replace
+        # Public links only for relevant evidence: no_relation/context
+        # documents remain internal provenance but are not published.
+        _off_urls = _off_topic_evidence_urls(retrieval_outcome)
+        public_refs = tuple(
+            r for r in retrieval_outcome.evidence_map.refs
+            if str(getattr(r, "url", "") or "") not in _off_urls)
+        if public_refs:
+            _pmap = _dc_replace(retrieval_outcome.evidence_map,
+                                refs=public_refs,
+                                allowlist=tuple(r.evidence_id
+                                                for r in public_refs))
+            verdict = dataclasses.replace(verdict, evidence=_pmap)
+            logger.info("[factcheck_v2] evidence map | chat=%s | refs=%d | "
+                        "links=%d", req.chat_id,
+                        len(_pmap.refs), len(_pmap.links()))
     # 06G.3: атрибуционное evidence (автор/цитата/дата локальной реплики) —
     # в EvidenceMap текущего прогона (id chat-1, ссылки ev-N не сдвигаются).
     if attribution_match is not None:
@@ -2349,6 +2419,42 @@ def _accepts_run_id(fn) -> bool:
                    for p in params.values()))
 
 
+def _off_topic_evidence_urls(retrieval) -> set[str]:
+    """URLs whose only model assessments are no_relation/context/unknown."""
+    if retrieval is None:
+        return set()
+    url_by_doc = {
+        str(getattr(d, "doc_id", "") or ""): str(getattr(d, "url", "") or "")
+        for d in (getattr(retrieval, "documents", ()) or ())
+        if str(getattr(d, "doc_id", "") or "")
+        and str(getattr(d, "url", "") or "")
+    }
+    relevant: set[str] = set()
+    noisy: set[str] = set()
+    for a in (getattr(retrieval, "assessments", ()) or ()):
+        did = str(getattr(a, "doc_id", "") or "")
+        url = url_by_doc.get(did)
+        if not url:
+            continue
+        rel = str(getattr(a, "relation", "") or "")
+        if rel in ("support", "refute", "partial"):
+            relevant.add(url)
+        elif rel in ("context", "no_relation", "unknown", ""):
+            noisy.add(url)
+    return noisy - relevant
+
+
+def _accepts_kwarg(fn, name: str) -> bool:
+    try:
+        import inspect
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return (name in params
+            or any(p.kind is inspect.Parameter.VAR_KEYWORD
+                   for p in params.values()))
+
+
 async def _run_envelope_branch(req: FactcheckRequest, service, db, bot,
                                envelope, feed, tf, mca_gates,
                                retrieval=None, run_id: str | None = None
@@ -2396,13 +2502,25 @@ async def _run_envelope_branch(req: FactcheckRequest, service, db, bot,
             except Exception:
                 pass
         return (text,)
+    cited_public = set(str(x) for x in (run.verdict.evidence_refs or ()))
+    for _p in (run.verdict.parts or ()):
+        if isinstance(_p, dict):
+            cited_public.update(
+                str(x) for x in (_p.get("evidence_refs") or ())
+                if isinstance(x, str) and str(x))
+    off_topic_urls = _off_topic_evidence_urls(retrieval)
+    public_rows = [
+        r for r in (run.evidence_rows or ())
+        if (_row_claims(r)
+            or str(r.get("evidence_id") or "") in cited_public
+            or str(r.get("url") or "") not in off_topic_urls)]
     refs = tuple(
         EvidenceRef(evidence_id=str(r.get("evidence_id") or ""),
                     url=r.get("url"), support=str(r.get("support") or ""),
                     source_kind=str(r.get("source_kind") or "secondary"),
                     published_at=r.get("published_at"),
                     claims=_row_claims(r))
-        for r in (run.evidence_rows or ()))
+        for r in public_rows)
     claims_cov = tuple(getattr(retrieval, "claims", ()) or ())
     parts_rows = tuple(run.verdict.parts or ())
     execution_status, execution_cause, proof_basis = derive_execution_state(

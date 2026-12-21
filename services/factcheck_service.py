@@ -2852,6 +2852,12 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     matched only by server claim_id; extra/reordered/foreign parts cannot
     transfer verdicts.  No lexical quote/metric gates live here: quote/IDs/
     numeric integrity are validated earlier by the semantic contract.
+
+    Precedence preserved:
+    * validator-downgraded part/top is never re-escalated by coverage;
+    * model analytical/basis parts with no server evidence remain intact;
+    * an assertion-kind-sensitive claim whose type is structurally unresolved
+      cannot produce a positive verdict (FCT-113/FCT-192).
     """
     from services.factcheck_planner import (
         CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED,
@@ -2861,13 +2867,25 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     cov_list = tuple(coverage or ())
     if not cov_list:
         return verdict
+    uncertainty = dict(verdict.uncertainty or {})
+    basis_marked = any(str(k).startswith("basis")
+                       for k in uncertainty)
+    model_factual = str(verdict.factual_verdict or "")
     model_parts = [dict(p) for p in (verdict.parts or ())
                    if isinstance(p, dict)]
+    model_positive = model_factual in _CLAIM_POSITIVE or any(
+        str(p.get("factual_verdict") or "") in _CLAIM_POSITIVE
+        for p in model_parts)
     existing = {}
     for part in model_parts:
         pid = str(part.get("claim_id") or part.get("part_id") or "")
         if pid and pid not in existing:
             existing[pid] = part
+    no_server_evidence = (
+        not any(getattr(cov, "evidence", ()) for cov in cov_list)
+        and not tuple(evidence or ()))
+    preserve_analytical = bool(basis_marked and no_server_evidence)
+    unresolved = False
     merged_parts: list[dict] = []
     for cov in cov_list:
         claim = getattr(cov, "claim", None)
@@ -2890,6 +2908,98 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         detail = str(getattr(cov, "status_detail", "") or "")
         gap = str(getattr(cov, "gap_note", "") or "")
         base = existing.get(cid, {})
+        claim_unresolved = _claim_assertion_unresolved(claim)
+        if claim_unresolved:
+            unresolved = True
+            part_verdict = "insufficient_evidence"
+        validator_suppressed = bool(base.get("validator_suppressed"))
+        if validator_suppressed:
+            # C1.9: validator downgrade wins over server coverage re-escalation.
+            part_verdict = str(base.get("factual_verdict")
+                               or "insufficient_evidence")
+            if part_verdict in _CLAIM_POSITIVE:
+                part_verdict = "insufficient_evidence"
+        if preserve_analytical:
+            # Model analytical/logical conclusion with explicit basis and no
+            # external evidence: coverage supplies status/link metadata only.
+            if base:
+                part = {
+                    **{k: v for k, v in base.items()
+                       if k not in ("part_id", "claim_id")},
+                    "part_id": cid,
+                    "claim_id": cid,
+                    "evidence_refs": bound,
+                    "claim_type": str(getattr(claim, "claim_type", "")
+                                      or base.get("claim_type", "")),
+                    "assertion_kind": str(
+                        getattr(claim, "assertion_kind", "")
+                        or base.get("assertion_kind", "unknown")),
+                    "anchor_tg_message_id": getattr(
+                        claim, "anchor_tg_message_id", None),
+                    "author": str(getattr(claim, "author", "")
+                                  or base.get("author", "")),
+                    "unverified_media": bool(getattr(
+                        claim, "unverified_media", False)),
+                    "fragment_kind": str(getattr(claim, "fragment_kind", "")
+                                         or ""),
+                    "element_id": getattr(claim, "element_id", None),
+                    "range_start": int(getattr(claim, "range_start", 0) or 0),
+                    "range_end": int(getattr(claim, "range_end", 0) or 0),
+                    "read_state": str(getattr(claim, "read_state", "")
+                                      or "read"),
+                    "image_required": bool(getattr(
+                        claim, "image_required", False)),
+                    "source_fragments": list(getattr(
+                        claim, "source_fragments", ()) or ()),
+                    "search_status": str(getattr(cov, "search_status", "")
+                                         or ""),
+                    "claim_outcome": outcome,
+                    "status_detail": detail,
+                    "claim_reason": str(getattr(cov, "reason_code", "")
+                                        or ""),
+                    "relation_binding": base.get("relation_binding", ""),
+                }
+            else:
+                verdict_for_part = (
+                    model_factual if model_factual in _CLAIM_POSITIVE
+                    else "insufficient_evidence")
+                part = {
+                    "part_id": cid,
+                    "claim_id": cid,
+                    "text": str(getattr(claim, "text", "") or ""),
+                    "factual_verdict": verdict_for_part,
+                    "evidence_refs": bound,
+                    "claim_type": str(getattr(claim, "claim_type", "") or ""),
+                    "assertion_kind": str(getattr(claim, "assertion_kind", "")
+                                          or "unknown"),
+                    "anchor_tg_message_id": getattr(
+                        claim, "anchor_tg_message_id", None),
+                    "author": str(getattr(claim, "author", "") or ""),
+                    "unverified_media": bool(getattr(
+                        claim, "unverified_media", False)),
+                    "fragment_kind": str(getattr(claim, "fragment_kind", "")
+                                         or ""),
+                    "element_id": getattr(claim, "element_id", None),
+                    "range_start": int(getattr(claim, "range_start", 0) or 0),
+                    "range_end": int(getattr(claim, "range_end", 0) or 0),
+                    "read_state": str(getattr(claim, "read_state", "")
+                                      or "read"),
+                    "image_required": bool(getattr(
+                        claim, "image_required", False)),
+                    "source_fragments": list(getattr(
+                        claim, "source_fragments", ()) or ()),
+                    "search_status": str(getattr(cov, "search_status", "")
+                                         or ""),
+                    "claim_outcome": outcome,
+                    "status_detail": detail,
+                    "gap_note": ("" if verdict_for_part in
+                                 ("supported", "refuted") else gap),
+                    "claim_reason": str(getattr(cov, "reason_code", "")
+                                        or ""),
+                    "relation_binding": "model_assessment",
+                }
+            merged_parts.append(part)
+            continue
         part = {
             **{k: v for k, v in base.items()
                if k not in ("part_id", "claim_id", "text",
@@ -2920,25 +3030,43 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             "relation_binding": "model_assessment",
         }
         if part_verdict in ("supported", "refuted"):
-            part["gap_note"] = ""
+            part["gap_note"] = (
+                str(base.get("gap_note") or "")
+                if validator_suppressed else "")
         else:
-            part["gap_note"] = gap
-        if part_verdict == "insufficient_evidence" and not gap:
+            part["gap_note"] = (
+                str(base.get("gap_note") or "") or gap
+                if validator_suppressed else gap)
+        if claim_unresolved:
+            part["gap_note"] = (
+                "тип утверждения не установлен (атрибуция не подтверждена "
+                "структурно)")
+        if part_verdict == "insufficient_evidence" and not part.get("gap_note"):
             part["gap_note"] = "смысловое подтверждение моделью не установлено"
         merged_parts.append(part)
     factual = tf._aggregate_factual_verdict(
         "insufficient_evidence", tuple(merged_parts),
-        basis_marked=any(str(k).startswith("basis")
-                         for k in (verdict.uncertainty or {})))
+        basis_marked=basis_marked)
     # keep model logical basis override only if explicitly marked
-    if any(str(k).startswith("basis") for k in (verdict.uncertainty or {})):
+    if basis_marked:
         factual = verdict.factual_verdict or factual
+    if any(bool(p.get("validator_suppressed")) for p in model_parts) \
+            and model_factual == "insufficient_evidence":
+        factual = "insufficient_evidence"
+    if unresolved:
+        factual = "insufficient_evidence"
+        uncertainty.setdefault(
+            "assertion_kind_unknown",
+            "тип утверждения не установлен (атрибуция/статус не подтверждены "
+            "структурно) — положительный вывод по такому пункту не выдаётся")
     reason = verdict.reason
     if factual in _CLAIM_POSITIVE and str(reason or "") in \
             _TECHNICAL_RETRIEVAL_REASONS:
         reason = None
     return dataclasses.replace(verdict, factual_verdict=factual,
-                               parts=tuple(merged_parts), reason=reason)
+                               parts=tuple(merged_parts), reason=reason,
+                               uncertainty=uncertainty)
+
 def _claim_coverage_payload(coverage) -> str:
     """`<claim_coverage>` для analyst-payload (§3.1): статус каждой части ДО
     вердикта — чтобы анализ не смешивал «не проверено технически» с «нет
@@ -3728,6 +3856,34 @@ def _merge_user_context(*blocks: str | None) -> str | None:
     return "\n\n".join(parts) if parts else None
 
 
+class _ToolLoopLLMProxy:
+    """Route a semantic LLM stage through the existing _invoke_llm/chat_with_tools
+    capability when the service has a tool_router and a concrete chat_id.
+
+    The model remains the semantic reasoner; tools are the existing factcheck
+    tool set dispatched by the router.  No new loop/limits are introduced here.
+    """
+
+    def __init__(self, service, *, chat_id, target_text="",
+                 correlation_id=None, step_prefix=""):
+        self._service = service
+        self._chat_id = chat_id
+        self._target_text = str(target_text or "")
+        self._correlation_id = correlation_id
+        self._step_prefix = step_prefix
+
+    async def generate(self, messages, **kwargs):
+        step = str(kwargs.get("step") or "single")
+        if self._step_prefix and not step.startswith(self._step_prefix):
+            step = f"{self._step_prefix}:{step}"
+        corr = kwargs.get("correlation_id") or self._correlation_id
+        raw, _used = await self._service._invoke_llm(
+            messages, self._target_text, self._chat_id,
+            correlation_id=corr, step=step,
+            fallback_payload_adapter=kwargs.get("fallback_payload_adapter"))
+        return str(raw)
+
+
 class FactCheckService:
     """Фактчек: поиск фактов по целевому тексту → LLM-вердикт → cleanup."""
 
@@ -3741,16 +3897,35 @@ class FactCheckService:
         self.tool_router = tool_router
 
     # ── P0-R05-FC: structured semantic contract (server IDs + LLM meaning) ──
+    def _semantic_llm(self, *, chat_id: int | None, target_text: str = "",
+                      correlation_id: str | None = None):
+        """LLM boundary for active semantic stages.
+
+        When a tool_router and chat_id are available, route through the existing
+        `_invoke_llm`/`chat_with_tools` path so allowed factcheck tools are
+        actually dispatchable on the active path (no dead capability).
+        Otherwise use the plain LLM client unchanged.
+        """
+        if self.tool_router is not None and chat_id is not None:
+            return _ToolLoopLLMProxy(
+                self, chat_id=chat_id, target_text=target_text,
+                correlation_id=correlation_id)
+        return self.llm
+
     async def analyze_factcheck_scope(
         self, *, material_text: str, request_text: str = "",
         context: str = "", attribution: str = "", source_type: str = "text",
         private_chat: bool = False, material_date: str = "",
         media_ranges=(),
         correlation_id: str | None = None,
+        chat_id: int | None = None,
     ):
         from services import factcheck_semantics as sem
+        llm = self._semantic_llm(
+            chat_id=chat_id, target_text=str(material_text or ""),
+            correlation_id=correlation_id)
         return await sem.analyze_scope(
-            self.llm, material_text=material_text, request_text=request_text,
+            llm, material_text=material_text, request_text=request_text,
             context=context, attribution=attribution,
             source_type=source_type, private_chat=private_chat,
             material_date=material_date, media_ranges=media_ranges,
@@ -3760,10 +3935,14 @@ class FactCheckService:
         self, *, claims, documents, temporal_context=None,
         material_text: str = "", request_text: str = "",
         correlation_id: str | None = None,
+        chat_id: int | None = None,
     ):
         from services import factcheck_semantics as sem
+        llm = self._semantic_llm(
+            chat_id=chat_id, target_text=str(material_text or ""),
+            correlation_id=correlation_id)
         return await sem.assess_claims(
-            self.llm, claims=claims, documents=documents,
+            llm, claims=claims, documents=documents,
             temporal_context=temporal_context, material_text=material_text,
             request_text=request_text, correlation_id=correlation_id)
 
@@ -3774,10 +3953,14 @@ class FactCheckService:
         uncertainty=None, search_boundary: str = "",
         known_claim_ids=None, known_evidence_ids=None,
         claim_evidence_map=None,
+        chat_id: int | None = None,
     ):
         from services import factcheck_semantics as sem
+        llm = self._semantic_llm(
+            chat_id=chat_id, target_text=str(final_text or ""),
+            correlation_id=correlation_id)
         return await sem.verify_writer_text(
-            self.llm, final_text=final_text, claims=claims,
+            llm, final_text=final_text, claims=claims,
             assessments=assessments, evidence_rows=evidence_rows,
             env_summary=env_summary, correlation_id=correlation_id,
             prior_defects=prior_defects, uncertainty=uncertainty,
@@ -3883,7 +4066,8 @@ class FactCheckService:
                              or {}),
                 known_claim_ids=known_claims,
                 known_evidence_ids=known_evs,
-                claim_evidence_map=link_map)
+                claim_evidence_map=link_map,
+                chat_id=chat_id)
             if vres is not None and vres.ok:
                 urls = [u.rstrip(".,;:!?)]}") for u in _re.findall(
                     r"https?://[^\s<>'\"]+", text)]
@@ -3941,7 +4125,7 @@ class FactCheckService:
                     attribution=str(forward_source or ""),
                     source_type="text",
                     private_chat=(chat_id is not None and int(chat_id) > 0),
-                    correlation_id=None)
+                    correlation_id=None, chat_id=chat_id)
             env = tf.TemporalClaimEnvelope(
                 claim_id="legacy", chat_id=chat_id,
                 target_tg_message_id=None, target_revision=None,
@@ -4308,7 +4492,8 @@ class FactCheckService:
 
     async def _invoke_llm(self, messages, target_text, chat_id, *,
                           correlation_id: str | None = None,
-                          step: str = "single"):
+                          step: str = "single",
+                          fallback_payload_adapter=None):
         """Один LLM-вызов: tool-loop (при `tool_router` + `chat_id`) или plain.
 
         F7 (ADR-1023-7 D4): `correlation_id`/`step` — аддитивная телеметрия
@@ -4322,10 +4507,14 @@ class FactCheckService:
             ctx = ToolContext(chat_id, target_text,
                               lore_verbatim_instruction=False,
                               correlation_id=correlation_id)
+            _chat_kw = {}
+            if fallback_payload_adapter is not None:
+                _chat_kw["fallback_payload_adapter"] = fallback_payload_adapter
             raw = await chat_with_tools(
                 self.llm, messages, tools=tools,
                 router=self.tool_router, ctx=ctx, chat_id=chat_id,
                 module="factcheck", correlation_id=correlation_id,
+                **_chat_kw,
                 **task_call_kwargs("factcheck.analysis"))
             used_tools = True
             # MCA-15 (T-4931, D5): per-turn MetricResult-реестр хода —
@@ -4341,9 +4530,14 @@ class FactCheckService:
                 (time.monotonic() - started) * 1000.0,
             )
         else:
+            _plain_kw = {}
+            if fallback_payload_adapter is not None and _accepts_kwarg(
+                    self.llm.generate, "fallback_payload_adapter"):
+                _plain_kw["fallback_payload_adapter"] = fallback_payload_adapter
             raw = await self.llm.generate(
                 messages, module="factcheck", step=step,
                 correlation_id=correlation_id,
+                **_plain_kw,
                 **task_call_kwargs("factcheck.analysis"))
             logger.info(
                 "factcheck LLM OK | out_chars=%d | latency_ms=%.0f",
@@ -4481,7 +4675,7 @@ class FactCheckService:
                 source_type=str(env.source_type or "text"),
                 private_chat=(int(env.chat_id) > 0
                               if env.chat_id is not None else False),
-                correlation_id=run_id)
+                correlation_id=run_id, chat_id=env.chat_id)
             if _scope is not None:
                 env = dataclasses.replace(env, semantic_scope=_scope)
         trace.add("target_resolve", "success"
@@ -4558,7 +4752,7 @@ class FactCheckService:
                         claims=claims, documents=documents,
                         temporal_context=temporal_context,
                         material_text=material_text, request_text=request_text,
-                        correlation_id=run_id)
+                        correlation_id=run_id, chat_id=env.chat_id)
                 _assessor = _direct_assessor
             try:
                 retrieval = await _fsp.run_retrieval(
@@ -5324,7 +5518,11 @@ class FactCheckService:
         ЭТОГО маршрута; None → прежнее поведение (payload не меняется)."""
         from services.system2_handoff import parse_json_object
         from services.model_slots import task_call_kwargs
-        generate = getattr(self.llm, "generate", None)
+        llm_obj = self._semantic_llm(
+            chat_id=getattr(env, "chat_id", None),
+            target_text=str(getattr(env, "claim_text", "") or ""),
+            correlation_id=correlation_id)
+        generate = getattr(llm_obj, "generate", None)
         if generate is None:
             return None
         kwargs = {"module": "factcheck", "step": step,
@@ -5743,6 +5941,7 @@ class FactCheckService:
                     "known_claim_ids": allowed_claim_ids,
                     "known_evidence_ids": allowed_ev_ids,
                     "claim_evidence_map": claim_ev_map,
+                    "chat_id": getattr(env, "chat_id", None),
                 }
                 for k, v in optional.items():
                     if _accepts_kwarg(verify_fn, k):

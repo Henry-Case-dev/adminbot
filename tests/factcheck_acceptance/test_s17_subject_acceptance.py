@@ -1078,16 +1078,6 @@ class TestClaimUnits:
             assert keys.count(
                 " ".join(REQUEST_ONLY.lower().split()).rstrip(".!?;…")) == 1
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "P0 product regression (reported, services untouched by test "
-            "migration): build_retrieval_plan assigns subject_anchor_tg_"
-            "message_id/subject_author to EVERY claim of a mixed subject, so "
-            "a material-only claim is anchored to the user's request message "
-            "and author. Repro: mixed subject scope claim 'Франция влияла на "
-            "традицию.' yields claim_anchors[0]=anchor_tg_message_id=5011 "
-            "author='Аня' instead of None; see final report."))
     def test_material_phrase_shared_with_request_is_not_anchored_to_user(self):
         """§4.4: фраза материала, совпавшая со словами запроса, не становится
         цитатой пользователя (анкор не угадывается)."""

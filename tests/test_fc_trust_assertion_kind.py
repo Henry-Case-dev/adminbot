@@ -237,16 +237,6 @@ class TestFourOwnerFixtures:
         assert fsp.ASSERTION_KIND_UNKNOWN not in set(produced.values())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "P0 product regression (reported, services untouched): "
-        "merge_claim_coverage dropped the FCT-113/FCT-192 structural guard "
-        "for a sensitive quote without attribution, so a quote claim "
-        "(source=quote, assertion_signal=yes, assertion_kind=unknown) with "
-        "confirmed coverage becomes factual_verdict='supported' and loses "
-        "uncertainty.assertion_kind_unknown. Repro: ClaimUnit above + "
-        "confirmed ClaimCoverage -> merged.factual_verdict='supported'."))
 def test_sensitive_quote_without_attribution_is_not_supported_product_defect():
     claim = fsp.ClaimUnit(
         claim_id="c1", text=CLAIM_QUOTE,

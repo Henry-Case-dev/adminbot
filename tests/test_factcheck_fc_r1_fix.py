@@ -1051,11 +1051,6 @@ class TestVapingReplayOffline:
         # test_evol_fc_evidence_style.py — db-запись прогона parts не хранит.
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        strict=True,
-        reason="PRODUCT-BUG merge_claim_coverage re-aggregates server "
-               "coverage confirmed parts and overrides validator downgrade "
-               "(C1.9); see evidence/tests-a/repro-product-defects.txt")
     async def test_validator_downgrade_wins_over_supported_parts(
             self, monkeypatch, planner_on, date_fetch_off):
         llm = ReplayLLM(parts_payload=[

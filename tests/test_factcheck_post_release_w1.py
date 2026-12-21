@@ -601,11 +601,6 @@ class TestEmptyEvidenceAnalysisContinues:
             assert not part.get("evidence_refs")
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        strict=True,
-        reason="PRODUCT-BUG merge_claim_coverage replaces model analytical "
-               "parts (basis) with empty-evidence server coverage parts; "
-               "see evidence/tests-a/repro-product-defects.txt")
     async def test_contradiction_explained_not_uncertain(self):
         """F8/F12: внутреннее противоречие — положительный (отрицательный)
         вердикт с basis не объявляется «неопределённым»."""
@@ -625,11 +620,6 @@ class TestEmptyEvidenceAnalysisContinues:
         assert part["factual_verdict"] == "refuted"
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        strict=True,
-        reason="PRODUCT-BUG merge_claim_coverage replaces model analytical "
-               "parts (basis) with empty-evidence server coverage parts; "
-               "see evidence/tests-a/repro-product-defects.txt")
     async def test_principle_vs_unverified_spec_separated(self):
         """F9: известный принцип (basis) подтверждается, неподтверждаемая
         спецификация остаётся insufficient с пояснением, а не supported."""

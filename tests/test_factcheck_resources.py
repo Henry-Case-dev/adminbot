@@ -312,7 +312,7 @@ async def test_off_has_no_product_deadline_even_when_queries_are_slow():
     assert outcome.queries_attempted == 6   # 3 базовых + 3 уточнения, cap 64/24 не действует
     assert outcome.budget_exhausted is False
     assert outcome.stop_reason != fsp.STOP_GLOBAL_DEADLINE
-    assert outcome.stop_reason == fsp.STOP_PATHS_EXHAUSTED
+    assert outcome.stop_reason == fsp.STOP_NO_PROGRESS
     assert outcome.empty_results == 6
 
 
@@ -560,10 +560,11 @@ async def test_stop_reason_sufficient_evidence_before_using_all_queries():
 
 
 @pytest.mark.asyncio
-async def test_stop_reason_empty_and_provider_failure_are_distinct():
+async def test_stop_reason_no_progress_and_provider_failure_are_distinct():
     empty = await fsp.run_retrieval(
         _plan(2), aggregator=_Agg(""), limits=_on_limits())
-    assert empty.stop_reason == fsp.STOP_PATHS_EXHAUSTED
+    assert empty.stop_reason == fsp.STOP_NO_PROGRESS
+    assert empty.stop_reason != fsp.STOP_PATHS_EXHAUSTED
     assert empty.empty_results == 2
     assert empty.provider_failures == 0
     assert empty.budget_exhausted is False
@@ -662,10 +663,6 @@ def test_temporal_search_queries_off_and_explicit_compat():
     assert tf.search_queries_for(parts, blocked, limits=off) == []
 
 
-@pytest.mark.xfail(
-    reason="P0 regression: run_semantic_retrieval omits budget_seconds and "
-           "refine_calls when constructing RetrievalOutcome, so effective "
-           "budget reports 0.0 and refine count 0", strict=False)
 @pytest.mark.asyncio
 async def test_outcome_reports_effective_budget_and_refine_count():
     limits = _on_limits(refine_calls=1, total_queries=10)

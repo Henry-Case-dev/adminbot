@@ -1,0 +1,25 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+== 1. numeric: conversion, 1000 not year, foreign object, measurement ==
+assessment 1km vs 1000m: None
+writer 1000m unbound: ()
+writer 'Компания снизила выбросы на 10%.' unbound: ()
+writer 'Компания-конкурент снизила выбросы на 10%.' unbound: ('10',)
+writer 'Завод снизил выбросы на 10%.' unbound: ('10',)
+writer 'В 2030 году компания снизила выбросы на 10%.' unbound: ('2030',)
+measurement 42: () 43: ('43',)
+== 2. renderer separator / foreign URL / full verify evidence / trace ==
+renderer repr: 'Подтверждается\n\nA — https://e/a — пересказ. Second sentence.'
+glued: False
+evil url: False
+verify full evidence: True caveat+boundary: True
+provider_calls: () search_status: provider_trace_unavailable
+== 3. product fixes from B5 group xfails ==
+validator precedence top/parts: insufficient_evidence ['insufficient_evidence']
+analytical basis preserved: mixed [('c1', 'refuted')]
+sensitive quote guard: insufficient_evidence True
+== 4. anchors / budget-refine / provider date / off-topic / tools ==
+mixed material anchor: {'claim_id': 'c1', 'anchor_tg_message_id': None, 'anchor_chat_id': None, 'author': '', 'source': '', 'origin': 'mixed'}
+budget_seconds/refine: 120.0 1 refine limit: 120.0
+provider date preserved: 1793318400 provider
+public links: ('https://example.org/good',)
