@@ -2970,9 +2970,6 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         if proofs_support and proofs_refute:
             outcome = CLAIM_OUTCOME_CONFLICTING
             detail = CLAIM_STATUS_CONFLICTING
-        elif proofs_support and proofs_partial:
-            outcome = CLAIM_OUTCOME_CONFLICTING
-            detail = CLAIM_STATUS_CONFLICTING
         elif proofs_refute:
             outcome = CLAIM_OUTCOME_REFUTED
             detail = CLAIM_STATUS_REFUTED

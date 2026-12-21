@@ -2929,7 +2929,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     no_server_evidence = (
         not any(getattr(cov, "evidence", ()) for cov in cov_list)
         and not tuple(evidence or ()))
-    preserve_analytical = bool(basis_marked and no_server_evidence)
+    preserve_analytical = bool(basis_marked)
     unresolved = False
     merged_parts: list[dict] = []
     for cov in cov_list:
@@ -5678,7 +5678,22 @@ class FactCheckService:
             verify_claims = [cov.claim for cov in (coverage or ())
                              if getattr(cov, "claim", None) is not None]
             if not verify_claims:
-                verify_claims = list(tf.decompose_claim(env))
+                verify_claims = [
+                    {
+                        "claim_id": str(getattr(p, "part_id", "") or ""),
+                        "text": str(getattr(p, "text", "") or ""),
+                        "role": str(getattr(p, "role", "fact") or "fact"),
+                        "attribution": str(getattr(p, "attribution", "") or ""),
+                        "negation": getattr(p, "negation", None),
+                        "modality": str(getattr(p, "modality", "fact") or "fact"),
+                        "period": "",
+                        "numeric_assertions": [
+                            dict(a) for a in
+                            (getattr(p, "numeric_assertions", ()) or ())
+                            if isinstance(a, dict)],
+                    }
+                    for p in tf.decompose_claim(env)
+                ]
             assessments = []
             if semantic_assessments:
                 for a in semantic_assessments:
@@ -5703,8 +5718,14 @@ class FactCheckService:
                             "url": getattr(ev, "url", None),
                             "opened": bool(getattr(ev, "opened", False)),
                         })
-            allowed_claim_ids = {str(getattr(c, "claim_id", ""))
-                                 for c in verify_claims}
+            def _verify_claim_id(c) -> str:
+                if isinstance(c, dict):
+                    return str(c.get("claim_id") or c.get("part_id") or "")
+                return str(getattr(c, "claim_id", "")
+                           or getattr(c, "part_id", ""))
+
+            allowed_claim_ids = {_verify_claim_id(c) for c in verify_claims
+                                 if _verify_claim_id(c)}
             verify_ev_rows = tuple(verification_evidence or evidence or ())
             allowed_ev_ids = {str(r.get("evidence_id") or "")
                               for r in verify_ev_rows if isinstance(r, dict)}
@@ -5762,7 +5783,7 @@ class FactCheckService:
                 # Segment binding contract: every factual segment must carry
                 # valid claim ids and valid linked evidence ids; voice-only
                 # segment must be explicitly non_factual and carry no evidence.
-                foreign = False
+                foreign = []
                 blocks = []
                 allowed_urls = {
                     str(r.get("url")) for r in verify_ev_rows
@@ -5774,35 +5795,50 @@ class FactCheckService:
                     eids = [str(e) for e in (seg.get("evidence_ids") or ())
                             if str(e) in allowed_ev_ids]
                     non_factual = seg.get("non_factual") is True
+                    punctuation_only = not re.search(
+                        r"[0-9A-Za-zА-Яа-яЁё]", seg_text)
                     if len(cids) != len(seg.get("claim_ids") or ()) or \
                             len(eids) != len(seg.get("evidence_ids") or ()):
-                        foreign = True
-                    if not cids and not non_factual:
-                        foreign = True
+                        foreign.append({"span": seg_text,
+                                        "kind": "attribution",
+                                        "detail": "segment references unknown claim/evidence id",
+                                        "claim_id": None})
+                    if not cids and not non_factual and not punctuation_only:
+                        foreign.append({"span": seg_text,
+                                        "kind": "unsupported",
+                                        "detail": "segment without claim_ids/no non_factual",
+                                        "claim_id": None})
                     if not cids and eids:
-                        foreign = True
+                        foreign.append({"span": seg_text,
+                                        "kind": "url",
+                                        "detail": "evidence_ids attached to unbound segment",
+                                        "claim_id": None})
                     if non_factual and eids:
-                        foreign = True
+                        foreign.append({"span": seg_text,
+                                        "kind": "url",
+                                        "detail": "voice segment has evidence_ids",
+                                        "claim_id": None})
                     if cids and eids:
                         allowed_links = set()
                         for cid in cids:
                             allowed_links |= claim_ev_map.get(str(cid), set())
                         if any(str(e) not in allowed_links for e in eids):
-                            foreign = True
+                            foreign.append({"span": seg_text,
+                                            "kind": "url",
+                                            "detail": "evidence not linked to cited claim",
+                                            "claim_id": cids[0]})
                     for u in re.findall(r"https?://[^\s<>'\"]+", seg_text):
                         if u.rstrip(".,;:!?)]}") not in allowed_urls:
-                            foreign = True
+                            foreign.append({"span": seg_text,
+                                            "kind": "url",
+                                            "detail": "foreign URL in segment",
+                                            "claim_id": cids[0] if cids else None})
                     blocks.append({
                         "text": seg_text,
                         "claim_ids": cids,
                         "evidence_ids": eids,
-                        "non_factual": non_factual,
+                        "non_factual": non_factual or punctuation_only,
                     })
-                if foreign:
-                    vres = None
-                    accepted_blocks = None
-                    out_repaired = ""
-                    break
                 numeric_defects = ()
                 if _has_contract or getattr(vres, "numeric_bindings", ()):
                     _num_ok, numeric_defects = (
@@ -5823,7 +5859,7 @@ class FactCheckService:
                             "unverified=%d | action=writer_defect",
                             getattr(env, "chat_id", None), NUMBER_UNVALIDATED,
                             len(numeric_defects))
-                if vres.ok and not numeric_defects:
+                if vres.ok and not numeric_defects and not foreign:
                     normalized_blocks = []
                     for blk in blocks:
                         cids = list(blk.get("claim_ids") or ())
@@ -5846,6 +5882,7 @@ class FactCheckService:
                     break
                 prior_defects = (
                     tuple(getattr(vres, "defects", ()) or ())
+                    + tuple(foreign or ())
                     + tuple(numeric_defects or ())) or (
                     {"kind": "invalid", "detail": "answer rejected",
                      "span": ""},)

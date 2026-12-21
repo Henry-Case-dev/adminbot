@@ -276,7 +276,7 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
     # meaning condition from a literal substring (plan-10); the meaning-check
     # instruction is now a registered factory block too -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "1ade908a92cc"
+    assert pr.FACTORY_SET_SHA256_12 == "2902440d653b"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

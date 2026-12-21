@@ -464,3 +464,127 @@ def test_natural_language_date_source_and_legacy_bare_year_shape():
     assert sem.validate_numeric_assertion({"value": 1961})[0] is True
     assert sem.validate_numeric_assertion(
         {"value": "2026-12-18"})[0] is True
+
+
+def test_support_plus_partial_sources_do_not_masquerade_as_conflict():
+    claim = sem.SemanticClaim("c1", "Событие произошло в 1961 году.")
+    blocks = {
+        "Событие произошло в 1961 году.":
+        "Событие произошло в 1961 году, детали уточняются.\nhttps://a.example/1\n\n"
+        "Событие произошло в 1961 году, но есть второстепенное отличие.\n"
+        "https://b.example/2",
+    }
+
+    async def assess(*, claims, documents, temporal_context=None,
+                     material_text="", request_text="", context=""):
+        rows = []
+        for doc in documents:
+            part = doc.parts[0]
+            rel = "support" if "a.example" in str(doc.url) else "partial"
+            rows.append({
+                "claim_id": "c1", "doc_id": doc.doc_id,
+                "part_id": part["part_id"], "relation": rel,
+                "rationale": "semantic", "quote": part["text"],
+            })
+        return sem.parse_assessment_payload(
+            {"assessments": rows, "documents": []},
+            claims=claims, documents=documents)
+
+    out = _retrieve(claim, blocks, assess, max_queries=2)
+    assert out.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+
+
+def test_basis_analytical_part_survives_coverage_partial():
+    from services import factcheck_service as fsvc
+    claim = fsp.ClaimUnit(claim_id="c1", text="Событие опровергнуто источниками.")
+    coverage = (fsp.ClaimCoverage(
+        claim=claim, search_status=fsp.CLAIM_SEARCH_SOURCE_READ,
+        status_detail=fsp.CLAIM_STATUS_PARTIAL,
+        outcome=fsp.CLAIM_OUTCOME_PARTIAL,
+        evidence=(fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", url="https://e/a",
+            role="qualifies", strength="direct", opened=True),),
+        citation_ids=("ev-1",)),)
+    model = tf.verdict_from_payload({
+        "factual_verdict": "refuted", "temporal_status": "current",
+        "uncertainty": {"basis": "сопоставление тезиса и источника"},
+        "parts": [{"part_id": "c1", "text": claim.text,
+                   "factual_verdict": "refuted",
+                   "evidence_refs": ["ev-1"]}],
+    }, tf.TemporalClaimEnvelope(
+        claim_id="c1", chat_id=CHAT, target_tg_message_id=1,
+        target_revision=None, target_content_hash=None,
+        trigger_tg_message_id=2, claim_text=claim.text, claim_span=None,
+        source_type="text", attribution={}, origin_type=None,
+        origin_sender_user_id=None, origin_chat_id=None,
+        origin_display_name=None, repost_received_at=None,
+        original_published_at=None, original_published_precision=None,
+        claim_period_from=None, claim_period_to=None,
+        claim_period_precision=None, date_source="unknown",
+        date_precision="unknown", date_timezone=None, date_uncertainty={},
+        requested_mode="contextual", analysis_as_of=1))
+    merged = fsvc.merge_claim_coverage(model, coverage, ())
+    assert merged.factual_verdict == "refuted"
+    assert merged.parts[0]["factual_verdict"] == "refuted"
+
+
+def test_verifier_schema_defect_triggers_repair_not_blind_rejection():
+    import json
+    from tests.test_evol_fc_evidence_style import (
+        StyleLLM, RoutedAggregator, _assessor, _off_limits, _plan,
+        _open_blocks, _run_service, _checked, _publish_fallback,
+    )
+
+    claim = "Компания снизила выбросы на 10%."
+    plan = _plan(claim)
+    agg = RoutedAggregator((("компания", f"{claim}\nhttps://eco.example/1"),))
+    outcome = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=agg, fetch_text=_open_blocks(agg), limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cl, doc, part: {
+            "relation": "support", "quote": part["text"]})))
+
+    class RepairVerifyLLM(StyleLLM):
+        def __init__(self):
+            super().__init__(verdict={
+                "factual_verdict": "supported",
+                "temporal_status": "current",
+                "parts": [{"part_id": "c1", "text": claim,
+                           "factual_verdict": "supported",
+                           "evidence_refs": ["ev-1"]}]},
+                text=claim)
+            self.verify_calls = 0
+            self.repaired = False
+
+        async def generate(self, messages, **kw):
+            step = kw.get("step")
+            if step == "semantic_verify_writer":
+                self.verify_calls += 1
+                if self.verify_calls == 1:
+                    # Live-like schema defect: an unbound connective segment.
+                    return json.dumps({
+                        "ok": True, "defects": [],
+                        "segments": [
+                            {"text": "Коротко: ", "claim_ids": [],
+                             "evidence_ids": [], "non_factual": False},
+                            {"text": claim, "claim_ids": ["c1"],
+                             "evidence_ids": ["ev-1"]},
+                        ],
+                        "numeric_bindings": [],
+                    }, ensure_ascii=False)
+                return json.dumps({
+                    "ok": True, "defects": [],
+                    "segments": [{"text": claim, "claim_ids": ["c1"],
+                                  "evidence_ids": ["ev-1"]}],
+                    "numeric_bindings": [],
+                }, ensure_ascii=False)
+            if step == "temporal_verbalize_repair":
+                self.repaired = True
+                return claim
+            return await super().generate(messages, **kw)
+
+    llm = RepairVerifyLLM()
+    run, _llm = asyncio.run(_run_service(outcome, units=(claim,), llm=llm))
+    assert llm.verify_calls == 2 and llm.repaired
+    visible = fr.visible_text(_publish_fallback(_checked(run)))
+    assert claim in visible
+    assert "не прошла проверку по источникам" not in visible

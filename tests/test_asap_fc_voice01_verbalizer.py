@@ -244,7 +244,7 @@ class TestVoiceCanonRevision:
         (28.11.2026) добавил аддитивные поля части (`assertion_kind`,
         `evidence_quotes`) без сокращения правил — ревизия забамплена."""
         label, seal = pr.FACTORY_REVISION_SEALS["temporal.analyst"]
-        assert label == "temporal-analyst-fct113-192-u1-p0-live-fix"
+        assert label == "temporal-analyst-fct113-192-u1-p0-live-fix-2"
         assert pr.sha12(pr.factory_text("temporal.analyst")) == seal
 
     def test_single_canon_conflicting_directives_removed(self):
