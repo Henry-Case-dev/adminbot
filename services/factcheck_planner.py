@@ -1446,6 +1446,72 @@ def _dedupe_args(text: str) -> tuple[set[str], set[str], set[str]] | None:
     return subject, obj, extra
 
 
+def _raw_object_words(text: str) -> list[str]:
+    """Сырые словоформы дополнения (для проверки совместимости роли)."""
+    from services.factcheck_context import _STOPWORDS
+    stop = {str(w).lower() for w in _STOPWORDS}
+    words = [w for w in re.findall(
+        r"[0-9a-zа-я]+", str(text or "").lower().replace("ё", "е"))
+        if len(w) >= 3 and w not in stop
+        and w not in ("не", "ни", "нет")]
+    if not words:
+        return []
+    preds = [i for i, w in enumerate(words) if _VERB_LIKE_RE.fullmatch(w)]
+    if not preds:
+        return []
+    first, last = preds[0], preds[-1]
+    before, after = words[:first], words[last + 1:]
+    return after if after else before
+
+
+def _generic_person_gender(word: str) -> str | None:
+    """Родовой человек-термин («женщина/мужчина/человек/…»): только он
+    допускает пересказ роли в коротком бессубъектном финальном предложении."""
+    low = str(word or "").lower().replace("ё", "е")
+    for prefix, gender in (
+            ("женщин", "f"), ("девушк", "f"),
+            ("мужчин", "m"), ("юнош", "m"),
+            ("человек", "m"), ("граждан", "m"), ("люд", "m")):
+        if low.startswith(prefix):
+            return gender
+    return None
+
+
+def _person_word_gender(word: str) -> str | None:
+    """Грубая морфологическая совместимость человек-роли по словоформе.
+
+    Не является тематическим словарём: отсекает явные неодушевлённые
+    основы и различает мужской/женский род для generic-пересказа."""
+    low = str(word or "").lower().replace("ё", "е")
+    generic = _generic_person_gender(low)
+    if generic:
+        return generic
+    if re.search(r"(?:ия|ие|ии|ию|ией|цией|ость|ение|ание)$", low):
+        return None
+    if low in ("мать", "дочь", "свекровь"):
+        return "f"
+    if re.search(
+            r"(?:тель|ник|щик|чик|ец|ёр|ер|ор|арь|ач|ист|лог|вед|"
+            r"ант|ент)(?:а|у|ом|е|ы|и|ой|ем)?$", low):
+        return "m"
+    if low.endswith(("а", "я", "ь")):
+        return "f"
+    return "m"
+
+
+def _generic_object_gender(text: str) -> str | None:
+    for word in _raw_object_words(text):
+        gender = _generic_person_gender(word)
+        if gender:
+            return gender
+    return None
+
+
+def _object_has_gender(text: str, gender: str) -> bool:
+    return any(_person_word_gender(word) == gender
+               for word in _raw_object_words(text))
+
+
 def _adverb_like_token(token: str) -> bool:
     return bool(re.search(r"(?:о|е|ью|ски|ому|ему|ем)$",
                           str(token or "").lower()))
@@ -1472,13 +1538,22 @@ def _dedupe_args_compatible(text: str, old_text: str,
         only_r = obj_r - obj_l
         if not shared:
             # Заголовок + короткая бессубъектная финальная строка могут
-            # перефразировать объект («мать» → «Женщину оправдали»), но
-            # только при отсутствии явного конфликтующего субъекта.
-            short_summary = (
-                heading_pair
-                and not (subj_l and subj_r)
-                and min(len(set(_content_keys(text))),
-                        len(set(_content_keys(old_text)))) <= 2)
+            # пересказывать объект generic-человеком («мать» → «Женщину
+            # оправдали»). Разные роли/объекты (инженер/врач, мужчина/
+            # женщина, Иванов/Петрова) и конфликт с субъектом запрещены.
+            short_summary = False
+            if heading_pair and bool(subj_l) != bool(subj_r):
+                if not subj_l:
+                    short_text, long_text = text, old_text
+                    short_obj, long_subj = obj_l, subj_r
+                else:
+                    short_text, long_text = old_text, text
+                    short_obj, long_subj = obj_r, subj_l
+                summary_gender = _generic_object_gender(short_text)
+                short_summary = bool(
+                    summary_gender
+                    and not (short_obj & long_subj)
+                    and _object_has_gender(long_text, summary_gender))
             if not short_summary:
                 return False
         else:
@@ -1756,6 +1831,20 @@ _MONTHS_EN = {
     "december": 12, "jan": 1, "feb": 2, "mar": 3, "apr": 4, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12,
 }
+_EN_MONTH_ALT = "|".join(sorted(_MONTHS_EN, key=len, reverse=True))
+_EN_MONTH_RE = re.compile(
+    r"(?<![A-Za-z])(?P<month>" + _EN_MONTH_ALT + r")(?![A-Za-z])",
+    re.IGNORECASE)
+_EN_DATE_PREP_RE = re.compile(
+    r"(?<![A-Za-z])(?:in|on|at|during|since|until|by|before|after|from|to|"
+    r"of)\s+$", re.IGNORECASE)
+_EN_DATE_PART = (
+    r"(?:(?:the\s+)?(?:\d{1,2}\s+)?(?:" + _EN_MONTH_ALT + r")"
+    r"(?:\s+\d{1,2})?(?:,?\s+(?:19|20)\d{2})?)")
+_EN_PERIOD_RE = re.compile(
+    r"\b(?:from|between)\s+(?P<start>" + _EN_DATE_PART + r")"
+    r"\s+(?:to|and|through|until)\s+(?P<end>" + _EN_DATE_PART + r")\b",
+    re.IGNORECASE)
 _TZ_RE = re.compile(
     r"\b(UTC|GMT|MSK|EST|EDT|PST|CET|CEST|по Москве|по Нью-Йорку)\b",
     re.IGNORECASE)
@@ -1843,6 +1932,9 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
     period = _PERIOD_PHRASE_RE.search(text)
     if period:
         return period.group(0).strip(" ,;"), None
+    en_period = _EN_PERIOD_RE.search(text)
+    if en_period:
+        return en_period.group(0).strip(" ,;")[:80], None
     for match in _RU_DATE_RE.finditer(low):
         token = match.group("month")
         month = _ru_month_of(token)
@@ -1867,18 +1959,64 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
         ts = (_date_point_ts(day, month, year)
               if day_token and year else None)
         return phrase[:80], ts
-    for name, month in _MONTHS_EN.items():
-        idx = low.find(name)
-        if idx < 0:
+    for match in _EN_MONTH_RE.finditer(low):
+        token = match.group("month").lower()
+        month = _MONTHS_EN.get(token)
+        if not month:
             continue
-        around = low[max(0, idx - 6): idx + len(name) + 12]
-        day_match = re.search(r"\b(\d{1,2})\b", around)
-        year_match = re.search(r"\b(19\d{2}|20\d{2})\b", around)
-        year = int(year_match.group(1)) if year_match else (
+        start, end = match.start(), match.end()
+        before = low[:start]
+        after = low[end:]
+        prep_match = _EN_DATE_PREP_RE.search(before)
+        prep = prep_match.group(0).strip() if prep_match else ""
+        # День после месяца: "May 5", "May 5, 2024".
+        day_after = re.match(
+            r"\s*,?\s*(\d{1,2})(?![0-9])(?:\s*,?\s*((?:19|20)\d{2}))?",
+            after)
+        # День до месяца: "5 May", "on 5 May 2024".
+        day_before = re.search(
+            r"(?<!\d)(\d{1,2})\s*$", before)
+        # Год сразу после месяца: "May 2024" / "May, 2024".
+        year_after = re.match(
+            r"\s*,?\s*((?:19|20)\d{2})(?![0-9])", after)
+        # Год после дня/месяца: "5 May 2024".
+        year_after_day = re.match(
+            r"\s*,?\s*((?:19|20)\d{2})(?![0-9])", after)
+        day: int | None = None
+        year_token: str | None = None
+        if day_after:
+            day = int(day_after.group(1))
+            year_token = day_after.group(2)
+            end_pos = end + day_after.end()
+        elif day_before:
+            day = int(day_before.group(1))
+            start = start - (len(before) - day_before.start())
+            end_pos = end
+            if year_after_day:
+                year_token = year_after_day.group(1)
+                end_pos = end + year_after_day.end()
+        elif year_after:
+            year_token = year_after.group(1)
+            end_pos = end + year_after.end()
+        elif prep:
+            # "in May", "during March": месяц без числа/года — допустим
+            # только с датовым предлогом; иначе это модальный/обычный глагол
+            # ("the company may report...").
+            end_pos = end
+        else:
+            # Слово-месяц без даты, предлога и числа не timeframe
+            # (modal "may", verb "march" и т.п.).
+            continue
+        phrase_start = start
+        if prep:
+            phrase_start = start - (len(before) - prep_match.start())
+        phrase = text[phrase_start:end_pos].strip(" ,;")
+        if not phrase:
+            continue
+        year = int(year_token) if year_token else (
             int(claim_years[0]) if claim_years else None)
-        day = int(day_match.group(1)) if day_match else 1
-        ts = _date_point_ts(day, month, year) if day_match else None
-        return around.strip()[:60], ts
+        ts = _date_point_ts(day, month, year) if day and year else None
+        return phrase[:60], ts
     relative = _RELATIVE_TIMEFRAME_RE.search(text)
     if relative:
         return relative.group(0), None

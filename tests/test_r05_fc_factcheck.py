@@ -560,13 +560,37 @@ class TestR05Extraction:
             units = _units(text)
             assert len(units) == 2, (text, [u.text for u in units])
             assert all(len(u.source_fragments) == 1 for u in units)
-            joined = " ".join(u.text for u in units)
-            assert first in joined and second in joined
-        # одинаковый по смыслу заголовок + пересказ объединяются, источники
-        # обоих фрагментов сохранены
+            joined = " ".join(u.text for u in units).lower()
+            assert first.lower() in joined and second.lower() in joined
+        # короткий бессубъектный финал не обходит объект: разные роли/
+        # объекты/субъекты не склеиваются, даже если подлежащее опущено
+        for text, first, second in (
+                ("Суд оправдал инженера.\n\nОправдали врача.",
+                 "инженера", "врача"),
+                ("Суд оправдал инженера.\n\nВрача оправдали.",
+                 "инженера", "врача"),
+                ("Женщина оправдала мужчину.\n\nЖенщину оправдали.",
+                 "мужчину", "женщину"),
+                ("Женщина оправдала мужчину.\n\nОправдали женщину.",
+                 "мужчину", "женщину"),
+                ("Иванов оправдал компанию.\n\nПетрова оправдали.",
+                 "компанию", "Петрова"),
+                ("Суд оправдал инженера.\n\nОправдали женщину.",
+                 "инженера", "женщину"),
+                ("Суд оправдал компанию.\n\nОправдали женщину.",
+                 "компанию", "женщину")):
+            units = _units(text)
+            assert len(units) == 2, (text, [u.text for u in units])
+            assert all(len(u.source_fragments) == 1 for u in units)
+            joined = " ".join(u.text for u in units).lower()
+            assert first.lower() in joined and second.lower() in joined
+        # одинаковый по смыслу заголовок + пересказ (в т.ч. generic-роль)
+        # объединяются, источники обоих фрагментов сохранены
         same = _units("Присяжные на Камчатке оправдали мать.\n\n"
                       "Женщину оправдали.")
         assert len(same) == 1 and len(same[0].source_fragments) >= 2
+        same_obj = _units("Суд оправдал инженера.\n\nОправдали инженера.")
+        assert len(same_obj) == 1 and len(same_obj[0].source_fragments) == 2
         kam = _units(KAMCHATKA_POST)
         acquittal = [u for u in kam if "оправд" in u.text.lower()]
         assert len(acquittal) == 1
@@ -1998,6 +2022,42 @@ class TestR05FinalWriterAndInterfaxAcceptance:
                          "длился проект.")
         assert _units(numeric_range)[0].timeframe == \
             "С 1 марта 2024 года по 31 декабря 2024 года"
+
+    def test_timeframes_english_months_word_boundaries_and_real_dates(self):
+        for text, expected, expected_query in (
+                ("The market grew in 2025.", "2025", "market grew 2025"),
+                ("Maybe it will rain tomorrow.", "",
+                 "maybe rain tomorrow"),
+                ("A marching band performed.", "",
+                 "marching band performed"),
+                ("The company may report results in 2026.", "2026",
+                 "company may report results 2026"),
+                ("The mayor opened the session.", "",
+                 "mayor opened session")):
+            units = _units(text)
+            assert units[0].timeframe == expected, (text, units[0].timeframe)
+            plan = _plan(text)
+            joined = " ".join(q.text.lower() for q in plan.queries)
+            assert joined == expected_query, (text, joined)
+            assert units[0].timeframe.lower() == expected
+        for text, expected in (
+                ("The company reported on May 5, 2024 strong growth.",
+                 "on May 5, 2024"),
+                ("In March 2025 the project launched.", "In March 2025"),
+                ("On 5 November 2024 the report was published.",
+                 "5 November 2024"),
+                ("May 5, 2024 was the date.", "May 5, 2024")):
+            units = _units(text)
+            assert units[0].timeframe == expected, (text, units[0].timeframe)
+            assert expected.lower() in " ".join(
+                q.text.lower() for q in _plan(text).queries)
+        assert _units("The meeting was in May.")[0].timeframe == "in May"
+        assert _units(
+            "From May 2024 to June 2025 the project ran."
+        )[0].timeframe == "From May 2024 to June 2025"
+        assert _units(
+            "The project ran between May and June 2024."
+        )[0].timeframe == "between May and June 2024"
 
     def test_album_incomplete_sent_message_is_honest(self, monkeypatch):
         from services import mca_vision
