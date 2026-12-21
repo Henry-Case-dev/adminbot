@@ -2115,6 +2115,19 @@ def _mention_verified_without_binding(mention: dict, claims_by_id: dict,
     val = _canon_num(mention.get("value"))
     unit = mention.get("unit") or ""
     tokens: set[str] = set()
+    # Computed assertions need an explicit binding so operands/operation are
+    # rechecked; source-number presence alone is insufficient.
+    for claim in claims_by_id.values():
+        for _idx, assertion in _valid_claim_assertions(claim):
+            if str(assertion.get("operation") or "").strip():
+                try:
+                    a_val = abs(Decimal(_canon_num(assertion.get("value"))))
+                    m_val = abs(Decimal(val))
+                    if _values_equal_with_units(
+                            m_val, unit, a_val, assertion.get("unit", "")):
+                        return False
+                except Exception:
+                    pass
     for claim in claims_by_id.values():
         tokens |= _claim_period_tokens(claim)
         for _idx, assertion in _valid_claim_assertions(claim):
@@ -2124,6 +2137,8 @@ def _mention_verified_without_binding(mention: dict, claims_by_id: dict,
                 if tval:
                     tokens.add(_canon_num(tval))
                     tokens |= _timestamp_date_tokens(tval)
+                continue
+            if str(assertion.get("operation") or "").strip():
                 continue
             try:
                 a_val = abs(Decimal(_canon_num(assertion.get("value"))))

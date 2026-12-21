@@ -605,3 +605,27 @@ def test_writer_natural_language_date_mentions_verified_without_bindings():
         "Официальное открытие состоялось 21 октября 1973 года.", [],
         claims=(claim,), evidence_rows=evidence, require_all=True)
     assert not ok2 and defects2
+
+
+def test_writer_computed_number_requires_explicit_binding():
+    claim = sem.SemanticClaim(
+        "c1", "Разница составила 2%.",
+        numeric_assertions=({"kind": "calculation", "object": "разница",
+                             "metric": "проценты", "value": 2,
+                             "unit": "%", "sign": "+",
+                             "operands": [{"value": 12}, {"value": 10}],
+                             "operation": "subtract"},))
+    text = "Разница составила 2%."
+    ok, defects = sem.validate_writer_numeric_attestation(
+        text, [], claims=(claim,), require_all=True)
+    assert not ok and defects
+    binding = {
+        "mention_id": "nm-1", "kind": "assertion", "claim_id": "c1",
+        "assertion_id": "c1:a0", "object": "разница", "metric": "проценты",
+        "value": 2, "unit": "%", "sign": "+",
+        "operands": [{"value": 12}, {"value": 10}],
+        "operation": "subtract",
+    }
+    ok2, defects2 = sem.validate_writer_numeric_attestation(
+        text, [binding], claims=(claim,), require_all=True)
+    assert ok2, defects2
