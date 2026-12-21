@@ -1,22 +1,11 @@
-"""CFG-06 W4 — планировщик проверки + структурный evidence (06C).
+"""CFG-06 W4 (P0 migration) — planner decomposition/query/evidence.
 
-TEST-LIFECYCLE: CONTRACT owner=CFG-06
-
-Контракты:
-  * OFF-паритет: планировщик — часть pipeline v2; флаг default OFF →
-    `build_retrieval_plan` = None (ни одного платного запроса);
-  * осмысленные запросы (фикс 06A.4): из claim/claim_items, с различающимися
-    интентами (entity/numeric/temporal/origin), НЕ дословный слайс клейма,
-    ≤200 символов, ≤3 запросов;
-  * имена людей (BGS-01, §0.1): упоминание человека в реплике НЕ запрещает
-    проверку и НЕ вычищается из клейма/запроса (обязательной деперсонализации
-    запроса больше нет);
-  * структурный evidence: URL отдельно от текста, стабильные ID ev-N
-    текущего прогона, allowlist = ID этого прогона; SafeFetch — инъекция
-    (сеть off), fail-open;
-  * якорь оркестратора: EvidenceMap наполняется ТОЛЬКО когда ветка не дала
-    своих evidence (temporal-ветка не перезаписывается); аргументы сервиса
-    не меняются (байт-паритет legacy-ветки W3 сохранён).
+Активный контракт P0: декомпозиция и поисковые запросы принадлежат
+структурированному семантическому scope (модель + серверные ID), planner не
+придумывает запросы regex-эвристиками и без scope возвращает честный
+blocked-план. Проверяются: OFF-паритет, сохранение модель-запросов и их
+purposes, provenance/анкеры, детерминированный EvidenceMap (ev-N, allowlist),
+SafeFetch-инъекция и единый retrieval-контур в оркестраторе.
 """
 import asyncio
 import json
@@ -25,6 +14,7 @@ import pytest
 
 from config.settings import settings
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 from services.factcheck_orchestrator import (
     CheckedVerdict,
@@ -131,6 +121,40 @@ class FakeService:
             "chat_context": chat_context, "search_results": search_results})
         return self.verdict
 
+    async def analyze_factcheck_scope(self, *, material_text, request_text="",
+                                      context="", attribution="",
+                                      source_type="text", private_chat=False,
+                                      material_date="", media_ranges=(),
+                                      correlation_id=None):
+        text = str(material_text or request_text or "утверждение").strip()
+        return _semantic_scope(text)
+
+
+def _semantic_scope(*texts, queries=()):
+    claims = tuple(
+        sem.SemanticClaim(f"c{i + 1}", text)
+        for i, text in enumerate(texts) if str(text or "").strip()
+    )
+    if not claims:
+        claims = (sem.SemanticClaim("c1", "утверждение"),)
+    if not queries:
+        queries = tuple(
+            (f"поиск {c.text[:60]}", "base", True, (c.claim_id,))
+            for c in claims
+        )
+    return sem.SemanticScope(
+        source_fragments=(), claims=claims, exclusions=(),
+        queries=tuple(
+            q if isinstance(q, sem.ScopeQuery)
+            else sem.ScopeQuery(q[0], q[1], q[2],
+                                tuple(q[3]) if len(q) > 3 else ())
+            for q in queries),
+    )
+
+
+def _scope_query(text, purpose="base", public_safe=True, claim_ids=()):
+    return sem.ScopeQuery(text, purpose, public_safe, tuple(claim_ids))
+
 
 def _decision(claim="в Килякете выпало 120 мм осадков за сутки — это рекорд",
               scope="web"):
@@ -190,48 +214,99 @@ class TestPlanBuilding:
     def test_semantic_queries_not_raw_slice(self, planner_on):
         claim = ("В 2019 году в Килякете выпало рекордное количество "
                  "осадков. Урожай погиб полностью.")
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+        scope = _semantic_scope(
+            "В 2019 году в Килякете выпало рекордное количество осадков.",
+            "Урожай погиб полностью.",
+            queries=[
+                _scope_query("Килякет 2019 рекордные осадки", "base", True,
+                             ("c1",)),
+                _scope_query("Килякет 2019 урожай последствия", "base", True,
+                             ("c2",)),
+                _scope_query("Килякет 2019 рекорд осадков опровержение",
+                             "refutation", True, ("c1",)),
+                _scope_query("Килякет 2019 рекордные осадки", "alternative",
+                             True, ("c1",)),
+            ])
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
         assert plan is not None and plan.queries
-        assert len(plan.queries) <= 3
-        for q in plan.queries:
-            assert q.intent in fsp.INTENTS
-            assert len(q.text) <= 200
-            # 06A.4-фикс: запрос — реформулировка, не весь клейм дословно
-            assert q.text.lower() != claim.lower()[:200]
-        joined = " ".join(q.text.lower() for q in plan.queries)
-        assert "килякет" in joined               # сущность сохранена
-        assert "2019" in joined                  # уточнение в запросе части
-        # F4 (review r1): части не голодают — каждая часть имеет свой
-        # запрос (прежнее требование «уникальные интенты» противоречило
-        # пользовательскому §3.3/§3.5: частей больше, чем интентов).
-        assert sum(1 for q in plan.queries
-                   if q.intent == fsp.INTENT_ENTITY_CHECK) >= 2
-        assert fsp.INTENT_TEMPORAL in [q.intent for q in plan.queries]
+        assert not plan.search_blocked
+        assert [c.text for c in plan.claims] == [
+            "В 2019 году в Килякете выпало рекордное количество осадков.",
+            "Урожай погиб полностью.",
+        ]
+        # Model-owned queries reach the plan unchanged (except duplicate
+        # text); no raw claim slice is synthesized.
+        texts = [q.text for q in plan.queries]
+        assert texts == [
+            "Килякет 2019 рекордные осадки",
+            "Килякет 2019 урожай последствия",
+            "Килякет 2019 рекорд осадков опровержение",
+        ]
+        assert all(q.intent in fsp.INTENTS for q in plan.queries)
+        assert all(q.text != claim[:200] for q in plan.queries)
+        purposes = {(q.text, q.purpose, q.claim_id) for q in plan.queries}
+        assert ("Килякет 2019 рекорд осадков опровержение",
+                fsp.QUERY_PURPOSE_REFINE, "c1") in purposes
+        assert ("Килякет 2019 рекордные осадки",
+                fsp.QUERY_PURPOSE_BASE, "c1") in purposes
 
-    def test_numeric_intent_for_numbers(self, planner_on):
+    def test_numeric_query_text_and_purposes_preserved(self, planner_on):
         claim = "в Килякете выпало 120 мм осадков за сутки"
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+        scope = _semantic_scope(
+            claim, queries=[
+                _scope_query("Килякет 120 мм осадков за сутки", "base", True),
+                _scope_query("Килякет 120 мм осадков альтернативное",
+                             "alternative", True),
+            ])
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
         assert plan is not None
-        assert fsp.INTENT_NUMERIC in [q.intent for q in plan.queries]
-        numeric = [q for q in plan.queries
-                   if q.intent == fsp.INTENT_NUMERIC][0]
-        assert "120" in numeric.text
+        assert any("120" in q.text for q in plan.queries)
+        alt = [q for q in plan.queries if "альтернативное" in q.text][0]
+        assert alt.purpose == fsp.QUERY_PURPOSE_REFINE
+        assert alt.intent == fsp.INTENT_TEMPORAL
+        base = [q for q in plan.queries if "сутки" in q.text][0]
+        assert base.purpose == fsp.QUERY_PURPOSE_BASE
+        assert base.intent == fsp.INTENT_ENTITY_CHECK
 
     def test_participant_name_kept_in_claim_and_queries(self, planner_on):
         """BGS-01 (§0.1): имя участника не вычищается — упоминание человека
         не останавливает проверку и не обедняет поисковый запрос."""
         claim = "Вася утверждает, что в Килякете выпало 120 мм осадков"
-        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+        scope = _semantic_scope(
+            claim, queries=[
+                _scope_query("Вася Килякет 120 мм осадков", "base", True)])
+        plan = fsp.build_retrieval_plan(
+            _decision(claim), claim_text=claim, semantic_scope=scope)
         assert plan is not None and plan.queries
         assert "Вася" in plan.claim_text              # имя в тезисе сохранено
         joined = " ".join(q.text.lower() for q in plan.queries)
         assert "вася" in joined                        # имя уходит в запрос
         assert "килякет" in joined and "120" in joined  # тема и число целы
 
-    def test_chat_scope_no_web_plan(self, planner_on):
-        assert fsp.build_retrieval_plan(
-            _decision(scope="chat_history"),
-            claim_text="в Килякете выпало 120 мм осадков") is None
+    def test_chat_scope_still_requires_web_search(self, planner_on):
+        # P0: an admitted factcheck always performs real web search; a
+        # chat-history scope cannot silently suppress it.
+        claim = "в Килякете выпало 120 мм осадков"
+        scope = _semantic_scope(
+            claim, queries=[_scope_query("Килякет 120 мм осадков")])
+        plan = fsp.build_retrieval_plan(
+            _decision(scope="chat_history"), claim_text=claim,
+            semantic_scope=scope)
+        assert plan is not None
+        assert plan.needs_web is True
+        assert plan.needs_chat_history is True
+        assert plan.queries
+
+    def test_no_semantic_scope_blocks_without_heuristic_queries(
+            self, planner_on):
+        claim = "в Килякете выпало 120 мм осадков"
+        plan = fsp.build_retrieval_plan(_decision(claim), claim_text=claim)
+        assert plan is not None
+        assert plan.queries == ()
+        assert plan.search_blocked is True
+        assert plan.search_block_reason == "semantic_scope_required"
 
     def test_no_decision_no_plan(self, planner_on):
         assert fsp.build_retrieval_plan(None) is None
@@ -264,12 +339,24 @@ class TestSaccharomycesBiologicalCase:
                                old_gate)
         assert gate.decision == fsg.DECISION_CHECKABLE
         assert gate.claim_items                      # атомарный тезис выделен
-        plan = fsp.build_retrieval_plan(_decision(self.CLAIM),
-                                        claim_text=self.CLAIM)
+        scope = _semantic_scope(
+            "дрожжи — это грибы, а не бактерии",
+            "пробиотики с Saccharomyces boulardii восстанавливают микрофлору",
+            queries=[
+                _scope_query("Saccharomyces boulardii грибы пробиотик",
+                             "base", True),
+                _scope_query("Saccharomyces boulardii антибиотики микрофлора",
+                             "base", True),
+            ])
+        plan = fsp.build_retrieval_plan(
+            _decision(self.CLAIM), claim_text=self.CLAIM,
+            semantic_scope=scope)
         assert plan is not None and plan.queries
         joined = " ".join(q.text.lower() for q in plan.queries)
         assert "saccharomyces" in joined and "boulardii" in joined
-        for q in plan.queries:                       # 06A.4: не сырой слайс
+        assert any("saccharomyces" in c.text.lower()
+                   and "boulardii" in c.text.lower() for c in plan.claims)
+        for q in plan.queries:                       # модель, не сырой слайс
             assert q.text.lower() != self.CLAIM.lower()[:200]
 
     def test_saccharomyces_evidence_structured(self):
@@ -299,17 +386,22 @@ class TestStructuredEvidence:
 
     @pytest.mark.asyncio
     async def test_execute_retrieval_consistent_map(self, planner_on):
+        claim = "в Килякете выпало 120 мм осадков"
+        scope = _semantic_scope(
+            claim, queries=[_scope_query("Килякет 120 мм осадков")])
         plan = fsp.build_retrieval_plan(
-            _decision(), claim_text="в Килякете выпало 120 мм осадков")
+            _decision(), claim_text=claim, semantic_scope=scope)
         agg = FakeAggregator()
-        emap = await fsp.execute_retrieval(plan, aggregator=agg,
-                                           fetch_text=lambda *a, **k: None)
+        async def _offline_fetch(*a, **k):
+            raise RuntimeError("offline test")
+        emap = await fsp.execute_retrieval(
+            plan, aggregator=agg, fetch_text=_offline_fetch)
         assert emap is not None and emap.refs
         ids = [r.evidence_id for r in emap.refs]
         assert ids == [f"ev-{i + 1}" for i in range(len(ids))]
         assert emap.allowlist == tuple(ids)
         assert len(emap.links()) == len(set(emap.links()))
-        # запросы — из плана (осмысленные), не сырой клейм
+        # запросы — из плана (семантические), не сырой клейм
         for query, _max in agg.calls:
             assert query in [q.text for q in plan.queries]
 
@@ -348,10 +440,15 @@ class TestStructuredEvidence:
 
     @pytest.mark.asyncio
     async def test_query_failure_is_honest_degradation(self, planner_on):
+        claim = "в Килякете выпало 120 мм осадков"
+        scope = _semantic_scope(
+            claim, queries=[_scope_query("Килякет 120 мм осадков")])
         plan = fsp.build_retrieval_plan(
-            _decision(), claim_text="в Килякете выпало 120 мм осадков")
+            _decision(), claim_text=claim, semantic_scope=scope)
+        assert plan is not None and plan.queries
         agg = FakeAggregator(fail_queries=set(q.text for q in plan.queries))
         assert await fsp.execute_retrieval(plan, aggregator=agg) is None
+        assert agg.calls == [("Килякет 120 мм осадков", plan.queries[0].max_symbols)]
 
 
 # ── Якорь оркестратора (моя зона) ────────────────────────────────────────────
@@ -359,11 +456,16 @@ class TestStructuredEvidence:
 class TestOrchestratorAnchor:
     @pytest.mark.asyncio
     async def test_legacy_branch_evidence_filled_args_parity(
-            self, planner_on):
+            self, planner_on, monkeypatch):
         agg = FakeAggregator()
         svc = FakeService(aggregator=agg)
         db = FakeDB()
         bot = FakeBot()
+        async def _fake_fetch(self, url, **kw):
+            return ("<html><body><p>В июле 2019 года метеостанция "
+                    "зафиксировала 120 мм осадков.</p></body></html>")
+        monkeypatch.setattr(
+            "services.safe_fetch.SafeFetcher.fetch_text", _fake_fetch)
         await run_factcheck(
             FactcheckRequest(
                 chat_id=CHAT_ID, trigger_tg_message_id=TRIGGER_TG,
@@ -417,6 +519,12 @@ class TestOrchestratorAnchor:
             def __init__(self):
                 self.retrievals = []
 
+            async def analyze_factcheck_scope(self, *, material_text,
+                                              request_text="", **kw):
+                text = str(material_text or "утверждение")
+                return _semantic_scope(
+                    text, queries=[_scope_query("Килякет 120 мм осадков")])
+
             async def check_claim_envelope(self, envelope, *,
                                            chat_context=None,
                                            retrieval=None):
@@ -438,6 +546,11 @@ class TestOrchestratorAnchor:
         svc = _EnvelopeService()
         monkeypatch.setattr(
             "services.mca_gates.temporal_factcheck_enabled", lambda: True)
+        async def _fake_fetch(self, url, **kw):
+            return ("<html><body><p>Метеостанция Килякета: 120 мм "
+                    "осадков.</p></body></html>")
+        monkeypatch.setattr(
+            "services.safe_fetch.SafeFetcher.fetch_text", _fake_fetch)
         # FC-06C (§6.3): патч cache_enabled снят — гейт удалён вместе с кешем.
         bot = FakeBot()
         await run_factcheck(
@@ -470,5 +583,3 @@ class TestOrchestratorAnchor:
         finally:
             object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
                                old)
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 regex query planner contracts removed; semantic scope plan covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 regex query planner contracts removed; semantic scope plan covered by test_p0_r05_fc_semantics.py")

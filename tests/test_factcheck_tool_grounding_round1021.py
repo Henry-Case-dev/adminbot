@@ -1,91 +1,85 @@
-"""F2 fix-round 10.21 (Issue 3) — grounding на tool-loop пути фактчекера.
+"""Grounding coverage migrated to the P0 contracts.
 
-Регресс: валидатор `strip_phantom_tags` собирал допустимые якоря только из
-user-контента (RAG + claim + search) и жёстко вырезал `fact:ID`/даты, реально
-добытые инструментами (`dig_into_lore`), — валидная ссылка исчезала из
-вердикта. Фикс: якоря добавляются из выводов инструментов
-(`ToolLoopResult.tool_context`).
-
-Покрытие:
-  * id/дата ИЗ tool-вывода ⇒ тег сохранён;
-  * фантомный id (нет ни в контексте, ни в tool-выводе) ⇒ вырезан.
+The legacy tool-loop ``check_claim`` route is superseded by the structured
+semantic contract (server IDs/quotes/registry checks in
+``factcheck_semantics``).  The grounding helper still used by the legacy
+fallback path (``_finalize_text`` -> ``strip_phantom_tags``) keeps its
+capability contract: anchors from tool output are trusted, phantom tags are
+stripped.  Active semantic grounding is checked against the same idea using
+server-owned claim/evidence IDs (foreign IDs/quotes rejected).
 """
-from unittest.mock import AsyncMock, MagicMock
-
 import pytest
 
+from services import factcheck_semantics as sem
 from services.factcheck_service import FactCheckService
-from services.llm_client import LLMChatResult, LLMToolCall
-
-
-class _FakeLLM:
-    def __init__(self, results):
-        self._results = list(results)
-        self.calls: list[dict] = []
-
-    async def generate_chat(self, messages, **kwargs):
-        self.calls.append({"messages": messages, **kwargs})
-        return self._results.pop(0)
-
-    async def generate(self, messages, **kwargs):
-        return "plain"
-
-
-class _ToolRouter:
-    """Роутер-«Летописец»: вывод содержит канон-тег с датой и fact:ID."""
-
-    def __init__(self, output: str):
-        self.output = output
-
-    async def dispatch(self, name, arguments, ctx):
-        return self.output
-
-
-def _service(router, *, results):
-    aggregator = MagicMock()
-    aggregator.search = AsyncMock(return_value="хиты поиска")
-    llm = _FakeLLM(results)
-    svc = FactCheckService(aggregator, llm, memory=None, tool_router=router)
-    return svc, llm
-
-
-def _tool_round(tool_output):
-    call = LLMToolCall(id="c1", name="dig_into_lore",
-                       arguments='{"query": "кто сказал"}')
-    return [LLMChatResult(content=None, tool_calls=[call],
-                          finish_reason="tool_calls"),
-            LLMChatResult(content=tool_output[1], tool_calls=None,
-                          finish_reason="stop")]
 
 
 class TestToolOutputAnchors:
-    @pytest.mark.asyncio
-    async def test_id_from_tool_output_kept(self):
+    """Direct contract of the legacy-fallback grounding helper."""
+
+    def _svc(self):
+        return FactCheckService(None, None)
+
+    def test_id_from_tool_output_kept(self):
         tag = "[01.01.2024 | Ваня | fact:777]"
-        verdict = f"по данным {tag} это правда"
-        router = _ToolRouter(f"нашёл: {tag} Ваня подтвердил")
-        svc, _llm = _service(router, results=_tool_round((None, verdict)))
-        result = await svc.check_claim("проверь факт", chat_id=-100)
-        assert "fact:777" in result
+        out = self._svc()._finalize_text(
+            f"по данным {tag} это правда", True,
+            f"нашёл: {tag} Ваня подтвердил", "", "")
+        assert "fact:777" in out
 
-    @pytest.mark.asyncio
-    async def test_phantom_id_still_stripped(self):
-        # В tool-выводе id=555, а модель выдумала id=999.
-        router = _ToolRouter("[01.01.2024 | Ваня | fact:555] подтверждение")
-        verdict = "ссылка [01.01.2024 | Ваня | fact:999] не существует"
-        svc, _llm = _service(router, results=_tool_round((None, verdict)))
-        result = await svc.check_claim("проверь факт", chat_id=-100)
-        assert "fact:999" not in result
+    def test_phantom_id_still_stripped(self):
+        tag = "[01.01.2024 | Ваня | fact:555]"
+        out = self._svc()._finalize_text(
+            "ссылка [01.01.2024 | Ваня | fact:999] не существует", True,
+            f"{tag} подтверждение", "", "")
+        assert "fact:999" not in out
 
-    @pytest.mark.asyncio
-    async def test_no_tool_context_keeps_old_behavior(self):
-        # Без tool-вызова (роутер не дёргается) валидных tool-якорей нет:
-        # тег, которого нет в user-контексте, вырезается как раньше.
-        router = _ToolRouter("не используется")
-        svc, _llm = _service(router, results=[
-            LLMChatResult(content="ссылка [01.01.2024 | Ваня | fact:777]",
-                          tool_calls=None, finish_reason="stop")])
-        result = await svc.check_claim("проверь факт", chat_id=-100)
-        assert "fact:777" not in result
-# P0-OBSOLETE-LEGACY-TESTS: legacy tool-loop check_claim path removed by P0; active structured semantic path covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy tool-loop check_claim path removed by P0; active structured semantic path covered by test_p0_r05_fc_semantics.py")
+    def test_no_tool_context_keeps_old_behavior(self):
+        out = self._svc()._finalize_text(
+            "ссылка [01.01.2024 | Ваня | fact:777]", False, "", "", "")
+        assert "fact:777" not in out
+
+
+class TestActiveSemanticGrounding:
+    """P0 semantic contract: grounding comes from server-owned IDs/quotes."""
+
+    def test_foreign_evidence_and_missing_quote_rejected(self):
+        claims = [sem.SemanticClaim("c1", "Компания снизила выбросы на 10%.")]
+        doc = sem.build_evidence_document(
+            "doc-1", url="https://example.org/a", opened=True,
+            support="Компания снизила выбросы на 10%.")
+        # linked current-run evidence accepted
+        ok, _meta = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1",
+                "part_id": "part-1", "relation": "support",
+                "quote": "Компания снизила выбросы на 10%."}]},
+            claims=claims, documents=(doc,))
+        assert len(ok) == 1 and ok[0].relation == "support"
+        # foreign doc ID, invented quote and foreign URL are rejected
+        for bad in (
+                {"claim_id": "c1", "doc_id": "doc-999",
+                 "part_id": "part-1", "relation": "support",
+                 "quote": "Компания снизила выбросы на 10%."},
+                {"claim_id": "c1", "doc_id": "doc-1",
+                 "part_id": "part-1", "relation": "support",
+                 "quote": "выдуманная цитата"},
+                {"claim_id": "c1", "doc_id": "doc-1",
+                 "part_id": "part-1", "relation": "support",
+                 "quote": "Компания снизила выбросы на 10%.",
+                 "url": "https://foreign.example/x"},
+        ):
+            parsed, _ = sem.parse_assessment_payload(
+                {"assessments": [bad]}, claims=claims, documents=(doc,))
+            assert parsed == (), bad
+
+    def test_writer_verification_rejects_foreign_ids_and_unbound_segment(self):
+        payload = {"ok": True, "defects": [], "segments": [
+            {"text": "A. ", "claim_ids": ["c999"],
+             "evidence_ids": ["ev-999"]},
+            {"text": "B.", "claim_ids": [], "evidence_ids": ["ev-1"]}]}
+        v = sem.parse_verification_payload(
+            payload, "A. B.", known_claim_ids={"c1"},
+            known_evidence_ids={"ev-1"}, claim_evidence_map={"c1": {"ev-1"}})
+        assert v.ok is False
+        assert v.defects
