@@ -2673,3 +2673,128 @@ class TestR05EnvelopeLiveShape:
         # неподтверждённое утверждение не осталось в prose перед bullet
         non_empty = [line for line in visible.splitlines() if line.strip()]
         assert non_empty[0] == bullet_lines[0], non_empty
+
+
+class TestR05EnvelopeGuardAndBoundaries:
+    """Round-8 residuals after independent verification (B1 + nonblocking)."""
+
+    @pytest.mark.parametrize("position", ["first", "middle", "last"])
+    def test_ungrounded_lead_in_removed_in_any_position(
+            self, position, monkeypatch):
+        claim = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        lead = "Итого: суть новости верная, заголовок жизнеспособный."
+        fact_a = ("По сообщению пресс-службы судов, присяжные не установили "
+                  "события преступлений.")
+        fact_b = ("Приговор не вступил в законную силу; прокуратура сообщила "
+                  "о намерении обжаловать.")
+        if position == "first":
+            writer = f"{lead} {fact_a} {fact_b}"
+        elif position == "middle":
+            writer = f"{fact_a} {lead} {fact_b}"
+        else:
+            writer = f"{fact_a} {fact_b} {lead}"
+        result = _run_real_envelope(
+            monkeypatch, claim=claim,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            part_specs=(
+                {"needle": "оправдали 44-летнюю",
+                 "verdict": "insufficient_evidence"},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        visible = result.visible
+        low = visible.lower()
+        assert "суть новости верная" not in low, visible
+        assert "заголовок жизнеспособный" not in low, visible
+        assert "не установили события преступлений" in low, visible
+        assert "намерении обжаловать" in low, visible
+        assert "данных недостаточно" in low, visible
+
+    def test_reorder_normalizes_empty_separator_and_keeps_grounded_lead_in(
+            self, monkeypatch):
+        claim = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        writer = (
+            "Коротко: по сообщению пресс-службы судов, присяжные не "
+            "установили события преступлений. "
+            "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
+        )
+        result = _run_real_envelope(
+            monkeypatch, claim=claim,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            part_specs=(
+                {"needle": "оправдали 44-летнюю",
+                 "verdict": "supported",
+                 "quote": INTERFAX_SUPPORT_QUOTE},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        visible = result.visible
+        low = visible.lower()
+        assert "коротко:" in low, visible
+        assert "присяжные на камчатке оправдали 44-летнюю опекуншу" in low
+        assert "опекуншу.Коротко" not in visible
+        assert "преступлений.Присяжные" not in visible
+        # обе части предложения остались разделены пробелом/переносом
+        assert re.search(r"[.!?…]\s+Коротко", visible), visible
+        assert "пересказ. Коротко" in visible or "опекуншу —" not in visible
+
+    def test_normal_grounded_lead_in_is_preserved(self, monkeypatch):
+        claim = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        writer = (
+            "Коротко: по сообщению пресс-службы судов, присяжные оправдали "
+            "44-летнюю опекуншу."
+        )
+        result = _run_real_envelope(
+            monkeypatch, claim=claim,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            part_specs=(
+                {"needle": "оправдали 44-летнюю",
+                 "verdict": "supported",
+                 "quote": INTERFAX_SUPPORT_QUOTE},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        low = result.visible.lower()
+        assert "коротко:" in low, result.visible
+        assert "присяжные оправдали 44-летнюю опекуншу" in low
+
+    def test_standalone_reaction_and_plain_signature_not_claims(self):
+        base = "На Камчатке присяжные оправдали мать девочки."
+        for variant in (f"{base}\n\nНет слов.",
+                        f"{base}\n\nW — значит White.",
+                        f"{base} Нет слов."):
+            parts = tf.decompose_claim(_env_for(variant))
+            texts = [p.text for p in parts]
+            assert len(texts) == 1 and "оправдали" in texts[0], (variant, texts)
+        # явный вопрос о подписи её сохраняет (как и раньше)
+        units = _units(KAMCHATKA_POST,
+                       request_text="Кто автор подписи канала?")
+        assert any("white" in u.text.lower() for u in units)
+
+    def test_unrelated_opened_page_does_not_become_opened_supports(
+            self, monkeypatch):
+        claim = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        unrelated_url = "https://eastrussia.example/news/opekun"
+        block = _pack(
+            "На Камчатке оправдали опекуншу по делу о смерти ребенка",
+            "Присяжные оправдали 44-летнюю опекуншу на Камчатке.",
+            unrelated_url, date="2026-12-16")
+        page = ("<html><body><article><p>На Камчатке почти пять лет назад "
+                "верфь спустила на воду судно для северного завоза.</p>"
+                "<p>Мать одного из заказчиков сообщила о сроках.</p>"
+                "</article></body></html>")
+        monkeypatch.setattr(
+            safe_fetch.SafeFetcher, "fetch_text",
+            lambda self, url, **kw: _page_map_async(
+                {unrelated_url: page})(url))
+        outcome = asyncio.run(fsp.run_retrieval(
+            _plan(claim), aggregator=PackAgg(default=block),
+            limits=_off_limits()))
+        cov = outcome.claims[0]
+        assert not any(ev.opened and ev.role == "supports"
+                       for ev in cov.evidence), cov.evidence
+        assert all(not ev.opened for ev in cov.evidence), cov.evidence
+        assert cov.opened == 0

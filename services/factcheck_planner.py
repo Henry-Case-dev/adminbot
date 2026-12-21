@@ -1158,7 +1158,17 @@ def _looks_like_signature_block(block: str, request_text: str) -> bool:
         return False
     decorated = bool(_DECOR_PREFIX_RE.match(text))
     has_dash = bool(_SIGNATURE_DASH_RE.search(text))
-    return bool(decorated and (has_dash or len(words) <= 6))
+    # R05-FC (FC-02): подпись канала без ведущей декорации («W — значит
+    # White.») распознаётся по структурной форме короткой строки с тире и
+    # смешанными алфавитами/коротким латинским маркером, а не по словарю
+    # каналов. Явный вопрос о подписи обрабатывается выше и её сохраняет.
+    mixed_script = (bool(re.search(r"[A-Za-z]", text))
+                    and bool(re.search(r"[А-Яа-яЁё]", text)))
+    short_mark = bool(re.search(
+        r"(?:^|\s)[A-Za-z0-9]{1,3}\s*[—–|-]\s*", text))
+    signature_shape = bool(has_dash and (mixed_script or short_mark))
+    return bool((decorated or signature_shape)
+                and (has_dash or len(words) <= 6))
 
 
 def _looks_like_promo_block(block: str, request_text: str) -> bool:
@@ -1376,11 +1386,15 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
         for index, frag in enumerate(fragments):
             keys = frag_keys[index]
             text = frag["text"]
+            sentence_count = int(frag.get("sentence_count") or 1)
+            sentence_index = int(frag.get("sentence_index") or 0)
+            short_tail = bool(
+                (sentence_count > 1
+                 and sentence_index == sentence_count - 1)
+                or (sentence_count == 1
+                    and index == len(fragments) - 1))
             if (str(frag.get("kind") or "") in ("paragraph", "text", "heading")
-                    and index > 0
-                    and int(frag.get("sentence_count") or 1) > 1
-                    and int(frag.get("sentence_index") or 0)
-                    == int(frag.get("sentence_count") or 1) - 1
+                    and index > 0 and short_tail
                     and len((frag.get("source_fragment") or "").split()) <= 3
                     and 1 <= len(keys) <= 2
                     and all(key_counts.get(k, 0) <= 1 for k in keys)
@@ -3063,6 +3077,47 @@ def _score_passage(window: str, tokens: tuple[str, ...]) -> int:
         if term_key(token_low) in stemmed:
             score += 1
     return score
+
+
+def _passage_matches_claim(passage: str, claim) -> bool:
+    """R05-FC (FC-03): открытый текст действительно относится к тезису.
+
+    Совпадение только по коротким/общим словам («мать», «год», «почти»,
+    «5») у посторонней статьи на сайте не делает её доказательством.
+    Требуем не менее двух содержательных терминов самой части (для короткого
+    тезиса — всех доступных) ИЛИ двух собственных структурных анкеров части
+    (сущность/иностр. термин/метрика, например Tesla + 12): это сохраняет
+    законный англоязычный якорный мост, но чужой регион/контекст материала
+    сам по себе доказательством не становится.
+    """
+    claim_text = str(getattr(claim, "text", claim) or "")
+    tokens = tuple(_claim_terms(claim_text, limit=None))
+    distinctive = tuple(t for t in tokens if len(str(t)) >= 5)
+    active = distinctive or tokens
+    required = min(2, len(active))
+    low = str(passage or "").lower().replace("ё", "е").replace(",", ".")
+    if required:
+        matched = sum(1 for token in active
+                      if str(token).lower().replace("ё", "е").replace(",", ".")
+                      in low)
+        if matched >= required:
+            return True
+    own_anchors: set[str] = set()
+    for source in (getattr(claim, "entities", ()) or (),
+                   getattr(claim, "foreign_terms", ()) or ()):
+        for value in source:
+            value_low = (str(value or "").strip().lower()
+                         .replace("ё", "е").replace(",", "."))
+            if len(value_low) >= 3:
+                own_anchors.add(value_low)
+    for metric in (getattr(claim, "metrics", ()) or ()):
+        for number in re.findall(r"\d+(?:[.,]\d+)?", str(metric or "")):
+            own_anchors.add(number.replace(",", "."))
+    if own_anchors:
+        own_matched = sum(1 for token in own_anchors if token in low)
+        if own_matched >= 2:
+            return True
+    return False
 
 
 def _claim_passage_from_html(html_text: str, *, claim=None,
@@ -4836,16 +4891,15 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                         if claim_passage:
                             passage = claim_passage
                         matched_meta["passage_matched"] = bool(claim_matched)
-                    if id(target_run) in extra_run_ids:
-                        # Связь по открытому документу с частью без своих
-                        # кандидатов — только при содержательном совпадении
-                        # тезиса с открытым текстом (не только общий регион/
-                        # дата/контекстный анкер материала).
-                        claim_tokens = tuple(_claim_terms(
-                            str(getattr(target_run.claim, "text", "")),
-                            limit=None))
-                        if _score_passage(passage, claim_tokens) < 2:
-                            continue
+                    # R05-FC (FC-03): открытая страница засчитывается как
+                    # прочитанное доказательство только при содержательном
+                    # совпадении с тезисом (не по одному общему региону/дате
+                    # из кандидата/snippet). Иначе оставляем сниппет как был:
+                    # посторонний текст (например, чужая статья на сайте) не
+                    # становится «supports».
+                    if document_html and not _passage_matches_claim(
+                            passage, target_run.claim):
+                        continue
                     target_primary = dataclasses.replace(
                         primary, support=passage or primary.support,
                         claims=(target_run.claim.claim_id,),

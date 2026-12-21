@@ -945,11 +945,7 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
     has_supported = any(str(b[1] or "") == "supported" for b in bindings)
     has_refuted = any(str(b[1] or "") == "refuted" for b in bindings)
     kept: list[dict] = []
-    sentences = _split_sentences_preserve(text)
-    non_empty_positions = [i for i, (sentence, _sep) in enumerate(sentences)
-                           if str(sentence).strip()]
-    last_position = non_empty_positions[-1] if non_empty_positions else -1
-    for position, (sentence, sep) in enumerate(sentences):
+    for sentence, sep in _split_sentences_preserve(text):
         trimmed = sentence.strip()
         if not trimmed:
             continue
@@ -963,13 +959,12 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         negative_voice = bool(_NEGATIVE_VERDICT_RE.search(trimmed))
         author_voice = bool(re.search(r"(?i)(?<!\w)автор\w*", trimmed))
         lead_in = bool(_LEAD_IN_RE.match(trimmed))
-        grounded_enough = (len(terms & corpus) / max(1, len(terms)) >= 0.6)
-        # Вводная строка в начале/середине — обычная Writer-речь (заголовок
-        # абзаца); недоказанный ЗАКЛЮЧИТЕЛЬНЫЙ итог с низким пересечением с
-        # проверенным материалом не становится оправданием противоречия
-        # статусам частей (FC-04, live 2.58.375).
-        grounded_lead_in = bool(
-            lead_in and (grounded_enough or position != last_position))
+        # FC-04 (live 2.58.375, B1 rerun): неподкреплённый colon lead-in не
+        # становится оправданием противоречия статусам частей НИ В ОДНОЙ
+        # позиции. «Опора» — реальное пересечение с проверенным корпусом
+        # (corpus включает подтверждённые passages и тексты частей), а не
+        # позиция предложения в ответе.
+        grounded_lead_in = bool(lead_in and (terms & corpus))
         speculation = bool(_SPECULATION_RE.search(trimmed))
         critique_heading = "критический разнос" in trimmed.lower()
         exact_part_support = bool(
@@ -1014,6 +1009,13 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
             continue
         if speculation and novel and not author_critique:
             continue
+        # Любая полностью неподкреплённая prose-констатация (не авторская
+        # критика и не согласованный verdict-voice) не переживает финальную
+        # проверку — независимо от позиции и наличия двоеточия.
+        if (len(terms) > 1 and not (terms & corpus)
+                and not author_critique and not exact_part_support
+                and not aligned_voice):
+            continue
         if len(novel) >= 4 and not author_critique and not grounded_lead_in \
                 and not exact_part_support \
                 and not (aligned_voice and verdict_only_bad) \
@@ -1041,6 +1043,17 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
     if ranks and min(ranks) < ranks[0]:
         order = sorted(range(len(kept)), key=lambda i: (ranks[i], i))
         kept = [kept[i] for i in order]
+    # Реордер переносит предложения вместе с их исходными разделителями;
+    # последнее предложение исходного текста имеет sep="" и при переносе
+    # вперёд склеило бы соседей. Сохраняем пунктуацию/сокращения, но
+    # нормализуем пустой/хвостовой разделитель.
+    for idx, item in enumerate(kept):
+        sep = str(item.get("sep") or "")
+        if idx < len(kept) - 1:
+            if not sep.strip():
+                item["sep"] = " "
+        elif not sep.strip():
+            item["sep"] = ""
     return kept
 
 
