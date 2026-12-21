@@ -1,3 +1,11 @@
+# P0 live-fix delta checks (base 33a27b8d6b703823ad7210b8b349a99cca3daad3)
+# Product/test diff-check: `git diff --check 33a27b8d6..HEAD -- services tests` -> exit 0.
+# Full-range diff-check on this commit originally failed due trailing whitespace in
+#   plans/features/r05-fc-p0/evidence/live-fix/pytest_voice01_baseline.txt;
+#   stripped in follow-up branch feature/p0-fc-live-fix2; exact full-range results
+#   are recorded under plans/features/r05-fc-p0/evidence/live-fix2/.
+# Protected paths (config/settings.py, services/factcheck_prompts.py, prompts/, AGENTS.md): empty diff.
+# Changed product/test files (base..original candidate de1baa6b2):
 services/factcheck_orchestrator.py
 services/factcheck_planner.py
 services/factcheck_renderer.py

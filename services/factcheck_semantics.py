@@ -100,6 +100,7 @@ def build_source_fragments(text: str, *,
 _DATE_PATTERN = (
     r"(?<!\d)(?:\d{4}-\d{2}-\d{2}|"
     r"\d{1,2}[./]\d{1,2}[./]\d{2,4})(?!\d)")
+_DATE_PATTERN_RE = re.compile(_DATE_PATTERN)
 _DATE_TOKEN_FULL_RE = re.compile(
     r"^(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})$")
 _NUM_TOKEN_RE = re.compile(
@@ -371,9 +372,7 @@ def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
                 or assertion.get("period")):
             problems.append("invalid_date")
         return (len(problems) == 0), problems
-    required = ["object", "metric", "value", "unit"]
-    if kind in ("rate", "change", "calculation"):
-        required.append("sign")
+    required = ["object", "metric", "value", "unit", "sign"]
     for field in required:
         value = assertion.get(field)
         if value is None:
@@ -1561,12 +1560,10 @@ def _source_contains_temporal(assertion: dict, kind: str,
 
 
 def _canon_source_text_dates(text: str) -> str:
-    out = str(text or "")
-    for raw in _DATE_PATTERN.findall(out):
-        canon = _canon_date_token(raw)
-        if canon:
-            out = out.replace(raw, canon, 1)
-    return out
+    def _repl(match) -> str:
+        raw = match.group(0)
+        return _canon_date_token(raw) or raw
+    return _DATE_PATTERN_RE.sub(_repl, str(text or ""))
 
 
 def _source_contains_quant(assertion: dict, kind: str,
@@ -1611,10 +1608,7 @@ def _contract_matches_temporal(assertion: dict, kind: str,
 
 
 def _effective_sign(entry: dict, kind: str) -> str:
-    sign = _sign_canon((entry or {}).get("sign"))
-    if sign:
-        return sign
-    return "=" if kind in ("quantity", "count") else ""
+    return _sign_canon((entry or {}).get("sign"))
 
 
 def _contract_matches_quant(assertion: dict, kind: str,
@@ -1673,6 +1667,13 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
     assertions keep strict value/unit/sign/subject/period/operands checks and
     server recomputation.  Support/partial evidence must contain the claimed
     number (or operands); refute evidence may cite a conflicting number.
+
+    Scope boundary without an echoed model ``numeric_contract``: the server
+    enforces formal numeric value/unit presence (and computed operands) in the
+    quoted source; semantic subject/object/metric/period correspondence is
+    owned by the model's assessment relation (code never compares surface
+    words/stems).  When a contract is echoed, all structured fields are
+    compared exactly to the claim assertion.
     """
     assertions = tuple(getattr(claim, "numeric_assertions", ()) or ())
     if not assertions:
@@ -1703,8 +1704,8 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                     continue
             if relation in ("support", "partial"):
                 if kind == "date":
-                    # Natural-language dates ("20 октября 1973") are not
-                    # formal numeric tokens; semantic assessment owns that
+                    # Natural-language dates without a formal numeric token
+                    # are not handled here; semantic assessment owns that
                     # form. Only reject when a formal date token is present
                     # in the source and differs from the claimed date.
                     formal = [m for m in mentions
@@ -2101,83 +2102,221 @@ def _temporal_mention_kind(mention: dict) -> str:
     return ""
 
 
-def _mention_verified_without_binding(mention: dict, claims_by_id: dict,
-                                      evidence_by_id: dict) -> bool:
-    """Formal server verification for an unbound Writer number.
+_RU_MONTH_PREFIXES = (
+    ("январ", 1), ("феврал", 2), ("март", 3), ("апрел", 4),
+    ("ма", 5), ("июн", 6), ("июл", 7), ("август", 8),
+    ("сентябр", 9), ("октябр", 10), ("ноябр", 11), ("декабр", 12),
+)
+_RU_MONTH_TOKEN = (
+    r"(?:январ\w*|феврал\w*|март\w*|апрел\w*|ма[йя]\w*|июн\w*|"
+    r"июл\w*|август\w*|сентябр\w*|октябр\w*|ноябр\w*|декабр\w*)")
+_DAY_MONTH_RE = re.compile(
+    r"^\s*(?:-?го)?\s*[.,]?\s*(?P<month>" + _RU_MONTH_TOKEN
+    + r")(?:\s+(?P<year>\d{4})(?!\d))?", re.IGNORECASE)
 
-    A number mention does not need an echoed model binding when its value and
-    unit already occur in a current-run claim assertion or opened evidence
-    source, or as a verified temporal component (year/day/month).  Invented
-    or altered numbers still fail and require an explicit binding.
+_CLAIM_TEMPORAL_FIELDS = (
+    "period", "period_text", "timeframe", "valid_from", "valid_to",
+    "original_posted_at", "period_from", "period_to", "event_at")
+_EVIDENCE_TEMPORAL_FIELDS = ("published_at", "event_at", "date")
+
+
+def _ru_month_number(token: str) -> int:
+    value = _norm_ws(token).lower().replace("ё", "е")
+    for prefix, number in _RU_MONTH_PREFIXES:
+        if value.startswith(prefix):
+            return number
+    return 0
+
+
+def _add_temporal_values(value, dates: set[str], years: set[str]) -> None:
+    if value is None or value == "":
+        return
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            import datetime
+            dt = datetime.datetime.fromtimestamp(
+                int(value), datetime.timezone.utc)
+            dates.add(dt.date().isoformat())
+            years.add(str(dt.year))
+        except Exception:
+            pass
+        return
+    text = str(value)
+    for raw in _DATE_PATTERN_RE.findall(text):
+        canon = _canon_date_token(raw)
+        if canon:
+            dates.add(canon)
+            years.add(canon[:4])
+    for raw in re.findall(r"(?<!\d)(\d{4})(?!\d)", text):
+        years.add(_canon_num(raw))
+
+
+def _claim_temporal_sets(claim) -> tuple[set[str], set[str]]:
+    dates: set[str] = set()
+    years: set[str] = set()
+    for field in _CLAIM_TEMPORAL_FIELDS:
+        value = _claim_get(claim, field, None)
+        if value is not None and value != "":
+            _add_temporal_values(value, dates, years)
+    for _idx, assertion in _valid_claim_assertions(claim):
+        if not isinstance(assertion, dict):
+            continue
+        kind = _numeric_assertion_kind(assertion)
+        if kind in ("year", "date"):
+            _add_temporal_values(
+                _assertion_temporal_value(assertion, kind), dates, years)
+        for field in ("period", "base"):
+            value = assertion.get(field)
+            if value is not None and value != "":
+                _add_temporal_values(value, dates, years)
+    return dates, years
+
+
+def _evidence_temporal_sets(row: dict) -> tuple[set[str], set[str]]:
+    dates: set[str] = set()
+    years: set[str] = set()
+    if not isinstance(row, dict):
+        return dates, years
+    for field in _EVIDENCE_TEMPORAL_FIELDS:
+        value = row.get(field)
+        if value is not None and value != "":
+            _add_temporal_values(value, dates, years)
+    return dates, years
+
+
+def _mention_scope_from_segments(mention: dict, final_text: str, segments):
+    if not segments:
+        return None
+    start = mention.get("start")
+    end = mention.get("end")
+    if start is None or end is None:
+        return None
+    segs = [s for s in segments
+            if isinstance(s, dict) and str(s.get("text") or "")]
+    if not segs:
+        return None
+    concat = "".join(str(s.get("text") or "") for s in segs)
+    if concat == str(final_text or ""):
+        offset = 0
+        for seg in segs:
+            text = str(seg.get("text") or "")
+            seg_start, seg_end = offset, offset + len(text)
+            offset = seg_end
+            if seg_start <= start and end <= seg_end and start < seg_end:
+                return seg
+        return None
+    cursor = 0
+    for seg in segs:
+        text = str(seg.get("text") or "")
+        seg_start = str(final_text or "").find(text, cursor)
+        if seg_start < 0:
+            continue
+        seg_end = seg_start + len(text)
+        cursor = seg_end
+        if seg_start <= start and end <= seg_end and start < seg_end:
+            return seg
+    return None
+
+
+def _mention_unbound_scope(mention: dict, final_text: str, segments, *,
+                           allowed_claims: set[str],
+                           allowed_evs: set[str],
+                           claims_by_id: dict,
+                           evidence_by_id: dict,
+                           link_map: dict) -> tuple[set[str], set[str]]:
+    if segments is not None:
+        seg = _mention_scope_from_segments(mention, final_text, segments)
+        if not isinstance(seg, dict):
+            return set(), set()
+        cids = {str(c) for c in (seg.get("claim_ids") or ())
+                if str(c) in allowed_claims and str(c) in claims_by_id}
+        eids = {str(e) for e in (seg.get("evidence_ids") or ())
+                if str(e) in allowed_evs and str(e) in evidence_by_id}
+    else:
+        # Direct callers without segments: only an unambiguous single
+        # claim/evidence scope is considered; never scan all current claims.
+        cids = (set(allowed_claims) if len(allowed_claims) == 1 else set())
+        eids = (set(allowed_evs) if len(allowed_evs) == 1 else set())
+    if link_map:
+        if cids:
+            linked: set[str] = set()
+            for cid in cids:
+                linked |= set(link_map.get(cid, set()))
+            eids &= linked
+        else:
+            linked = set()
+            for cid in allowed_claims:
+                linked |= set(link_map.get(cid, set()))
+            eids &= linked
+    return cids, eids
+
+
+def _mention_verified_without_binding(
+        mention: dict, *, final_text: str = "",
+        scoped_claim_ids=(), scoped_evidence_ids=(),
+        claims_by_id: dict | None = None,
+        evidence_by_id: dict | None = None) -> bool:
+    """Strictly scoped formal verification for an unbound temporal mention.
+
+    The model semantic binding owns quantitative/source-number correspondence
+    (object, metric, translation, paraphrase, sign, operands).  An unbound
+    mention can only be an own temporal value (year/date or a natural-language
+    day+month+year phrase) taken from the specific cited claim's structured
+    temporal assertion/period or the cited evidence's period field; there is
+    no global scan across other claims/evidence and no source-number or
+    computed-result bypass.
     """
     if not isinstance(mention, dict):
         return False
-    val = _canon_num(mention.get("value"))
-    unit = mention.get("unit") or ""
-    tokens: set[str] = set()
-    # Computed assertions need an explicit binding so operands/operation are
-    # rechecked; source-number presence alone is insufficient.
-    for claim in claims_by_id.values():
-        for _idx, assertion in _valid_claim_assertions(claim):
-            if str(assertion.get("operation") or "").strip():
-                try:
-                    a_val = abs(Decimal(_canon_num(assertion.get("value"))))
-                    m_val = abs(Decimal(val))
-                    if _values_equal_with_units(
-                            m_val, unit, a_val, assertion.get("unit", "")):
-                        return False
-                except Exception:
-                    pass
-    for claim in claims_by_id.values():
-        tokens |= _claim_period_tokens(claim)
-        for _idx, assertion in _valid_claim_assertions(claim):
-            kind = _numeric_assertion_kind(assertion)
-            if kind in ("year", "date"):
-                tval = _assertion_temporal_value(assertion, kind)
-                if tval:
-                    tokens.add(_canon_num(tval))
-                    tokens |= _timestamp_date_tokens(tval)
-                continue
-            if str(assertion.get("operation") or "").strip():
-                continue
-            try:
-                a_val = abs(Decimal(_canon_num(assertion.get("value"))))
-                m_val = abs(Decimal(val))
-                if _values_equal_with_units(
-                        m_val, unit, a_val, assertion.get("unit", "")):
-                    return True
-            except Exception:
-                pass
-        for src_val, src_unit in _formal_source_numbers(
-                str(_claim_get(claim, "text", "") or "")):
-            try:
-                m_val = abs(Decimal(val))
-                s_val = Decimal(src_val)
-                if _values_equal_with_units(m_val, unit, abs(s_val), src_unit):
-                    return True
-            except Exception:
-                pass
-    for row in evidence_by_id.values():
-        tokens |= _evidence_period_tokens(row)
-        support = str(row.get("support_full") or row.get("support") or "")
-        for src_val, src_unit in _formal_source_numbers(support):
-            try:
-                m_val = abs(Decimal(val))
-                s_val = Decimal(src_val)
-                if _values_equal_with_units(m_val, unit, abs(s_val), src_unit):
-                    return True
-            except Exception:
-                pass
-    canon_date = _canon_date_token(mention.get("raw") or mention.get("value"))
-    if canon_date and canon_date in tokens:
-        return True
+    claims_by_id = claims_by_id or {}
+    evidence_by_id = evidence_by_id or {}
+    dates: set[str] = set()
+    years: set[str] = set()
+    for cid in scoped_claim_ids or ():
+        claim = claims_by_id.get(str(cid))
+        if claim is None:
+            continue
+        c_dates, c_years = _claim_temporal_sets(claim)
+        dates |= c_dates
+        years |= c_years
+    for eid in scoped_evidence_ids or ():
+        row = evidence_by_id.get(str(eid))
+        if row is None:
+            continue
+        e_dates, e_years = _evidence_temporal_sets(row)
+        dates |= e_dates
+        years |= e_years
+    if not dates and not years:
+        return False
+    raw = str(mention.get("raw") or "")
+    canon_date = _canon_date_token(raw or mention.get("value"))
+    if canon_date:
+        return canon_date in dates
     kind = _temporal_mention_kind(mention)
-    if kind == "year" and val in tokens:
-        return True
-    # day/month components of verified dates are adequate for natural-language
-    # dates ("20 июля 1969") when the writer mention itself has no unit.
-    if not _unit_canon(unit) and val in tokens:
-        return True
+    if kind == "year":
+        return _canon_num(mention.get("value")) in years
+    # Natural-language date day component: generic
+    # formal date phrase parser, never a subject/stem/lexical gate.
+    val = _canon_num(mention.get("value"))
+    if not _unit_canon(mention.get("unit") or "") and re.fullmatch(
+            r"\d{1,2}", val):
+        day = int(val)
+        start = mention.get("start")
+        end = mention.get("end")
+        if 1 <= day <= 31 and start is not None and end is not None:
+            tail = str(final_text or "")[int(end):int(end) + 48]
+            match = _DAY_MONTH_RE.match(tail)
+            if match:
+                month = _ru_month_number(match.group("month"))
+                phrase_year = match.group("year")
+                for canon in dates:
+                    try:
+                        y, m, d = (int(x) for x in canon.split("-"))
+                    except Exception:
+                        continue
+                    if d == day and m == month and (
+                            not phrase_year or y == int(phrase_year)):
+                        return True
     return False
 
 
@@ -2213,7 +2352,8 @@ def validate_writer_numeric_attestation(
         final_text: str, numeric_bindings, *, claims=(),
         evidence_rows=(), assessments=(), metric_results=(),
         allowed_claim_ids=None, allowed_evidence_ids=None,
-        claim_evidence_map=None, require_all: bool = True
+        claim_evidence_map=None, require_all: bool = True,
+        segments=None
 ) -> tuple[bool, tuple[dict, ...]]:
     """Server-side integrity check of model numeric attestations.
 
@@ -2236,6 +2376,8 @@ def validate_writer_numeric_attestation(
             "unit": str(mention.get("unit") or ""),
             "explicit_sign": str(mention.get("explicit_sign") or ""),
             "is_date": bool(mention.get("is_date")),
+            "start": mention.get("start"),
+            "end": mention.get("end"),
         })
     if not mentions:
         for binding in bindings:
@@ -2286,10 +2428,21 @@ def validate_writer_numeric_attestation(
         mid = mention["mention_id"]
         rows = by_mention.get(mid, [])
         if not rows:
-            if enforce_all and not _mention_verified_without_binding(
-                    mention, claims_by_id, evidence_by_id):
-                defects.append(_numeric_defect(
-                    mention["raw"], "numeric mention has no verified binding"))
+            if enforce_all:
+                scoped_claims, scoped_evs = _mention_unbound_scope(
+                    mention, final_text, segments,
+                    allowed_claims=allowed_claims, allowed_evs=allowed_evs,
+                    claims_by_id=claims_by_id,
+                    evidence_by_id=evidence_by_id, link_map=link_map)
+                if not _mention_verified_without_binding(
+                        mention, final_text=final_text,
+                        scoped_claim_ids=scoped_claims,
+                        scoped_evidence_ids=scoped_evs,
+                        claims_by_id=claims_by_id,
+                        evidence_by_id=evidence_by_id):
+                    defects.append(_numeric_defect(
+                        mention["raw"],
+                        "numeric mention has no verified binding"))
             continue
         if len(rows) > 1:
             defects.append(_numeric_defect(

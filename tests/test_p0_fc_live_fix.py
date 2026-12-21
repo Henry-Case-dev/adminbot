@@ -108,9 +108,9 @@ def _retrieve(claim, blocks, assessor, *, max_queries=None):
 
 def test_numeric_kind_contract_sparse_temporal_vs_strict_quantity():
     assert sem.validate_numeric_assertion(
-        {"kind": "year", "value": 1961})[0] is True
+        {"kind": "year", "value": 1984})[0] is True
     assert sem.validate_numeric_assertion(
-        {"kind": "date", "value": "2026-12-18"})[0] is True
+        {"kind": "date", "value": "1991-04-05"})[0] is True
     assert sem.validate_numeric_assertion(
         {"kind": "year", "value": "не год"})[0] is False
     assert sem.validate_numeric_assertion(
@@ -129,12 +129,12 @@ def test_numeric_kind_contract_sparse_temporal_vs_strict_quantity():
 
 def test_year_and_quantity_assessments_without_echoed_contract_survive():
     year_claim = sem.SemanticClaim(
-        "c1", "Первый полёт человека в космос состоялся в 1961 году.",
-        numeric_assertions=({"kind": "year", "value": 1961},))
+        "c1", "Тестовое событие состоялось в 1984 году.",
+        numeric_assertions=({"kind": "year", "value": 1984},))
     out = _retrieve(
         year_claim,
-        {"Первый полёт человека в космос состоялся в 1961 году.":
-         "Первый полёт человека в космос состоялся в 1961 году.\n"
+        {"Тестовое событие состоялось в 1984 году.":
+         "Тестовое событие состоялось в 1984 году.\n"
          "https://example.org/a"},
         _assessor("", with_contract_for=lambda cl, part: []))
     assert out.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
@@ -182,26 +182,26 @@ def test_numeric_refute_may_cite_conflicting_number():
 
 def test_writer_temporal_attestation_accepts_verified_year_only():
     claim = sem.SemanticClaim(
-        "c1", "Открытие состоялось в 1973 году.",
-        numeric_assertions=({"kind": "year", "value": 1973},))
+        "c1", "Событие состоялось в 1984 году.",
+        numeric_assertions=({"kind": "year", "value": 1984},))
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Открытие состоялось в 1973 году.", [],
+        "Событие состоялось в 1984 году.", [],
         claims=(claim,), require_all=True)
     assert ok and not defects
     ok2, defects2 = sem.validate_writer_numeric_attestation(
-        "Открытие состоялось в 1972 году.", [],
+        "Событие состоялось в 1985 году.", [],
         claims=(claim,), require_all=True)
     assert not ok2 and defects2
 
 
 def test_writer_sparse_temporal_binding_matches_assertion():
     claim = sem.SemanticClaim(
-        "c1", "Открытие состоялось в 1973 году.",
-        numeric_assertions=({"kind": "year", "value": 1973},))
+        "c1", "Событие состоялось в 1984 году.",
+        numeric_assertions=({"kind": "year", "value": 1984},))
     binding = {"mention_id": "nm-1", "kind": "assertion", "claim_id": "c1",
-               "assertion_id": "c1:a0", "value": 1973}
+               "assertion_id": "c1:a0", "value": 1984}
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Открытие состоялось в 1973 году.", [binding], claims=(claim,))
+        "Событие состоялось в 1984 году.", [binding], claims=(claim,))
     assert ok, defects
 
 
@@ -451,27 +451,27 @@ def test_scope_deduplicates_identical_request_and_material():
 
 def test_natural_language_date_source_and_legacy_bare_year_shape():
     claim = sem.SemanticClaim(
-        "c1", "Официальное открытие состоялось 20 октября 1973 года.",
-        numeric_assertions=({"kind": "date", "value": "1973-10-20"},))
+        "c1", "Событие состоялось 11 февраля 1984 года.",
+        numeric_assertions=({"kind": "date", "value": "1984-02-11"},))
     assessment = sem.PassageAssessment(
         "c1", "doc-1", "part-1", "support", "совпадает",
-        quote="Официальное открытие состоялось 20 октября 1973 года.")
+        quote="Событие состоялось 11 февраля 1984 года.")
     assert sem.numeric_claim_problem(
         claim, assessment,
-        "Официальное открытие состоялось 20 октября 1973 года.") is None
+        "Событие состоялось 11 февраля 1984 года.") is None
     # Bare legacy year/date assertion without model kind does not get
     # rejected as an incomplete quantitative tuple.
-    assert sem.validate_numeric_assertion({"value": 1961})[0] is True
+    assert sem.validate_numeric_assertion({"value": 1984})[0] is True
     assert sem.validate_numeric_assertion(
-        {"value": "2026-12-18"})[0] is True
+        {"value": "1991-04-05"})[0] is True
 
 
 def test_support_plus_partial_sources_do_not_masquerade_as_conflict():
-    claim = sem.SemanticClaim("c1", "Событие произошло в 1961 году.")
+    claim = sem.SemanticClaim("c1", "Событие произошло в 1984 году.")
     blocks = {
-        "Событие произошло в 1961 году.":
-        "Событие произошло в 1961 году, детали уточняются.\nhttps://a.example/1\n\n"
-        "Событие произошло в 1961 году, но есть второстепенное отличие.\n"
+        "Событие произошло в 1984 году.":
+        "Событие произошло в 1984 году, детали уточняются.\nhttps://a.example/1\n\n"
+        "Событие произошло в 1984 году, но есть второстепенное отличие.\n"
         "https://b.example/2",
     }
 
@@ -592,17 +592,17 @@ def test_verifier_schema_defect_triggers_repair_not_blind_rejection():
 
 def test_writer_natural_language_date_mentions_verified_without_bindings():
     claim = sem.SemanticClaim(
-        "c1", "Официальное открытие состоялось 20 октября 1973 года.",
-        numeric_assertions=({"kind": "date", "value": "1973-10-20"},))
+        "c1", "Событие состоялось 11 февраля 1984 года.",
+        numeric_assertions=({"kind": "date", "value": "1984-02-11"},))
     evidence = ({"evidence_id": "ev-1",
-                 "support": "Официальное открытие состоялось 20 октября 1973 года.",
+                 "support": "Событие состоялось 11 февраля 1984 года.",
                  "opened": True},)
     ok, defects = sem.validate_writer_numeric_attestation(
-        "Официальное открытие состоялось 20 октября 1973 года.", [],
+        "Событие состоялось 11 февраля 1984 года.", [],
         claims=(claim,), evidence_rows=evidence, require_all=True)
     assert ok, defects
     ok2, defects2 = sem.validate_writer_numeric_attestation(
-        "Официальное открытие состоялось 21 октября 1973 года.", [],
+        "Событие состоялось 12 февраля 1984 года.", [],
         claims=(claim,), evidence_rows=evidence, require_all=True)
     assert not ok2 and defects2
 
@@ -629,3 +629,148 @@ def test_writer_computed_number_requires_explicit_binding():
     ok2, defects2 = sem.validate_writer_numeric_attestation(
         text, [binding], claims=(claim,), require_all=True)
     assert ok2, defects2
+
+def test_formal_date_conflict_rejects_without_crash():
+    claim = sem.SemanticClaim(
+        "c1", "Событие состоялось 11 февраля 1984 года.",
+        numeric_assertions=({"kind": "date", "value": "1984-02-11"},))
+    for source in ("Событие состоялось 1984-02-12.",
+                   "Событие состоялось 12.02.1984."):
+        for relation in ("support", "partial"):
+            assessment = sem.PassageAssessment(
+                "c1", "doc-1", "part-1", relation, "расхождение",
+                quote=source)
+            assert sem.numeric_claim_problem(
+                claim, assessment, source) == "numeric_not_in_specific_source"
+    match = sem.PassageAssessment(
+        "c1", "doc-1", "part-1", "support", "совпадает",
+        quote="Событие состоялось 1984-02-11.")
+    assert sem.numeric_claim_problem(
+        claim, match, "Событие состоялось 1984-02-11.") is None
+
+
+def test_run_retrieval_rejects_conflicting_formal_date_without_crash():
+    claim = sem.SemanticClaim(
+        "c1", "Событие состоялось 11 февраля 1984 года.",
+        numeric_assertions=({"kind": "date", "value": "1984-02-11"},))
+    blocks = {
+        "Событие состоялось 11 февраля 1984 года.":
+        "Событие состоялось 1984-02-12.\nhttps://example.org/date",
+    }
+    out = _retrieve(claim, blocks, _assessor(""))
+    assert out.claims[0].outcome != fsp.CLAIM_OUTCOME_CONFIRMED
+
+
+def test_writer_unbound_numbers_require_scoped_semantic_binding():
+    assertion = {
+        "kind": "quantity", "object": "Компания", "metric": "выбросы",
+        "value": 10, "unit": "%", "sign": "+", "period": "2024",
+        "base": "2023",
+    }
+    claim = sem.SemanticClaim(
+        "c1", "Компания снизила выбросы на 10% в 2024 году.",
+        numeric_assertions=({**assertion, "valid": True, "problems": []},))
+    ev1 = {"evidence_id": "ev-1", "url": "https://e/a", "opened": True,
+           "support": "Компания снизила выбросы на 10% в 2024 году."}
+    ev2 = {"evidence_id": "ev-2", "url": "https://e/b", "opened": True,
+           "support": "Другой завод снизил цены на 99%."}
+    for text in ("Компания снизила выбросы на 10% в 2024 году.",
+                 "Завод повысил инфляцию на 10%.",
+                 "Компания снизила выбросы на -10%.",
+                 "Завод снизил цены на 99%."):
+        ok, defects = sem.validate_writer_numeric_attestation(
+            text, [], claims=(claim,), evidence_rows=(ev1, ev2),
+            allowed_claim_ids={"c1"},
+            allowed_evidence_ids={"ev-1", "ev-2"},
+            claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
+        assert not ok and defects, text
+    # foreign number from another claim even when only c1 is allowed
+    claim2 = sem.SemanticClaim(
+        "c2", "Другой завод снизил цены на 99%.",
+        numeric_assertions=({
+            "kind": "quantity", "object": "Завод", "metric": "цены",
+            "value": 99, "unit": "%", "sign": "+", "valid": True,
+            "problems": []},))
+    ok, defects = sem.validate_writer_numeric_attestation(
+        "Завод снизил цены на 99%.", [], claims=(claim, claim2),
+        allowed_claim_ids={"c1"}, require_all=True)
+    assert not ok and defects
+    # computed result/operands are never accepted from unbound text
+    calc = sem.SemanticClaim(
+        "c1", "12% минус 10% равно 2%.",
+        numeric_assertions=({
+            "kind": "calculation", "object": "разница",
+            "metric": "проценты", "value": 2, "unit": "%", "sign": "+",
+            "operands": [{"value": 12}, {"value": 10}],
+            "operation": "subtract", "valid": True, "problems": []},))
+    for text in ("Разница составила 2%.", "Разница составила 12%.",
+                 "Разница составила 10%."):
+        ok, defects = sem.validate_writer_numeric_attestation(
+            text, [], claims=(calc,), require_all=True)
+        assert not ok and defects, text
+    # explicit semantic binding for own assertion/translation/paraphrase
+    text = "The company cut emissions by 10% in 2024."
+    bindings = [
+        {"mention_id": "nm-1", "kind": "assertion", "claim_id": "c1",
+         "assertion_id": "c1:a0", "object": "Компания",
+         "metric": "выбросы", "value": 10, "unit": "%", "sign": "+",
+         "period": "2024", "base": "2023"},
+        {"mention_id": "nm-2", "kind": "period", "claim_id": "c1",
+         "value": 2024, "unit": "year"},
+    ]
+    ok, defects = sem.validate_writer_numeric_attestation(
+        text, bindings, claims=(claim,), evidence_rows=(ev1,),
+        allowed_claim_ids={"c1"}, allowed_evidence_ids={"ev-1"},
+        claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
+    assert ok, defects
+
+
+def test_unbound_year_is_scoped_to_cited_claim_segment():
+    c1 = sem.SemanticClaim(
+        "c1", "Событие состоялось в 1984 году.",
+        numeric_assertions=({"kind": "year", "value": 1984},))
+    c2 = sem.SemanticClaim(
+        "c2", "Другое событие состоялось в 1991 году.",
+        numeric_assertions=({"kind": "year", "value": 1991},))
+    text = "Событие состоялось в 1984 году."
+    ok, defects = sem.validate_writer_numeric_attestation(
+        text, [], claims=(c1, c2), allowed_claim_ids={"c1", "c2"},
+        require_all=True,
+        segments=[{"text": text, "claim_ids": ["c1"], "evidence_ids": []}])
+    assert ok, defects
+    ok2, defects2 = sem.validate_writer_numeric_attestation(
+        text, [], claims=(c1, c2), allowed_claim_ids={"c1", "c2"},
+        require_all=True,
+        segments=[{"text": text, "claim_ids": ["c2"], "evidence_ids": []}])
+    assert not ok2 and defects2
+
+
+def test_quantity_and_count_require_explicit_sign():
+    for kind in ("quantity", "count"):
+        base = {"kind": kind, "object": "Компания", "metric": "выбросы",
+                "value": 10, "unit": "%"}
+        ok, problems = sem.validate_numeric_assertion(base)
+        assert not ok and "missing_sign" in problems, kind
+        ok2, problems2 = sem.validate_numeric_assertion(
+            {**base, "sign": "+"})
+        assert ok2 and not problems2, kind
+
+def test_numeric_claim_problem_no_contract_is_model_owned_and_contract_strict():
+    assertion = {"kind": "quantity", "object": "Компания",
+                 "metric": "выбросы", "value": 10, "unit": "%",
+                 "sign": "+", "period": "2024"}
+    claim = sem.SemanticClaim(
+        "c1", "Компания снизила выбросы на 10% в 2024 году.",
+        numeric_assertions=({**assertion, "valid": True, "problems": []},))
+    quote = "Завод снизил цены на 10%."
+    no_contract = sem.PassageAssessment(
+        "c1", "doc-1", "part-1", "support", "модель считает отношение верным",
+        quote=quote)
+    # Without an echoed contract the server checks formal number/unit presence;
+    # the supported relation owns subject/metric/period semantics.
+    assert sem.numeric_claim_problem(claim, no_contract, quote) is None
+    foreign_contract = {**assertion, "object": "Завод", "valid": True}
+    with_contract = sem.PassageAssessment(
+        "c1", "doc-1", "part-1", "support", "контракт чужой",
+        quote=quote, numeric_contract=(foreign_contract,))
+    assert sem.numeric_claim_problem(claim, with_contract, quote) is not None

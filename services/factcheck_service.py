@@ -3884,7 +3884,8 @@ class FactCheckService:
                             allowed_claim_ids=known_claims,
                             allowed_evidence_ids=known_evs,
                             claim_evidence_map=link_map,
-                            require_all=bool(require_numbers)))
+                            require_all=bool(require_numbers),
+                            segments=getattr(vres, "segments", None)))
                 else:
                     numeric_ok = True
             if vres is not None and vres.ok and numeric_ok:
@@ -5852,7 +5853,8 @@ class FactCheckService:
                             allowed_claim_ids=allowed_claim_ids,
                             allowed_evidence_ids=allowed_ev_ids,
                             claim_evidence_map=claim_ev_map,
-                            require_all=bool(_has_contract)))
+                            require_all=bool(_has_contract),
+                            segments=blocks))
                     if numeric_defects:
                         logger.warning(
                             "factcheck numeric | chat=%s | code=%s | "

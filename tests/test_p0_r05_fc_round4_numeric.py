@@ -115,7 +115,8 @@ def _envelope(claim_text):
 
 
 def _run_active(writer_text, claim_text, assertion, binding_builder, *,
-                claim_override=None, llm=None):
+                claim_override=None, llm=None,
+                evidence_text="Компания снизила выбросы на 10% в 2024 году."):
     claim = claim_override or _claim(claim_text, assertion=assertion)
     env = _envelope(claim_text)
     verdict = tf.TemporalVerdict(
@@ -135,7 +136,7 @@ def _run_active(writer_text, claim_text, assertion, binding_builder, *,
         outcome=fsp.CLAIM_OUTCOME_CONFIRMED, evidence=(ev,),
         citation_ids=("ev-1",))
     row = {"evidence_id": "ev-1", "url": "https://e/a",
-           "support": "Компания снизила выбросы на 10% в 2024 году.",
+           "support": evidence_text,
            "opened": True, "relation": "supports", "claim_part": "c1"}
     llm = llm or _ActiveLLM(writer_text, binding_builder)
     svc = fsvc.FactCheckService(aggregator=None, llm=llm)
@@ -845,3 +846,49 @@ def test_active_writer_rejects_foreign_iso_date_period():
     assert text == ""
     assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
     assert vout.get("rejected") is True
+
+@pytest.mark.parametrize(
+    "label,claim_text,writer_text,assertion,evidence_text",
+    [
+        ("wrong_subject",
+         "Компания снизила выбросы на 10% в 2024 году.",
+         "Завод повысил инфляцию на 10%.", ASSERTION_10, None),
+        ("wrong_negative_sign",
+         "Компания снизила выбросы на 10% в 2024 году.",
+         "Компания снизила выбросы на -10%.", ASSERTION_10, None),
+        ("foreign_evidence_number",
+         "Компания снизила выбросы на 10% в 2024 году.",
+         "Завод снизил цены на 99%.", ASSERTION_10,
+         "Другой завод снизил цены на 99%."),
+        ("computed_wrong_operand",
+         "12% минус 10% равно 2%.",
+         "Разница составила 12%.", {
+             "object": "разница", "metric": "проценты", "value": 2,
+             "unit": "%", "sign": "+",
+             "operands": [{"value": 12}, {"value": 10}],
+             "operation": "subtract"}, None),
+    ])
+def test_active_writer_unbound_mentions_reject_bypass_cases(
+        label, claim_text, writer_text, assertion, evidence_text):
+    kwargs = {}
+    if evidence_text is not None:
+        kwargs["evidence_text"] = evidence_text
+    text, llm, vout = _run_active(
+        writer_text, claim_text, assertion,
+        lambda mid, m: None, **kwargs)
+    steps = [s for s, _ in llm.calls]
+    assert "temporal_verbalize_repair" in steps, label
+    assert text == "", label
+    assert vout.get("rejected") is True, label
+
+
+def test_active_writer_own_unbound_year_accepted_without_repair():
+    assertion = {"kind": "year", "value": 1984}
+    text, llm, vout = _run_active(
+        "Событие состоялось в 1984 году.",
+        "Событие состоялось в 1984 году.",
+        assertion, lambda mid, m: None)
+    steps = [s for s, _ in llm.calls]
+    assert steps == ["temporal_verbalize", "semantic_verify_writer"]
+    assert text == "Событие состоялось в 1984 году."
+    assert not vout.get("rejected")

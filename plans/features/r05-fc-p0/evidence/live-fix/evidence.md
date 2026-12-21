@@ -122,20 +122,28 @@
 
 ## Deterministic verification
 
-- `pytest_affected_final.txt` (60 affected factcheck/fc/temporal/search/
-  acceptance/W17/prompt-core modules, excluding live): **1315 passed, 7 skipped**
-  (only pre-existing opt-in live/process skips).
-- `tests/test_p0_fc_live_fix.py`: **19 passed** independent mechanism tests
-  (numeric kind/source checks, temporal attestation, validator part
-  preservation, JSON newline/tolerance/retry, provenance chains, opened
-  provenance, human gaps, renderer dedupe/no truncation, support+partial
-  aggregation, basis preservation, verifier repair).
+- `pytest_affected_final.txt`: stored affected run over its exact 60-file
+  factcheck/fc/temporal/search/acceptance/W17/prompt-core set (excluding live):
+  **1315 passed, 7 skipped** (only pre-existing opt-in live/process skips).
+  Independent reviewer's 56-file suite (without prompt-pin modules tested
+  separately) recorded **1313 passed, 7 skipped**; both runs are green, the
+  counts differ because file sets differ. Prompt-pin tests separately: **28
+  passed** (or 13 for the two pin modules).
+- `tests/test_p0_fc_live_fix.py`: **19 passed** at this candidate (numeric
+  kind/source checks, temporal attestation, validator part preservation, JSON
+  newline/tolerance/retry, provenance chains, opened provenance, human gaps,
+  renderer dedupe/no truncation, support+partial aggregation, basis
+  preservation, verifier repair). Follow-up review fixes and tests are in
+  `../live-fix2/evidence.md`.
 - `tests/test_evol_w17_small_canon_reqs.py`: **15 passed**; prompt seals and
   factory set pin consistent (`seal_integrity()=={}`).
 - `compileall -q -f services tests`: exit 0 (`compileall.txt`).
-- Worktree `git diff --check 33a27b8d..HEAD` exit 0; changed-file list
-  recorded in `diff_check_full.txt`; protected paths unchanged per
-  `prompts_settings_unchanged.txt` (0 matches in diff).
+- Product paths `git diff --check 33a27b8d..HEAD -- services tests`: exit 0.
+  Full-range diff-check additionally found trailing whitespace in this
+  evidence log `pytest_voice01_baseline.txt`; stripped in the live-fix2
+  follow-up branch, and exact full-range checks are recorded in
+  `../live-fix2/`. Changed product/test file list is in `diff_check_full.txt`;
+  protected paths unchanged per `prompts_settings_unchanged.txt` (0 matches).
 - `test_asap_fc_voice01_verbalizer.py`: **6 failed, 34 passed** —
   pre-existing baseline debt unchanged (same 6); no new failure.
 
