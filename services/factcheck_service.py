@@ -410,9 +410,11 @@ def _accepts_kwarg(fn, name: str) -> bool:
 
 
 def _evidence_opening_index(retrieval) -> dict[str, bool]:
-    """``evidence_id → opened`` из claim coverage (FC-03.2): открывалась ли
-    страница источника в этом прогоне. Snippet без открытия — не то же
-    доказательство, что прочитанный документ; аналитик видит provenance."""
+    """``evidence_id → opened`` из claim coverage и фактически открытых
+    документов прогона (FC-03.2): snippet без открытия — не то же
+    доказательство, что прочитанный документ; аналитик видит provenance.
+    Документ считается открытым и тогда, когда семантическая оценка не
+    построила claim-связь (иначе успешный fetch выглядел бы opened=no)."""
     opened: dict[str, bool] = {}
     for claim in tuple(getattr(retrieval, "claims", ()) or ()):
         for item in tuple(getattr(claim, "evidence", ()) or ()):
@@ -421,6 +423,17 @@ def _evidence_opening_index(retrieval) -> dict[str, bool]:
                 continue
             opened[eid] = bool(opened.get(eid)) or bool(
                 getattr(item, "opened", False))
+    doc_opened = {
+        str(getattr(d, "url", "") or ""): bool(getattr(d, "opened", False))
+        for d in tuple(getattr(retrieval, "documents", ()) or ())
+        if str(getattr(d, "url", "") or "")
+    }
+    emap = getattr(retrieval, "evidence_map", None)
+    for ref in tuple(getattr(emap, "refs", ()) or ()):
+        eid = str(getattr(ref, "evidence_id", "") or "")
+        url = str(getattr(ref, "url", "") or "")
+        if eid and url in doc_opened and doc_opened[url]:
+            opened[eid] = True
     return opened
 
 
