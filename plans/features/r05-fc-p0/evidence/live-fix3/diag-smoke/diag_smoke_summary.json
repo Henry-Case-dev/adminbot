@@ -1,0 +1,436 @@
+{
+  "note": "Diagnostic smoke on candidate f0c456391 before live-fix3 code changes; public synthetic runner, max 4 cases. Preserves all outcomes including timeout/no-report A14.",
+  "cases": [
+    {
+      "case_id": "A1",
+      "status": "completed",
+      "runner_verdict": "PASS",
+      "factual_verdict": "supported",
+      "temporal_status": "old_but_valid",
+      "writer_verification_rejected": true,
+      "visible_chars": 655,
+      "visible_head": "Подтверждается\n\n• Юрий Гагарин первым облетел Землю в космосе в 1961 году — подтверждается: kprf.ru — пересказ, kprf.ru — пересказ, zemelka.ua — пересказ, giport.ru — пересказ, kojgorodok.ru — пересказ, hi-news.ru — пересказ, historyrussia.org — пересказ, znanierussia.ru — пересказ, авторская интерпретация — не прямое доказательство, se7en.ws — пересказ, loveread.ec — пересказ, научная статья, wiking.edu.pl — пересказ, xn--h1aagokeh.xn--p1ai — пересказ, научная статья, turkmenistan.gov.tm — перв",
+      "llm_steps": [
+        [
+          "subject_resolve",
+          "ok",
+          212
+        ],
+        [
+          "stage1",
+          "ok",
+          1938
+        ],
+        [
+          "semantic_assess_evidence",
+          "ok",
+          22654
+        ],
+        [
+          "temporal_verdict",
+          "ok",
+          1931
+        ],
+        [
+          "temporal_validator",
+          "ok",
+          387
+        ],
+        [
+          "temporal_verbalize",
+          "ok",
+          1869
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          7793
+        ],
+        [
+          "temporal_verbalize_repair",
+          "ok",
+          1914
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          7916
+        ]
+      ],
+      "evidence_rows": 23,
+      "opened_rows": 20,
+      "stage_trace": [
+        [
+          "target_resolve",
+          "success",
+          null
+        ],
+        [
+          "origin_date_resolve",
+          "success",
+          null
+        ],
+        [
+          "claim_decompose",
+          "success",
+          null
+        ],
+        [
+          "temporal_search",
+          "success",
+          "unified_retrieval"
+        ],
+        [
+          "evidence_validate",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "validated",
+          null
+        ],
+        [
+          "verbalize",
+          "skipped",
+          "temporal_fallback_mode"
+        ],
+        [
+          "provider_calls",
+          "success",
+          null
+        ],
+        [
+          "deliver",
+          "success",
+          null
+        ]
+      ],
+      "diagnostic_steps": [
+        "semantic_assess_evidence",
+        "temporal_verdict",
+        "temporal_validator",
+        "temporal_verbalize",
+        "semantic_verify_writer",
+        "temporal_verbalize_repair",
+        "semantic_verify_writer"
+      ],
+      "verifier_outputs": [
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 14,
+          "model_claim_ids": [
+            "c1"
+          ],
+          "numeric_bindings": 10
+        },
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 20,
+          "model_claim_ids": [
+            "c1"
+          ],
+          "numeric_bindings": 10
+        }
+      ]
+    },
+    {
+      "case_id": "A5",
+      "status": "completed",
+      "runner_verdict": "PASS",
+      "factual_verdict": "mixed",
+      "temporal_status": "current",
+      "writer_verification_rejected": false,
+      "visible_chars": 2461,
+      "visible_head": "Подтверждается частично\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет ",
+      "llm_steps": [
+        [
+          "subject_resolve",
+          "ok",
+          238
+        ],
+        [
+          "stage1",
+          "ok",
+          2506
+        ],
+        [
+          "semantic_assess_evidence",
+          "ok",
+          42565
+        ],
+        [
+          "temporal_verdict",
+          "ok",
+          4375
+        ],
+        [
+          "temporal_validator",
+          "ok",
+          345
+        ],
+        [
+          "temporal_verbalize",
+          "ok",
+          2057
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          9306
+        ],
+        [
+          "temporal_verbalize_repair",
+          "ok",
+          1989
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          4601
+        ]
+      ],
+      "evidence_rows": 14,
+      "opened_rows": 14,
+      "stage_trace": [
+        [
+          "target_resolve",
+          "success",
+          null
+        ],
+        [
+          "origin_date_resolve",
+          "success",
+          null
+        ],
+        [
+          "claim_decompose",
+          "success",
+          null
+        ],
+        [
+          "temporal_search",
+          "success",
+          "unified_retrieval"
+        ],
+        [
+          "evidence_validate",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "validated",
+          null
+        ],
+        [
+          "verbalize",
+          "success",
+          null
+        ],
+        [
+          "provider_calls",
+          "success",
+          null
+        ],
+        [
+          "deliver",
+          "success",
+          null
+        ]
+      ],
+      "diagnostic_steps": [
+        "semantic_assess_evidence",
+        "temporal_verdict",
+        "temporal_validator",
+        "temporal_verbalize",
+        "semantic_verify_writer",
+        "temporal_verbalize_repair",
+        "semantic_verify_writer"
+      ],
+      "verifier_outputs": [
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 21,
+          "model_claim_ids": [
+            "c1",
+            "c2"
+          ],
+          "numeric_bindings": 11
+        },
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 1,
+          "model_claim_ids": [
+            "c1",
+            "c2"
+          ],
+          "numeric_bindings": 6
+        }
+      ]
+    },
+    {
+      "case_id": "A8",
+      "status": "completed",
+      "runner_verdict": "PASS",
+      "factual_verdict": "refuted",
+      "temporal_status": "misleading_reuse",
+      "writer_verification_rejected": true,
+      "visible_chars": 833,
+      "visible_head": "Не подтверждается\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не пр",
+      "llm_steps": [
+        [
+          "subject_resolve",
+          "ok",
+          167
+        ],
+        [
+          "stage1",
+          "ok",
+          1987
+        ],
+        [
+          "semantic_assess_evidence",
+          "ok",
+          15248
+        ],
+        [
+          "temporal_verdict",
+          "ok",
+          1578
+        ],
+        [
+          "temporal_validator",
+          "ok",
+          315
+        ],
+        [
+          "temporal_verbalize",
+          "ok",
+          2277
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          13139
+        ],
+        [
+          "temporal_verbalize_repair",
+          "ok",
+          2365
+        ],
+        [
+          "semantic_verify_writer",
+          "ok",
+          5001
+        ]
+      ],
+      "evidence_rows": 11,
+      "opened_rows": 11,
+      "stage_trace": [
+        [
+          "target_resolve",
+          "success",
+          null
+        ],
+        [
+          "origin_date_resolve",
+          "success",
+          null
+        ],
+        [
+          "claim_decompose",
+          "success",
+          null
+        ],
+        [
+          "temporal_search",
+          "success",
+          "unified_retrieval"
+        ],
+        [
+          "evidence_validate",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "success",
+          null
+        ],
+        [
+          "verdict",
+          "validated",
+          null
+        ],
+        [
+          "verbalize",
+          "skipped",
+          "temporal_fallback_mode"
+        ],
+        [
+          "provider_calls",
+          "success",
+          null
+        ],
+        [
+          "deliver",
+          "success",
+          null
+        ]
+      ],
+      "diagnostic_steps": [
+        "semantic_assess_evidence",
+        "temporal_verdict",
+        "temporal_validator",
+        "temporal_verbalize",
+        "semantic_verify_writer",
+        "temporal_verbalize_repair",
+        "semantic_verify_writer"
+      ],
+      "verifier_outputs": [
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 24,
+          "model_claim_ids": [
+            "c1"
+          ],
+          "numeric_bindings": 19
+        },
+        {
+          "ok": true,
+          "model_defects": 0,
+          "segments": 22,
+          "model_claim_ids": [
+            "c1"
+          ],
+          "numeric_bindings": 0
+        }
+      ]
+    },
+    {
+      "case_id": "A14",
+      "status": "incomplete_no_report",
+      "reason": "runner operational timeout 2400s after assessment for A14; no report written",
+      "diagnostic_steps": [
+        "semantic_assess_evidence"
+      ],
+      "verifier_outputs": []
+    }
+  ]
+}

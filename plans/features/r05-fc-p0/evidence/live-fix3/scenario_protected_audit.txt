@@ -1,0 +1,14 @@
+== protected paths vs base
+== changed product/tests files
+services/factcheck_planner.py
+services/factcheck_renderer.py
+services/factcheck_semantics.py
+services/factcheck_service.py
+services/prompt_registry.py
+services/temporal_factcheck.py
+tests/test_asap_fc_voice01_verbalizer.py
+tests/test_expression_isolation_followup.py
+tests/test_p0_fc_live_fix3.py
+tests/test_p0_prompts_core.py
+== hidden/P0 scenario terms audit in changed product/tests
+NONE

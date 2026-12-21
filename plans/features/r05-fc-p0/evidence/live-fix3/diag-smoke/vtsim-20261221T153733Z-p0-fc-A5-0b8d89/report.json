@@ -1,0 +1,1781 @@
+{
+  "case_id": "A5",
+  "run_id": "vtsim-20261221T153733Z-p0-fc-A5-0b8d89",
+  "run_dir": "/tmp/p0-fc-livefix3-MAW4eD/out-diag/vtsim-20261221T153733Z-p0-fc-A5-0b8d89",
+  "started_at": "2026-12-21T15:37:33.858079+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix3-MAW4eD/code",
+    "commit": "f0c4563918a4f2c3b39685a754e7211251660edb",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix3-MAW4eD/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix3-MAW4eD/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T15:51:37.965997+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается частично</b>\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — <a href=\"https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — пересказ, пресс-релиз — не прямое доказательство, <a href=\"https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet\">factsmate.com</a> — пересказ, <a href=\"https://note.com/lyco_pene/n/nbc4db38430d5?hl=en\">note.com</a> — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. <a href=\"https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html\">bolshoyvopros.ru</a> — пересказ\n2. <a href=\"https://tech.wikireading.ru/15002\">tech.wikireading.ru</a> — пересказ\n3. <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ\n4. <a href=\"https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html\">bolshoyvopros.ru</a> — пересказ\n5. <a href=\"https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all\">imd-explorer.up.railway.app</a> — пересказ\n6. <a href=\"https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917\">cosmoinsider.com</a> — пересказ\n7. <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ\n8. <a href=\"https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9\">ru.wikinews.org</a> — пересказ\n9. <a href=\"https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html\">hi-news.ru</a> — пересказ",
+    "visible_text": "Подтверждается частично\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — iau.org — пересказ, пресс-релиз — не прямое доказательство, factsmate.com — пересказ, note.com — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. bolshoyvopros.ru — пересказ\n2. tech.wikireading.ru — пересказ\n3. thespaceway.info — пересказ\n4. bolshoyvopros.ru — пересказ\n5. imd-explorer.up.railway.app — пересказ\n6. cosmoinsider.com — пересказ\n7. eg.ru — пересказ\n8. ru.wikinews.org — пересказ\n9. hi-news.ru — пересказ",
+    "chunks": [
+      "<b>Подтверждается частично</b>\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — <a href=\"https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — пересказ, пресс-релиз — не прямое доказательство, <a href=\"https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet\">factsmate.com</a> — пересказ, <a href=\"https://note.com/lyco_pene/n/nbc4db38430d5?hl=en\">note.com</a> — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. <a href=\"https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html\">bolshoyvopros.ru</a> — пересказ\n2. <a href=\"https://tech.wikireading.ru/15002\">tech.wikireading.ru</a> — пересказ\n3. <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ\n4. <a href=\"https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html\">bolshoyvopros.ru</a> — пересказ\n5. <a href=\"https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all\">imd-explorer.up.railway.app</a> — пересказ\n6. <a href=\"https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917\">cosmoinsider.com</a> — пересказ\n7. <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ\n8. <a href=\"https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9\">ru.wikinews.org</a> — пересказ\n9. <a href=\"https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html\">hi-news.ru</a> — пересказ"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается частично</b>\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — <a href=\"https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — пересказ, пресс-релиз — не прямое доказательство, <a href=\"https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet\">factsmate.com</a> — пересказ, <a href=\"https://note.com/lyco_pene/n/nbc4db38430d5?hl=en\">note.com</a> — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. <a href=\"https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html\">bolshoyvopros.ru</a> — пересказ\n2. <a href=\"https://tech.wikireading.ru/15002\">tech.wikireading.ru</a> — пересказ\n3. <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ\n4. <a href=\"https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html\">bolshoyvopros.ru</a> — пересказ\n5. <a href=\"https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all\">imd-explorer.up.railway.app</a> — пересказ\n6. <a href=\"https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917\">cosmoinsider.com</a> — пересказ\n7. <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ\n8. <a href=\"https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9\">ru.wikinews.org</a> — пересказ\n9. <a href=\"https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html\">hi-news.ru</a> — пересказ",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797868297,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается частично\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — iau.org — пересказ, пресс-релиз — не прямое доказательство, factsmate.com — пересказ, note.com — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. bolshoyvopros.ru — пересказ\n2. tech.wikireading.ru — пересказ\n3. thespaceway.info — пересказ\n4. bolshoyvopros.ru — пересказ\n5. imd-explorer.up.railway.app — пересказ\n6. cosmoinsider.com — пересказ\n7. eg.ru — пересказ\n8. ru.wikinews.org — пересказ\n9. hi-news.ru — пересказ",
+        "content_ref": null,
+        "content_hash": "9df4b322796afb0f76f38d94e66f610e2e318ef6ddcc4276f3c1c825ae7d2748",
+        "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797868297
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-4216a659a18d497b",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "5162cc75aa65ff0c265cf7b5f0884165cd9d7b0fbde9d96624a7ae1cf3bff55a",
+      "claim_text": "Плутон исключили из Солнечной системы в 2006 году. С тех пор он вообще не планета",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797867453,
+      "original_published_at": 1797867453,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797867468,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "mixed",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 1136073600,
+        "precision": "interval",
+        "to": null
+      },
+      "verdict_text": "Бля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся",
+      "verdict_uncertainty": {
+        "summary": "c1 опровергнут всеми доступными источниками: МАС не исключал Плутон из Солнечной системы, а только перевёл из категории планет в карликовые планеты. c2 подтверждён официальной позицией МАС (резолюции 5A/6A, 24.08.2006), но имеются научные дискуссии (геофизическое определение планеты, позиции некоторых астрономов и НАСА), поэтому «вообще не планета» верно в смысле официальной таксономии МАС, а не как абсолютный физический факт. Даты публикации некоторых второстепенных источников не определены (date_parse_failed), но первоисточник (пресс-релиз МАС) датирован 24 августа 2006 года. Конфликта дат между метаданными Telegram и источниками не выявлено.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1",
+              "c2"
+            ],
+            "evidence_ids": [
+              "ev-6",
+              "ev-9",
+              "ev-10"
+            ],
+            "non_factual": false,
+            "text": "Бля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся"
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Плутон исключили из планет 2006 Международный астрономический союз официальный сайт решение",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "IAU Pluto reclassification 2006 dwarf planet official resolution",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Плутон всё ещё планета опровержение изменения статуса 2006",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797868297,
+      "updated_at": 1797868297,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": null,
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "support": "Sorry, something went wrong.\n\nWe're working on getting this fixed as soon as we can.\n\nGo back",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://note.com/lyco_pene/n/nbc4db38430d5?hl=en",
+      "support": "Can Pluto Return to Being a Planet? Counting the Conditions for Redefinition: A Critical Evaluation of Dynamical and Geophysical Definitions of Pluto's Planetary Status in Light of the New Horizons Mission Results\n\nChapter 1: The Dismantling of the Ninth Planet—An Anatomy of the 2006 IAU Resolution\n\nThe 2006 decision by the International Astronomical Union (IAU) to 'demote' Pluto from its planetary status was not a sudden event, but rather an inevitable conclusion following decades of discoveries that had distorted the traditional concept of a planet. While this decision was an attempt to resolve a taxonomic crisis in solar system astronomy, it also ignited new scientific and philosophical controversy. This chapter examines in detail the scientific background leading to the reclassification of Pluto, the voting process at the IAU General Assembly, and the inherent problems within that decision.\n\n1.1 The Situation Before 2006: A Crisis of Definition\n\nHistorically, the term 'planet' has been used not based on physical characteristics, but on observational features of apparent motion across the celestial sphere—namely, as a 'wanderer.' This cultural definition functioned adequately when the number of known objects in the solar system was small. However, when numerous asteroids, starting with Ceres, were discovered between Mars and Jupiter in the 19th century, the astronomical community faced its first classification crisis. These objects were initially considered planets, but as their numbers grew, they were reclassified into a new category called 'minor planets.'\n\nFrom the end of the 20th century to the beginning of the 21st, astronomy faced a similar but larger-scale crisis. Since the 1990s, numerous objects (TNOs: Trans-Neptunian Objects) began to be discovered in the Edgeworth-Kuiper Belt, a region of icy bodies extending beyond Neptune. These discoveries suggested that Pluto, discovered in 1930, was not an isolated object at the edge of the solar system, but merely one of the largest members of a vast population of icy bodies.\n\nThe decisive factor in this taxonomic tension was the 2005 discovery of 2003 UB313 (later Eris) by a team led by Dr. Michael Brown of the California Institute of Technology. Observations revealed that Eris was more massive than Pluto. This discovery forced the astronomical community into a binary choice: the fundamental question of whether to 'recognize Eris as the tenth planet or stop considering Pluto a planet.' This 'Eris problem' made the formulation of a scientific definition of a planet an unavoidable task that could no longer be postponed.\n\n1.2 The Prague General Assembly: Controversy and Division\n\nIn August 2006, the 26th IAU General Assembly held in Prague, Czech Republic, became the stage for addressing this historic challenge. For the IAU, which had been recognized as the international authority on celestial nomenclature since its founding in 1919, this was a critical juncture where its very raison d'être was being questioned.\n\nInitially, Resolution 5B, presented by the IAU's Planet Definition Committee, was more comprehensive, using physical characteristics—specifically, that an object 'has reached hydrostatic equilibrium (nearly round) shape due to its own gravity'—as the core criterion for a planet. Had this definition been adopted, the number of planets in the solar system would have increased from the traditional nine to twelve, with Ceres, Pluto and its largest moon Charon (as a double planet), and Eris newly added to the list of planets.\n\nHowever, this expansion proposal met with strong opposition from many astronomers. Concerns about increasing the number of planets indefinitely and opinions that dynamical roles should be prioritized erupted, leading to heated debate. As a result, the initial proposal was withdrawn, and a revised proposal was submitted that added a third criterion: 'has cleared the neighbourhood around its orbit,' a dynamical condition.\n\nThe vote held on the final day resulted in the overwhelming passage of this revised proposal, Resolution 5A, which became the IAU's current official definition of a planet. Meanwhile, Resolution 5B, which would have positioned dwarf planets as a subcategory of planets, was rejected by a wide margin of 91 votes against. This voting result created a clear separation, with the IAU's official stance being that 'dwarf planets are not planets.' Furthermore, through Resolution 6A, Pluto was classified as a dwarf planet and recognized as the archetype of a new category of trans-Neptunian objects.\n\nThis series of decisions can be described as a 'reactive' measure to resolve a classification problem. Rather than a universal classification system derived from the first principles of astronomy, it was a solution tailored to a specific situation—designed to prevent the disorderly increase of planets sparked by the Eris problem and to limit the number of planets in the solar system to a manageable eight. It is believed that the intentions of many astronomers to maintain taxonomic order, rather than making the classification system physically profound, were at work in the background.\n\n1.3 The Final Definition: A Clause-by-Clause Analysis of Resolution 5A\n\nThe three criteria for a planet adopted in IAU Resolution 5A are as follows:\n\n(a) is in orbit around the Sun\n\nThis is the simplest criterion, but it has the significant implication of limiting its scope to our solar system. Consequently, exoplanets and rogue planets that drift through the galaxy without being bound to a star are excluded from this definition.\n\n(b) has sufficient mass for its self-gravity to overcome rigid body forces so that it assumes a hydrostatic equilibrium (nearly round) shape\n\nThis is a geophysical criterion based on the intrinsic physical properties of the celestial body, distinguishing planets from irregularly shaped asteroids and comets. This criterion is a less controversial part that is shared with the geophysical definition described later.\n\n(c) has cleared the neighbourhood around its orbit\n\nThis is the dynamical criterion, cited as the primary reason why Pluto and other dwarf planets do not meet the criteria for a planet. It means that the object is the gravitationally dominant presence in its orbital region. However, the resolution text itself provides no quantitative indicators of what this 'clearing' specifically means, and its ambiguity became the target of intense criticism immediately afterward.\n\n1.4 Procedural and Scientific Controversy\n\nVoices questioning the procedural legitimacy of this decision process were also raised. The vote took place on the final day of the General Assembly, and since only a small fraction of all IAU members participated (less than 5% according to Dr. Alan Stern), there is criticism that it cannot be said to represent the consensus of the entire astronomical community.\n\nEven more serious is the bias in the expertise of the voters. Many IAU members are astronomers specializing in stars and galaxies, and the number of planetary scientists who study the physical properties of planets is relatively small. Planetary science has a high affinity with Earth science and tends to prioritize the geological complexity of celestial bodies over their dynamical roles. Therefore, it is pointed out that this vote was a result that heavily reflected the perspectives of astronomers specializing in dynamics, without sufficiently reflecting the opinions of planetary science experts.\n\nFurthermore, the rejection of Resolution 5B created a major semantic contradiction. The name 'dwarf planet' intuitively brings to mind a type of planet—that is, a small planet. This is an analogy similar to how a 'dwarf star' is a type of star. However, the IAU explicitly states that 'planets and dwarf planets are two different classes of celestial bodies,' and this linguistic twist continues to cause confusion not only in the general public but also in the scientific community. This contradiction is one of the main points of contention used by the camp supporting the geophysical definition to criticize the IAU definition as arbitrary and unscientific.\n\nChapter 2: The Geophysical Alternative—Redefining Planets by the Nature of the Celestial Body\n\nAs a backlash against the IAU's dynamical definition, the 'geophysical planet definition' is being advocated by many planetary scientists, centered on Dr. Alan Stern, the principal investigator of NASA's Pluto probe New Horizons. This definition encourages a fundamental ideological shift, arguing that the classification of celestial bodies should be based on the physical properties inherent to the body itself, rather than its location or surrounding environment.\n\n2.1 The Core of the Geophysical Definition\n\nThe proposed geophysical definition is concise and captures the physical essence: \"A planet is a sub-stellar mass body that has never undergone nuclear fusion and has sufficient self-gravity to assume a spheroidal shape (described by a triaxial ellipsoid), regardless of its orbital parameters.\"\n\nThe fundamental principle of this definition is that being a planet is an intrinsic characteristic determined by the body's mass and composition. The only physical boundary is whether the body's gravity can overcome its material strength to form a round shape (hydrostatic equilibrium). This definition can be simply paraphrased as \"a round object floating in space that is smaller than a star,\" making it intuitive and easy to understand. Most importantly, this definition is independent of location or orbit. A body that is a planet in one orbit remains a planet in any other orbit.\n\n2.2 Proponents and Their Rationale\n\nDr. Alan Stern and other strong supporters of this definition argue that this approach is more useful for planetary geologists. This is because reaching hydrostatic equilibrium roughly corresponds to the physical threshold at which a body becomes large and complex enough to undergo geological activities such as crustal deformation and volcanism.\n\nFurthermore, proponents point out that this definition has historical precedent and is already widely used by convention in the planetary science community. They note that at least 119 papers published in peer-reviewed academic journals implicitly use this geophysical definition, treating dwarf planets and large moons as \"worlds\" or \"planets.\" This also leads to the sociology-of-science argument that scientific definitions should not be decided by top-down voting by a central organization, but should emerge organically from the bottom up through the practices of experts.\n\n2.3 The Impact of Adoption: A Solar System of Over 110 Planets\n\nIf this geophysical definition were adopted, the number of planets in the solar system would increase dramatically. In addition to Pluto, Eris, and Ceres, which are currently classified as dwarf planets, all large round moons—such as Earth's Moon, Jupiter's Galilean moons, and Saturn's Titan—would be included as planets, bringing the total to over 110.\n\nProponents view this not as a flaw in the definition, but rather as an advantage. It shifts the paradigm from an education based on memorizing the names of a few bodies to \"comparative planetology,\" which classifies and compares diverse types of planets (terrestrial planets, gas giants, dwarf planets, planetary moons, etc.). This is similar to the approach of understanding elements within the system of the periodic table rather than memorizing them individually. In this framework, dwarf planets are positioned as a natural subclass of planets, just as giant planets are a subclass of planets.\n\nThis conflict reflects a clash of worldviews that goes beyond mere differences in classification. While the IAU definition is an astronomy-centered perspective that focuses on the dynamical role of a body—that is, what it does to its environment—the geophysical definition is a geology-centered perspective that focuses on the physical state of the body—that is, what it is. These two definitions serve the needs of researchers in different specialized fields, and the controversy surrounding Pluto can be said to be the surfacing of these differences in academic perspective.\n\nChapter 3: \"Clearing the Neighborhood\"—Verifying an Unquantified Barrier\n\nThe most controversial part of the IAU planetary definition, and the one that sealed Pluto's classification, is the third criterion: \"has cleared the neighborhood around its orbit.\" This qualitative expression drew much criticism due to its ambiguity, but subsequent research attempted to quantify it, showing that a clear dynamical divide exists between planets and other bodies. This chapter analyzes the interpretation of this criterion and the quantitative indicators that support it in detail.\n\n3.1 Ambiguity of the Criterion\n\nBecause the 2006 resolution did not specifically define \"clearing the neighborhood,\" criticism that it lacked scientific rigor arose immediately. Critics point out that no planet has a completely \"clean\" orbit. For example, Earth shares its orbit with numerous Near-Earth Objects (NEOs), and Jupiter has hundreds of thousands of Trojan asteroids at the Lagrangian points in its orbit.\n\nIn response, supporters of the IAU definition counter that this criticism is based on a misunderstanding of the criterion. This criterion does not require the orbit to be completely empty, but rather that the body is \"gravitationally dominant\" within its orbital zone. In other words, it refers to a state where the planet's mass overwhelmingly exceeds the total mass of all other bodies sharing its orbital zone.\n\n3.2 Quantifying Dominance: Planetary Discriminant\n\nSeveral metrics have been proposed to quantify this \"gravitational dominance.\"\n\nStern & Levison's Λ (Lambda)\n\nProposed in 2002, this parameter quantifies the ability of a celestial body to scatter smaller bodies from its orbital zone within the age of the solar system (Hubble time). The value of Λ is proportional to the square of the body's mass and inversely proportional to its orbital period (Λ ∝ M²/P)20. Bodies with a Λ value greater than 1 were termed \"überplanets,\" capable of clearing their orbits, while those with a value less than 1 were termed \"unterplanets,\" which cannot.\n\nSteven Soter's μ (Mu)\n\nProposed in 2006, this metric is called the \"planetary discriminant\" and is calculated based on observations. It is computed by dividing the mass of a candidate body by the total mass of all other bodies sharing its orbital zone (μ = M/m_zone)30. Soter proposed that a μ value exceeding 100 be used as a criterion for a planet.\n\nJean-Luc Margot's Π (Pi)\n\nThis more recently proposed metric is based purely on theory and can be calculated using only the mass of the star, the mass of the planet, and the semi-major axis, making it applicable to exoplanets as well.\n\n3.3 A Huge Divide: Differences by Orders of Magnitude\n\nWhen these metrics are applied to solar system bodies, a surprisingly clear and indisputable divide emerges. The eight bodies defined by the IAU as planets have Λ and μ values that exceed 1 and 100 by several orders of magnitude, respectively. On the other hand, all dwarf planets, including Pluto, Eris, and Ceres, have Λ and μ values that are several orders of magnitude below 1 and 100.\n\nFor example, while Earth's μ value is approximately 1.7 million, Pluto's μ is only about 0.077. This massive gap, spanning more than five orders of magnitude, is the quantitative basis for the IAU's third criterion. It demonstrates that the eight planets belong to a dynamically distinct class from all other bodies orbiting the Sun.\n\nFrom this perspective, the criterion of \"clearing the neighborhood\" can be interpreted as a proxy metric indicating the final outcome of the planetary formation process. Planets are bodies that have ultimately become the \"winners\" of their orbital regions during the process of growing by accumulating planetesimals within the protoplanetary disk. Bodies that have attained sufficient mass gravitationally dominate their regions by accreting, ejecting, or capturing remaining planetesimals as satellites. Metrics such as Λ and μ are mathematical expressions of this physical process. Therefore, in this dynamical framework, Pluto and Ceres are not \"failed planets,\" but rather massive protoplanets that remained in belt regions (the Kuiper Belt or the asteroid belt) where many similar bodies exist, without achieving the \"orbital dominance\" that marks the final stage of planetary formation.\n\nHowever, the success of this quantification ironically highlights the greatest weakness of the IAU definition. It relies on knowing the mass of all bodies within the orbital zone. While this is possible in our solar system, where detailed exploration is underway, it is impossible with current technology to detect small body populations like asteroid belts or Kuiper belts in extrasolar planetary systems. As a result, astronomers are effectively forced to apply a geophysical definition (orbiting a star, presumed round from mass, and not undergoing nuclear fusion) to exoplanets. This creates a significant taxonomic inconsistency, using different criteria for bodies within the solar system versus those outside it.\n\nChapter 4: Worlds Revealed—The Geological and Atmospheric Complexity of Pluto After New Horizons\n\nOn July 14, 2015, when NASA's New Horizons spacecraft flew by the Pluto system, the body transformed from a mere point of light in the corner of astronomy textbooks into a living, complex world. The data obtained from this exploration provided powerful and concrete evidence for the argument that Pluto should be considered a planet from a geophysical perspective.\n\n4.1 A Geologically Active World\n\nThe most shocking fact revealed by New Horizons was that Pluto is geologically extremely active. The conventional prediction that small icy bodies far from the Sun would have lost their internal heat long ago and be geologically \"dead\" worlds was completely overturned.\n\nSputnik Planitia\n\nIt is a vast plain of nitrogen ice, larger than the state of Texas, occupying the western side of Pluto's iconic heart-shaped region. No impact craters are visible on this plain, and its surface age is estimated to be only 10 million years or less. This is irrefutable evidence that geological activity is still ongoing. The ice forms a polygonal cell structure, slowly convecting like a 'lava lamp,' constantly renewing the surface with fresh material.\n\nCryovolcanoes and Tectonic Activity\n\nPluto's terrain is rich in variety, with water-ice mountains comparable in height to the Rocky Mountains and nitrogen glaciers observed flowing from the mountains onto the plains. Furthermore, multiple landforms identified as potential cryovolcanoes, which may have erupted material in the past, have been pinpointed. Additionally, the presence of extensional faults and rift zones spanning the entire planet tells the story of large-scale tectonic activity in the past.\n\nSubsurface Ocean\n\nThe formation and arrangement of Sputnik Planitia, along with the traces of widespread tectonic activity, strongly suggest the possibility that an ocean of liquid water is hidden beneath Pluto's thick icy crust. The latent heat released as this subsurface ocean slowly freezes, or the stress caused by volume expansion, may be the energy source for the observed active geological processes.\n\n4.2 Complex Layered Atmosphere\n\nNew Horizons revealed that Pluto has a thin yet surprisingly complex atmosphere. The main component is nitrogen, with trace amounts of methane and carbon monoxide.\n\nImages taken of Pluto with the sun behind it after the flyby showed a beautiful blue haze extending to an altitude of over 100 km. This blue color is due to complex organic particles called tholins, which are produced when ultraviolet light from the sun decomposes methane.\n\nEven more surprisingly, this haze is not uniform but forms a distinct structure of up to 20 layers. It is believed that this was formed by atmospheric gravity waves, caused by winds blowing over Pluto's mountainous regions, which concentrate haze particles at specific altitudes.\n\nIt was also discovered that the upper atmosphere is much colder than previously predicted. This has the effect of dramatically suppressing the rate at which the atmosphere escapes into space, explaining why Pluto has been able to maintain its atmosphere over a long period.\n\n4.3 Unique Satellite System\n\nThe probe also captured the first clear images of Pluto's five moons (Charon, Styx, Nix, Kerberos, and Hydra).\n\nThe largest moon, Charon, was found to be a complex world in its own right. A massive canyon crosses its equator, and while there are traces of its surface having been renewed by large-scale cryovolcanic activity in the past, it appears to be geologically inactive today. Because Charon is so large relative to Pluto (about half its diameter), this system is often referred to as a double planet.\n\nThe remaining four small moons were found to have irregular shapes, high reflectivity due to being covered in water ice, and chaotic rotations rather than being tidally locked to Pluto. This entire satellite system is thought to have been formed by a giant collision between Pluto and another celestial body in the early stages of the solar system's formation, which is similar to the theory of the formation of Earth's moon.\n\nThe discoveries of New Horizons created a fundamental tension in planetary classification. Dynamically, Pluto is a 'dwarf' existence that cannot dominate its orbit. However, geologically, it is a 'planet' with complexity and activity comparable to or exceeding that of larger planets. While the debate before 2015 was based primarily on theory and dynamics, the debate after the flyby shifted to how to resolve this contradiction of observed facts. Pluto has become the perfect test case, symbolizing the disconnect between dynamical and geophysical definitions.\n\nChapter 5: Pluto in Context—A Comparative Analysis Across the Solar System\n\nTo evaluate Pluto's suitability as a planet, it is essential to clarify its position through comparison with other celestial bodies in the solar system—planets, dwarf planets, and moons. By using the methods of comparative planetology, we can verify whether Pluto is a unique existence or representative of a more universal class of celestial bodies.\n\n5.1 Pluto vs. Terrestrial Planets (e.g., Mars)\n\nAlthough their compositions differ significantly (ice and rock vs. silicates and metals), Pluto exhibits geological processes similar to those seen on terrestrial planets. Pluto's vast nitrogen glaciers and traces of their flow are comparable to glaciation on Earth and Mars. In particular, 'chaotic terrain'—fractured and chaotically arranged blocky terrain—has been confirmed on both Pluto and Mars. While the formation mechanisms are likely different (sublimation of ice on Pluto, release of groundwater on Mars), it demonstrates that planetary-scale geological activity is not limited to the rocky planets of the inner solar system.\n\n5.2 Pluto vs. Other Dwarf Planets\n\nPluto is the largest known dwarf planet by diameter (2,377 km), slightly surpassing Eris (2,326 km), although Eris is more massive. The dwarf planets recognized by the IAU (Pluto, Eris, Haumea, Makemake, and Ceres) exhibit remarkable diversity. Haumea is a rapidly rotating ellipsoid, Ceres is a water-rich body located in the asteroid belt, and Eris is a high-density scattered disc object.\n\nTheir orbits are also highly diverse. While Pluto is a \"Plutino\" in a 2:3 orbital resonance with Neptune, other objects are classified as classical Kuiper Belt objects or scattered disc objects. All dwarf planets have larger orbital eccentricities and inclinations compared to the eight planets. This fact indicates that the \"dwarf planet\" category is a collection of physically highly diverse bodies grouped together by a single dynamical criterion.\n\n5.3 Pluto vs. Icy Moons (e.g., Triton, Europa)\n\nPluto shares many characteristics with Triton, Neptune's largest moon, which is thought to be a captured object from the Kuiper Belt. Both possess surfaces covered in nitrogen ice, thin nitrogen atmospheres, and evidence of recent geological activity (cryovolcanism).\n\nThe possibility of a subsurface ocean on Pluto places this body among the \"ocean worlds,\" such as Jupiter's moon Europa and Saturn's moon Enceladus. These bodies are considered primary targets in the search for extraterrestrial life, leading to the argument that Pluto should also be recognized as a body with similar potential.\n\nWhat becomes clear from these comparisons is the fact that solar system bodies are not neatly divided into two discrete classes of \"planet\" and \"non-planet,\" but rather form a spectrum where physical properties change continuously. Pluto is a crucial \"bridge\" body within this spectrum. It shares geological features with terrestrial planets, orbital characteristics with Kuiper Belt objects, and compositional features with icy moons. While the IAU's binary definition fails to capture this continuity, the geophysical definition, which establishes a broad \"planet\" category with many subtypes (dwarf planets, terrestrial planets, giant planets, planetary moons, etc.), can be said to more faithfully reflect the observed diversity of celestial bodies.\n\nChapter 6: The Path Forward—Toward Harmonizing Dynamics and Geophysics\n\nThe controversy surrounding Pluto's planetary status is not merely a classification problem for a single body, but one that questions the purpose and philosophy of scientific taxonomy itself. Now that New Horizons has proven Pluto to be a geologically complex and active world, the focus of the debate has shifted from the nature of Pluto to the nature of the definitions we should use. This chapter analyzes the current stalemate and considers the conditions for redefinition and future prospects.\n\n6.1 The Current Stalemate\n\nThe current situation is a kind of stalemate where two different definitions coexist. The IAU has shown no movement to officially revise the 2006 definition, and as the sole international authority on the naming of celestial bodies, its definition continues to maintain institutional legitimacy.\n\nOn the other hand, many planetary scientists, especially those specializing in planetary geology, continue to effectively use the geophysical definition in their daily research activities, paper writing, and education. This has created a schism where the definitions of fundamental terms differ between the closely related fields of astronomy and planetary science. This situation also brings confusion to the general public and educational settings, and the \"demotion of Pluto\" has transcended the framework of scientific debate, remaining deeply rooted as a cultural controversy.\n\n6.2 Paths to Resolution\n\nThere are several conceivable paths that could break this stalemate.\n\nRe-voting by the IAU\n\nThe possibility is low in the short term. Furthermore, many proponents of the geophysical definition argue that scientific classification should not be decided by a vote, and they oppose this approach itself.\n\nOrganic Acceptance\n\nThe possibility that the geophysical definition becomes widely used in academic papers, becoming a de facto standard. This is the approach advocated by Dr. Alan Stern and others, aiming for the IAU's official view to become obsolete over time and eventually serve as a historical footnote.\n\nEstablishment of a Dual Definition System\n\nJust as the word \"metal\" in astronomy is used with a different meaning than in metallurgy, the community might implicitly accept that the word \"planet\" also has different definitions depending on the context. A usage distinction might take root where a celestial body is considered a \"geophysical planet\" while simultaneously being a \"dynamical dwarf planet.\"\n\n6.3 The Challenge of Exoplanets\n\nThe biggest factor influencing the outcome of this controversy may lie outside our solar system. The discovery of thousands of exoplanets has made the need for a universal, physics-based definition of a planet more pressing than ever.\n\nAs mentioned above, the third criterion of the IAU definition, \"clearing the neighborhood around its orbit,\" is unverifiable for exoplanets with current technology. For this reason, the IAU itself has been forced to establish a separate working definition for exoplanets based on a de facto geophysical criterion (an upper mass limit of less than approximately 13 Jupiter masses, the threshold for deuterium fusion). This internal contradiction of using different definitions for objects inside and outside the solar system suggests the difficulty of maintaining a definition that relies solely on dynamics.\n\nAs research into exoplanets progresses and observations of smaller planets and their surrounding debris disks become possible, the importance of a universally applicable physical definition that does not depend on location or environment will only continue to grow. The practical necessity of classifying a vast number of exoplanets is highly likely to eventually influence the classification system of our own solar system, leading to a convergence toward a definition based more on physical essence.\n\n6.4 Conclusion: Is a Return to Planet Status Inevitable?\n\nFor Pluto to return to the IAU's official list as a \"planet,\" the IAU would need to either (a) retract the third criterion, (b) introduce a hierarchical structure that recognizes dwarf planets as a subcategory of planets (reconsidering the rejected Resolution 5B), or (c) adopt an entirely new definition.\n\nThanks to the New Horizons mission, the scientific evidence that Pluto is a geologically rich and active world has become unshakable. The current debate has shifted to a higher-level question: not what kind of object Pluto is, but what we seek from the act of scientific classification. It is a fundamental choice of values: do we prioritize the dynamical order of the solar system, or do we emphasize the geophysical complexity exhibited by individual celestial bodies? The final answer to this question may become clear on its own as our knowledge of our solar system deepens and our understanding of the countless unknown worlds that likely exist around distant stars progresses.\n\nReferences\n\n[Breaking News] Definition of Solar System Planets Determined - AstroArts, https://www.astroarts.co.jp/article/hl/a/4906\n\nWhat is a Planet? - NASA Science, https://science.nasa.gov/solar-system/planets/what-is-a-planet/\n\nWhat makes a planet? - Jean-Luc Margot | UCLA, https://seti.ucla.edu/jlm/epo/planet/planet.html\n\nCeres (dwarf planet) - Wikipedia, https://en.wikipedia.org/wiki/Ceres_(dwarf_planet)\n\nDwarf planet - Wikipedia, https://en.wikipedia.org/wiki/Dwarf_planet\n\nDefinition of Planets and Handling of Related Matters at the International Astronomical Union - Science Council of Japan, https://www.scj.go.jp/ja/info/kohyo/pdf/kohyo-20-t35-1.pdf\n\nOn the Definition of Solar System Planets and the Pluto Problem - Planetary Science Society of Japan, https://www.wakusei.jp/news/announce/2006/2006-08-24/\n\nHere's the Answer That Will Finally Settle the \"Is Pluto a Planet?\" Debate for Good (Yeah, Right) | Discover Magazine, https://www.discovermagazine.com/heres-the-answer-that-will-finally-settle-the-is-pluto-a-planet-debate-for-good-yeah-right-20\n\n2006: a space oddity – the great Pluto debate - The Guardian, https://www.theguardian.com/science/2016/may/01/2006-space-oddity-pluto-debate-row\n\nPluto is no longer a planet — or is it? - Science News Explores, https://www.snexplores.org/article/pluto-dwarf-planet-definition-iau-astronomy\n\nHow I Killed Pluto and Why It Had It Coming - YouTube, https://www.youtube.com/watch?v=7pbj_llmiMg\n\nDefinition of a Planet - Planetary Science Society of Japan, https://www.wakusei.jp/book/pp/2006/2006-4-02/2006-4-02.pdf\n\nOn the Definition of a Planet, https://www.asj.or.jp/jp/epo/lecture/item/2006aWatanabeS.pdf\n\nIAU definition of planet - Wikipedia, https://en.wikipedia.org/wiki/IAU_definition_of_planet\n\nPlanet Definition 2006 New Definition of Planet, https://fas.kaicho.net/tenshow/planet/planet2006/planet2006.htm\n\nIAU 2006 General Assembly: Result of the IAU Resolution votes ..., https://iauarchive.eso.org/news/pressreleases/detail/iau0603/\n\nDefinition Of A Planet - Universities Space Research Association, https://www.hou.usra.edu/meetings/planetcharacterization2024/presentations/Wednesday/1025_Lee.pdf\n\nDefinition of planet - Wikipedia, https://en.wikipedia.org/wiki/Definition_of_planet\n\nA planet is a sub-stellar mass body that has never undergone ..., https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf\n\nGeophysical definition of planet - Wikipedia, https://en.wikipedia.org/wiki/Geophysical_definition_of_planet\n\n(Re)-Defining Planets – the Fundamental Plane of Planets - arXiv, https://arxiv.org/html/2506.16063v2\n\nScientists make the case to restore Pluto's planet status - JHU Hub, https://hub.jhu.edu/2017/03/16/make-pluto-a-planet-again/\n\nIs Pluto a planet? It depends. - Astronomy Magazine, https://www.astronomy.com/science/is-pluto-a-planet-the-experts-break-it-down/\n\nPlanethood: A Debate - Smithsonian Magazine, https://www.smithsonianmag.com/air-space-magazine/plutos-planethood-what-now-9526781/\n\nLIVE! PSW 2409 A Planet Definition Debate - YouTube, https://www.youtube.com/watch?v=3AFtgZP6Aa8\n\nAn organically grown planet definition | Astronomy.com, https://www.astronomy.com/science/an-organically-grown-planet-definition/\n\nFighting for Pluto's Planet Title: Q & A With Planetary Scientist Alan Stern | Space, https://www.space.com/9594-fighting-pluto-planet-title-planetary-scientist-alan-stern.html\n\nPluto is no longer a planet - CNES, https://cnes.fr/en/folders/pluto-is-no-longer-a-planet\n\n(Re)-Defining Planets -- the Fundamental Plane of Planets - arXiv, https://arxiv.org/pdf/2506.16063\n\nWhat is a Planet? - arXiv, https://www.arxiv.org/pdf/astro-ph/0608359v5\n\nIs there an official definition of 'cleared the neighborhood around its orbit'? - Quora, https://www.quora.com/Is-there-an-official-definition-of-cleared-the-neighborhood-around-its-orbit\n\nClearing the neighbourhood - Wikipedia, https://en.wikipedia.org/wiki/Clearing_the_neighbourhood\n\nDwarf Planet, https://api.pageplace.de/preview/DT0400.9788132344827_A34052778/preview-9788132344827_A34052778.pdf\n\nA Quantitative Criterion for Defining Planets - ResearchGate, https://www.researchgate.net/publication/280330027_A_Quantitative_Criterion_for_Defining_Planets\n\nTen years after Pluto, New Horizons faces a new threat - The Planetary Society, https://www.planetary.org/articles/ten-years-after-pluto-new-horizons-faces-a-new-threat\n\nThe Geology of Pluto and Charon Through the Eyes of New Horizons - NASA Technical Reports Server (NTRS), https://ntrs.nasa.gov/api/citations/20170000011/downloads/20170000011.pdf\n\nI Heart Pluto (with Alan Stern) | WVXU, https://www.wvxu.org/podcast/looking-up/2025-06-02/i-heart-pluto-with-alan-stern\n\nNASA's New Horizons Team Reveals New Scientific Findings on Pluto - YouTube, https://www.youtube.com/watch?v=dWr29KIs2Ns\n\nPluto Revealed: Five New Science Papers Highlight Discoveries by New Horizons, https://www.americaspace.com/2016/03/21/pluto-revealed-five-new-science-papers-highlight-discoveries-by-new-horizons/\n\nTHE GEOLOGY OF PLUTO AND CHARON REVEALED BY NEW HORIZONS. J. R. Spencer1, J. M. Moore2, W. B. McKinnon3, S. A. Stern1, L. A. You, https://www.hou.usra.edu/meetings/lpsc2016/pdf/2440.pdf\n\nThe Geology of Pluto and Charon Through the Eyes of New Horizons - NASA Technical Reports Server (NTRS), https://ntrs.nasa.gov/citations/20170000011\n\n[1604.05702] The Geology of Pluto and Charon Through the Eyes of New Horizons - arXiv, https://arxiv.org/abs/1604.05702\n\nScience Highlights from NASA's New Horizons Mission - Johns Hopkins APL, https://www.jhuapl.edu/sites/default/files/2024-09/37-01-Weaver.pdf\n\nSpace Friday: Mars, Neptune, Pluto, and More! - California Academy of Sciences, https://www.calacademy.org/explore-science/space-friday-mars-neptune-pluto-and-more\n\nNew Horizons, https://www-ws.gov.taipei/001/Upload/439/relfile/21708/9097719/f0e33f2f-3497-4aaa-aab1-0f51a6679a4c.pdf\n\n[1604.05356] The Atmosphere of Pluto as Observed by New Horizons - arXiv, https://arxiv.org/abs/1604.05356\n\nPluto: Facts - NASA Science, https://science.nasa.gov/dwarf-planets/pluto/facts/\n\nThe atmosphere of Pluto as observed by New Horizons - SwRI Boulder Office, https://www2.boulder.swri.edu/~buie/biblio/pub102.pdf\n\nThe atmosphere of Pluto as observed by New Horizons | Request PDF - ResearchGate, https://www.researchgate.net/publication/299561306_The_atmosphere_of_Pluto_as_observed_by_New_Horizons\n\nThe Small Satellites of Pluto as Observed by New Horizons - ResearchGate, https://www.researchgate.net/publication/298918322_The_Small_Satellites_of_Pluto_as_Observed_by_New_Horizons\n\n15 Years Ago: New Horizons Launched to Pluto and Beyond - NASA, https://www.nasa.gov/history/15-years-ago-new-horizons-launched-to-pluto-and-beyond/\n\nGeology of solar terrestrial planets - Wikipedia, https://en.wikipedia.org/wiki/Geology_of_solar_terrestrial_planets\n\nPlanetary Evolution | Astronomy - Lumen Learning, https://courses.lumenlearning.com/suny-astronomy/chapter/planetary-evolution/\n\nMorphological comparison of blocks in chaos terrains on Pluto, Europa, and Mars | Request PDF - ResearchGate, https://www.researchgate.net/publication/341569540_Morphological_comparison_of_blocks_in_chaos_terrains_on_Pluto_Europa_and_Mars\n\nPluto is Geologically Active - TheSpacewriter.com, https://thespacewriter.com/wp/2015/07/17/pluto-is-geologically-active/\n\nDwarf Planets, https://lasp.colorado.edu/outerplanets/kbos_dwarfplanets.php\n\nPlanet Sizes and Locations in Our Solar System - NASA Science, https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/\n\nHow big is Pluto? New Horizons settles decades-long debate | Astronomy.com, https://www.astronomy.com/science/how-big-is-pluto-new-horizons-settles-decades-long-debate/\n\nDwarf Planets in Our Solar System | Canadian Space Agency, https://www.asc-csa.gc.ca/eng/astronomy/solar-system/dwarf-planets.asp\n\nDwarf Planets - | The Schools' Observatory, https://www.schoolsobservatory.org/learn/space/solar-system/dwarfs\n\nDwarf Planets - IAU Minor Planet Center, https://minorplanetcenter.net/dwarf_planets\n\nList of possible dwarf planets - Wikipedia, https://en.wikipedia.org/wiki/List_of_possible_dwarf_planets\n\nDwarf Planets in our Solar System | Royal Observatory, https://www.rmg.co.uk/stories/space-astronomy/dwarf-planets-pluto-ceres-haumea-makemake-eris\n\nPluto & Dwarf Planets - NASA Science, https://science.nasa.gov/dwarf-planets/\n\nAbout the Planets - NASA Science, https://science.nasa.gov/solar-system/planets/\n\nAlan Stern recounts first mission to Pluto, and gears up for next one - GeekWire, https://www.geekwire.com/2018/pluto-chasing-new-horizons-stern/",
+      "source_ref": null,
+      "published_at": 1761429225,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu",
+      "support": "Плутон хотят реабилитировать как планету\n\nМногострадальный Плутон снова может стать планетой. В 2006 году он лишился этого статуса из-за более жестких критериев. Тогда Международный астрономический союз (МАС) ввел три показателя: шаровидная форма, вращение вокруг Солнца и способность собственной гравитаций разогнать другие небесные тела из зоны своей орбиты. Так как вблизи Плутона наблюдались небесные тела пояса Койпера, его лишили звания планеты.\n\nОднако за Плутон вступились сотрудники Университета Центральной Флориды, говорится в пресс-релизе . Астрономы заявили, что третий критерий — о «зачистке» других небесных тел вблизи — не применяется исследователями. Ученые в своих работах зачастую называют планетами небесные тела, нарушающие этот принцип, например спутник Сатурна Титан и спутник Юпитера Европу.\n\nКритерий был назван астрономами ненадежным, так как около любой планеты пролегают орбиты небесных тел — астероидов, комет. Исходя из этого, американские ученые предложили снова отнести Плутон к числу планет, считая абсолютным критерием лишь форму шара. Астрономы из США подчеркнули, что у Плутона есть атмосфера из нескольких слоев и подземный океан, то есть он геологически столь же сложен, как и Земля, а значит, имеет право на звание планеты.",
+      "source_ref": null,
+      "published_at": 1536603461,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "support": "Астрономы лишили Плутон статуса планеты — слишком маленький\n\n24 августа 2006 года\n\nПлутон, считавшийся до сих пор самой отдаленной, девятой планетой Солнечной системы, отныне ею не является. Такое решение принял съезд Международного союза астрономов (МАС), проходивший 24 августа в столице Чехии - Праге. Таким образом число небесных тел, подпадающих под категорию планет, сократилось до восьми, сообщает CNN.\n\nПосле недели жарких споров 2,5 тысячи ученых-астрономов из 75 стран мира проголосовали за определение термина «планета», разработанное специальной комиссией. Отныне ею называется «шарообразное небесное тело, вращающееся вокруг Солнца, имеющее достаточную массу для обладания собственной силой тяготения».\n\nОсновной «проблемой» Плутона стала его орбита, пересекающаяся с Нептуном, а также вопрос о его спутниках. Плутон был открыт в 1930 году американским астрономом Клайдом Томбо. Его занесли в класс планет, поскольку считалось, что его размеры сопоставимы с Землей. В 1970-х, когда были открыты спутники Плутона, вопрос о его статусе оставался нерешенным. Некоторые астрономы относили его к «транс-Нептунам», маленьким, ледяным небесным телам, которые не включаются в категорию планет.\n\nТак в Солнечной системе осталось восемь планет - Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун. Одновременно была введена группа «планет-карликов», в число которых вошел Плутон, его крупный спутник Харон и некоторые другие массивные космические объекты. В отдельную категорию вписаны «менее крупные тела в Солнечной системе», к которой астрономы отнесли астероиды и кометы.\n\n- [#21 Плутон был в статусе планеты всего 76 лет] - [#1 Астрологи не готовы вслед за астрономами понизить статус Плутона] - [#3 В России к исключению Плутона отнеслись неоднозначно]\n\nНа ассамблее проходила бурная дискуссия по поводу «планет-карликов». Как сообщил ИТАР-ТАСС один из руководителей Астрономического института Академии наук Чехии Павел Сухан, согласие практически достигнуто в том, что к категории «планет-карликов» будут отнесены четыре планеты. «Обязательной характеристикой для планет является их шарообразная форма, - подчеркнул он. - Иные небесные тела под классификацию планет не подпадают».\n\n«Революционные решения в области астрономии», принятые на ассамблее МАС, которая 24 августа завершает работу в Праге, потребуют внесения необходимых изменении в программы и учебники школ и вузов.\n\nВ России к этому отнеслись неоднозначно\n\nМногие астрономы выражали недовольство тем, что разработка определения термина «планета» проходило в очень узком кругу, и основная масса участников съезда лишь недавно смогла ознакомиться с выработанными предложениями. Ранее российские астрономы неоднозначно оценивали вынесенную на обсуждение новую классификацию небесных тел.\n\n«Данная классификация более полно отражает нынешнее положение дел в астрономии, она учитывает информацию о небесных телах, накопленную за последние десятилетия благодаря появлению новых средств наблюдения», -заявила «Интерфаксу» доктор физико-математических наук,руководитель отдела Института астрономии Российской академии наук (РАН) Лидия Рыхлова, которая является членом МАС.\n\nПри этом Рыхлова высказала мнение, что «говорить о понижении статуса Плутона несправедливо». «Он как был, так и остается планетой. При этом ему отводится почетное место родоначальника нового подкласса - планет-карликов», - пояснила она. Ученый-астроном признала, что введение новой классификации небесных тел «потребует внесения изменений в учебники, но эти коррективы не будут значительными и это дело не сегодняшнего дня».\n\nМежду тем в Государственном астрономическом институте им.Штернберга (ГАИШ) МГУ считают предложенную МАС новую классификацию небесных тел «административным актом, не имеющим научного значения». «Это чисто административное решение. Оно не даст нам никаких новых знаний, не вызовет никакого прогресса в астрономии. Это классификация - чистая условность», - заявил «Интерфаксу» заведующий отделом небесной механики ГАИШ Николай Емельянов.\n\nАстрологи не готовы вслед за астрономами понизить статус Плутона\n\nРоссийские астрологи считают, что выделение Плутона и схожих с ним по характеристикам тел в отдельный разряд, получивших название «плутониды» или «карликовые планеты» никак не отразится на астрологических прогнозах.\n\n«Это чисто научная терминология, к материальной действительности это имеет мало какое отношение», - сказал в четверг ректор «Академии мировой астрологии и метаинформации», один из учредителей Союза профессиональных астрологов Борис Бойко.\n\nПо его словам, не все астрологи в своей работе используют Плутон, а те кто работают с ним, будут работать с ним и дальше. «Это все чисто научные трактовки, а к миру и нашей работе это имеет опосредованное отношение. Это вопрос исключительно терминологии», - сказал Бойко. «Хоть горшком назови, только в печку не ставь», - так астролог прокомментировал возможное изменение классификации небесных тел.\n\nС Бойко согласен и главный редактор газеты «Астролог» Владимир Копылов. «Не сама планета физически влияет, ее гравитация, существующее притяжение планет - в астрологии учитывается символизм, определенные ритмы движения планет и их образы для моделирования», - сказал Копылов в четверг.\n\nПо его мнению, изменения определения термина «планета» в отношении Плутона среди астрологов не должно произойти. «Я считаю, что нужно оставить все, как есть, и продолжить изучать влияние Плутона», - сказал Копылов.\n\nПо его словам, астрологи в своих предсказаниях зачастую используют математические точки в космическом пространстве, которые в материальном мире не имеют массы. Вместе с тем он сказал, что в мире существуют три группы астрологов, которые по-разному относятся к изменению терминологии в отношении Плутона.\n\nОдна группа считает, что необходимо пересмотреть влияние Плутона на жизнь людей и внести корректировки в астрологические прогнозы. Другая группа считает возможным опираться в своих анализах на математические точки, в которых расположен Плутон.\n\n«Третья группа говорит, что надо посмотреть, подумать, какие теперь новые тенденции появятся в нашей жизни и, соответственно, принять решение чуть позже», - сказал Копылов.\n\nПлутон был в статусе планеты всего 76 лет\n\nПлутон пребывал в статусе планеты 76 лет и стал первым небесным телом, которое этого статуса лишилось.\n\nПлутон, самая маленькая планета Солнечной системы, получила название по имени мифологического героя Плутона, бога подземного царства и смерти, носившего у греков также название Аид.\n\nСреднее расстояние до Плутона в 40 раз больше, чем от Солнца до Земли, а период обращения составляет 249 лет. Орбита его заметно вытянута, часть времени он находится даже ближе к Солнцу, чем Нептун.\n\nПлутон был обнаружен в 1930 году астрономом Клайдом Томбо в Лоуэлловской обсерватории штата Аризона. Его поиски велись 15 лет, так как существование транснептуновой планеты было предсказано еще Персивалем Лоуэллом по возмущениям в движении Урана и Нептуна. Эти расчеты оказались ошибочными, но по чистой случайности Плутон был обнаружен недалеко от предсказанного места.\n\nПлутон остается единственной из планет, которую ни разу не посещали космические аппараты. Даже характеристики этой планеты были известны лишь приблизительно: диаметр - около 2300 км, температура на поверхности - около -210°С. Плутон состоит из смеси камней и льда, а атмосфера - из азота и метана.\n\nЗапущенный к Плутону в январе 2006 года космический корабль NASA New Horizons 14 июля 2015 года приблизился к Плутону и прошел мимо него на минимальном расстоянии - 12,5 тысяч километров. За девять лет полета New Horizons преодолел около 5 млрд километров от Земли. За это время его курс корректировался девять раз.\n\nЗонд вел наблюдение за Плутоном в течение девяти дней, и за это время собрал около 50 гигабит информации, на передачу которых на Землю ушло 15 месяцев. Исследователи смогли установить, что на поверхности Плутона есть криовулканы, подвижные ледники, горные массивы, а под ними, вероятно, может скрываться крупный океан.\n\nКроме Плутона аппарат исследовал и его спутники - Харон, Никта и Гидра. После этого New Horizons продолжил свою миссию и направился к другим объектам в поясе Койпера. В этой области, находящейся за орбитой Нептуна, расположены десятки тысяч небольших небесных тел, в основном комет и карликовых планет.\n\nКрупнейший из спутников Плутона Харон, получивший свое название по имени мифологического перевозчика умерших через реку мертвых - Стикс до врат Аида, был обнаружен в 1978 году Джимом Чрисли. Харон имеет диаметр около 1200 км и обращается с периодом 6,4 суток по орбите вокруг общего с Плутоном центра тяжести, который лежит между ними. Плутон и Харон всегда обращены друг к другу одной и той же стороной.\n\nВ 2005 году космический телескоп «Хаббл» обнаружил у Плутона еще два очень маленьких спутника (61 и 46 км), которые год спустя получили названия Никта и Гидра. Кстати, название межпланетного зонда New Horizons начинается с тех же букв.\n\nС конца XX века за орбитой Нептуна стали находить небесные тела диаметром от нескольких сотен до нескольких тысяч километров, которые назвали транснептуновыми объектами. Все вместе их и называют поясом Койпера. По мере его исследования становилось все яснее, что Плутон - рядовой транснептуновый объект.\n\nВ 2003 году на окраине Солнечной системы был найден объект UB 313, превышающий по размерам Плутон. После этого Международный астрономический союз и принял решение лишить Плутон статуса планеты.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 13,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html",
+      "support": "В 2006 году представители международного союза астрономов объявили, что Плутон больше не будет считаться планетой. Это решение вызвало бурную реакцию во всем мире: учебники пришлось переписывать, и многие люди были возмущены. Плутон, который долгое время был известен как девятая планета Солнечной системы, был понижен в статусе и получил новое название — карликовая планета. Это решение до сих пор вызывает споры и заставляет нас по-новому взглянуть на устройство космоса и на то, что делает планету «настоящей».\n\nЧто такое планета\n\nПо данным Space.com, ответить на вопрос «что такое планета» очень сложно. Согласно современным критериям Международного астрономического союза (МАС), планетой можно считать небесное тело, которое вращается вокруг Солнца, имеет форму шара и не имеет никаких объектов на своей орбите. Однако даже это определение вызывает споры среди ученых, так как оно не является универсальным.\n\nНапример, на сегодняшний день даже Земля и огромный Юпитер не смогли полностью очистить свои орбиты от астероидов, хотя по всем остальным критериям они соответствуют статусу планеты. Кроме того, существуют небольшие объекты, такие как Церера, которые вращаются вокруг Солнца и имеют шарообразную форму, но их не относят к планетам. Вместо этого их относят к карликовым планетам, к которым относится и Плутон.\n\nСлово «планета» пришло к нам из древнегреческого языка и означало «блуждающая звезда». В древности к планетам относили Меркурий, Венеру, Марс, Юпитер и Сатурн — небесные тела, которые можно увидеть без каких-либо оптических приборов и которые движутся по небу, отличаясь от неподвижных звезд. Позже, с изобретением телескопов, астрономы открыли Уран и Нептун, которые нельзя было увидеть невооруженным глазом.\n\nКак был открыт Плутон\n\nКогда в далеком 1930 году астроном Клайд Томбо (Clyde Tombaugh) совершил открытие Плутона, его сразу отнесли к планетам, несмотря на необычные особенности. Астроном заметил Плутон, изучая ночное небо и сравнивая фотографии, на которых была видна маленькая движущаяся точка. С тех пор Плутон считался девятой планетой, но его орбита вызвала много вопросов.\n\nВ отличие от других планет, его путь вокруг Солнца был вытянутым, а в некоторые моменты Плутон подходил к Солнцу даже ближе, чем Нептун. Более того, орбита Плутона была наклонена к плоскости, в которой вращаются все остальные планеты. Эти странности заставили ученых задуматься, что, возможно, Плутон совершенно не соответствует критериям планеты.\n\nШли годы, и в 1992 году в окрестностях орбиты Плутона учеными был открыт первый объект Пояса Койпера — небольшой замерзший мир, получивший обозначение 1992 QB1. Вскоре астрономы открыли множество подобных тел, которые, как и Плутон, были покрыты льдом и располагались за орбитой Нептуна. Плутон оставался самым крупным из этих объектов, но в 2005 году был обнаружен новый объект, названный Эридой, который, как оказалось, даже больше Плутона.\n\nВстал логичный вопрос: если Плутон считается планетой, то значит ли это, что и Эрида — тоже планета? И что тогда делать со всеми другими объектами пояса Койпера и астероидного пояса? Неужели все они — тоже планеты?\n\nПочему Плутон лишили статуса планеты\n\nЗадавшись этими вопросами, ученые начали пересматривать, что значит «быть планетой». Если называть планетой Плутон, то как быть с Эридой? Должны ли мы назвать планетой также и Цереру — другой крупный объект в поясе астероидов, который когда-то тоже считался планетой, пока не была обнаружена масса других подобных тел? Вопрос оказался не таким простым. То, что раньше казалось очевидным, теперь требовало пересмотра и точного определения.\n\nСпоры не утихали. Члены Международного астрономического союза обсуждали различные предложения, и на собрании в Праге в 2006 году разгорелись жаркие дебаты. Некоторые астрономы даже предложили увеличить число планет до 12, добавив к ним такие объекты, как Церера и даже спутник Плутона под названием Харон. Но это предложение сочли «настоящим хаосом», как выразился астроном Майк Браун (Mike Brown),первооткрыватель Эриды.\n\nВ итоге 424 астронома, оставшиеся на конференции, приняли решение разделить все известные науке объекты Солнечной системы на три разные категории. С тех пор к планетам стали относить только Меркурий, Венеру, Землю, Марс, Юпитер, Сатурн, Уран и Нептун. Плутон, как и другие космические объекты, разделяющие свою орбиту с другими телами, был отнесен к карликовым планетам. Все остальное, что вращается вокруг Солнца, стали именовать малыми телами Солнечной системы.\n\nВот так и получилось, что Плутон потерял свой статус планеты. Это было непростое решение, но оно позволило установить более четкие границы в астрономии и лучше понять, как классифицировать объекты в космосе.\n\nНо не все с этим согласны: Директор NASA настаивает, что Плутон это планета\n\nСтанет ли Плутон планетой\n\nВероятность того, что Плутон снова получит статус планеты, невелика. Многочисленные призывы пересмотреть его статус не привели к желаемому результату, и Международный астрономический союз не планирует возвращаться к этому вопросу.\n\nАстрофизик Итан Сигел (Ethan Siegel) утверждает, что «Плутон с самого начала был неправильно классифицирован как планета: он никогда не был на одном уровне с остальными восемью планетами».\n\nАстроном Майк Браун (Mike Brown), один из инициаторов пересмотра статуса Плутона, также считает, что ошибку необходимо признать и двигаться дальше. «Плутон все еще не планета, и, на самом деле, никогда ею не был. Мы просто неправильно понимали его на протяжении 50 лет. Сейчас мы знаем больше», — написал он.\n\nЧтобы оставаться в курсе всего, что происходит в науке, подпишитесь на наш Дзен-канал.\n\nНесмотря на то, что Плутон это не планета, ученые все равно его изучают. Например, в 2022 году стало известно, что на Плутоне есть вулканы, извергающие воду и аммиак.",
+      "source_ref": null,
+      "published_at": 1731241841,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-13",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 14,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": null,
+      "url": "https://www.facebook.com/Roscosmos/posts/15-%D0%BB%D0%B5%D1%82-%D0%BD%D0%B0%D0%B7%D0%B0%D0%B4-%D0%B2-%D1%81%D0%BE%D0%BB%D0%BD%D0%B5%D1%87%D0%BD%D0%BE%D0%B9-%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B5-%D1%81%D1%82%D0%B0%D0%BB%D0%BE-%D0%BD%D0%B0-%D0%BE%D0%B4%D0%BD%D1%83-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%83-%D0%BC%D0%B5%D0%BD%D1%8C%D1%88%D0%B5-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%8D/3027737717480895",
+      "support": "Sorry, something went wrong.\n\nWe're working on getting this fixed as soon as we can.\n\nGo back",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-14",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html",
+      "support": "Если вы видите это сообщение, значит, произошла проблема с загрузкой файлов в стилей (CSS) нашего сайта. Попробуйте сбросить кэш браузера (Ctrl+F5). Если это не поможет, а вы находитесь в регионе, где возможны ограничения интернет-трафика с российских серверов - воспользуйтесь VPN.\n\n10\n\nПо какой причине Плутон лишили статуса планеты?\n\nПохожий вопрос Плутон - планета или нет? , но в этом вопросе указана автором вопроса лишь одна причина - Плутон изо льда--значит не планета.\n\nЯ слышал что причин несколько и они вполне научно обоснованны, так почему Плутон потерял свой планетарный статус, и сколько в СС (солнечной системе) тел подобных Плутону ?\n\nЯ слышала, что вес у плутона меньше, чем должен быть у планеты...— 14 лет назад\n\n5\n\nПлутон был планетой (а точнее - считался планетой) довольно долго. Почти 80 лет, со дня его открытия в 1930-м году. Записали его в список планет солнечной системы, под №9. И всё бы хорошо и законно.\n\nНо в солнечной системе есть пространство, которое называют \"Поясом Копейра\". В 1930 году о нём практически ничего не знали. А когда узнали - то волосы дыбом встали. Оказывается, в этом участке очень много небесных тел, подобных Плутону. Да и сам Плутон-то - в этом же самом \"Поясе Копейра\" обитает.\n\nЧто делать? Всем телам в \"Копейре\" присваивать статус планет? Это невозможно и нелогично, как это не планеты (они ближе к астероидам). И вот, астрономы пошли на \"компромисс\" и назвали Плутон карликовой планетой.\n\nавтор вопроса выбрал этот ответ лучшим\n\n8\n\nПлутон был открыт астрономами в 1930 году и сразу же приобрёл статус 9-ой планеты солнечной системы. Но с тех пор как в 1992 году был открыт пояс Койпера, выяснилось, что таких объектов как Плутон в этом поясе (оставшемся после формирования Солнечной системы) находится больше 1000 (!)\n\nРазумеется, каждое подобное космическое тело планетой не назовешь. 24 августа 2006 года Международный астрономический союз впервые дал определение термину «планета»: это тело должно вращаться вокруг Солнца, иметь шарообразную форму (которую ей придаёт масса-гравитация), и орбита этого тела должна быть \"чистой\" - свободной от других космических тел.\n\nПоверхность Плутона (в представлении художника)\n\nВот по третьему пункту Плутон уже не планета - иногда он пересекает орбиту Нептуна.\n\nПлутон почти полностью состоит из камня и льда, и имеет массу меньше чем у Луны. Его площадь составляет 17,7 млн км?, то есть всю его поверхность могла бы занять Россия (17,1 млн км?).\n\nСегодня Плутон причислен к малым планетам, коих в ближнем космосе десятки тысяч.\n\nP.S. Но споры относительно статуса Плутона ещё будут продолжаться, недавно было обнаружено что внутри он имеет подземный океан и многослойную атмосферу.\n\n6\n\nПлутон - самая удаленная \"планета\" Солнечной системы. Но поскольку орбита обладает необыкновенной вытянутостью, он может находиться ближе к солнцу, чем Нептун.\n\nАстрономы установили, что диаметр Плутона составляет примерно 4000 километров (на 500 км больше лунного). Поверхность Плутона представляет собой замороженный болотный газ (метан). Плутон ещё недостаточно изучен. Возможно, он весь состоит из метана. Поскольку его плотность заметно меньше 1 г/см3, то его масса меньше Луны. Поэтому \"на планету\" он не тянет.\n\nВ 70-е - 80-е годы XX столетия был открыт спутник Плутона, названный Хароном. Если масса Плутона составляет примерно 1/500 массы Земли, то Харона - около 1/4000. То есть это самый \"массивный\" спутник солнечный системы по отношению к \"планете\", \"вокруг\" которой он вращается. Для сравнения, масса Луны в 81 раз меньше массы Земли. Соответственно парная система движется по своеобразной траектории. И у Плутона имеет место огромный выступ в сторону Харона. Поэтому некоторые ученые предлагали считать этот небесный объект \"парной планетой\" по аналогии с \"парными звёздами\".\n\nЕсли подойти формально, то Плутон не обладает ни одним признаком планеты.\n\nПоэтому в 2006-м году на Международном астрономическом союзе после недели обсуждений путём голосования было решено официально лишить Плутон статуса планеты. Планетой считается небесное тело, которое:\n\nТаким образом, у нас остается 8 планет.\n\nПлутон относится теперь к категории малых планет, или планетоидов.\n\n2\n\nПлутон так долго считался настоящей планетой, что несколько поколений людей, воспитанных на этом постулате, до сих пор отказываются признавать то, что Плутон на само деле не является нормальной планетой и отнесен к карликовым планетам или планетоидам. Ситуация с Плутоном начала накаляться в последнее десятилетие прошлого века, когда один за другим астрономы стали открывать похожие планетоиды за орбитой Нептуна и многие из них по размеру сравнялись с Плутоном, например Эрида, которую считали даже большей чем Плутон. Стало ясно, что Плутон просто один из многих планетоидов, которые вращаются вокруг Солнца за орбитой Нептуна и которые получили название пояса Койпера. Вот почему Плутон исключили из списка планет Солнечной системы и уравняли в правах с астероидами.\n\n1\n\nОказалось действительно Плутон больше не планета. Все звездные атласы устарели. Теперь ученые уверянны что в звездной системе 8 планет. А Плутон - самый большой карлик в нашей системе. (имеется ввиду солнечная система)\n\nЧто бы стать планетой ему необходимо быть главным на своей орбите.\n\nВ 2015 году завершается миссия иследования Плутона. Ученые получат долгожданные снимки Плутона и возможно мы узнаем еще очень много нового про этого малоизученного карлика.\n\nУже точно определено что на Плутоне есть кратеры и скалы.\n\n1\n\nПлутон лишился своего планетарного статуса в виду того, что на Международном астрономическом союзе,его убрали из списка планет, дав статус \"малой\" планеты. Так как он действительно мал(по размеру), и имеет много \"братьев\"(если можно так сказать), которых нельзя назвать планетами, их состав не тот. Поживем, увидим, ведь спорили не один год ученые на эту тему.\n\n1\n\nВсе очень просто. Как только открыли небесное тело Эрида, то встал вопрос именно о том, что увеличить список планет нашей солнечной системы до 10. И ученые учитывая, что Плутон меньше Эриды решили и его исключить из числа планет.\n\nВот какие признаки они взяли во внимание при определении планет.\n\n>\n\n1\n\nЕсть критерии, по которым причисляют небесные тела к классу планет. Например, орбиту планеты не должен пересекать никакой объект, но в данном случае Нептун пересекает орбиту Плутона. Именно по этой основной причине Плутон \"перестал\" считаться планетой.\n\n0\n\nПлутон считался планетой с 1930 года до 2006 года, но после того, как Международный астрономический союз дал определение термину \"планета\", Плутон не попал под это определение, хотя некоторые ученые все еще считают иначе. Одной из причин стало открытие множества космических объектов, похожих на Плутон. Получается, что пришлось бы присваивать всем этим объектам статус \"планета\". Поэтому Плутон стал просто карликовой планетой.\n\n0\n\nПлутон был открыт в 30-х годах предыдущего века. Позже ученые обнаружили пояс Койпера, в которым присуствует множество небесных тел, подобных плутону. Вследствие этого, плутон лишили статуса планеты и приравняли к астероидам.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://tech.wikireading.ru/15002",
+      "support": "Плутон перестал быть планетой\n\nПлутон перестал быть планетой\n\nВ конце августа XXVI Генеральная ассамблея Международного астрономического союза в составе 2500 астрономов утвердила новый состав Солнечной системы. Теперь в системе остались только восемь классических планет: четыре из земной группы (Меркурий, Венера, Земля и Марс) и четыре планеты-гиганта (Юпитер, Сатурн, Уран и Нептун). Все остальные планеты, в том числе Плутон, астрономы решили называть карликовыми.\n\nК вопросу о пересмотре классификации тел Солнечной системы специалисты подошли еще в начале 90-х гг. прошлого века. С появлением орбитальных телескопов астрономы получили возможность наблюдать отдаленные области нашей звездной системы, и с тех пор было открыто огромное количество тел, расположенных за орбитой Плутона. Причем размеры этих объектов варьируются от 100 до 1000 км в диаметре, то есть они сравнительно малы. Например, в 2000 г. астрономы увидели космическое тело диаметром около 900 км – оно получил имя Варуна в честь древнего божества, олицетворяющего небесный свод. В 2001 г. в поясе Койпера обнаружили Иксион (в греческой мифологии – царь лапифов, пытавшийся соблазнить Геру) с диаметром 1065 км, а в 2002 г. – Квавар (индейский бог, спустившийся с неба на Землю) с диаметром около 1200 км.\n\nОднако в 2003 г. инфракрасный телескоп «Сптицер» (Spitzer) увидел планетоид, сопоставимый по размерам с Плутоном и имеющий собственную орбиту. Объект получил регистрационный номер 2003 VB12, а открывшие его астрономы назвали его в честь эскимосской богини морских обитателей Седной. Под этим именем космическое тело и стало известно широкой общественности в марте 2004 г. Среди астрономов разгорелся спор: дать ли Седне статус планеты, ведь в противном случае нужно лишить этого статуса Плутон.\n\nДело в том, что оба тела расположены на границе звездной системы в так называемом Поясе Койпера. Эта область образована в результате скопления астероидов и обломков космических тел, возникших при формировании Солнечной системы, и предполагается, что здесь находятся еще десятки тысяч неоткрытых крупных космических тел. При этом у Плутона угол наклона орбиты по отношению к плоскости орбит классических планет – 20°, а эксцентриситет – 0,24. То есть он не соответствует определению классической планеты, приводили доказательства ученые. Впрочем, еще в 2002 г. Международный астрономический союз решил пока не «трогать» Плутон, а все остальные тела подобных размеров, имеющих собственную орбиту, приравнивать к классу астероидов.\n\nНо Плутону все же не повезло. Вслед за Седной американские специалисты объявили об открытии в Солнечной системе тела, еще большего по размерам, чем девятая планета Солнечной системы. Объект получил обозначение 2003 UB313, затем был назван Ксеной (Xena), а совсем недавно переименован в честь древнегреческой богини раздора и хаоса Эрис (именно после открытия этого планетоида споры о классификации Солнечной системы достигли апогея). Причем, как выяснилось позже, у Эрис даже есть спутник – он получил имя сначала Габриэлла, а сейчас – Дисномия, в честь духа беззакония и дочери Эрис.\n\nПересмотр классификации Солнечной системы стал неизбежен. Некоторые астрономы настаивали на расширении списка планет. Однако Союз все же решил принять «Пражский планетный протокол», который лишил Плутон статуса классической планеты и перевел его в класс карликовых планет. Кроме того, спутник Плутона Харон официально перестал быть спутником и вошел в состав «планетарной системы» Плутона.\n\nТам же оказались и недавно открытые Никс и Гидра. Как счел Международный астрономический союз, эти системы отличаются от системы типа «планета-спутник» местоположением «барицентра» – общего центра масс. В двойной планете центр масс находится в открытом космосе, в системе «планета-спутник» – внутри планеты.\n\nВ сентябре специалисты Центра малых планет присвоили Плутону, кроме основного имени, еще и официальное обозначение – 134340. А.Ч.\n\nБолее 800 000 книг и аудиокниг! 📚\n\nПолучи 2 месяца Литрес Подписки в подарок и наслаждайся неограниченным чтением\n\nПОЛУЧИТЬ ПОДАРОК\n\nЧитайте также\n\nБыть или не быть?\n\nБыть или не быть? — Дирижабль нужен!— Нет, дирижабль не нужен!Эту словесную дуэль ведут на страницах журналов и газет ученые и специалисты. Почему они спорят?Известные нам аэростаты неуправляемы, что иногда, как мы знаем, становится их важным достоинством, но только не в\n\nЕсли хочешь быть счастливым…\n\nЕсли хочешь быть счастливым… Автор рассказывает о том, как стать счастливым, и подкрепляет этот рассказ конкретными советами, как житейскими, так и чисто техническими, не забывая, конечно, и об «энергетической капсуле». Один из афоризмов небезызвестного Козьмы Пруткова\n\n14 Е. Пензин-второй. Ученым можешь ты не быть\n\n14 Е. Пензин-второй. Ученым можешь ты не быть Многие вещи непонятны не потому, что наши понятия слабы, но потому, что сии вещи не входят в круг наших понятий Козьма Прутков Капитан 1-го ранга Евгений Константинович Пензин-второй — из правильных минёров. На пути от командира\n\nГлава 13 Как могут быть организованы курсы быстрого обучения изобретательству\n\nГлава 13 Как могут быть организованы курсы быстрого обучения изобретательству Debos, ergo potes. Ты должен, значит можешь. Как показал мой многолетний опыт взаимодействия с изобретателями, наибольший эффект в повышении их квалификации достигается на кратковременных\n\n«Фактор 100», но, быть может, лишь «фактор четыре»\n\n«Фактор 100», но, быть может, лишь «фактор четыре» Возвращаясь к главному вопросу этой книги, мы можем спросить, какое количество ресурсов способны сэкономить телекоммуникации. Возникают методологические неясности относительно того, что считать и что сравнивать. Мы\n\nКАКОЙ ДОЛЖНА БЫТЬ ОРБИТА?\n\nКАКОЙ ДОЛЖНА БЫТЬ ОРБИТА? Выбрать орбиту — это значит определить ее форму (должна ли она быть, например, круговой или сильно вытянутым эллипсом), максимальную и минимальную высоты над поверхностью Земли, период обращения, а также угол наклона орбитальной плоскости,\n\n«Роль государства должна быть адекватной»\n\n«Роль государства должна быть адекватной» Сахалинская авиакомпания «Авиашельф» — авиакомпания с иностранными инвестициями. Одним из акционеров вертолетного оператора является крупная международная вертолетная компания «Бристоу Груп». Главное направление\n\n«Жертвы должны быть принесены …»\n\n«Жертвы должны быть принесены …» Немецкий инженер Отто Лилиенталь, являясь изначально приверженцем машущего полета, был убежден, что настоящий управляемый полет может быть осуществлен только с помощью орнитоптера, в связи с чем опубликованный им в 1889 г. труд и\n\nГлава 10. Насколько надежным может это быть!\n\nГлава 10. Насколько надежным может это быть! Самый серьезный аргумент против волн, как и против других необычных источников энергии, состоит в непостоянстве величины выдаваемой энергии в разное время. «Нельзя ненадежный источник сделать надежным»,?—?как доказывал один\n\nVI. В ЧЬЕМ РАСПОРЯЖЕНИИ ДОЛЖНЫ БЫТЬ ЦВЕТНЫЕ СЛУГИ.\n\nVI. В ЧЬЕМ РАСПОРЯЖЕНИИ ДОЛЖНЫ БЫТЬ ЦВЕТНЫЕ СЛУГИ. 1. Как лучше использовать цветных слуг.По мере развитии техники производственный труд человека все более и более механизируется. Работа человека и животных заменяется работой машины. И вместе с тем в высокой степени",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html",
+      "support": "Пояс Койпера — одна из самых загадочных областей Солнечной системы. Он начинается за орбитой Нептуна и населен множеством ледяных тел: от небольших ледяных фрагментов до крупных миров, которые уже достаточно массивны, чтобы принимать форму, близкую к шарообразной.\n\nИменно здесь находятся самые известные карликовые планеты внешней Солнечной системы: Плутон, Хаумеа, Макемаке и Эрида. Кроме них, в этом далеком регионе есть и другие крупные тела, которые считаются кандидатами в карликовые планеты, но пока не имеют официального статуса.\n\nЧто такое пояс Койпера\n\nПояс Койпера начинается за орбитой Нептуна, примерно в 30 астрономических единицах от Солнца, и простирается до 50–55 астрономических единиц. Одна астрономическая единица — это среднее расстояние от Земли до Солнца, то есть около 150 миллионов километров.\n\nПо сути, пояс Койпера можно представить как огромный внешний пояс ледяных остатков, сохранившихся со времен формирования Солнечной системы. Внутренняя часть Солнечной системы была теплее, поэтому там чаще встречались каменистые тела. А за орбитой Нептуна холод позволил сохраниться льдам воды, метана, аммиака и других летучих веществ.\n\nЭта область похожа на главный пояс астероидов между Марсом и Юпитером, но есть важное отличие: пояс Койпера гораздо дальше от Солнца, значительно шире и состоит в основном не из каменных и металлических тел, а из ледяных объектов.\n\nПочему пояс Койпера важен для науки\n\nОбъекты пояса Койпера интересны не только сами по себе. Они помогают понять, какой была Солнечная система в молодости.\n\nПланеты не появились из пустоты. Они формировались из протопланетного диска — огромного облака газа, пыли, льда и мелких тел вокруг молодого Солнца. Часть вещества вошла в состав крупных планет, часть была выброшена, а часть осталась на окраинах системы.\n\nПоэтому пояс Койпера можно считать своеобразным архивом ранней Солнечной системы. Его объекты находятся очень далеко от Солнца, получают мало тепла и могут хранить следы древней истории, которые на крупных планетах давно были изменены или стерты внутренней активностью, атмосферой и геологическими процессами.\n\nКосмический аппарат NASA «Новые горизонты», пролетевший мимо Плутона 14 июля 2015 года, показал, что Плутон — не скучный ледяной мир, а сложная карликовая планета с высокими горами, огромными равнинами, азотными льдами, атмосферой и признаками геологической активности. Это стало важным напоминанием: окраины Солнечной системы хранят множество секретов, которые еще только предстоит раскрыть.\n\nЧто такое карликовая планета\n\nКарликовая планета Солнечной системы — это небесное тело, которое обращается вокруг Солнца, не является спутником другой планеты и обладает достаточной массой, чтобы собственная гравитация придала ему форму, близкую к шарообразной. Однако в отличие от обычной планеты, такое тело не расчистило окрестности своей орбиты от других объектов.\n\nПоследний пункт и стал ключевым для Плутона. Он движется вокруг Солнца, имеет форму, близкую к шарообразной, обладает пятью спутниками и сложной геологией, но в его орбитальной зоне остаются другие тела. Поэтому в 2006 году Международный астрономический союз переклассифицировал Плутон: из девятой планеты Солнечной системы он стал карликовой планетой.\n\nЭто не значит, что Плутон «стал хуже» или потерял научную ценность. Изменилась классификация, а не сам объект.\n\nСколько карликовых планет в поясе Койпера\n\nЗдесь важно не запутаться. Официально Международный астрономический союз признает пять карликовых планет Солнечной системы: Цереру, Плутон, Хаумеа, Макемаке и Эриду.\n\nНо Церера находится не в поясе Койпера, а в главном поясе астероидов между Марсом и Юпитером. Поэтому, когда речь идет именно о карликовых планетах за орбитой Нептуна, называют четыре объекта: Плутон, Хаумеа, Макемаке и Эриду.\n\nС Эридой есть нюанс. Ее часто упоминают вместе с карликовыми планетами пояса Койпера, но с точки зрения динамики орбиты ее нередко относят к рассеянному диску — более вытянутой и удаленной области транснептуновых объектов. Поэтому в строгом смысле список карликовых планет именно пояса Койпера зависит от того, насколько широко мы проводим границы этой далекой области.\n\nВ этом материале Эрида будет рассматриваться вместе с Плутоном, Хаумеа и Макемаке — как одна из крупнейших карликовых планет внешней Солнечной системы, связанная с областью за орбитой Нептуна.\n\nПлутон\n\nПлутон — самая известная карликовая планета и первый крупный объект, обнаруженный в этой далекой области Солнечной системы. Его открыли в 1930 году, и большую часть XX века он считался девятой планетой.\n\nПосле открытия других крупных объектов за Нептуном стало понятно, что Плутон не одинок. Он оказался частью целого населения ледяных миров, а не единственным «странным» объектом на краю планетной системы.\n\nДиаметр Плутона составляет около 2 376 километров. У него есть пять спутников: Харон, Никта, Гидра, Кербер и Стикс. Харон настолько велик по сравнению с Плутоном, что их систему иногда называют двойной карликовой планетой, хотя официально Харон считается спутником.\n\nХаумеа\n\nХаумеа — одна из самых необычных карликовых планет во внешней Солнечной системе, открытая в 2004 году. Из-за быстрого вращения она сильно вытянута и больше напоминает деформированный ледяной эллипсоид. По данным NASA, экваториальный диаметр Хаумеа составляет около 1 740 километров, но из-за вытянутой формы по самой длинной оси она может достигать примерно 2 300 километров.\n\nОдин оборот вокруг оси Хаумеа совершает примерно за четыре часа. Считается, что необычная форма и быстрое вращение могут быть связаны с древним столкновением.\n\nНа сегодня известны два спутника Хаумеа — Хииака и Намака. Кроме того, вокруг нее обнаружено тонкое кольцо. Это делает Хаумеа особенно интересным объектом: кольца есть не только у планет-гигантов, но и у некоторых небольших тел на окраинах Солнечной системы.\n\nПоверхность Хаумеа, вероятно, богата водяным льдом. Поэтому она выглядит иначе, чем многие транснептуновые объекты с более темной поверхностью, где заметную роль играют органические вещества и метановые льды.\n\nМакемаке\n\nМакемаке — еще одна официально признанная карликовая планета за орбитой Нептуна, открытая в 2005 году. По данным NASA, ее экваториальный диаметр составляет около 1 434 километров. Это меньше диаметра Плутона, но по меркам пояса Койпера Макемаке все равно остается очень крупным телом.\n\nПоверхность Макемаке яркая и холодная, а наблюдения указывают на присутствие метанового льда.\n\nНа сегодня у Макемаке известен один спутник — S/2015 (136472) 1, который также называют MK 2. Его диаметр оценивается примерно в 160 километров. Открытие спутника важно, потому что такие объекты помогают ученым уточнять массу карликовых планет.\n\nЭрида\n\nЭрида, открытая в 2005 году, сыграла особую роль в истории классификации планет. Именно ее обнаружение стало одним из главных поводов пересмотреть статус Плутона.\n\nДиаметр Эриды составляет около 2 326 километров. По размеру она немного уступает Плутону, но зато чуть превосходит его по массе. Когда стало ясно, что за Нептуном есть объект, сопоставимый с Плутоном и даже более массивный, возник вопрос: считать ли такие тела новыми планетами или ввести отдельную категорию? В итоге в 2006 году появилась современная классификация, а Плутон, Эрида и другие похожие объекты получили статус карликовых планет.\n\nЭрида движется по очень вытянутой орбите и может удаляться от Солнца гораздо дальше, чем Плутон. У нее есть спутник Дисномия. Из-за огромной удаленности карликовая планета получает крайне мало солнечного света, поэтому ее поверхность крайне холодная.\n\nКакие еще объекты могут быть карликовыми планетами\n\nОфициальный список карликовых планет короткий, но это не значит, что в поясе Койпера и за его пределами всего несколько таких тел. На самом деле кандидатов гораздо больше.\n\nК ним часто относят Квавар, Орк, Гун-гун, Седну, Салацию и некоторые другие крупные транснептуновые объекты. Часть из них, вероятно, достаточно велика, чтобы иметь форму, близкую к шарообразной, но для официального статуса нужны надежные данные о размере, массе, форме и физических свойствах.\n\nПроблема в том, что такие объекты находятся очень далеко. Они слабо отражают солнечный свет, медленно движутся на фоне звезд и часто видны только как маленькие точки даже в мощные телескопы.\n\nПоэтому список карликовых планет в будущем может измениться. Вероятно, за орбитой Нептуна находятся десятки, а возможно, и сотни тел, которые при более точных наблюдениях могут оказаться карликовыми планетами.\n\nЧем карликовые планеты пояса Койпера отличаются от астероидов\n\nНа первый взгляд карликовые планеты и астероиды могут показаться похожими: и те, и другие меньше обычных планет. Но различия между ними существенные.\n\nБольшинство астероидов имеют неправильную форму, потому что их гравитации не хватает, чтобы сделать тело округлым. Карликовые планеты, напротив, достаточно массивны, чтобы собственная гравитация придала им форму, близкую к шарообразной.\n\nСостав тоже различается. Многие астероиды внутренней Солнечной системы состоят преимущественно из горных пород и металлов. Объекты пояса Койпера обычно содержат много льда и летучих веществ, потому что формировались и сохранились в холодной внешней области.\n\nКроме того, карликовые планеты могут иметь сложную поверхность, атмосферу, признаки внутренней активности, спутники и даже кольца. От астероидов их отличает не один отдельный признак, а сочетание размеров, формы, состава и сложности. Это уже не просто небольшие тела на окраинах Солнечной системы, а полноценные маленькие миры.\n\nПочему карликовые планеты пояса Койпера трудно изучать\n\nГлавная проблема — расстояние. Пояс Койпера находится далеко за орбитой Нептуна, поэтому его объекты получают мало солнечного света и слабо видны с Земли.\n\nДаже крупные тела выглядят как тусклые точки. Чтобы определить их размеры, форму, отражательную способность, наличие спутников или атмосферных признаков, нужны мощные телескопы, сложные методы и продолжительные серии наблюдений.\n\nКосмические миссии к таким объектам еще сложнее. Аппарат «Новые горизонты» добрался до Плутона только спустя девять с половиной лет после запуска. После пролета Плутона он продолжил работу и исследовал объект пояса Койпера Аррокот, но полноценного орбитального аппарата у Плутона или других карликовых планет за Нептуном пока не было.\n\nИменно поэтому наши знания о дальних карликовых планетах остаются неполными. Мы знаем достаточно, чтобы понимать их важность, но слишком мало, чтобы считать внешнюю Солнечную систему хорошо изученной.\n\nЧитайте также: Что находится за поясом Койпера.",
+      "source_ref": null,
+      "published_at": 1781004113,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html",
+      "support": "Если вы видите это сообщение, значит, произошла проблема с загрузкой файлов в стилей (CSS) нашего сайта. Попробуйте сбросить кэш браузера (Ctrl+F5). Если это не поможет, а вы находитесь в регионе, где возможны ограничения интернет-трафика с российских серверов - воспользуйтесь VPN.\n\n5\n\nПлутон - планета или нет?\n\nМногие астрономы мира склоняются к мнению, что Плутон не является планетой. Ссылаясь на то, что Плутон полностью состоит из льда, если переместить его поближе к Солнцу, то у него появится хвост. Научный музей Нью-Йорка уже вычеркнул его из списка. А как вы считаете - Плутон планета или что?\n\n24.08.06г в Праге,на ассамблее Международного астрономического союза Плутон лишили статуса планеты.\n\nНа ассамблее присутстввало более 2,5 тыс. астрономов.На заседании союза.Россия,Китай и Белоруссия открыто защищали Плутон,аргументируя свои доводы,что космическое тело движется согласно законам Кеплера,её настоящие размеры известны лишь виртуально.После многочисленных дебатов было вынесено решение председателем Астрономического Союза швейцарцем Расселом о тайном голосовании по статусу Плутона.Итог голосования 65%Плутон не планета и 35%,что это планета.Таким образом Плутон был \"разжалован\"\n\nЭту новость я услышал в программе \"Русской службы межд.китайского радио\" ночью на работе.Ведущий программы китайский профессор,к/й ещё в школе изучал \"Астрономию\" по советским учебникам произнес фразу врезавшуюся в память:\"Истина не может решаться голосованием\"!\n\nавтор вопроса выбрал этот ответ лучшим\n\nРуслан Кипер\n\n[33.9K]\n\nПросто произошло границ классификации, придуманной людьми. Природа не знает об искусственных делениях людей.— 11 лет назад\n\n2\n\nВ 2006-ом году ученые заговорили о том, что нужно ввести еще один критерий для того, чтобы планета могла называться таковой.\n\nИ этот критерий - чистое пространство вокруг небесного тела от иных объектов. Планета не может делить орбиту, по которой она двигается, с какими-либо еще объектами. Однако, речь здесь не идет о спутниках и троянцах.\n\nВ том же 2006-ом году под этот критерий не подпал Плутон, а также ряд других небесных тел: Эрида, Хаумеа, Церера, Макемаке.\n\nМое мнение: введут еще какой-либо критерий, и очередная планета, которую мы со школьной скамьи привыкли называть таковой, потеряет свой статус. Так что ничему не удивляемся, а принимаем как данность.\n\n2\n\nЧто такое планета? Сами ученые к единому определению ещё не пришли. Считается что планета, это небесное тело, которое имеет достаточную массу, чтобы иметь шарообразную форму благодаря собственной гравитации, кроме того вокруг планеты должно быть свободное место, которое планета очистила бы себе. Исходя из таких определений - Плутон не планета.\n\n1\n\nС 1930-го (года своего открытия) по 2006-й год Плутон считался девятой планетой Солнечной Системы. Его масса примерно в 6 раз меньше Луны, а объем - в 3 раза.\n\nНо в 2006-м году астрономы МАС приняли спорное решение о том, что Плутон является карликовой планетой, и отнесли его к списку малых планет. Данное решение было обосновано тем, что в поясе Койпера, простирающемся от орбиты Нептуна, находится более 70000 объектов, имеющих идентичный Плутону состав. Более того, среди этих объектов есть равные по массе Плутону, и даже больше, к примеру, Эрида.\n\nОдним из главных критериев отнесения объекта к планете должно быть то, что объект должен суметь расчистить пространство вокруг своей орбиты от посторонних объектов. Плутон нарушает это правило, следовательно, планетой он не является.\n\nНам, конечно, не так легко принять этот факт, мы привыкли к курсу школьной астрономии о том, что планет было девять. Но время идет, так что неизвестно, какие еще новые космические открытия ждут нас в будущем.\n\n1\n\nПлутон был открыт астрономами в 1930 году. С тех пор он долгое время считался планетой, хоть и очень маленькой (в шесть раз меньше Земли) и слишком отдаленной от Солнца (оно выглядит с Плутона как обычная звезда).\n\nВ 2006 году Международный астрономический союз перевел Плутон из класса планет в новый класс карликовых планет.\n\nОтвет на Ваш вопрос такой: Плутон - карликовая планета.\n\n0\n\nГолосование на собрание учёных, причём закрытое, по поводу того, что считать Планетой, а что не считать - это вообще особый прецендент. Вроде бы от того, что учёные за что-то там проголосовали, явления в мире изменятся, и вдруг всё станет по другому.\n\nПлутон продолжают считать Планетой, независимо от того голосования, многие люди, в том числе и астрологи, основывая это на очень простом утверждении - у Плутона есть спутники. В настоящее время их открыто целых 5 штук. Самый большой спуник Плутона Харон был открыт в 1978 году, в 2005 были открыты ещё два спутника, им были даны названия Никта и Гидра, а позже с помощью телескопа Хаббл были открыты и ещё 2 спутника Плутона - им пока не дали названия, именуют Р4 и Р5.\n\nСпоры о том называется Плутон планетой или не является не утихают, но по-моему в наше время учёные вообще много спорят о том что как называется, а не о том, что чем является:).\n\n0\n\nХорошо помню, что еще в школе нам рассказывали о планетах и их названиях. Плутон точно был в их списке. Астрономами было создано определение слова \"планета\", которая должна подходить под определенные требования, которых 4 штуки. Если космический объект не подходит под какой-то критерий, то он считается карликовой планетой. Именно это случилось и с плутоном, который потерял статус просто планеты и стал карликовой\n\n0\n\nУчёный мир сегодняшнего дня не может не поражать здравомыслие своей глупостью и абсурдностью.\n\nПочему планета состоящая из замёрзшего газа не может называться планетой, как например Плутон, а планета состоящая из не замёрзшего газа, как например Юпитер, планетой называться может?\n\nСогласитесь, что большего абсурда придумать нельзя.\n\n0\n\nСпоры о том планета Плутон или нет напоминают споры о том - Остров Змеиный в Черном море это Остров или скала? Решили, что раз на острове нет воды, то он является скалой.\n\nТем самым лишив Черное море единственного острова.\n\nСчитаю, что Плутон это планета, тем более он находится на своем месте согласно одной известной формуле.\n\n0\n\nВ школе учили что это планета такая же как и остальные восемь марс и венера сатурн и нептун. Вот теперь астрономы заявили что это карлик. Ну и что бы нас запутать решили дружно что это карликовая планета.\n\nВот так. И в солнечной системе соответственно лишь восемь полноценых планет без Плутона.\n\n0\n\nС момента открытия Плутона в 1930 году и вплоть до 2006 года Плутон считали планетой. В 2006 году Международный астрономический союз перевел планету Плутон в карликовую планету. Основываясь на том, что его размеры не соответствуют размерам планет солнечной системы.\n\n0\n\nДа уж, сначала мы все добросовестно считали Плутон планетой... И вот в начале новой эры Водолея ученые вдруг определились и дружно выразили свой протест по этому поводу. Вот ведь как бывает. Так что все может случиться в плане астрономических откровений.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx",
+      "support": "IAU 2006 General Assembly: Result of the IAU Resolution votes\n\nPublished on 24 August 2006, Prague\n\nThe first half of the Closing Ceremony of the 2006 International Astronomical Union (IAU) General Assembly has just concluded. The results of the Resolution votes are outlined here.\n\nIt is official: The 26th General Assembly for the International Astronomical Union was an astounding success! More than 2500 astronomers participated in six Symposia, 17 Joint Discussions, seven Special Sessions and four Special Sessions. New science results were vigorously discussed, new international collaborations were initiated, plans for future facilities put forward and much more.\n\nIn addition to all the exciting astronomy discussed at the General Assembly, six IAU Resolutions were also passed at the Closing Ceremony of the General Assembly:\n\n- Resolution 1 for GA-XXVI : \"Precession Theory and Definition of the Ecliptic\"\n\n- Resolution 2 for GA-XXVI: \"Supplement to the IAU 2000 Resolutions on reference systems\"\n\n- Resolution 3 for GA-XXVI: \"Re-definition of Barycentric Dynamical Time, TDB\"\n\n- Resolution 4 for GA-XXVI: \"Endorsement of the Washington Charter for Communicating Astronomy with the Public\"\n\n- Resolution 5A: \"Definition of ‘planet' \"\n\n- Resolution 6A: \"Definition of Pluto-class objects\"\n\nThe IAU members gathered at the 2006 General Assembly agreed that a \"planet\" is defined as a celestial body that (a) is in orbit around the Sun, (b) has sufficient mass for its self-gravity to overcome rigid body forces so that it assumes a hydrostatic equilibrium (nearly round) shape, and (c) has cleared the neighbourhood around its orbit.\n\nThis means that the Solar System consists of eight \"planets\" Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. A new distinct class of objects called \"dwarf planets\" was also decided. It was agreed that \"planets\" and \"dwarf planets\" are two distinct classes of objects. The first members of the \"dwarf planet\" category are Ceres, Pluto and 2003 UB313 (temporary name). More \"dwarf planets\" are expected to be announced by the IAU in the coming months and years. Currently a dozen candidate \"dwarf planets\" are listed on IAU's \"dwarf planet\" watchlist, which keeps changing as new objects are found and the physics of the existing candidates becomes better known.\n\nThe \"dwarf planet\" Pluto is recognised as an important proto-type of a new class of trans-Neptunian objects. The IAU will set up a process to name these objects.\n\nResults:\n\nResolution 5A: \"Definition of Planet\" was not counted but was passed with a great majority.\n\nResolution 5B: \"Definition of Classical Planet\" had 91 votes in favour, but many more against so there was no count.\n\nResolution 6A: \"Definition of Pluto-class objects\" was passed with 237 votes in favour, 157 against and 17 abstentions.\n\nResolution 6B: \"Definition of Plutonian Objects\" had 183 votes in favour and 186 votes against.\n\nBelow are the planet definition Resolutions that were passed.\n\nNotes for editors\n\nA press conference about the Closing Ceremony of the General Assembly, including the results of the planet-definition vote, will be held at 18:00, in Meeting Room 3.3 of the Prague Congress Center. (It will NOT be possible for journalists to ring in to this conference: they must be there in person.)\n\nThe panel for the press conference will be:\n\n- Ron Ekers (outgoing IAU President)\n\n- Catherine Cesarsky (incoming IAU President, Member of the Planet Definition Committee)\n\n- Jan Palous (Chair of the National Organising Committee)\n\n- Richard Binzel (Member of the Planet Definition Committee)\n\n- Karel van der Hucht (incoming Secretary General)\n\nThis press conference will conclude around 18:30 CEST.\n\nThe IAU is the international astronomical organisation that brings together distinguished astronomers from all nations of the world. Its mission is to promote and safeguard the science of astronomy in all its aspects through international cooperation. Founded in 1919, the IAU is the world's largest professional body for astronomers. The IAU General Assembly is held every three years and is one of the largest and most diverse meetings on the astronomical community's calendar.\n\nContacts\n\nFollowing the vote, some of the members of the planet definition committee will be available for interviews (after the final vote):\n\nRichard Binzel\n\nMember of the Planet Definition Committee\n\nPrague Conference Center, Meeting Room 3.1\n\nTel: +420-261-177-110\n\nCell: +420-776-806-297 (during the General Assembly)\n\nJunichi Watanabe\n\nMember of the Planet Definition Committee\n\nPrague Conference Center, Meeting Room 3.3\n\nTel: +420-261-177-081\n\nCell: +420-776-806-265 (during the General Assembly)\n\nIwan Williams\n\nPresident, IAU Division III Planetary Systems Sciences\n\nPrague Conference Center, Meeting Room 244\n\nTel: +420-261-177-064\n\nCell: +420-776-157-769 (during the General Assembly)\n\nOwen Gingerich\n\nChair of the IAU Planet Definition Committee\n\nTel: via the Press Room +420-261-177-075\n\nProfessor Ron Ekers\n\nIAU President\n\nTel: via the Press Room +420-261-177-075\n\nCatherine Cesarsky\n\nIAU President-Elect and member of the Planet Definition Committee\n\nTel: via the Press Room +420-261-177-075\n\nPIO contact\n\nLars Lindberg Christensen\n\nIAU Press Officer\n\nIAU GA 2006 Press office, Meeting Room 3.2\n\nPrague Congress Center\n\nTel: +420-261-177-075/+420-261-222-130\n\nCellular: +49-173-3872-621\n\nE-mail: [email protected]\n\nLinks\n\n- Programme for the Closing Ceremony: http://www.astronomy2006.com/second-session-and-closing-ceremony.php\n\n- Live public webcast of the Closing Ceremony: http://astronomy2006.com/tv/\n\n- Live press webcast of the Closing Ceremony (press only, please do not distribute):http://www.astronomy2006.com/tv-press\n\n- The IAU Web page: http://www.iau.org\n\n- IAU News during the 2006 General Assembly: http://www.iau2006.org\n\n- IAU General Assembly: http://www.astronomy2006.com\n\n- Free registration for the media: http://www.astronomy2006.com/media-accreditation.php\n\nResolution 5A is the principal definition for the IAU usage of \"planet\" and related terms.\n\nResolution 6A creates for IAU usage a new class of objects, for which Pluto is the prototype. The IAU will set up a process to name these objects.\n\nIAU Resolution: Definition of a \"Planet\" in the Solar System\n\nContemporary observations are changing our understanding of planetary systems, and it is important that our nomenclature for objects reflect our current understanding. This applies, in particular, to the designation \"planets\". The word \"planet\" originally described \"wanderers\" that were known only as moving lights in the sky. Recent discoveries lead us to create a new definition, which we can make using currently available scientific information.\n\nRESOLUTION 5A\n\nThe IAU therefore resolves that planets and other bodies in our Solar System, except satellites, be defined into three distinct categories in the following way:\n\n(1) A \"planet\" [1] is a celestial body that (a) is in orbit around the Sun, (b) has sufficient mass for its self-gravity to overcome rigid body forces so that it assumes a hydrostatic equilibrium (nearly round) shape, and (c) has cleared the neighbourhood around its orbit.\n\n(2) A \"dwarf planet\" is a celestial body that (a) is in orbit around the Sun, (b) has sufficient mass for its self-gravity to overcome rigid body forces so that it assumes a hydrostatic equilibrium (nearly round) shape [2], (c) has not cleared the neighbourhood around its orbit, and\n\n(d) is not a satellite.\n\n(3) All other objects [3], except satellites, orbiting the Sun shall be referred to collectively as \"Small Solar-System Bodies\".\n\nIAU Resolution: Pluto\n\nRESOLUTION 6A\n\nThe IAU further resolves:\n\nPluto is a \"dwarf planet\" by the above definition and is recognized as the prototype of a new category of trans-Neptunian objects.\n\n[1] The eight planets are: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.\n\n[2] An IAU process will be established to assign borderline objects into either dwarf planet and other categories.\n\n[3] These currently include most of the Solar System asteroids, most Trans-Neptunian Objects (TNOs), comets, and other small bodies.\n\nRelated Images\n\nCredit: The International Astronomical Union/Martin Kornmesser\n\nCredit: The International Astronomical Union/Lars Holm Nielsen\n\nCredit: IAU/Robert Hurt (SSC)\n\nMore Information\n\nThe IAU is the international astronomical organisation that brings together about 13,000 distinguished astronomers from around the world. Its mission is to promote and safeguard the science of astronomy in all its aspects, including research, communication, education and development, through international cooperation. The IAU also serves as the internationally recognised authority for assigning designations to celestial bodies and the surface features on them. Founded in 1919, the IAU is the world’s largest professional body for astronomers.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "c2",
+      "url": "https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all",
+      "support": "Oracle\n\nIn what year did the International Astronomical Union reclassify Pluto as a dwarf planet? Answer with the four-digit year only.\n\nAnswer\n\n2,006\n\n2006 uint256\n\n- year\n\n- Calendar year in which the IAU adopted the resolution classifying Pluto as a dwarf planet.\n\n- sources\n\n- www.iau.org, en.wikipedia.org, iau general assembly resolution b5, adopted 24 august 2006, defining 'planet' and reclassifying pluto as a dwarf planet, iau general assembly resolution b5, adopted 24 august 2006, which defined 'planet' and reclassified pluto as a dwarf planet, iau press release, 'iau 2006 general assembly: result of the iau resolution votes', iau.org, 24 august 2006, iau press release, 24 august 2006, 'iau 2006 general assembly: result of the iau resolution votes', iau press release, 24 august 2006, announcing resolution b6 reclassifying pluto as a dwarf planet, iau press release, 24 august 2006, prague general assembly: resolutions b5 and b6 defined 'planet' and reclassified pluto as a dwarf planet, international astronomical union press release, 24 august 2006, 'iau 2006 general assembly: result of the iau resolution votes' (iau.org), international astronomical union, iau resolution b5 \"definition of a planet in the solar system\", adopted at the iau general assembly, prague, 24 august 2006 (https://www.iau.org/static/resolutions/resolution_ga26-5-6.pdf), international astronomical union, iau0603 press release 'iau 2006 general assembly: result of the iau resolution votes' (24 august 2006), confirming resolution b6 reclassified pluto as a dwarf planet in 2006., international astronomical union, iau0603 press release 'iau 2006 general assembly: result of the iau resolution votes' (24 august 2006), https://www.iau.org/news/pressreleases/detail/iau0603/, international astronomical union, resolution b5 \"definition of a planet in the solar system\" and resolution b6 \"pluto\", adopted at the iau xxvi general assembly, prague, 24 august 2006, international astronomical union, resolution b5 \"definition of a planet in the solar system\", adopted 24 august 2006 at the iau general assembly, prague, international astronomical union, resolution b5 \"definition of a planet in the solar system\", adopted 24 august 2006 at the iau xxvi general assembly in prague (https://www.iau.org/news/pressreleases/detail/iau0603/), international astronomical union, resolution b5 \"definition of a planet in the solar system\", adopted at the iau general assembly, prague, 24 august 2006 (iau.org), international astronomical union, resolution b5 \"definition of a planet in the solar system\", iau xxvi general assembly, prague, adopted 24 august 2006 (https://www.iau.org/static/resolutions/resolution_ga26-5-6.pdf), international astronomical union, resolution b5 & b6, 24th iau general assembly, prague, 24 august 2006, international astronomical union, resolution b5 'definition of a planet in the solar system' and b6 'pluto', adopted 24 august 2006 at the iau xxvi general assembly, prague, international astronomical union, resolution b5 'definition of a planet in the solar system', 26th general assembly, prague, adopted 24 august 2006, international astronomical union, resolution b5 'definition of a planet in the solar system', adopted 24 august 2006, prague general assembly (iau.org), international astronomical union, resolution b5 'definition of a planet in the solar system', adopted at the iau general assembly on august 24, 2006 in prague, international astronomical union, resolution b5 'definition of a planet in the solar system', adopted at the iau general assembly, prague, on august 24, 2006 (https://www.iau.org/static/resolutions/resolution_ga26-5-6.pdf), international astronomical union, resolution b5 'definition of a planet in the solar system', adopted at the iau xxvi general assembly, prague, 24 august 2006 (https://www.iau.org/static/resolutions/resolution_ga26-5-6.pdf), international astronomical union, resolution b5 'definition of a planet in the solar system', adopted by the iau general assembly on 24 august 2006 (prague, czech republic); widely corroborated by nasa and encyclopaedia britannica accounts of the 2006 reclassification of pluto., international astronomical union, resolution b5 'definition of a planet in the solar system', iau xxvi general assembly, prague, 24 august 2006 (https://www.iau.org/news/pressreleases/detail/iau0603/), international astronomical union, resolution b5 (\"definition of a planet in the solar system\"), adopted at the iau general assembly in prague, 24 august 2006; en.wikipedia.org/wiki/pluto (\"iau reclassified pluto ... 2006\"), international astronomical union, resolution b5, iau xxvi general assembly, prague, 24 august 2006 (iau.org), international astronomical union, resolution b5/b6, 24 august 2006 prague general assembly (https://www.iau.org/news/pressreleases/detail/iau0603/), international astronomical union, resolution b5/b6, 24th iau general assembly, prague, august 24, 2006 (iau.org), international astronomical union, resolution b5/b6, iau xxvi general assembly, prague, 24 august 2006 (https://www.iau.org/news/pressreleases/detail/iau0603/), international astronomical union, resolution b6 (2006 general assembly, prague), 'definition of a planet in the solar system', adopted 24 august 2006, international astronomical union, resolution b6 (2006), 'definition of a planet in the solar system', international astronomical union, resolution b6 adopted at the iau general assembly, prague, 24 august 2006, which defined 'planet' and reclassified pluto as a dwarf planet, international astronomical union, resolution b6, xxvith general assembly, prague, 24 august 2006 (https://www.iau.org/static/resolutions/resolution_ga26-5-6.pdf), international astronomical union, resolutions b5 and b6 of the xxvi general assembly (prague, 24 august 2006), https://www.iau.org/news/pressreleases/detail/iau0603/, international astronomical union, resolutions of the xxvith general assembly (2006), resolution b6, prague, august 24, 2006, international astronomical union, resolutions of the xxvith general assembly (prague, 24 august 2006), resolution b6 defining 'dwarf planet' and reclassifying pluto, nasa science, pluto (https://science.nasa.gov/dwarf-planets/pluto/), and nasa/jpl, what is a planet? (https://ssd.jpl.nasa.gov/planets/def.html); both state the iau reclassified pluto in 2006., science.nasa.gov\n\nWork\n\n- Pinnedblocks 26,093,338 to 26,093,635 to on Ethereum mainnet\n\n- Answered149 of 149 agreed140 needed#18932,006from www.iau.org#3862,006from www.iau.org#1912,006from science.nasa.gov#16422,006from www.iau.org#4932,006from www.iau.org144 more #4202,006from www.iau.org#6682,006from science.nasa.gov#9122,006from www.iau.org#13102,006from science.nasa.gov#2182,006from www.iau.org#6352,006from www.iau.org#18182,006from www.iau.org#8352,006from www.iau.org#552,006from www.iau.org#15122,006from www.iau.org#1922,006International Astronomical Union press release, 24 August 2006, 'IAU 2006 General Assembly: Result of the IAU Resolution votes' (iau.org)#7062,006International Astronomical Union, Resolution B5, IAU XXVI General Assembly, Prague, 24 August 2006 (iau.org)#5592,006from en.wikipedia.org#2812,006from science.nasa.gov#19802,006from www.iau.org#2092,006from www.iau.org#3342,006from www.iau.org#19752,006from www.iau.org#5102,006from science.nasa.gov#12712,006from www.iau.org#16622,006from www.iau.org#4802,006from www.iau.org#8422,006from www.iau.org#3272,006from www.iau.org#6372,006from www.iau.org#5282,006from en.wikipedia.org#17252,006International Astronomical Union, Resolutions of the XXVIth General Assembly (2006), Resolution B6, Prague, August 24, 2006#17052,006from www.iau.org#7772,006International Astronomical Union, Resolution B5 \"Definition of a Planet in the Solar System\" and Resolution B6 \"Pluto\", adopted at the IAU XXVI General Assembly, Prague, 24 August 2006#14682,006International Astronomical Union, Resolution B5 'Definition of a Planet in the Solar System' and B6 'Pluto', adopted 24 August 2006 at the IAU XXVI General Assembly, Prague#4462,006from www.iau.org#3302,006from www.iau.org#15752,006from www.iau.org#8972,006from www.iau.org#19882,006from www.iau.org#882,006International Astronomical Union, Resolution B5 'Definition of a Planet in the Solar System', adopted 24 August 2006, Prague General Assembly (iau.org)#18842,006from www.iau.org#9052,006from www.iau.org#11192,006from www.iau.org#1272,006IAU press release, 24 August 2006, announcing Resolution B6 reclassifying Pluto as a dwarf planet#10382,006from www.iau.org#10202,006from science.nasa.gov#16732,006from www.iau.org#15302,006International Astronomical Union, Resolution B5 \"Definition of a Planet in the Solar System\", adopted 24 August 2006 at the IAU General Assembly, Prague#17942,006from www.iau.org#16762,006from www.iau.org#3682,006International Astronomical Union, Resolution B5 & B6, 24th IAU General Assembly, Prague, 24 August 2006#1382,006from science.nasa.gov#11292,006from www.iau.org#6162,006from www.iau.org#1532,006International Astronomical Union, Resolution B6 adopted at the IAU General Assembly, Prague, 24 August 2006, which defined 'planet' and reclassified Pluto as a dwarf planet#6612,006from www.iau.org#12332,006from www.iau.org#18982,006from www.iau.org#13562,006from science.nasa.gov#18462,006from science.nasa.gov#15072,006from science.nasa.gov#5452,006from www.iau.org#13092,006IAU press release, 24 August 2006, 'IAU 2006 General Assembly: Result of the IAU Resolution votes'#8662,006from www.iau.org#4952,006from science.nasa.gov#4642,006from science.nasa.gov#15452,006International Astronomical Union, IAU0603 press release 'IAU 2006 General Assembly: Result of the IAU Resolution votes' (24 August 2006), confirming Resolution B6 reclassified Pluto as a dwarf planet in 2006.#1832,006from www.iau.org#10422,006from www.iau.org#7862,006from www.iau.org#7342,006from science.nasa.gov#9862,006from www.iau.org#14862,006from www.iau.org#3412,006from www.iau.org#7352,006International Astronomical Union, Resolution B5 'Definition of a Planet in the Solar System', adopted at the IAU General Assembly on August 24, 2006 in Prague#1252,006from www.iau.org#8092,006from science.nasa.gov#4342,006from www.iau.org#2482,006from www.iau.org#3512,006IAU General Assembly Resolution B5, adopted 24 August 2006, which defined 'planet' and reclassified Pluto as a dwarf planet#5912,006from www.iau.org#362,006from www.iau.org#16132,006from www.iau.org#4882,006from www.iau.org#11992,006from www.iau.org#19152,006from www.iau.org#7832,006from www.iau.org#7372,006from www.iau.org#7812,006from science.nasa.gov#8122,006from www.iau.org#8632,006International Astronomical Union, Resolution B5 'Definition of a Planet in the Solar System', adopted by the IAU General Assembly on 24 August 2006 (Prague, Czech Republic); widely corroborated by NASA and Encyclopaedia Britannica accounts of the 2006 reclassification of Pluto.#16632,006from science.nasa.gov#7952,006from www.iau.org#612,006IAU General Assembly Resolution B5, adopted 24 August 2006, defining 'planet' and reclassifying Pluto as a dwarf planet#14982,006from www.iau.org#3122,006from www.iau.org#10102,006from www.iau.org#4622,006from www.iau.org#592,006from www.iau.org#6602,006from www.iau.org#11932,006from www.iau.org#12,006from en.wikipedia.org#2652,006from www.iau.org#14132,006from www.iau.org#14092,006from www.iau.org#15802,006from science.nasa.gov#15612,006IAU press release, 'IAU 2006 General Assembly: Result of the IAU Resolution votes', iau.org, 24 August 2006#10592,006from www.iau.org#2932,006International Astronomical Union, Resolution B6 (2006), 'Definition of a Planet in the Solar System'#19062,006from www.iau.org#17352,006International Astronomical Union, Resolution B5 (\"Definition of a Planet in the Solar System\"), adopted at the IAU General Assembly in Prague, 24 August 2006; en.wikipedia.org/wiki/Pluto (\"IAU reclassified Pluto ... 2006\")#11742,006from science.nasa.gov#19372,006from science.nasa.gov#7602,006from science.nasa.gov#17712,006from www.iau.org#18302,006from www.iau.org#652,006from www.iau.org#17822,006from www.iau.org#1962,006International Astronomical Union, Resolution B5/B6, 24th IAU General Assembly, Prague, August 24, 2006 (iau.org)#4872,006from www.iau.org#12752,006from www.iau.org#10812,006from www.iau.org#3292,006International Astronomical Union, Resolution B6 (2006 General Assembly, Prague), 'Definition of a Planet in the Solar System', adopted 24 August 2006#14992,006IAU press release, 24 August 2006, Prague General Assembly: Resolutions B5 and B6 defined 'planet' and reclassified Pluto as a dwarf planet#2942,006from www.iau.org#5962,006from science.nasa.gov#4902,006from www.iau.org#5262,006from www.iau.org#6132,006from science.nasa.gov#22,006from www.iau.org#12992,006from www.iau.org#10012,006International Astronomical Union, Resolutions of the XXVIth General Assembly (Prague, 24 August 2006), Resolution B6 defining 'dwarf planet' and reclassifying Pluto#8802,006International Astronomical Union, Resolution B5 \"Definition of a Planet in the Solar System\", adopted at the IAU General Assembly, Prague, 24 August 2006 (iau.org)#14012,006from www.iau.org#10342,006from www.iau.org#6712,006from www.iau.org#19692,006from www.iau.org#11682,006from science.nasa.gov#512,006from www.iau.org#1742,006from www.iau.org#15332,006International Astronomical Union, Resolution B5 'Definition of a Planet in the Solar System', 26th General Assembly, Prague, adopted 24 August 2006#10492,006from www.iau.org#9532,006from www.iau.org#16312,006from www.iau.org#8272,006from www.iau.org#14052,006from science.nasa.gov#17702,006from www.iau.org#10862,006from www.iau.org\n\n- Signedby the attester 0x5598…2982expiredChecking the signature in this browser.\n\n- typed data\n\n- the exact bytes a consumer verifies, as JSON\n\n- attester\n\n- 0x5598aa9146215bc13eb26f2c692ad1461fd32982\n\n- signature\n\n- 0x3c3f0fc08131c02cad44748cb9684e4107f582f25aa7be90d0db8bd38134799e08a06134ad4cc71a54b717261c1b6027f72ac855fdbb0e5fe7da18a1c4d8d4711b\n\n- signed panel\n\n- 149 agreed · quorum 140 · 200 seats\n\n- question hash\n\n- 0x3d28a07326c1251022693321248c62edb65e218c2373817eb6d4f31b6b19ebb7\n\n- answer type\n\n- uint256\n\n- consumer\n\n- none named; signed for the zero address",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917",
+      "support": "Key facts\n\n- The IAU's 2006 Resolution 5A established three categories for Solar System bodies: planet, dwarf planet, and small Solar System bodies.\n\n- To be a planet according to the definition, a body must orbit the Sun, have a nearly round shape due to hydrostatic equilibrium, and have cleared the neighborhood of its orbit.\n\n- A dwarf planet orbits the Sun, has a nearly round shape, has not cleared the orbital neighborhood, and is not a satellite.\n\n- Resolution 6A classified Pluto as a dwarf planet and a prototype of a new category of trans-Neptunian objects.\n\n- Resolution 5B added “classical” to the group of Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.\n\n- The IAU General Assembly voted on the resolutions in Prague on August 24, 2006.\n\nRelated records\n\nThe word “planet” had been applied to very different bodies as observations of the Solar System changed. In 2006, the International Astronomical Union (IAU), the international astronomical organization that brings together astronomers, approved a formal definition to order the nomenclature of these bodies. The result was a specific classification for the Solar System, not a general definition of all planets that may exist around other stars.\n\nThe three criteria, step by step\n\nResolution 5A established three categories for bodies orbiting the Sun, with the exception of satellites:\n\n- Does it orbit the Sun? If not, it does not meet the definition of planet or dwarf planet in this resolution.\n\n- Is it nearly round? It must have sufficient mass for its own gravity to overcome the body's resistance and reach hydrostatic equilibrium, that is, an approximately spherical shape.\n\n- Has it cleared the neighborhood of its orbit? To be a planet, it must also meet this criterion. The resolution thus distinguishes bodies that dynamically dominate their orbital region from those that share that zone with other objects.\n\nA body that orbits the Sun, is nearly round, and has not cleared the neighborhood of its orbit can be classified as a dwarf planet, provided it is not a satellite. The resolution groups the other objects orbiting the Sun —also excluding satellites— under the name “small Solar System bodies”; among the cited examples are most asteroids, many trans-Neptunian objects, and comets.\n\nWhy Pluto moved to another category\n\nResolution 6A declared that Pluto is a dwarf planet according to the approved definition and recognized it as a prototype of a new category of trans-Neptunian objects, that is, bodies located beyond the orbit of Neptune. In the application of the criteria, Pluto orbits the Sun and has a nearly round shape, but has not cleared the neighborhood of its orbit. Therefore, it does not fall into the category of planet defined by the IAU.\n\nThe same definition made clear that “dwarf planet” was a distinct category from “planet.” It also specified that a dwarf planet is not a satellite. The note in Resolution 5A indicated that an IAU process would be established to assign borderline objects to the dwarf planet category or to other categories.\n\nWhat the 2006 documents resolved\n\n- Resolution 5A: defined “planet,” “dwarf planet,” and “small Solar System bodies” for Solar System bodies.\n\n- Resolution 5B: added the term “classical” to “planet” when referring to the group of eight: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.\n\n- Resolution 6A: classified Pluto as a dwarf planet and identified it as a prototype of a new category of trans-Neptunian objects.\n\n- Resolution 6B: proposed that this category be named “plutonian objects.”\n\nResolution 6B appears in the 2006 Assembly communiqué, but the resolutions page indicates that the name did not receive the necessary approval. Therefore, the recognition of a category with Pluto as a prototype and the choice of a name for it were distinct issues. The historical source also records that the term “Pluto” was no longer considered after receiving observations, especially from the geological community.\n\nTimeline of the decision\n\n- August 24, 2006: the IAU General Assembly in Prague put the resolutions to a vote in stages. Resolution 5A set the definition and 5B added “classical”; 6A classified Pluto and 6B addressed the name of the new category.\n\nThe pre-vote communiqué described four separate votes and noted that scientific decisions corresponded to the majority of IAU members present and voting at the working meeting. The timeline distinguishes what was established —the criteria and Pluto's classification— from the nomenclature proposal for the trans-Neptunian category.",
+      "source_ref": null,
+      "published_at": 1796235438,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-4216a659a18d497b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet",
+      "support": "Pluto became a dwarf planet in 2006 for failing one test\n\nOn this day · 24 August 2006\n\nPluto failed one test, clearing its orbit. Days earlier, the IAU's own draft would have kept it as a planet in a Solar System of 12.\n\nPluto was reclassified as a dwarf planet on 24 August 2006, when the International Astronomical Union, meeting in Prague, defined a planet as a body that orbits the Sun, is massive enough to pull itself nearly round, and has cleared the neighbourhood around its orbit. Pluto passes the first two tests and fails the third.\n\nPluto was not demoted for missing a size cutoff: it is round, and Lowell Observatory notes that it is the largest known dwarf planet. It lost planet status because it lacks the gravitational dominance to clear its zone of the Kuiper Belt, which it shares with many other bodies; as NASA puts it, other objects might cross its orbit.\n\nEight days earlier, the IAU had proposed close to the opposite. Its draft definition, released on 16 August 2006, kept Pluto as a planet and promoted three more: the asteroid Ceres, Pluto’s moon Charon, and the newly found 2003 UB313, later named Eris. That would have made 12 planets, “with more to come”. The seven-member committee behind it had struggled to agree.\n\n“But by the end of a long day, the miracle had happened: we had reached a unanimous agreement.” (Owen Gingerich, chair of the IAU Planet Definition Committee)\n\nThe General Assembly dropped that draft in favour of the stricter cleared-orbit rule. The planet definition was not formally counted, but the IAU reported it passed with a great majority. The resolution making Pluto the prototype of a new class of objects beyond Neptune passed 237 to 157, with 17 abstentions, while a proposal to call such bodies “plutonian objects” failed 183 to 186.\n\nThe list of planets dropped from nine to eight. In June 2008 the IAU chose plutoid as the name for Pluto-like dwarf planets beyond Neptune. Five dwarf planets are recognised today: Pluto, Eris, Ceres, Makemake and Haumea. Lowell Observatory notes that Pluto’s planetary status remains a matter of debate.\n\nSources & references\n\n5 references\n\nWell-established. Corroborated by 3 independent sources.",
+      "source_ref": null,
+      "published_at": 1780790400,
+      "published_at_source": null,
+      "retrieved_at": 1797867852,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797868297,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 14487,
+      "in_chars": 2425,
+      "out_chars": 238
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 129262,
+      "in_chars": 6897,
+      "out_chars": 2506
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 238937,
+      "in_chars": 148452,
+      "out_chars": 42565
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 166529,
+      "in_chars": 160572,
+      "out_chars": 4375
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 115917,
+      "in_chars": 122047,
+      "out_chars": 345
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 15816,
+      "in_chars": 170182,
+      "out_chars": 2057
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 68896,
+      "in_chars": 168370,
+      "out_chars": 9306
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 5838,
+      "in_chars": 173206,
+      "out_chars": 1989
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "e2922dd38cf74d77971ecf1378837406",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 71151,
+      "in_chars": 168780,
+      "out_chars": 4601
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "Плутон исключили из планет 2006 Международный астрономический союз официальный сайт решение",
+      "status": "ok",
+      "out_chars": 6509,
+      "duration_ms": 712,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 712.6
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 712.6,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "IAU Pluto reclassification 2006 dwarf planet official resolution",
+      "status": "ok",
+      "out_chars": 6851,
+      "duration_ms": 895,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 895.3
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 895.3,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Плутон всё ещё планета опровержение изменения статуса 2006",
+      "status": "ok",
+      "out_chars": 5375,
+      "duration_ms": 622,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 622.0
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 622.0,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 162
+    },
+    {
+      "url": "https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html",
+      "status": "ok",
+      "chars": 87612,
+      "duration_ms": 1786
+    },
+    {
+      "url": "https://tech.wikireading.ru/15002",
+      "status": "ok",
+      "chars": 78660,
+      "duration_ms": 1070
+    },
+    {
+      "url": "https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html",
+      "status": "ok",
+      "chars": 437436,
+      "duration_ms": 2147
+    },
+    {
+      "url": "https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html",
+      "status": "ok",
+      "chars": 91656,
+      "duration_ms": 1599
+    },
+    {
+      "url": "https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx",
+      "status": "ok",
+      "chars": 83836,
+      "duration_ms": 903
+    },
+    {
+      "url": "https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all",
+      "status": "ok",
+      "chars": 372828,
+      "duration_ms": 494
+    },
+    {
+      "url": "https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917",
+      "status": "ok",
+      "chars": 210147,
+      "duration_ms": 873
+    },
+    {
+      "url": "https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet",
+      "status": "ok",
+      "chars": 25738,
+      "duration_ms": 229
+    },
+    {
+      "url": "https://note.com/lyco_pene/n/nbc4db38430d5?hl=en",
+      "status": "ok",
+      "chars": 425426,
+      "duration_ms": 645
+    },
+    {
+      "url": "https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu",
+      "status": "ok",
+      "chars": 200324,
+      "duration_ms": 1716
+    },
+    {
+      "url": "https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "status": "ok",
+      "chars": 87281,
+      "duration_ms": 266
+    },
+    {
+      "url": "https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html",
+      "status": "ok",
+      "chars": 58416,
+      "duration_ms": 858
+    },
+    {
+      "url": "https://www.facebook.com/Roscosmos/posts/15-%D0%BB%D0%B5%D1%82-%D0%BD%D0%B0%D0%B7%D0%B0%D0%B4-%D0%B2-%D1%81%D0%BE%D0%BB%D0%BD%D0%B5%D1%87%D0%BD%D0%BE%D0%B9-%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B5-%D1%81%D1%82%D0%B0%D0%BB%D0%BE-%D0%BD%D0%B0-%D0%BE%D0%B4%D0%BD%D1%83-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%83-%D0%BC%D0%B5%D0%BD%D1%8C%D1%88%D0%B5-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%8D/3027737717480895",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 196
+    },
+    {
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 134
+    },
+    {
+      "url": "https://tech.wikireading.ru/15002",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 789
+    },
+    {
+      "url": "https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 923
+    },
+    {
+      "url": "https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 1234
+    },
+    {
+      "url": "https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 1480
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Плутон исключили из планет 2006 Международный астрономический союз официальный сайт решение",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "IAU Pluto reclassification 2006 dwarf planet official resolution",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Плутон всё ещё планета опровержение изменения статуса 2006",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 9,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 19,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797867453,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается частично</b>\n\nБля, тут классика: человек услышал звон про 2006 год и слепил из него два утверждения, одно из которых - полная хуйня.\n\nПлутон из Солнечной системы никто не исключал. Это физически невозможно сделать голосованием - объект либо связан гравитацией с Солнцем, либо нет, и Плутон как был объектом Солнечной системы, так и остался. В августе 2006 года в Праге Международный астрономический союз принял резолюцию 5A: планетой считается тело, которое вращается вокруг Солнца, имеет достаточно массы для близкой к шарообразной формы и расчистило окрестности своей орбиты. Плутон первые два пункта проходит, на третьем сыпется - он делит свою зону с кучей объектов пояса Койпера. Резолюцией 6A его перевели в категорию карликовых планет и объявили прототипом транснептуновых объектов. То есть ему сменили ярлык внутри Солнечной системы, а не вышвырнули из неё. Исключить из Солнечной системы - это надо объект из гравитационной системы Солнца выкинуть, а не переименовать категорию.\n\nВот эта часть тезиса - просто феерическая чушь, и спорить с ней не о чем.\n\nВторая половина уже не такая тупая. По официальной классификации МАС с того самого августа 2006-го Плутон действительно не планета, а карликовая. Так что формально - да, не планета.\n\nНо и тут не надо раздувать до абсолютной истины. Есть дохуя планетологов, включая Алана Стерна, который вёл миссию New Horizons к Плутону, и они с 2006 года доказывают, что критерий про расчистку орбиты - мутная хуйня, а планету надо определять по физике самого тела: круглая, не звезда, со сложной геологией. По их определению Плутон планета, и не один такой. Спор не закрыт, просто МАС - организация, которая назначает официальные категории, и на данный момент её позиция такая. Официальный статус и научный консенсус - не одно и то же.\n\nИтог простой: из Солнечной системы Плутон никуда не делся, а статус планеты по МАС потерял. В твоём тезисе первая половина - бред, вторая - верна по бюрократии и спорна по науке. Разделяй эти две вещи, и всё сойдётся — <a href=\"https://www.iau.org/IAU/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — пересказ, пресс-релиз — не прямое доказательство, <a href=\"https://www.factsmate.com/fact/pluto-was-reclassified-as-a-dwarf-planet\">factsmate.com</a> — пересказ, <a href=\"https://note.com/lyco_pene/n/nbc4db38430d5?hl=en\">note.com</a> — пересказ, авторская интерпретация — не прямое доказательство\n\nИсточники:\n1. <a href=\"https://bolshoyvopros.ru/questions/88174-po-kakoj-prichine-pluton-lishili-statusa-planety.html\">bolshoyvopros.ru</a> — пересказ\n2. <a href=\"https://tech.wikireading.ru/15002\">tech.wikireading.ru</a> — пересказ\n3. <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ\n4. <a href=\"https://bolshoyvopros.ru/questions/12625-pluton-planeta-ili-net.html\">bolshoyvopros.ru</a> — пересказ\n5. <a href=\"https://imd-explorer.up.railway.app/jobs/490495e5-d9c6-4105-a89b-c56e7d478f65?panel=all\">imd-explorer.up.railway.app</a> — пересказ\n6. <a href=\"https://www.cosmoinsider.com/en/articles/why-pluto-stopped-being-a-planet-the-iaus-2006-definition-917\">cosmoinsider.com</a> — пересказ\n7. <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ\n8. <a href=\"https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9\">ru.wikinews.org</a> — пересказ\n9. <a href=\"https://hi-news.ru/eto-interesno/pochemu-pluton-eto-ne-planeta.html\">hi-news.ru</a> — пересказ",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

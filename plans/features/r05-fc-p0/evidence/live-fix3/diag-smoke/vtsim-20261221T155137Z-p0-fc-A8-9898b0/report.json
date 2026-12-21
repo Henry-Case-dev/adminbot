@@ -1,0 +1,1399 @@
+{
+  "case_id": "A8",
+  "run_id": "vtsim-20261221T155137Z-p0-fc-A8-9898b0",
+  "run_dir": "/tmp/p0-fc-livefix3-MAW4eD/out-diag/vtsim-20261221T155137Z-p0-fc-A8-9898b0",
+  "started_at": "2026-12-21T15:51:37.994984+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix3-MAW4eD/code",
+    "commit": "f0c4563918a4f2c3b39685a754e7211251660edb",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix3-MAW4eD/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix3-MAW4eD/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T16:00:39.928268+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-6\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-detail/amf-nhq202211160015\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/we-are-going-artemis-i-launches\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-5\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/guests-watch-artemis-i-launch\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "Не подтверждается\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, baike.baidu.com — пересказ, baike.baidu.com — пересказ, baike.baidu.com — пересказ, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-6\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-detail/amf-nhq202211160015\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/we-are-going-artemis-i-launches\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-5\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/guests-watch-artemis-i-launch\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-6\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-detail/amf-nhq202211160015\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/we-are-going-artemis-i-launches\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-5\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/guests-watch-artemis-i-launch\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1802,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797868839,
+        "parent_message_ref": "tg:1802",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, baike.baidu.com — пересказ, baike.baidu.com — пересказ, baike.baidu.com — пересказ, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "21d5511c3167955974af2943541382c45bf26a6f81f6ebb965965a561e2f5846",
+        "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797868839
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-bcc9a2af656d439c",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1802,
+      "target_revision": 1,
+      "target_content_hash": "9e60bee61632afcecd7f8697e9b210e866f4bad28d4d80a7caa121b2c6f77648",
+      "claim_text": "Утверждение «Ракета стартовала сегодня» о запуске ракеты Artemis I",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Автор перепоста"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797868177,
+      "original_published_at": 1797868177,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797868322,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "misleading_reuse",
+      "evaluated_period": {
+        "from": 1797811200,
+        "precision": "day",
+        "to": 1797811200
+      },
+      "verdict_text": "Проверка неполная — ниже то, что уже установлено. Опровергнуто: Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) Дата сообщения: 21.12.2026. Проверялось на период 21.12.2026.",
+      "verdict_uncertainty": {
+        "summary": "Все выдержки, подтверждающие дату события, относятся к одной цепочке происхождения (официальные материалы NASA: пресс-релиз и подписи к фото); независимых источников в представленных выдержках нет. Доказательств старта ракеты 21.12.2026 в выдержках не содержится. Дата перепоста (21.12.2026) не совпадает с датой события (16.11.2022); проверка является ретроспективной относительно 2022 года.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "temporal_fallback_mode",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "NASA Artemis I дата запуска ракеты Orion 16 ноября 2022 официальный сайт",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Артемис I запуск ракеты 2026 года",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "NASA release 22-117 Artemis I liftoff Orion Moon Nov 16 2022 официальный пресс-релиз",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797868839,
+      "updated_at": 1797868839,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-6",
+      "support": "NASA’s Space Launch System rocket carrying the Orion spacecraft launches on the Artemis I flight test, Wednesday, Nov. 16, 2022, from Launch Complex 39B at NASA’s Kennedy Space Center in Florida. NASA’s Artemis I mission is the first integrated flight test of the agency’s deep space exploration systems: the Orion spacecraft, Space Launch System (SLS) rocket, and ground systems. SLS and Orion launched at 1:47 a.m. EST, from Launch Pad 39B at the Kennedy Space Center.\n\nImage credit: NASA/Joel Kowsky",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off",
+      "support": "In this photo, NASA’s Space Launch System (SLS), carrying the Orion spacecraft, lifts off the pad at Launch Complex 39B at the agency’s Kennedy Space Center in Florida at 1:47 a.m. EST on Nov. 16, 2022. Set on a path to the Moon, this officially began the Artemis I mission.\n\nOver the course of 25.5 days, Orion performed two lunar flybys, coming within 80 miles (129 kilometers) of the lunar surface. At its farthest distance during the mission, Orion traveled nearly 270,000 miles (435,000 kilometers) from our home planet. On Dec. 11, 2022, NASA’s Orion spacecraft successfully completed a parachute-assisted splashdown in the Pacific Ocean at 12:40 p.m. EST as the final major milestone of the Artemis I mission.\n\nArtemis I was the first in a series of increasingly complex missions that will enable human exploration at the Moon and future missions to Mars. Following the success of Artemis I, humans will fly around the Moon on Artemis II.\n\nImage Credit: NASA/Kevin Davis and Chris Coleman",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon",
+      "support": "Following a successful launch of NASA’s Space Launch System (SLS), the most powerful rocket in the world, the agency’s Orion spacecraft is on its way to the Moon as part of the Artemis program. Carrying an uncrewed Orion, SLS lifted off for its flight test debut at 1:47 a.m. EST Wednesday from Launch Pad 39B at NASA’s Kennedy Space Center in Florida.\n\nThe launch is the first leg of a mission in which Orion is planned to travel approximately 40,000 miles beyond the Moon and return to Earth over the course of 25.5 days. Known as Artemis I, the mission is a critical part of NASA’s Moon to Mars exploration approach, in which the agency explores for the benefit of humanity. It’s an important test for the agency before flying astronauts on the Artemis II mission.\n\n“What an incredible sight to see NASA’s Space Launch System rocket and Orion spacecraft launch together for the first time. This uncrewed flight test will push Orion to the limits in the rigors of deep space, helping us prepare for human exploration on the Moon and, ultimately, Mars,” said NASA Administrator Bill Nelson.\n\nAfter reaching its initial orbit, Orion deployed its solar arrays and engineers began performing checkouts of the spacecraft’s systems. About 1.5 hours into flight, the rocket’s upper stage engine successfully fired for approximately 18 minutes to give Orion the big push needed to send it out of Earth orbit and toward the Moon.\n\nOrion has separated from its upper stage and is on its outbound coast to the Moon powered by its service module, which is the propulsive powerhouse provided by ESA (European Space Agency) through an international collaboration.\n\n“It’s taken a lot to get here, but Orion is now on its way to the Moon,” said Jim Free, NASA deputy associate administrator for the Exploration Systems Development Mission Directorate. “This successful launch means NASA and our partners are on a path to explore farther in space than ever before for the benefit of humanity.”\n\nOver the next several hours, a series of 10 small science investigations and technology demonstrations, called CubeSats, will deploy from a ring that connected the upper stage to the spacecraft. Each CubeSat has its own mission that has the potential to fill gaps in our knowledge of the solar system or demonstrate technologies that may benefit the design of future missions to explore the Moon and beyond.\n\nOrion’s service module will also perform the first of a series of burns to keep Orion on course toward the Moon approximately eight hours after launch. In the coming days, mission controllers at NASA’s Johnson Space Center in Houston will conduct additional checkouts and course corrections as needed. Orion is expected to fly by the Moon on Nov. 21, performing a close approach of the lunar surface on its way to a distant retrograde orbit, a highly stable orbit thousands of miles beyond the Moon.\n\n“The Space Launch System rocket delivered the power and performance to send Orion on its way to the Moon,” said Mike Sarafin, Artemis I mission manager. “With the accomplishment of the first major milestone of the mission, Orion will now embark on the next phase to test its systems and prepare for future missions with astronauts.”\n\nThe SLS rocket and Orion spacecraft arrived at Kennedy’s Launch Pad 39B on Nov. 4 where they rode out Hurricane Nicole. Following the storm, teams conducted thorough assessments of the rocket, spacecraft, and associated ground systems and confirmed there were no significant impacts from the severe weather.\n\nEngineers previously rolled the rocket back to the Vehicle Assembly Building (VAB) Sept. 26 ahead of Hurricane Ian and after waving off two previous launch attempts Aug. 29 due to a faulty temperature sensor, and Sept. 4 due to a liquid hydrogen leak at an interface between the rocket and mobile launcher. Prior to rolling back to the VAB, teams successfully repaired the leak and demonstrated updated tanking procedures. While in the VAB, teams performed standard maintenance to repair minor damage to the foam and cork on the thermal protection system and recharge or replace batteries throughout the system.\n\nArtemis I is supported by thousands of people around the world, from contractors who built Orion and SLS, and the ground infrastructure needed to launch them, to international and university partners, to small businesses supplying subsystems and components.\n\nThrough Artemis missions, NASA will land the first woman and the first person of color on the surface of the Moon, paving the way for a long-term lunar presence and serving as a steppingstone for astronauts on the way to Mars.\n\nView more photos of Artemis I at:\n\n-end-\n\nKathryn Hambleton\n\nHeadquarters, Washington\n\n202-358-1600\n\nkathryn.hambleton@nasa.gov\n\nTiffany Fairley\n\nKennedy Space Center, Fla.\n\n321-867-2468\n\ntiffany.l.fairley@nasa.gov\n\nLeah Cheshier\n\nJohnson Space Center, Houston\n\n281-483-5111\n\nleah.cheshier@nasa.gov\n\nKathryn Hambleton\n\nHeadquarters, Washington\n\n202-358-1600\n\nkathryn.hambleton@nasa.gov\n\nTiffany Fairley\n\nKennedy Space Center, Fla.\n\n321-867-2468\n\ntiffany.l.fairley@nasa.gov\n\nLeah Cheshier\n\nJohnson Space Center, Houston\n\n281-483-5111\n\nleah.cheshier@nasa.gov",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-detail/amf-nhq202211160015",
+      "support": "Artemis I Launch\n\nNASA’s Space Launch System rocket carrying the Orion spacecraft launches on the Artemis I flight test, Wednesday, Nov. 16, 2022, from Launch Complex 39B at NASA’s Kennedy Space Center in Florida. NASA’s Artemis I mission is the first integrated flight test of the agency’s deep space exploration systems: the Orion spacecraft, Space Launch System (SLS) rocket, and ground systems. SLS and Orion launched at 1:47 a.m. EST, from Launch Pad 39B at the Kennedy Space Center. Photo Credit: (NASA/Joel Kowsky)\n\nImage Credit: NASA/Joel Kowsky",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/we-are-going-artemis-i-launches",
+      "support": "Our Space Launch System (SLS), the most powerful rocket in the world, carrying the Orion spacecraft launches on the Artemis I flight test, Wednesday, Nov. 16, 2022, from Launch Complex 39B at NASA’s Kennedy Space Center in Florida at 1:47 a.m. EST.\n\nArtemis I is the first integrated flight test of the agency’s deep space exploration systems: the Orion spacecraft, SLS rocket, and ground systems. The mission is a critical part of our Moon to Mars exploration approach—an important test before flying astronauts on the Artemis II mission.\n\nView more photos of Artemis I.\n\nImage Credit: NASA/Bill Ingalls",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-5",
+      "support": "NASA’s Space Launch System rocket carrying the Orion spacecraft launches on the Artemis I flight test, Wednesday, Nov. 16, 2022, from Launch Complex 39B at NASA’s Kennedy Space Center in Florida. NASA’s Artemis I mission is the first integrated flight test of the agency’s deep space exploration systems: the Orion spacecraft, Space Launch System (SLS) rocket, and ground systems. SLS and Orion launched at 1:47am ET from Launch Pad 39B at the Kennedy Space Center.\n\nImage credit: Bill Ingalls",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/guests-watch-artemis-i-launch",
+      "support": "Guests watch the launch of NASA’s Space Launch System rocket carrying the Orion spacecraft on the Artemis I flight test, Wednesday, Nov. 16, 2022, from Operations and Support Building II at NASA’s Kennedy Space Center in Florida. NASA’s Artemis I flight test is the first integrated flight test of the agency’s deep space exploration systems: the Orion spacecraft, Space Launch System (SLS) rocket, and ground systems. SLS and Orion launched at 1:47 a.m. EST, from Launch Pad 39B at the Kennedy Space Center.\n\nImage credit: NASA/Bill Ingalls",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": null,
+      "url": "https://mirkosmosa.ru/p/pub-7983-artemida-zhdet-novaya-raketa-nasa-gotovitsya-k-zapusku",
+      "support": "В ночь с 18 на 19 января 2026 года NASA совершила историческое событие — новая сверхтяжелая ракета Space Launch System (SLS) была доставлена на стартовую площадку космодрома на мысе Канаверал. Этот момент стал важной вехой в новой лунной программе Артемида, которая должна вернуть человека на Луну уже в ближайшие годы.\n\nЧто представляет собой эта гигантская ракета? SLS — самая мощная ракета из когда-либо созданных человечеством. Её высота достигает почти 100 метров — это выше тридцатиэтажного дома. Для сравнения, она на 15 метров выше легендарной Saturn V, которая в свое время отправила астронавтов программы Аполлон на Луну.\n\nРакета разрабатывалась более десяти лет и обошлась американским налогоплательщикам в более чем 20 миллиардов долларов. Но результат впечатляет: SLS способна доставить на орбиту более 27 тонн груза за один запуск. Это открывает новые горизонты для исследования дальнего космоса.\n\nПервый запуск ракеты запланирован на весну этого года. Правда, первый полет будет беспилотным — капсула Orion совершит облет вокруг Луны и вернется обратно на Землю. Если все пройдет успешно, следующий запуск уже может быть с астронавтами на борту.\n\nИнтересно, что новый корабль Orion существенно отличается от тех, что использовались во времена Аполлона. Он оснащен современными компьютерами и системами жизнеобеспечения, рассчитан на длительное пребывание в космосе и способен вместить больше людей.\n\nПрограмма Артемида имеет амбициозные планы — не просто вернуть людей на Луну, но и создать там постоянную базу, где астронавты смогут жить и работать. Это станет важным шагом на пути к пилотируемым полетам на Марс.\n\nКонечно, не все проходит гладко — проект столкнулся с многочисленными задержками и проблемами. Но теперь, когда ракета наконец-то стоит на стартовой площадке, специалисты NASA уверены — до старта осталось совсем немного.",
+      "source_ref": null,
+      "published_at": 1768802982,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": null,
+      "url": "https://itc.ua/news/my-vozvrashhaemsya-na-lunu-vpervye-za-50-let-nasa-anonsyrovala-myssyyu-artemis-2-s-ekypazhem-na-fevral-2026-goda",
+      "support": "Enable JavaScript and cookies to continue",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": "c1",
+      "url": "https://baike.baidu.com/ru/item/Артемида/6695238",
+      "support": "Артемида — это пилотируемая программа исследования Луны, запущенная НАСА в 2017 году и нацеленная на возвращение на Луну и создание устойчивой лунной базы для подготовки к будущим миссиям по исследованию Марса. Основным средством выведения программы служит тяжёлая ракета-носитель Система космических запусков (SLS), которая вместе с пилотируемым кораблём «Орион» образует ключевую комбинацию для исследования дальнего космоса. В 2022 году была успешно проведена беспилотная испытательная миссия облёта Луны «Артемида-1»; в 2026 году была запущена пилотируемая миссия облёта Луны «Артемида-2», подтвердившая способность пилотируемых полётов в дальний космос. Дальнейшие этапы программы включают испытания «Артемиды-3» на низкой околоземной орбите и пилотируемую миссию «Артемида-4» по высадке на Луну. Эта программа знаменует возобновление Соединёнными Штатами систематических пилотируемых исследований Луны после эпохи «Аполлона» и уделяет внимание международному сотрудничеству и целям устойчивого исследования.\n\n- Китайское название\n\n- 阿特米斯\n\n- Страна запуска\n\n- США\n\n- Альтернативное название\n\n- Артемида\n\nПредыстория программы\n\nПрограмма «Артемида» была запущена в 2017 году Национальным управлением США по аэронавтике и исследованию космического пространства (НАСА). Её ключевая цель — вернуться на Луна, создать механизм устойчивого пребывания и заложить основу для будущих пилотируемых исследований Марса.\n\n3\n\nОсновное оборудование программы включает тяжёлую ракету-носитель «Система космических запусков» (SLS) и многоцелевой пилотируемый корабль «Орион».\n\n5\n\nПо сравнению с программой Программа «Аполлон» программа «Артемида» в стратегическом отношении перешла от «здесь был» к «долгосрочному пребыванию», а по модели реализации — от «общегосударственной системы» к «глобальному коммерческому сотрудничеству».\n\n7\n\nИстория развития\n\nПрограмма «Артемида» была запущена НАСА в 2017 году. В ноябре 2022 года НАСА завершило беспилотную испытательную миссию по облёту Луны «Артемида-1».\n\n1\n\n1 апреля 2026 года космический корабль «Орион» с четырьмя астронавтами на борту был запущен ракетой-носителем Space Launch System с Космического центра Кеннеди во Флориде для выполнения пилотируемой миссии «Артемида-2» по облёту Луны. Это был первый за 53 года случай, когда США вновь отправили астронавтов в окрестности Луны для выполнения облёта (без выхода на окололунную орбиту); в предыдущий раз это произошло в 1972 году в рамках «Аполлона-17». Во время миссии 6 апреля корабль установил рекорд максимального удаления человека от Земли (406 771 км), а вечером 10 апреля успешно вернулся на Землю.\n\n1\n\nВ феврале 2026 года НАСА объявило о корректировке графика программы «Артемида»: первая пилотируемая миссия по высадке на Луну «Артемида-3», первоначально запланированная на 2027 год, была переориентирована на проведение испытаний систем и эксплуатационных возможностей на низкой околоземной орбите, а первая пилотируемая миссия по высадке на Луну перенесена на 2028 год и будет выполняться «Артемидой-4». В марте 2026 года НАСА объявило о планах приостановить проект лунной орбитальной станции Gateway и перейти к продвижению строительства базы на поверхности Луны.\n\n1\n\nПо состоянию на 2025 год расходы на всю программу «Артемида» достигли 93 миллиарда долларов США.\n\n17\n\nМиссия «Артемида-2»\n\n«Артемида-2» — первая пилотируемая миссия программы НАСА «Артемида», а также первая за 53 года, с момента полета «Аполлона-17» в 1972 году, миссия, в рамках которой США снова направят астронавтов в окрестности Луны для выполнения облета Луны (без выхода на окололунную орбиту). Основная цель миссии состоит в том, чтобы проверить надежность связки ракеты-носителя Space Launch System (SLS) и космического корабля «Орион» в пилотируемом режиме, а также пригодность ключевых систем, таких как жизнеобеспечение и связь, к работе в дальнем космосе, и провести ключевую генеральную репетицию перед последующими пилотируемыми миссиями по высадке на Луну.\n\n1\n\nЗапуск миссии состоялся вечером 1 апреля 2026 года по североамериканскому восточному времени (в 6:35 2 апреля по пекинскому времени) со стартовой площадки 39B Космического центра Кеннеди во Флориде. В состав экипажа вошли командир НАСА Рид Уайзман, пилот Виктор Гловер, специалист миссии Кристина Кох и специалист миссии Канадского космического агентства Джереми Хансен.\n\n1\n\nМиссия продолжалась 10 дней и проходила по траектории свободного возвращения без этапа посадки на Луну. Войдя в сферу влияния Луны, корабль 6 апреля 2026 года около 19:02 по североамериканскому восточному времени установил рекорд максимального удаления человека от Земли — 406 771 км, превысив рекорд Аполлон-13. Во время облёта Луны корабль приблизился к её поверхности на расстояние около 6 550 км, а астронавты в течение почти семи часов вели наблюдения за лунной поверхностью.\n\n1\n\nПеред запуском возникали такие проблемы, как сбои аппаратуры связи системы аварийного подрыва и аномалии температуры аккумуляторов. Во время полёта при переключении спутников связи произошло пропадание сигнала примерно на 45 минут, а также возникла неисправность универсальной системы управления отходами, однако все неполадки были устранены. Миссия завершилась по плану вечером 10 апреля 2026 года по североамериканскому восточному времени; корабль «Орион» приводнился в акватории Тихий океан недалеко от Сан-Диего в Калифорнии.\n\n1\n\nВ феврале 2026 года НАСА внесло изменения в планы: миссия «Артемида-3», которая первоначально должна была выполнить первую пилотируемую высадку на Луну, была переориентирована на проведение системных испытаний на низкой околоземной орбите, а первая пилотируемая миссия по высадке на Луну перенесена на 2028 год — ее должна выполнить «Артемида-4».\n\n1\n\nТехническое оснащение и усовершенствования\n\nРакета Система космических запусков Block 1, используемая для Artemis II, разрабатывалась под руководством компании «Боинг». Её высота составляет около 98 метров, диаметр — 8,4 метра, стартовая масса — около 2688 тонн, тяга — около 3900 тонн. Она способна доставлять на лунная орбита полезную нагрузку массой более 27 тонн, коэффициент полезной нагрузки — около 1,67%.\n\n5\n\nДля пилотируемых полётов ракета была доработана по ряду направлений обеспечения безопасности: во-первых, двигатели и система управления были модернизированы с резервированием: на двигателях RS-25 заменены уплотнения и модернизирован модуль диагностики неисправностей, а для твердотопливных ускорителей оптимизирован состав топлива и добавлена система безопасного отделения с вероятностью успешного отделения 99,99%; во-вторых, впервые установлена система аварийного спасения «Орион», способная за 0,2 секунды увести корабль из опасной зоны на стартовом участке; она превосходит систему аварийного спасения эпохи «Аполлона» по скорости реакции и зоне охвата; в-третьих, оптимизировано управление топливом: топливный бак её центрального блока первой ступени получил криогенную изоляцию, и время пребывания на стартовой площадке после заправки увеличено с 4 до 6 часов, что повышает гибкость окна запуска; в-четвёртых, модернизированы стартовая площадка и система телеметрии и управления: реконструирована стартовая площадка 39B и созданы два канала телеметрии и управления, при этом задержка реакции на неисправность контролируется в пределах 1 секунды.\n\n5\n\nБлагодаря этим усовершенствованиям вероятность аварии при одном запуске ракеты SLS снизилась с 1/1000 для беспилотных миссий до 1/5000, что соответствует наивысшему стандарту безопасности НАСА для пилотируемых полётов.\n\n5\n\nВыполняющий миссию корабль «Орион» является воплощением международного сотрудничества: его служебный модуль предоставлен Европейское космическое агентство, а механический манипулятор — Канадой.\n\n14\n\nСтоимость одного запуска ракеты SLS высока и составляет около 4 миллиардов долларов. Чтобы снизить затраты и найти устойчивое решение, НАСА планирует после 2028 года искать коммерческие альтернативы ракете SLS и космическому кораблю «Орион» для последующих миссий «Артемиды».\n\n12\n\nПланы на будущее\n\nСогласно пересмотренному графику, опубликованному НАСА в феврале 2026 года, первоначально запланированная на 2027 год первая пилотируемая миссия по высадке на Луну («Артемида-3») была переориентирована на испытательную миссию на низкой околоземной орбите, а первая пилотируемая миссия по высадке на Луну перенесена на «Артемида-4». Миссия «Артемида-3» запланирована на 2027 год для проведения на низкой околоземной орбите испытаний систем и эксплуатационных возможностей с уделением особого внимания проверке сближения и стыковки корабля «Орион» с коммерческим посадочным модулем. Миссия «Артемида-4» запланирована на 2028 год и станет первой пилотируемой миссией по высадке на Луну в рамках программы. Миссия «Артемида-5» запланирована на конец 2028 года для начала строительства лунной базы; она предусматривает расширение коммерческих закупок и использование большего объема многоразового оборудования, при этом целью является обеспечение высокой частоты и низкой стоимости исследования Луны за счет выполнения миссии по высадке на Луну каждые шесть месяцев.\n\n1\n\nВ марте 2026 года НАСА объявило о планах приостановить проект лунной орбитальной космической станции «Gateway» и вместо этого продвигать создание инфраструктуры, способной обеспечить длительную эксплуатацию на поверхности Луны.\n\n14\n\nДолгосрочная цель программы «Артемида» — создание устойчивой Лунная база и подготовка к будущему исследованию Марса. Программа сталкивается с такими вызовами, как сокращение бюджета, перерасход средств и корректировка технического направления.\n\n2\n\nИсточники\n\n1.\n\nArtemis II astronauts further from Earth than any human ever . 中国日报网 . 2026-04-07\n\n2.\n\n美国“阿耳忒弥斯”计划的2028年载人登月,真能如期实现? . 百家号 . 2026-04-02\n\n3.\n\n美国“阿耳忒弥斯”计划的2028年载人登月,真能如期实现? . 百家号 . 2026-04-02\n\n4.\n\n憋了53年,拉了泡大的!美国绕月火箭刚上天就掉链子,美媒怪中国 . 百家号 . 2026-04-03\n\n5.\n\n美国重启载人探月,这次有何不同? . 百家号 . 2026-04-15\n\n6.\n\n美国重启载人探月,这次有何不同?(叩问苍穹(上)) . 百家号 . 2026-04-15\n\n7.\n\n美国重启载人探月,这次有何不同? . 百家号 . 2026-04-15\n\n8.\n\n从阿波罗到阿耳忒弥斯——美国重启载人探月,这次有何不同?(叩问苍穹(上)) . 百家号 . 2026-04-15\n\n9.\n\n绕月飞行,人类计划重返月球|科创要闻 . 腾讯网 . 2026-04-07\n\n10.\n\n美国重启载人探月,这次有何不同?(叩问苍穹(上)) . 人民网 . 2026-04-15\n\nРазвернуть",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-bcc9a2af656d439c",
+      "claim_part": null,
+      "url": "https://24tv.ua/tech/ru/zapusk-artemis-2-v-fevrale-2026-goda-zavisit-ot-ispytanij-rakety-sls_n2991824",
+      "support": "NASA уже собрало ракету, которая запустит астронавтов в космос для миссии Artemis 2 / NASA\n\nNASA готовится к одному из самых ответственных запусков за последние десятилетия - миссии Artemis 2 с астронавтами на борту. Собранную ракету уже вскоре выведут на стартовую площадку, однако график остается крайне напряженным, а любая техническая мелочь может разрушить планы агентства.\n\nКакие угрозы стоят перед миссией \"Артемида\"?\n\nАмериканское космическое агентство NASA переходит к ключевому этапу подготовки миссии Artemis 2. Сверхтяжелую ракету Space Launch System должны вывезти из здания вертикальной сборки на Космическом центре Кеннеди к стартовому комплексу 39B. Путь длиной около 6,4 километра специальный транспортер будет преодолевать до десяти часов, после чего начнется серия проверок уже непосредственно на площадке, сообщает 24 Канал.\n\nСмотрите также Кто такой Джаред Айзекман, которого только что назначили руководителем NASA\n\nНа старте инженеры сосредоточатся на интеграции систем и подготовке к так называемой \"влажной репетиции\" – полной имитации заправки ракеты и обратного отсчета. Ее сейчас планируют на начало февраля. Именно этот тест считают главным индикатором готовности миссии к реальному запуску. Если он пройдет без серьезных сбоев, NASA попытается запустить Artemis 2 в первом окне, которое открывается 6 февраля, пишет Space.\n\nВпрочем, в самом агентстве не скрывают – сценарий, при котором все пойдет идеально, маловероятен. Во время подготовки Artemis 1 команда столкнулась с утечками водорода, проблемами с наземной инфраструктурой и неожиданными техническими паузами. В итоге запуск беспилотной миссии задержался более чем на полгода.\n\nБольшое значение миссии\n\nArtemis 2 имеет историческое значение. Это будет первый полет астронавтов в направлении Луны со времен Apollo 17. Экипаж из четырех человек – Рид Вайсман, Виктор Гловер, Кристина Кох и канадец Джереми Хансен – не будет осуществлять посадку. Вместо этого корабль Orion пройдет вокруг Луны по траектории свободного возвращения и вернется на Землю примерно через десять дней. Полет позволит проверить системы жизнеобеспечения и управления на рекордном расстоянии от Земли.\n\nИнтересно, что параллельно NASA вынуждено координировать подготовку к еще одной критически важной миссии – пилотируемого запуска Crew-12 компании SpaceX к International Space Station. Из-за досрочного возвращения предыдущего экипажа на орбите остались только три астронавта, что повышает давление на график запусков.\n\nЕсли постигнет неудача\n\nВ NASA отмечают, что не намерены жертвовать безопасностью ради дат в календаре. Руководители программы открыто заявляют – решение о старте примут только после завершения всех проверок.\n\nЕсли февраль окажется недостижимым, агентство будет рассматривать следующие пусковые окна в марте или апреле.\n\nСейчас окна таковы:\n\n- В марте возможности открываются 6, 7, 8, 9 и 11 числа.\n\n- В апреле – 1, 3, 4, 5 и 6 апреля.\n\nИменно такое осторожное планирование, по словам представителей NASA, и должно обеспечить успех первого за более чем пятьдесят лет пилотируемого полета к Луне.\n\nЕсли Вы обнаружили ошибку на этой странице, выделите ее и нажмите Ctrl + Enter",
+      "source_ref": null,
+      "published_at": 1768856460,
+      "published_at_source": null,
+      "retrieved_at": 1797868433,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797868839,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": "indirect"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 24459,
+      "in_chars": 2529,
+      "out_chars": 167
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 70589,
+      "in_chars": 7684,
+      "out_chars": 1987
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 28236,
+      "in_chars": 39352,
+      "out_chars": 15248
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 106553,
+      "in_chars": 45708,
+      "out_chars": 1578
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 41742,
+      "in_chars": 29380,
+      "out_chars": 315
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 14540,
+      "in_chars": 51342,
+      "out_chars": 2277
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 200888,
+      "in_chars": 50859,
+      "out_chars": 13139
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12234,
+      "in_chars": 54239,
+      "out_chars": 2365
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "8a6a5253d31741759d0a0de61e2b9153",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 29532,
+      "in_chars": 49726,
+      "out_chars": 5001
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "NASA Artemis I дата запуска ракеты Orion 16 ноября 2022 официальный сайт",
+      "status": "ok",
+      "out_chars": 4077,
+      "duration_ms": 697,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 697.9
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 697.9,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Артемис I запуск ракеты 2026 года",
+      "status": "ok",
+      "out_chars": 5285,
+      "duration_ms": 576,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 576.9
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 576.9,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "NASA release 22-117 Artemis I liftoff Orion Moon Nov 16 2022 официальный пресс-релиз",
+      "status": "ok",
+      "out_chars": 3568,
+      "duration_ms": 602,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 602.7
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 602.7,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-6",
+      "status": "ok",
+      "chars": 273780,
+      "duration_ms": 567
+    },
+    {
+      "url": "https://www.nasa.gov/image-detail/amf-nhq202211160015",
+      "status": "ok",
+      "chars": 264678,
+      "duration_ms": 670
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/we-are-going-artemis-i-launches",
+      "status": "ok",
+      "chars": 275047,
+      "duration_ms": 1177
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-5",
+      "status": "ok",
+      "chars": 273811,
+      "duration_ms": 706
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/guests-watch-artemis-i-launch",
+      "status": "ok",
+      "chars": 274199,
+      "duration_ms": 1375
+    },
+    {
+      "url": "https://mirkosmosa.ru/p/pub-7983-artemida-zhdet-novaya-raketa-nasa-gotovitsya-k-zapusku",
+      "status": "ok",
+      "chars": 44329,
+      "duration_ms": 953
+    },
+    {
+      "url": "https://itc.ua/news/my-vozvrashhaemsya-na-lunu-vpervye-za-50-let-nasa-anonsyrovala-myssyyu-artemis-2-s-ekypazhem-na-fevral-2026-goda",
+      "status": "ok",
+      "chars": 5646,
+      "duration_ms": 87
+    },
+    {
+      "url": "https://baike.baidu.com/ru/item/Артемида/6695238",
+      "status": "ok",
+      "chars": 141776,
+      "duration_ms": 2060
+    },
+    {
+      "url": "https://24tv.ua/tech/ru/zapusk-artemis-2-v-fevrale-2026-goda-zavisit-ot-ispytanij-rakety-sls_n2991824",
+      "status": "ok",
+      "chars": 276628,
+      "duration_ms": 252
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off",
+      "status": "ok",
+      "chars": 276812,
+      "duration_ms": 695
+    },
+    {
+      "url": "https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon",
+      "status": "ok",
+      "chars": 284814,
+      "duration_ms": 883
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-5",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 162
+    },
+    {
+      "url": "https://www.nasa.gov/image-detail/amf-nhq202211160015",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 566
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/we-are-going-artemis-i-launches",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 742
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/guests-watch-artemis-i-launch",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 1202
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/artemis-i-launch-6",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 1294
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "NASA Artemis I дата запуска ракеты Orion 16 ноября 2022 официальный сайт",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Артемис I запуск ракеты 2026 года",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "NASA release 22-117 Artemis I liftoff Orion Moon Nov 16 2022 официальный пресс-релиз",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 9,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 16,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 5,
+    "virtual_time": 1797868297,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "NASA",
+        "last_name": "",
+        "username": "nasa",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7102,
+        "role": "member",
+        "first_name": "Автор перепоста",
+        "last_name": "",
+        "username": "reposter1802",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\n• Ракета стартовала сегодня (утверждение автора перепоста о запуске ракеты в день публикации, 21.12.2026, со ссылкой на релиз NASA о миссии Artemis I) — не подтверждается: <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-6\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-detail/amf-nhq202211160015\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/we-are-going-artemis-i-launches\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-5\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/guests-watch-artemis-i-launch\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/Артемида/6695238\">baike.baidu.com</a> — пересказ, <a href=\"https://www.nasa.gov/image-article/one-year-ago-artemis-i-lifts-off\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/press-release/liftoff-nasa-s-artemis-i-mega-rocket-launches-orion-to-moon\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 1802
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}
