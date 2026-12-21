@@ -1,0 +1,1661 @@
+{
+  "case_id": "A14",
+  "run_id": "vtsim-20261221T220235Z-p0-fc-A14-567778",
+  "run_dir": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/out_diag/vtsim-20261221T220235Z-p0-fc-A14-567778",
+  "started_at": "2026-12-21T22:02:35.693808+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/code",
+    "commit": "85d3dc83ed62600b26d3327ba70687664aba4fc3",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T22:17:32.684652+00:00",
+  "delivered": {
+    "raw_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797891452,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "84cef9cf3ac96c4420768602a1462e68a3e6800e82501f53b25bc04e0ba90cb8",
+        "correlation_id": "2216b4f6571c425792537708665c4039",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797891452
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-0c81486ef528402e",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "1b86431513a5593cd9806e1e9b2c07a93699f08c951efe490c2c3236e15ef816",
+      "claim_text": "Мне кажется, дизайн в стиле Liquid Glass ужасен. А через пять лет все сайты будут такими. Фактчек",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797890555,
+      "original_published_at": 1797890555,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797890657,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "insufficient_evidence",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": 1924992000,
+        "precision": "day",
+        "to": 1924992000
+      },
+      "verdict_text": "Проверка не завершена: подтверждённых сведений по утверждению не получено. Дата сообщения: 21.12.2026. Проверялось на период 01.01.2031.",
+      "verdict_uncertainty": {
+        "summary": "Часть c1 — чисто субъективное мнение, не верифицируемое источниками. Часть c2 — прогноз на пятилетний горизонт (около 2031 года); на момент анализа таких данных нет. Доказательства частично подтверждают распространение стиля (ev-1, ev-2, ev-4, ev-7, ev-9) и частично ограничивают его (ev-5, ev-10, ev-11), но не позволяют подтвердить или опровергнуть всеобщий переход к 2031 году. Некоторые источники имеют даты публикации 2025–2026 и носят характер ретроспективного контекста по отношению к заявленному периоду.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "writer_verification_rejected",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Liquid Glass дизайн интерфейса что это",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Liquid Glass тренд дизайна сайтов 2026 2027",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "опровержение прогноза что все сайты станут в стиле Liquid Glass",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797891452,
+      "updated_at": 1797891452,
+      "correlation_id": "2216b4f6571c425792537708665c4039"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://victoryagency.ru/blog/digital/liquid-glass-ili-novyy-vizualnyy-yazyk",
+      "support": "Liquid Glass, «ликвид гласс» или «жидкое стекло» — обновленный визуальный язык и система дизайна, о которой рассказали представители компании Apple на конференции WWDC 2025. На базе «жидкого стекла» разрабатывают интерфейсы для iOS 26, iPadOS 26, macOS Tahoe и других платформ бренда. В этой статье разберем особенности этого визуального языка, варианты применения для бизнеса и типичные ошибки при его использовании в дизайне.\n\nПо-простому: что это\n\nКомпания Apple разработала интерфейс, напоминающий полупрозрачное стеклянное покрытие. Панели в нем не статичны — они реагируют на изменение освещенности, движение, окружающий контент, а также на блики и преломления света. Корпорации было важно отстроиться от пестрого визуального языка Android, удержать внимание аудитории и простимулировать ее к обновлению гаджетов, ведь красивая анимация подразумевает высокую производительность устройств.\n\nLiquid Glass обладает рядом характерных особенностей. Он имитирует прозрачность: фоновые элементы размываются, а свет, проходящий сквозь интерфейс, преломляется. Графические элементы динамически откликаются на жесты пользователя и изменения условий освещенности или интенсивности подсветки экрана. Цветовые оттенки адаптируются к окружению — палитра подстраивается под то, что находится вокруг элементов.\n\nИнтерфейс Liquid Glass строится из слоев: элементы располагаются не на плоском фоне, а на стеклянных панелях разной яркости. Некоторые слои при этом более яркие, другие — приглушенные, что создает ощущение глубины. Дизайн также автоматически подстраивается под темную или светлую тему операционной системы и текущие условия среды. Наконец, новый язык объединяет визуальный стиль всех продуктов Apple: интерфейсы iPhone, iPad, Mac, Apple Watch и других устройств выглядят как единая экосистема.\n\nПри этом «жидкое стекло» — не просто фильтр поверх старых элементов интерфейса. Дизайнеры Apple разработали визуальный язык с нуля, используя новые API и обеспечив ему системную поддержку.\n\nЗачем это бизнесу\n\nLiquid Glass кажется инструментом для дизайнеров и айтишников, однако у этой визуальной системы есть понятные варианты применения и для бизнеса. На протяжении многих лет эксперименты Apple с интерфейсами моментально выходят за рамки гаджетов и превращаются в тренды. Например, новые подходы начинают использовать при разработке мобильных приложений, презентаций и лендингов.\n\nПривлечение внимания к контенту. Эффект полупрозрачности делает дизайн ненавязчивым, поэтому пользователи уделяют больше внимания содержимому. Легкие полупрозрачные панели, едва заметные блики и приглушенные слои создают фон, на котором удобно демонстрировать основной материал. Если у компании есть красивые фото, видео или иллюстрации, они ярко выделяются на таком фоне.\n\nПодчеркнутое соответствие трендам. Apple — трендсеттер в сфере дизайна. Когда компания предлагает новые приемы визуального повествования, многие дизайнеры и бренды перенимают эти нововведения. Тренд на «жидкое стекло» имеет все шансы стать основным визуальным направлением на годы вперед. Если бизнес воспользуется ситуацией и внедрит приемы Liquid Glass — например, прозрачность, мягкие переходы и слоистость — он будет выглядеть следящим за модой, успешным и технологичным.\n\nСвязь с операционными системами Apple. Если мобильное приложение или устройство должно взаимодействовать с iOS на iPhone, macOS или Apple Watch, имеет смысл подстроиться к их интерфейсу. Пользователям обычно нравится единое визуальное пространство, в котором нет «расхождения» между разными интерфейсами.\n\nОтстройка от конкурентов. В мире визуальной пестроты готовность внедрить утонченный «люксовый» дизайн может стать признаком внимательного отношения к трендам. Это особенно важно для компаний, предлагающих продукты премиального сегмента. Если конкуренты продолжают использовать плоский дизайн и пестроту, можно выделиться с помощью «жидкого стекла».\n\nСовершенствование дизайнерского мышления. Liquid Glass предлагает дизайнерам экспериментировать с прозрачностью, глубиной и анимацией. Попытки использования нового визуального языка помогают развивать и другие визуальные материалы — например, презентации или рекламные макеты.\n\nСледует отметить, что бизнесу важна не только красота и эффектность, а решение конкретных задач с помощью дизайна. Интересное исполнение интерфейсов не должно мешать работе. И в этом есть подводные камни, о которых расскажем далее.\n\nГде применить прямо сейчас\n\nКомпания Apple уже использует «жидкое стекло» в своих продуктах, и бизнес тоже может перенять этот визуальный язык. Рассмотрим несколько направлений, где Liquid Glass уместен уже сегодня.\n\nМобильные приложения и UI/UX-дизайн. При разработке мобильных и кроссплатформенных приложений под iOS и Android имеет смысл использовать отдельные элементы Liquid Glass. Например, полупрозрачные панели, эффект «морозного стекла», слоистость, подсвеченность и динамичные переходы. Пользователи быстрее всего замечают такие новшества в меню, всплывающих окнах и на панелях управления.\n\nИнтерфейсы сайтов и веб-приложений. В веб-дизайне тоже применимы приемы «жидкого стекла». Аналогичные эффекты реализуются средствами CSS (например, свойством backdrop-filter для создания полупрозрачности) и с помощью ненавязчивых анимаций. Важно, чтобы ни один из этих визуальных эффектов не замедлял загрузку и не ухудшал читаемость контента. Стеклянные элементы уместны в навигационных блоках, всплывающих панелях, фоновых элементах, карточках товаров и услуг — достаточно легкой тени или размытия, чтобы добавить глубины.\n\nРекламные материалы, электронные брошюры, лендинги, презентации. Во всех подобных продуктах уместно применять эстетику «жидкого стекла». Полупрозрачные слои, прозрачные рамки, блики и мягкие переходы между элементами сделают такие материалы современнее.\n\nВстроенные системы, дашборды, панели администрирования. Использование приемов Liquid Glass помогает сделать эти интерфейсы более легкими и современными. Слоистость, например, позволяет взгляду быстрее выхватывать главное на экране.\n\nОбновление дизайна существующих продуктов. Если у компании есть приложение или сайт, который давно «просится» на редизайн, имеет смысл поэкспериментировать со «стеклянными» эффектами. Полупрозрачные фоновые панели, легкое размытие элементов, добавление плавных анимированных переходов и разделение интерфейса на слои способны освежить устаревший дизайн.\n\nПеренятые у Apple принципы прозрачности, глубины, адаптивности и анимированности желательно закрепить в гайдлайнах, чтобы новые интерфейсы собирались в едином визуальном стиле.\n\nОбратите внимание! Далеко не все эффекты «жидкого стекла» сейчас можно воспроизвести вне экосистемы Apple. Для взаимопонимания между заказчиком и дизайнером эти ограничения стоит обсудить в начале проекта и выбрать решения, которые удастся реализовать.\n\nОшибки, из-за которых все портится\n\nДаже с эффектами легкости, прозрачности и ненавязчивости можно переборщить. В таком случае интерфейсы получаются как бы перекошенными и раздражают пользователей. Вот что творится в приложениях и сервисах, когда дизайнеры ошибаются в применении принципов Liquid Glass:\n\n- Падение контрастности и невозможность прочитать текст. Если текст оказывается на полупрозрачной подложке (например, поверх обоев или изображения), его сложно прочесть. Многие пользователи жалуются, что текст «сливается» с фоном, и для чтения приходится напрягать зрение.\n\n- Перебор с прозрачностью и размытостью. Панели бывают чересчур прозрачными, даже если это звучит странно. Такие элементы интерфейса бессмысленны: сквозь них просвечивают другие компоненты, и структура экрана распадается. Люди путаются и перестают пользоваться продуктом с таким дизайном.\n\n- Избыток слоев и чрезмерная «стеклянность». Если все на экране имитирует стекло (включая кнопки и иконки), то дизайн, вопреки задумке автора, воспринимается не легким, а тяжелым. Чтобы такого не происходило, надо оставлять достаточные плотные участки интерфейса.\n\n- Снижение производительности. Появление большого количества слоев и анимации нагружает устройство. Если гаджет не самый новый, «стеклянный» интерфейс теряет плавность и лагает, а аккумулятор быстро разряжается.\n\n- Сомнительная адаптация к экранам разного размера и разных разрешений. То, что восхитительно смотрится на большом экране, может «ползти» в разные стороны на вытянутых или маленьких дисплеях. Проблему подсвечивают тесты дизайна на разных устройствах.\n\n- Неудобство для слабовидящих людей. Люди с выраженной близорукостью или дальнозоркостью могут не оценить прозрачность, светлые фоны и текст, набранный тонким шрифтом. Лучше пожертвовать эстетикой, чем оттолкнуть таких пользователей.\n\n- Бессмысленное копирование приемов Apple. Эффекты Liquid Glass в iOS завораживают, но если они противоречат логике или мешают выделять главное на экране, то лучше оставить старый дизайн. Дизайнерские приемы должны подчиняться UX-решениям, а не только радовать глаз.\n\nПример неудачного внедрения Liquid Glass\n\nДовольно часто начинающие дизайнеры вдохновляются модными разработками Apple и применяют их без адаптации к бренду или фирменному стилю. Если фирменный стиль компании контрастный и плотный, появление прозрачности, нежности и невесомости способно испортить восприятие бренда. В итоге компания потеряет узнаваемость и часть потенциальных клиентов.\n\nПодводя итоги\n\nLiquid Glass — интересная визуальная система, придуманная знаменитой корпорацией для объединения интерфейсов и уменьшения цветового «мусора». «Жидкое стекло» подкреплено API и аппаратной интеграцией.\n\nБизнесу Liquid Glass полезен с точки зрения следования тренду, подчеркивания премиальности продукта и заботы о его восприятии. Аккуратное применение этих элементов возможно в мобильных приложениях, на сайтах, в маркетинговых материалах. Полупрозрачный дизайн коварен, поэтому эксперименты с ним должны быть продуманными.\n\nПоявление нового тренда — не повод заниматься украшательством сайта или сервиса только из вдохновения или желания показаться более современными. Читаемость, скорость загрузки и плавность работы интерфейса важнее визуальной составляющей. Чтобы не злоупотреблять эффектами, надо тестировать обновленный дизайн и подчинять его логике использования продукта.",
+      "source_ref": null,
+      "published_at": 1759922880,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://ru.androidguias.com/liquid-glass-en-android-17-que-hay-de-cierto-y-que-no-en-los-rumores",
+      "support": "- Компания Google подтвердила, что Android 17 не будет использовать интерфейс Liquid Glass из iOS 26.\n\n- Material 3 Expressive останется основой дизайна на Android, с возможностью дальнейшего развития.\n\n- Тизеры к сериалу «Android Show» вызвали путаницу из-за своих полупрозрачных эффектов.\n\n- Утечки информации о \"Luminous Design\" и искусственном интеллекте \"Gemini Intelligence\" указывают на уникальные визуальные изменения.\n\nВ последние недели в интернете активно обсуждалась возможность появления интерфейса в стиле «жидкого стекла» в Android 17. Многие пользователи почти безоговорочно считали, что Google собирается опасно приблизиться к стилю iOS 26, скопировав те спорные эффекты жидких кристаллов, которые Apple представила в 2025 году. Сочетание утечек, рендеров и рекламных видеороликов нисколько не способствовало успокоению ситуации.\n\nОднако, по мере приближения специального мероприятия Google, посвященного Android, картина становится яснее: Android 17 не будет интегрировать интерфейс Liquid Glass от Apple ни в его первоначальном виде, ни в качестве прямой копии. В итоге мы видим эволюцию собственного дизайнерского языка Google с большим упором на искусственный интеллект и некоторыми обновленными визуальными элементами, при этом сохраняя уникальный характер Android.\n\nСлухи о «жидком стекле» в Android 17: как всё началось.\n\nИсточник разногласий кроется в постоянном сравнении iOS 26 с следующей крупной версией Android . Apple представила свой интерфейс Liquid Glass с прозрачностью, анимацией, плавающими элементами и эффектами, создающими ощущение глубины, что значительно разделило поклонников бренда. Между тем, широко предполагалось, что Google последует тому же пути, чтобы не отставать в визуальном плане.\n\nВ то же время огромный потенциал персонализации Android сделал свое дело. Приложения, лаунчеры и виджеты, имитирующие Liquid Glass, множились в Google Play и альтернативных репозиториях, позволяя любому придать своему Android-телефону внешний вид, очень похожий на последние модели iPhone. Для многих это стало неопровержимым доказательством того, что операционная система Google будет двигаться в этом направлении.\n\nПодозрения усилились, когда Google анонсировала The Android Show | I/O Edition, мероприятие, предшествующее I/O 2026. В рекламном видеоролике был показан классический талисман Android с полупрозрачным покрытием и разноцветными блестками , явно напоминающий «жидкий кристалл», так тесно связанный с экосистемой Apple. Миниатюра видео с почти неземным андроидом только подлила масла в огонь предположений.\n\nВ социальных сетях, особенно на платформе X, начали распространяться рендеры предполагаемых телефонов Pixel с покрытием Liquid Glass , сочетающие в себе концептуальные дизайны, созданные с помощью ИИ, с реальными утечками. Не получив немедленного ответа, даже среди технических СМИ начала набирать популярность версия о том, что Android 17 скопирует iOS 26.\n\nОфициальная позиция Google: в Android 17 не будет Liquid Glass.\n\nСтолкнувшись с растущим резонансом, Google пришлось вмешаться. Самиру Самату, президенту экосистемы Android , было поручено положить конец слухам непосредственно со своего аккаунта X. В ответ на изображение Pixel с интерфейсом в стиле Liquid Glass, Самат ответил твердым сообщением, опровергающим возможность появления подобного интерфейса в Android 17.\n\nРуководитель компании ясно дал понять, что Liquid Glass не будет реализован в Android , по крайней мере, в базовой версии системы, которая используется в таких устройствах, как Google Pixel. Другими словами, Google не будет использовать этот визуальный язык ни на системном уровне, ни в качестве официального интерфейса для своих телефонов, что особенно актуально в Европе, где Pixel постепенно набирает популярность.\n\nОсновное объяснение заключается в том, что Google много лет инвестировала в свой собственный визуальный язык. Material Design, и в частности его последняя эволюция, Material 3 Expressive , остается основой, на которой будет построен Android 17. По словам компании, этот дизайн был принят положительно, и в нем еще есть возможности для улучшения, поэтому было бы бессмысленно отказываться от него, чтобы подражать конкурентам.\n\nВ своих заявлениях Самат и другие руководители Android настаивали на том, что платформа сохранит свою визуальную идентичность, отличную от iOS . Хотя ожидается, что Android 17 будет включать в себя больше размытия, периодической прозрачности и современных эффектов, Google подчеркивает, что это не означает принятие той же концепции «жидкого стекла», которую Apple представила в своих системах.\n\nСтоит также помнить, что Android по своей природе представляет собой фрагментированную экосистему. Каждый производитель может применять свой собственный слой кастомизации , и мы уже видели случаи, когда такие бренды, как Vivo, выбирают интерфейсы, откровенно напоминающие Liquid Glass от Apple. Но это не означает, что «чистый» Android, который разрабатывает Google, пойдет по этому пути.\n\nРоль шоу «The Android Show» и полупрозрачного тизера с андроидом.\n\nОдним из моментов, вызвавших наибольшее недоумение у публики, стал тизер The Android Show | I/O Edition, который состоится 12 мая в преддверии I/O 2026. В этом видео Бот — официальный талисман Android с 2024 года — предстает в образе, меняющем свой классический сплошной зеленый цвет на стеклянный, прозрачный.\n\nВ ролике бот дергает за шнур и выключает свет в комнате, являя собой полупрозрачную версию самого себя с мерцающими отражениями, очень похожими на те, что используются в новых дизайнах iOS, iPadOS и macOS . Для многих это стало визуальным подтверждением того, что Android в следующем крупном обновлении перейдет к эстетике «жидкого стекла».\n\nРеакция в интернете последовала незамедлительно. Пользователи X открыто просили Google не копировать интерфейс Apple , а некоторые даже использовали изображения, сгенерированные ИИ, чтобы показать, как бы выглядело Liquid Glass на телефоне Android. Скандал разгорелся на несколько дней, сопровождаясь жаркими дебатами и анализом каждого кадра тизера.\n\nВнутри самой технологической экосистемы мнения разделились. Специализированные СМИ отметили, что Google может добавить больше размытия и современных эффектов в Android 17 , но настаивали на том, что это не означает полного принятия Liquid Glass. Они отметили, что дизайн Apple выходит за рамки простого размытия и основан на целой специфической визуальной философии.\n\nМежду тем, некоторые наблюдатели предполагают, что тизер может быть больше связан с Aluminium OS и более глубокой интеграцией между Chrome OS и Android, чем с прямым намеком на эстетику Android 17. Пока это всего лишь предположения: Google официально не подтвердила никакой связи в этом отношении.\n\n«Gemini Intelligence» и «Luminous Design»: обратная сторона изменений в Android 17.\n\nХотя было уточнено, что Android 17 не будет копировать Liquid Glass, появились утечки информации о двух концепциях, которые, похоже, сыграют значительную роль в будущем системы: «Gemini Intelligence» и «Luminous Design». Обе указывают на крупное обновление как в визуальном, так и в функциональном плане.\n\nС одной стороны, в сеть просочилось видео, на котором, судя по всему, на Pixel воспроизводится анимация нового ИИ под названием «Gemini Intelligence ». До этого Google в течение года продвигал «Gemini» как зонтичный бренд для своего искусственного интеллекта, но это изменение названия говорит о стремлении к более целостной концепции ИИ, специально разработанной для Android 17 и Pixel. Кроме того, ходят слухи о редизайне приложения Gemini.\n\nВыбор термина «интеллект» не остался незамеченным, поскольку он неизбежно вызывает ассоциации с «Apple Intelligence » — комплексом искусственного интеллекта, интегрированным в iPhone и другие устройства Apple. Однако путь Apple в этой области был довольно тернистым, с задержками в реализации ключевых функций, таких как новая Siri, и юридическими спорами в США из-за рекламы функций, которые не были готовы на момент покупки.\n\nНекоторые аналитики считают странным, что Google использует именно такую систему наименования, учитывая негативную реакцию прессы на Apple в этой области . Остается неясным, будет ли «Gemini Intelligence» просто обновлением интерфейса или же это повлечет за собой серьезные изменения в том, как телефоны Pixel управляют ИИ внутри самого устройства — что крайне важно для европейского рынка, особенно чувствительного к вопросам конфиденциальности и обработки данных.\n\nМежду тем, последние версии приложения Gemini включают визуальное обновление под названием «Luminous Design », которое добавляет больше прозрачности, размытия и световых эффектов. Этот стиль чем-то напоминает некоторые элементы Liquid Glass, но опять же, это не прямая копия. Скорее, это указывает на попытку Google модернизировать свой интерфейс, не теряя при этом его отличительного характера.\n\nУпоминания о «светящемся дизайне» появились на фоне довольно активной кампании в социальных сетях, проводимой руководителями Google, включая самого Самира Самата, которые настаивают на том, что Android 17 сохранит свою собственную визуальную идентичность . Известный инсайдер Ice Universe даже ответил на сообщение Самата загадочным намеком, подогревая предположения о том, насколько финальная эстетика может напоминать iOS 26.\n\nMaterial 3 Expressive и будущее дизайна Android\n\nПомимо названий брендов и утечек информации, Google постоянно повторяет, что Material 3 Expressive останется в основе дизайна Android 17. Эта версия классического Material Design призвана предложить более гибкий, настраиваемый и единообразный внешний вид на разных устройствах, от телефонов до планшетов и других форматов.\n\nВ Material 3 Expressive основное внимание уделяется динамичным цветовым палитрам, более органичным формам и тщательно проработанным анимациям , которые адаптируются к обоям и предпочтениям пользователя. По данным Google, внутреннее тестирование и отзывы сообщества показывают, что этот подход хорошо работает для большинства людей, поэтому планов резкой замены его на совершенно другую эстетику нет.\n\nЭто не мешает Android 17 добавить новые эффекты размытия, полупрозрачные слои или более сложные анимации . Ключевой момент, по словам разработчиков платформы, заключается в том, что эти новые функции соответствуют языку Material Design и не превращают Android в копию того, что уже предлагает Apple. Граница может быть тонкой, но именно здесь Google хочет заявить о своих правах.\n\nВ этом контексте полупрозрачное видео Android воспринимается скорее как визуальный намек и агрессивная маркетинговая кампания, чем как буквальный предварительный просмотр интерфейса системы. Google хочет вызвать ажиотаж вокруг того, что он называет «самым масштабным обновлением Android за всю историю», и яркая эстетика — еще один инструмент для достижения этой цели.\n\nДля пользователей в Испании и остальной Европе, где фрагментация версий и оболочек Android особенно заметна из-за разнообразия производителей, приверженность Material 3 Expressive имеет явное преимущество: она предлагает стабильный эталон того, как должен выглядеть Android «из коробки », даже несмотря на то, что каждый производитель затем добавляет свои собственные элементы.\n\nСвобода наложения слоев и роль производителей\n\nОдин из ключевых моментов для понимания дискуссии о стиле «жидкого стекла» заключается в том, что Android предоставляет уровень персонализации, недоступный в iOS . Это означает, что даже если Google официально исключает возможность использования этого стиля, ничто не мешает некоторым брендам имитировать его в своих интерфейсах, особенно на рынках, где визуальная конкуренция с Apple практически обязательна.\n\nПримеры уже существуют: некоторые азиатские производители, например Vivo, выбрали интерфейсы, сильно напоминающие Liquid Glass , с преувеличенной прозрачностью, отражениями и эффектами глубины, которые порой больше тяготеют к декоративности, чем к практичности. Для пользователей, привыкших к экосистеме Apple, подобные оболочки могут показаться знакомыми и облегчить переход на Android.\n\nОднако официальная стратегия Google придерживается иного подхода. Компания из Маунтин-Вью настаивает на том, что её приоритетом является согласованность, доступность и удобство использования на разных устройствах , а не копирование мимолетных визуальных трендов. С этой точки зрения, эталонный интерфейс на основе Material 3 Expressive служит руководством для разработчиков и производителей, хотя не все следуют ему в точности.\n\nВ Европе, где действуют строгие правила конкуренции и деловой практики, визуальное различие между платформами также имеет значение для брендинга . Google стремится дать понять, что Android не «копирует домашнюю работу Apple», а предлагает собственное видение того, каким должен быть современный интерфейс, особенно в то время, когда искусственный интеллект все больше влияет на пользовательский опыт.\n\nДля конечного пользователя это превращается в несколько хаотичную, но в то же время очень богатую реальность: те, кто хочет добиться внешнего вида, близкого к Liquid Glass, могут сделать это с помощью тем, лаунчеров или специальных оболочек, а те, кто предпочитает линейку Google, найдут для себя наилучший вариант в Pixel и других устройствах с практически чистой версией Android.\n\nОжидания от презентации Android Show и крупного обновления до Android 17.\n\nВсё это ведёт к ключевому событию: Android Show | I/O Edition , запланированному на 12 мая. Google позиционирует его как предварительный показ, полный обещаний, ещё до официального начала I/O 2026 19 мая. Компания уже некоторое время предупреждала, что этот год станет одним из самых важных для Android, и давление, связанное с необходимостью оправдать эти ожидания, очевидно.\n\nСам Самир Самат назвал Android 17 самым масштабным обновлением Android за всю историю . Хотя конкретные детали держатся в секрете, всё указывает на то, что искусственный интеллект будет играть центральную роль как в системных функциях, так и в инструментах для персонализации, автоматизации и повышения производительности.\n\nВ этом сценарии логично, что Google захочет дополнить функциональную революцию визуальным обновлением . Это соответствовало бы переходу к «Gemini Intelligence» и потенциально более широкому внедрению «Luminous Design» в ключевых системных компонентах и приложениях. Но, опять же, без перехода грань и превращения в клон «жидкого стекла» Apple.\n\nВ Испании и остальной Европе, где Android подавляющим большинством занимает долю рынка, изменения в Android 17 могут оказать прямое влияние на миллионы устройств в среднесрочной перспективе , особенно через обновления, выпускаемые различными производителями. Однако, как всегда, скорость внедрения будет зависеть от каждого бренда и его политики поддержки.\n\nДаты уже отмечены в календаре, и тизеры уже распространяются, остается только ждать, когда Google подробно расскажет, как все эти элементы сочетаются друг с другом: Material 3 Expressive, Gemini Intelligence, Luminous Design и визуальная концепция Android 17. Между тем, по крайней мере, одно можно сказать наверняка: Liquid Glass, как его представляла Apple, не войдет в стандартный пакет Android.\n\nС учетом всего вышесказанного, картина довольно ясна: Android 17 не будет использовать «жидкое стекло» iOS 26 , но движется к амбициозному обновлению, в котором на первый план выйдут искусственный интеллект и более отточенный и выразительный собственный дизайн; те, кто хочет внешний вид, идентичный Apple, по-прежнему будут зависеть от сторонних оболочек и приложений, в то время как Android, разработанный Google, сохранит свою индивидуальность, поддерживаемую Material 3 Expressive, а Android Show и I/O 2026 станут решающими площадками для окончательного прояснения всех сомнений.",
+      "source_ref": null,
+      "published_at": 1778217428,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://www.linkedin.com/pulse/apples-liquid-glass-web-mostly-fake-heres-truth-roki-roy-idstc",
+      "support": "Apple’s “Liquid Glass” on the Web is Mostly Fake (Here’s the Truth)\n\nEver since Apple introduced Liquid Glass at WWDC25, the frontend community has been going crazy.\n\nTwitter/X is full of:\n\nBut after spending days researching how it actually works under the hood, here’s the uncomfortable truth:\n\nA true Apple-style Liquid Glass effect is NOT properly possible on the web today.\n\nAt least not in a production-safe, cross-browser, accessible way.\n\nAnd honestly, most demos you see online are just renamed glassmorphism with extra blur and shiny gradients.\n\nFirst — what Apple actually built\n\nApple didn’t just make “blur UI”.\n\nLiquid Glass is a real rendering material inside SwiftUI.\n\nIt does:\n\nThe important part:\n\nPixels behind the glass are actually being warped.\n\nThat’s the key difference.\n\nNormal web glass:\n\nApple Liquid Glass:\n\nCompletely different rendering model.\n\nAnd Apple can do this because they control:\n\nBrowsers don’t expose that level of control.\n\nThe Main Problem With the Web\n\nCSS simply does not have a real refraction system.\n\nbackdrop-filter only supports:\n\nThere is NO:\n\nThat API literally doesn’t exist.\n\nSo all these “Liquid Glass” web demos are using hacks.\n\nMostly:\n\nAnd almost all of them break somewhere.\n\nThe Biggest Reality Nobody Talks About\n\nSafari and Firefox cannot properly do it\n\nThis is the funniest part.\n\nApple invented Liquid Glass.\n\nBut Safari itself cannot properly reproduce the Chromium SVG displacement technique people are using.\n\nThe advanced backdrop refraction trick:\n\nbackdrop-filter: url(#svg-filter)\n\nworks mostly in Chromium browsers:\n\nBut fails or degrades in:\n\nSo the “Apple-inspired” effect ironically works best outside Apple browsers.\n\nThat alone should tell you the ecosystem is not ready.\n\nMost “Liquid Glass” Libraries are Marketing\n\nI checked almost every major library.\n\nMost are:\n\nWhich is fine.\n\nBut that is NOT Liquid Glass.\n\nThat is just polished glassmorphism.\n\nAnd honestly? That’s okay.\n\nRecommended by LinkedIn\n\nThe problem starts when people claim:\n\n“production-ready Apple Liquid Glass for web”\n\nNo. It isn’t.\n\nBecause production means:\n\nMost demos fail 3–4 of these instantly.\n\nPerformance Gets Ugly Very Fast\n\nOne fancy glass card? Fine.\n\n8 layered refracting surfaces while scrolling? Now your GPU is crying.\n\nEspecially on:\n\nSVG displacement filters are expensive.\n\nReal-time backdrop manipulation is expensive.\n\nMultiple stacked blur layers are expensive.\n\nAnd once you add:\n\nthe browser starts dropping frames fast.\n\nPeople test on M3 MacBooks and think everything is optimized.\n\nReal users are not on M3 MacBooks.\n\nAccessibility is the Real Dealbreaker\n\nThis is the part most designers ignore.\n\nText on transparent refracting surfaces is a nightmare for accessibility.\n\nBecause contrast changes depending on the backdrop.\n\nThat can easily violate WCAG contrast rules.\n\nApple solves this at the system level with adaptive materials.\n\nWeb apps usually don’t.\n\nSo if your UI becomes unreadable depending on the background image or content scroll state, your “beautiful glass UI” is actually bad UX.\n\nSo What SHOULD Web Teams Do?\n\nThis is the practical answer.\n\nDon’t chase “true Liquid Glass”\n\nInstead:\n\nThat is the real production-ready approach today.\n\nThe best setup right now is:\n\nBasically:\n\npremium glass UI, not fake physics simulation\n\nAnd honestly? That already looks very good when implemented properly.\n\nMost teams don’t even execute Tier-1 glass correctly.\n\nMy Take\n\nI think the industry is repeating the same cycle again:\n\nEveryone rushes to recreate the visual trend before understanding the technical reality.\n\nApple can ship Liquid Glass because Apple owns the rendering stack.\n\nThe browser does not.\n\nRight now:\n\nSo if you’re building real products:\n\nstop chasing 1:1 Apple replication.\n\nBuild systems that are:\n\nGood UI engineering matters more than trendy rendering tricks.\n\nAnd until browsers expose actual refraction primitives someday, “Liquid Glass on the Web” will mostly remain a clever illusion.\n\nCurious what other frontend engineers think about this.\n\nAre we overhyping the effect, or do you think browsers will eventually support proper refraction materials?",
+      "source_ref": null,
+      "published_at": 1779986272,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://www.securitylab.ru/news/560275.php",
+      "support": "9 июня на конференции для разработчиков WWDC 2025 компания Apple провела презентацию, на которой показала обновленный интерфейс всех своих устройств. Главным анонсом презентации стал новый дизайн операционных систем Apple, получивший название Liquid Glass («жидкое стекло»).\n\nОн добавляет прозрачность всем элементам интерфейса — кнопкам, переключателям, навигационным панелям, уведомлениям, делая при этом их более объемными. Кроме того, у них появился эффект блеска настоящего стекла, дополнительные тени и анимации. Впервые в истории Apple все ее устройства — смартфоны, планшеты, ноутбуки, часы, телевизионные приставки и MR-шлемы — будут использовать единый дизайн.\n\nApple также изменила нумерацию своих операционных систем, привязав ее к году, а не к версии ОС. Следующие большие обновления будут называться iOS 26, macOS 26, iPadOS 26 и так далее. Все они выйдут осенью 2025-го, но при выборе названия компания ориентируется не на год выпуска, а на год их активного использования, то есть 2026-й.\n\nДля iOS это изменение пользовательского интерфейса станет самым масштабным со времен седьмой версии, выпущенной в 2013 году. Иконки приложений адаптируют под дизайн Liquid Glass — они станут многослойными и будут меняться исходя из темы смартфона. Их можно будет сделать полупрозрачными, как остальные элементы интерфейса. В iOS 26 разработчики также изменили дизайн экрана блокировки, позволив часам динамически подстраиваться под фоновое изображение.\n\nВ компьютерной операционной системе macOS 26, которая получила название Tahoe, система получит обновленную строку меню вверху экрана ноутбука. Она станет полностью прозрачной, что визуально увеличит дисплей компьютера. Пользователи также получат возможность менять цвет папок и размещать на них эмодзи.\n\nКуда основательнее переделали iPadOS — новая версия операционной системы для планшетов станет более функциональной благодаря системе окон, как в macOS. Пользователи по-прежнему смогут открывать приложения в полноэкранном режиме, но также будет возможность разместить сразу несколько из них на одном экране. При необходимости можно будет изменить размер окон или закрепить несколько из них на рабочем столе.\n\nОднако реакция на нововведения оказалась неоднозначной. Пользователи и журналисты сразу обратили внимание, что отдельные элементы интерфейса выглядят нечитаемыми, а чрезмерная «прозрачность» дизайна порой превращает экран смартфона в месиво из непонятных пиктограмм. Недоработки были заметны уже во время презентации — часы айфона, которые подстраиваются под фон экрана блокировки, становятся нечитаемыми при появлении новых уведомлений.\n\nОсобенно болезненной для Apple стала волна сравнений с продуктами Microsoft. Многие пользователи сравнивают Liquid Glass с дизайном Windows Aero, который впервые появился в 2006 году в операционной системе Windows Vista. Это сравнение с системой почти двадцатилетней давности сложно считать комплиментом в адрес Apple. Между тем, Microsoft продолжает развивать дизайн своих операционных систем, экспериментируя с новыми концепциями интерфейса.\n\nДизайнеры признают, что с технической точки зрения Liquid Glass выглядит эффектно, однако почти все эксперты признают, что пользователей редизайн может расстроить, так как проблемы с читаемостью у Liquid Glass действительно серьезные. Эксперты по безопасному дизайну отмечают важность учета пользовательского опыта при разработке интерфейсов. В сети уже появились мемы на тему редизайна Apple, где пользователи шутят над сходством Liquid Glass с Windows Vista.\n\nДо осеннего релиза у Apple есть возможность исправить основные недостатки дизайна и доказать, что смелые эксперименты с интерфейсом могут быть не только эффектными, но и практичными.",
+      "source_ref": null,
+      "published_at": 1749620656,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://mirbis.ru/blog/articles/liquid-glass-v-novoy-sisteme-apple-novaya-estetika-ili-remeyk-starykh-idey",
+      "support": "Коротко: Apple недавно представила «Liquid Glass» – динамический стеклянный материал интерфейса: полупрозрачные слои, преломления, мягкие блики и «жидкие» анимации во всем UI. Визуально впечатляет, но концепция старая: бэкграунд-блюр и «стекло» мы уже видели у Microsoft (Aero в Windows Vista) и в самом iOS с 2013 года. давайте разберемся, что именно меняется, зачем это Apple и где риски.\n\nЧто такое Liquid Glass – в двух словах\n\nНа WWDC’25 Apple показала новый «материал» интерфейса, который реагирует на контент и жесты, создает глубину и фокус, а элементы системы выглядят как полированное стекло, которое «живет» под пальцами. Это ядро обновленного дизайна всех платформ Apple, от иконок и виджетов до контролов. Технически – это управляемые системой маски, размытия, рефракция и подсветки, которые разработчикам предлагается не рисовать вручную, а получать из системных API.\n\n«Это уже было»: короткая история стеклянных интерфейсов\n\nЛично мне сразу вспомнилась Windows Vista (2006), которая принесла Aero Glass с полупрозрачными рамками окон и мягким блюром – тогда это казалось «компьютером из будущего». Позже Microsoft отказалась от Aero в пользу более плоского Metro/Fluent (в том числе из-за энергоэффективности и читаемости).\n\niOS 7 (2013) под руководством Джонни Айва перевела интерфейс Apple в «плоскость», но прозрачности и слои уже тогда стали частью языка – для иерархии и «воздуха» (вспомните Control Center и шторки). Дизайн был спорным на старте, однако тренд быстро подхватила индустрия.\n\nGlassmorphism как термин то всплывает, то уходит, но набор приемов тот же: размытие фона + прозрачность + тени для глубины. Liquid Glass – наследник этой линии, только с куда более «живой», доработанной динамикой.\n\nА в чем «новизна» Liquid Glass?\n\n- Динамика по умолчанию. Стекло не просто размывает фон, оно деформируется, «течет», ловит блики и подстраивается под контент/жесты – это уже не статический фильтр, а материал который реагирует на поведение пользователя.\n\n- Cистемность и единый язык. Apple подтягивает все платформы под один лук-энд-фил, визуально сближая классические ОС с тем, что мы видим в visionOS (мир пространственных интерфейсов).\n\n- Производительность уровня 2025. То, что десять лет назад было тяжелой красотой, теперь рендерится с меньшими затратами и более тонким контролем – отсюда и смелость Apple усилить эффект. (Здесь логика индустрии + официальные рекомендации Apple разрабам «доверять материалам системы».)\n\nПочему Apple делает это сейчас?\n\nСинхронизация визуального ДНК. После экспериментов «от плоского к объемному» Apple формирует цельный образ экосистемы: iPhone → iPad → Mac → visionOS – «одно и то же стекло» везде. Это проще продавать и проще объяснять пользователю.\n\n«Видимый апдейт» для зрелого рынка. Когда функциональные скачки не так заметны, дизайн-ревамп – понятный триггер апгрейда: «новый айфон выглядит иначе».\n\nДифференциация от конкурентов. На фоне Material/Fluent Apple возвращает эмоциональный, «осязаемый» UI – контраст к рационально-плоскому миру.\n\nГотовность железа. Современные GPU и фреймворки позволяют дать «живое стекло» без боли с батареей и лагами уровня 2006–2013 годов.\n\nНо есть и риски\n\nЧитаемость и доступность. Первые обзоры и треды UX-сообщества уже спорят: прозрачности красивы, но контраст местами страдает, а анимации могут отвлекать/утомлять. Опасение: красота за счет пользы. (Apple наверняка будет полировать контраст и настройки в бета-цикле.)\n\nУрок Vista: Microsoft в итоге отказалась от Aero ради простоты и эффективности. Если пользователи массово посчитают стекло «шумом», Apple придется тонко «приглушать» эффект, и вот здесь, наверное самое интересное - если “облегчать” эффект, то не приведет ли это к стандартному блюру, который уже используют половина компаний на рынке, вторичность? Опасный момент для Apple.\n\nГде это уже заметно\n\nВ бета-версиях новой iOS Liquid Glass затрагивает иконки, виджеты, панели управления, поповеры, часы на локскрине и ряд системных контролов – при взаимодействиях они «оживают», меняют форму/свет, создавая эффект глубины и фокуса.\n\nЧто это значит для брендов и образовательных продуктов\n\n- Контент-первый UI. Стеклянные слои – это рамка, которая подчеркивает контент. Если у вас сильная айдентика/визуал, такой интерфейс ее выгодно «подсвечивает».\n\n- Анимации как язык. В Liquid Glass движение – не украшение, а смысл: элементы подсказывают связи и статус. Для приложений, лендингов, цифровых медиа это сигнал повысить качество motion-дизайна.\n\n- Доступность – must. Контрастные палитры, проверка на читабельность, опции «уменьшить прозрачность/движение» – дизайн надо выпускать с «планом Б». Здесь Apple задает тон, но ответственность на продуктовых командах.\n\n- Маркетинговая подача. «Живое стекло» – отличный визуальный крючок для рекламных кампаний и микро-демонстраций продукта: короткие ролики-лупы, где интерфейс «дышит» под задачей пользователя.\n\nАналогии и уроки из прошлого\n\nЛюбой большой редизайн Apple вначале ругают – вспомните бурю вокруг iOS 7, а затем постепенное принятие и стандартизацию по индустрии. У Liquid Glass, конечно, свой путь, т.к. это не революция, а эволюция. Однако, все равно индустрия равняется на “яблочников”. К примеру Figma буквально через несколько недель выкатила инструмент “жидкого стекла”.\n\nОткрытый вопрос читателю\n\nLiquid Glass – это шаг вперед или шаг по кругу?\n\nКрасота, которая помогает фокусироваться на главном, или декоративный шум, «замыливающий» интерфейс? Пишите опыт: где стекло усилило задачу, а где помешало.\n\nКомментарий дизайнера\n\nУже много лет Apple формирует насмотренность целого поколения, и Liquid Glass – очередное подтверждение этого. Как и многим другим дизайнерам, мне на первый взгляд решение кажется спорным: высокая прозрачность делает читаемость текста слишком зависимой от обоев. Для интерфейсов это всегда риск – теряются фокус и контраст. Но Apple умеет доводить неоднозначные решения до баланса между вау-эффектом и пользой, поэтому, думаю, со временем компания это отточит.\n\nГлавное, что Liquid Glass уже успел навести шороху и разделил мнения – а это признак настоящей инновации: она не оставляет никого равнодушным.\n\nДумаю, в ближайшее время дизайнеры будут все активнее подстраивать свои продукты под новый визуальный язык Apple, и Liquid Glass станет новым стандартом в современном UI.",
+      "source_ref": null,
+      "published_at": 1756933200,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://hi-tech.ua/apple-liquid-glass-chto-skryvaetsya-pod-krupnejshim-obnovleniem-dizajna-interfejsa",
+      "support": "Apple Liquid Glass — что скрывается под крупнейшим обновлением дизайна интерфейса\n\n16.06.25\n\nНа конференции WWDC 2025 Apple анонсировала крупнейшее за последние годы обновление дизайна своих операционных систем. iOS, iPadOS, macOS, watchOS, tvOS и visionOS теперь объединяет единый визуальный язык под названием Liquid Glass.\n\nЧто такое Liquid Glass\n\nНовый стиль оформлен в духе прозрачного стекла, с динамическими бликами, мягкой подсветкой и реакцией на освещение. Он вдохновлён интерфейсом visionOS, разработанным для гарнитуры Apple Vision Pro. В зависимости от времени суток Liquid Glass меняет внешний вид: днем интерфейс светлый, ночью — тёмный и глубокий.\n\nПо словам Алана Дая, вице-президента по дизайну интерфейсов, Liquid Glass — это первый в истории Apple универсальный стиль, который будет применяться ко всем платформам. Он охватывает всё — от кнопок и ползунков до больших интерфейсных панелей и мультимедийных элементов.\n\nНа каких устройствах будет Liquid Glass\n\nLiquid Glass уже интегрирован в основные приложения Apple:\n\n- iOS 26 — стеклянный край при свайпе с экрана блокировки, прозрачные элементы интерфейса;\n\n- macOS Tahoe 26 — обновлённый док, прозрачное верхнее меню, стеклянные боковые панели;\n\n- Safari, Camera, Photos, FaceTime, Apple Music, News, Podcasts — обновлённый UI с Liquid Glass;\n\n- watchOS, tvOS и visionOS — стиль унифицирован на всех устройствах.\n\nОсобенностью Liquid Glass стала реакция в реальном времени — интерфейс «оживает» при движении и взаимодействии с пользователем, создавая ощущение глубины и пространства.\n\nApple уже выпустила обновлённые API — разработчики смогут адаптировать свои приложения к новому визуальному стилю до конца года, когда состоится полноценный релиз.\n\nНесмотря на то, что эффекты стекла Apple использует с 2000 года (вспомним стиль Aqua), Liquid Glass — это новый этап визуальной эволюции компании. Он кардинально отличается от «плоского» дизайна, который пришёл с iOS 7, и возвращает в интерфейс элементы объёмности и физического реализма — теперь при поддержке современных графических ускорителей.\n\nТеперь даже ваш Mac, как пошутил один из дизайнеров Apple, будет выглядеть «как дорогой аквариум».\n\nНе пропустите интересное!\n\nПідписывайтесь на наши каналы и читайте анонсы хай-тек новостей, тестов и обзоров в удобном формате!\n\nОбзор смартфона Oppo A6 Pro: амбициозный\n\nНовый смартфон Oppo A6 Pro — телефон среднего уровня с функциональностью смартфонов премиум-класса. Производитель наделил его множеством характеристик, присущих более дорогим телефонам. Но не обошлось и без компромиссов. Как именно сбалансирован Oppo A6 Pro – расскажем в обзоре.\n\nПять запоминающихся устройств 2026 года: итоги тестов hi-tech.ua\n\nМы собрали пять устройств, прошедших тестирование редакции hi-Tech.ua и отмеченных выбором редакции. Подвели итоги знакомства с каждым из них\n\nGoogle Gemini случайно раскрыл детям правду о Санта-Клаусе\n\nПоведение Gemini зависит от языка, региона и устройства: одни пользователи получают праздничные шутки, другие — совершенно недетские ответы.\n\nXiaomi Redmi Projector 5 Pro: Full HD, 120 Гц и две LCD-матрицы\n\nRedmi анонсировал домашний проектор Projector 5 Pro с редкой двухматричной системой 2LCD и мощной яркостью 1000 CVIA люмен",
+      "source_ref": null,
+      "published_at": 1750083038,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://www.tadna.com/en/knowledge/liquid-glass-design",
+      "support": "Liquid Glass Design: what it is, how it works and what it does\n\nLiquid Glass is a user interface (UI) design language characterised by the combination of translucent surfaces, blur effects, and rounded corners. It is presented as a visual approach that aims to convey depth and lightness in the presentation layer of an application or operating system.\n\nLiquid Glass is a UI design language defined by three primary visual traits: the translucency of surfaces, the application of blur effects on underlying content, and the use of rounded corners on interface elements. These three attributes combine to produce an aesthetic that evokes the transparency and fluidity of a glass or liquid material.\n\nPrinciples and characteristics\n\nLiquid Glass design is structured around the following visual principles:\n\n- Translucent interface: interface layers are not opaque; they allow content behind them to be partially visible, creating a sense of depth.\n\n- Blur effects: the area behind the translucent surface is diffused, reinforcing the perceptual separation between planes and improving the legibility of overlaid text.\n\n- Rounded corners: containers, cards, and controls adopt consistent corner radii, contributing a soft and coherent formal language.\n\nFrom an implementation standpoint, translucency and blur imply that the rendering engine must composite multiple layers: the background content, a blur layer, and, on top of it, the translucent surface with its elements. Rounded corners are resolved through masks or geometric clips applied to each container. The combination of these three mechanisms produces the overall visual effect associated with the term Liquid Glass.\n\nApplications and scope\n\nThe language applies to the presentation layer of user interfaces: navigation bars, floating panels, content cards, dialogs, and interactive controls. Its scope is limited to the visual domain and does not, by itself, prescribe interaction logic, typography, or a complete colour palette, although translucency conditions colour choices to maintain the necessary contrast.\n\nLimitations\n\n- No formal standard, detailed technical specification, or governing body associated with the term is documented in the evidence.\n\nInterpreting its presence in a product\n\nIf a product or operating system incorporates the Liquid Glass label in its design documentation, it can be interpreted that the interface employs translucent surfaces with background blur and rounded-corner geometry as a deliberate aesthetic trait. The presence of the term indicates a design intention oriented toward visual depth and perceptual lightness, rather than an additional technical feature.\n\nA mention of Liquid Glass in product documentation should be read as a reference to a visual style (transparency, depth, background integration) and not as a dependency on a specific Apple API or library.\n\nInterpreting the label\n\nThe label Liquid Glass UI describes an interface’s visual style. It indicates the use of elements such as translucent panels and blur, but does not specify how they are implemented or establish their effects on performance.\n\nInfluence and adoption\n\nAccording to external sources, Liquid Glass has functioned as a design inspiration reference for other products and interfaces. It has been documented that third-party applications and platforms declare themselves «inspired by Apple's Liquid Glass design», indicating that the language has transcended Apple's own ecosystem and become a recognizable pattern in the software design industry.\n\nEvidence summary\n\n- ui_design_language_liquid_glass : classifies Liquid Glass as a UI design language with a transparent interface (confidence 0.95).\n\n- ui_design_inspiration_apple_liquid_glass : confirms that other products declare themselves inspired by Apple's Liquid Glass design (confidence 0.85).\n\nSources and references\n\nDocuments supporting the information published in this article.\n\n- ColorOS 16 review: Refinement at the forefront, plus new AI smarts and more | Tech Reviews - Business Standard www.business-standard.com/technology/tech-reviews/coloros-16-review-refi...\n\n- Xiaomi HyperOS 3 release date, device update list miuirom.org/updates/hyperos-3\n\n- Xiaomi HyperOS 3.0 Release Date, Eligible Devices, Features In July 2026!! | Cashify Blog www.cashify.in/xiaomi-hyperos-3-0-release-date-eligible-devices-features\n\n- Software:Xiaomi HyperOS - HandWiki handwiki.org/wiki/Software:Xiaomi_HyperOS\n\n- ColorOS 16: OPPO’s Next Big Step in Smartphone Software - Tech in Deep www.techindeep.com/coloros-16-oppos-next-big-step-70157\n\n- iOS version history en.wikipedia.org/wiki/IOS_version_history\n\n- iOS Version History: Every Major Release Through iOS 26 www.itechguides.com/ios-version-history-complete-list-from-iphone-os-1-t...\n\n- iOS 26 - Wikipedia - iOS 26 en.wikipedia.org/wiki/IOS_26\n\n- 5 Best Realme UI 7.0 Features That Breathe New Life into ... gadgets.beebom.com/guides/best-realme-ui-7-0-features\n\n- Realme announces UI 7.0 based on Android 16: Rollout schedule for eligible phones, new features and more - The Times of India timesofindia.indiatimes.com/technology/tech-news/realme-announces-new-ui...\n\n- Realme UI 7.0: Release Date, Eligible Devices, Features, ... www.cashify.in/realme-ui-7-0-release-date-eligible-devices-features\n\n- Realme announces UI 7.0 OS in India: Check rollout roadmap and features - The Hindu www.thehindu.com/sci-tech/technology/gadgets/realme-announces-ui-70-os-i...\n\n- OriginOS 6 Announced: Eligible Devices, Features And Release Timeline! | Cashify Blog www.cashify.in/originos-6-announced-eligible-devices-features-and-releas...\n\n- Vivo OriginOS 6: Features, Release & Why It’s a Big Deal techiepotato.com/vivo-originos-6-features-release-why-its-a-big-deal/\n\n- Vivo | Los primeros móviles en estrenar OriginOS 6 globalmente y sus specs clave -CarlosVassan Carlos Vassan carlosvassan.com/informacion/vivo-los-primeros-moviles-en-estrenar-origi...\n\n- Xiaomi HyperOS 3 rollout starts in October—Here's the updated list of compatible devices www.gizguide.com/2025/09/xiaomi-hyperos-3-global-rollout.html\n\n- iOS 26 Guide: New features in iOS 26.5 and what's next | Macworld www.macworld.com/article/2575705/ios-26-features-latest-update-release-d...\n\n- iOS 27 en.wikipedia.org/wiki/IOS_27\n\n- iOS 26 Explained: Apple’s Biggest Update for Developers www.index.dev/blog/ios-26-developer-guide\n\n- iOS 26 SDK Is Now Mandatory: What Changes in Your App and CI | Dracode dracode.dev/blog/2026-05-07-ios-26-sdk-mandatory/\n\n- iOS 26 SDK Is Now Mandatory — Here Is What Actually Changes for Your App - DEV Community dev.to/arshtechpro/ios-26-sdk-is-now-mandatory-here-is-what-actually-cha...\n\n- iOS 26 Developer Tools & API Enhancements: The 2026 Guide zignuts.com/blog/ios-26-developer-tools-api-enhancements\n\n- How to Fix iOS 26 Performance Issues — Practical Guide electronics.alibaba.com/buyingguides/ios-26-fixes-what-actually-works-in...\n\n- HyperOS 4 Features: Xiaomi’s Biggest Update Yet? All Details Here! | Cashify Blog www.cashify.in/hyperos-4-features-xiaomis-biggest-update-all-details\n\n- iOS 27 is out with Siri AI beta and new Apple Intelligence features | Fox News www.foxnews.com/tech/ios-27-10-iphone-features-youll-want-try-now\n\n- macOS Golden Gate - Wikipedia - macOS Golden Gate en.wikipedia.org/wiki/MacOS_Golden_Gate\n\n- 8 things to do first after installing macOS 27 Golden Gate www.cultofmac.com/how-to/macos-27-golden-gate-new-features\n\n- macOS 27 Golden Gate: What's new, what's in the beta & ... www.macworld.com/article/3139330/macos-27-mac-features-siri-apple-intell...\n\n- What's New in macOS 27 for Developers? www.freecodecamp.org/news/whats-new-in-macos-27-for-developers/\n\n- Is Battery Life Worse in MacOS 27 Golden Gate? Try These Tips osxdaily.com/2026/09/22/battery-life-macos-27-golden-gate-tips/\n\n- macOS 27 Golden Gate: The Ars Technica review arstechnica.com/gadgets/2026/09/macos-27-golden-gate-the-ars-technica-re...\n\n- Several things I like about macOS 27 Golden Gate that ... arstechnica.com/gadgets/2026/06/five-things-i-like-and-one-thing-i-still...\n\n- The MacBook Models That macOS 27 Golden Gate Does ... www.engadget.com/2266414/macbook-models-macos-27-golden-gate-does-not-su...\n\n- macOS 27 Golden Gate: Intel Mac Support Ends [2026] shattered.io/macos-27-golden-gate-arrives-intel-mac-support-ends-2026/\n\n- macOS 27 Golden Gate: The MacStories Public Beta Preview www.macstories.net/stories/macos-27-golden-gate-the-macstories-public-be...\n\n- macOS 27 Golden Gate: Bridging the Gap eshop.macsales.com/blog/98619-macos-27-golden-gate-bridging-the-gap/?srs...",
+      "source_ref": null,
+      "published_at": 1788955529,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://juldesign.de/en/blog/web-design-trends-2026",
+      "support": "Every year brings new lists of web design trends. For businesses, though, the interesting question isn’t what’s “in” right now, but: which of these trends make a website better – and which will look dated in two years?\n\nIn this article I’ll walk you through the most important web design trends for 2026 – with a special look at Liquid Glass, Apple’s new glass aesthetic, which I’m already using in client projects. And I’ll be honest about where its limits are.\n\n1. Liquid Glass: how an Apple trend reaches web design\n\nApple has shaped the visual language of digital interfaces for years. You can see this clearly in the evolution of iOS:\n\n- iOS 1–6: realistic textures and “material” elements – the era of skeuomorphism\n\n- iOS 7 (2013): the radical shift to flat design – minimalism, simple shapes, clean colours\n\n- iOS 10–15: flat design becomes more alive – depth, translucency, blurred layers\n\n- iOS 16–17: more motion, volume and dynamic elements\n\nOn 9 June 2025, at its WWDC developer conference, Apple introduced Liquid Glass: a translucent material that reflects and refracts its surroundings and whose colour adapts to content as well as light and dark mode. Since iOS 26 (September 2025) it has defined the interfaces on iPhone, iPad and Mac.\n\nWhat Liquid Glass brings:\n\n- a glass-like, “living” aesthetic\n\n- volume and layered depth\n\n- soft transitions of light and colour\n\n- transparency and lightness\n\n- elements that react to motion, background and light\n\nFrom the iPhone to websites\n\nThe path of such a trend onto the web is almost always the same: Apple introduces a style in iOS, trains designers and developers, the style becomes the norm in apps – and then gradually moves onto websites, brands and digital products. It happened with flat design and glassmorphism, and it’s happening now with Liquid Glass.\n\nIn a recent project for a consulting firm in construction and architecture, we’ve already implemented Liquid Glass, frosted glass, depth and light transitions. The style fits architecture and contemporary construction perfectly – and keeps the website visually relevant for years.\n\nThe downside: readability\n\nLiquid Glass is not uncontroversial. In October 2025 the Nielsen Norman Group criticised that translucent controls and text over busy backgrounds are hard to read, and that animations distract from content. Apple has made adjustments: iOS 26.1 added a setting to reduce transparency, and at WWDC 2026 Apple lowered the default transparency further for its next system generation.\n\nFor websites this means: use glass effects deliberately, not everywhere. They work well for navigation, cards and call-to-action areas – always with sufficient contrast (at least 4.5:1 for normal text according to WCAG) and a calm surface behind the text.\n\n2. AI in the design process – and why craft matters more\n\nAccording to Figma’s “State of the Designer 2026”, 72% of the designers surveyed use generative AI in their work. AI speeds up drafts, image ideas and variations enormously.\n\nThe flip side: many websites look more and more alike. That’s exactly why distinctive, well-thought-out design becomes the difference in 2026 that customers notice immediately.\n\n3. Bold colours and expressive typography\n\nAfter years of beige and grey, saturated colours, gradients and high-contrast combinations are back. They’re paired with large, expressive typography that becomes part of the story. What matters: colour and type have to fit the brand – not the trend.\n\n4. Motion with meaning\n\nMicro-interactions and scroll animations make websites feel alive and guide attention. Good motion explains something – where to click, what has changed or how content connects. Pure decoration that costs loading time or distracts does more harm than good.\n\n5. 3D and immersive elements\n\nInteractive 3D models and spatial effects have become far more accessible in 2026. For products, spaces or architecture they can show a lot. For most small businesses: one targeted effect rather than a heavy 3D page that loads slowly on a smartphone.\n\n6. Dark mode as standard\n\nDark interfaces have long been a habit for many users – easier on the eyes and more efficient on OLED screens. A well-designed dark look also feels premium and modern; glass effects look particularly good on dark backgrounds.\n\n7. Accessibility becomes mandatory\n\nSince 28 June 2025, Germany’s Accessibility Strengthening Act (BFSG) has been in force. It mainly affects digital offers for consumers, such as online shops; micro-enterprises offering services are exempt. Regardless of legal duty: good contrast, clear structure and keyboard operability make a website better for everyone – and go hand in hand with search-engine-friendly structure.\n\n8. Fast and sustainable\n\nLean code, optimised images and efficient hosting are no longer a niche topic. Fast websites keep visitors, rank better and use less energy. The more effects a page has, the more important clean technical implementation becomes.\n\nWhat does this mean for your business?\n\nNot every trend belongs on every website. My rule of thumb: a trend is worth it if it strengthens your brand and doesn’t make the site harder to use. Liquid Glass, bold colours or motion can make a website unmistakable – if they’re used deliberately and implemented cleanly.\n\nA website should stay modern for years. That’s exactly why it pays to understand trends early and adapt them to your brand – instead of using an interchangeable template.\n\nWould you like a website that’s modern and still easy to use? Get in touch.\n\nSources\n\n- Apple Newsroom: Apple introduces a delightful and elegant new software design (9 June 2025)\n\n- Nielsen Norman Group: Liquid Glass Is Cracked, and Usability Suffers in iOS 26 (10 October 2025)\n\n- Figma: Top Web Design Trends for 2026 (incl. State of the Designer 2026)\n\n- W3C: WCAG 2.2 – Contrast (Minimum)\n\n- IHK: Accessibility of websites, products and services (German)",
+      "source_ref": null,
+      "published_at": 1793433600,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://www.azryno.com/blog/post.php?slug=liquid-glass-ui-trend-2026",
+      "support": "Apple's new iPhones, Windows 11, and Android all lean heavily on translucent, refractive surfaces in their 2026 interfaces. Once a futuristic demo, liquid glass is now simply how the biggest software in the world looks. The question for a business website is not whether it is trendy. It is whether the effect pays for itself.\n\nWhat Liquid Glass Actually Is\n\nLiquid glass takes the older glassmorphism idea further. Panels and cards become semi-transparent, blur the content behind them, and carry subtle highlights that move as you scroll or tilt the device. The result is a frosted pane you can almost feel. It can look stunning on a well-designed screen, and it can look like a blurry mess on a careless one.\n\nWhere the Effect Truly Shines\n\nLiquid glass earns its keep in a few specific places. Dashboards and admin panels feel layered and soft, navigation menus that float over rich imagery stay readable, and product showcases can feel tactile and premium. A hero section with a frosted card over a gradient background is the classic safe use, because it adds depth without competing with the text.\n\nThese are narrow wins. They all share one thing in common: decorative background material that the glass can blur, and short, bold chunks of text that survive contrast checks.\n\nWhere It Hurts Readability\n\nLong-form pages are where the trend collapses. The whole point of translucency is that whatever sits behind the panel keeps showing through, and that is the opposite of what readers need from article text, pricing tables, and forms. Contrast drops, and WCAG contrast ratios slip below the 4.5 to 1 ratio that accessibility standards require. Low-contrast text is also the fastest way to lose older customers and anyone on a glare-prone screen.\n\nThere is a simpler trap too. A glass panel only looks good when the background behind it is interesting. Sparse sites with plain white or grey backgrounds get none of the effect, just the cost of running it.\n\nThe Real Cost: Load Speed and GPU Work\n\nEvery blurred, translucent layer asks the device to do extra render work. The backdrop-filter property that powers the trend is one of the most expensive effects a browser can compute. A handful of glass cards is fine. A page covered in them will stutter on older phones and on low-power laptops, and on many devices the effect degrades to flat, washed-out panels anyway.\n\nSpeed matters more than style. Google uses load time as a ranking factor, and slower pages lose visitors at a predictable rate. You can spend your performance budget on a trendy blur, or you can spend it on content, images, and interactivity that serve the business. That is the trade-off to actually weigh.\n\nThe Sri Lankan Reality: Mid-Range Phones and Data\n\nIn Colombo and around the island, most people reach the web on mid-range Android phones over mobile data, often on slower connections than Western markets assume. Those are exactly the devices where a heavy blur effect runs worst. A site that looks cinematic on your laptop can turn into a laggy, battery-draining page for the customer actually buying from you. If you test liquid glass, test it on real local devices over mobile data, not on the newest workstation in the office.\n\nA Practical Way to Decide\n\n- Use liquid glass on hero sections, navigation, and product cards.\n\n- Avoid it on long-form articles, pricing pages, and anything text-heavy.\n\n- Keep a solid, high-contrast fallback for older phones and browsers.\n\n- Limit the number of blurred layers and measure load time before and after.\n\n- Check WCAG contrast on every text element that sits on glass.\n\n- Skip it entirely if your background is plain and uninteresting.\n\nFinal Thoughts\n\nLiquid glass is not good or bad on its own. It is a visual tool with a narrow set of right places and a long list of wrong ones. Used sparingly, it signals a modern, polished brand. Used everywhere, it slows your site and hides your message. The team building your website should be able to tell you why each frosted panel is on the page, and what the fallback looks like when the effect cannot run. Need help with this? Azryno is a web design agency based in Colombo, Sri Lanka. We build websites, brand identities, and graphic design that work for real businesses. Get in touch at https://www.azryno.com to get started.",
+      "source_ref": null,
+      "published_at": 1790059399,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://thecoder.com.ua/trendy-veb-dyzainu-2026",
+      "support": "Тренди веб-дизайну 2026: AI, Bento, Liquid Glass і що з 2023 вже не працює\n\nКоротко. У 2026 році веб-дизайн змінився сильніше, ніж за попередні десять років. Головна зміна – AI став не темою для дискусій, а базовим інструментом у щоденному процесі: генерація компонентів, копірайту, мікро-персоналізація UI у реальному часі. Візуально домінують Bento-сітки, Liquid Glass (новий рівень glassmorphism), kinetic typography, scroll-driven анімації нативно на CSS і темні режими з акцентними кольорами замість плоского монохрому. Технічні вимоги жорсткішають: Core Web Vitals із INP замість FID, accessibility за замовчуванням, mobile-first перетворилось на mobile-only для багатьох ніш. А кілька трендів 2023 року просто вмерли: метавсесвіт як інтерфейс, голосовий пошук на сайтах, чистий skeuomorphism і неоморфізм як домінуючий стиль.\n\nAI-first дизайн: вже не тренд, а основа робочого процесу\n\nЯкщо у 2023 році AI у дизайні був темою для гарячих дискусій, то у 2026 це базовий інструментарій рівня Figma чи VS Code. У нашій студії The Coder AI задіяний на чотирьох етапах виробництва сайту: від першого вайрфрейму до фінальної шліфовки коду.\n\nЧотири рівні інтеграції AI у дизайн-процес\n\nПерший рівень – генерація компонентів. Інструменти типу v0, Figma Make, Cursor Composer, Subframe створюють робочий React-компонент за текстовим описом плюс прикріплений референс. Те, що раніше займало половину робочого дня, зараз робиться за 15 хвилин. Залишається лиш доточити стани (hover, focus, disabled), накласти бренд-токени і переконатися, що accessibility не зламана.\n\nДругий рівень – копірайтинг і мікрокопі. Заголовки, описи продуктів, alt-тексти зображень, error states, пуш-сповіщення – все це команда проганяє через Claude або GPT-5, аби витримати єдиний tone of voice проєкту. Бренд-документ і три-чотири приклади «нашої мови» в системному промті дають результат, який редактор уже не переписує з нуля, а лише редагує.\n\nТретій рівень – персоналізація UI у реальному часі. Сайти 2026 змінюють CTA, hero-секцію і навіть структуру меню залежно від того, звідки прийшов користувач, що він робив раніше, у якому він місті і о котрій годині. Технічно це робиться через edge-функції (Vercel, Cloudflare Workers) плюс невелику модель-класифікатор користувача. Витрати на одну зміну в межах 0.5–2 цента за сесію, тобто комерційно виправдано навіть для невеликих сайтів.\n\nЧетвертий рівень – AI-агенти всередині продукту. Це чат-помічник, який не просто відповідає на FAQ, а виконує дії: знаходить запис до лікаря, рахує вартість послуги, оформлює замовлення. Інтерфейс перестає бути «формою з полями» і стає діалогом, в якому форма з’являється тільки коли треба.\n\nТоп візуальних трендів 2026\n\n1. Bento grids як стандарт для feature-секцій\n\nСітка з плиток різного розміру, натхнена розкладкою японських коробочок-бенто. Apple популяризувала цей формат у 2023 році, і за три роки він став дефолтним способом показувати «6 переваг продукту» без нудного шестиколонкового списку. Працює, бо одночасно структурує інформацію і додає візуальної ритміки. Найкраще виглядає на лендингах SaaS, продуктових сторінках техніки, у портфоліо студій.\n\n2. Liquid Glass: glassmorphism 2.0\n\nApple на WWDC 2024 представила візуальну мову Liquid Glass, і до 2026 її переймає весь веб. Прозорі панелі з розмиттям фону, які реагують на контент під ними, м’які перетікання між шарами, акцентні кольори, що проступають крізь матове скло. На рівні CSS це backdrop-filter з blur плюс color-mix для динамічних відтінків. Працює як в темному, так і в світлому режимі.\n\n3. Bold та kinetic typography\n\nВелика, виразна типографіка стала головним візуальним інструментом 2026. Заголовки на пів-екрана, нестандартні шрифти (Tobias, GT Sectra, Söhne, Reckless), анімовані літери, що реагують на скрол або курсор. Це працює як магніт уваги: користувач не може просто проскролити блок, у якому літери «розпадаються» від руху миші. Все робиться нативно через CSS scroll-driven animations і view-timeline, без важких бібліотек.\n\n4. Scroll-driven анімації нативно на CSS\n\nДо 2024 року складна анімація на скролі вимагала GSAP, Lottie або Framer Motion – мінус 50–100 КБ JavaScript і вічна боротьба за продуктивність. У 2026 це робиться на чистому CSS через animation-timeline: scroll() і view-timeline. Підтримка в Chrome, Edge і Safari Tech Preview – повна. Для Firefox і старого Safari залишається graceful fallback через @supports. Результат: анімації не гальмують навіть на середньому Android.\n\n5. Темні режими з акцентом, а не плоский монохром\n\nDark mode 2023 був інверсією: білий фон ставав чорним, чорний текст – білим. У 2026 темна тема стає окремою повноцінною мовою з градієнтами, акцентними кольорами і світловими ефектами. Глибокий фон не #000, а #0A0A0F або #0E0E1A з ледь помітним відтінком. Акценти – неонові, що світяться, або теплі, що нагадують свічку. Це той варіант, який Apple задає у visionOS і який поступово приходить у веб.\n\n6. Mobile-only гідрогелеві кнопки і свайп-патерни\n\nДесктоп залишається важливим для B2B, але масові ніші (медицина, ритейл, кав’ярні, доставка) часто проєктують одразу під «тільки мобільний». Це означає велике поле тапу (мінімум 48×48 CSS-пікселів), bottom-sheet замість модалок, свайпи замість табів. Кнопки виглядають як «рідкий гель»: округлі, з активним станом, що пульсує, і легкою тінню, яка ловить світло екрана.\n\n7. AI-сгенеровані ілюстрації як заміна стокам\n\nПокоління Midjourney v7, FLUX.2 і Imagen 4 дозволяє за 10 хвилин отримати серію з 8–12 ілюстрацій у єдиному стилі під бренд клієнта. Стокові фотографії з усмішливими людьми у білих сорочках вмирають. Натомість заходить графіка з характерним «обличчям бренду»: своя палітра, текстура, ставлення до простору. Ризик – стилістична одноманітність, тому ціна гарного арт-директора, який задає унікальну візуальну мову, зросла.\n\n8. Брутальні елементи на акцентах\n\nБрутальний веб-дизайн не став основним стилем, як обіцяли у 2022, але прижився як акцент. Шумна типографіка на кнопках, грубі рамки навколо CTA, монохромні фото з різким контрастом – все це використовують поверх в основному «чистого» дизайну, щоб витягти увагу до конкретних точок воронки.\n\nТехнічні стандарти, що визначають вигляд сайтів\n\nДизайн 2026 неможливо обговорювати окремо від технічних метрик, бо саме вони задають коридор можливого. Що змінилось за три роки:\n\n- Core Web Vitals. FID офіційно замінено на INP (Interaction to Next Paint) з березня 2024. Поріг «доброго» INP – менше 200 мс на 75-му перцентилі. Це означає, що важка JavaScript-логіка на головній сторінці карається не тільки користувачем, а і пошуковиком.\n\n- LCP стиснули до 2.5 секунди на mobile 4G. Більшу частину «LCP-боргу» зайняли неоптимізовані hero-зображення і late-loading шрифти. Як результат – повсюдні preload, AVIF замість JPG, варіативні шрифти, які підвантажуються асинхронно.\n\n- CLS під 0.1 без «накопиченого боргу». Старий хак з reserve-блоком висотою N пікселів більше не рятує: алгоритм рахує всі shift-події за сесію, не лише початкові.\n\n- Accessibility за замовчуванням. WCAG 2.2 рівня AA більше не «бажано», а de facto обов’язково для будь-якого комерційного сайту в ЄС після European Accessibility Act, що набрав чинності 28 червня 2025. Українські бізнеси, які працюють з європейським ринком, теж під ним.\n\n- HTTPS, HTTP/3, brotli. Базовий гігієнічний мінімум. Сайт без HTTP/3 у 2026 виглядає так само дивно, як сайт без HTTPS у 2018.\n\nЦі метрики прямо впливають на візуал. Не можна повісити три великі відео в hero, бо LCP розвалиться. Не можна крутити складну Lottie-анімацію на кожній секції, бо INP перевалить за 500 мс. Не можна вантажити шість шрифтових файлів, бо FCP піде в червону зону. Усе це дизайнер 2026 знає на рівні рефлексів.\n\nЩо з трендів 2023 не пережило 3 роки\n\nНе всі тренди, які виглядали як майбутнє у 2022–2023, дочекалися 2026. Чесний список того, що варто викинути зі стратегії:\n\n1. Метавсесвіт як інтерфейс\n\nУ 2023 році всі говорили про VR-кімнати для брендів, аватари клієнтів, шопінг у Horizon Worlds. У 2026 це нішева ділянка. Meta офіційно перенесла фокус на смарт-окуляри Ray-Ban Display і AI-асистенти, Decentraland має менше 1000 щоденних користувачів, а більшість великих кампаній «у метавсесвіті» закрилися без шуму. VR/AR залишились у геймінгу, навчанні, медичних симуляціях і промисловості. Для звичайного бізнес-сайту метавсесвіт виявився хайпом, на який витратили бюджети намарно.\n\n2. Голосові інтерфейси для веб-сайтів\n\nSiri, Google Assistant, Alexa не змінили того, як люди користуються сайтами. Voice-search оптимізація, про яку всі писали, не дала вимірюваного трафіку класичним бізнесам. Виключення – вузькі ніші (домашні асистенти, accessibility для людей з порушеннями зору, голосове управління в авто). Звичайному бізнес-сайту проєктувати «голосовий пошук» не потрібно. Натомість фокус AI-інтерфейсу змістився у текстовий чат з агентом.\n\n3. Skeuomorphism у чистому вигляді\n\nКнопки з тінями «як на справжньому пристрої», текстури паперу, шкіри, дерева. Цей стиль 2010-х повернувся був на хвилі ностальгії в 2022–2023, але повністю злився з glassmorphism і Liquid Glass. Самостійно skeuomorphism майже не зустрічається. Залишилось тільки м’яке neumorphism для невеликих UI-деталей (тумблери, slider-ручки), і навіть це йде в минуле.\n\n4. Hamburger-меню на десктопних сайтах\n\nІконка з трьох смужок з’явилась на мобільних, потім, у роки повальної любові до мінімалізму, переїхала на десктопи. У 2026 десктопні версії повертаються до повноцінних горизонтальних меню з відкритими розділами. Hamburger залишився тільки на мобільних, де він і має сенс через дефіцит місця.\n\n5. Інфінітні скроли там, де можна було б зробити пагінацію\n\nБесконечний скрол виявився корисним лише для соцмереж і відеоплатформ, де споживання – основа моделі. Для е-комерсу, блогу, портфоліо він шкодив: користувач губився, не міг повернутися на конкретну позицію, накопичена пам’ять убивала продуктивність на мобільних. У 2026 повертається пагінація з якірними посиланнями і чітко обмеженою «зоною скролу».\n\n6. «Веселка» градієнтів а-ля 2018 Instagram\n\nРадужні градієнти від фіолетового до помаранчевого, які пройшлися всіма SaaS у 2018–2020, остаточно вийшли з моди. Натомість заходять складніші градієнти з двох-трьох тонів однієї кольорової сім’ї або mesh-градієнти, які моделюють освітлення.\n\n7. Емодзі-навігація і кнопки тільки з іконками\n\n«Очистимо UX від тексту» – ідея 2021 року, яка боляче провалилась на тестах: користувачі плутали іконки, не розуміли, що робить кнопка з паперовим літачком. У 2026 правило просте: іконка плюс текст. Без тексту допускаються лише універсальні символи (хрестик закриття, лупа пошуку, шестерінка налаштувань).\n\nПорівняння: 2023 vs 2026\n\n| Аспект | 2023 | 2026 |\n\n|---|---|---|\n\n| Робота з AI | Експерименти з ChatGPT для текстів | AI у вайрфреймах, копірайті, персоналізації, агентах |\n\n| Візуальна мова | Мінімалізм, плоскі градієнти, hover-ефекти | Bento, Liquid Glass, kinetic typography, scroll animations |\n\n| Темні режими | Інверсія кольорів | Окрема палітра з акцентами і світловими ефектами |\n\n| Performance-метрика | LCP + FID + CLS | LCP + INP + CLS, жорсткіші пороги |\n\n| Accessibility | WCAG 2.1, факультативно | WCAG 2.2 AA, обов’язково для ЄС/UA-бізнесу з ЄС |\n\n| Мобільний підхід | Mobile-first | Mobile-only для масових ніш |\n\n| Графіка | Стокові фото, ілюстрації від ілюстраторів | AI-серії у єдиному бренд-стилі |\n\n| Hover-стани | Базові, на десктопі | Активні стани на тач, мікро-інтеракції з пружинною фізикою |\n\n| Конструктор vs кастом | Webflow і Tilda для більшості | Кастом-стек (Next.js, Astro) для бізнесу з продуктовим запитом |\n\n| Анімації | GSAP, Framer Motion, Lottie | Нативний CSS scroll-driven, View Transitions API |\n\nЯк тренди працюють у різних нішах\n\nНе кожен тренд однаково корисний для кожного типу сайту. Ось як ми у The Coder підбираємо інструменти під ніші, з якими найчастіше працюємо.\n\n| Ніша | Що працює | Що не варто |\n\n|---|---|---|\n\n| SaaS і B2B | Bento-секція з продуктом, dark mode за замовчуванням, AI-агент у демо | Тяжкі hero-відео, надмірна анімація на скрол |\n\n| Медицина | Спокійна типографіка, м’які скляні картки, чіткі CTA «Записатись», високий контраст | Брутальні акценти, темна тема як єдиний режим, мерехтлива анімація |\n\n| Е-комерс | Великі товарні плитки, mobile-only checkout, скляні фільтри | Інфінітний скрол у каталозі, прихована ціна, hamburger на десктопі |\n\n| Студії й портфоліо | Kinetic typography, експресивні переходи, brutalist-акценти, AI-ілюстрації | Шаблонна сітка з квадратних превʼю |\n\n| Освіта і EdTech | Чітка структура, accessibility AA+, мікро-анімації відповідей, чат-агент | Темна тема як єдина, складна Liquid Glass на лекції |\n\n| Лендінги для performance-кампаній | Один екран, один CTA, мобільний-перший підхід, A/B-тести через AI | Меню з 7 пунктів, hero-відео без autoplay-альтернативи |\n\nЧек-лист аудиту дизайну на актуальність\n\nЯкщо хочеш швидко оцінити, наскільки твій сайт відповідає реальностям 2026 року, пройдись по цьому списку. Кожне «ні» – точка росту.\n\n- Сайт грузиться менше 2.5 секунди на mobile 4G (PageSpeed Insights → mobile LCP).\n\n- INP менше 200 мс на 75-му перцентилі польових даних.\n\n- CLS менше 0.1 без накопичення зсувів за сесію.\n\n- Темна тема працює окремою палітрою, а не інверсією.\n\n- Шрифти у форматі WOFF2 з variable axes, не більше двох сімейств.\n\n- На головній є хоча б одна Bento-секція або структурована feature-сітка.\n\n- Анімації на скролі зроблені нативно через CSS scroll-timeline, без важких JS-бібліотек.\n\n- Hero не має автозапущеного відео більше 2 МБ.\n\n- Усі CTA-кнопки мають візуальний активний стан на тач і фокус-стан для клавіатури.\n\n- Мінімальний розмір клікабельного елементу 48×48 CSS-пікселів.\n\n- Контрастність тексту до фону мінімум 4.5:1 для body і 3:1 для крупного тексту (WCAG AA).\n\n- Усі форми мають aria-label, error states озвучуються через aria-live.\n\n- Hamburger-меню тільки на мобільному, на десктопі повне горизонтальне.\n\n- Іконки без тексту тільки для універсальних дій (закриття, пошук, налаштування).\n\n- В наявності AI-агент або принаймні розгорнутий FAQ під AI Overview.\n\n- Стокові фотографії з усмішливими людьми у білих сорочках замінені на AI-серію або фотосет із власної знімальної.\n\n- Сайт працює через HTTPS і HTTP/3 з brotli або zstd.\n\n- Зображення в AVIF або WebP, з srcset і sizes.\n\n- Дизайн-токени (кольори, відступи, типографіка) винесені в окремий файл і не дублюються в коді.\n\n- Шапка не «прилипає» так, щоб з’їдати половину екрана на мобільному.\n\n- Sticky-CTA внизу екрана на мобільних не блокує контент.\n\n- Animation respects prefers-reduced-motion .\n\n- Контент має семантичну структуру: один H1, H2 для розділів, H3 для підрозділів.\n\n- На сторінках з кейсами використані Schema.org типу CreativeWork і ImageObject.\n\n- Сайт не блимає шрифтами при першому завантаженні (FOUT/FOIT під контролем).\n\nЩо змінилось у самому процесі дизайну\n\nНайважливіший зсув 2026 року – дизайн перестав бути окремою стадією перед розробкою. AI-інструменти стерли межу між макетом і кодом. Дизайнер тепер часто фінальний коммітер компонента, а не людина, яка передає Figma-файл розробнику. Це змінює і вимоги до людей: цінується не «красивий макет», а здатність думати продуктово і доводити роботу до результату.\n\nДруга велика зміна – дизайн стає продовженням бренду, а не його обгорткою. У 2023 ми робили «красивий сайт під бриф». У 2026 запит інший: побудувати дизайн-систему, яка живе на сайті, в email-розсилках, у соцмережах і в продукті як єдиний голос бренду. Тому фронт-кінець у вигляді сайту все частіше йде в комплекті з токенами для додатків, шаблонами для розсилок, шаблонами постів і прес-релізами в одному ключі.\n\nТретя зміна – research-фаза стиснулась. AI-аналіз конкурентів, AI-кластеризація відгуків, AI-прототипування користувацьких флоу – все це робиться за 1–2 дні замість 2 тижнів. Ризик – «AI-галюцинації» в insight’ах. Тому без живих інтерв’ю з реальними користувачами не обходимось, але кількість їх скоротилась з 8–12 до 3–5 на проєкт.\n\n«Дизайн 2026 – це не про красиві картинки. Це про швидке, продумане, доступне і AI-підсилене продукт-мислення, упаковане у візуальну мову бренду.»\n\nКуди рухається веб-дизайн у 2027\n\nМожна обережно прогнозувати ключові напрямки на найближчий рік-два.\n\n- Розмиття між сайтом і додатком. Progressive Web App знову заходить, бо платформи (Apple, Google) втомились від війни з браузерами. Сайт буде встановлюваним, повноекранним, з push-сповіщеннями і офлайн-режимом за замовчуванням.\n\n- Spatial-елементи у звичайних браузерах. WebXR і CSS 3D-transforms повертаються через Vision Pro і смарт-окуляри. Не як «VR-сайт», а як легкі тривимірні картки продукту, які можна обертати свайпом.\n\n- Меньше форм, більше діалогу. Чекаут, оформлення замовлення, бронювання все частіше йдуть через AI-чат, який сам збирає дані, ставить уточнюючі питання і підтверджує дію.\n\n- Гіперлокальна персоналізація. Сайт знає, що в твоєму місті йде дощ, що ти вже відкривав цей лендинг два рази на тижні, і змінює hero відповідно. Це вже технічно можливо у 2026, але стане масовим у 2027.\n\n- Перевага бренду над технікою. Як тільки технічна реалізація стане ще дешевшою, виграватимуть ті, хто збудував унікальну візуальну мову. AI вирівнює технічні стандарти, бренд залишається диференціатором.\n\nЧасті запитання (FAQ)\n\nЧи варто переробляти сайт, якщо він зроблений у 2023 році?\n\nЗалежить від двох речей. Перше – чи витримує він поточні Core Web Vitals, особливо INP. Друге – чи відповідає твоя дизайн-мова бренду 2026 (Bento, Liquid Glass, акцентний dark mode), чи виглядає сайт як «типовий лендинг 2022». Якщо CWV у нормі і ніша не вимагає експресивної подачі (медицина, B2B, муніципальні послуги) – можна обійтись точковими оновленнями. Для е-комерсу, креативних агенцій і SaaS – редизайн назріє за 1.5–2 роки максимум.\n\nЩо таке Liquid Glass і чим він відрізняється від glassmorphism?\n\nLiquid Glass – візуальна мова, яку Apple представила у 2024 році. Це не просто «прозорий блок з blur», як у glassmorphism 2020 року. Liquid Glass реагує на контент під ним: змінює відтінок, інтенсивність розмиття, додає світлові акценти. Технічно реалізується через backdrop-filter з blur, color-mix() для динамічного підбору тонів і CSS-анімації по scroll-timeline.\n\nЧи можна сьогодні зробити сайт без JavaScript?\n\nТехнічно так – HTML і CSS у 2026 настільки потужні, що можна реалізувати анімації, переходи між сторінками, навіть форму з валідацією без жодного JS. Проте у реальних проєктах JS залишається потрібним для аналітики, AI-агента, інтеграцій з CRM, складних фільтрів е-комерсу. Так що відповідь – ні, чисто статичні сайти існують, але це нішевий формат для блогів і презентаційних сторінок, а не для бізнесу.\n\nЯкі шрифти найчастіше використовують у 2026 році?\n\nНа SaaS і B2B – Inter Variable, Geist, GT America. На преміум-брендах – Söhne, Reckless, Tobias. На креативних студіях – власні шрифти або експериментальні гарнітури від OH no Type, Pangram Pangram. У 95% випадків це WOFF2 з variable axes, що дозволяє в одному файлі мати кілька жирностей і ширин.\n\nЯк AI впливає на ціну розробки сайту?\n\nЦіна одного компонента впала на 30–50% за останні два роки. Але ціна проєкту в цілому впала менше, бо клієнти підняли очікування: тепер у бюджет ті ж 2 500 доларів закладають дизайн-систему, AI-агента, інтеграції і три-чотири мови, чого раніше не було. Конкретні цифри ми розписуємо в матеріалі про розробку сайту під ключ 2026.\n\nЧи треба робити окрему мобільну версію в 2026?\n\nМайже ніколи. Mobile-only дизайн – це не окрема версія, а спосіб мислення: проєктуємо одразу під 360–414 пікселів, а потім розширюємо до десктопу. Окремі домени на m.site.com або /mobile/ – архаїка, шкідлива для SEO. Виключення – важкі промислові інтерфейси, де десктоп і мобайл мають принципово різні задачі.\n\nЯк вибрати між Webflow, Tilda і кастомною розробкою у 2026?\n\nЯкщо потрібен швидкий лендинг до 10 сторінок з мінімальними інтеграціями – Webflow або Framer. Якщо проєкт зростатиме, матиме внутрішню логіку, інтеграції з CRM/ERP, мовні версії – кастом на Next.js, Astro або Remix. Tilda залишається для дуже простих іміджевих сайтів і блогів. Конструктори у 2026 програють не за можливостями, а за вартістю масштабування і обмеженнями SEO/performance.\n\nЧи правда, що Bento-дизайн уже набрид?\n\nСеред дизайнерів – трохи так, бо за три роки кожен другий лендинг мав Bento-секцію. Серед користувачів – ні, формат працює, бо людський мозок краще сприймає інформацію у плитках різного розміру, ніж у нудному списку. Тому Bento залишається, але еволюціонує: додаються інтерактивні плитки, які реагують на ховер, плитки з мікро-відео всередині, плитки з варіативними шрифтами.\n\nЩо з accessibility – це обов’язково чи на майбутнє?\n\nУ ЄС з червня 2025 року European Accessibility Act робить базовий рівень accessibility обов’язковим для більшості комерційних сервісів. В Україні поки немає прямого закону, але якщо твій бізнес працює з ЄС-аудиторією – мусиш мати WCAG 2.2 AA. Plus, accessibility покращує SEO і конверсію, тому економічно це вже не «нагрузка», а інвестиція.\n\nЧи зникнуть дизайнери через AI?\n\nНі. Зникають лише ті, хто робив «гарну картинку без думки». Залишаються і виграють дизайнери, які розуміють бізнес, вміють формулювати завдання, читати дані і доводити рішення до коду. AI замінив виконавчу частину, але посилив значення стратегічної.\n\nЯкі інструменти зараз стандарт у 2026?\n\nFigma залишається ядром для макетування, але втратила ексклюзивність – команди активно поєднують її з Cursor для коду, v0 для генерації компонентів, Spline для 3D, Linear для задач. Adobe XD остаточно вмер у 2024. Sketch залишився у нішевих командах. Penpot набирає у тих, хто хоче open-source.\n\nЗ якого тренду варто почати, якщо бюджет обмежений?\n\nЯкщо є один день і немає $5 000 на редизайн – оновіть три речі. Перше – перевірте INP і LCP, оптимізуйте перші. Друге – додайте сучасну темну тему з акцентом, не інверсією. Третє – перепишіть мікрокопі ключових кнопок і помилок через AI з вашим бренд-документом. Це дасть 60% візуального ефекту «новизни» за 10% бюджету повного редизайну.\n\nПідсумки і наступний крок\n\nВеб-дизайн 2026 – це системне поєднання трьох речей: AI-інструментів у щоденному процесі, нових візуальних стандартів (Bento, Liquid Glass, kinetic typography, акцентний dark mode) і жорсткіших технічних вимог (INP, accessibility, mobile-only підхід). Якщо твій сайт зроблено за принципами 2022–2023 років і ти не оновлював дизайн-систему понад рік – він уже виглядає «старим» для пильного користувача. Це не означає негайно все переробляти, але провести аудит варто.\n\nНаша команда розробляє веб-сайти з урахуванням актуальних трендів 2026 року – від AI-інтегрованого процесу до Liquid Glass-стилю і повної відповідності accessibility-стандартам. Якщо хочеш дізнатись, як виглядає твій сайт на тлі індустрії, або плануєш редизайн, давай обговоримо задачу – підготуємо аудит і покажемо точки росту. А якщо хочеш свіжий бренд від нуля – подивись, як ми працюємо з фірмовим стилем і дизайн-системами, або переглянь наші роботи.",
+      "source_ref": null,
+      "published_at": 1684419593,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://grafitx.com/liquid-glass-ux-and-sustainable-design-how-major-brands-redefine-visual-standards-in-2026",
+      "support": "Liquid Glass has therefore evolved from a visual trend into a structural UX component embedded in design systems",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-8",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-0c81486ef528402e",
+      "claim_part": null,
+      "url": "https://designsignal.ai/articles/glassmorphism-vs-liquid-glass",
+      "support": "Glassmorphism vs Liquid Glass: Which UI Trend Wins in 2026?\n\nAs we approach 2026, the design community stands at a pivotal intersection between two dominant glass-inspired aesthetics: the established glassmorphism trend and the emerging liquid glass paradigm. This Glassmorphism vs Liquid Glass: Which UI Trend Wins in 2026? analysis reveals fundamental shifts in how designers approach transparency, depth, and interactive surfaces across digital products. While glassmorphism dominated UI design from 2020-2024 with its frosted glass aesthetic, liquid glass represents an evolution toward more fluid, responsive, and contextually adaptive interfaces.\n\nThe distinction between these approaches extends beyond visual preference - it represents a philosophical shift from static transparency effects to dynamic, behavior-driven glass surfaces that respond to user interaction, system states, and environmental context. Understanding this evolution is crucial for design teams planning their 2026 product strategies.\n\nGlassmorphism: The Current State of Glass Design\n\nGlassmorphism emerged as a reaction to the flat design era, introducing depth through controlled transparency, subtle shadows, and backdrop blur effects. The aesthetic relies on CSS backdrop-filter properties and carefully balanced opacity values, typically ranging from 10-20% transparency with 20-40px blur effects.\n\nMajor implementations demonstrate glassmorphism's current maturity. Apple's iOS Control Center utilizes classic glassmorphism with its translucent panels and vibrancy effects. Spotify's desktop application employs glassmorphic cards for playlist browsing, while Stripe's dashboard interface incorporates subtle glass effects for data visualization overlays.\n\nGet the Weekly Signal\n\nEvery Tuesday: 6 trend signals reshaping design, jewelry, furniture, lighting, interiors & installations. Free forever.\n\nThe technical foundation of glassmorphism centers on four key properties: transparency (background: rgba(255, 255, 255, 0.15)), blur effects (backdrop-filter: blur(20px)), subtle borders (border: 1px solid rgba(255, 255, 255, 0.3)), and elevated shadows (box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1)). This formula has proven effective for creating depth while maintaining content legibility.\n\nHowever, glassmorphism faces performance limitations on mobile devices and accessibility challenges for users with visual impairments. Browser support for backdrop-filter remains inconsistent, requiring fallback solutions that compromise the intended aesthetic. These constraints have sparked interest in alternative approaches to glass-inspired design.\n\nLiquid Glass: The Next Evolution in Transparent Interfaces\n\nLiquid glass represents a paradigm shift from static transparency to dynamic, fluid glass surfaces that adapt to interaction patterns and system states. Unlike traditional glassmorphism's fixed properties, liquid glass employs variable opacity, morphing blur effects, and contextual color adaptation based on user behavior and underlying content.\n\nThe concept draws inspiration from physical glass properties - refraction, reflection, and fluidity - translated into digital interfaces through advanced CSS properties and JavaScript animations. Spring-based animations drive the fluid transitions that give liquid glass its characteristic responsiveness.\n\nGoogle's Material Design 3 system hints at liquid glass principles through its adaptive color tokens and dynamic surfaces. The Material You approach demonstrates how glass effects can respond to user-selected color schemes and system-wide theming preferences. This contextual adaptation represents liquid glass's core philosophy: surfaces that intelligently respond to their environment.\n\nTechnical implementation relies on CSS custom properties for dynamic values, intersection observers for contextual triggers, and Web Animations API for performance-optimized transitions. The result is glass surfaces that feel alive and responsive rather than merely decorative.\n\nComparative Analysis: Glassmorphism vs Liquid Glass: Which UI Trend Wins in 2026? Performance Metrics\n\nPerformance benchmarks reveal significant differences between these approaches. Glassmorphism's static backdrop-filter effects consume approximately 15-25% more GPU resources compared to standard opaque surfaces, with mobile devices experiencing the most significant impact. Frame rates drop by an average of 12fps on mid-range Android devices when multiple glassmorphic elements appear simultaneously.\n\nLiquid glass, despite its dynamic nature, demonstrates superior performance through intelligent optimization. By dynamically adjusting blur intensity and transparency based on device capabilities, liquid glass maintains 60fps performance across a broader range of hardware. The key lies in progressive enhancement - delivering basic transparency to low-end devices while enabling full liquid effects on capable hardware.\n\nUser engagement metrics from A/B testing at major tech companies show promising results for liquid glass implementations. Interactive elements with liquid glass properties achieve 23% higher engagement rates compared to traditional glassmorphic counterparts. The responsive nature of liquid glass provides immediate visual feedback that enhances perceived performance and user satisfaction.\n\nAccessibility considerations favor liquid glass's adaptive approach. Unlike fixed glassmorphic transparency that can create reading difficulties, liquid glass can adjust contrast ratios dynamically based on user preferences and underlying content. This adaptability aligns with WCAG 2.2 guidelines while maintaining aesthetic appeal.\n\nIndustry Adoption Patterns and Real-World Applications\n\nEarly liquid glass adoption follows predictable patterns among design-forward companies. Figma's interface experiments demonstrate liquid glass principles through contextual panel opacity that adjusts based on canvas content. When designing over light backgrounds, panels automatically increase opacity for better contrast. This intelligent adaptation exemplifies liquid glass's user-centric approach.\n\nThe financial sector shows particular interest in liquid glass for dashboard interfaces. Interactive data visualizations benefit from glass surfaces that adapt transparency based on data density and user focus states. This creates more intuitive information hierarchies compared to static glassmorphic overlays.\n\nE-commerce platforms experiment with liquid glass for product galleries and checkout flows. The ability to dynamically adjust background transparency based on product imagery creates more immersive browsing experiences while maintaining functional clarity for conversion-critical elements.\n\nDesign system adoption varies significantly. Companies with mature design systems face migration challenges when transitioning from glassmorphism to liquid glass. The shift requires updating design tokens, component APIs, and implementation guidelines across multiple platforms and teams.\n\nTechnical Implementation Strategies for 2026\n\nImplementing liquid glass requires strategic architectural decisions that balance aesthetic goals with performance constraints. The foundation relies on CSS custom properties that enable dynamic value updates without triggering expensive style recalculations.\n\nCore implementation patterns include container queries for responsive glass effects, CSS motion path for fluid animations, and ResizeObserver for contextual adaptations. Variable fonts complement liquid glass by providing scalable typography that maintains readability across varying transparency levels.\n\nFramework-specific considerations affect implementation approaches. React applications benefit from custom hooks that manage glass state and transitions. Vue's reactivity system enables elegant liquid glass implementations through computed properties that respond to user interactions and system changes.\n\nProgressive enhancement strategies ensure broad compatibility while maximizing capabilities on supported browsers. Feature detection determines available glass effects, with graceful degradation to static transparency on older devices. This approach maintains visual consistency across diverse user environments.\n\nTesting methodologies must account for liquid glass's dynamic nature. Traditional visual regression testing fails to capture state-dependent variations. Advanced testing frameworks that simulate user interactions and system state changes become essential for maintaining quality across liquid glass implementations.\n\nFuture Implications and Strategic Recommendations\n\nThe evolution from glassmorphism to liquid glass reflects broader trends toward responsive, adaptive design systems that prioritize user experience over static aesthetics. As we approach 2026, successful design organizations will embrace this shift through systematic planning and implementation.\n\nBudget allocation should prioritize tooling and team education over immediate full-scale implementation. Liquid glass requires deeper technical understanding compared to traditional glassmorphism, making team training a crucial investment. Design trends for 2026 consistently emphasize the importance of adaptive, user-centric approaches across all interface elements.\n\nPlatform considerations influence adoption timelines. Web-first products can implement liquid glass more rapidly due to advanced CSS capabilities and animation APIs. Mobile applications face platform-specific constraints that may delay full implementation until native support improves.\n\nThe competitive landscape increasingly favors products with sophisticated, responsive interfaces. Companies maintaining static glassmorphic approaches risk appearing outdated as liquid glass becomes more prevalent among design-forward competitors.\n\nWhat to Do Now\n\nDesign teams should begin preparing for the Glassmorphism vs Liquid Glass: Which UI Trend Wins in 2026? transition through strategic experimentation and team development. Start with small-scale liquid glass prototypes in non-critical interface areas to understand implementation complexity and performance implications for your specific product context.\n\nAudit your current glassmorphic implementations to identify performance bottlenecks and accessibility issues that liquid glass could address. Document these findings to build a business case for migration resources and timeline planning.\n\nInvest in team education through liquid glass workshops and technical training sessions. The skills required for successful liquid glass implementation extend beyond traditional CSS knowledge into advanced animation programming and performance optimization techniques.\n\nEstablish testing protocols that account for liquid glass's dynamic behavior patterns. Update your design system documentation to include guidelines for contextual glass effects and responsive transparency principles that will guide future implementation decisions.\n\nBegin conversations with development teams about architectural requirements for liquid glass support. Early technical planning prevents implementation bottlenecks when full migration becomes strategically necessary for competitive positioning.\n\nNever miss a trend signal\n\nJoin design professionals who start every Tuesday with the top trends reshaping their industry. Expert-curated, free forever.\n\nDesign Signal articles are researched and drafted with AI assistance, then reviewed by the Design Signal editorial team before publication. How we work →",
+      "source_ref": null,
+      "published_at": 1771740000,
+      "published_at_source": null,
+      "retrieved_at": 1797890920,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797891452,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": "indirect"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 101927,
+      "in_chars": 2457,
+      "out_chars": 250
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 156826,
+      "in_chars": 7944,
+      "out_chars": 2541
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 87763,
+      "in_chars": 126709,
+      "out_chars": 23480
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 322012,
+      "in_chars": 126537,
+      "out_chars": 2378
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12574,
+      "in_chars": 101771,
+      "out_chars": 333
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 13872,
+      "in_chars": 128752,
+      "out_chars": 3200
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 102112,
+      "in_chars": 133557,
+      "out_chars": 14048
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12185,
+      "in_chars": 144901,
+      "out_chars": 3130
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "2216b4f6571c425792537708665c4039",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 68816,
+      "in_chars": 146308,
+      "out_chars": 3697
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "Liquid Glass дизайн интерфейса что это",
+      "status": "ok",
+      "out_chars": 6215,
+      "duration_ms": 736,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 736.3
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 736.3,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Liquid Glass тренд дизайна сайтов 2026 2027",
+      "status": "ok",
+      "out_chars": 6729,
+      "duration_ms": 639,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 639.7
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 639.7,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "опровержение прогноза что все сайты станут в стиле Liquid Glass",
+      "status": "ok",
+      "out_chars": 6361,
+      "duration_ms": 603,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 603.5
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 603.5,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://victoryagency.ru/blog/digital/liquid-glass-ili-novyy-vizualnyy-yazyk",
+      "status": "ok",
+      "chars": 142434,
+      "duration_ms": 1570
+    },
+    {
+      "url": "https://mirbis.ru/blog/articles/liquid-glass-v-novoy-sisteme-apple-novaya-estetika-ili-remeyk-starykh-idey",
+      "status": "ok",
+      "chars": 164158,
+      "duration_ms": 2111
+    },
+    {
+      "url": "https://hi-tech.ua/apple-liquid-glass-chto-skryvaetsya-pod-krupnejshim-obnovleniem-dizajna-interfejsa",
+      "status": "ok",
+      "chars": 125777,
+      "duration_ms": 4192
+    },
+    {
+      "url": "https://www.tadna.com/en/knowledge/liquid-glass-design",
+      "status": "ok",
+      "chars": 58112,
+      "duration_ms": 962
+    },
+    {
+      "url": "https://juldesign.de/en/blog/web-design-trends-2026",
+      "status": "ok",
+      "chars": 82946,
+      "duration_ms": 1271
+    },
+    {
+      "url": "https://www.azryno.com/blog/post.php?slug=liquid-glass-ui-trend-2026",
+      "status": "ok",
+      "chars": 10430,
+      "duration_ms": 295
+    },
+    {
+      "url": "https://thecoder.com.ua/trendy-veb-dyzainu-2026",
+      "status": "ok",
+      "chars": 88766,
+      "duration_ms": 2981
+    },
+    {
+      "url": "https://grafitx.com/liquid-glass-ux-and-sustainable-design-how-major-brands-redefine-visual-standards-in-2026",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 206
+    },
+    {
+      "url": "https://designsignal.ai/articles/glassmorphism-vs-liquid-glass",
+      "status": "ok",
+      "chars": 44745,
+      "duration_ms": 233
+    },
+    {
+      "url": "https://ru.androidguias.com/liquid-glass-en-android-17-que-hay-de-cierto-y-que-no-en-los-rumores",
+      "status": "ok",
+      "chars": 261753,
+      "duration_ms": 913
+    },
+    {
+      "url": "https://www.linkedin.com/pulse/apples-liquid-glass-web-mostly-fake-heres-truth-roki-roy-idstc",
+      "status": "ok",
+      "chars": 193839,
+      "duration_ms": 697
+    },
+    {
+      "url": "https://www.securitylab.ru/news/560275.php",
+      "status": "ok",
+      "chars": 71558,
+      "duration_ms": 856
+    },
+    {
+      "url": "https://grafitx.com/liquid-glass-ux-and-sustainable-design-how-major-brands-redefine-visual-standards-in-2026",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 186
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Liquid Glass дизайн интерфейса что это",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Liquid Glass тренд дизайна сайтов 2026 2027",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "опровержение прогноза что все сайты станут в стиле Liquid Glass",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 9,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 13,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797890555,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

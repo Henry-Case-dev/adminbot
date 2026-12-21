@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 5000,
+      "text": "<b>Не подтверждается</b>\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: <a href=\"https://zaytsev.io/blog/calendars\">zaytsev.io</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html\">velskoe.ru</a> — пересказ, <a href=\"https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku\">visnyk-nanu.org.ua</a> — пересказ, <a href=\"https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut\">gazetabalakovo.ru</a> — пересказ, <a href=\"https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva\">dream-watch.pl</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.kakras.ru/mobile/txt/Leap-years.html\">kakras.ru</a> — пересказ, <a href=\"https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD\">zhukovskymuseum.ru</a> — пересказ, <a href=\"https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4\">ru.miniwebtool.com</a> — пересказ, <a href=\"https://www.mega-calculator.com/ru/everyday-life/days-in-year\">mega-calculator.com</a> — пересказ, <a href=\"https://buildingclub.ru/skolko-dnej-v-godu\">buildingclub.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Друг",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "friend7101"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797889026
+}

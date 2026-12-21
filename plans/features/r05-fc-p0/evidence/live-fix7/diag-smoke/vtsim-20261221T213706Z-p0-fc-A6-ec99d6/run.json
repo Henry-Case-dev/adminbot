@@ -1,0 +1,82 @@
+{
+  "config": {
+    "case_id": "A6",
+    "chat_id": -1005778012842,
+    "expected": "Real web search of calendar rule + exact calculation; first part and wrong extrapolation separated.",
+    "history": [],
+    "mode": "semantic",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Пользователь",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "user7001"
+      },
+      {
+        "first_name": "Друг",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7101,
+        "username": "friend7101"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "turns": [
+      {
+        "first_name": "Пользователь",
+        "sender": 7001,
+        "text": "фактчек В 2024 году было 366 дней, значит в 2100 тоже будет 366, ведь делится на четыре",
+        "username": "user7001"
+      }
+    ]
+  },
+  "expected": "Real web search of calendar rule + exact calculation; first part and wrong extrapolation separated.",
+  "run_id": "vtsim-20261221T213706Z-p0-fc-A6-ec99d6",
+  "scenario": "p0-fc-A6",
+  "seed": 2026,
+  "started_at": "2026-12-21T21:37:06.874+00:00",
+  "version": {
+    "candidate_commit_override": true,
+    "clean_verified": false,
+    "code_root": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/code",
+    "commit": "85d3dc83ed62600b26d3327ba70687664aba4fc3",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "runner_path": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  }
+}

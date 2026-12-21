@@ -1,0 +1,28 @@
+Protected paths diff:
+Protected diff lines: 0
+
+Added-line hidden/P0 scenario term scan over changed product/tests:
+files: 22
+  services/factcheck_planner.py
+  services/factcheck_renderer.py
+  services/factcheck_semantics.py
+  services/factcheck_service.py
+  services/search_aggregator.py
+  services/web_content_extractor.py
+  tests/support/verifier_fixtures.py
+  tests/test_evol_factcheck_critical.py
+  tests/test_factcheck_fc_r1_fix.py
+  tests/test_factcheck_finalization.py
+  tests/test_factcheck_service.py
+  tests/test_fc_trust_render.py
+  tests/test_p0_fc_live_fix.py
+  tests/test_p0_fc_live_fix3.py
+  tests/test_p0_fc_live_fix4.py
+  tests/test_p0_fc_live_fix5.py
+  tests/test_p0_fc_live_fix6.py
+  tests/test_p0_fc_live_fix7.py
+  tests/test_p0_r05_fc_round4_numeric.py
+  tests/test_p0_r05_fc_semantics.py
+  tests/test_r05_fc_factcheck.py
+  tests/test_rlr_factcheck_numeric_stage.py
+hits: 0

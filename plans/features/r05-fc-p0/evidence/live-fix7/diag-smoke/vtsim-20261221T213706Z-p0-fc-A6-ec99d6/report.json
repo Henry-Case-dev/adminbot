@@ -1,0 +1,1537 @@
+{
+  "case_id": "A6",
+  "run_id": "vtsim-20261221T213706Z-p0-fc-A6-ec99d6",
+  "run_dir": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/out_diag/vtsim-20261221T213706Z-p0-fc-A6-ec99d6",
+  "started_at": "2026-12-21T21:37:06.875474+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/code",
+    "commit": "85d3dc83ed62600b26d3327ba70687664aba4fc3",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T21:46:55.423682+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: <a href=\"https://zaytsev.io/blog/calendars\">zaytsev.io</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html\">velskoe.ru</a> — пересказ, <a href=\"https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku\">visnyk-nanu.org.ua</a> — пересказ, <a href=\"https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut\">gazetabalakovo.ru</a> — пересказ, <a href=\"https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva\">dream-watch.pl</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.kakras.ru/mobile/txt/Leap-years.html\">kakras.ru</a> — пересказ, <a href=\"https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD\">zhukovskymuseum.ru</a> — пересказ, <a href=\"https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4\">ru.miniwebtool.com</a> — пересказ, <a href=\"https://www.mega-calculator.com/ru/everyday-life/days-in-year\">mega-calculator.com</a> — пересказ, <a href=\"https://buildingclub.ru/skolko-dnej-v-godu\">buildingclub.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "Не подтверждается\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: zaytsev.io — пересказ, авторская интерпретация — не прямое доказательство, velskoe.ru — пересказ, visnyk-nanu.org.ua — пересказ, gazetabalakovo.ru — пересказ, dream-watch.pl — пересказ, авторская интерпретация — не прямое доказательство, kakras.ru — пересказ, zhukovskymuseum.ru — пересказ, ru.miniwebtool.com — пересказ, mega-calculator.com — пересказ, buildingclub.ru — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: <a href=\"https://zaytsev.io/blog/calendars\">zaytsev.io</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html\">velskoe.ru</a> — пересказ, <a href=\"https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku\">visnyk-nanu.org.ua</a> — пересказ, <a href=\"https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut\">gazetabalakovo.ru</a> — пересказ, <a href=\"https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva\">dream-watch.pl</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.kakras.ru/mobile/txt/Leap-years.html\">kakras.ru</a> — пересказ, <a href=\"https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD\">zhukovskymuseum.ru</a> — пересказ, <a href=\"https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4\">ru.miniwebtool.com</a> — пересказ, <a href=\"https://www.mega-calculator.com/ru/everyday-life/days-in-year\">mega-calculator.com</a> — пересказ, <a href=\"https://buildingclub.ru/skolko-dnej-v-godu\">buildingclub.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: <a href=\"https://zaytsev.io/blog/calendars\">zaytsev.io</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html\">velskoe.ru</a> — пересказ, <a href=\"https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku\">visnyk-nanu.org.ua</a> — пересказ, <a href=\"https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut\">gazetabalakovo.ru</a> — пересказ, <a href=\"https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva\">dream-watch.pl</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.kakras.ru/mobile/txt/Leap-years.html\">kakras.ru</a> — пересказ, <a href=\"https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD\">zhukovskymuseum.ru</a> — пересказ, <a href=\"https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4\">ru.miniwebtool.com</a> — пересказ, <a href=\"https://www.mega-calculator.com/ru/everyday-life/days-in-year\">mega-calculator.com</a> — пересказ, <a href=\"https://buildingclub.ru/skolko-dnej-v-godu\">buildingclub.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797889615,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: zaytsev.io — пересказ, авторская интерпретация — не прямое доказательство, velskoe.ru — пересказ, visnyk-nanu.org.ua — пересказ, gazetabalakovo.ru — пересказ, dream-watch.pl — пересказ, авторская интерпретация — не прямое доказательство, kakras.ru — пересказ, zhukovskymuseum.ru — пересказ, ru.miniwebtool.com — пересказ, mega-calculator.com — пересказ, buildingclub.ru — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "bf43e51b4dafc331697d8d10ee29e92ee52b377d592d4e43d600d90bc9465703",
+        "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797889615
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-51429dc9aa1541ba",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "50badcbb3dcf9b5f95c287cea5d883271eb096ed0a675eb700502af4a164150d",
+      "claim_text": "В 2024 году было 366 дней, значит в 2100 тоже будет 366, ведь делится на четыре",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797889026,
+      "original_published_at": 1797889026,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797889044,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 4102444800,
+        "precision": "year",
+        "to": 4133980800
+      },
+      "verdict_text": "Проверка неполная — ниже то, что уже установлено. Опровергнуто: В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре Дата сообщения: 21.12.2026. Проверялось на период 01.01.2100—01.01.2101.",
+      "verdict_uncertainty": {
+        "summary": "Високосность 2024 (366 дней) и невисокосность 2100 (365 дней по григорианскому календарю) подтверждены множественными прямыми источниками; утверждение касается будущего года 2100 относительно даты анализа (2026), поэтому это применение действующих правил календаря, а не наблюдение произошедшего события. Конфликта дат между метаданными сообщения и источниками нет. Ретроспективное расследование не применимо (прогноз/правило, а не прошлое событие). Часть источников — компиляции одного правила, но правило единогласно.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "writer_verification_rejected",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "2100 год високосный или нет григорианский календарь правило 100 400",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "почему год 2100 не високосный хотя делится на 4 правило столетий",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "2100 год 365 дней не високосный опровержение календарь",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797889615,
+      "updated_at": 1797889615,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://zaytsev.io/blog/calendars",
+      "support": "«Сколько дней разницы между старым календарным стилем и новым?» — ответить на такой вопрос, указав количество дней, например, тринадцать — некорректно. Правильно будет задать встречный вопрос: «Когда именно?»\n\nДело в том, что разница между старым стилем и новым постепенно увеличивается. В 1582 году разница составляла 10 дней, сегодня — 13 дней, а в 2100 году будет уже 14 дней. Православные христиане, которые пользуются старым стилем, через 85 лет будут отмечать Рождество уже не 7-го января, а 8-го.\n\nКроме того, 2100 год не будет високосным, несмотря на то что 2100 делится на 4 без остатка. Наверное, все порядочные люди проходили это в школе, но я только недавно разобрался.\n\nЮлианский календарь (старый стиль)\n\nВ 45 году до н. э. Юлий Цезарь вместе с учеными того времени ввел юлианский календарь. Этот календарь очень похож на тот, что мы используем сегодня: в году 365 дней и 12 месяцев. Год начинается 1 января. Каждый четвертый год — високосный и содержит 366 дней.\n\nСредняя продолжительность года в юлианском календаре — 365,25 дней: (365 × 3 + 366) ÷ 4. Неплохая точность для науки того времени. Но год с продолжительностью 365,25 дней оказался немного длиннее, чем нужно: каждые 128 лет он отдаляется от актуального тропического года на один день. Юлианский календарь отстает, словно неточные часы.\n\nВнедрение григорианского календаря\n\nРеформу по уточнению календаря инициировал папа римский Григорий XIII в 1582 году. Формальным поводом стали обнаруженные проблемы с пасхалией — расчетом дня Пасхи. Стало понятно, что Пасха, по определению привязанная к весеннему равноденствию, постепенно смещается от него вперед. Григорианский календарь сократил среднюю продолжительность года на 10 минут 48 секунд — с 365,25 до 365,2425 дня.\n\nКалендарь усовершенствовали крайне изящно — так, что многие люди до сих пор не знают ту особенность григорианского календаря, которая отличает его от юлианского: если год делится на 100, то он не будет високосным. И обязательное дополнение: если год при этом делится на 400, он все же будет високосным. Так, 2100, 2200 и 2300 годы не будут високосными, хотя все они делятся на 4. Но 2400 год будет уже високосным.\n\nЗа 1600 лет между юлианским и григорианским календарем накопилась ошибка в десяток дней. Ошибку нужно было исправить, поэтому в первых странах, где приняли реформу, после 4 октября 1582 года сразу наступило 15 октября.\n\nНо нельзя просто так взять и выбросить из календаря почти две недели. Можно только представить, каково было купцам и прочим деятелям, планировавшим месяцы вперед. Тормозили изменения и протестанты, которые относились к нововведениям католической церкви с недоверием. Поэтому григорианский календарь приняли не одновременно. Например, Великобритания и ее колонии начали использовать Григорианский календарь в 1752 году — спустя почти 170 лет после его внедрения в Испании, Италии, Португалии, Речи Посполитой, Франции, Голландии и Бельгии.\n\nВ СССР Григорианский календарь внедрили только в 1918 году:\n\nБеспорядок с календарями в мире длился более трехсот лет. Если сейчас пересекая границы путешественник переводит часы в пределах одного дня, то раньше он мог перенестись сразу на 13 дней назад или вперед. Из-за разных календарей в 1908 году российская сборная опоздала на Олимпиаду в Лондоне на 12 дней.\n\nРаз уж сегодня 29 февраля, напоследок будет небольшая история. В Римской империи дни отсчитывались немного по-другому. Например, 24 февраля высчитывалось относительно марта и называлось шестым днем перед мартовскими калéндами. Календами называли первый день каждого месяца. И вот, чтобы добавить еще один день, не сломав при этом обратный отсчет календаря, дополнительный день назвали вторым шестым днем перед мартовскими календами. От «второго шестого» (bis sextus, βίσεξτος) и произошло название «високосный год».",
+      "source_ref": null,
+      "published_at": 1456704000,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD",
+      "support": "Високосный – это календарный год, содержащий в солнечных календарях дополнительный день – 29 февраля. Наступивший 2024 год является високосным. Современный григорианский календарь, которым мы сейчас пользуемся, основан на видоизмененном календаре древних римлян. У римлян календарь также претерпевал изменения, подстраиваясь под реалии смены сезонов и приходов дней равноденствия.\n\nВ первом календаре еще при Цезаре было 355 дней, поэтому каждые два года римляне прибавляли месяц, который состоял из 22 дней. Но этого было недостаточно — календарный год по-прежнему отставал от смены сезонов. Тогда в 46 году до нашей эры Цезарь провел календарную реформу. Продолжительность года была принята равной 365,25 суток. При этом три года в календаре содержали 365 суток, а каждый четвёртый имел дополнительный день и длился 366 суток.\n\nВ Древнем Риме год начинался в марте и делился на 12 месяцев. Пятый месяц июль назван в честь Гая Юлия Цезаря. Нечетные месяцы длились 31 день, а четные — 30.\n\nПри Цезаре в феврале 30 дней было только в високосные годы (во все остальные по 29), поскольку это был последний в году месяц и на него просто не хватало дней. Привычные нам 28 дней в феврале появились, как принято считать, во время правления римского императора Октавиана Августа. Шестой месяц календаря секстилис, который был посвящен Августу, состоял из 30 дней. Однако месяц, названный в честь императора, не мог быть короче предыдущего месяца, июля, названного именем Цезаря. Поэтому, чтобы уравнять количество дней июля и августа, пришлось отнять один день от конца года т.е. из февраля. Именно поэтому в нашем календаре июль и август имеют по 31 дню, в то время как многострадальный февраль лишь 28.\n\nОднако не каждый четвёртый год будет високосным. Так 2100 год будет кратным четырём, но не будет високосным. Ловкое правило придумали ещё в 1582 году при Папе Римском Григории XIII: люди заметили, что день весеннего равноденствия приходит не 21 марта, а раньше. Тогда правило расчета високосных годов переписали: високосным считается год, кратный четырем, а последние годы любого столетия (1700-й, 1800-й, 1900-й и так далее) — только если делятся на 400.\n\nПоэтому год миллениума — 2000-й — был високосным, а в феврале 2100 года будет, как обычно, 28 дней.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4",
+      "support": "Это високосный год?\n\nПроверьте один год или перечислите високосные годы за период до 2 000 лет. Инструмент MiniWebtool «Високосный ли это год?» применяет правила високосных лет и объясняет, почему столетние годы обрабатываются иначе.\n\nНужна помощь с инструментом? Спросите ИИ\n\nВаш блокировщик рекламы мешает нам показывать объявления\n\nMiniWebtool остается бесплатным благодаря рекламе. Если этот инструмент помог вам, поддержите нас: перейдите на тариф без рекламы и с большим числом ежедневных запусков или разрешите MiniWebtool.com и обновите страницу.\n\n- Разрешите рекламу для MiniWebtool.com и обновите страницу\n\n- Или перейдите на тариф без рекламы и с более высокими дневными лимитами\n\nО Это високосный год?\n\nЭто високосный год — это инструмент для определения того, является ли любой год високосным согласно правилам григорианского календаря. Он поддерживает три режима: проверку конкретного года с визуальным пошаговым тестом правил, поиск всех високосных лет в заданном диапазоне или определение ближайших високосных лет. Интерактивная сетка календаря позволяет сразу увидеть закономерности високосных лет.\n\nКоротко\n\nЭто високосный год? проверяет год по правилам григорианского календаря. Инструмент также перечисляет високосные годы в диапазоне до 2,000 лет и находит ближайшие предыдущий и следующий високосные годы.\n\n| Это високосный год?: основные возможности | | |\n\n|---|---|---|\n\n| Функция | Что даёт | Подходит для |\n\n|---|---|---|\n\n| Проверка одного года | Введите год и проверьте, високосный ли он; наглядно показаны правила делимости на 4, 100 и 400. | Проверить год, например 1900 или 2100 |\n\n| Поиск в диапазоне | Введите начальный и конечный годы с разницей не более 2,000 лет, чтобы получить список високосных лет, их число и долю. | Подсчитать високосные годы между двумя датами |\n\n| Ближайшие годы | Находит ближайшие високосные годы до и после заданного года и расстояние до них в годах. | Планировать события около следующего 29 февраля |\n\n| Сетка календаря | Интерактивная сетка на 20 лет показывает чередование високосных лет. | Сразу увидеть четырехлетний цикл |\n\n| Статистика по векам | Показывает статистику и распределение високосных лет по векам: например, 25 лет в 1901-2000 годах против 24 в 2001-2100 годах. | Понять, почему годы на границе веков отличаются |\n\n| Правила григорианского календаря | Применяет правила григорианского календаря: год делится на 4, кроме годов столетия, которые не делятся на 400. В юлианском календаре для исторических дат правила другие. | Программная логика дат, которая должна соответствовать календарю |\n\nЧто такое високосный год?\n\nВисокосный год — это календарный год, в котором 366 дней вместо обычных 365. Дополнительный день, 29 февраля, компенсирует тот факт, что орбита Земли вокруг Солнца занимает примерно 365,2422 дня, а не ровно 365. Без этой поправки календарь смещался бы примерно на 24 дня каждое столетие, что в конечном итоге привело бы к тому, что летние месяцы выпадали бы на зиму.\n\nПравила високосного года (Григорианский календарь)\n\nАлгоритм определения високосного года включает три последовательных теста на делимость:\n\n- Делится на 4? — Если год НЕ делится на 4, он НЕ является високосным. (например, 2023, 2025, 2027)\n\n- Делится на 100? — Если делится на 4, но НЕ на 100, то это ВИСОКОСНЫЙ год. (например, 2024, 2028, 2032)\n\n- Делится на 400? — Если год делится на 100, он является високосным ТОЛЬКО в том случае, если он также делится на 400. (например, 2000 ✓, 1900 ✗)\n\nПримеры вековых лет\n\nВековые годы (оканчивающиеся на \"00\") — самая сложная часть правил. Вот ключевые примеры:\n\nПравила високосных лет по григорианскому календарю с явными значениями «да» и «нет»\n\nГод по григорианскому календарю, который делится на 4, является високосным, если только он не делится на 100, но не делится на 400. Поэтому 2000 год был високосным, а 1900 и 2100 годы — невисокосные.\n\n| Правила високосных лет по григорианскому календарю с явными значениями «да» и «нет» | | | | |\n\n|---|---|---|---|---|\n\n| Год | Делится на 4? | Делится на 100? | Делится на 400? | Продолжительность года по григорианскому календарю |\n\n|---|---|---|---|---|\n\n| 1600 | Да | Да | Да | 366 дней (високосный) |\n\n| 1700 | Да | Да | Нет | 365 дней (невисокосный) |\n\n| 1800 | Да | Да | Нет | 365 дней (невисокосный) |\n\n| 1900 | Да | Да | Нет | 365 дней (невисокосный) |\n\n| 2000 | Да | Да | Да | 366 дней (високосный) |\n\n| 2024 | Да | Нет | Нет | 366 дней (високосный) |\n\n| 2025 | Нет | Нет | Нет | 365 дней (невисокосный) |\n\n| 2100 | Да | Да | Нет | 365 дней (невисокосный) |\n\n| 2400 | Да | Да | Да | 366 дней (високосный) |\n\nЗдесь приведены правила григорианского календаря. В зависимости от места исторические даты могут относиться к другому календарю; правило определения високосного года по юлианскому календарю отличается для вековых годов.\n\nСколько високосных лет в столетии?\n\nВ большинстве столетий 24 високосных года. Однако столетия, последний год которых (год \"00\") делится на 400, содержат 25 високосных лет. Например, в 20-м веке (1901–2000) было 25 високосных лет, так как 2000 год был високосным, а в 21-м веке (2001–2100) их будет только 24, так как 2100 год — нет.\n\nЗачем нужны високосные годы?\n\nЗемля совершает полный оборот вокруг Солнца примерно за 365,2422 дня (тропический год). Григорианский календарь, введенный папой Григорием XIII в 1582 году, использует високосные годы для компенсации этой дробной части:\n\n- Каждые 4 года: добавляется 0,25 дня в год → 365,25 (немного слишком много)\n\n- Пропуск вековых лет: вычитается 0,01 дня в год → 365,24 (немного слишком мало)\n\n- Сохранение лет, делящихся на 400: возвращается 0,0025 дня в год → 365,2425 (очень близко к 365,2422)\n\nЭта система точна до 1 дня на каждые 3 236 лет.\n\nКак использовать этот инструмент\n\n- Проверить конкретный год — Введите любой год, чтобы узнать, високосный ли он, с визуальным разбором каждого правила делимости, сеткой календаря на 20 лет, статистикой столетия и интересными фактами.\n\n- Найти високосные годы в диапазоне — Введите начальный и конечный год (разницей до 2000 лет), чтобы получить полный список всех високосных лет за этот период с указанием их количества и процентного соотношения.\n\n- Найти следующий / предыдущий високосный год — Введите любой год, чтобы найти ближайшие високосные годы до и после него, а также разницу в годах.\n\nЧасто задаваемые вопросы\n\nЧто такое високосный год?\n\nВисокосный год — это год с 366 днями вместо обычных 365. Дополнительный день добавляется в февраль, делая его продолжительностью 29 дней. Високосные годы случаются примерно каждые 4 года, чтобы наш календарь соответствовал периоду обращения Земли вокруг Солнца.\n\nКак определить, является ли год високосным?\n\nГод високосный, если: (1) он делится на 4, И (2) если это вековой год (делится на 100), он должен ТАКЖЕ делиться на 400. Например, 2024 — високосный, а 1900 — НЕТ.\n\nПочему 2000 год — високосный, а 1900 — нет?\n\nОба являются вековыми годами, делящимися на 100. В григорианском календаре действует особое правило: вековые годы являются високосными только в том случае, если они также делятся на 400. Поскольку 2000 / 400 = 5, 2000 — високосный. Но 1900 / 400 = 4,75, поэтому 1900 год не является високосным.\n\nКакие следующие високосные годы?\n\nСледующими високосными годами будут 2028, 2032, 2036, 2040, 2044, 2048, 2052, 2056, 2060, 2064, 2068, 2072, 2076, 2080, 2084, 2088, 2092 и 2096. Обратите внимание, что 2100 год НЕ будет високосным.\n\nСколько високосных лет в столетии?\n\nВ большинстве столетий 24 високосных года. Столетия, заканчивающиеся годом, делящимся на 400, имеют 25 таких лет. В 20-м веке (1901–2000) их было 25, а в 21-м (2001–2100) будет 24.\n\nЗачем нужны високосные годы?\n\nЗемле требуется около 365,2422 дня для оборота вокруг Солнца. Без високосных лет календарь смещался бы на 1 день каждые 4 года. Високосные годы синхронизируют наш календарь с орбитальным положением Земли, чтобы времена года соответствовали календарным месяцам.\n\nДополнительные ресурсы\n\nСсылайтесь на этот контент, страницу или инструмент так:\n\n\"Это високосный год?\" на сайте https://ru.miniWebtool.com/это-високосный-год/ от MiniWebtool, https://MiniWebtool.com/\n\nкоманда miniwebtool. Обновлено: 12 февр. 2026 г.\n\nОбсудите инструмент с любимым ИИ\n\nВ Gemini вставьте скопированный вопрос в чат. Его также можно скопировать ниже.",
+      "source_ref": null,
+      "published_at": 1433894400,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://www.mega-calculator.com/ru/everyday-life/days-in-year",
+      "support": "Калькулятор количества дней в году\n\nЧто такое калькулятор дней в году?\n\nКалькулятор дней в году — это цифровой инструмент, предназначенный для простого и быстрого расчета количества дней в определенном году. В расчет входят високосные года, которые повторяются каждые четыре года и добавляют дополнительный день в феврале. Понимание того, является ли год високосным или обычным (с 365 днями), может быть полезным в различных областях и ситуациях, от планирования проектов до понимания исторических хронологий.\n\nДополнительный день в високосном году позволяет выровнять календарный год с астрономическим, что имеет значение не только с научной точки зрения, но также для максимальной точности в управлении датами и временем.\n\nФормула для определения високосного года\n\nОпределить, является ли год високосным, можно с помощью следующих правил:\n\n- Год является високосным, если:\n\n- Он делится на 4 нацело (то есть );\n\n- Если он делится на 100, он также должен делиться на 400 (то есть и ).\n\nИсходя из этих правил, общее количество дней в году вычисляется как:\n\n- Обычный год: 365 дней\n\n- Високосный год: 366 дней\n\nПример расчета\n\nЧтобы лучше понять формулу, давайте рассчитаем, являются ли определенные года високосными, и узнаем количество дней в каждом:\n\nПример — Является ли год 2024 високосным?\n\n- Проверка: 2024 делится на 4 нацело (2024 \\mod 4 = 0).\n\n- Проверка: 2024 не делится на 100, так что второе правило не применяется.\n\nСледовательно, 2024 — високосный год, и количество дней в 2024 году: 366 дней.\n\nПример — Является ли год 1900 високосным?\n\n- Проверка: 1900 \\mod 4 = 0 (делится).\n\n- Проверка: 1900 делится на 100, но не на 400 (1900 \\mod 400 \\neq 0).\n\nТаким образом, 1900 не является високосным, имея: 365 дней.\n\n2026 год високосный?\n\nДавайте рассчитаем, является ли 2026 год високосным, и узнаем количество дней в каждом:\n\n- Проверка: 2026 \\mod 4 = 2 (не делится).\n\nПоскольку 2026 не делится на 4 без остатка, он не является високосным годом.\n\nТаким образом, 2026 год не является високосным и в нем будет 365 дней.\n\nТаблица количества дней в году\n\nНиже представлена таблица, показывающая, являются ли конкретные года с 2023 года до 2030 года високосными, включая количество дней:\n\n| Год | Високосный год | Дней |\n\n|---|---|---|\n\n| 2023 | Нет | 365 |\n\n| 2024 | Да | 366 |\n\n| 2025 | Нет | 365 |\n\n| 2026 | Нет | 365 |\n\n| 2027 | Нет | 365 |\n\n| 2028 | Да | 366 |\n\n| 2029 | Нет | 365 |\n\n| 2030 | Нет | 365 |\n\nПрактическое применение\n\nУправление проектами. Продолжительность проектов и дедлайны часто зависят от точных расчетов дат. Использование калькулятора дней в году может гарантировать, что расписание учитывает високосные года правильно.\n\nОбучение и образовательный процесс. Как для студентов, так и для учителей, понимание временных рамок, исторических дат или планирование обучения в течение календарного года требует рассмотрения правильной длины года.\n\nИсторический анализ. Анализ событий и временных линий спустя столетия требует точности в оценке продолжительности года, с учетом всех високосных лет для поддержания исторической точности в родословных, хронологиях и юридических аспектах.\n\nЧасто задаваемые вопросы\n\nКак определить, является ли год 2100 високосным?\n\n2100 делится на 4 нацело (2100 \\mod 4 = 0). Однако, поскольку он делится на 100 и не делится на 400 (2100 \\mod 400 \\neq 0), 2100 не является високосным годом. Таким образом, он будет иметь 365 дней.\n\nСколько високосных лет в столетии?\n\nВ каждом столетии обычно около 24 или 25 високосных лет, поскольку високосные года происходят примерно каждые четыре года, хотя такие века как 1700, 1800 и 1900 не являются високосными, если не делятся на 400.\n\nЗачем существуют високосные года?\n\nВисокосные года существуют, чтобы сделать календарный год примерно равным по длине астрономическому году, гарантируя, что календари точно отражают поворот Земли вокруг солнца.\n\nКогда был введен Григорианский календарь?\n\nГригорианский календарь, современный международный стандарт, был введен папой Григорием XIII в 1582 году для исправления неточностей Юлианского Календаря путем установления современных правил високосного года.\n\nСколько дней между 1 марта 2023 года и 1 марта 2024 года?\n\nУчитывая, что 2024 является високосным годом, с 1 марта 2023 года по 28 февраля 2024 года — 365 дней. Добавление ещё одного дня за 29 февраля (високосный год) увеличивает длительность до 366 дней с 1 марта 2023 года по 1 марта 2024 года.\n\nДля расчета дней между двумя заданными датами у нас есть детализированный инструмент калькулятор дней.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 13,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://buildingclub.ru/skolko-dnej-v-godu",
+      "support": "В обычном году 365 дней, в високосном — 366. Введите год, чтобы узнать тип и количество дней. Правило високосного года и таблица 2024–2032.\n\nКак считается\n\nЗемля делает полный оборот вокруг Солнца примерно за 365,2425 суток. Чтобы календарь не «уползал» от астрономических сезонов, раз в 4 года добавляют один день — 29 февраля. Такой год называется високосным и содержит 366 дней.\n\nПравило високосного года:\n\n- год кратен 4 — високосный;\n\n- но если кратен 100 — не високосный;\n\n- однако если кратен 400 — снова високосный.\n\nПоэтому 2000 — високосный, а 1900 и 2100 — нет.\n\nДни в годах 2024–2032\n\n| Год | Дней | Тип |\n\n|---|---|---|\n\nИстория расчётов\n\nСмотрите также\n\nСколько дней в году\n\nТропический год — время, за которое Земля делает полный оборот вокруг Солнца, — длится около 365,2422 суток. Чтобы гражданский календарь не отставал от астрономических сезонов, в григорианском календаре раз в четыре года добавляют один день (29 февраля). Такой год называется високосным и содержит 366 дней вместо 365.\n\nКак читать результат\n\nКалькулятор показывает точное число дней для введённого года: 365 для обычного и 366 для високосного. Дополнительно помечается тип года — это удобно, когда нужно понять, попадёт ли дата на 29 февраля или считать продолжительность по производственному календарю.\n\nПример: сколько дней между 1 января и 31 декабря 2026\n\n2026 год не кратен 4, значит он обычный и содержит 365 дней. Период с 1 января по 31 декабря 2026 включает ровно 365 календарных суток. Если бы год был високосным (например, 2024 или 2028), в нём было бы 366 дней за счёт дополнительного 29 февраля.\n\nПравило високосного года и его ограничение\n\nГод считается високосным, если он кратен 4. Однако годы, кратные 100, не високосные, если только они не кратны 400. Поэтому 2000 год был високосным, а 1900 и 2100 — нет. Этого правила достаточно для повседневных задач, но для очень длинных периодов (тысячи лет) используется уточнение через доли суток — средняя продолжительность года в григорианском календаре равна 365,2425 дня.",
+      "source_ref": null,
+      "published_at": 1784410872,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-13",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 14,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": null,
+      "url": "https://calculatorov.ru/kalkulyator-dney-v-godu",
+      "support": "404\n\nУпс! Страница не найдена\n\nИзвините, но страница, которую вы ищете, не существует или была перемещена.\n\n← Вернуться на главную страницу\n\nПоиск по сайту",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-14",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 15,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": null,
+      "url": "https://www.karpaty.net.ua/ru/skilky-dniv-v-roczi-365-chy-366",
+      "support": "Перейти к содержимому\n\nПерейти к меню\n\nОткрыть меню\n\nKarpaty.net.ua\n\nПутешествия и интересные места, а ещё понятно о законах и деньгах\n\nПоиск\n\nИскать:\n\nНайти\n\nЗакрыть меню\n\nИскать:\n\nНайти\n\nНичего не найдено\n\nТакой страницы нет. Попробуйте поиск.\n\nИскать:\n\nНайти",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-15",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html",
+      "support": "Дата по новому стилю (Григорианский календарь)\n\nВ Европе, начиная с 1582 года, постепенно распространился реформированный (григорианский) календарь. Григорианский календарь даёт гораздо более точное приближение к тропическому году.\n\nВпервые григорианский календарь был введён папой римским Григорием XIII в католических странах 4 октября 1582 года взамен прежнего юлианского календаря: следующим днём после четверга 4 октября стала пятница 15 октября.\n\nГригорианский календарь («новый стиль») — система исчисления времени, основанная на циклическом обращении Земли вокруг Солнца. Продолжительность года принята равной 365,2425 суток. Григорианский календарь содержит 97 високосных лет на 400 лет.\n\nРазница юлианского и григорианского календарей\n\nВ момент введения григорианского календаря разница между ним и юлианским календарём составляла 10 дней.\n\nОднако эта разница между юлианским и григорианским календарями с течением времени постепенно увеличивается из-за различия правил определения високосных лет.\n\nПоэтому при определении, на какую дату «нового календаря» приходится та или иная дата «старого календаря», необходимо учитывать, в каком веке происходило событие. Например, если в XIV веке эта разница составляла 8 дней, то в XX веке – уже 13 дней.\n\nОтсюда следует распределение високосных годов:\n\n- год, номер которого кратен 400, — високосный\n\n- остальные годы, номер которых кратен 100, — невисокосные\n\n- остальные годы, номер которых кратен 4, — високосные\n\nТаким образом, 1600 и 2000 годы были високосными, а 1700, 1800 и 1900 годы високосными не были. Также не будет високосным и 2100 год. Погрешность в одни сутки по сравнению с годом равноденствий в григорианском календаре накопится примерно за 10 тысяч лет (в юлианском — примерно за 128 лет).\n\nВремя утверждения Григорианского календаря\n\nГригорианский календарь, принятый в большинстве стран мира, был введен в употребление не сразу:\n\n1582 — Италия, Испания, Португалия, Польша, Франция, Лотарангия, Голландия, Люксембург.\n\n1583 — Австрия (часть), Бавария, Тироль.\n\n1584 — Австрия (часть), Швейцария, Силезия, Вестфалия.\n\n1587 — Венгрия.\n\n1610 — Пруссия.\n\n1700 — Протестантские немецкие государства, Дания.\n\n1752 — Великобритания.\n\n1753 — Швеция, Финляндия.\n\n1873 — Япония.\n\n1911 — Китай.\n\n1916 — Болгария.\n\n1918 — Советская Россия.\n\n1919 — Сербия, Румыния.\n\n1927 — Турция.\n\n1928 — Египет.\n\n1929 — Греция.\n\nГригорианский календарь в России\n\nКак известно, до февраля 1918 года Россия, как и большинство православных стран, жила по юлианскому календарю. «Новый стиль» летоисчисления появился в России с января 1918 года, когда Совет Народных Комиссаров заменил традиционный юлианский календарь на григорианский.\n\nКак указано в Декрете СНК, это решение было принято «в целях установления в России одинакового почти со всеми культурными народами исчисления времени». В соответствии с декретом, сроки всех обязательств считались наступившими на 13 дней позже. До 1 июля 1918 года устанавливался своего рода переходный период, когда разрешалось употреблять летоисчисление по старому стилю.\n\nНо при этом в документе было четко установлен порядок написания старых и новых дат: следовало писать «после числа каждого дня по новому календарю, в скобках число по до сих действовавшему календарю».\n\nДвойной датой датируются события и документы в тех случаях, когда требуется указать старый и новый стили. Например, для юбилейных дат, основных событий во всех работах биографического характера и дат событий и документов по истории международных отношений, связанных со странами, где григорианский календарь был введен раньше, чем в России.\n\nДата по новому стилю (Григорианский календарь)\n\nИсточник: https://astroson.com/astrologiya/data-po-novomu-stilyu-grigorianskiy-kalendar/\n\nКогда появился григорианский календарь на руси. Переход на григорианский календарь в России – это хорошо или плохо\n\nНа пороге новолетия, когда один год сменяет другой, мы и не задумывается о том, по какому стилю живем. Наверняка из уроков истории многие из нас помнят, что когда-то был другой календарь, позже, люди перешли на новый, и стали жить по новому стилю.\n\nДавайте поговорим о том, чем отличаются эти два календаря: юлианский и григорианский.\n\nИстория создания юлианского и григорианского календарей\n\nЧтобы совершать расчеты времени, люди придумали систему летоисчисления, которая была основана на периодичности движения небесных тел, так был создан календарь.\n\nСлово «календарь» произошло от латинского слова calendarium, что означает «долговая книжка». Связано это с тем, что должники платили свой долг в день календ, так назывались первые дни каждого месяца, они совпадали с новолунием.\n\nТак, у древних римлян каждый месяц имел 30 суток, а точнее, 29 суток, 12 часов и 44 минуты. Сначала в этом календаре было десять месяцев, отсюда, кстати, и название нашего последнего месяца года – декабря (от латинского decem – десятый). Все месяцы были названы в честь римских богов.\n\nНо, начиная с III в до н.э., в древнем мире использовался другой календарь, основанный на четырехгодичном лунно-солнечном цикле, он давал погрешность в величине солнечного года в один день. В Египте пользовались солнечным календарем, составленным на основе наблюдений за Солнцем и Сириусом. Год по нему составлял триста шестьдесят пять суток. Он состоял из двенадцати месяцев по тридцать дней каждый.\n\nИменно этот календарь стал основой юлианского календаря. Назван он в честь императора Гая Юлия Цезаря и был введен в 45 г.до н.э. Начало года по этому календарю начиналось 1 января.\n\nГай Юлий Цезарь (100 г. до н.э.- 44 г. до н.э.)\n\nПросуществовал юлианский календарь более шестнадцати веков, пока в 1582 г. Папа Григорий XIII не предложил новую систему летоисчисления.\n\nПоводом к принятию нового календаря стало постепенное смещение по отношению к юлианскому календарю дня весеннего равноденствия, по которому и определялась дата Пасхи, а также несогласование пасхальных полнолуний с астрономическими.\n\nГлава Католической церкви считал, что нужно определить точный расчет празднования Пасхи, чтобы она выпадала на воскресный день, а также вернуть день весеннего равноденствия к дате 21 марта.\n\n| Папа Григорий XIII (1502-1585) |\n\nОднако в 1583 году Собор восточных патриархов в Константинополе не принял новый календарь, так как он противоречил основному правилу, по которому определяется день празднования христианской Пасхи: в некоторые годы христианская Пасха наступала бы раньше иудейской, что не допускалось канонами церкви.\n\nТем не менее, большая часть европейских стран последовала призыву Папы Григория XIII и перешла на новый стиль летоисчисления.\n\nПереход на григорианский календарь повлёк следующие изменения:\n\n1. для исправления накопившихся ошибок новый календарь на момент принятия сразу сдвинул на 10 дней текущую дату;\n\n2. стало действовать новое, более точное, правило о високосном годе — год високосный, то есть содержит 366 дней, если:\n\nНомер года кратен 400 (1600, 2000, 2400);\n\nНомер года кратен 4 и не кратен 100 ( 1892, 1896, 1904, 1908 );\n\n3. изменялись правила расчёта христианской (а именно католической) Пасхи.\n\nРазница между датами юлианского и григорианского календарей увеличивается на трое суток за каждые 400 лет.\n\nИстория летоисчисления в России\n\nНа Руси до Крещения новый год начинался в марте, но с X века, новолетие стали отмечать в сентябре, по византийскому церковному календарю. Однако люди, привыкшие к многовековой традиции, продолжали праздновать Новый год с пробуждением природы — весной. Пока царь Иван III в 1492 году не издал указ, где сообщалось, что Новый год официально переносится на начало осени. Но и это не помогло, и русский народ праздновал два новых года: весной и осенью.\n\nЦарь Петр Первый, стремясь ко всему европейскому, 19 декабря 1699 года издал указ о том, чтобы русский народ, вместе с европейцами, праздновал Новый год 1 января.\n\nНо, вместе с тем, в России по-прежнему оставался действующим юлианский календарь, принятый от Византии с крещением.\n\n14 февраля 1918 года, после переворота, вся Россия перешла на новый стиль, теперь светское государство стало жить по григорианскому календарю. Позже, в 1923 году, новые власти пытались перевести на новый календарь и церковь, однако Святейшему Патриарху Тихону удалось сохранить традиции.\n\nСегодня юлианский и григорианский календари продолжают существовать вместе. Юлианским календарем пользуются Грузинская, Иерусалимская, Сербская и Русская церкви, тогда как католики и протестанты руководствуются григорианским.\n\n07.12.2015\n\nГригорианский календарь – современная система исчисления, основанная на астрономических явлениях, а именно – на циклическом обращении нашей планеты вокруг Солнца. Продолжительность года в этой системе равно 365 суткам, при этом каждый четвертый год становится високосным и равен 364 суткам.\n\nИстория возникновения\n\nИсточник: https://srcaltufevo.ru/kogda-poyavilsya-grigorianskii-kalendar-na-rusi-perehod-na-grigorianskii-kalendar-v-rossii-eto-ho.html\n\nИстория календаря\n\nРеформа календаря и пасхалии: история и современность иерей Вл. Хулап\n\nО Церковном календаре\n\n:\n\nЧто такое календарь?\n\nЮрий Рубан,\n\nканд. ист. наук, канд. богословия\n\nЭтимология термина\n\nСлово «календарь» приобретало в своей истории разные значения. Сам термин восходит к латинскому calendae, календы – это название первого дня каждого месяца в Древнем Риме. В свою очередь это существительное происходит от архаического глагола cal(e)o – «провозглашать», «созывать», потому что когда-то в Риме начало месяца провозглашалось учеными жрецами.\n\nЗатем возникло слово calendarium – так назвали долговую книгу, в которую кредиторы записывали проценты, вносившиеся по долгам в первый день каждого месяца. А еще позднее, в Средние Века, появилось современное значение.\n\nТаким образом, календарь (calendarium) – это определенная система счета продолжительных промежутков времени с подразделениями их на отдельные более короткие периоды (годы, месяцы, недели, дни).\n\nХарактерная особенность христианского календаря в том, что он сочетает в себе принципы двух календарей – еврейского лунно-солнечного и римского солнечного. Первому соответствуют праздники подвижного цикла; причем, сохраняются даже названия двух важнейших еврейских праздников – Песах (в греч. транскрипции Пасха) и Пятидесятница.\n\nВторому календарю соответствуют праздники неподвижного цикла; причем, главный из них – Рождество Христово – Церковь совместила с зимним солнцеворотом (25 декабря) – днем важного языческого солярного праздника – Днем Рождения Непобедимого Солнца, Dies Natalis Solis Invicti. Римский солнечный календарь дважды реформировался: сначала кардинально Юлием Цезарем в 46 г. до н. э.\n\n(поэтому назван юлианским), а затем, с целью сделать его более точным, – папой Григорием XIII в 1582 г. (это и есть наш григорианский календарь).\n\nНеобходимость календаря\n\nПотребность измерять время возникла у людей очень давно. Без системы счета просто нельзя жить, будь то измерение пространства (метрология) или времени (календарь и хронология). Чем выше уровень культуры и науки, тем совершеннее становятся системы счета или измерения.\n\nПрирода – или Господь Бог, как кому больше нравится – предоставила людям три периодических (наблюдаемых даже невооруженным глазом первобытного человека) процесса, позволяющих вести учет времени:\n\n1) смену дня и ночи,\n\n2) смену фаз луны и\n\n3) смену времен года.\n\nНа их основе и сложились такие понятия как сутки, месяц и год. Совершенно ясно, что число суток и в календарном месяце и в календарном году может быть только целым. Между тем, их астрономические прообразы – синодический месяц и тропический год – содержат дробные части суток.\n\nСинодический месяц (от греч. «сближение»; во время новолуний Луна как бы сходится с Солнцем) – это промежуток времени между двумя новолуниями; он колеблется от 29,25 до 29,83 дня (причина – эллиптичность лунной орбиты). Средняя продолжительность синодического месяца – 29,53059 дня (= 29 дней, 12 часов 44 минуты 3,0 секунды).\n\nТропический год (от греч. – поворот) – это промежуток времени, по истечении которого высота Солнца над горизонтом в полдень, достигнув наибольшей величины, снова уменьшается. Иными словами – это период времени, за который Земля совершает один оборот вокруг Солнца. Т = 365,24220 суток.\n\nТаким образом, ни синодический месяц, ни тропический год не содержат целого числа средних солнечных суток; следовательно – все эти три величины несоизмеримы.\n\nЭто значит, что невозможно достаточно просто выразить одну из этих величин через другую, – то есть нельзя подобрать некоторое целое число солнечных годов, в которых содержалось бы целое число лунных месяцев и целое число средних солнечных суток.\n\nИменно в этом – вся сложность календарной системы и вся путаница, которая в течение многих тысячелетий царила в вопросе счисления больших промежутков времени.\n\nНеудивительно, что создание и совершенствование календарных систем было доступно ранее лишь жрецам – интеллектуалам древности, определявшим даты праздников, которые были одновременно и церковными и гражданскими, и по которым сверяли время простые люди.\n\nДостаточно вспомнить, что календарь, по которому Европа жила 1600 лет (а Русская Православная Церковь живет до сих пор) был введен верховным языческим жрецом Рима (Юлием Цезарем); реформу этого (юлианского) календаря провел в 1582 г.\n\nпапа Римский Григорий XIII (верховный христианский «жрец»), а летосчисление по которому ныне сверяет время все человечество (эра от Рождества Христова, или Anno Domini, сокращенно AD) разработал и ввел в 525 г. римский архивариус аббат Дионисий Малый.\n\nТри рода календарей\n\nСтремление хотя бы до некоторой степени согласовать между собой сутки, месяц и год привело к появлению трех календарных систем:\n\n1) солнечный календарь, основанный на движении Солнца, в котором стремились согласовать между собой сутки и год;\n\n2) лунный календарь, основанный на движении Луны, цель которого – согласование суток и лунного месяца; наконец,\n\n3) лунно-солнечный, в котором делается попытка согласовать между собой все три единицы времени.\n\nЛунно-солнечные календарные системы намного сложнее, чем лунные и солнечные календари. Здесь необходимо, чтобы начала календарных месяцев возможно ближе располагались к новолунию, а сумма некоторого числа целых лунных месяцев возможно точнее соответствовала истинной продолжительности тропического года. Календарные месяцы имеют двадцать девять или тридцать дней.\n\nОсновой почти всех действовавших лунно-солнечных календарей является так называемый цикл Метона, по имени древнегреческого астронома и математика Метона, установившего этот девятнадцатилетний цикл в 432 г. до н. э. Он служит для того, чтобы лучше всего согласовать изменения лунных фаз с движением Солнца. В этом цикле 12 лет по 12 лунных месяцев и 7 лет – по 13 месяцев. Вставные месяцы получили название «эмболисмических» (от греч. – вставка).\n\nГод с 13-ю месяцами – високосный; древние евреи называли его иббур – «беременный». Они располагаются так: 3, 6, 8, 11, 14, 17, 19.\n\nЕврейский лунно-солнечный календарь лежит в основе христианской пасхалии (системы правил и поправок для вычисления даты празднования Пасхи на каждый год). Зависимые от Пасхи праздники и покаянные дни (это Пасхальный цикл) фиксируются у нас по календарю, который именуется подвижным (потому что его дни передвигаются каждый год по числам месяца), или триодным, потому что богослужебные тексты всех этих дней содержит книга с греческим названием Триодь1.\n\n1 Триодь – это богослужебная книга, содержащая службы с изменяемыми молитвословиями для богослужений подвижного (пасхального) цикла, начиная с Недели о мытаре и фарисее и кончая Неделей Всех святых. Название Триодь, греч. Триодион, букв. «Трипеснец», происходит от наличия в ней большого количества т. н. «неполных» канонов, состоящих из трех песней. В настоящее время в русской традиции делится на две книги:\n\n1) Триодь Постная (от Недели мытаря и фарисея до Великой субботы включительно), и\n\n2) Триодь Цветная (начиная с Пасхальной недели и заканчивая Неделей Всех святых).\n\nБиблейский календарь\n\n| I | 7 | АВИВ, НИСАН. 30 дней 14. Пасха (Исх.12; Лев.23:5; Числ.28:16). 16. Принесение первого снопа жатвы ячменя (Лев.23:10-14). | март-апрель |\n\n| II | 8 | ЗИФ, ИЯР. 29 дней 14. Вторая пасха — для тех, кто не мог совершить первую (Числ.9:10-12). | апрель-май |\n\n| III | 9 | СИВАН. 30 дней 6. Пятидесятница (Лев.23:16) или праздник седмиц (Втор.16:9-10). Принесение начатков жатвы пшеницы (Лев.23:15-21) и начатков всех плодов земли (Числ.28:26; Втор.26:2, 10). | май-июнь |\n\n| IV | 10 | ФАММУЗ. 29 дней 17. пост. Взятие Иерусалима (Зах.8:19). | июнь-июль |\n\n| V | 11 | АВ. 30 дней 9. Пост. Разрушение храма иерусалимского (Зах.8:19). | июль-август |\n\n| VI | 12 | ЭЛУЛ. 29 дней | август-сентябрь |\n\n| VII | 1 | АФАНИМ, ТИШРИ. 30 дней 1. Праздник труб (Числ.29:1). Новый год. 10. День очищения (Лев.16:29, 25:9). 15-22. Праздник кущей (Лев.23:34-36; Числ.29:12-35). | сентябрь-октябрь |\n\n| VIII | 2 | БУЛ, МАРХЕШВАН. 29 дней | октябрь-ноябрь |\n\n| IX | 3 | КИСЛЕВ. 30 дней Праздник обновления (1Мак.4:52-59. Ин.10:22). | ноябрь-декабрь |\n\n| X | 4 | ТЕБЕФ. 30 дней | декабрь-январь |\n\n| XI | 5 | ШЕВАТ. 30 дней | январь-февраль |\n\n| XII | 6 | АДАР. 29 дней 11. Пост Есфири (Есф.4:16). 14-15. Праздник Пурим (Есф.9:17-32). | февраль-март |\n\nВ Библии священный год со времени исхода из Египта начинается с весны, с месяца авив, что значит месяц зрелого колоса (Исх.13:4, 12:2). Это был месяц весеннего равноденствия и время созревания ячменя (Лев.23:10-14). Позже он стал называться нисаном. В 14-й день этого месяца, который приходится в полнолуние, праздновали Пасху (Исх.12). Другие месяцы названий не имели, о них говорили: второй месяц, десятый месяц ит.д.\n\nЛишь в рассказе о постройке храма Соломона при участии финикийцев три месяца названы особо: зиф (месяц цветения) — 3Цар.6:1, афаним (месяц бурных ветров) — 3Цар.8:2, и бул (месяц произрастания) — 3Цар.6:38; это финикийские названия. После плена вавилонского появились ассирийско-вавилонские названия месяцев: нисан (Неем.2:1), ияр, сиван (Есф.8:9), фаммуз или таммуз, ав, элул (Неем.6:15), тишри, мархешван, кислев или хаслев (Неем.1:1; Зах.7:1), тебеф (Есф.\n\n2:16), шеват (Зах.1:7) и адар (Есф.3:7). Те из них, которые не встречаются в Библии, известны по сочинениям Иосифа Флавия (I век по Р.Х.) и другим древним источникам.\n\nГражданский год начинался и кончался осенью (ср. Исх.23:16, 34:22), после уборки урожая (в месяце тишри). В Библии встречается счет месяцев и по священному и по гражданскому году.\n\nНачало месяца определялось по появлению видимого серпа новой луны; этот день, новомесячие, был праздничным (Числ.10:10, 28:11). От одного новолуния до другого проходит 29,5 суток, поэтому месяцы имели продолжительность в 29 и 30 дней попеременно.\n\n12 лунных месяцев составляют год в 354 дня, что на 11 дней меньше солнечного года. За три года разница между лунным и солнечным годом составит целый месяц, поэтому примерно раз в три года добавлялся 13-й месяц и получался год продолжительностью в 384 дня.\n\nЭто делалось для того, чтобы авив оставался весенним месяцем.\n\nВ прилагаемой таблице указаны названия месяцев в священном и гражданском году (т.е. первый месяц, второй и т.д.), а также древние (ханаанские и финикийские) и послепленные (ассиро-вавилонские названия в том виде, в каком они приведены в русской Библии. Обозначено количество дней в месяце, перечислены библейские праздники и посты и показано приблизительное соответствие библейских месяцев современным.\n\nДни недели, кроме субботы (шабат), особых наименований не имели, если не считать существовавшего в эллинистическую эпоху греческого названия дня перед субботой — параскеви, что значит «приготовление» (к дню покоя — субботе). Неделя завершалась субботой, поэтому «день первый» (после субботы, см. Мф.28:1) соответствует нашему воскресенью, «день второй» — понедельнику и т.д.\n\nДень (в смысле суток) начинался с захода солнца, т.е. с позднего вечера. В древности как ночь, так и день делились на три части: ночь на первую, вторую и третью стражи (Суд.7:19), а день — на утро, полдень и вечер (см. Пс.54:18). Позднее, со времен римского владычества, ночь делилась на четыре стражи (Лк.12:38; Мф.14:25) и вошло в употребление понятие «час» — двенадцатая часть дня или ночи (Мф.20:1-8; Деян.23:23).\n\nИсточник: https://azbyka.ru/days/p-istorija-kalendarja\n\nЮлианский и Григорианский календари: сходства и различия\n\n31 января 1918 года Россия начала жить по Григорианскому календарю, и многое изменилось. Юлианский и Григорианский календари, отличие которых породило много споров о правильности каждого из них, на самом деле, имеют не такую уж большую разницу. Попробуем разобраться, почему сейчас мы живем по Григорианскому календарю?\n\nБог создавал мир вне времени, смена дня и ночи, времен года позволяет людям приводить в порядок свое время. Для этого человечество изобрело календарь, систему исчисления дней в году. Основной причиной перехода на другой календарь стали разногласия насчет празднования важнейшего дня для христиан — Пасхи.\n\nЮлианский календарь\n\nКогда-то, еще во времена правления Юлия Цезаря, в 45 году до н.э. появился Юлианский календарь. Сам календарь был назван в честь правителя. Именно астрономы Юлия Цезаря создали систему летосчисления, ориентированную на время последовательного прохождения точки равноденствия Солнцем, поэтому Юлианский календарь был «солнечным» календарем.\n\nЭта система была наиболее точной для тех времен, каждый год, не считая високосного, содержал 365 дней. Кроме того, Юлианский календарь не противоречил астрономическим открытиям тех лет. Полторы тысячи лет никто не мог предложить этой системе достойной аналогии.\n\nГригорианский календарь\n\nОднако в конце XVI века Папа Григорий XIII предложил другую систему летосчисления. В чем заключалось отличие Юлианского и Григорианского календаря, если разницы в количестве дней по ним не наблюдалось? Високосным годом теперь уже не считался каждый четвертый год по умолчанию, как в Юлианском календаре. Согласно Григорианскому календарю, если год заканчивался на 00, но при этом не делился на 4, високосным он не был. Так 2000 был високосным, а 2100 високосным уже не будет.\n\nПапа Григорий XIII основывался на том, что Пасха должна праздноваться только в воскресенье, а по Юлианскому календарю Пасха каждый раз выпадала на разные дни недели. 24 февраля 1582 года мир узнал о Григорианском календаре.\n\nИсточник: https://www.pravmir.ru/yulianskiy-i-grigorianskiy-kalendari/\n\nCCСР — Системы летосчисления\n\nПри составлении хронологических таблиц однойиз важнейших проблем является согласованиеразличных систем летосчисления. Во многихсистемах летосчисления счет велся от какого-либоисторического или легендарного события.\n\nТак,христианская церковь приурочила началолетосчисления к рождению Иисуса Христа. Этасистема летосчисления (новая эра) принята внастоящее время в большинстве стран. У народов,исповедующих ислам, летосчисление ведется от 622н. э.\n\n(от даты переселения Мухаммеда — основателяислама — в Медину).\n\nВ ряде мусульманских стран пользуются луннымкалендарем, в котором начало календарных месяцевсоответствует моментам новолуний. Лунный месяц(синодический) составляет 29 суток 12 часов 44 мин 2,9с.\n\n12 таких месяцев дают лунный год в 354 суток,который оказывается на 11 суток корочетропического года. В ряде стран Юго-ВосточнойАзии, Иране, Израиле существуют разновидностилунно-солнечного календаря, в котором смена фазЛуны согласуется с началом астрономическогогода.\n\nВ таких календарях важную роль играетпериод в 19 солнечных лет, равный 235 лунным месяцам(т. н. Метонов цикл).\n\nВплоть до новейшей истории существовали и двесистемы летосчисления: на базе григорианскогокалендаря, и на основе действовавшегопараллельно юлианского. В настоящее время внашей стране летосчисление ведется также погригорианскому календарю (новый стиль), которыйбыл введен папой Григорием XIII в 1582 и заменилюлианский календарь (старый стиль), которыйприменялся с 45 до н. э.\n\nВ юлианском календаресредняя длительность года в интервале 4 летравнялась 365,25 суток, что на 11 мин 14 с длиннеетропического года. Длина года в григорианскомкалендаре в среднем равна 365,2425 суток, что лишь на26 с превышает тропический год. Григорианскийкалендарь более точен, поэтому в нем меньшевисокосных годов, вводимых для устранениярасхождения календаря со счетом тропических лет.В России григорианский календарь введен с 14февраля 1918.\n\nРазличие между старым и новым стилямисоставляет в 18 в. 11 суток, в 19 в. 12 суток и в 20 в. 13суток.\n\nПри составлении хронологических таблиц попериодам до 1918 года часто приводится дверазличные даты.\n\nВведение григорианского календаря\n\nГригорианский календарь, принятый вбольшинстве стран мира, был введен вупотребление не сразу.\n\n1582 — Италия, Испания, Португалия, Польша,Франция, Лотарангия, Голландия,Люксембург.\n\n1583 — Австрия (часть), Бавария, Тироль\n\n1584 — Австрия (часть), Швейцария, Силезия,Вестфалия.\n\n1587 — Венгрия.\n\n1610 — Пруссия\n\n1700 — Протестантские немецкие государства,Дания.\n\n1752 — Великобритания.\n\n1753 — Швеция, Финляндия.\n\n1873 — Япония.\n\n1911 — Китай.\n\n1916 — Болгария.\n\n1918 — Советская Россия.\n\n1919 — Сербия, Румяния.\n\n1927 — Турция.\n\n1928 — Египет.\n\n1929 — Греция.\n\nУвеличение разницы между юлианским игригорианским календарями\n\nПри переводе дат с юлианского календаря нагригорианский следует помнить, что разница междуними — число непостоянное. В 1582 г., когда былапроведена реформа, отставание юлианскогокалендаря от григорианского составляло 10 суток.В дальнейшем через каждые 400 лет разницаувеличивалась на трое суток. В результате в XX в. разница достигла 13 суток.\n\nУвеличение разницы осуществляется за счет лет,которыми оканчиваются столетия. По юлианскомукалендарю годы 1600, 1700, 1800,1900, 2000 и т. д. считаютсявисокосными, а по григорианскому високоснымисчитаются лишь те из них, у которых первые двецифры делятся на 4. Следовательно, 1600 г. поюлианскому и григорианскому календарю былвисокосным, поэтому в XVII в. разница оставаласьравной 10 суткам. 1700 г.\n\nпо юлианскому календарю -високосный год, по григорианскому — простой.Вследствие этого разница увеличилась на 1 сутки исоставила в XVIII в. 11 суток. 1800 г. также поюлианскому календарю високосный, а погригорианскому — простой. Разница сноваувеличилась на 1 сутки и составила уже 12 суток.Далее, 1900 г. по юлианскому календарю — високосный,а по григорианскому — простой. Разница опятьувеличилась на 1 сутки и в XX в.\n\nсоставила уже 13суток.\n\nВ некоторых случаях при переводе дат следуетучитывать, с какого момента 10 сутокувеличивается до 11, 11 суток до 12 и 12 суток до 13.\n\nУвеличение разницы между юлианским игригорианским календарями происходит за счетдобавочного дня в юлианском календаре в годах,которыми кончаются столетия, т. е. за счет 29февраля 1700, 1800, 1900 гг. По юлианскому календарюфевраль этих лет имеет 29 дней, а погригорианскому — 28 дней.\n\nСледовательно, с 1 марта1700 г. разница между юлианским и григорианскимкалендарями будет 11 дней, с 1 марта 1800 г. — 12 дней, с1 марта 1900 г. — 13 дней. Разница до 14 дней увеличитсяс 1 марта 2100 г., так как 2000 г. будет високосным поюлианскому и Григорианскому календарю и разницас 1 марта 2000 г.\n\nне увеличится, оставшись в 13 дней.\n\nВ каких же случаях следует употреблятьюлианский календарь, когда даты юлианскогокалендаря переводятся на григорианский и в какихслучаях указывается двойная дата?\n\nСобытия и документы, относящиеся к периоду до 1февраля 1918 г., датируются по юлианскому календарю(«старый» стиль), с 1 февраля 1918 г. — погригорианскому («новый» стиль). Основнойдате может сопутствовать дата другого стиля,помещенная рядом в круглых скобках. До 1 февраля1918 г. в круглых скобках помещается датагригорианского календаря, после 1 февраля 1918 г.\n\n-дата юлианского календаря. Двойной датойдатируются события и документы в тех случаях,когда требуется указать «старый» и»новый» стиль. Например, для юбилейных дат,основных событий во всех работахбиографического характера и дат событий идокументов по истории международных отношений,связанных со странами, где григорианскийкалендарь был введен раньше, чем в России.\n\nВ этомслучае основной датой является дата юлианскогокалендаря, в скобках указывается датагригорианского календаря. При датировкедокументов по истории гражданской войны внекоторых случаях также следует ставить двойнуюдату. Но основной датой в этих датировкахявляется дата григорианского календаря.\n\nВскобках ставится дата юлианского календаря таккак белогвардейцы продолжали употреблятьюлианский календарь.\n\nНеобходимо оговаривать все случаи отступленияот этих принципов и указывать стиль даты.\n\nПримечания\n\n* В хронологических таблицах проектаХРОНОС в колонке ДАТА всегда приводится дата поГригорианскому календарю, а в основной графеСОБЫТИЯ в скобках приводится дата по юлианскомукалендарю.\n\nЛитература по летосчислению ихронологии\n\nАндреев А.Ю. Ошибка папыГригория XIII Вернется ли Россия вновь к старомустилю?\n\nАндреев И. Естественный календарь. М., 1900.\n\nАраго Ф. Общепринятая астрономия. Спб., 1861.\n\nАхелис Э. Мировой календарь: Пер. с англ./Природа,1963 N 3.\n\nБаринов В. А. Время и его измерение. М, 1949.\n\nБеляев И. Д. Хронология Нестора и егопродолжателей. «Чтения в обществе истории идревностей Российских». М, 1846, N 2.\n\nБережков Н. Г. Общая формула определения днянедели по числу месяца в январских годах н. э. и всентябрьских, мартовских и ультрамартовскихгодах от «сотворения мира». «Проблемыисточниковедения», вып. VI, 1958.\n\nБережков Н. Г.О хронологии русских летописей поXIV век включительно. «Исторические записки»,кн. 23, 1947.\n\nБережков Н. Г. Хронология русского летописания.М., 1963.\n\nБерри А. Краткая история астрономии. М., 1946.\n\nБируни А. Памятники минувших поколений. Избр.произв., т. 1. Ташкент, 1957.\n\nБлажко С. Н. Курс общей астрономии. М. — Л, 1947.\n\nБольшаков А. М. Вспомогательные историческиедисциплины, изд. 4. Л, 1924, раздел «Хронология».\n\nИсточник: http://cccp.narod.ru/work/book/kalendar.html\n\nКалендари: в чем разница? Инфографика — Православный журнал\n\nТрадиционно в дни рождественских и пасхальных праздников люди задаются вопросом: почему юлианский и григорианский календарь не совпадают, и в чем между ними разница? Мы попытались как можно проще объяснить причину этой, на самом деле, крайне сложной астрономической и математической проблемы.\n\nЮлианский календарь (старый стиль)\n\nСистема летосчисления, ориентированная на время последовательного прохождения точки равноденствия Солнцем, поэтому Юлианский календарь был “солнечным” календарем. Юлианский год – 365 дней и 6 часов, разделен на 12 месяцев. Через каждые 4 года объявляется високосный год (добавляется один день – 29 февраля), благодаря чему разница в часах сводится на нет.\n\nИспользуется в ряде Поместных Православных Церквей (Иерусалимская, Русская, Сербская, Грузинская, Польская), а также в ряде монастырей и приходов США, Европы и в монастырях Афона.\n\nРазработан александрийскими астрономами во главе с Созигеном. Был введен 1 января 45 года до Рождества Христова императором Юлием Цезарем.\n\nГригорианский календарь (новый стиль)\n\nСистема исчисления времени, основанная на циклическом обращении Земли вокруг Солнца; продолжительность года принята равной 365, 2425 суток; содержит 97 високосных лет на 400 лет. Год високосный, то есть содержит 366 дней, если:\n\n- номер года кратен 400 (1600, 2000, 2400);\n\n- остальные годы — номер года кратен 4 и не кратен 100 ( 1892, 1896, 1904, 1908 ).\n\nИспользуется в Римо-Католической Церкви, протестантами и Финляндской православной церковью. Утвержден Папой Григорием XIII 24 февраля 1582 года на основании вычислений ученого Луиджи Лилио.\n\nЦелью введения нового календаря было вернуть день весеннего равноденствия к дате 21 марта, которая указана во времена I Вселенского Собора. В соответствии с папской буллой после 4 октября 1582 года следующим днем стало не 5-е, а 15-е октября уже по «новому стилю».\n\nВ 1700-й, 1800-й, 1900-й годы разница между юлианским и григорианским календарями вновь увеличилась (каждый раз на 1 день). К XX она достигла 13 дней.\n\nОдновременно в Григорианском календаре модифицировались правила расчёта христианской Пасхи.\n\nВ чем проблема?\n\nНа самом деле Земля обращается вокруг солнца не ровно за 365 дней. Календарный год и солнечный совпадают неточно – существует погрешность. Поэтому постепенно начинают смещаться и астрономические события. Например, во времена I Вселенского Собора день весеннего равноденствия приходился на 21 марта, а затем сместился. Реформа папы Григория была призвана исправить эти возникшие смещения и снова вернуть астрономические события «на старое место».\n\nНеобходимые определения\n\nТропический (солнечный) год – отрезок времени, за который Солнце завершает один цикл смены времени года, как это наблюдается с Земли. Тропический год равен 365,2422 суток.\n\nРавноденствие – день, когда земная ось строго перпендикулярно Солнцу.\n\nПоследствия реформы календаря\n\nПринятие григорианского календаря серьезно затянулось, особенно в протестантских странах. В целом протестантские страны переходили на новый календарь постепенно. Последней из них григорианский календарь приняла Англия – в 1752 году.\n\nВ России неоднократно обсуждалась тема перехода Церкви на григорианский стиль. Допускался переход при условии, что значительная часть западных христиан перейдет в Православие. Но в целом это считалось нецелесообразным. Последние крупные дебаты относительно перехода на новый стиль проходили в 90-е годы XIX века. Большинство выступало за переход. Однако известный церковный историк Василий Васильевич Болотов был с этим не согласен и приводил два основных аргумента:\n\nа) простота юлианского календаря по сравнению с григорианским. В действительности, крупные астрономы пользовались для своих расчетов именно юлианским календарем вплоть до XX века;\n\nб) возможность перехода не следует из решений I Вселенского Собора (на нем была утверждена Александрийская пасхалия — система вычисления даты Пасхи, которая «работает», то есть обеспечивает точность, только с юлианским годом).\n\nНовоюлианский календарь\n\nВ мае 1923 года в Константинополе состоялся собор православных восточных церквей, созванный патриархом Мелетием IV. На нём был обсужден календарный вопрос и принято решение о реформе. Чтобы не принимать григорианский календарь, было решено ввести календарь, названный новоюлианским. Этот календарь был разработан сербским астрономом, профессором математики и небесной механики Белградского университета Милутином Миланковичем (1879—1956).\n\nЭтот календарь основан на 900 летнем цикле. В течение этого периода упраздняются 7 суток.\n\nГод считается високосным, если:\n\n- его номер без остатка делится на 4 и не делится на 100 или\n\n- его номер делится на 900 с остатком 200 или 600.\n\nВсего на 900 лет приходится 682 простых и 218 високосных годов (в юлианском 400-летнем цикле имеется 300 простых и 100 високосных, в григорианском — 303 простых и 97 високосных годов).\n\nНовоюлианский календарь будет совпадать полностью с григорианским в последующие 800 лет (до 2800 года). Православные Церкви, перешедшие на новоюлианский календарь, сохранили Александрийскую пасхалию, основанную на юлианском календаре, а непереходящие праздники стали отмечаться по григорианским датам.\n\nНовоюлианский календарь был формально введён патриархом Тихоном для употребления в Патриаршей Церкви 15 октября 1923 года. Однако это нововведение, хотя было принято практически всеми московскими приходами, в общем вызвало несогласие в церкви, поэтому уже 8 ноября 1923 года патриарх Тихон распорядился «повсеместное и обязательное введение нового стиля в церковное употребление временно отложить». Таким образом, новый стиль действовал в Русской православной церкви только 24 дня.\n\nВ 1948 году на Московском совещании Православных Церквей было принято решение о том, что каждая Поместная Церковь может праздновать неподвижные праздники по своему календарю и верующие не должны от этого отходить. Пасха и все преходящие праздники при этом должны рассчитываться по юлианскому календарь (александрийской пасхалии).\n\nФомапостер. Скачать бесплатно:\n\nИсточник: https://foma.ru/infografika-kalendari-v-chem-raznicza.html\n\nCтарый и новый стиль календаря, когда был введен юлианский календарь в россии, перевод дат на григорианский стиль летоисчисления в россии — Точка Веры\n\n1001molitva.ru > Познавательные статьи > Старый и новый стиль календаря\n\nСтарый и новый стиль календаря в наше время имеет отличие в 13 дней. Такое различие произошло в 1582 году, когда цивилизованные европейцы по настоянию папы Римского сменили Юлианский календарь на Григорианский.\n\nВообще, вся история с календарями и летоисчислением тянется в седую древность. От времени года очень сильно зависели крестьяне, которые занимались земледелием. Вот они первыми и начали пытаться систематизировать и упорядочивать время.\n\nБольших значений в точности календарных вычислений добилась великая цивилизация Майя. Они точно определяли дни летнего и зимнего солнцестояния и могли просчитать время на несколько тысячелетий вперёд. Но мы не приняли их достижений, а переняли Римский (Юлианский) календарь.\n\nКогда Рим был центром цивилизации и просвещения, в период правления Юлия Цезаря, когда государство было на пике развития – римский сенат принял решение о замене старого греческого календаря, в котором насчитывалось всего десять месяцев, на Юлианский, который Цезарь, по советам Египетских звездочётов, принял за наиболее удобный вариант. Дело в том, что летоисчислением в Риме занимались жрецы.\n\nНачалом года считался месяц март, названный в честь Марса (греческого бога плодородия). И раз в четыре года добавлялся дополнительный месяц мерцедоний. Во-первых, никто не знал, когда наступит конец мерцедония, во-вторых, уплата налогов и возвращение долгов слишком затягивалась в связи с добавочным месяцем.\n\nЕсть информация, что жрецы получали солидные дары и награды за отсрочку конца года. Вот как раз из-за нестабильности пополнения государственного бюджета (казны) и произошли коренные изменения.\n\nКогда был введен в России Юлианский календарь\n\nЭто событие случилось в 1918 году. В этом году просто не было дат: 1, 2, 3 и т. д. до 13 февраля. Было 31 января, а на следующий день наступило 14 февраля.\n\nЭто делалось для сближения с Европой. Партийное руководство надеялось на всемирный коммунизм и старалось как можно ближе слиться с западом.\n\nКакое сегодня число по старому стилю\n\nС каждым столетием растёт разрыв между Григорианским и Юлианским календарями, если номер предыдущего столетия не делится с целым результатом на 4.\n\nНапример, с 1700 по 1800 года для определения даты события по новому стилю следует добавлять 11 дней, с 1800 по 1900 – 12 суток, а с 1900 по 2100 – 13. После 2100 года разрыв повысится ещё на один день и будет составлять 14 суток.\n\nРазница между Юлианским и Григорианским календарями\n\nОсобого отличия в этих системах измерения времени нет, но православные христиане напрочь отказались от применения Григорианского календаря для определения дат праздников.\n\nВ 1923 году Советская власть оказывала сильное давление на святейшего Патриарха Тихона, но так и не смогла добиться от Церкви согласия на использование Григорианского календаря (нового стиля).\n\nКак легко осуществить перевод дат с Юлианского на Григорианский календарь\n\nИсточник: https://achair-city.ru/molebny/ctaryj-i-novyj-stil-kalendarya-kogda-byl-vveden-yulianskij-kalendar-v-rossii-perevod-dat-na-grigorianskij-stil-letoischisleniya-v-rossii.html\n\nПереход на григорианский\n\nКак и в других христианских странах, с конца Х века на Руси употреблялся юлианский календарь, основанный на наблюдениях за видимым движением Солнца по небосводу. Его ввел в Древнем Риме Гай Юлий Цезарь в 46 году до н. э.\n\nРеклама\n\nКалендарь разработал александрийский астроном Созиген на основе календаря Древнего Египта. Когда Русь в Х веке приняла христианство, вместе с ним пришел и юлианский календарь. Однако средняя продолжительность года в юлианском календаре составляет 365 суток и 6 часов (т.е.\n\nв году 365 дней, и в каждый четвертый год добавляется дополнительный день). В то время как продолжительность астрономического солнечного года равна 365 суткам 5 часам 48 минутам и 46 секундам.\n\nТо есть юлианский год был длиннее астрономического на 11 минут 14 секунд и, следовательно, отставал от реальной смены лет.\n\nК 1582 году разница между юлианским календарем и реальной сменой лет составила уже 10 суток.\n\nЭто привело к реформе календаря, которая была осуществлена в 1582 году особой комиссией, созданной римским папой Григорием XIII. Разница была ликвидирована, когда после 4 октября 1582 года было предписано считать не 5, а сразу 15 октября. По имени папы новый, реформированный календарь стал называться григорианским.\n\nВ этом календаре, в отличие от юлианского, завершающий год века, если он не делится на 400, не является високосным. Таким образом, григорианский календарь имеет в каждое четырехсотлетие на 3 високосных года меньше, чем юлианский. Григорианский календарь сохранил название месяцев юлианского календаря, дополнительный день в високосном году — 29 февраля и начало года — 1 января.\n\nПереход стран мира на григорианский календарь был длительным. Сначала реформа прошла в католических странах (Испании, итальянских государствах, Речи Посполитой, чуть позже во Франции и др.\n\n), затем в протестантских (в Пруссии в 1610 году, во всех германских государствах к 1700 году, в Дании в 1700 году, в Великобритании в 1752 году, в Швеции в 1753 году).\n\nИ лишь в ХIХ—ХХ веках григорианский календарь был принят в некоторых азиатских (в Японии в 1873 году, Китае в 1911 году, Турции в 1925 году) и православных (в Болгарии в 1916 году, в Сербии в 1919 году, в Греции в 1924 году) государствах.\n\nВ РСФСР переход на григорианский календарь осуществился по декрету Совнаркома РСФСР «О введении в Российской республике западноевропейского календаря» от 6 февраля 1918 года (26 января по старому стилю).\n\nКалендарная проблема в России обсуждалась неоднократно. В 1899 году при Астрономическом обществе работала Комиссия по вопросу о реформе календаря в России, в состав которой входили Дмитрий Менделеев и историк Василий Болотов. Комиссия предлагала модернизировать юлианский календарь.\n\n«Принимая во внимание: 1) что в 1830 году ходатайство Императорской Академии наук о введении в России григорианского календаря было отклонено императором Николаем I и 2) что православными государствами и всем православным населением Востока и Запада отвергались попытки представителей католицизма ввести в России григорианский календарь, Комиссия единогласно постановила отклонить все предложения о введении в России григорианского календаря и, не стесняясь выбором реформы, остановиться на той, которая совмещала бы в себе идею истины и возможной точности, как научной, так и исторической, применительно к христианскому летосчислению в России», — гласило постановление Комиссии по вопросу о реформе календаря в России от 1900 года.\n\nСтоль длительное использование в России юлианского календаря было обусловлено позицией православной церкви, которая относилась к григорианскому календарю отрицательно.\n\nПосле того, как в РСФСР церковь оказалась отделена от государства, привязка гражданского календаря к церковному утратила актуальность.\n\nРазница в календарях создавала неудобства при отношениях с Европой, что и послужило причиной принятия декрета «в целях установления в России одинакового почти со всеми культурными народами исчисления времени».\n\nВопрос о реформе был поднят осенью 1917 года. Один из рассматриваемых проектов предлагал постепенный переход от юлианского календаря к григорианскому, каждый год отбрасывая по суткам. Но, так как разница между календарями к тому времени составляла 13 дней, переход занял бы 13 лет. Поэтому Ленин поддержал вариант одномоментного перехода на новый стиль. Церковь переходить на новый стиль отказалась.\n\n«Первый день после 31 января сего года считать не 1-м февраля, а 14 февраля, второй день — считать 15-м и т. д.», — гласил первый пункт декрета. В остальных пунктах указывалось, как следует рассчитывать новые сроки исполнения каких-либо обязательств и в какие числа граждане смогут получить зарплату.\n\nСмена дат создала путаницу с празднованием Рождества. До перехода на григорианский календарь в России Рождество отмечалось 25 декабря, теперь же оно переместилось на 7 января. В результате этих изменений, в 1918 году Рождества в России не было вовсе. В 1917 году встречали последнее Рождество, которое пришлось на 25 декабря. А в следующий раз православный праздник отмечался уже 7 января 1919 года.\n\nВ россии введен григорианский календарь (новый стиль)\n\nВы знаете, что произошло в России в период с 1 по 13 февраля 1918 года по новому стилю? Ничего! Ни одного события – никто не родился, не крестился, не женился, не умер Разве такое возможно? Оказывается, да. Этих дней в российском календаре нет.\n\nПериод с 1 по 13 февраля 1918 года выпал из российского календаря.24 января 1918 года декретом СНК РСФСР был введен григорианский календарь, в соответствии с которым была введена поправка в 13 суток.\n\nПосле 31 января 1918 года в России наступил день 14 февраля – в стране был введен календарь нового стиля (григорианский).\n\nВ практике датировки событий все события и документы, относящиеся к периоду до 1 февраля 1918 года, датируются по юлианскому календарю («старый» стиль), с 1 февраля 1918 года – по григорианскому («новый» стиль). Основной дате может сопутствовать дата другого стиля, помещенная рядом в круглых скобках.\n\nДо 1 февраля 1918 года в круглых скобках помещается дата григорианского календаря, после 1 февраля 1918 года – дата юлианского календаря.Двойной датой датируются события и документы в тех случаях, когда требуется указать «старый» и «новый» стиль.\n\nНапример, для юбилейных дат, основных событий во всех работах биографического характера и дат событий и документов по истории международных отношений, связанных со странами, где григорианский календарь был введен раньше, чем в России. В этом случае основной датой является дата юлианского календаря, в скобках указывается дата григорианского календаря.\n\nПри датировке документов по истории гражданской войны в некоторых случаях также следует ставить двойную дату. Но основной датой в этих датировках является дата григорианского календаря.Необходимо оговаривать все случаи отступления от этих принципов и указывать стиль даты.\n\nДля справки:При пересчете дат со старого, юлианского на новый, григорианский стиль:От 5 октября 1582 года по 28 февраля 1700 года – добавляется 10 днейС 1 марта 1700 года по 28 февраля 1800 года – +11 дней\n\nС 1 марта 1800 года по 28 февраля 1900 года – +12 дней\n\nЮлианский и Григорианский календари: сходства и различия\n\nБог создавал мир вне времени, смена дня и ночи, времен года позволяет людям приводить в порядок свое время. Для этого человечество изобрело календарь, систему исчисления дней в году. Основной причиной перехода на другой календарь стали разногласия насчет празднования важнейшего дня для христиан — Пасхи.",
+      "source_ref": null,
+      "published_at": 1587044332,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku",
+      "support": "2026 уже развернул свои страницы, а мы, привыкнув к обычному ритму 365 дней, невольно задумываемся, когда календарь снова подарит нам тот самый «лишний» день, что заставляет февраль растянуться до 29-го. Ответ простой и четкий: следующий високосный год наступит в 2028 году. Именно тогда, 29 февраля, мы получим дополнительные сутки, которые держат наше время в равновесии с вращением Земли вокруг Солнца. Без этого механизма весна постепенно сдвинулась бы на зимние месяцы, а декабрь превратился бы в жаркое лето. Этот дополнительный день — не блажь, а точный математический расчет, накопившийся с давних времен, когда люди впервые заметили, как небесные ритмы не совпадают с человеческими календарями.\n\nСейчас, в марте 2026 года, мы живем в обычном году, который делится на 4 без остатка, но не подпадает под исключения столетних дат. А вот 2024-й был высокосным — и многие помнят, как февраль вдруг стал длиннее, а даты после него сдвинулись на один день вперед. Такая же история повторится через два года, в 2028 году. И это не просто цифра в календаре: высокосный год влияет на все – от зарплат и процентов в банке до дат праздников и даже программного кода в наших смартфонах. Давайте разберемся, почему так происходит, как считать эти годы и какие неожиданные повороты скрываются за простым правилом «делится на четыре».\n\nКак определить високосный год: простые правила, спасающие календарь от хаоса\n\nПравило, согласно которому мы живем сегодня, появилось не вчера. В григорианском календаре, которым пользуется весь цивилизованный мир, высокосный год наступает, когда номер года делится на 4 без остатка. Но есть исключения, делающие систему гениально точной. Если год делится еще и на 100, то он перестает быть высокосным — разве что делится на 400. Именно поэтому 2000 стал высокосным, а вот 1900, 1800 и 1700 — нет. А 2100-й, кстати, тоже не будет: он кратен 100, но не 400.\n\nЭта система родилась по необходимости синхронизировать календарь с тропическим годом — тем настоящим периодом, за который Земля делает полный круг вокруг Солнца. Он длится примерно 365,24219 суток. Обычный год в 365 дней отстает, и через четыре года накапливается почти целые сутки. Дополнительный день в феврале выравнивает эту разницу. Благодаря такому подходу средняя продолжительность года в григорианском календаре составляет 365,2425 дня — минимальная погрешность, всего 0,0003 суток в год. Для сравнения, предшествовавший ему юлианский календарь давал 365,25 дня и накапливал ошибку быстрее.\n\nВ практической жизни это означает, что после 28 февраля в високосном году все даты сдвигаются. 1 марта 2028 года придется на тот же день недели, что и 29 февраля, а дальше — на один день позже, чем в обычном году. Для кого-то это просто интересный факт, а для бухгалтеров, юристов или программистов реальная работа с датами. Представьте, как банки перечисляют проценты за дополнительные сутки или как авиакомпании корректируют расписания рейсов.\n\nИстория высокосного рока: от Юлия Цезаря до папы Григория XIII\n\nВсе началось в старом Риме. Юлий Цезарь в 45 году до нашей эры реформировал хаотический римский календарь и ввел юлианский — с высококачественным каждые четыре года. Тогда февраль был в последний месяц года, поэтому именно ему «подарили» дополнительный день. Римляне называли это \"bis sextus\" - \"второй шестой\", потому что день повторял 24 февраля. Отсюда и украинское «високосное», которое народно-этимологически связали с «высоким», хотя корень в латыни.\n\nНо юлианский календарь не был идеальным. За столетие накопилась погрешность в 10 дней: весеннее равноденствие сместилось с 21 марта. В 1582 году папа Григорий XIII издал указ о реформе. Отменили 10 дней сразу — 4 октября стало 15-м. И ввели новые правила для столетних лет. Так появился григорианский календарь, которым мы пользуемся до сих пор. В Украине его ввели 16 февраля 1918 по старому стилю: тот день стал 1 марта новым. Церковь разделилась: ВТО перешла на новоюлианский, еще более точный вариант, а УПЦ МП до сих пор держится юлианского.\n\nБез этих изменений декабрь мог бы стать летним месяцем через несколько сотен лет. Календарь – это не просто таблица дат, а настоящий танец человечества с Солнцем, где високосный год исполняет роль того самого точного шага, что не дает нам сбиться с ритма.\n\nПочему именно 29 февраля и как это влияет на нашу жизнь\n\nВыбор февраль не случаен. В римском календаре он был самым коротким – 28 дней, и реформа Цезаря сохранила эту традицию. Дополнительный день вставляли в конце месяца, чтобы не нарушать праздник. Сегодня это создает уникальные ситуации. Люди, рожденные 29 февраля, так называемые «леаплинги», празднуют день рождения или 28 февраля, или 1 марта. Их возраст официально считают раз в четыре года, хотя в паспорте пишут 29-е. В некоторых странах, как Тайвань или Гонконг, есть свои правила.\n\nВ повседневной жизни високосный год сдвигает все после февраля. Праздники, зарплаты, сроки аренды – все на один день «позднее». В технологиях это настоящее испытание: программы должны правильно обрабатывать 29 февраля, иначе возникают ошибки, как в легендарном Y2K или сбои в банковских системах. Финансисты перечисляют проценты за 366 дней, а спортсмены знают, что Олимпиады часто совпадают с высокосными годами, добавляя драматизма.\n\nВ Украине высокосный год имеет свою особую ауру. Его называют преступным – потому что даты «переступают» на два дня недели вперед по сравнению с обычным годом. Или касьяновым – в честь святого Касияна, чей праздник приходится на 29 февраля. По народным поверьям этот день считается самым несчастливым: взгляд Касияна «злой и завистливый», поэтому многие избегают важных дел 29 февраля.\n\nСписок высокосных лет на ближайшие десятилетия: от 2028 до 2100\n\nЧтобы не гадать, вот четкий список. После 2024-го высокосными станут соответствующие правилам годы. 2028, 2032, 2036, 2040, 2044, 2048, 2052, 2056, 2060, 2064, 2068, 2072, 2076, 2080, 2084, 2080, 2 — исключение: оно кратно 100, но не 400, поэтому февраль останется с 28 днями.\n\n| Период | Высокосные годы | Примечания |\n\n|---|---|---|\n\n| 2024-2032 | 2024, 2028, 2032 | Обычный цикл |\n\n| 2036-2064 | 2036, 2040, 2044, 2048, 2052, 2056, 2060, 2064 | Без исключений |\n\n| 2068-2096 | 2068, 2072, 2076, 2080, 2084, 2088, 2092, 2096 | Обычный цикл |\n\n| 2100+ | 2104 (первый после 2100) | 2100 – не высокосный |\n\nИсточники данных: Википедия и BBC News Украина. Эта таблица охватывает ближайшие 75 лет и показывает, как правило, работает на практике.\n\nНародные традиции и приметы в Украине: преступный год через призму верований\n\nВ украинском фольклоре высокосный год всегда воспринимали с опаской. Его звали касьяновым годом, потому что 29 февраля - день святого Касияна, которого считали суровым и завистливым. По приметам, в этот период лучше не начинать больших дел: не строить дом, не покупать недвижимость, не менять работу или не играть свадьбу. Брак, заключенный в високосный год, якобы приносит слезы, а новый бизнес – неудачи. Некоторые даже избегают рожать детей или переезжать.\n\nЭти предрассудки коренятся в древних славянских представлениях о цикле в четыре года: после трех «нормальных» лет четвертое время испытаний. Но современная жизнь показывает, что статистика не подтверждает большее несчастье в высокие годы. Это скорее способ предков справиться с непредсказуемостью. Сегодня многие в шутку говорят: «Если хочешь — делай, а приметы оставь для юмора». Главное – не бояться дополнительного дня, а использовать его с пользой.\n\nИнтересные факты о высокосных годах\n\nВ мире существует традиция, по которой женщины могут предлагать брак мужчинам именно 29 февраля, и это происходит еще из ирландских легенд. Во Франции есть газета, которая выходит только раз в четыре года – 29 февраля. А в американском городе Энтони ежевисокосного года устраивают фестиваль в честь «леаплингов». В программировании 29 февраля классическая ловушка: забыть о нем означает сбои в календарях Google или банковских системах. И еще один нюанс: добавляемые к UTC высокостные секунды — это уже другая история, связанная с вращением Земли, а не с календарем.\n\nВ Украине ПЦУ использует новоюлианский календарь, точнее григорианского в некоторых аспектах, и он совпадает с ним до 2800 года. А вот без высокосных лет через 700 лет лето в Украине могло бы наступить в декабре – представьте снег на Новый год и клубнику на Рождество!\n\nВысокосный год в современном мире: технологии, финансы и практические советы\n\nСегодня високосный год – это не только астрономия, но и экономика. Дополнительный день прибавляет миллиарды к мировому ВВП: люди работают, тратят, покупают. Банки учитывают 366 дней при расчете процентов по кредитам или депозитам. В судебной практике сроки исков могут сдвинуться. А в авиации или логистике – корректировка расписаний.\n\nСовет для каждого: если планируете важные события на 2028 год, проверьте календарь заранее. Используйте приложения типа Google Calendar — они автоматически учитываются 29 февраля. Для родившихся в этот день есть лайфхак: празднуйте дважды — и 28-го, и 1-го марта, чтобы испытать двойную радость.\n\nБудущий календарь тоже интересен. Ученые уже обсуждают, не стоит ли изменить правила из-за медленного замедления вращения Земли. Но григорианская система держится крепко — она служит нам уже более 400 лет и послужит. Высокосный год напоминает, что время — это не статическая вещь, а живой поток, требующий корректировки. И в этом есть своя красота: один дополнительный день, чтобы сделать жизнь ярче.\n\nИтак, когда 2028-й постучит в дверь, встречайте его с улыбкой. 29 февраля – это не просто дата, а напоминание о том, как человечество учится жить в гармонии с космосом. И кто знает, может, именно в этот день вас ждет что-то особенное – встреча, идея или просто лишний час сна. Календарь продолжает свой танец, а мы свое путешествие сквозь годы.",
+      "source_ref": null,
+      "published_at": 1774339714,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": null,
+      "url": "https://homester.com.ua/ru/iakyi-rik-vysokosnyi-pravyla-istoriia-ta-sekrety-kalendaria",
+      "support": "Погода\n\nКиев\n\nТернополь\n\n+4°\n\n6 км/ч\n\nЮВ\n\n100%\n\n745 мм\n\nПасмурно\n\nПерейти к содержимому\n\nBreaking\n\nТрипофобы: реакция на скопления отверстий и когда она становится проблемой\n\nВитамины для роста волос: что действительно нужно вашим волосам и когда добавки имеют смысл\n\nМаска для волос из дрожжей: пошаговый рецепт и советы\n\nСамый добрый знак Зодиака: кто он по астрологическим рейтингам и почему именно он\n\nМанго польза: что дает организму и сколько есть\n\nПн. Дек 21, 2026\n\nHomester\n\nГлавная\n\n404\n\n4\n\n4\n\nУпс, страница не найдена\n\nК сожалению, запрашиваемая страница не существует.\n\nНазад\n\nВы могли пропустить\n\nЗдоровье и Красота\n\nЧеловек\n\nТрипофобы: реакция на скопления отверстий и когда она становится проблемой\n\n21.12.2026\n\nБогданов Юрий\n\nЗдоровье и Красота\n\nВитамины для роста волос: что действительно нужно вашим волосам и когда добавки имеют смысл\n\n18.12.2026\n\nВаскевич Данило\n\nЗдоровье и Красота\n\nМаска для волос из дрожжей: пошаговый рецепт и советы\n\n18.12.2026\n\nВаскевич Данило\n\nМистика\n\nРазвлечения\n\nСамый добрый знак Зодиака: кто он по астрологическим рейтингам и почему именно он\n\n18.12.2026\n\nВаскевич Данило",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": null,
+      "url": "https://ursdo.ru/tag/grigorianskij-kalendar",
+      "support": "Запомнить правило легче, если представить его в виде трёх шагов: 1) делимость на 4, 2) исключение кратных 100, 3) включение кратных 400. Многие калькуляторы и смартфоны уже делают это автоматически, н",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-5",
+      "opened": 0,
+      "strength": "indirect"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut",
+      "support": "Что такое високосный год и почему такие годы иногда пропускают?\n\nСегодня 29 февраля, что означает, что это високосный день 2024 года. Это дата, которая существует только раз в четыре года, но что такое високосные годы? Зачем они нам нужны? И как они появились?\n\nЧто такое високосный год?\n\nВисокосные годы – это годы с 366 днями в календаре, а не с обычными 365. Они случаются каждый четвёртый год в григорианском календаре – календаре, используемом большинством мира. Дополнительный день, известный как високосный день, приходится на 29 февраля, который не существует в обычные годы без високосных. Каждый год, делящийся на четыре, например 2020 и 2024 годы, является високосным, за исключением некоторых вековых лет или лет, оканчивающихся на 00, например 1900 год. (Мы объясним это далее.)\n\nНазвание «високосный» происходит от того факта, что с марта каждая дата в високосный год двигается вперёд на один день относительно предыдущего года. Например, 1 марта 2023 года была среда, а в 2024 году она выпадает на пятницу. (Обычно та же дата перемещается вперёд на один день между последовательными годами.)\n\nДругие календари, включая еврейский, исламский, китайский и эфиопский, также имеют варианты високосных лет, но эти годы не приходят каждые четыре года и часто происходят в другое время, чем в григорианском календаре. Некоторые календари также имеют несколько високосных дней или даже укороченные високосные месяцы.\n\nКроме високосных лет и високосных дней в григорианском календаре также есть несколько високосных секунд, которые время от времени добавлялись в определенные годы – в последнее время в 2012, 2015 и 2016 годах. Однако Международное бюро весов и мер (МБВМ), ответственное за глобальное временное измерение, отменит високосные секунды с 2035 года.\n\nДля чего нужны високосные годы?\n\nЗачем нам нужны високосные годы? На первый взгляд все эти «прыжки» могут показаться глупой идеей. Но високосные годы очень важны, и без них наши годы со временем будут выглядеть совершенно иначе.\n\nВисокосные годы существуют потому, что один календарный год в григорианском календаре немного короче солнечного, или тропического года – это время, за которое Земля полностью обращается вокруг Солнца один раз. Календарный год составляет ровно 365 дней, но солнечный год составляет примерно 365,24 дня, или 365 дней, 5 часов, 48 минут и 56 секунд.\n\nЕсли бы мы не учитывали это различие, то за каждый прошедший год разрыв между началом календарного года и солнечным годом увеличивался бы на 5 часов, 48 минут и 56 секунд. Со временем это сдвинуло бы сезоны. Например, если бы мы перестали использовать високосные года, то примерно через 700 лет лето в северном полушарии началось бы в декабре, а не в июне.\n\nДобавление високосных дней каждый четвертый год в значительной степени решает эту проблему, потому что дополнительный день примерно такой же длины, что и разница, которая накапливается за это время.\n\nНасколько точна это система с високосными годами?\n\nСистема не идеальна: мы получаем около 44 дополнительных минут каждые четыре года, или один день каждые 129 лет. Чтобы решить эту проблему, мы пропускаем високосные годы каждый столетний год, за исключением тех, которые делятся на 400, например 1600 и 2000 годы. Но даже в этом случае все еще есть небольшая разница между календарными годами и солнечными годами, поэтому МБВМ экспериментировали с високосными секундами.\n\nНо в целом високосные годы означают, что григорианский календарь остается в синхронизации с нашим путешествием вокруг Солнца.\n\nЕсть ли високосные годы в юлианском календаре?\n\nВисокосные годы также существуют в юлианском календаре, по которому живет Русская православная церковь. В этом календаре каждый четвёртый год также является високосным. Однако схема определения високосного года в юлианском календаре отличается от григорианского. В юлианском календаре високосным считается каждый год, делящийся на 4 без остатка. Это означает, что в юлианском календаре нет исключений для некоторых столетных лет, как в григорианском календаре.\n\nКогда в ближайшее время пропустят високосный год?\n\nСогласно правилам григорианского календаря, в котором високосные годы добавляются каждый четвёртый год, с исключением столетий, не делящихся на 400, следующий раз, когда придется пропустить високосный год, будет в 2100 году.\n\nТаким образом, 2100 год не будет високосным, хотя обычно годы, делящиеся на 4, являются високосными. Это происходит из-за того, что 2100 год является столетным годом, который не делится на 400, поэтому он пропускается как високосный год.",
+      "source_ref": null,
+      "published_at": 1709229703,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": null,
+      "url": "https://www.karpaty.net.ua/vysokosni-roky-21-stolittya-daty-pravyla-ta-vplyv-na-kalendar",
+      "support": "Перейти до вмісту\n\nПерейти до меню\n\nВідкрити меню\n\nKarpaty.net.ua\n\nПодорожі й цікаві місця, а ще зрозуміло про закони та гроші\n\nПошук\n\nШукати:\n\nЗнайти\n\nЗакрити меню\n\nШукати:\n\nЗнайти\n\nНічого не знайдено\n\nТакої сторінки немає. Спробуйте пошук.\n\nШукати:\n\nЗнайти",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva",
+      "support": "17 октября 2025 г.\n\nВечный календарь в часах: Что это такое и почему это вершина часового искусства?\n\nВ мире высокого часового искусства есть усложнения, которые не просто показывают время, а демонстрируют интеллектуальную мощь и техническое превосходство мануфактуры. Среди них вечный календарь (англ. Perpetual Calendar) занимает особое место. Это не просто функция, а мини-компьютер, созданный из шестеренок и рычагов, который способен учитывать даже високосные годы. Давайте разберемся, как работает этот механический гений и почему он стоит целого состояния.\n\nЧто такое вечный календарь?\n\nПроще говоря, вечный календарь — это механизм, который автоматически учитывает разную продолжительность месяцев, включая февраль с его 28 или 29 днями в високосный год. Владельцу таких часов не требуется вручную корректировать дату в конце месяца с 30 или 31 дня на 1-е число следующего месяца. Механизм делает это за него с ювелирной точностью.\n\nПредставьте: вы носите часы с 28 февраля 2024 года (високосный год). 1 марта они автоматически покажут правильную дату. То же самое произойдет 28 февраля 2025 года. Механизм будет безошибочно работать вплоть до 28 февраля 2100 года. Почему до этой даты? Здесь кроется еще один удивительный нюанс.\n\nМагия механики: как это работает?\n\nВ основе вечного календаря лежит сложная система шестеренок, рычагов и кулачков. Главный секрет — специальная «программная» шестерня с 48 зубцами, которая совершает один полный оборот за 4 года. Эта шестерня «помнит» цикл из 1461 дня (4 года), точно зная, в каком году 365 дней, а в каком — 366.\n\nКаждый день в полночь механизм срабатывает, продвигая дату. Когда подходит конец месяца, специальный рычаг натыкается на выступы кулачка, который «сообщает» механизму, сколько дней в текущем месяце: 28, 29, 30 или 31. Это чистая механика, рассчитанная с математической точностью без единой электронной схемы.\n\nПочему это вершина часового искусства?\n\nНевероятная сложность. Создание и сборка механизма вечного календаря требуют от часовщика высочайшей квалификации. Количество деталей исчисляется сотнями, и каждая должна быть идеально подогнана. Долгосрочная точность. В отличие от простых календарей или даже однолетних календарей (Annual Calendar), вечный календарь не потребует вашего вмешательства десятилетиями. Он рассчитан на 100 лет и более. Интеллектуальная ценность. Это не просто инструмент, а демонстрация победы человеческого гения над временем и пространством. Носить на запястье механизм, который «понимает» григорианский календарь, — это уникальное ощущение.\n\nВечный календарь и вековой вызов\n\nПочему же механизм нужно корректировать в 2100 году? Согласно григорианскому календарю, год, который делится на 100, но не делится на 400, не считается високосным. Год 2100 не будет високосным, но механизм, запрограммированный на 4-летний цикл, этого «не знает» и покажет 29 февраля. Владельцу часов в 2100 году придется вручную пропустить эту дату. Эта небольшая «ошибка» лишь подчеркивает, что мы имеем дело с творением человеческих рук, а не бездушной машиной.\n\nЧасы с вечным календарем от таких мануфактур, как Patek Philippe, Audemars Piguet или Vacheron Constantin, — это больше, чем аксессуар. Это наследие, которое передается из поколения в поколение, настоящая машина времени на вашем запястье.\n\nГотовы прикоснуться к вершине часового искусства? Исследуйте коллекцию часов с вечным календарем и другими сложными усложнениями в каталоге Dream Watch. Наши эксперты помогут вам выбрать механический шедевр, который будет верным спутником на протяжении всей жизни.",
+      "source_ref": null,
+      "published_at": 1760730679,
+      "published_at_source": null,
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-51429dc9aa1541ba",
+      "claim_part": "c1",
+      "url": "https://www.kakras.ru/mobile/txt/Leap-years.html",
+      "support": "Високосные года: список на XX и XXI век (1904–2096)\n\n2026 и 2027 годы — не високосные, в каждом по 365 дней. Последний високосный год был 2024, следующий — 2028 (366 дней, есть 29 февраля). Правило: год високосный, если его номер делится на 4; вековые годы (кратные 100) — только если делятся на 400. Поэтому 2000 год — високосный, а 1900 и 2100 — нет.\n\nВисокосный или нет: годы с 2024 по 2032\n\n| Год | Високосный | Дней в году | 29 февраля |\n\n|---|---|---|---|\n\n| 2024 | да | 366 | четверг, 29.02.2024 |\n\n| 2025 | нет | 365 | — |\n\n| 2026 | нет | 365 | — |\n\n| 2027 | нет | 365 | — |\n\n| 2028 | да | 366 | вторник, 29.02.2028 |\n\n| 2029 | нет | 365 | — |\n\n| 2030 | нет | 365 | — |\n\n| 2031 | нет | 365 | — |\n\n| 2032 | да | 366 | воскресенье, 29.02.2032 |\n\nПроверка делением: 2026 / 4 = 506,5 и 2027 / 4 = 506,75, остаток есть, поэтому оба года невисокосные. 2028 / 4 = 507 без остатка, поэтому в 2028 году 366 дней.\n\nПо восточному календарю счёт другой: 2026 — год Лошади, 2027 — Козы, 2028 — Обезьяны. Восточный год начинается не 1 января, а в конце января или в феврале, и високосность на него не влияет.\n\nПроверить год: високосный или нет\n\nВведите любой год — узнаете, високосный ли он, и когда ближайший следующий високосный:\n\nПример: 2026 — невисокосный год (365 дней). Ближайший следующий високосный — 2028.\n\nКак посчитать в уме\n\nДостаточно проверить две последние цифры года: 100 делится на 4 без остатка, поэтому результат зависит только от них. 26 на 4 не делится, значит 2026 год невисокосный; 28 делится (4 × 7), значит 2028 високосный. Приём не работает для вековых годов, оканчивающихся на 00: их проверяют делением на 400.\n\nСколько длится високосный год\n\nВисокосный год длится 366 дней, то есть 52 недели и 2 дня; в невисокосном 365 дней, или 52 недели и 1 день. Почему в календаре с номерами недель бывает и 53-я неделя — в справке «сколько недель в году». Идёт он как обычный календарный год, с 1 января по 31 декабря: високосным называется весь год целиком, а не февраль и не отдельный период внутри года. Последний високосный, 2024-й, закончился 31 декабря 2024 года. Следующий, 2028-й, начнётся 1 января 2028 года и закончится 31 декабря 2028-го.\n\n2026 год невисокосный: 29 февраля в нём нет, заканчивается он 31 декабря 2026 года, как любой обычный год.\n\nИз-за лишнего дня после високосного года день недели у любой даты сдвигается сразу на два: 1 января 2024 года было понедельником, 1 января 2025-го — средой. После обычного года сдвиг всего на один день: 1 января 2026 года — четверг. Любую дату можно проверить в определителе «день недели по дате».\n\nВисокосные годы XXI века (2000–2096)\n\nВсего 25 годов — каждый четвёртый, без исключений: 2000 делится на 400, поэтому тоже високосный.\n\nУже прошли: 2000, 2004, 2008, 2012, 2016, 2020, 2024.\n\nБудущие: 2028, 2032, 2036, 2040, 2044, 2048, 2052, 2056, 2060, 2064, 2068, 2072, 2076, 2080, 2084, 2088, 2092, 2096.\n\nСледующий вековой год, 2100, високосным не будет: он делится на 100, но не делится на 400. Из-за этого между 2096 и 2104 годами будет самый долгий перерыв между високосными годами — восемь лет вместо четырёх. Такой же разрыв уже был в прошлый раз: между 1896 и 1904 годами.\n\nСписки XXI века расходятся из-за счёта веков. Здесь век отсчитывается по круглым сотням, 2000–2099, и високосных лет получается 25. По строгому счёту (2001–2100) 2000 год относится к XX веку, тогда в XXI веке високосных лет 24: с 2004 по 2096.\n\nВисокосные годы XX века\n\nВ XX веке было 24 високосных года. 1900 год — не високосный: он вековой и на 400 не делится.\n\n1904, 1908, 1912, 1916, 1920, 1924, 1928, 1932, 1936, 1940, 1944, 1948, 1952, 1956, 1960, 1964, 1968, 1972, 1976, 1980, 1984, 1988, 1992, 1996.\n\nЧастые вопросы\n\nКакие года високосные с 2000 по 2030?\n\nС 2000 по 2030 год високосные: 2000, 2004, 2008, 2012, 2016, 2020, 2024 и 2028. Все они делятся на 4; 2000 год — вековой, но делится на 400, поэтому тоже високосный.\n\n2026 год високосный или нет?\n\nНет, 2026 год — не високосный: 2026 не делится на 4 без остатка (2026 / 4 = 506,5). В нём 365 дней, февраль — 28 дней.\n\n2027 год високосный или нет?\n\nНет, 2027 год — не високосный, в нём 365 дней. На 4 без остатка 2027 не делится. Ближайший високосный — 2028.\n\nКогда следующий високосный год?\n\nСледующий високосный год — 2028: в нём 366 дней, есть 29 февраля. Затем — 2032, 2036 и далее каждые четыре года.\n\nКогда был последний високосный год?\n\nПоследний високосный год был 2024 — 366 дней, включая 29 февраля. Текущий 2026 год — невисокосный, в нём 365 дней.\n\nКак определить, високосный ли год?\n\nГод високосный, если его номер делится на 4 без остатка. Исключение — вековые годы (кратные 100): они високосные, только когда делятся на 400. Поэтому 2000 год — високосный (2000 / 400 = 5), а 1900 и 2100 — нет. Для остальных лет достаточно деления на 4: 2024 и 2028 — високосные, 2025, 2026 и 2027 — нет.\n\nПочему в високосном году 366 дней?\n\nАстрономический (тропический) год — полный оборот Земли вокруг Солнца — длится примерно 365,2422 суток, то есть почти на 6 часов дольше календарных 365 дней. За четыре года набегают почти целые сутки, поэтому ещё в юлианском календаре каждый четвёртый год удлинили на один день — 29 февраля. Поправка «+1 день раз в 4 года» оказалась чуть великовата, и григорианская реформа её уточнила: вековые годы, не кратные 400, високосными не считаются. В итоге средняя длина календарного года (365,2425 суток) почти совпала с астрономической.\n\nИстория високосного календаря и приметы\n\nВисокосные годы «европейского» календаря\n\nИнтервал действительного астрономического (определяемого по движению Солнца) времени между двумя весенними равноденствиями – составляет 365 суток 5 часов 48 минут 46 секунд (365,2422 суток). В юлианском календаре его округлили до 365 суток и 6 часов.\n\nТогда, по прошествии четырёх лет, считая по 365 сут. – накопится отставание в одни сутки (6 * 4 = 24 ч).\n\nПоэтому, каждый четвёртый год (из данного правила есть исключения) в Григорианском календаре – является високосным, имея длительность в 366 суток, за счёт дополнительного, вставного 29-го дня в феврале месяце.\n\nПростые, невисокосные годы (их продолжительность равна 365 суток, а в феврале – 28 дней) – это годы, не кратные четырём, а также вековые годы, кратные 100, но не делящиеся без остатка ещё и на 400. Например, невисокосными были 1700, 1800 и 1900.\n\nСлово «високосный» – от латинского bis sextus, «второй шестой». В римском календаре дни отсчитывали не от начала месяца, а до календ, нон и ид: 24 февраля было шестым днём до мартовских календ. Дополнительные сутки Цезарь распорядился вставлять рядом с этим днём, и они получили название «второй шестой». В феврале лишний день оказался потому, что римский год начинался в марте и февраль был последним месяцем: сутки приписывали в конец года.\n\nЮлианское правило «плюс один день раз в четыре года» даёт среднюю длину года 365,25 суток – на 11 минут больше астрономической; из этой разницы целые сутки набегают примерно за 128 лет. Григорианская поправка сократила расхождение до половины минуты в год (средний год – 365,2425 суток), и теперь сутки накопятся только за три с лишним тысячи лет.\n\nТаблица\n\nВисокосные годы «по гражданскому новому стилю» в исторических датах (после перехода с, уже устаревшего, Юлианского, на более точный – Григорианский календарь, и прибавки почти двух недель (13 суток), в 1918-м году), на XX и XXI век, в России:\n\n1920 1924 1928 1932 1936\n\n1940 1944 1948 1952 1956\n\n1960 1964 1968 1972 1976\n\n1980 1984 1988 1992 1996\n\n2000 2004 2008 2012 2016\n\n2020 2024 2028 2032 2036\n\n2040 2044 2048 2052 2056\n\n2060 2064 2068 2072 2076\n\n2080 2084 2088 2092 2096\n\nСкачать таблицу високосных годов, в виде картинки для вывода на принтер или размещения на рабочем столе, бесплатно.\n\nВисокосы считались опасными и самыми тяжелыми годами, сулящими войны, неурожай, природные и техногенные катастрофы.\n\nВ особенности – Касьянов день (29 февраля), в который, даже, рекомендовалось сидеть дома и отказаться от всех работ.\n\nТакое отношение было не случайным, учитывая условия жизни простого народа.\n\nК этому времени, в конце зимы, у сельского населения заканчивались съестные припасы и из-за постоянного авитаминоза и недоедания – люди чаще болели.\n\n\"Лишний день\", 29 февраля – вызывал суеверный страх, тревожные ожидания и предрассудки.\n\nТаким суевериям и приметам можно не удивляться, ведь уровень образования, для большинства населения, вплоть до начала двадцатого века – зачастую, ограничивался одним или двумя классами церковно-приходских школ или тремя-четырьмя – в уездных начальных училищах.\n\nКак известно из истории и что подтверждают научные данные – сильные землетрясения и извержения вулканов, максимумы солнечной активности и социальные потрясения, далеко не всегда случались в високосные годы. Чёткой закономерности учёные не установили.\n\nК примеру, революции – чаще случались в период увеличения количества вспышек на Солнце, вне зависимости от календарных дат.\n\nКак правильно переводить даты в истории Западной Европы из старого\n\nв «новый стиль»?\n\nЕсли историческое событие произошло в XVI–XVII веках, нужно прибавить 10 дней, если в XVIII веке – 11 дн., в XIX в. – 12, в XX и XXI – 13 д. Применяя данное правило вычисления, следует помнить, что в разных странах, переход на григорианский календарь мог происходить в разное время.\n\nВ о с т о ч н ы й к а л е н д а р ь (на 1900-2043)\n\nП р а з д н и к и и п р и м е т ы (по месяцам года)\n\nСтраница обновлена: 24 ноября 2026",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797889230,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889615,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 17282,
+      "in_chars": 2421,
+      "out_chars": 234
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 91190,
+      "in_chars": 7850,
+      "out_chars": 2248
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 66885,
+      "in_chars": 132597,
+      "out_chars": 27698
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 110099,
+      "in_chars": 128506,
+      "out_chars": 1804
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 83478,
+      "in_chars": 102013,
+      "out_chars": 455
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 9351,
+      "in_chars": 150853,
+      "out_chars": 1545
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 96886,
+      "in_chars": 136399,
+      "out_chars": 12939
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 11190,
+      "in_chars": 154462,
+      "out_chars": 1519
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "0adc8987d70b4d1f87ed5e241df09efd",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 69780,
+      "in_chars": 137444,
+      "out_chars": 8647
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "2100 год високосный или нет григорианский календарь правило 100 400",
+      "status": "ok",
+      "out_chars": 4497,
+      "duration_ms": 815,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 816.0
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 816.0,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "почему год 2100 не високосный хотя делится на 4 правило столетий",
+      "status": "ok",
+      "out_chars": 4319,
+      "duration_ms": 620,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 620.3
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 620.3,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "2100 год 365 дней не високосный опровержение календарь",
+      "status": "ok",
+      "out_chars": 5639,
+      "duration_ms": 583,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 583.7
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 583.7,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://zaytsev.io/blog/calendars",
+      "status": "ok",
+      "chars": 14818,
+      "duration_ms": 551
+    },
+    {
+      "url": "https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html",
+      "status": "ok",
+      "chars": 134819,
+      "duration_ms": 1556
+    },
+    {
+      "url": "https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku",
+      "status": "ok",
+      "chars": 193595,
+      "duration_ms": 1832
+    },
+    {
+      "url": "https://homester.com.ua/ru/iakyi-rik-vysokosnyi-pravyla-istoriia-ta-sekrety-kalendaria",
+      "status": "ok",
+      "chars": 93471,
+      "duration_ms": 999
+    },
+    {
+      "url": "https://ursdo.ru/tag/grigorianskij-kalendar",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8002
+    },
+    {
+      "url": "https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut",
+      "status": "ok",
+      "chars": 158825,
+      "duration_ms": 2326
+    },
+    {
+      "url": "https://www.karpaty.net.ua/vysokosni-roky-21-stolittya-daty-pravyla-ta-vplyv-na-kalendar",
+      "status": "ok",
+      "chars": 45824,
+      "duration_ms": 1597
+    },
+    {
+      "url": "https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva",
+      "status": "ok",
+      "chars": 228540,
+      "duration_ms": 381
+    },
+    {
+      "url": "https://www.kakras.ru/mobile/txt/Leap-years.html",
+      "status": "ok",
+      "chars": 21845,
+      "duration_ms": 801
+    },
+    {
+      "url": "https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD",
+      "status": "ok",
+      "chars": 76307,
+      "duration_ms": 3257
+    },
+    {
+      "url": "https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4",
+      "status": "ok",
+      "chars": 246957,
+      "duration_ms": 334
+    },
+    {
+      "url": "https://www.mega-calculator.com/ru/everyday-life/days-in-year",
+      "status": "ok",
+      "chars": 123216,
+      "duration_ms": 173
+    },
+    {
+      "url": "https://buildingclub.ru/skolko-dnej-v-godu",
+      "status": "ok",
+      "chars": 143804,
+      "duration_ms": 1620
+    },
+    {
+      "url": "https://calculatorov.ru/kalkulyator-dney-v-godu",
+      "status": "ok",
+      "chars": 16880,
+      "duration_ms": 881
+    },
+    {
+      "url": "https://www.karpaty.net.ua/ru/skilky-dniv-v-roczi-365-chy-366",
+      "status": "ok",
+      "chars": 45995,
+      "duration_ms": 1560
+    },
+    {
+      "url": "https://www.kakras.ru/mobile/txt/Leap-years.html",
+      "status": "ok",
+      "chars": 21845,
+      "duration_ms": 725
+    },
+    {
+      "url": "https://homester.com.ua/ru/iakyi-rik-vysokosnyi-pravyla-istoriia-ta-sekrety-kalendaria",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 765
+    },
+    {
+      "url": "https://www.karpaty.net.ua/vysokosni-roky-21-stolittya-daty-pravyla-ta-vplyv-na-kalendar",
+      "status": "ok",
+      "chars": 45824,
+      "duration_ms": 1404
+    },
+    {
+      "url": "https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 1753
+    },
+    {
+      "url": "https://ursdo.ru/tag/grigorianskij-kalendar",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4001
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "2100 год високосный или нет григорианский календарь правило 100 400",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "почему год 2100 не високосный хотя делится на 4 правило столетий",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "2100 год 365 дней не високосный опровержение календарь",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 9,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 20,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797889026,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\n• В 2024 году было 366 дней, значит в 2100 тоже будет 366 дней, ведь 2100 делится на четыре — не подтверждается: <a href=\"https://zaytsev.io/blog/calendars\">zaytsev.io</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://velskoe.ru/duhovnaya-zhizn/v-kakom-godu-v-rossii-byl-vveden-grigorianskij-kalendar.html\">velskoe.ru</a> — пересказ, <a href=\"https://visnyk-nanu.org.ua/ru/koly-bude-vysokosnyj-rik-tochni-daty-pravyla-grygorianskogo-kalendarya-ta-chomu-29-lyutogo-ryatuye-nashi-pory-roku\">visnyk-nanu.org.ua</a> — пересказ, <a href=\"https://gazetabalakovo.ru/chto-takoe-visokosnyj-god-i-pochemu-takie-gody-inogda-propuskajut\">gazetabalakovo.ru</a> — пересказ, <a href=\"https://dream-watch.pl/ru/news/vechnyj-kalendar-v-chasah-chto-eto-takoe-i-pochemu-eto-vershina-chasovogo-iskusstva\">dream-watch.pl</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.kakras.ru/mobile/txt/Leap-years.html\">kakras.ru</a> — пересказ, <a href=\"https://zhukovskymuseum.ru/%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4-%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B1%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D0%B8-%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D0%BD\">zhukovskymuseum.ru</a> — пересказ, <a href=\"https://ru.miniwebtool.com/%D1%8D%D1%82%D0%BE-%D0%B2%D0%B8%D1%81%D0%BE%D0%BA%D0%BE%D1%81%D0%BD%D1%8B%D0%B9-%D0%B3%D0%BE%D0%B4\">ru.miniwebtool.com</a> — пересказ, <a href=\"https://www.mega-calculator.com/ru/everyday-life/days-in-year\">mega-calculator.com</a> — пересказ, <a href=\"https://buildingclub.ru/skolko-dnej-v-godu\">buildingclub.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

@@ -1,0 +1,1948 @@
+{
+  "case_id": "A7",
+  "run_id": "vtsim-20261221T214655Z-p0-fc-A7-a606b9",
+  "run_dir": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/out_diag/vtsim-20261221T214655Z-p0-fc-A7-a606b9",
+  "started_at": "2026-12-21T21:46:55.441373+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/code",
+    "commit": "85d3dc83ed62600b26d3327ba70687664aba4fc3",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [
+    {
+      "tool": "execute_web_search",
+      "argument_keys": [
+        "query"
+      ],
+      "args_fingerprint": "b2b0d6a5d7dcc8e2",
+      "chat_id": -1005778012842,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "status": "ok",
+      "out_chars": 6307,
+      "duration_ms": 726
+    },
+    {
+      "tool": "execute_web_search",
+      "argument_keys": [
+        "query"
+      ],
+      "args_fingerprint": "a21c0105b19cdee9",
+      "chat_id": -1005778012842,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "status": "ok",
+      "out_chars": 5065,
+      "duration_ms": 573
+    },
+    {
+      "tool": "execute_web_search",
+      "argument_keys": [
+        "query"
+      ],
+      "args_fingerprint": "d76727f72c10f31c",
+      "chat_id": -1005778012842,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "status": "ok",
+      "out_chars": 5231,
+      "duration_ms": 633
+    },
+    {
+      "tool": "execute_web_search",
+      "argument_keys": [
+        "query"
+      ],
+      "args_fingerprint": "e9c033994095ac91",
+      "chat_id": -1005778012842,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "status": "ok",
+      "out_chars": 5864,
+      "duration_ms": 648
+    }
+  ],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T22:02:35.668214+00:00",
+  "delivered": {
+    "raw_text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+    "visible_text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+    "chunks": [
+      "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797890555,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+        "content_ref": null,
+        "content_hash": "9bbe9ad6c4d6b29c25670bc248b7bbc9f2480351d28c6a924bdf6309ee41fdd4",
+        "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797890555
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-ea97321b0f17409f",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "d3a7ea07869839a217c9eeaf4411440ff6055d2352629fef0ec82a48bd9e1aca",
+      "claim_text": "Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. Официальный курс доллара Банка России сегодня совпадает с курсом на 1 января 2024 года; необходимо проверить это и вычислить разницу. Проверь и посчитай разницу",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797889615,
+      "original_published_at": 1797889615,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797889680,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "insufficient_evidence",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": 1704067200,
+        "precision": "interval",
+        "to": 1797811200
+      },
+      "verdict_text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду",
+      "verdict_uncertainty": {
+        "summary": "Отсутствуют данные курса на обе даты в предоставленной базе выдержек. Дата сообщения и дата анализа совпадают (21.12.2026), поэтому «сегодня» не является перепостом старого события. 1 января 2024 года — государственный праздник в РФ, возможно нерабочий день ЦБ, что требует уточнения источника, но это выходит за рамки представленных данных. basis: оценка только по предоставленным выдержкам без внешних URL.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. "
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\n"
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Отдельная засада с самой датой. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\n"
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "И в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Только опубликованы они не в 2026 году, а годами раньше. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\n"
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Сухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду"
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "официальный курс доллара США Банк России 21 декабря 2026 года сайт cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "архив официальных курсов валют Банка России 1 января 2024 года доллар cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "курс доллара Банка России 21 декабря 2026 отличается от курса 1 января 2024 опровержение",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797890555,
+      "updated_at": 1797890555,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554?from=newsfeed",
+      "support": "Таким образом, доллар подорожал на 16,06 коп., евро — на 23,03 коп., а юань подешевел на 2,67 коп. [...] Официальные курсы ЦБ доллара и евро используются для расчетов по контрактам на срочном рынке Мо. ## Что будет с курсом доллара: мнения экспертов В следующем году рынок в среднем ожидает снижения цен на нефть до $60 за баррель и роста курса доллара до ₽88. Год назад прогнозы по нефти тоже были в",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-1",
+      "opened": 0,
+      "strength": "indirect"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://www.interfax.ru/business/592610",
+      "support": "ЦБ установил курсы доллара и евро на 21 декабря\n\nМосква. 20 декабря. INTERFAX.RU - Официальный курс доллара США по отношению к рублю, объявленный Банком России с 21 декабря, составляет 58,7170 рубля, сообщает пресс-служба Банка России. Таким образом, стоимость рубля, выраженная в долларах, по сравнению с предыдущим днем снизилась на 0,18%.\n\nОфициальный курс евро по отношению к рублю, объявленный Банком России с 21 декабря, составляет 69,5033 руб./EUR1. Таким образом, стоимость рубля, выраженная в евро, по сравнению с предыдущим днем снизилась на 0,47%.",
+      "source_ref": null,
+      "published_at": 1513760580,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://www.rbc.ru/quote/28/11/2026/6b08d01dcacc272b11dd9cd2?from=main_lines_13",
+      "support": "Однако внимание инвесторов будет приковано именно к сигналу регулятора. По мнению экспертов, ЦБ сохранит его жестким. [...] «Более жесткая позиция Банка России и любые намеки на возможное повышение кл",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-11",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554",
+      "support": "Официальные курсы ЦБ доллара и евро используются для расчетов по контрактам на срочном рынке Московской биржи, в том числе по фьючерсным контрактам на пары доллар/рубль (Si), евро/рубль (Eu), доллар/ю",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-2",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://banki24.by/currencies/cbrf/usd/2026-12-21",
+      "support": "На странице представлен официальный курс Доллара, который установил Центральный банк Российской Федерации на 21 декабря 2026г. С помощью архива курса Доллара в России вы всегда сможете получить информацию о курсах на любую дату. Так же на этой странице вы можете увидеть график курса Доллара к российскому рублю. На графике наглядно представлено изменение курса Доллара Центробанка во времени.\n\nСайт обрабатывает cookie для обеспечения удобства пользователей и улучшения работы сайта в соотвествии с политикой обработки cookie-файлов.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://cbr.ru/currency_base/dynamics?UniDbQuery.Posted=True&UniDbQuery.mode=1&UniDbQuery.date_req1=&UniDbQuery.date_req2=&UniDbQuery.VAL_NM_RQ=R01235&UniDbQuery.From=01.01.2024&UniDbQuery.To=31.01.2024",
+      "support": "Оставаясь на www.cbr.ru, вы принимаете пользовательское соглашение",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-4",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://kurs.vip/currencies/cbr/usd/2024-01-01",
+      "support": "Тут вы видите официальный курс доллара Центробанка России на дату 01 января 2024г.\n\nНа графике курса доллара к рублю наглядно представлено изменение котировок доллара ЦБ от нескольких дней до нескольких лет.\n\nВ нашем архиве курса доллара вы всегда найдете курс USD к российскому рублю по историческим данным Банка России (ЦБРФ) на любую заданную дату. Для этого выберите искомую дату в календаре вверху страницы.\n\nСайт обрабатывает cookie для обеспечения удобства пользователей и улучшения работы сайта в соотвествии с политикой обработки cookie-файлов.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://cbr.ru/currency_base/daily?UniDbQuery.Posted=True&UniDbQuery.To=27.01.2024",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 27.01.2024 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 58,8567 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 52,6564 |\n\n| 051 | AMD | 100 | Армянских драмов | 22,1788 |\n\n| 764 | THB | 10 | Батов | 25,0899 |\n\n| 933 | BYN | 1 | Белорусский рубль | 28,1116 |\n\n| 975 | BGN | 1 | Болгарский лев | 49,8557 |\n\n| 986 | BRL | 1 | Бразильский реал | 18,1836 |\n\n| 410 | KRW | 1000 | Вон | 66,9879 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 11,4764 |\n\n| 980 | UAH | 10 | Гривен | 23,8185 |\n\n| 208 | DKK | 1 | Датская крона | 13,0779 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 24,3746 |\n\n| 840 | USD | 1 | Доллар США | 89,5159 |\n\n| 704 | VND | 10000 | Донгов | 37,2424 |\n\n| 978 | EUR | 1 | Евро | 97,0945 |\n\n| 818 | EGP | 10 | Египетских фунтов | 28,9762 |\n\n| 985 | PLN | 1 | Злотый | 22,1612 |\n\n| 392 | JPY | 100 | Иен | 60,6476 |\n\n| 356 | INR | 10 | Индийских рупий | 10,7677 |\n\n| 124 | CAD | 1 | Канадский доллар | 66,3277 |\n\n| 634 | QAR | 1 | Катарский риал | 24,5923 |\n\n| 981 | GEL | 1 | Лари | 33,4401 |\n\n| 498 | MDL | 10 | Молдавских леев | 50,4676 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 54,6584 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 25,5760 |\n\n| 578 | NOK | 10 | Норвежских крон | 85,6063 |\n\n| 946 | RON | 1 | Румынский лей | 19,5398 |\n\n| 360 | IDR | 10000 | Рупий | 56,7742 |\n\n| 710 | ZAR | 10 | Рэндов | 47,3238 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 119,3068 |\n\n| 941 | RSD | 100 | Сербских динаров | 82,8457 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 66,8179 |\n\n| 417 | KGS | 10 | Сомов | 10,0219 |\n\n| 972 | TJS | 10 | Сомони | 81,7407 |\n\n| 398 | KZT | 100 | Тенге | 20,0695 |\n\n| 949 | TRY | 10 | Турецких лир | 29,5961 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 72,1204 |\n\n| 348 | HUF | 100 | Форинтов | 25,1393 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 113,6852 |\n\n| 203 | CZK | 10 | Чешских крон | 39,3823 |\n\n| 752 | SEK | 10 | Шведских крон | 85,9119 |\n\n| 756 | CHF | 1 | Швейцарский франк | 103,4866 |\n\n| 156 | CNY | 1 | Юань | 12,4375 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 26.01.2024",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://cbr.ru/currency_base/daily?unidbquery.posted=True&unidbquery.to=17.01.2024",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 17.01.2024 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 57,9776 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 51,5563 |\n\n| 051 | AMD | 100 | Армянских драмов | 21,6084 |\n\n| 764 | THB | 10 | Батов | 24,9402 |\n\n| 933 | BYN | 1 | Белорусский рубль | 27,8408 |\n\n| 975 | BGN | 1 | Болгарский лев | 49,0463 |\n\n| 986 | BRL | 1 | Бразильский реал | 17,9742 |\n\n| 410 | KRW | 1000 | Вон | 65,8100 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 11,2208 |\n\n| 980 | UAH | 10 | Гривен | 23,1474 |\n\n| 208 | DKK | 1 | Датская крона | 12,8607 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 23,8654 |\n\n| 840 | USD | 1 | Доллар США | 87,6457 |\n\n| 704 | VND | 10000 | Донгов | 36,5388 |\n\n| 978 | EUR | 1 | Евро | 95,6007 |\n\n| 818 | EGP | 10 | Египетских фунтов | 28,3708 |\n\n| 985 | PLN | 1 | Злотый | 21,7171 |\n\n| 392 | JPY | 100 | Иен | 60,0930 |\n\n| 356 | INR | 10 | Индийских рупий | 10,5433 |\n\n| 124 | CAD | 1 | Канадский доллар | 65,2320 |\n\n| 634 | QAR | 1 | Катарский риал | 24,0785 |\n\n| 981 | GEL | 1 | Лари | 32,9718 |\n\n| 498 | MDL | 10 | Молдавских леев | 49,5638 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 54,0511 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 25,0416 |\n\n| 578 | NOK | 10 | Норвежских крон | 84,7875 |\n\n| 946 | RON | 1 | Румынский лей | 19,1684 |\n\n| 360 | IDR | 10000 | Рупий | 56,3457 |\n\n| 710 | ZAR | 10 | Рэндов | 46,4848 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 117,0990 |\n\n| 941 | RSD | 100 | Сербских динаров | 81,6171 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 65,5442 |\n\n| 417 | KGS | 100 | Сомов | 98,1295 |\n\n| 972 | TJS | 10 | Сомони | 80,0352 |\n\n| 398 | KZT | 100 | Тенге | 19,4177 |\n\n| 949 | TRY | 10 | Турецких лир | 29,1453 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 70,6307 |\n\n| 348 | HUF | 100 | Форинтов | 25,0861 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 111,5817 |\n\n| 203 | CZK | 10 | Чешских крон | 38,8174 |\n\n| 752 | SEK | 10 | Шведских крон | 85,0582 |\n\n| 756 | CHF | 1 | Швейцарский франк | 101,8426 |\n\n| 156 | CNY | 1 | Юань | 12,1217 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 16.01.2024",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://cbr.ru/currency_base/daily?unidbquery.posted=True&unidbquery.to=12.01.2024",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 12.01.2024 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 59,6614 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 52,2246 |\n\n| 051 | AMD | 100 | Армянских драмов | 21,9209 |\n\n| 764 | THB | 10 | Батов | 25,3504 |\n\n| 933 | BYN | 1 | Белорусский рубль | 28,0635 |\n\n| 975 | BGN | 1 | Болгарский лев | 49,6876 |\n\n| 986 | BRL | 1 | Бразильский реал | 18,1565 |\n\n| 410 | KRW | 1000 | Вон | 67,6227 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 11,3764 |\n\n| 980 | UAH | 10 | Гривен | 23,2460 |\n\n| 208 | DKK | 1 | Датская крона | 13,0301 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 24,1748 |\n\n| 840 | USD | 1 | Доллар США | 88,7818 |\n\n| 704 | VND | 10000 | Донгов | 37,1037 |\n\n| 978 | EUR | 1 | Евро | 97,5401 |\n\n| 818 | EGP | 10 | Египетских фунтов | 28,7386 |\n\n| 985 | PLN | 1 | Злотый | 22,3744 |\n\n| 392 | JPY | 100 | Иен | 61,0058 |\n\n| 356 | INR | 10 | Индийских рупий | 10,6581 |\n\n| 124 | CAD | 1 | Канадский доллар | 66,3442 |\n\n| 634 | QAR | 1 | Катарский риал | 24,3906 |\n\n| 981 | GEL | 1 | Лари | 33,0302 |\n\n| 498 | MDL | 10 | Молдавских леев | 50,0563 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 55,3732 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 25,3662 |\n\n| 578 | NOK | 10 | Норвежских крон | 86,0656 |\n\n| 946 | RON | 1 | Румынский лей | 19,5766 |\n\n| 360 | IDR | 10000 | Рупий | 57,0284 |\n\n| 710 | ZAR | 10 | Рэндов | 47,6607 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 118,6178 |\n\n| 941 | RSD | 100 | Сербских динаров | 83,1544 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 66,7733 |\n\n| 417 | KGS | 100 | Сомов | 99,3974 |\n\n| 972 | TJS | 10 | Сомони | 81,0497 |\n\n| 398 | KZT | 100 | Тенге | 19,5839 |\n\n| 949 | TRY | 10 | Турецких лир | 29,6526 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 71,4943 |\n\n| 348 | HUF | 100 | Форинтов | 25,6498 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 113,0725 |\n\n| 203 | CZK | 10 | Чешских крон | 39,5870 |\n\n| 752 | SEK | 10 | Шведских крон | 86,7917 |\n\n| 756 | CHF | 1 | Швейцарский франк | 104,3387 |\n\n| 156 | CNY | 1 | Юань | 12,3630 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 11.01.2024",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-ea97321b0f17409f",
+      "claim_part": null,
+      "url": "https://www.interfax.ru/amp/643264",
+      "support": "ЦБ установил официальные курсы доллара и евро на 21 декабря\n\nМосква. 20 декабря. INTERFAX.RU - Официальный курс доллара США по отношению к рублю, объявленный Банком России с 21 декабря, составляет 67,3710 руб./$1, сообщает пресс-служба Банка России. Таким образом, стоимость рубля, выраженная в долларах, по сравнению с предыдущим днем снизилась на 0,38%.\n\nОфициальный курс евро по отношению к рублю, объявленный Банком России с 21 декабря, составляет 76,9377 руб./EUR1. Таким образом, стоимость рубля, выраженная в евро, по сравнению с предыдущим днем снизилась на 0,60%.",
+      "source_ref": null,
+      "published_at": 1545299760,
+      "published_at_source": null,
+      "retrieved_at": 1797890061,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797890555,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": ""
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 64711,
+      "in_chars": 2479,
+      "out_chars": 316
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "tool_calls",
+      "response_kind": "tool_calls",
+      "tool_call_names": [
+        "execute_web_search",
+        "execute_web_search",
+        "execute_web_search",
+        "execute_web_search"
+      ],
+      "tool_calls_count": 4,
+      "status": "ok",
+      "duration_ms": 73361,
+      "in_chars": 7957,
+      "out_chars": 0
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "tool",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "execute_web_search,execute_web_search,execute_web_search,execute_web_search",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 89945,
+      "in_chars": 30424,
+      "out_chars": 3524
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 206826,
+      "in_chars": 28166,
+      "out_chars": 13547
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 140610,
+      "in_chars": 30606,
+      "out_chars": 1315
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 162037,
+      "in_chars": 15371,
+      "out_chars": 457
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 10627,
+      "in_chars": 45533,
+      "out_chars": 1783
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 102070,
+      "in_chars": 36392,
+      "out_chars": 15777
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 13343,
+      "in_chars": 50220,
+      "out_chars": 1420
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "da97ac2690d743e280bea6220b25d0f7",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 64489,
+      "in_chars": 37180,
+      "out_chars": 4981
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "Банк России официальный курс доллара США 1 января 2024 года",
+      "status": "ok",
+      "out_chars": 6215,
+      "duration_ms": 713
+    },
+    {
+      "method": "search",
+      "query": "Банк России официальный курс доллара 21 декабря 2026 года",
+      "status": "ok",
+      "out_chars": 4975,
+      "duration_ms": 572
+    },
+    {
+      "method": "search",
+      "query": "Bank of Russia official exchange rate US dollar January 1 2024",
+      "status": "ok",
+      "out_chars": 5136,
+      "duration_ms": 633
+    },
+    {
+      "method": "search",
+      "query": "Bank of Russia official exchange rate dollar December 21 2026",
+      "status": "ok",
+      "out_chars": 5770,
+      "duration_ms": 647
+    },
+    {
+      "method": "search",
+      "query": "официальный курс доллара США Банк России 21 декабря 2026 года сайт cbr.ru",
+      "status": "ok",
+      "out_chars": 5528,
+      "duration_ms": 722,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 722.9
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 722.9,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "архив официальных курсов валют Банка России 1 января 2024 года доллар cbr.ru",
+      "status": "ok",
+      "out_chars": 6594,
+      "duration_ms": 658,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 658.2
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 658.2,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "курс доллара Банка России 21 декабря 2026 отличается от курса 1 января 2024 опровержение",
+      "status": "ok",
+      "out_chars": 5217,
+      "duration_ms": 642,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 642.4
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 642.4,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554?from=newsfeed",
+      "status": "ok",
+      "chars": 0,
+      "duration_ms": 514
+    },
+    {
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554",
+      "status": "ok",
+      "chars": 0,
+      "duration_ms": 559
+    },
+    {
+      "url": "https://banki24.by/currencies/cbrf/usd/2026-12-21",
+      "status": "ok",
+      "chars": 28506,
+      "duration_ms": 577
+    },
+    {
+      "url": "https://cbr.ru/currency_base/dynamics?UniDbQuery.Posted=True&UniDbQuery.mode=1&UniDbQuery.date_req1=&UniDbQuery.date_req2=&UniDbQuery.VAL_NM_RQ=R01235&UniDbQuery.From=01.01.2024&UniDbQuery.To=31.01.2024",
+      "status": "ok",
+      "chars": 902,
+      "duration_ms": 334
+    },
+    {
+      "url": "https://kurs.vip/currencies/cbr/usd/2024-01-01",
+      "status": "ok",
+      "chars": 27022,
+      "duration_ms": 656
+    },
+    {
+      "url": "https://cbr.ru/currency_base/daily?UniDbQuery.Posted=True&UniDbQuery.To=27.01.2024",
+      "status": "ok",
+      "chars": 36004,
+      "duration_ms": 491
+    },
+    {
+      "url": "https://cbr.ru/currency_base/daily?unidbquery.posted=True&unidbquery.to=17.01.2024",
+      "status": "ok",
+      "chars": 36005,
+      "duration_ms": 610
+    },
+    {
+      "url": "https://cbr.ru/currency_base/daily?unidbquery.posted=True&unidbquery.to=12.01.2024",
+      "status": "ok",
+      "chars": 36005,
+      "duration_ms": 615
+    },
+    {
+      "url": "https://www.interfax.ru/amp/643264",
+      "status": "ok",
+      "chars": 79113,
+      "duration_ms": 813
+    },
+    {
+      "url": "https://www.interfax.ru/business/592610",
+      "status": "ok",
+      "chars": 56624,
+      "duration_ms": 811
+    },
+    {
+      "url": "https://www.rbc.ru/quote/28/11/2026/6b08d01dcacc272b11dd9cd2?from=main_lines_13",
+      "status": "ok",
+      "chars": 0,
+      "duration_ms": 574
+    },
+    {
+      "url": "https://cbr.ru/currency_base/dynamics?UniDbQuery.Posted=True&UniDbQuery.mode=1&UniDbQuery.date_req1=&UniDbQuery.date_req2=&UniDbQuery.VAL_NM_RQ=R01235&UniDbQuery.From=01.01.2024&UniDbQuery.To=31.01.2024",
+      "status": "ok",
+      "chars": 902,
+      "duration_ms": 312
+    },
+    {
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554",
+      "status": "ok",
+      "chars": 0,
+      "duration_ms": 386
+    },
+    {
+      "url": "https://www.rbc.ru/quote/18/12/2026/6b24e66799cdd4d9fdabb554?from=newsfeed",
+      "status": "ok",
+      "chars": 0,
+      "duration_ms": 579
+    },
+    {
+      "url": "https://banki24.by/currencies/cbrf/usd/2026-12-21",
+      "status": "ok",
+      "chars": 28506,
+      "duration_ms": 656
+    },
+    {
+      "url": "https://kurs.vip/currencies/cbr/usd/2024-01-01",
+      "status": "ok",
+      "chars": 27022,
+      "duration_ms": 670
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "официальный курс доллара США Банк России 21 декабря 2026 года сайт cbr.ru",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "архив официальных курсов валют Банка России 1 января 2024 года доллар cbr.ru",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "курс доллара Банка России 21 декабря 2026 отличается от курса 1 января 2024 опровержение",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 10,
+    "generate_chat_calls": 2,
+    "tool_router_calls": 4,
+    "search_calls": 7,
+    "fetch_calls": 16,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 2,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [
+      "execute_web_search"
+    ],
+    "tool_dispatch_calls": 4
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797889615,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "Тезис звучит красиво, но посчитать разницу не выйдет: в разборе нет ни одного из двух нужных значений. Ни курса ЦБ на дату сообщения, ни курса на 1 января 2024. Есть только архивные страницы с заголовками вроде официальный курс на дату и без самой цифры. На таком материале с равным успехом можно заявить, что курс совпал, что вырос вдвое и что рубль стал биткоином.\n\nОтдельная засада с самой датой. 1 января - государственный праздник в РФ, и вполне возможно, что ЦБ на этот день курс отдельно не устанавливал, а продолжало действовать предыдущее значение из последних рабочих дней декабря. Это нужно уточнять по самому ЦБ, в предоставленных выдержках подобного подтверждения нет. Но развилка принципиальная: если отдельного курса на 1 января не было, то и сравнивать нечего, пока не договоримся, какое именно значение считать точкой отсчёта.\n\nИ в выдаче лежит классическая ловушка: заметки Интерфакса о курсе, который ЦБ установил на 21 декабря. Только опубликованы они не в 2026 году, а годами раньше. Кто клюнет на заголовок и не глянет на дату, получит курс прошлой эпохи и торжественно объявит его сегодняшним - так и рождаются сенсации про обвал и невиданный взлёт, которых не было.\n\nСухой остаток: тезис не подтверждён и не опровергнут, разница не считается, потому что считать не из чего. Для счёта нужны два конкретных значения с cbr.ru - на дату сообщения и на тот день января 2024, который автор имеет в виду\n\n• Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

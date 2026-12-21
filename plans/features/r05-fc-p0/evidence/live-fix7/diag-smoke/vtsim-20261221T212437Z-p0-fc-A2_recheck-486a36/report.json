@@ -1,0 +1,1722 @@
+{
+  "case_id": "A2_recheck",
+  "run_id": "vtsim-20261221T212437Z-p0-fc-A2_recheck-486a36",
+  "run_dir": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/out_diag/vtsim-20261221T212437Z-p0-fc-A2_recheck-486a36",
+  "started_at": "2026-12-21T21:24:37.296602+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/code",
+    "commit": "85d3dc83ed62600b26d3327ba70687664aba4fc3",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-live-fix7-diag-pGe0Rc/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T21:37:06.862002+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: <a href=\"https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/image-article/apollo-11-launch\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/the-apollo-program\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://science.nasa.gov/resource/saturn-apollo-program-2\">science.nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874\">facebook.com</a> — пересказ, <a href=\"https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del\">versia.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna\">gbs.spb.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, science.nasa.gov — первоисточник, пересказ, facebook.com — пересказ, versia.ru — пересказ, авторская интерпретация — не прямое доказательство, gbs.spb.ru — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: <a href=\"https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/image-article/apollo-11-launch\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/the-apollo-program\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://science.nasa.gov/resource/saturn-apollo-program-2\">science.nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874\">facebook.com</a> — пересказ, <a href=\"https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del\">versia.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna\">gbs.spb.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: <a href=\"https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/image-article/apollo-11-launch\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/the-apollo-program\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://science.nasa.gov/resource/saturn-apollo-program-2\">science.nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874\">facebook.com</a> — пересказ, <a href=\"https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del\">versia.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna\">gbs.spb.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1201,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797889026,
+        "parent_message_ref": "tg:1201",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, science.nasa.gov — первоисточник, пересказ, facebook.com — пересказ, versia.ru — пересказ, авторская интерпретация — не прямое доказательство, gbs.spb.ru — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "031fb4afa33c59257d9ace106540b38838981479e77113b0e142817b7dc8ae51",
+        "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797889026
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-ae56346e15cd45a6",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1201,
+      "target_revision": 1,
+      "target_content_hash": "f70750e2c65f31df7d4960ef0a973b6432713a2063a6980aedccc2ed28edecfd",
+      "claim_text": "Первым на Луну ступил Юрий Гагарин в 1969 году",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пересланный канал"
+      },
+      "origin_type": "channel",
+      "repost_received_at": 1797887677,
+      "original_published_at": 1797801277,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_origin",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797888292,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": -31536000,
+        "precision": "year",
+        "to": -1
+      },
+      "verdict_text": "Проверка неполная — ниже то, что уже установлено. Опровергнуто: Первым на Луну ступил Юрий Гагарин в 1969 году Дата оригинала: 20.12.2026. Проверялось на период 01.01.1969—31.12.1969.",
+      "verdict_uncertainty": {
+        "basis": "external_evidence",
+        "summary": "Тезис опровергнут по существу прямыми указаниями источников (NASA и др.), при этом ни один источник не упоминает Гагарина в связи с Луной. Оговорки: (а) большая часть подтверждающих выдержек — материалы одного агентства (NASA) и его страницы разного года, т.е. это в значительной мере одна цепочка происхождения, а не множество независимых свидетельств; часть вторичных ссылок (ev-6…ev-11) недоступна (403 Forbidden) и в проверке не участвовала; (б) проверка ретроспективна по отношению к 1969 году (retrospective), оценка сделана по состоянию источников на 2026 год; (в) запрос пользователя сформулирован как «докажи, что автор прав», однако доказательств правоты автора нет — доказательная база свидетельствует об обратном; (г) базовое основание вывода — прямое прочтение источников, а не расчёт; арифметическая проверка здесь неприменима.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "writer_verification_rejected",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "site:nasa.gov Apollo 11 first Moon landing 1969 Neil Armstrong",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "site:roscosmos.ru Юрий Гагарин первый полёт в космос 1961",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Юрий Гагарин не выходил на Луну первая высадка 1969 опровержение",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797889026,
+      "updated_at": 1797889026,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4",
+      "support": "This article is for students grades K-4.\n\nApollo was a NASA program that sent people to the moon. There were 11 Apollo flights. The first Apollo flight was in 1968.\n\nThe first four flights tested the spacecraft. Six of the other seven flights landed on the moon. The first moon landing took place in 1969. The last moon landing was in 1972.\n\nTwelve astronauts walked on the moon. They studied the lunar surface. They collected moon rocks and brought them back to Earth.\n\nWhat Spacecraft Were Used for the Apollo Program?\n\nNASA built the Apollo Command Module for this program. It had room for three astronauts. The crew area had about as much room as a car. They rode in it on the way to the moon and back.\n\nAnother spacecraft, the Lunar Module, was used for landing on the moon. This spacecraft carried two astronauts. It took them from orbit around the moon to the moon’s surface. The Lunar Module also carried them back into the moon’s orbit to the Command Module.\n\nTwo types of rockets were used for Apollo, the Saturn IB and the Saturn V (5).\n\nThe first Apollo flight used the smaller Saturn IB rocket. This rocket had two stages. That means it was made of two parts. When the first part ran out of fuel, it dropped away from the other. It burned up in Earth’s atmosphere. The second part kept flying. The Saturn IB rocket was used to test the Apollo capsule in Earth orbit. It was about the size of a 22-story building.\n\nThe other 10 flights used the more powerful Saturn V rocket. This three-stage rocket could send the Apollo spacecraft to the moon. The Saturn V was as tall as a 36-story building.\n\nThe following missions flew humans during Apollo:\n\nApollo Flight 7\n\nDate: Oct. 11-22, 1968\n\nMission: Tested the Command Module\n\nCrew: Schirra, Eisele, Cunningham\n\nApollo Flight 8\n\nDate: Dec. 21-27, 1968\n\nMission: First to orbit the moon\n\nCrew: Borman, Lovell, Anders\n\nApollo Flight 9\n\nDate: March 3-13, 1969\n\nMission: Tested the Lunar Module\n\nCrew: McDivitt, Scott, Schweickart\n\nApollo Flight 10\n\nDate: May 18-26, 1969\n\nMission: Tested the Lunar Module around the moon\n\nCrew: Cernan, Young, Stafford\n\nApollo Flight 11\n\nDate: July 16-24, 1969\n\nMission: First to land on the moon\n\nCrew: Armstrong, Aldrin, Collins\n\nApollo Flight 12\n\nDate: Nov. 14-24, 1969\n\nMission: Landed on the moon\n\nCrew: Conrad, Bean, Gordon\n\nApollo Flight 13\n\nDate: April 11-17, 1970\n\nMission: Was supposed to land on the moon but had a malfunction\n\nCrew: Lovell, Swigert, Haise\n\nApollo Flight 14\n\nDate: Jan. 31-Feb. 9, 1971\n\nMission: Landed on the moon\n\nCrew: Shepard, Mitchell, Roosa\n\nApollo Flight 15\n\nDate: July 26-Aug. 7, 1971\n\nMission: Landed on the moon\n\nCrew: Scott, Irwin, Worden\n\nApollo Flight 16\n\nDate: April 16-27, 1972\n\nMission: Landed on the moon\n\nCrew: Young, Duke, Mattingly\n\nApollo Flight 17\n\nDate: Dec. 7-19, 1972\n\nMission: Landed on the moon\n\nCrew: Cernan, Schmitt, Evans\n\nWhen Did Humans First Visit the Moon?\n\nApollo 8 was the first manned mission to go to the moon. This mission did not land on the moon. It orbited the moon, then came back to Earth. Apollo 8 circled around the moon on Christmas Eve 1968. The crew was Frank Borman, Bill Anders and Jim Lovell.\n\nThe first moon landing was Apollo 11. It landed on July 20, 1969. The crew of Apollo 11 was Neil Armstrong, Michael Collins and Buzz Aldrin. Armstrong and Aldrin walked on the moon. Collins stayed in orbit around the moon. Neil Armstrong was the first person to walk on the moon. He said, “That’s one small step for (a) man; one giant leap for mankind.”\n\nApollo 13 is one of the more famous missions to the moon. A movie was made about this flight. Apollo 13 was going to land on the moon. On the way there, the spacecraft had a problem. NASA had to figure out how to bring the astronauts home safely. They flew all the way around the moon before returning home. The crew was able to land safely on Earth.\n\nHow Did Astronauts Land on the Moon?\n\nThe Apollo spacecraft that went to the moon were launched on top of a three-stage Saturn V rocket. The first two stages used all their fuel to get to orbit. The third stage pushed the spacecraft to the moon.\n\nOnce the spacecraft reached the moon, the Lunar Module and the Command Module split from each other. The two astronauts in the Lunar Module landed on the moon. The third astronaut stayed in the Command Module in orbit around the moon. On the last three missions, the Lunar Module carried a car called the lunar rover.\n\nAstronauts drove the lunar rover around on the moon to explore farther. The lunar rovers were made so they could be folded to fit in a box on the Lunar Module. The lunar rovers were left on the moon.\n\nWhen the two astronauts finished their work on the moon, they got back in the Lunar Module and launched. It went back into orbit around the moon. It connected with the Command Module. The two astronauts from the Lunar Module got back into the Command Module with the other astronaut. They left the Lunar Module behind. It crashed into the moon. Then they flew back to Earth. The Command Module landed in the ocean. A ship picked up the astronauts.\n\nWhy Was the Apollo Program Important?\n\nIn 1961, President John F. Kennedy said he wanted America to land astronauts on the moon. He wanted it to happen during the 1960s. NASA did this with the Apollo program. It was the first time people had left Earth orbit and visited another world. These trips will help NASA explore other worlds later.\n\nMore About Apollo\n\nWho Was Neil Armstrong?\n\nWhat Was Project Mercury?\n\nWhat Is Orion?",
+      "source_ref": null,
+      "published_at": 1559337600,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "primary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/media/pdf/Novostikosmonavtiki/nk2011-06-.pdf",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/media/files/docs/2/Press_bull_3.pdf",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874",
+      "support": "🚀12 апреля 1961 года Юрий Гагарин полетел в космос. 🌒 А 20 июля 1969 года американский астронавт Нил Армстронг впервые высадился на Луну. Так кто же больший молодец? В День космонавтики отвечает астроном Владимир Сурдин. | BBC News Russian",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 13,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://yurasumy.livejournal.com/3466956.html?thread=199833292",
+      "support": "Это брехня, а не чудо.. * Ответить * Уровень выше * Ветвь дискуссии * Ссылка - 15 комментариев - — : * 15 комментариев * — * Оставить комментарий",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-13",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 14,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.kp.ru/daily/27770/5230961",
+      "support": "Опрос проведен среди подписчиков сайта KP.RU в социальных сетях ВКонтакте и Одноклассники, а также в мессенджерах Telegram и Viber. Участие в исследовании приняла одна тысяча человек",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-14",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 15,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del",
+      "support": "Годовщина полёта Юрия Гагарина как повод обсудить нынешнее положение дел\n\nНаперегонки в космической гонке\n\nАмериканцы снова полетели к Луне – но не «на Луну», как полвека назад. На этот раз просто облетят её вокруг. Ажиотаж в западной прессе между тем – небывалый, ощущение, что Америка совершила нечто доселе невиданное. И вот это самое некритичное отношение к космической миссии заставляет меня призадуматься. Почему так: если историческое достижение – американское, о нём растрезвонят на весь белый свет, а если его совершил кто-то другой, результат минимизируют, а то и вовсе сотрут из памяти? Я полагаю, это не случайно. Кто обладает властью писать историю и контролировать глобальный поток информации, тот у нас и вершитель. А остальные – так, ерунда какая-то. Не стоит упоминания.\n\n65 лет назад человечество сделало первый шаг в космос. 12 апреля 1961 года советский космонавт Юрий Гагарин на борту космического корабля «Восток-1» облетел вокруг Земли за 108 минут. Его подвиг стал достижением всего человечества, а сам Гагарин – общемировым символом. Но его полёт был не только технологическим прорывом, он ещё и свидетельствовал о мировом лидерстве СССР. В самом деле, на том этапе космической гонки Советский Союз безоговорочно лидировал. Америка – догоняла. В 1965 году Алексей Леонов совершил первый в истории выход в открытый космос. Насколько это было опасно, сколько мужества требовалось от человека – не описать словами. Не говоря уже об инженерных решениях – по тем временам это был настоящий технологический прорыв. Мне довелось встретиться с Леоновым в 2019 году, незадолго до его кончины. Он произвёл впечатление вдумчивого и здравомыслящего человека, безо всякого пафоса пережившего свой триумф. Он был скромным.\n\nЭтой скромности сегодня мне не хватает, когда я читаю о «доминировании США» в космической гонке. Когда в западной прессе пишут о новых космических миссиях, эти описания в большинстве своём не учитывают исторического контекста и редко сопровождаются критическим анализом. Высадки астронавтов на Луну в конце 1960-х годов подаются как бесспорные исторические достижения, в то время как о советских победах стараются не упоминать. Неужели американцы так неуверенны в своих космических достижениях? И вот назревает непраздный вопрос: уж не западная ли пропаганда описывает историю космической гонки? Во время холодной войны пропаганда была не второстепенным элементом, а центральной стратегией. У Соединённых Штатов имелись мощные стимулы выставлять напоказ своё технологическое (а значит, и идеологическое) превосходство. И космос становился частью пропаганды. К нему больше не относились как к общему делу всего человечества. Не было и героев подобных Гагарину – общемировых символов совместных побед.\n\nПрезидент США Джон Кеннеди настаивал, что Соединённые Штаты обязаны превзойти достижения СССР. Поэтому высадка на Луну в 1969 году была не столько научным достижением, сколько политической и символической победой, призванной повлиять на восприятие американцев в мире. А за прошедшие десятилетия высадка на Луну превратилась в непререкаемую данность, оспаривать которую в открытых дискуссиях – всё равно что плевать против ветра. И уже никто не задаётся очевидным, казалось бы, вопросом: а почему за последние 50 лет на Луну так больше никто и не слетал? Утверждается, что наши технологические возможности значительно продвинулись с 1969 года, однако подобные лунные миссии больше не повторялись. И от этого не отмахнёшься. Похоже, никто больше не стремится узнать истину, и совершенно точно – никто больше не желает оспаривать доминирующий нарратив. Истина неинтересна.\n\nСогласитесь, ставить под сомнение исторические события вовсе не означает отрицать их. Сомневаться – это в человеческой природе. Сомневаться – это критически изучать наши достижения, в том числе и в космосе. И если высадка на Луну документирована настолько тщательно, как это утверждают американцы, то её открытое обсуждение не должно представлять угрозы. История освоения космоса сложна и многогранна. Её нельзя сводить к чьей-то политической победе. Признание таких героев, как Гагарин и Леонов, – это наше общее достояние и наша общая победа. Не все это понимают, к сожалению.\n\nВ эпоху, когда контроль над информацией и влияние прессы сильнее, чем когда-либо, крайне важно подвергать сомнению то, как конструируется и представляется история. Доминирование западной прессы довело до того, что общество потребляет искажённый информационный нарратив на протяжении десятилетий, но это доминирование не предполагает ответственности. Ею намеренно пренебрегают. Но пришло время провести более критический исторический анализ. Для защиты целостности мировой науки. Без такого анализа история рискует стать инструментом власти. А этого нельзя допустить.\n\nПросмотров: 9075",
+      "source_ref": null,
+      "published_at": 1776070800,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-15",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 16,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna",
+      "support": "Книги, представленные на выставке, расскажут об истории освоения космоса, о героях, кто сделал первые шаги в покорении космического пространства, о перспективах современной космонавтики.\n\nКонструкторы-изобретатели\n\nКрупнейшие в истории цивилизации открытия научно-технических фактов и законов, без которых полет в космос человека не состоялся бы, стали возможными при концентрации усилий и творческих талантов ученых, инженеров и изобретателей всех стран. При знакомстве с биографиями конструкторов-изобретателей поражает всепоглощающая страсть исследователя, одержимость поисками нового, еще человечеству неизвестного.\n\nКогда Константин Эдуардович Циолковский создавал новую науку, определяющую законы движения ракет, и набрасывал эскизы первых конструкций для исследования безграничных мировых пространств реактивными приборами, многие считали реактивные двигатели и ракетную технику делом бесперспективным и ничтожным по своему практическому значению, а ракеты – пригодными лишь для праздничных фейерверков.\n\nСергей Павлович Королев говорил о полетах в космосе как о деле близком, реальном. И его фантастический замысел удался.\n\n- Асташенков, П. Т. Главный конструктор (о С. П. Королеве). — М. : Воениздат, 1975. — 286 с.\n\n- Королева, Н. С. Сергей Павлович Королев. Мой отец : [в 2 книгах] / Наталия Королева. — Изд. 3-е, испр. и доп. — Москва : Вече, 2018.\n\n- Космодемьянский, А. А. К. Э. Циолковский. — М. : Просвещение, 1980. — 144 с.\n\n- Циолковский, К. Э. Путь к звездам. — М. : Изд-во Акад. наук СССР, 1960. — 352 с.\n\nЛётчики-испытатели\n\nС 4 октября 1957 года началась новая эпоха не только в истории науки, но и во всем развитии человеческой культуры – эпоха космических полетов и освоения межпланетного пространства. В этот день в СССР был запущен первый искусственный спутник Земли. 12 апреля 1961 года Юрий Гагарин осуществил первый полет человека в космос. За ним последовали остальные, в том числе Валентина Терешкова, ставшая первой женщиной-космонавтом, и Алексей Леонов, первым вышедший в открытый космос, а в 1969 году американские астронавты первыми ступили на поверхность Луны.\n\nСегодня нет серьезных препятствий для изучения реальной истории космонавтики: в открытый доступ поступили тысячи документов, опубликованы дневники и мемуары непосредственных участников событий, выходят специальные исследования по различным проектам: от ранних военных разработок до мощных комплексов, способных слетать к Марсу. Однако чем дальше, тем больше новое видение истории обрастает мифами. Вот только некоторые из них: Юрий Гагарин не был первым космонавтом, Гагарин не поднимался над планетой, а Леонов не выходил в открытый космос. В свою очередь американцы не летали на Луну. Или летали и встретили там советского космонавта…\n\n- Гагарин, Ю. А. Дорога в космос. Записки летчика-космонавта СССР. — М. : Воениздат, 1981. — 336 с.\n\n- Келли, С. Стойкость. Мой год в космосе / Скотт Келли и Маргарет Лазарус Дин. — Москва : Альпина нон-фикшн, 2019. — 458 с.\n\n- Климентов, В. Л. Гагарин. Удивительная история первого полета. — Санкт-Петербург : Питер : Издательство Георгия Гупало : Музей космонавтики, 2019. — 52 с.\n\n- Леонов, А. А. Время первых. Судьба моя — я сам... / Алексей Леонов. — Москва : АСТ, 2017. — 318 с.\n\n- Первушин, А. И. Космическая мифология. От марсианских атлантов до лунного заговора / Антон Первушин. — Москва : Альпина нон-фикшн, 2019. — 422 с.\n\n- Хэдфилд, К. Руководство астронавта по жизни на Земле. Чему научили меня 4000 часов на орбите / Крис Хэдфилд. — 4-е издание. — Москва : Альпина нон-фикшн, 2019. — 322 с.\n\nФантазии\n\nЗадолго до полета Гагарина космические пространства бороздили писатели-фантасты. Но и сейчас, когда запуск ракеты Starship SpaceX на околоземную орбиту является делом обыденным, люди продолжают фантазировать на тему того, как им будет там, между звезд, на чужих планетах.\n\n- Вейер, Э. Марсианин / Энди Вейер. — Москва : АСТ, 2015. — 382 с.\n\n- Кларк, А. Ч. Бросок на Луну / Артур Чарльз Кларк. — Санкт-Петербург : СПб ГБУК ГБСС, 2017. — 62 с. — (Крупный шрифт).\n\n- Кларк, А. Ч. По ту сторону неба / Артур Чарльз Кларк. — Санкт-Петербург : СПб ГБУК ГБСС, 2018. — 53 с. — (Крупный шрифт).\n\n- Мошковский, А. И. Пятеро в звездолете : [для среднего школьного возраста] / Анатолий Мошковский. — Москва : ООО «ИПТК \"Логосвос\"», 2017. — 290 с. — (Крупный шрифт).\n\n- Хайнлайн, Р. Темные ямы Луны / Р. Хайнлайн. — М.: СЗКЭО : Кристалл, 2003. — 191 с.\n\nПерспективы\n\nРано или поздно людям придется искать и осваивать пригодные для жизни миры за пределами Земли. Ученые и исследователи делают попытки составить «дорожную карту» грядущего величайшего переселения в истории человечества, рассматривают историю вопроса, технические аспекты и варианты будущей колонизации космоса.\n\n- Каку, М. Будущее человечества : колонизация Марса, путешествия к звездам и обретение бессмертия / Митио Каку. — Москва : Альпина нон-фикшн, 2019. — 450 с.\n\nПрезентация\n\nСтать читателем нашей библиотеки можно при личном обращении в отделы обслуживания или при обращении по телефону или электронной почте.\n\nКонтактная информация отдела индивидуального обслуживания:\n\n- Адрес: Санкт-Петербург, ул. Стрельнинская, д. 11;\n\n- Телефон: +7 (812) 417 43 98;\n\n- Эл. почта: ab_otdel@gscbs.ru\n\nВыставку подготовила сотрудник отдела индивидуального обслуживания ГСЦБС Александра Владимировна Камкина",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-16",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap",
+      "support": "“Houston, Tranquility Base here, the Eagle has landed.” “That’s one small step for [a] man, one giant leap for mankind.” “Magnificent desolation.” Three phrases that recall humanity’s first landing on and exploration of the lunar surface. In July 1969, Apollo 11 astronauts Neil A. Armstrong, Michael Collins, and Edwin E. “Buzz” Aldrin completed humanity’s first landing on the Moon. They fulfilled President John F. Kennedy’s national goal, set in May 1961, to land a man on the Moon and return him safely to the Earth before the end of the decade. Scientists began examining the first Moon rocks two days after the Apollo 11 splashdown while the astronauts began a three-week postflight quarantine.\n\nJust another day at the office. Apollo 11 astronauts Neil A. Armstrong, left, Michael Collins, and Edwin E. “Buzz” Aldrin arrive for work at NASA’s Kennedy Space Center in Florida four days before launch.\n\nLeft: Buzz, Mike, and Neil study their flight plans one more time. Middle: Neil and Buzz in the Lunar Module simulator. Right: Mike gets in some flying a few days before launch.\n\nBuzz, Neil, and Mike look very relaxed as they talk to reporters in a virtual press conference on July 14.\n\nLeft: The crew. Middle: The patch. Right: The crew conquer the Moon, a TIME LIFE photograph.\n\nLeft: Breakfast, the most important meal if you’re going to the Moon. Middle: Proper attire for lunar travel. Right: Wave good-bye to all your friends and supporters before you head for the launch pad.\n\nLeft: Engineers in the Launch Control Center at NASA’s Kennedy Space Center in Florida monitor the countdown. Middle: Once the rocket clears the launch tower, they turn control over to another team and they can watch it ascend into the sky. Right: Engineers in the Mission Control Center at the Manned Spacecraft Center, now NASA’s Johnson Space Center in Houston, take over control of the flight once the tower is clear.\n\nLeft: Lady Bird, LBJ, and VP Agnew in the VIP stands. Right: A million more camped out along the beaches to see the historic launch.\n\nJuly 16, 1969. And we’re off!! Liftoff from Launch Pad 39A.\n\nLeft: The American flag is pictured in the foreground as the Saturn V rocket for the historic Apollo 11 mission soars through the sky. Middle: First stage separation for Apollo 11. Right: Made it to orbit!\n\nLeft: Hey, don’t forget your LM! Middle: Buzz in the LM: “S’allright?” “S’allright!” Right: As the world turns smaller.\n\nLeft: Hello Moon! Middle left: Hello Earth! Middle right: See you soon, Columbia! Right: See you soon, Eagle! Happy landing!\n\nJuly 20, 1969. Left: Magnificent desolation, from Buzz’s window after landing. Middle: Neil takes THE first step. Right: First image taken from the lunar surface.\n\nLeft: Neil grabs a contingency sample, just in case. Middle left: Buzz joins the party. Middle right: Neil and Buzz read the plaque. Right: Buzz sets up the solar wind experiment.\n\nLeft: Buzz and Neil set up the flag. Middle left: Neil takes that famous photo of Buzz. Middle right: You know, this famous photo! Right: Often misidentified as Neil’s first footprint, it’s actually Buzz’s to test the lunar soil.\n\nLeft: Buzz had the camera for a while and snapped one of the few photos of Neil on the surface. Middle left: Buzz, the seismometer, and the LM. Middle right: The LM and the laser retroreflector. Right: One of two photos from the surface that show both Buzz, the main subject, and Neil, the reflection.\n\nNeil took a stroll to Little West Crater and took several photos, spliced together into this pano.\n\nLeft: Neil after the spacewalk, tired but satisfied. Middle left: Ditto for Buzz. Middle right: The flag from Buzz’s window before they went to sleep. Right: The same view, and the flag moved! Not aliens, it settled in the loose lunar regolith overnight.\n\nJuly 21, 1969. Left: Liftoff, the Eagle has wings again! Middle left: Eagle approaches Columbia, and incidentally everyone alive at the time is in this picture, except for Mike who took it. Middle right: On the way home, the Moon gets smaller. Right: And the Earth gets bigger.\n\nJuly 24, 1969. Left: Splashdown, as captured from a recovery helicopter. Middle: Upside down in Stable 2, before balloons inflated to right the spacecraft. Right: Wearing his Biological Isolation Garment (BIG), Clancy Hatleberg, the decontamination officer, sets up his decontamination canisters. He’s already handed the astronauts their BIGs, who are donning them inside the spacecraft.\n\nLeft: Hatleberg, left, with Neil, Buzz, and Mike in the decontamination raft. Middle: Taken by U.S. Navy UDT swimmer Mike Mallory in a nearby raft, Hatleberg prepares to capture the Billy Pugh net for Neil, while Buss and Mike wave to Mallory. Right: The same scene, taken from the recovery helicopter, the Billy Pugh net visible at the bottom of the photo.\n\nLeft: Once aboard the U.S.S. Hornet, Mike, Neil, and Buzz wearing their BIGs walk the 10 steps from the Recovery One helicopter to the Mobile Quarantine Facility (MQF), with NASA flight surgeon Dr. William Carpentier, in orange suit, following behind. Middle left: NASA engineer John Hirasaki filmed the astronauts as they entered the MQF. Middle right: Changed from their BIGs into flight suits, Mike, Neil, and Buzz chat with President Nixon through the MQF’s window. Right: Neil, playing the ukelele, Buzz, and Mike inside the MQF.\n\nFollow the Moon rocks from the Hornet to Ellington AFB. Left: NASA technician receives the first box of Moon rocks from the MQF’s transfer lock. Middle Left: Within a few hours of splashdown, the first box of Moon rocks departs Hornet bound for Johnston Island, where workers transferred it to a cargo plane bound for Houston. Middle right: Workers at Houston’s Ellington Air Force Base unload the first box of Moon rocks about eight hours later. Right: Senior NASA managers hold the first box of Moon rocks.\n\nJuly 25, 1969. Follow the Moon rocks from Ellington to the glovebox in the Lunar Receiving Laboratory (LRL). Left: NASA officials Howard Schneider and Gary McCollum carry the first box of Moon rocks from the cargo plane to a waiting car for transport to the LRL at MSC. Middle right: In the LRL, technicians at MSC unpack the first box of Moon rocks. Middle right: Technicians weigh the box of Moon rocks. Right: The first box of Moon rocks inside a glovebox.\n\nJuly 26, 1969. Follow the Moon rocks in the LRL glovebox. Left: The first box of Moon rocks has been unwrapped. Middle: The box has been opened, revealing the first lunar samples. Right: The first rock to be documented, less than 48 hours after splashdown.\n\nJuly 26, 1969. Follow the astronauts from Hornet to Honolulu. Left: Two days after splashdown, the U.S.S. Hornet docks at Pearl Harbor in Honolulu. Middle left: Workers lift the MQF, with Neil, Mike, and Buzz inside, onto the pier. Middle right: A large welcome celebration for the Apollo 11 astronauts. Right: The MQF seen through a lei.\n\nFollow the astronauts from Pearl Harbor to Ellington AFB. Left: Workers truck the MQF from Pearl Harbor to nearby Hickam AFB. Middle left: Workers load the MQF onto a cargo plane at Hickam for the flight to Houston. Middle right: During the eight-hour flight, NASA recovery team members pose with Neil, Mike, and Buzz, seen through the window of the MQF. Right: Workers unload the MQF at Houston’s Ellington AFB.\n\nJuly 27, 1969. Follow the astronauts from Ellington to working in the LRL. Left: At Ellington, Neil, Mike, and Buzz reunite with their wives Jan, Pat, and TBS. Middle left: The MQF docks at the LRL. Middle right: Neil, Mike, and Buzz address the workers inside the LRL. Right: It’s back to work for Neil, Mike, and Buzz as they hold their debriefs in a glass-walled conference room in the LRL.\n\nFollow the spacecraft from splashdown to Hawaii. Left: Sailors hoist the Command Module Columbia onto the deck of the U.S.S. Hornet. Middle left: The flexible tunnel connects the CM to the MQF, allowing for retrieval of the Moon rocks and other items. Center: U.S. Marines guard Columbia aboard the Hornet. Middle right: Columbia brought on deck as Hornet docks in Pearl Harbor. Right: NASA engineers safe Columbia on Ford Island in Honolulu.\n\nJuly 31, 1969. Follow the spacecraft from Hawaii to the LRL. Left: Airmen load Columbia onto a cargo plane at Hickam AFB for the flight to Houston. Middle: Columbia arrives outside the LRL, where the MQF is still docked. Right: Hirasaki opens the hatch to Columbia in the LRL.\n\nTo be continued …\n\nNews from around the world in July 1969:\n\nJuly 1 – Investiture of Prince Charles, age 21, as The Prince of Wales.\n\nJuly 3 – 78,000 attend the Newport Jazz Festival in Newport, Rhode Island.\n\nJuly 4 – John Lennon and the Plastic Ono Band release the single “Give Peace a Chance.”\n\nJuly 11 – David Bowie releases the single “Space Oddity.”\n\nJuly 11 – The Rolling Stones release “Honky Tonk Woman.”\n\nJuly 14 – “Easy Rider,” starring Dennis Hopper, Peter Fonda, and Jack Nicholson, premieres.\n\nJuly 18 – NASA Administrator Thomas O. Paine approves the “dry” workshop concept for the Apollo Applications Program, later renamed Skylab.\n\nJuly 26 – Sharon Sites Adams becomes the first woman to solo sail the Pacific Ocean.\n\nJuly 31 – Mariner 6 makes close fly-by of Mars, returning photos and data.",
+      "source_ref": null,
+      "published_at": 1721137926,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "support": "The American flag heralded the launch of Apollo 11, the first Lunar landing mission, on July 16, 1969. The massive Saturn V rocket lifted off from NASA’s Kennedy Space Center with astronauts Neil A. Armstrong, Michael Collins, and Edwin “Buzz” Aldrin at 9:32 a.m. EDT. Four days later, on July 20, Armstrong and Aldrin landed on the Moon’s surface while Collins orbited overhead in the Command Module. Armstrong and Aldrin gathered samples of lunar material and deployed scientific experiments that transmitted data about the lunar environment.Image Credit: NASA\n\n1 min read",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/the-apollo-program",
+      "support": "The Apollo Program\n\n“That’s one small step for a man. One giant leap for mankind.” Neil Armstrong\n\n1962-1972\n\nLunar Landing Missions\n\nCrewed Missions\n\nAstronauts on the moon\n\nApollo’s Goals\n\nThe national effort that enabled Astronaut Neil Armstrong to speak those words as he stepped onto the lunar surface fulfilled a dream as old as humanity. Project Apollo’s goals went beyond landing Americans on the moon and returning them safely to Earth. They included:\n\n- Establishing the technology to meet other national interests in space.\n\n- Achieving preeminence in space for the United States.\n\n- Carrying out a program of scientific exploration of the Moon.\n\n- Developing human capability to work in the lunar environment.\n\nRocket and Spacecraft\n\nThe flight mode, lunar orbit rendezvous, was selected in 1962. The boosters for the program were the Saturn IB for Earth orbit flights and the Saturn V for lunar flights.\n\nApollo was a three-part spacecraft: the command module (CM), the crew’s quarters and flight control section; the service module (SM) for the propulsion and spacecraft support systems (when together, the two modules are called CSM); and the lunar module (LM), to take two of the crew to the lunar surface, support them on the Moon, and return them to the CSM in lunar orbit.\n\nThe Apollo Missions\n\nApollo 1\n\nOn Jan. 27, 1967, tragedy struck on the launch pad at Cape Kennedy during a preflight test for Apollo 204.\n\nApollo 4\n\nThe uncrewed Apollo 4 mission was the first all-up test of the three-stage Saturn V rocket.\n\nApollo 5\n\nThe primary goal of the uncrewed Apollo 5 mission was to complete the first test flight of the Lunar Module.\n\nApollo 6\n\nThe uncrewed Apollo 6 mission was the final qualification of the Saturn V launch vehicle and Apollo spacecraft for crewed Apollo missions.\n\nApollo 7\n\nThe first crewed mission of the Apollo program lifted off on October 11, 1968, for a 10-day flight in Earth orbit.\n\nApollo 8\n\nFrank Borman, James Lovell, and William Anders made the first crewed mission to the vicinity of the Moon in December 1968.\n\nApollo 9\n\nJames McDivitt, Russell Schweickart, and David Scott make the first flight of the full Apollo spacecraft in March 1969.\n\nApollo 10\n\nAstronauts Thomas Stafford, John Young, and Eugene Cernan test all the components for a lunar landing mission, except landing on the Moon, in May 1969.\n\nApollo 11\n\nNeil Armstrong, Edwin\"Buzz\" Aldrin, and Michael Collins make history as Armstrong and Aldrin become the first humans to walk on the Moon in July 1969.\n\nApollo 12\n\nThe second lunar landing of the Apollo Program was completed by Charles \"Pete\" Conrad, Richard Gordon, and Alan Bean in November 1969.\n\nApollo 13\n\nAn explosion on board forced Apollo 13 to circle the Moon without landing. Through the valiant efforts of the crew and ground team, the astronauts safely returned to Earth.\n\nApollo 14\n\nIn January 1971, astronauts walked on the Moon for the third time, this time with Alan Shepard and Edgar Mitchell visiting the Moon's Fra Mauro region.\n\nApollo 15\n\nDavid Scott, Alfred Worden, and James Irwin launched to the Moon for the fourth Apollo lunar landing in July 1971. It was the first time the Lunar Roving Vehicle was driven on the Moon.\n\nApollo 16\n\nIn April 1972, John Young, Charles Duke and Ken Mattingly made the penultimate lunar landing mission of the Apollo Program, visiting the Moon's Descartes Highlands.\n\nApollo 17\n\nThe final Apollo mission to the Moon took place in December 1972. Astronauts Eugene Cernan and Harrison Schmitt collected a record amount of lunar samples over three moonwalks.\n\nAmerican Flags on the Moon\n\nFlying High\n\nApollo astronauts planted six U.S. flags on the surface of the Moon from 1969 to 1972.\n\nThis Apollo 11 flag-raising was strictly a symbolic activity, as the United Nations Treaty on Outer Space precluded any territorial claim. Nevertheless, there were domestic and international debates over the appropriateness of the event. Furthermore, there were technical challenges that needed to be solved to erect the American flag.\n\nRead “Where No Flag Has Flown Before” about Flying High\n\nDig Deeper with Apollo Resources\n\nApollo News and Articles\n\nLearn more about the selection of Apollo astronauts, development of the Apollo spacecraft, details about each of the missions, and much more.\n\nNASA has collected a lot of data about the Moon over half a century of human and robotic exploration. As…\n\nFormer NASA flight director Gene Kranz reflects on his career, leadership, legacy, and lessons for the future of human space…\n\nApollo astronauts previewed their roles as lunar field geologists in Alaska’s Valley of Ten Thousand Smokes.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": "c1",
+      "url": "https://science.nasa.gov/resource/saturn-apollo-program-2",
+      "support": "Moonwalker Edwin “Buzz” Aldrin\n\n| Credit | NASA/MSFC |\n\n|---|---|\n\n| Historical Date | July 20, 1969 |\n\n| Language | english |\n\nCarrying astronauts Neil A. Armstrong and Edwin E. Aldrin, Jr., the Lunar Module (LM) “Eagle” was the first crewed vehicle to land on the Moon. The Apollo 11 Lunar Module (LM) landed on the moon’s surface on July 20, 1969 in the region known as Mare Tranquilitatis (the Sea of Tranquility). Meanwhile, astronaut Michael Collins piloted the command module in a parking orbit around the moon. This photo is of Edwin Aldrin walking on the lunar surface. Neil Armstrong, who took the photograph, can be seen reflected in Aldrin’s helmet visor. Armstrong was the first human to ever stand on the lunar surface. As he stepped off the LM, Armstrong proclaimed, “That’s one small step for man, one giant leap for mankind”. He was followed by Edwin (Buzz) Aldrin, describing the lunar surface as magnificent desolation. The Apollo 11 mission launched from the Kennedy Space Center, Florida on July 16, 1969 via a Saturn V launch vehicle, and safely returned to Earth on July 24, 1969. The Saturn V vehicle was developed by the Marshall Space Flight Center (MSFC) under the direction of Dr. Wernher von Braun. The 3-man crew aboard the flight consisted of Neil A. Armstrong, commander; Michael Collins, Command Module pilot; and Edwin E. Aldrin Jr., Lunar Module pilot. During a 2½ hour surface exploration, the crew collected 47 pounds of lunar surface material which was returned to Earth for analysis. With the success of Apollo 11, the national objective to land men on the Moon and return them safely to Earth had been accomplished.",
+      "source_ref": null,
+      "published_at": 1530158400,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/34551",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/media/pdf/russianspace/nk2005-04.pdf",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/30011/",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-ae56346e15cd45a6",
+      "claim_part": null,
+      "url": "https://www.roscosmos.ru/30011",
+      "support": "403 Forbidden\n\nnginx",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797888435,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797889026,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": ""
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 14686,
+      "in_chars": 2331,
+      "out_chars": 161
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 87576,
+      "in_chars": 7977,
+      "out_chars": 1787
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 30050,
+      "in_chars": 52970,
+      "out_chars": 17385
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 372974,
+      "in_chars": 55911,
+      "out_chars": 2938
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 5022,
+      "in_chars": 37713,
+      "out_chars": 333
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12127,
+      "in_chars": 64529,
+      "out_chars": 2200
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 94776,
+      "in_chars": 63221,
+      "out_chars": 13541
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize_repair",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 8412,
+      "in_chars": 68257,
+      "out_chars": 2108
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "cf9e955ef7624463bb0c9ccfe3a6aaad",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 96596,
+      "in_chars": 64247,
+      "out_chars": 12071
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "site:nasa.gov Apollo 11 first Moon landing 1969 Neil Armstrong",
+      "status": "ok",
+      "out_chars": 5167,
+      "duration_ms": 576,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 576.0
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 576.0,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "site:roscosmos.ru Юрий Гагарин первый полёт в космос 1961",
+      "status": "ok",
+      "out_chars": 6596,
+      "duration_ms": 478,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 478.7
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 478.7,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Юрий Гагарин не выходил на Луну первая высадка 1969 опровержение",
+      "status": "ok",
+      "out_chars": 5516,
+      "duration_ms": 671,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 671.2
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 671.2,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4",
+      "status": "ok",
+      "chars": 292933,
+      "duration_ms": 1223
+    },
+    {
+      "url": "https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap",
+      "status": "ok",
+      "chars": 439641,
+      "duration_ms": 1339
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "status": "ok",
+      "chars": 274115,
+      "duration_ms": 587
+    },
+    {
+      "url": "https://www.nasa.gov/the-apollo-program",
+      "status": "ok",
+      "chars": 467866,
+      "duration_ms": 698
+    },
+    {
+      "url": "https://science.nasa.gov/resource/saturn-apollo-program-2",
+      "status": "ok",
+      "chars": 273033,
+      "duration_ms": 1591
+    },
+    {
+      "url": "https://www.roscosmos.ru/34551",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 1041
+    },
+    {
+      "url": "https://www.roscosmos.ru/media/pdf/russianspace/nk2005-04.pdf",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 565
+    },
+    {
+      "url": "https://www.roscosmos.ru/30011/",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 1055
+    },
+    {
+      "url": "https://www.roscosmos.ru/30011",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 898
+    },
+    {
+      "url": "https://www.roscosmos.ru/media/pdf/Novostikosmonavtiki/nk2011-06-.pdf",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 880
+    },
+    {
+      "url": "https://www.roscosmos.ru/media/files/docs/2/Press_bull_3.pdf",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 894
+    },
+    {
+      "url": "https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874",
+      "status": "ok",
+      "chars": 493532,
+      "duration_ms": 575
+    },
+    {
+      "url": "https://yurasumy.livejournal.com/3466956.html?thread=199833292",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8005
+    },
+    {
+      "url": "https://www.kp.ru/daily/27770/5230961",
+      "status": "ok",
+      "chars": 13602,
+      "duration_ms": 312
+    },
+    {
+      "url": "https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del",
+      "status": "ok",
+      "chars": 27758,
+      "duration_ms": 2795
+    },
+    {
+      "url": "https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna",
+      "status": "ok",
+      "chars": 75379,
+      "duration_ms": 1336
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 127
+    },
+    {
+      "url": "https://www.roscosmos.ru/34551",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 523
+    },
+    {
+      "url": "https://www.roscosmos.ru/media/pdf/russianspace/nk2005-04.pdf",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 701
+    },
+    {
+      "url": "https://www.nasa.gov/the-apollo-program",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 746
+    },
+    {
+      "url": "https://www.roscosmos.ru/30011/",
+      "status": "ok",
+      "chars": 548,
+      "duration_ms": 877
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "site:nasa.gov Apollo 11 first Moon landing 1969 Neil Armstrong",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "site:roscosmos.ru Юрий Гагарин первый полёт в космос 1961",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Юрий Гагарин не выходил на Луну первая высадка 1969 опровержение",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 9,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 21,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "run_p0_factcheck_live.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797888277,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: <a href=\"https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-apollo-program-grades-k-4\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/image-article/apollo-11-launch\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/the-apollo-program\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://science.nasa.gov/resource/saturn-apollo-program-2\">science.nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874\">facebook.com</a> — пересказ, <a href=\"https://versia.ru/amp/godovshhina-polyota-yuriya-gagarina-kak-povod-obsudit-nyneshnee-polozhenie-del\">versia.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.gbs.spb.ru/ru/pages/resursy/novinki/virtualnye_knizhnye_vystavki/virtualnaia_knizhnaia_vystavka_zemlia_v_illiuminatore_vidna\">gbs.spb.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 1201
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}
