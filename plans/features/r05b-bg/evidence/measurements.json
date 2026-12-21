@@ -1,0 +1,96 @@
+{
+  "fixture": {
+    "threadOk": true,
+    "engine": true,
+    "hasEngineClass": true,
+    "backend": "webgl2",
+    "cssW": 400,
+    "cssH": 400,
+    "bgW": 288,
+    "bgH": 288,
+    "dpr": 1
+  },
+  "webgl_thread": {
+    "ok": true,
+    "issues": [],
+    "contrast_std": 32.24983215332031,
+    "contrast_range": 92.7619857788086,
+    "motion_mean": 5.979994297027588,
+    "max_ratio_x": 1.0400738150482578,
+    "max_ratio_y": 1.032284700614916
+  },
+  "vhs_signal": {
+    "ok": true,
+    "issues": [],
+    "contrast_std": 32.570865631103516,
+    "contrast_range": 96.01141357421875,
+    "motion_mean": 7.806404113769531,
+    "max_ratio_x": 1.001424212530087,
+    "max_ratio_y": 0.0
+  },
+  "vhs_field": {
+    "field_std": 32.84123611450195,
+    "field_motion_mean": 10.819272994995117,
+    "fallback_std": 69.0430679321289,
+    "field_contribution_mean": 35.72080612182617,
+    "dom_private_card_identical": true
+  },
+  "canvas2d_fallback": {
+    "ok": true,
+    "issues": [],
+    "contrast_std": 75.70265197753906,
+    "contrast_range": 205.0,
+    "motion_mean": 10.791115760803223,
+    "draw_smoothing": [
+      {
+        "smooth": true,
+        "quality": "high",
+        "args": 5
+      }
+    ],
+    "max_ratio_x": 0.0,
+    "max_ratio_y": 0.0
+  },
+  "engine_visibility": {
+    "hasEngineClass": true,
+    "engine": true,
+    "after_display": "none",
+    "before_display": "none",
+    "css_var_len": 0
+  },
+  "static_grain_fallback": {
+    "grainW": 400,
+    "grainH": 400,
+    "backgroundImage_prefix": "url(\"data:image/png;base64,iVBORw0KGgo",
+    "backgroundSize": "100% 100%",
+    "backgroundRepeat": "no-repeat",
+    "display": "block",
+    "opacity": "0.12",
+    "gray_std": 102.98002624511719,
+    "max_ratio_x": 0.0,
+    "flagged_x": [],
+    "max_ratio_y": 0.0,
+    "flagged_y": []
+  },
+  "scroll_effect_styles": {
+    "off": {
+      "bgOpacity": "0.68",
+      "bgFilter": "contrast(1.06)",
+      "vhsOpacity": null,
+      "attr": null
+    },
+    "on": {
+      "bgOpacity": "0.68",
+      "bgFilter": "contrast(1.06)",
+      "vhsOpacity": null,
+      "attr": "1"
+    },
+    "off2": {
+      "bgOpacity": "0.68",
+      "bgFilter": "contrast(1.06)",
+      "vhsOpacity": null,
+      "attr": null
+    }
+  },
+  "errors": []
+}
