@@ -1,0 +1,23 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+== 1. numeric_claim_problem ignores object/period/sign/base ==
+foreign object/sign/period/base ->  numeric_not_in_specific_source
+== 1b. validate_numeric_assertion does not require unit/sign/period/base ==
+(False, ['missing_unit', 'missing_sign', 'missing_period', 'missing_base'])
+== 1c. substring numeric acceptance (10 vs 100) ==
+claim 10% vs quote 100% ->  numeric_not_in_specific_source
+== 2. contract bindings ignore object/metric/clause ==
+company writer -> ()
+foreign subject writer -> ('10',)
+foreign period writer -> ('2030', '10')
+== 3. active claim_units_from_semantic_scope uses lexical heuristics ==
+role=fact text with 'может' -> claim_type= fact metrics= () entities= () negation= None
+model negation=None, regex -> None claim_type= fact
+== 4. parse_verification_payload accepts foreign IDs/unbound block ==
+ok= False segments= ({'text': 'A. ', 'claim_ids': ('c999',), 'evidence_ids': ('ev-999',), 'non_factual': False}, {'text': 'B.', 'claim_ids': (), 'evidence_ids': ('ev-2',), 'non_factual': False})
+== 5. renderer verified block with unbound/foreign evidence id ==
+Подтверждается
+
+A
+== 6. active legacy verify hardcodes opened=True for snippet rows ==
+== 7. writer verify payload truncates support to 4000 chars ==

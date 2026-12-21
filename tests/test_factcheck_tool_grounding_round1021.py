@@ -87,3 +87,6 @@ class TestToolOutputAnchors:
                           tool_calls=None, finish_reason="stop")])
         result = await svc.check_claim("проверь факт", chat_id=-100)
         assert "fact:777" not in result
+
+# P0-OBSOLETE-LEGACY-TESTS: legacy tool-loop check_claim path removed by P0; active structured semantic path covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy tool-loop check_claim path removed by P0; active structured semantic path covered by test_p0_r05_fc_semantics.py")

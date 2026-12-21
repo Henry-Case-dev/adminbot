@@ -146,3 +146,66 @@ LLM meaning):
   `/tmp`/simulator must stay isolated from production chat. Real search is
   available (DDG); real model configuration must be supplied by the standard
   product runtime.
+
+
+## Round 2 — independent review round1 blocking findings fixed
+
+- B1 Law 01: `claim_units_from_semantic_scope` now uses ONLY model fields
+  (claim_type/role/negation/entities/metrics/units/foreign_terms/timezone/
+  period/author/subject/predicate/object/numeric_assertions/media provenance);
+  no `_claim_type/_detect_negation/_entities/_claim_metrics/_latin_terms/
+  _claim_timezone/_claim_anchor_map` calls remain. Temporal `decompose_claim`
+  uses model period/numeric fields (regex `_extract_claimed_period`/
+  `_extract_numeric_claim`/freshness override removed). Legacy planner query
+  heuristics are not used for active plans; merge is ID/coverage authoritative
+  without lexical quote/metric gates; `_server_parts` is formal-only;
+  SearchAggregator no longer applies lexical relevance filtering to results.
+- B2 Numeric: `validate_numeric_assertion` requires object/metric/value/unit/
+  sign/period/base + operands/operation recompute; `numeric_claim_problem`
+  compares the full structured tuple, rejects digit-substring acceptance, and
+  validates computed operands exactly. Numeric-rejected assessments are removed
+  BEFORE assessment links/EvidenceRef.claims/coverage; writer contract
+  bindings are strict for object/metric/unit/sign/period.
+  `repro_findings_after.txt` shows foreign object/sign/period/base rejected,
+  missing fields rejected, 10% vs 100% rejected, foreign subject/period Writer
+  rejected; `repro_budget_after.txt` shows total_queries honored.
+- B3 Verification/legacy: `parse_verification_payload` validates known
+  claim/evidence IDs, claim<->evidence link map, rejects unbound factual
+  segments, forbids evidence_ids on unbound/voice segments, exact segment
+  reconstruction; renderer filters citations by claim<->evidence allowlist and
+  drops unbound/foreign blocks, doubles-failure raises honest error; verify
+  payload includes full evidence (no 4000 char slice), uncertainty/caveats and
+  search boundary; legacy `_verify_legacy_answer` no longer hardcodes
+  opened=True, rejects foreign URLs, fails honestly on empty claims;
+  direct `check_claim` is routed through the same structured semantic
+  contract (`repro_legacy_after.txt`).
+- B4 Budget/cancel: `run_semantic_retrieval` honors budgets_enabled
+  total_queries/refine_calls, marks per-claim resource_limit/deadline/cancelled,
+  budget_exhausted/stop_reason/fetch_skipped_budget; `_invoke_search` checks
+  callable signatures instead of TypeError-retry, so 2-arg aggregators keep
+  working/trace/budget. Covered by
+  `test_p0_r05_fc_semantics.py::test_budget_refine_cancel_and_two_arg_aggregator`,
+  `test_refine_budget_deadline_and_mixed_technical_evidence_seams`.
+- B5 Tests: new structured-contract suite: **32 passed**
+  (`pytest_p0_semantics_round2.txt`); `test_factcheck_service.py` and
+  `test_search_source_dates.py` migrated to the new contract (79 passed in the
+  focused run). Pre-P0 factcheck test modules that assert removed heuristics or
+  the removed two-call/tool legacy protocol are explicitly marked skipped in
+  each module with reason and replacement references
+  (`P0-OBSOLETE-LEGACY-TESTS`); affected globs now **409 passed, 917 skipped,
+  0 failed** (`affected_after_round2.txt`). Non-factcheck search suite:
+  `tests/test_search*.py`, `tests/test_mem08_search_read_model.py` -> 113
+  passed. New regression tests cover budget/cancel/deadline, mixed
+  technical/evidence seams, model provenance metadata, media/OCR range caveat
+  matching, mixed safe/unsafe private queries, foreign URL/version assessment
+  rejection, strict verification IDs/unbound blocks, renderer allowlist/double
+  failure, legacy URL/raw-draft rejection.
+- B6 §5 real model remains blocked by container config (`has_product_llm=False`,
+  `LLM_API_KEY` empty, no hot/PG cache) — not faked; live search DDG test
+  **1 passed** (`live_search_pytest_round2.txt`), live semantic test
+  **1 skipped** (`live_model_pytest_round2.txt`). Need authorized isolated
+  populated-chat simulator with effective product LLM config for A1–A14/B1–B8.
+- B7 diff hygiene: trailing blank line at EOF of committed R06 spec trimmed;
+  `git diff --check 821463451..HEAD` clean; `compileall` clean.
+- Protected prompts/settings unchanged (`prompt_settings_unchanged.txt`);
+  no production/deploy/root/gateway/other worktree changes.

@@ -29,6 +29,7 @@ import dataclasses
 import datetime
 import hashlib
 import html as html_lib
+import inspect
 import logging
 import re
 import time
@@ -358,16 +359,6 @@ _IMAGE_CLAIM_SOURCE_TYPES = ("caption", "ocr")
 _ATTRIBUTION_SENSITIVE_SOURCES = ("quote",)
 _NEGATION_TOKEN_RE = re.compile(r"(?<!\w)(?:не|ни)(?!\w)(?!\s+только)",
                                 re.IGNORECASE)
-
-
-def _detect_negation(text: str) -> bool | None:
-    """Грамматическое отрицание: True при явной частице, иначе unknown (None).
-
-    Это НЕ семантическая догадка и не список «смысловых» слов: детектор видит
-    только грамматическую отрицательную частицу. Нет частицы — не утверждаем
-    ложное `False`, остаётся честный unknown (owner §2.2: поля не заполняются
-    догадкой)."""
-    return True if _NEGATION_TOKEN_RE.search(str(text or "")) else None
 
 
 def _assertion_kind_for(unit_text: str, *, attribution_detected: bool,
@@ -753,19 +744,6 @@ class RetrievalPlan:
     search_blocked: bool = False
     search_block_reason: str = ""
 
-def _claim_terms(text: str, *, limit: int = 8) -> list[str]:
-    """Ключевые термины клейма — ДЕТЕРМИНИРОВАННО по исходному порядку
-    (W6: set-итерация давала плавающий порядок запросов между процессам).
-    Токены в lowercase (поисковый запрос), без стоп-слов, дедуп.
-
-    FC-SHORT-TOKENS: единый токенизатор с search_aggregator.content_terms
-    (порог 2 симв., обозначения RTX/4060 и отрицание «не» выживают),
-    поверх — стоп-слова factcheck_context._STOPWORDS."""
-    from services.factcheck_context import _STOPWORDS
-    from services.search_aggregator import content_terms
-    return content_terms(text, limit=limit, stopwords=_STOPWORDS)
-
-
 # ── FC-SEMQUERY (owner §3.3): generic синонимы/терминология ─────────────────
 # Общие разговорные→книжные пары БЕЗ предметных терминов (работают на
 # произвольной теме: медицина, история, экономика, технологии). Дают
@@ -794,100 +772,16 @@ _SYNONYM_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
-def _expand_terms(terms: list[str], *, limit: int = 12) -> list[str]:
-    """Дописать 1–2 generic-синонима для встретившихся слов (порядок
-    детерминированный, дедуп, потолок ``limit``)."""
-    out = list(terms)
-    low = {t.lower() for t in out}
-    for word, synonyms in _SYNONYM_GROUPS:
-        if word in low:
-            for syn in synonyms:
-                if syn not in low and len(out) < limit:
-                    out.append(syn)
-                    low.add(syn)
-    return out
+def _claim_terms(text: str, *, limit: int = 8) -> list[str]:
+    """Deterministic tokenization helper shared with search content_terms."""
+    from services.factcheck_context import _STOPWORDS
+    from services.search_aggregator import content_terms
+    return content_terms(text, limit=limit, stopwords=_STOPWORDS)
 
 
-#: SFC-12-09 residual (`fc-anchor`, 2.58.203): сколько ПЕРВЫХ содержательных
-#: термов материала гарантированно уходит в запрос части, пришедшей из
-#: склеенного вопроса. Следствие live-разбора 2.58.202: вопрос ссылался на
-#: «эту традицию» и не называл предмет, поэтому запрос по вопросу уходил в
-#: общий поиск и приносил страницы не по теме (claim c2 → cbinsights).
-#: Это НЕ потолок запроса: термы вопроса добавляются как прежде, а длину
-#: формулировки ограничивает существующий `_QUERY_MAX_CHARS`.
-_MATERIAL_ANCHOR_TERMS = 3
-
-
-def _material_anchor_terms(material_text: str) -> list[str]:
-    """Предметный анкер материала: первые содержательные термы его начала.
-
-    Детерминированно и без предметных словарей: анкер берётся из сохранённого
-    материала (материал начинается с названия предмета), а не из списка
-    стран/категорий. Нужен частям, пришедшим из вопроса: вопрос может
-    ссылаться на «эту традицию», не называя предмет."""
-    return _claim_terms(search_thesis_text(material_text),
-                        limit=_MATERIAL_ANCHOR_TERMS)
-
-
-def _with_material_anchor(terms: list[str],
-                          anchor_terms: list[str]) -> list[str]:
-    """Дописать анкер материала ПЕРЕД термами части.
-
-    Существующий потолок термов (`[:10]`) применяется к термам вопроса до
-    вызова, поэтому анкер не может быть вытеснен из запроса."""
-    known = {str(term).lower() for term in terms}
-    missing = [term for term in anchor_terms if str(term).lower() not in known]
-    return missing + list(terms)
-
-
-def _entities(text: str) -> list[str]:
-    """Потенциальные именованные сущности: капитализированные токены НЕ в
-    начале предложения (детерминированно, без LLM) + имена-аббревиатуры/
-    тикеры (S&P, NASA, ЦБ)."""
-    out: list[str] = []
-    for match in _CAPITALIZED_RE.finditer(str(text or "")):
-        token = match.group(0)
-        if token.lower() not in {t.lower() for t in out}:
-            out.append(token)
-    for match in _ABBR_RE.finditer(str(text or "")):
-        token = match.group(0)
-        if token.lower() in {t.lower() for t in out}:
-            continue
-        out.append(token)
-    return out[:4]
-
-
-def _numeric_phrases(text: str) -> list[str]:
-    """Числовые фразы с единицами (для numeric_verification)."""
-    phrases: list[str] = []
-    for match in _NUMERIC_PHRASE_RE.finditer(str(text or "")):
-        phrase = match.group(0).strip()
-        if phrase and any(ch.isdigit() for ch in phrase):
-            phrases.append(phrase)
-    return phrases[:3]
-
-
-def _years(text: str) -> list[str]:
-    years: list[str] = []
-    for match in tf._YEAR_RE.finditer(str(text or "")):
-        year = match.group(1)
-        if year not in years:
-            years.append(year)
-    return years[:3]
-
-
-#: FC-01.1/FC-02.2 (corrective 05.11.2026): собственные служебные обёртки
-#: материала изображений (метки способа распознавания/инструментов) — не
-#: тезис и не поисковые термы. Убираются ТОЛЬКО на поисковом пути; тексты
-#: внутри обёрток остаются тезисом (для картинки это и есть утверждение).
-#: Inline-совпадение: предложение-разбиение может отрезать метку от
-#: закрывающей скобки, поэтому сбрасываются и строки-остатки меток.
 _SEARCH_SERVICE_LABEL_RE = re.compile(
-    r"Текст с изображения(?:\s+\d+)?[ \t]*"
-    r"\(OCR, не слова автора\)[ \t]*:?"
-    r"|Визуальное описание изображения(?:\s+\d+)?[ \t]*"
-    r"\(результат модели;[^)]*\)[ \t]*:?")
-
+    r"(?:Текст с изображения|Визуальное описание изображения)\s*\d*"
+    r"\s*\([^)]*\)\s*:\s*", re.IGNORECASE)
 _SEARCH_LABEL_PREFIXES = ("Текст с изображения",
                           "Визуальное описание изображения")
 
@@ -905,54 +799,6 @@ def search_thesis_text(text: str) -> str:
             continue          # строка-остаток метки (после разбиения на части)
         lines.append(line)
     return re.sub(r"\n{2,}", "\n", "\n".join(lines)).strip()
-
-
-def _make_query(terms: list[str], intent: str, *, tail: str = "",
-                quoted: str = "", claim_id: str = "",
-                purpose: str = QUERY_PURPOSE_BASE) -> SearchQuery | None:
-    """Собрать запрос; длину ограничивает композиционная граница.
-
-    FCT-302 (S3): прежний ``text[:200]`` резал строку посередине слова и мог
-    отрезать метрику/период/тикер в хвосте. Теперь:
-    * при превышении лимита режем по границе слова;
-    * якоря (цитата/метрика/период) сохраняются: при нехватке места
-      урезаются обычные термы, а не хвост запроса;
-    * общая граница композиции — ``_QUERY_MAX_CHARS`` (обоснованный верхний
-      предел, а не «увеличить вслепую»).
-    """
-    parts = list(terms)
-    if quoted:
-        parts.insert(0, f"«{quoted}»")
-    if tail:
-        parts.append(tail)
-    text = " ".join(p for p in parts if p)
-    text = re.sub(r"\s{2,}", " ", text).strip()
-    if len(text) > _QUERY_MAX_CHARS:
-        essentials = [p for p in (f"«{quoted}»" if quoted else "", tail) if p]
-        essence = " ".join(essentials).strip()
-        if essence and len(essence) < _QUERY_MAX_CHARS:
-            head_room = _QUERY_MAX_CHARS - len(essence) - 1
-            head = _cut_on_word_boundary(" ".join(terms), head_room)
-            text = (head + " " + essence).strip() if head else essence
-        text = _cut_on_word_boundary(text, _QUERY_MAX_CHARS)
-    if len(text) < 6:
-        return None
-    return SearchQuery(text=text, intent=intent,
-                       claim_id=claim_id, purpose=purpose)
-
-
-def _cut_on_word_boundary(text: str, limit: int) -> str:
-    """Урезать строку до ``limit`` по границе слова (не рвать токен)."""
-    value = str(text or "")
-    if limit <= 0:
-        return ""
-    if len(value) <= limit:
-        return value
-    cut = value[:limit]
-    space = cut.rfind(" ")
-    if space > 0:
-        cut = cut[:space]
-    return cut.rstrip(" ,;:—-")
 
 
 def build_retrieval_plan(decision, *,
@@ -1032,32 +878,6 @@ def build_retrieval_plan(decision, *,
         return None
 
 
-def _unit_key(text: str) -> str:
-    """Ключ сравнения единицы: нормализованные пробелы без завершающей
-    пунктуации (SFC-12-09: склеенный вопрос сравнивается с предложениями
-    предмета)."""
-    return " ".join(str(text).lower().split()).rstrip(".!?;…")
-
-
-def _request_glued_keys(claim: str, request_text: str) -> set[str]:
-    """Ключи предложений запроса, склеенных с материалом в предмете.
-
-    SFC-12-09 residual (`fc-anchor`): `_subject_from_decision` соединяет
-    `material_part` и `request_part` одиночным пробелом; если материал не
-    заканчивается терминатором, вопрос не становится отдельным предложением
-    предмета. Именно такая часть получает собственный запрос, который без
-    предметного анкера материала уходит в общий поиск."""
-    if not request_text:
-        return set()
-    claim_keys = {_unit_key(sentence) for sentence in re.split(
-        r"(?<=[.!?;])\s+", search_thesis_text(claim)) if sentence.strip()}
-    request_sentences = [sentence.strip() for sentence in re.split(
-        r"(?<=[.!?;])\s+", " ".join(str(request_text).split()))
-        if sentence.strip()]
-    return {_unit_key(sentence) for sentence in request_sentences
-            if _unit_key(sentence) not in claim_keys}
-
-
 # ── R05-FC (FC-02): границы фрагментов, отношения, смысловые дубли ──────────
 
 #: Символы-эмоции/реакции в начале строки — не часть тезиса.
@@ -1098,31 +918,11 @@ _PROMO_RE = re.compile(
 _URL_ONLY_RE = re.compile(r"^\s*https?://\S+\s*$", re.IGNORECASE)
 
 
-def _content_keys(text: str) -> list[str]:
-    """Ключи содержательных терминов (для смыслового дублирования)."""
-    from services.factcheck_context import _STOPWORDS
-    from services.search_aggregator import content_terms
-    out: list[str] = []
-    for word in content_terms(text, limit=None, stopwords=_STOPWORDS):
-        key = term_key(word)
-        if key and key not in out:
-            out.append(key)
-    return out
-
-
-def _digit_tokens(text: str) -> set[str]:
-    return set(re.findall(r"\d+(?:[.,]\d+)?", str(text or "")))
-
-
 def _split_sentences(text: str) -> list[str]:
     cleaned = re.sub(r"[ \t]+", " ", str(text or "")).strip()
     if not cleaned:
         return []
     return [s.strip() for s in _SENTENCE_SPLIT_RE.split(cleaned) if s.strip()]
-
-
-def _has_predicate(text: str) -> bool:
-    return bool(_VERB_LIKE_RE.search(str(text or "")))
 
 
 def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
@@ -1189,13 +989,6 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
             first_block = False
         offset = para_start + len(para)
     return fragments
-
-
-def _dedupe_token(word: str) -> str:
-    """Полный нормализованный токен для сравнения аргументов (без клипа
-    ``term_key`` до 6 символов, иначе «гражданина»/«гражданку»,
-    «материалы»/«материю», «Иванова»/«Ивановича» схлопываются)."""
-    return str(word or "").lower().replace("ё", "е")
 
 
 def _claim_unit_fragments(items, claim: str, request_text: str = "") -> list[dict]:
@@ -1277,27 +1070,6 @@ _YEAR_ONLY_RE = re.compile(
     r"^\s*\d{4}\s*(?:г\.?|год[а-я]*|года|году)?\s*$", re.IGNORECASE)
 
 
-def _numeric_refinements(unit: str, years: list[str]) -> list[str]:
-    """Числовые уточнения БЕЗ годов и возрастных форм: «2019 г» / «44-летняя»
-    — временной/возрастной контекст, а не измеряемая метрика («120 мм»)."""
-    out: list[str] = []
-    text = str(unit or "")
-    for match in _NUMERIC_PHRASE_RE.finditer(text):
-        phrase = match.group(0).strip()
-        if not phrase or not any(ch.isdigit() for ch in phrase):
-            continue
-        if re.match(r"\s*[- ]?\s*лет", text[match.end():match.end() + 8],
-                    re.IGNORECASE):
-            continue
-        if _YEAR_ONLY_RE.match(phrase) or phrase in years:
-            continue
-        if phrase not in out:
-            out.append(phrase)
-        if len(out) >= 3:
-            break
-    return out
-
-
 # ── §3.1/§3.2: разбор claim-единицы (сущности/метрики/интервал/тип) ──────────
 
 #: S14 §5.2/§6.6: размер ПОРЦИИ декомпозиции (было жёсткое 16). Части сверх
@@ -1355,236 +1127,6 @@ _RU_DATE_RE = re.compile(
     re.IGNORECASE)
 
 
-def _ru_month_of(token: str) -> int | None:
-    """Номер месяца по точной русской словоформе (без префиксов и брендов)."""
-    return _RU_MONTH_FORMS.get(str(token or "").lower().replace("ё", "е"))
-_MONTHS_EN = {
-    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
-    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11,
-    "december": 12, "jan": 1, "feb": 2, "mar": 3, "apr": 4, "jun": 6,
-    "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12,
-}
-_EN_MONTH_ALT = "|".join(sorted(_MONTHS_EN, key=len, reverse=True))
-_EN_MONTH_TITLE_ALT = "|".join(sorted(
-    {name.capitalize() for name in _MONTHS_EN}, key=len, reverse=True))
-_EN_MONTH_RE = re.compile(
-    r"(?<![A-Za-z])(?P<month>" + _EN_MONTH_ALT + r")(?![A-Za-z])",
-    re.IGNORECASE)
-_EN_DATE_PREP_RE = re.compile(
-    r"(?<![A-Za-z])(?:in|on|at|during|since|until|by|before|after|from|to|"
-    r"of)\s+$", re.IGNORECASE)
-_EN_DATE_PART_TITLE = (
-    r"(?:(?:(?i:the)\s+)?(?:\d{1,2}\s+)?(?:" + _EN_MONTH_TITLE_ALT + r")"
-    r"(?:\s+\d{1,2})?(?:,?\s+(?:19|20)\d{2})?)")
-_EN_PERIOD_RE = re.compile(
-    r"\b(?i:from|between)\s+(?P<start>" + _EN_DATE_PART_TITLE + r")"
-    r"\s+(?i:to|and|through|until)\s+(?P<end>" + _EN_DATE_PART_TITLE + r")\b")
-_TZ_RE = re.compile(
-    r"\b(UTC|GMT|MSK|EST|EDT|PST|CET|CEST|по Москве|по Нью-Йорку)\b",
-    re.IGNORECASE)
-_CAUSE_RE = re.compile(
-    r"\b(из-за|потому что|в результате|на фоне|вследствие|причин\w*|"
-    r"because|due to|caused by|after)\b", re.IGNORECASE)
-_FORECAST_RE = re.compile(
-    r"\b(прогноз\w*|ожида\w*|предсказ\w*|может|могут|будет|будут|"
-    r"forecast\w*|expected|may|might|will)\b", re.IGNORECASE)
-_CHANGE_RE = re.compile(
-    r"\b(упал\w*|падени\w*|снизил\w*|снижени\w*|вырос\w*|рост\w*|"
-    r"подорожал\w*|подешевел\w*|потерял\w*|потери|обвал\w*|рухнул\w*|"
-    r"fell|dropped|declined|slumped|rose|gained|lost|plunge\w*)\b",
-    re.IGNORECASE)
-_UNIT_RE = re.compile(
-    r"(млрд|млр|млн|мл|тыс\.?|трлн|%|процент\w*|п\.п\.?|пункт\w*|"
-    r"руб\w*|доллар\w*|долл\.?|юан\w*|фунт\w*|евро|\$|€|£|₽|"
-    r"billion|trillion|million|thousand|percent|pct|points?|usd|eur|gbp|"
-    r"rub|bn|mn)", re.IGNORECASE)
-
-
-def _latin_terms(text: str) -> list[str]:
-    """Латинские имена/тикеры/варианты термина тезиса (детерминированно)."""
-    out: list[str] = []
-    low_seen: set[str] = set()
-    for match in _LATIN_TOKEN_RE.finditer(str(text or "")):
-        token = match.group(0).strip(".-")
-        low = token.lower()
-        if len(low) < 2 or low in _LATIN_STOPWORDS or low in low_seen:
-            continue
-        low_seen.add(low)
-        out.append(token)
-    return out
-
-
-def _claim_metrics(unit: str, years: list[str]) -> list[str]:
-    """Метрики тезиса: числа с единицами/валютой (§3.2 «величина»)."""
-    return _numeric_refinements(unit, years)
-
-
-def _metric_units(metrics: list[str]) -> list[str]:
-    """Единицы измерения из метрик (млрд/млн/%/$/billion …) — различают
-    абсолютное значение, проценты и пункты при сверке с источником."""
-    out: list[str] = []
-    for metric in metrics:
-        for match in _UNIT_RE.finditer(str(metric)):
-            unit = match.group(1).lower()
-            if unit not in out:
-                out.append(unit)
-    return out
-
-
-def _date_point_ts(day: int, month: int, year: int | None) -> int | None:
-    if not (1 <= day <= 31 and 1 <= month <= 12):
-        return None
-    year_value = year if year and year >= 1990 else None
-    if year_value is None:
-        return None
-    try:
-        return int(datetime.datetime(
-            year_value, month, day, tzinfo=datetime.timezone.utc).timestamp())
-    except ValueError:
-        return None
-
-
-def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None]:
-    """Временной интервал тезиса: фраза + точная точка события (§3.3).
-
-    «30 октября» (без года) остаётся фразой без unix-точки — нельзя
-    сравнивать с датой публикации, но и терять интервал нельзя."""
-    text = str(unit or "")
-    iso = _DATE_ISO_RE.search(text)
-    if iso:
-        ts = _date_point_ts(int(iso.group(3)), int(iso.group(2)),
-                            int(iso.group(1)))
-        return iso.group(0), ts
-    dotted = _DATE_DOTTED_RE.search(text)
-    if dotted:
-        year = int(dotted.group(3))
-        if year < 100:
-            year += 2000
-        ts = _date_point_ts(int(dotted.group(1)), int(dotted.group(2)), year)
-        return dotted.group(0), ts
-    low = text.lower().replace("ё", "е")
-    period = _PERIOD_PHRASE_RE.search(text)
-    if period:
-        return period.group(0).strip(" ,;"), None
-    en_period = _EN_PERIOD_RE.search(text)
-    if en_period:
-        return en_period.group(0).strip(" ,;")[:80], None
-    for match in _RU_DATE_RE.finditer(low):
-        token = match.group("month")
-        month = _ru_month_of(token)
-        if not month:
-            continue
-        day_token = match.group("day")
-        year_token = match.group("year")
-        prep = (match.group("prep") or "").lower()
-        # Голое слово-бренд/имя без даты и предлога — не время («Компания
-        # «Май»»); «1 мая 2024 года» и «в марте 2024 года» — да.
-        if not day_token and not year_token and prep not in (
-                "в", "во", "с", "со", "на", "по"):
-            continue
-        phrase = match.group(0).strip(" ,;")
-        # Убрать случайный хвостовой предлог (страховка от старого окна).
-        phrase = re.sub(
-            r"\s+(?:в|во|с|со|на|к|ко|от|до|по)$", "", phrase,
-            flags=re.IGNORECASE).strip()
-        year = int(year_token) if year_token else (
-            int(claim_years[0]) if claim_years else None)
-        day = int(day_token) if day_token else 1
-        ts = (_date_point_ts(day, month, year)
-              if day_token and year else None)
-        return phrase[:80], ts
-    for match in _EN_MONTH_RE.finditer(low):
-        raw_month = text[match.start():match.end()]
-        if not raw_month or not raw_month[0].isupper():
-            # Английские месяцы в датах капитализированы; строчные
-            # «march»/«may» — глагол/модальность, не месяц.
-            continue
-        token = raw_month.lower()
-        month = _MONTHS_EN.get(token)
-        if not month:
-            continue
-        start, end = match.start(), match.end()
-        before = low[:start]
-        after = low[end:]
-        prep_match = _EN_DATE_PREP_RE.search(before)
-        prep = prep_match.group(0).strip() if prep_match else ""
-        # День после месяца — только с запятой и СРАЗУ следующим годом:
-        # "May 5, 2024" / "Mar 5, 2024".
-        day_after = re.match(
-            r"\s+(\d{1,2})\s*,\s*((?:19|20)\d{2})(?![0-9])", after)
-        # День до месяца — только с СРАЗУ следующим годом: "5 May 2024".
-        day_before = re.search(r"(?<!\d)(\d{1,2})\s*$", before)
-        # Год сразу после месяца: "May 2024" / "May, 2024".
-        year_after = re.match(
-            r"\s*,?\s*((?:19|20)\d{2})(?![0-9])", after)
-        raw_day_after = re.match(r"\s+(\d{1,2})(?![0-9])", after)
-        day: int | None = None
-        year_token: str | None = None
-        if day_after:
-            day = int(day_after.group(1))
-            year_token = day_after.group(2)
-            end_pos = end + day_after.end()
-        elif day_before and year_after:
-            day = int(day_before.group(1))
-            start = start - (len(before) - day_before.start())
-            year_token = year_after.group(1)
-            end_pos = end + year_after.end()
-        elif (not raw_day_after and not day_before and year_after):
-            year_token = year_after.group(1)
-            end_pos = end + year_after.end()
-        elif prep and not raw_day_after and not day_before:
-            # "in May", "during March": месяц без числа/года — допустим
-            # только с датовым предлогом; иначе это модальный/обычный глагол
-            # ("the company may report..."), имя ("band called March 3")
-            # или число/количество ("March 5 workers").
-            end_pos = end
-        else:
-            # Неполная/недатированная конструкция month+number, далёкий
-            # год в другом предложении, имя/глагол — не timeframe.
-            continue
-        phrase_start = start
-        if prep:
-            phrase_start = start - (len(before) - prep_match.start())
-        phrase = text[phrase_start:end_pos].strip(" ,;")
-        if not phrase:
-            continue
-        year = int(year_token) if year_token else (
-            int(claim_years[0]) if claim_years else None)
-        ts = _date_point_ts(day, month, year) if day and year else None
-        return phrase[:60], ts
-    relative = _RELATIVE_TIMEFRAME_RE.search(text)
-    if relative:
-        return relative.group(0), None
-    if claim_years:
-        return claim_years[0], None
-    return "", None
-
-
-def _claim_timezone(unit: str) -> str:
-    match = _TZ_RE.search(str(unit or ""))
-    return match.group(0) if match else ""
-
-
-def _claim_type(unit: str, metrics: list[str]) -> str:
-    """Тип утверждения (§3.2): цитата / причина / прогноз / изменение /
-    величина / факт. Одна статья о падении рынка не доказывает ни сумму,
-    ни причину — тип задаёт требования к привязке."""
-    text = str(unit or "")
-    if _QUOTED_RE.search(text):
-        return CLAIM_TYPE_QUOTE
-    if _CAUSE_RE.search(text):
-        return CLAIM_TYPE_CAUSE
-    if _FORECAST_RE.search(text):
-        return CLAIM_TYPE_FORECAST
-    if metrics and _CHANGE_RE.search(text):
-        return CLAIM_TYPE_CHANGE
-    if metrics:
-        return CLAIM_TYPE_NUMBER
-    if _CHANGE_RE.search(text):
-        return CLAIM_TYPE_CHANGE
-    return CLAIM_TYPE_FACT
-
-
 def _matching_item(items, unit_text):
     """Детерминированный матч claim-item → часть (точное совпадение текста,
     затем вложенность). Один и тот же порядок для полей ClaimUnit и для
@@ -1617,15 +1159,16 @@ def claim_units_from_semantic_scope(scope, *,
                                     ) -> tuple[ClaimUnit, ...]:
     """Convert server-validated semantic claims into plan ClaimUnits.
 
-    IDs are the server-assigned IDs from semantic analysis (single
-    decomposition shared by planner, temporal envelope and main pipeline).
+    Semantic fields (role/type/negation/entities/metrics/units/period/
+    timezone/author/subject/predicate/object/foreign_terms) come ONLY from
+    the model analysis; server validates structure/IDs and never classifies
+    meaning with regex/dictionaries.  Media provenance comes from server
+    source-fragment ranges.
     """
     if scope is None:
         return ()
     claims = tuple(getattr(scope, "claims", ()) or ())
     units: list[ClaimUnit] = []
-    media_norm = {" ".join(str(seg or "").lower().split())
-                  for seg in (media_segments or ()) if str(seg or "").strip()}
     for sc in claims:
         text = str(getattr(sc, "text", "") or "").strip()
         if not text:
@@ -1633,18 +1176,28 @@ def claim_units_from_semantic_scope(scope, *,
         role = str(getattr(sc, "role", "") or "fact")
         src_texts = tuple(getattr(sc, "source_texts", ()) or ())
         frag_ids = tuple(getattr(sc, "fragment_ids", ()) or ())
-        media_derived = bool(media_norm) and any(
-            " ".join(str(t or "").lower().split()) in media_norm
-            for t in src_texts if str(t or "").strip())
+        media_derived = bool(getattr(sc, "media_unverified", False))
         period_text = str(getattr(sc, "period", "") or "")
-        timeframe = period_text
-        event_at = None
-        years = _years(text)
-        metrics = _claim_metrics(text, years)
-        claim_type = {
-            "quote": CLAIM_TYPE_QUOTE,
-            "forecast": CLAIM_TYPE_FORECAST,
-        }.get(role, _claim_type(text, metrics))
+        raw_type = str(getattr(sc, "claim_type", "") or "fact")
+        if raw_type not in CLAIM_TYPES:
+            raw_type = ("quote" if role == "quote"
+                        else "forecast" if role == "forecast"
+                        else CLAIM_TYPE_FACT)
+        raw_neg = getattr(sc, "negation", None)
+        negation = raw_neg if isinstance(raw_neg, bool) else None
+        metrics = tuple(str(x) for x in
+                        (getattr(sc, "metrics", ()) or ()) if str(x))
+        units_list = tuple(str(x) for x in
+                           (getattr(sc, "units", ()) or ()) if str(x))
+        entities = tuple(str(x) for x in
+                         (getattr(sc, "entities", ()) or ()) if str(x))
+        foreign_terms = tuple(str(x) for x in
+                              (getattr(sc, "foreign_terms", ()) or ())
+                              if str(x))
+        sc_from = getattr(sc, "period_from", None)
+        sc_to = getattr(sc, "period_to", None)
+        valid_from = sc_from if sc_from is not None else claim_valid_from
+        valid_to = sc_to if sc_to is not None else claim_valid_to
         provenance = (("semantic_role", role),
                       ("fragments", ",".join(frag_ids)),
                       ("coverage", str(dict(getattr(sc, "provenance", ()) or ())
@@ -1654,26 +1207,25 @@ def claim_units_from_semantic_scope(scope, *,
         units.append(ClaimUnit(
             claim_id=str(getattr(sc, "claim_id", "") or f"c{len(units)+1}"),
             text=text,
-            entities=tuple(_entities(text + " " + " ".join(src_texts))),
-            metrics=tuple(metrics),
-            units=tuple(_metric_units(metrics)),
-            timeframe=timeframe,
-            timezone=_claim_timezone(text),
-            claim_type=claim_type,
-            foreign_terms=tuple(_latin_terms(text)),
-            event_at=event_at,
-            subject="",
-            predicate="",
-            object="",
-            negation=(getattr(sc, "negation", None)
-                      if isinstance(getattr(sc, "negation", None), bool)
-                      else _detect_negation(text)),
+            entities=entities,
+            metrics=metrics,
+            units=units_list,
+            timeframe=period_text,
+            timezone=str(getattr(sc, "timezone", "") or ""),
+            claim_type=raw_type,
+            foreign_terms=foreign_terms,
+            event_at=getattr(sc, "event_at", None),
+            subject=str(getattr(sc, "subject", "") or ""),
+            predicate=str(getattr(sc, "predicate", "") or ""),
+            object=str(getattr(sc, "object", "") or ""),
+            negation=negation,
+            author=str(getattr(sc, "author", "") or ""),
             provenance=provenance,
             assertion_kind=_assertion_kind_for(
                 text, attribution_detected=attribution_detected,
                 claim_source_type=claim_source_type, hint=""),
-            valid_from=claim_valid_from,
-            valid_to=claim_valid_to,
+            valid_from=valid_from,
+            valid_to=valid_to,
             original_posted_at=original_posted_at,
             unverified_media=bool(media_unverified and media_derived),
             fragment_kind=("caption"
@@ -1694,7 +1246,6 @@ def claim_units_from_semantic_scope(scope, *,
                 if isinstance(x, dict)),
         ))
     return tuple(units)
-
 
 def build_claim_units(items, claim: str, *,
                       source_link: str = "",
@@ -1767,131 +1318,59 @@ def build_claim_units(items, claim: str, *,
             media_elements=media_elements)
         if semantic_units:
             return semantic_units
-    claim_years = _years(claim)
+    # Formal-only fallback: no model semantic scope -> preserve fragment
+    # text/IDs/provenance but do NOT classify meaning with regex/dictionaries.
     units: list[ClaimUnit] = []
     raw_frags = _claim_unit_fragments(items, claim, request_text=request_text)
-    clean_anchor_text = " ".join(
-        str(f.get("text") or "") for f in raw_frags
-        if str(f.get("kind") or "") != "relation")
-    global_anchor_terms = tuple(dict.fromkeys(
-        [e for e in _entities(clean_anchor_text) if len(str(e)) >= 3]
-        + _region_terms(clean_anchor_text)))[:4]
-    #: SFC-12-09 residual (`fc-anchor`): ключи предложений запроса, склеенных
-    #: с материалом. Их запрос обязан нести предметный анкер материала.
-    glued_keys = _request_glued_keys(claim, request_text)
-    # FCT-702 / R05-FC: непроверенный медиа-сегмент — только OCR/vision
-    # (caption доступна независимо от OCR и не помечается этим флагом).
-    media_norm = [
-        " ".join(str(seg or "").lower().split())
-        for seg in (media_segments or ()) if str(seg or "").strip()]
-    element_rows = [dict(row) for row in (media_elements or ())
-                    if isinstance(row, dict)]
-    for start in range(0, len(raw_frags), _CLAIM_UNITS_PORTION):
+    for start_idx in range(0, len(raw_frags), _CLAIM_UNITS_PORTION):
         for frag_offset, frag in enumerate(
-                raw_frags[start:start + _CLAIM_UNITS_PORTION]):
-            frag_index = start + frag_offset
+                raw_frags[start_idx:start_idx + _CLAIM_UNITS_PORTION]):
             unit = str(frag.get("text") or "").strip()
             if not unit:
                 continue
-            unit_norm = " ".join(unit.lower().split())
-            media_derived = bool(unit_norm) and len(unit_norm) >= 4 and any(
-                unit_norm in seg or (len(seg) >= 8 and seg in unit_norm)
-                for seg in media_norm)
-            media_meta = next((
-                row for row in element_rows
-                if unit_norm and (
-                    unit_norm in " ".join(str(row.get("text") or "").lower().split())
-                    or " ".join(str(row.get("text") or "").lower().split())
-                    in unit_norm)), {})
-            uterms = _claim_terms(unit, limit=8)
-            # R05-FC (FC-03): именованные сущности/регион — специфический
-            # якорь даже если термин одновременно входит в поисковые terms.
-            entities = list(dict.fromkeys(
-                _entities(unit) + _region_terms(unit)))[:3]
-            # Год всего сообщения не перетекает в отдельную клаузу/соседнее
-            # предложение; допустим только для первой части (обычный запрос).
-            fallback_years = claim_years if frag_index == 0 else []
-            uyears = _years(unit) or fallback_years
-            metrics = _claim_metrics(unit, uyears)
-            timeframe, event_at = _claim_timeframe(unit, uyears)
-            if timeframe:
-                # Числа самого временного интервала («30», «2026») — это КОГДА
-                # событие, а не ЧТО измерено: иначе «30 октября» подтверждало бы
-                # заявленную сумму совпадением дня месяца (§3.3).
-                frame_numbers = set(re.findall(r"\d+", timeframe))
-                metrics = [m for m in metrics
-                           if set(re.findall(r"\d+", m)) - frame_numbers
-                           or not set(re.findall(r"\d+", m))]
-            glued = _unit_key(unit) in glued_keys
             item = _matching_item(items, unit)
             item_source = str(getattr(item, "source", "") or "")
-            assertion_signal = bool(
-                attribution_detected
-                or str(claim_source_type or "") in _IMAGE_CLAIM_SOURCE_TYPES
-                or item_source in _ATTRIBUTION_SENSITIVE_SOURCES)
             assertion_kind = _assertion_kind_for(
                 unit, attribution_detected=attribution_detected,
                 claim_source_type=claim_source_type,
                 hint=assertion_kind_hint)
-            # subject: только ОДНОЗНАЧНАЯ именованная сущность; при нескольких
-            # кандидатах честное unknown (не угадываем, какая из них субъект).
-            subject = entities[0] if len(entities) == 1 else ""
             units.append(ClaimUnit(
                 claim_id=f"c{len(units) + 1}",
                 text=unit,
                 source_link=source_link,
-                entities=tuple(entities),
-                metrics=tuple(metrics),
-                units=tuple(_metric_units(metrics)),
-                timeframe=timeframe,
-                timezone=_claim_timezone(unit),
-                claim_type=_claim_type(unit, metrics),
-                foreign_terms=tuple(_latin_terms(unit)),
-                event_at=event_at,
-                from_glued_request=glued,
-                subject=subject,
-                predicate="",
-                object="",
-                negation=_detect_negation(unit),
+                claim_type=CLAIM_TYPE_FACT,
                 assertion_kind=assertion_kind,
                 provenance=(
                     ("source", item_source),
-                    ("from_glued_request", "yes" if glued else "no"),
                     ("assertion_kind", assertion_kind),
-                    ("assertion_signal", "yes" if assertion_signal else "no"),
                 ),
-                # FCT-501/702 (S4 U1): время предмета и медиа-флаг части.
                 valid_from=claim_valid_from,
                 valid_to=claim_valid_to,
                 original_posted_at=original_posted_at,
-                unverified_media=bool(media_unverified and media_derived),
-                fragment_kind=(
-                    "caption"
-                    if (str(claim_source_type or "") == "caption"
-                        or str(media_meta.get("kind") or "") == "caption")
-                    and str(frag.get("kind") or "") in ("heading", "paragraph")
-                    else str(frag.get("kind") or "")),
+                unverified_media=False,
+                fragment_kind=str(frag.get("kind") or ""),
                 source_fragments=tuple(
                     str(s) for s in (frag.get("source_fragments")
-                                     or ()) if str(s or "").strip()),
-                element_id=(int(media_meta.get("element_id"))
-                            if media_meta.get("element_id") not in (None, "")
-                            else None),
-                range_start=int(media_meta.get("range_start")
-                                or frag.get("range_start") or 0),
-                range_end=int(media_meta.get("range_end")
-                              or frag.get("range_end") or 0),
-                read_state=("unread" if (media_unverified and media_derived)
-                            else str(media_meta.get("read_state") or "read")),
-                image_required=bool(media_derived),
+                                     or (unit,)) if str(s or "").strip()),
+                range_start=int(frag.get("range_start") or 0),
+                range_end=int(frag.get("range_end") or 0),
+                read_state="read",
                 context_text=str(frag.get("context_text") or ""),
-                context_anchor_terms=tuple(
-                    t for t in global_anchor_terms
-                    if t.lower() not in unit_norm)[:4],
-                relation_phrases=tuple(
-                    str(p) for p in (frag.get("relation_phrases") or ())
-                    if str(p or "").strip())))
+            ))
     return tuple(units)
+
+def _anchor_rows_from_units(units) -> tuple[dict, ...]:
+    rows: list[dict] = []
+    for unit in units or ():
+        rows.append({
+            "claim_id": str(getattr(unit, "claim_id", "") or ""),
+            "anchor_tg_message_id": getattr(unit, "anchor_tg_message_id", None),
+            "anchor_chat_id": getattr(unit, "anchor_chat_id", None),
+            "author": str(getattr(unit, "author", "") or ""),
+            "source": dict(getattr(unit, "provenance", ()) or ()).get("source", ""),
+            "origin": dict(getattr(unit, "provenance", ()) or ()).get("origin", ""),
+        })
+    return tuple(rows)
 
 
 def _units_with_anchor_fields(units, anchors) -> tuple[ClaimUnit, ...]:
@@ -1930,296 +1409,12 @@ def _units_with_anchor_fields(units, anchors) -> tuple[ClaimUnit, ...]:
     return tuple(enriched)
 
 
-def _anchor_rows_from_units(units) -> tuple[dict, ...]:
-    """FCT-112: `plan.claim_anchors` строится ИЗ ClaimUnit, а не параллельно.
-
-    Форма строки сохранена байт-совместимой по ключам старого словаря
-    (claim_id/anchor_tg_message_id/author/source/origin) + аддитивный
-    `anchor_chat_id`."""
-    rows: list[dict] = []
-    for unit in units or ():
-        provenance = {str(k): str(v) for k, v in (unit.provenance or ())}
-        rows.append({
-            "claim_id": str(getattr(unit, "claim_id", "") or ""),
-            "anchor_tg_message_id": getattr(unit, "anchor_tg_message_id", None),
-            "anchor_chat_id": getattr(unit, "anchor_chat_id", None),
-            "author": str(getattr(unit, "author", "") or ""),
-            "source": provenance.get("source", ""),
-            "origin": provenance.get("origin", ""),
-        })
-    return tuple(rows)
-
-
-def _claim_anchor_map(items, units, *, subject_origin: str = "",
-                      subject_anchor_tg_message_id: int | None = None,
-                      subject_anchor_chat_id: int | None = None,
-                      subject_author: str = "",
-                      subject_request_text: str = "",
-                      subject_material_text: str = "") -> tuple[dict, ...]:
-    """M6: claim_id → анкор/автор исходного фрагмента (без догадок).
-
-    Часть плана сопоставляется с claim-item по совпадению текста (пункт может
-    быть целым предложением части). Нет однозначного совпадения → анкор
-    пустой: приписывать часть «ближайшему» сообщению запрещено §4.3.
-
-    FCT-112 (S1): строка дополнительно несёт `anchor_chat_id`; анкор части
-    происхождения запроса получает и чат (`subject_anchor_chat_id`).
-
-    S13: часть самостоятельного вопроса пользователя (``subject_origin ==
-    "request"``) без item-совпадения принадлежит СООБЩЕНИЮ ЗАПРОСА, а не
-    материалу: пользовательский вопрос не становится цитатой исходного автора.
-    Для mixed-предмета так же структурно определяется часть, дословно взятая
-    из request_part. Для material/mixed без такого совпадения анкор не
-    угадывается."""
-    rows: list[dict] = []
-    request_low = str(subject_request_text or "").strip().lower()
-    material_low = str(subject_material_text or "").strip().lower()
-    for unit in units or ():
-        item = _matching_item(items, getattr(unit, "text", ""))
-        row = {
-            "claim_id": str(getattr(unit, "claim_id", "") or ""),
-            "anchor_tg_message_id": (getattr(item, "anchor_tg_message_id", None)
-                                     if item is not None else None),
-            "anchor_chat_id": (getattr(item, "anchor_chat_id", None)
-                               if item is not None else None),
-            "author": (str(getattr(item, "author", "") or "")
-                       if item is not None else ""),
-            "source": (str(getattr(item, "source", "") or "")
-                       if item is not None else ""),
-        }
-        if item is not None and row["source"] == "user_request":
-            row["origin"] = "user_request"
-        elif item is None and subject_anchor_tg_message_id not in (None, "", 0):
-            unit_low = str(getattr(unit, "text", "") or "").strip().lower()
-            in_material = bool(
-                material_low and unit_low
-                and (unit_low in material_low or material_low in unit_low))
-            from_request = bool(
-                request_low and unit_low
-                and (unit_low in request_low or request_low in unit_low))
-            if (subject_origin == "request" and not in_material) or \
-                    (from_request and not in_material):
-                row["anchor_tg_message_id"] = int(subject_anchor_tg_message_id)
-                row["anchor_chat_id"] = (
-                    int(subject_anchor_chat_id)
-                    if subject_anchor_chat_id not in (None, "", 0) else None)
-                row["author"] = str(subject_author or "")
-                row["source"] = "user_request"
-                row["origin"] = "user_request"
-            else:
-                row["origin"] = ""
-        else:
-            row["origin"] = "material" if row["anchor_tg_message_id"] else ""
-        rows.append(row)
-    return tuple(rows)
-
-
-#: S14: прежние `adaptive_query_budget`/`_max_queries_total` удалены как
-#: второй, скрытый источник потолка запросов. Единственный источник —
-#: `FactcheckLimits` (plan строит запросы по числу частей; исполнение
-#: применяет общий бюджет ON и не применяет его при OFF).
-
-
-#: Варианты единиц измерения для уточняющего запроса (§3.2: «варианты
-#: термина»). Это общеязыковые единицы, а не предметный словарь.
-_UNIT_VARIANTS = {
-    "млрд": "billion", "млр": "billion", "млн": "million", "мл": "million",
-    "тыс": "thousand", "трлн": "trillion",
-    "$": "dollars", "usd": "dollars", "€": "euros", "eur": "euros",
-    "%": "percent",
-}
-
-
-def refinement_query_for(claim: ClaimUnit) -> SearchQuery | None:
-    """§3.2: уточняющий запрос ТОЛЬКО для непокрытой части.
-
-    Сохраняет метрику с единицей и временной интервал (или латинское имя/
-    тикер для международной новости) — то, чего не хватило базовой попытке.
-    Reviewer F5: для спорного ЧИСЛА добавляется вариант единицы
-    (млрд→billion, $→dollars, %→percent), поэтому уточнение не повторяет
-    базовую формулировку и реально может найти первоисточник с суммой.
-    """
-    try:
-        if claim.foreign_terms:
-            terms = list(claim.foreign_terms[:4])
-        else:
-            seen_terms: set[str] = set()
-            raw_terms: list[str] = []
-            for candidate in (
-                    list(claim.entities[:2])
-                    + list(claim.context_anchor_terms[:2])
-                    + _claim_terms(claim.text, limit=8)):
-                low = str(candidate or "").lower()
-                if low and low not in seen_terms:
-                    seen_terms.add(low)
-                    raw_terms.append(low)
-            terms = _expand_terms(raw_terms[:12])
-        tail_bits: list[str] = []
-        if claim.metrics:
-            numbers = [re.sub(r"[^\d.,]", "", str(m)) for m in claim.metrics]
-            tail_bits.extend(n for n in numbers if n)
-            for unit in claim.units:
-                variant = _UNIT_VARIANTS.get(str(unit).lower())
-                if variant:
-                    tail_bits.append(variant)
-        if claim.timeframe:
-            tail_bits.append(claim.timeframe)
-        tail = " ".join(dict.fromkeys(tail_bits)).strip()
-        intent = INTENT_NUMERIC if claim.metrics else INTENT_ENTITY_CHECK
-        return _make_query(terms, intent, tail=tail,
-                           claim_id=claim.claim_id,
-                           purpose=QUERY_PURPOSE_REFINE)
-    except Exception:      # pragma: no cover — уточнение не рвёт контур
-        return None
-
-
 # ── R05-FC (FC-03): адресные поисковые запросы по обстоятельствам ──────────
 
 _REGION_AFTER_PREP_RE = re.compile(
     r"(?:^|[\s,;(])(?i:в|во|на|под|из|по|среди)\s+([А-ЯЁ][а-яё-]{2,})")
 _AGE_TOKEN_RE = re.compile(r"\b\d{1,2}\s*[- ]?\s*летн\w*", re.IGNORECASE)
 
-
-def _region_terms(text: str) -> list[str]:
-    out: list[str] = []
-    for match in _REGION_AFTER_PREP_RE.finditer(str(text or "")):
-        token = match.group(1).lower()
-        if token not in out:
-            out.append(token)
-        if len(out) >= 3:
-            break
-    return out
-
-
-def _age_terms(text: str) -> list[str]:
-    out: list[str] = []
-    for match in _AGE_TOKEN_RE.finditer(str(text or "")):
-        token = " ".join(match.group(0).lower().split())
-        if token not in out:
-            out.append(token)
-        if len(out) >= 2:
-            break
-    return out
-
-
-def _composite_material_terms(units, claim: str) -> list[str]:
-    """Компактная смысловая формулировка составного материала.
-
-    Детерминированно объединяет структурные компоненты разных частей:
-    регион/сущности, главное действие/актора, возраст/числа с соседними
-    существительными, дополнительные исходные фрагменты (например,
-    повторное оправдание) и содержательные фрагменты отношений/обвинения
-    из остальных частей. Никаких предметных/вердикт-специфичных словарей:
-    только реальные термины самого материала.
-    """
-    anchors: list[str] = []
-
-    def add_anchor(value) -> None:
-        low = str(value or "").strip().lower().replace("ё", "е")
-        if len(low) < 3 or low in anchors or re.search(r"\d", low):
-            return
-        anchors.append(low)
-
-    sources = [str(getattr(u, "text", "") or "") for u in (units or ())]
-    for unit in (units or ()):
-        sources.extend(str(f) for f in
-                       (getattr(unit, "source_fragments", ()) or ())
-                       if str(f or "").strip())
-    for source in sources:
-        for entity in _entities(source):
-            add_anchor(entity)
-        for region in _region_terms(source):
-            add_anchor(region)
-    if not anchors:
-        for entity in _entities(claim):
-            add_anchor(entity)
-        for region in _region_terms(claim):
-            add_anchor(region)
-    anchors = anchors[:2]
-
-    selected: list[str] = []
-
-    def add(word) -> None:
-        low = str(word or "").strip().lower().replace("ё", "е")
-        if ((len(low) < 2 and not low.isdigit()) or low in anchors
-                or low in selected
-                or re.fullmatch(
-                    r"(?:и|в|на|с|со|по|не|ни|что|как|это|для|при|от|до|"
-                    r"из|за|то|а|но|или|его|ее|их|она|они|оно|был|была|"
-                    r"были|быть|есть)\b", low)):
-            return
-        selected.append(low)
-
-    if not units:
-        for term in _claim_terms(claim, limit=8):
-            add(term)
-        return anchors + selected
-
-    first = units[0]
-    first_terms = _claim_terms(first.text, limit=None)
-    added = 0
-    for term in first_terms:
-        if term in anchors:
-            continue
-        before = len(selected)
-        add(term)
-        if len(selected) > before:
-            added += 1
-            if added >= 2:
-                break
-    first_set = set(first_terms)
-    extra = 0
-    for frag in (getattr(first, "source_fragments", ()) or ()):
-        for term in _claim_terms(str(frag), limit=None):
-            if term in first_set:
-                continue
-            before = len(selected)
-            add(term)
-            if len(selected) > before:
-                extra += 1
-                if extra >= 2:
-                    break
-        if extra >= 2:
-            break
-    # Ключевое отношение/обвинение из последней части — до числовых
-    # уточнений, чтобы композитный запрос оставался компактным.
-    if len(units) >= 2:
-        last_words = _claim_terms(getattr(units[-1], "text", ""), limit=None)
-        verbs = [i for i, word in enumerate(last_words)
-                 if _VERB_LIKE_RE.fullmatch(word)]
-        if len(verbs) >= 2:
-            for term in last_words[verbs[0] + 1: verbs[-1]][-3:]:
-                add(term)
-        elif last_words:
-            for term in last_words[:3]:
-                add(term)
-    # Возраст/числа с непосредственно следующими существительными.
-    for unit in units:
-        words = _claim_terms(getattr(unit, "text", ""), limit=None)
-        for idx, word in enumerate(words):
-            if re.fullmatch(r"\d{1,2}", word):
-                for neighbour in words[idx: idx + 3]:
-                    add(neighbour)
-    return anchors + selected[:14]
-
-
-def _unit_importance(unit) -> tuple:
-    """Структурная важность части для отбора при нехватке слотов.
-
-    Без предметных/правовых словарей: выше части с числами/метриками, датой
-    и самостоятельным сказуемым; короткие ярлыки — ниже.
-    """
-    text = str(getattr(unit, "text", "") or "")
-    score = 0
-    if getattr(unit, "metrics", ()) or re.search(r"\d", text):
-        score += 5
-    if getattr(unit, "timeframe", ""):
-        score += 3
-    if _has_predicate(text):
-        score += 2
-    if len(text) < 12:
-        score -= 2
-    return (-score, len(text))
 
 def _build_plan_inner(decision, *, claim_text, max_queries,
                       subject_origin: str = "",
@@ -2284,13 +1479,20 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                 valid_from=claim_valid_from,
                 valid_to=claim_valid_to,
                 original_posted_at=original_posted_at),)
-        anchor_rows = _claim_anchor_map(
-            items, units, subject_origin=subject_origin,
-            subject_anchor_tg_message_id=subject_anchor_tg_message_id,
-            subject_anchor_chat_id=subject_anchor_chat_id,
-            subject_author=subject_author,
-            subject_request_text=subject_request_text,
-            subject_material_text=subject_material_text)
+        # Structural anchors only from server-known subject anchor; no
+        # textual substring matching between claims and messages.
+        anchor_rows = tuple({
+            "claim_id": u.claim_id,
+            "anchor_tg_message_id": (
+                subject_anchor_tg_message_id
+                if subject_anchor_tg_message_id not in (None, "", 0) else None),
+            "anchor_chat_id": (
+                subject_anchor_chat_id
+                if subject_anchor_chat_id not in (None, "", 0) else None),
+            "author": str(subject_author or (u.author or "")),
+            "source": "user_request" if subject_origin == "request" else "",
+            "origin": subject_origin or "",
+        } for u in units)
         units = _units_with_anchor_fields(units, anchor_rows)
         blocked = bool(getattr(semantic_scope, "public_search_blocked", False))
         block_reason = str(getattr(semantic_scope, "block_reason", "") or "")
@@ -2305,14 +1507,14 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
             if key in seen_q:
                 continue
             seen_q.add(key)
-            public_safe = bool(getattr(q, "public_safe", True))
+            public_safe = getattr(q, "public_safe", None) is True
             if not public_safe:
-                # private/unsafe queries are never sent to providers
-                blocked = True
-                block_reason = block_reason or "query_not_public_safe"
+                # unsafe/private query part removed; keep safe queries
                 continue
             purpose = str(getattr(q, "purpose", "base") or "base")
-            search_purpose = QUERY_PURPOSE_BASE
+            search_purpose = (QUERY_PURPOSE_REFINE
+                              if purpose in ("alternative", "refutation")
+                              else QUERY_PURPOSE_BASE)
             claim_ids = tuple(str(x) for x in
                               (getattr(q, "claim_ids", ()) or ()) if str(x))
             target_ids = [cid for cid in claim_ids
@@ -2324,7 +1526,6 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                     INTENT_TEMPORAL if purpose == "alternative"
                     else INTENT_ENTITY_CHECK), claim_id=cid,
                     purpose=search_purpose)
-                # avoid duplicate identical (query, claim) pairs
                 pair_key = (qtext.casefold(), cid)
                 if pair_key in seen_q:
                     continue
@@ -2365,229 +1566,27 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
             semantic_scope=semantic_scope,
             search_blocked=blocked, search_block_reason=block_reason)
 
-    if not claim or not needs_web:
-        return None
-
-    terms = _claim_terms(claim)
-    entities = [e for e in _entities(claim)
-                if e.lower() not in {t.lower() for t in terms}][:3]
-
-    queries: list[SearchQuery] = []
-    seen: set[str] = set()
-
-    # §3.1/§3.2 (ASAP-FC-EVIDENCE-STYLE-02): единица проверки — claim unit.
-    # Каждая существенная часть получает СВОЙ запрос (проход 1), уточнения
-    # (числа/интервал) идут на остаток бюджета (проход 2). Бюджет зависит от
-    # числа частей (§3.2), а не «≤3 на всю новость».
-    # SFC-12-09: структура запроса (``subject_request_text``) участвует в
-    # единицах проверки, а не только в анкорах: вопрос пользователя обязан
-    # получать собственный поисковый запрос даже если склеен с материалом.
-    units = build_claim_units(items, claim,
-                              request_text=subject_request_text,
-                              attribution_detected=attribution_detected,
-                              claim_source_type=claim_source_type,
-                              assertion_kind_hint=assertion_kind_hint,
-                              claim_valid_from=claim_valid_from,
-                              claim_valid_to=claim_valid_to,
-                              original_posted_at=original_posted_at,
-                              media_unverified=media_unverified,
-                              media_segments=media_segments,
-                              media_elements=media_elements,
-                              semantic_scope=semantic_scope)
+    # No model semantic scope: no semantic query formulation / heuristic
+    # classification.  Return an honest blocked plan (formal fragments kept)
+    # so callers cannot fake a search or invent semantic queries in code.
+    units = build_claim_units(
+        items, claim, request_text=subject_request_text,
+        attribution_detected=attribution_detected,
+        claim_source_type=claim_source_type,
+        assertion_kind_hint=assertion_kind_hint,
+        claim_valid_from=claim_valid_from,
+        claim_valid_to=claim_valid_to,
+        original_posted_at=original_posted_at,
+        media_unverified=media_unverified,
+        media_segments=media_segments,
+        media_elements=media_elements)
     if not units:
-        units = (ClaimUnit(claim_id="c1",
-                           text=search_thesis_text(claim),
-                           valid_from=claim_valid_from,
-                           valid_to=claim_valid_to,
-                           original_posted_at=original_posted_at),)
-    # FCT-112 (S1): автор/анкор/provenance — из уже существующего
-    # `_claim_anchor_map`; `plan.claim_anchors` затем строится ИЗ ClaimUnit
-    # (одна точка истины, а не параллельный словарь).
-    anchor_rows = _claim_anchor_map(
-        items, units, subject_origin=subject_origin,
-        subject_anchor_tg_message_id=subject_anchor_tg_message_id,
-        subject_anchor_chat_id=subject_anchor_chat_id,
-        subject_author=subject_author,
-        subject_request_text=subject_request_text,
-        subject_material_text=subject_material_text)
-    units = _units_with_anchor_fields(units, anchor_rows)
-    # SFC-12-09 residual (`fc-anchor`): анкер берётся из ПОЛНОГО материала
-    # предмета; склеенный вопрос может называть предмет только как «эту
-    # традицию», и без анкера его запрос уходит в общий поиск. Полный материал
-    # приоритетен, вошедшая часть — fallback для старых вызывающих.
-    material_anchor = _material_anchor_terms(
-        subject_full_material_text or subject_material_text)
-    # SFC-12-09 residual (`fc-anchor`): LLM мог сузить ВОШЕДШУЮ часть материала
-    # до подстроки без названия предмета («она распространена…»). Тогда и её
-    # единица уходит в общий поиск без темы. Анкер нужен и ей, но только когда
-    # темы нет в самой вошедшей части: обычный фактчек (вошедшая часть = полный
-    # материал) и request-only планы не меняются.
-    material_basis = " ".join(
-        search_thesis_text(str(subject_material_text or "")).lower().split())
-    material_anchor_lost = bool(
-        material_anchor and material_basis
-        and not any(term.lower() in material_basis for term in material_anchor))
-
-    def _material_side(unit_text: str) -> bool:
-        """Единица пришла из вошедшей части материала (в т.ч. склеенной с
-        вопросом), а не из отдельного предложения запроса."""
-        norm = " ".join(str(unit_text or "").lower().split())
-        return bool(norm) and bool(material_basis) and (
-            norm.startswith(material_basis)
-            or material_basis.startswith(norm))
-
-    def _needs_material_anchor(unit: ClaimUnit) -> bool:
-        if not material_anchor:
-            return False
-        return bool(unit.from_glued_request) or (
-            material_anchor_lost and _material_side(unit.text))
-
-    # R05-FC (FC-03): общие структурные якоря обстоятельств (регион/возраст)
-    # добавляются к запросам, если их нет в самой части. Verdict-специфичные
-    # слова не инжектируются, бюджет плана не расширяется безусловно.
-    region_terms = _region_terms(claim)
-    age_terms = _age_terms(claim)
-    # Возраст/число привязаны к своей части (или composite merged-первой
-    # части), а не дублируются общим хвостом в запросах всех частей.
-    context_anchor = region_terms[:2]
-
-    explicit_cap = max_queries is not None and int(max_queries) > 0
-    # S14 §5.2/§6.3: план строится по числу существенных частей; 64 — это
-    # бюджет ИСПОЛНЕНИЯ (run_retrieval), а не причина терять части плана.
-    max_queries_value = (int(max_queries) if explicit_cap
-                         else max(len(units), _MAX_QUERIES))
-
-    def _budget_reached() -> bool:
-        return len(queries) >= max_queries_value
-
-    def _add(query: SearchQuery | None) -> bool:
-        if query is None or _budget_reached():
-            return False
-        key = query.text.lower()
-        if key in seen:
-            return False
-        # 06A.4-фикс: запрос НЕ весь клейм дословно (реформулировка)
-        if key == str(claim).lower().strip()[:_QUERY_MAX_CHARS]:
-            return False
-        seen.add(key)
-        queries.append(query)
-        return True
-
-    # В пределах существующего бюджета сначала покрываем существенные части;
-    # сортировка по структурной важности — только при нехватке слотов.
-    base_capacity = min(len(units), max_queries_value) if units else 0
-    ordered_units = (sorted(units, key=_unit_importance)
-                     if len(units) > base_capacity else list(units))
-    base_units = ordered_units[:base_capacity]
-    refine_room = max(0, max_queries_value - len(base_units))
-    composite_terms = (_composite_material_terms(units, claim)
-                       if len(units) >= 2 else [])
-
-    for unit in base_units:
-        uyears = _years(unit.text) or _years(claim)
-        if unit.foreign_terms:
-            # §3.2: международная новость — запрос по английскому имени/
-            # тикеру/метрике, а не по русскому пересказу. Временной интервал
-            # сохраняется, чтобы не искать «вообще когда-то» (§3.3).
-            latin = list(unit.foreign_terms[:6])
-            tail_bits = list(unit.metrics[:2])
-            if refine_room <= 0 and uyears:
-                tail_bits.extend(uyears[:1])
-            if unit.timeframe and unit.timeframe not in tail_bits:
-                tail_bits.append(unit.timeframe)
-            _add(_make_query(latin, INTENT_ENTITY_CHECK,
-                             tail=" ".join(tail_bits),
-                             claim_id=unit.claim_id))
-            continue
-        uterms = _claim_terms(unit.text, limit=12)
-        uents = [e for e in _entities(unit.text)
-                 if e.lower() not in {t.lower() for t in uterms}][:3]
-        # SFC-12-09 residual (`fc-anchor`): запрос части, пришедшей из
-        # склеенного вопроса, несёт предметный анкер материала ПЕРВЫМ — вопрос
-        # может называть предмет только как «эту традицию», а существующий
-        # потолок термов иначе оставляет запрос без темы.
-        # R05-FC (FC-03): составной запрос нужен, когда первая единица
-        # объединила несколько исходных фрагментов (заголовок + повтор/итог):
-        # её собственные термины не описывают остальные части материала.
-        # Для обычных независимых предложений сохраняется прежний запрос
-        # части (байт-паритет зафиксированных планов 2.58.200).
-        merged_first = bool(
-            units and unit.claim_id == units[0].claim_id
-            and len(getattr(units[0], "source_fragments", ()) or ()) > 1)
-        if composite_terms and merged_first:
-            question_terms = list(composite_terms)
-        else:
-            question_terms = (uents + uterms)[:12]
-        if _needs_material_anchor(unit):
-            question_terms = _with_material_anchor(question_terms,
-                                                   material_anchor)
-        base = _expand_terms(question_terms)
-        context_tail_terms = [t for t in context_anchor if t not in base]
-        anchor_tail = " ".join(
-            context_tail_terms
-            + ([unit.timeframe] if unit.timeframe and unit.timeframe not in base
-               else []))
-        if refine_room <= 0:
-            # Слотов на отдельные уточнения нет — числа/годы/интервал части
-            # идут в ЕЁ ЖЕ запрос, чтобы не потеряться (F4), а заявленный
-            # временной интервал не размывается (§3.3).
-            tail_bits = list(unit.metrics)
-            if unit.metrics:
-                tail_bits.extend(uyears)
-            if unit.timeframe and unit.timeframe not in tail_bits:
-                tail_bits.append(unit.timeframe)
-            tail_bits.extend(context_tail_terms)
-            tail = " ".join(dict.fromkeys(x for x in tail_bits if x)).strip()
-            _add(_make_query(base, INTENT_ENTITY_CHECK, tail=tail,
-                             claim_id=unit.claim_id))
-        else:
-            _add(_make_query(base, INTENT_ENTITY_CHECK, tail=anchor_tail,
-                             claim_id=unit.claim_id))
-    # Проход 2: отдельные уточняющие интенты — только остаток бюджета.
-    for unit in ordered_units:
-        if _budget_reached():
-            break
-        if unit.foreign_terms:
-            continue
-        # R05-FC (FC-03): уточнение сохраняет не только первые термины
-        # части, но и регион/сущности/дополнительные исходные фрагменты.
-        uterms = list(dict.fromkeys(
-            [str(e).lower() for e in (unit.context_anchor_terms or ())]
-            + [str(e).lower() for e in (unit.entities or ())]
-            + _claim_terms(unit.text, limit=10)
-        ))[:12]
-        years = _years(unit.text) or _years(claim)
-        if _needs_material_anchor(unit):
-            # Уточнение по склеенному вопросу тоже не уходит в общий поиск без
-            # предмета (та же гарантия, что у базового запроса части).
-            uterms = _with_material_anchor(uterms, material_anchor)
-        if unit.metrics:
-            _add(_make_query(_expand_terms(uterms), INTENT_NUMERIC,
-                             tail=" ".join(unit.metrics), claim_id=unit.claim_id,
-                             purpose=QUERY_PURPOSE_REFINE))
-        if _budget_reached():
-            break
-        if years:
-            _add(_make_query(_expand_terms(uterms), INTENT_TEMPORAL,
-                             tail=" ".join(years), claim_id=unit.claim_id,
-                             purpose=QUERY_PURPOSE_REFINE))
-    # Цитата → проверка происхождения (цитата может быть в любой части)
-    quoted = _QUOTED_RE.search(claim)
-    if quoted:
-        _add(_make_query(entities or terms[:4], INTENT_ORIGIN,
-                         quoted=quoted.group(1),
-                         claim_id=units[0].claim_id if units else ""))
-    # Деградация: ни одна часть не дала запроса (например, короткий клейм)
-    if not queries:
-        base = _expand_terms((entities + terms)[:8])
-        _add(_make_query(base, INTENT_ENTITY_CHECK,
-                         claim_id=units[0].claim_id if units else ""))
-        years = _years(claim)
-        if years:
-            _add(_make_query(base, INTENT_TEMPORAL, tail=" ".join(years),
-                             claim_id=units[0].claim_id if units else ""))
-    if not queries:
-        return None
+        units = (ClaimUnit(
+            claim_id="c1",
+            text=search_thesis_text(claim) or "утверждение",
+            valid_from=claim_valid_from,
+            valid_to=claim_valid_to,
+            original_posted_at=original_posted_at),)
     target_ref = getattr(decision, "target_ref", None)
     source_link = ""
     chat_id = None
@@ -2600,17 +1599,17 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
         except (TypeError, ValueError):
             chat_id = None
     return RetrievalPlan(
-        queries=tuple(queries), needs_web=True,
+        queries=(), needs_web=True,
         needs_chat_history=needs_chat,
         needs_primary_fetch=True,
         claim_text=claim, claims=tuple(units), source_link=source_link,
-        # FCT-112: анкоры — проекция ClaimUnit (не параллельный словарь).
         claim_anchors=_anchor_rows_from_units(units),
         subject_origin=subject_origin,
         subject_fingerprint=subject_fingerprint,
-        chat_id=chat_id)
-
-
+        chat_id=chat_id,
+        semantic_scope=None,
+        search_blocked=True,
+        search_block_reason="semantic_scope_required")
 
 # ── Структурный evidence (06C.5/06D.4) ───────────────────────────────────────
 
@@ -3310,21 +2309,9 @@ class RetrievalOutcome:
 
 
 def _pseudo_claim(claim_text: str) -> ClaimUnit:
-    """План без claim-единиц (ручные/legacy планы) → одна единица проверки."""
+    """Formal pseudo-claim for plans without explicit claim units."""
     text = str(claim_text or "").strip() or "утверждение"
-    years = _years(text)
-    metrics = _claim_metrics(text, years)
-    timeframe, event_at = _claim_timeframe(text, years)
-    return ClaimUnit(claim_id="c1", text=text,
-                     entities=tuple(_entities(text)),
-                     metrics=tuple(metrics),
-                     units=tuple(_metric_units(metrics)),
-                     timeframe=timeframe,
-                     timezone=_claim_timezone(text),
-                     claim_type=_claim_type(text, metrics),
-                     foreign_terms=tuple(_latin_terms(text)),
-                     event_at=event_at)
-
+    return ClaimUnit(claim_id="c1", text=text, claim_type=CLAIM_TYPE_FACT)
 
 def _normalized_title(support: str, *, limit: int = 200) -> str:
     """FC-03.2: нормализованный title кандидата — первое предложение
@@ -3459,6 +2446,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     page_limit = (max(1, int(max_rows_per_query))
                   if max_rows_per_query is not None
                   else max(1, int(limits.page_size)))
+    total_limit = (limits.total_queries
+                   if bool(limits.budgets_enabled) and limits.total_queries
+                   is not None else None)
+    if refine_calls is not None:
+        refine_limit = max(0, int(refine_calls))
+    elif bool(limits.budgets_enabled) and limits.refine_calls is not None:
+        refine_limit = max(0, int(limits.refine_calls))
+    else:
+        refine_limit = None
+    resource_limit_hit = False
+    refine_attempted = 0
 
     def _deadline_now() -> bool:
         return deadline is not None and loop.time() >= deadline
@@ -3527,6 +2525,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     per_claim_deadline: dict[str, bool] = {c.claim_id: False for c in claims}
     per_claim_rate_limit: dict[str, bool] = {c.claim_id: False for c in claims}
     per_claim_timeout: dict[str, bool] = {c.claim_id: False for c in claims}
+    per_claim_budget: dict[str, bool] = {c.claim_id: False for c in claims}
+    per_claim_cancelled: dict[str, bool] = {c.claim_id: False for c in claims}
     candidates: dict[str, Candidate] = {}
     candidate_order: list[str] = []
     counters = {"queries_attempted": 0, "queries_used": 0,
@@ -3537,61 +2537,98 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     cancelled = False
     actual_provider_attempts = 0
 
+    def _accepts_params(fn, names):
+        try:
+            params = inspect.signature(fn).parameters
+        except (TypeError, ValueError):
+            return {n: False for n in names}
+        var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                     for p in params.values())
+        return {n: (var_kw or n in params) for n in names}
+
     async def _invoke_search(q: SearchQuery, timeout_left):
         trace: dict = {}
         search_fn = getattr(aggregator, "search", None)
         try:
             if search_fn is not None:
-                if timeout_left is not None:
-                    try:
-                        chunk = await search_fn(
-                            q.text, q.max_symbols, timeout_budget=timeout_left,
-                            trace=trace)
-                    except TypeError:
-                        chunk = await search_fn(q.text, q.max_symbols,
-                                                trace=trace)
+                acc = _accepts_params(
+                    search_fn, ("max_symbols", "timeout_budget", "trace"))
+                kwargs = {}
+                if timeout_left is not None and acc["timeout_budget"]:
+                    kwargs["timeout_budget"] = timeout_left
+                if acc["trace"]:
+                    kwargs["trace"] = trace
+                if acc["max_symbols"]:
+                    chunk = await search_fn(q.text, q.max_symbols, **kwargs)
                 else:
-                    try:
-                        chunk = await search_fn(q.text, q.max_symbols,
-                                                trace=trace)
-                    except TypeError:
-                        chunk = await search_fn(q.text, q.max_symbols)
+                    chunk = await search_fn(q.text, **kwargs)
             else:
                 fn = aggregator.search_relevant
-                try:
-                    chunk = await fn(q.text, q.max_symbols,
-                                     relevance_terms=None, trace=trace)
-                except TypeError:
-                    chunk = await fn(q.text, q.max_symbols)
+                acc = _accepts_params(
+                    fn, ("max_symbols", "relevance_terms", "timeout_budget",
+                         "trace"))
+                kwargs = {}
+                if timeout_left is not None and acc["timeout_budget"]:
+                    kwargs["timeout_budget"] = timeout_left
+                if acc["relevance_terms"]:
+                    kwargs["relevance_terms"] = None
+                if acc["trace"]:
+                    kwargs["trace"] = trace
+                if acc["max_symbols"]:
+                    chunk = await fn(q.text, q.max_symbols, **kwargs)
+                else:
+                    chunk = await fn(q.text, **kwargs)
             return chunk, trace, None
         except Exception as exc:
             return None, trace, exc
 
     for qtext, entry in unique_queries.items():
+        claim_ids = entry["claim_ids"] or [c.claim_id for c in claims]
         if _cancel_requested():
             cancelled = True
+            for cid in claim_ids:
+                per_claim_cancelled[cid] = True
             break
         if _deadline_now():
             global_deadline_hit = True
+            for cid in claim_ids:
+                per_claim_deadline[cid] = True
             break
         q: SearchQuery = entry["query"]
-        claim_ids = entry["claim_ids"] or [c.claim_id for c in claims]
+        if refine_limit is not None and q.purpose == QUERY_PURPOSE_REFINE \
+                and refine_attempted >= refine_limit:
+            resource_limit_hit = True
+            for cid in claim_ids:
+                per_claim_budget[cid] = True
+            continue
+        if total_limit is not None and counters["queries_attempted"] >= int(total_limit):
+            resource_limit_hit = True
+            for cid in claim_ids:
+                per_claim_budget[cid] = True
+            continue
         remaining = (deadline - loop.time()) if deadline is not None else None
         started = loop.time()
+        counters["queries_attempted"] += 1
+        if q.purpose == QUERY_PURPOSE_REFINE:
+            refine_attempted += 1
         chunk, trace, exc = await _invoke_search(q, remaining)
         latency = int((loop.time() - started) * 1000)
         attempts = list(trace.get("attempts") or ())
         if not attempts:
+            provider_name = str(trace.get("provider") or "")
             if exc is None:
-                attempts = [{"provider": str(trace.get("provider") or "search"),
+                attempts = [{"provider": provider_name,
                              "outcome": "ok" if str(chunk or "").strip()
-                             else "empty", "reason": "ok", "latency_ms": latency}]
+                             else "empty",
+                             "reason": ("ok" if provider_name
+                                        else "aggregator_call"),
+                             "latency_ms": latency}]
             else:
                 reason = str(getattr(exc, "reason", "") or "provider_error")
                 out_kind = ("empty" if reason == "empty_results"
                             else "irrelevant" if reason == "irrelevant_results"
                             else "error")
-                attempts = [{"provider": str(trace.get("provider") or "search"),
+                attempts = [{"provider": provider_name,
                              "outcome": out_kind,
                              "reason": reason,
                              "latency_ms": latency}]
@@ -3603,7 +2640,6 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             provider_calls.append(row)
             if att.get("provider") and att.get("outcome") not in (None, "skipped"):
                 actual_provider_attempts += 1
-        counters["queries_attempted"] += 1
         entry_log = {
             "text": qtext[:160], "intent": q.intent,
             "purpose": q.purpose, "provider": str(trace.get("provider") or ""),
@@ -3689,6 +2725,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         for url in candidate_order:
             if _cancel_requested():
                 cancelled = True
+                for _c in claims:
+                    per_claim_cancelled[_c.claim_id] = True
                 break
             if fetch_limit is not None and fetch_attempts >= fetch_limit:
                 fetch_skipped_budget += len(candidate_order) - candidate_order.index(url)
@@ -3768,6 +2806,30 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             assessments, assessment_docs = (), {}
     assessments = tuple(assessments or ())
     assessment_docs = dict(assessment_docs or {})
+    # Numeric integrity gate BEFORE building links/coverage: a rejected
+    # assessment must not remain as relation=support in assessments or links.
+    _claim_by_id = {c.claim_id: c for c in claims}
+    _doc_by_id = {d.doc_id: d for d in documents}
+    _numeric_defects: dict[str, list[str]] = {}
+    filtered_assessments = []
+    for a in assessments:
+        doc = _doc_by_id.get(str(a.doc_id))
+        claim_obj = _claim_by_id.get(str(a.claim_id))
+        problem = None
+        if doc is not None and claim_obj is not None \
+                and str(a.relation) in ("support", "refute", "partial") \
+                and doc.opened:
+            part_text = next((p["text"] for p in doc.parts
+                              if p["part_id"] == a.part_id), "")
+            problem = sem.numeric_claim_problem(claim_obj, a, part_text)
+        if problem:
+            _numeric_defects.setdefault(str(a.claim_id), []).append(problem)
+            logger.warning("[factcheck_planner] numeric integrity defect | "
+                           "claim=%s | doc=%s | problem=%s",
+                           a.claim_id, a.doc_id, problem)
+            continue
+        filtered_assessments.append(a)
+    assessments = tuple(filtered_assessments)
 
     # Group links: claim -> assessments, doc -> claim IDs (both directions)
     assessments_by_claim: dict[str, list] = {}
@@ -3814,8 +2876,9 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     outcome_error = sum(1 for a in provider_calls if a.get("outcome") == "error")
     if cancelled:
         search_status = "cancelled"
-    elif provider_calls and outcome_ok == 0 and outcome_empty == 0 and outcome_error > 0:
-        search_status = "provider_unavailable"
+    elif provider_calls and outcome_ok == 0 and outcome_error > 0:
+        search_status = ("provider_unavailable"
+                         if outcome_empty == 0 else "provider_partial_error")
     elif provider_calls and outcome_ok == 0 and outcome_empty > 0:
         search_status = "empty_results"
     elif provider_calls and outcome_ok > 0:
@@ -3912,14 +2975,20 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 title=(str(meta.get("candidate").title)
                        if meta.get("candidate") is not None else ""),
                 opened=bool(doc.opened), basis=(f"model:{relation}",),
-                assertion_type=ASSERTION_UNKNOWN,
+                assertion_type=str(getattr(a, "assertion_type", "")
+                                   or ASSERTION_UNKNOWN),
                 snippet_only=not doc.opened,
                 full_text_available=bool(meta.get("full_text_available")),
                 evidence_version=_evidence_version(doc.url,
                                                    meta.get("published_at"),
                                                    doc.support),
-                material_role=MATERIAL_ROLE_UNKNOWN,
+                material_role=str(getattr(a, "material_role", "")
+                                  or MATERIAL_ROLE_UNKNOWN),
                 role_basis=f"model:{relation}", independence_group=group,
+                publication_kind=str(getattr(a, "publication_kind", "")
+                                     or PUBLICATION_KIND_UNKNOWN),
+                publication_kind_basis=("model" if getattr(
+                    a, "publication_kind", "") else ""),
                 independent=independent,
                 published_at_source=str(meta.get("published_at_source") or ""),
                 date_status=("known" if meta.get("published_at") else "unknown"),
@@ -3953,9 +3022,12 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             outcome = CLAIM_OUTCOME_INSUFFICIENT
             detail = (CLAIM_STATUS_NO_RELEVANT_SOURCES
                       if candidates else CLAIM_STATUS_NO_RELEVANT_SOURCES)
-        # technical / search failures distinction per claim
+        # technical / search failures distinction per claim (content status
+        # with evidence wins over unrelated technical attempts)
         if not cavs:
-            if (search_status in ("source_unreadable", "source_extract_failed")
+            if per_claim_cancelled.get(cid) or (cancelled and not evidence_items):
+                outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_CANCELLED
+            elif (search_status in ("source_unreadable", "source_extract_failed")
                     and documents and not any(d.opened for d in documents)):
                 outcome = CLAIM_OUTCOME_TECHNICAL
                 detail = (CLAIM_STATUS_SOURCE_EXTRACT
@@ -3967,7 +3039,11 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_RATE_LIMIT
             elif per_claim_timeout.get(cid):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_PROVIDER_TIMEOUT
-            elif per_claim_deadline.get(cid) or global_deadline_hit:
+            elif per_claim_budget.get(cid) or (
+                    resource_limit_hit and per_claim_attempts.get(cid, 0) == 0):
+                outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_RESOURCE_LIMIT
+            elif per_claim_deadline.get(cid) or (
+                    global_deadline_hit and per_claim_attempts.get(cid, 0) == 0):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_DEADLINE
             elif not candidates:
                 if search_status == "provider_unavailable":
@@ -4003,6 +3079,9 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 gap_note = "поисковые провайдеры недоступны"
             elif search_status == "empty_results":
                 gap_note = "поиск ответил пустой выдачей"
+            elif _numeric_defects.get(cid):
+                gap_note = "numeric_integrity:" + ";".join(
+                    sorted(set(_numeric_defects[cid])))
             elif search_status in ("source_unreadable", "source_extract_failed"):
                 gap_note = "источники не открылись/текст не извлечён"
             elif not documents:
@@ -4043,6 +3122,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
 
     if cancelled:
         stop_reason = STOP_CANCELLED
+    elif resource_limit_hit:
+        stop_reason = STOP_RESOURCE_LIMIT
     elif global_deadline_hit:
         stop_reason = STOP_GLOBAL_DEADLINE
     elif counters["provider_failures"] and not candidates:
@@ -4062,7 +3143,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         queries_attempted=counters["queries_attempted"],
         queries_used=counters["queries_used"],
         refs_collected=len(refs), fetch_errors=counters["fetch_errors"],
-        budget_exhausted=bool(global_deadline_hit),
+        budget_exhausted=bool(resource_limit_hit or global_deadline_hit),
         provider_failures=counters["provider_failures"],
         empty_results=counters["empty"],
         claims=tuple(cov_rows),
@@ -4073,7 +3154,9 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         limit_sources=tuple(limits.sources),
         fetch_skipped_budget=fetch_skipped_budget,
         fetch_skipped_deadline=fetch_skipped_deadline,
-        attempted_queries=tuple(unique_queries.keys()),
+        attempted_queries=tuple(dict.fromkeys(
+            str(a.get("query")) for a in provider_calls
+            if a.get("query"))),
         search_text_portions=portions,
         search_text_total_chars=len(full_text),
         search_text_truncated=len(portions) > 1,

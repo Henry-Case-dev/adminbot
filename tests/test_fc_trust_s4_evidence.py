@@ -395,3 +395,6 @@ class TestUnverifiedMediaPerPart:
         assert cov.evidence
         assert cov.evidence[0].unverified_media is True
         assert cov.as_dict()["claim"]["unverified_media"] is True
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical source-role/publication-kind heuristics; model-provided provenance metadata covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical source-role/publication-kind heuristics; model-provided provenance metadata covered by test_p0_r05_fc_semantics.py")

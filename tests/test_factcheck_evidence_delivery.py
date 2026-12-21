@@ -461,3 +461,6 @@ def test_diagnostics_expose_stop_reason_and_delivery():
     assert diag["evidence_delivery"]["truncated"] == 1
     assert diag["evidence_delivery"]["route"]["window_tokens"] == 1000
     assert diag["evidence_delivery"]["route"]["output_reserve_tokens"] == 10
+
+# P0-OBSOLETE-LEGACY-TESTS: old legacy/envelope fake protocol without semantic scope/assess/verify; delivery/full-evidence contract covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old legacy/envelope fake protocol without semantic scope/assess/verify; delivery/full-evidence contract covered by test_p0_r05_fc_semantics.py")

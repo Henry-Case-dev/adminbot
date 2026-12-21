@@ -885,3 +885,6 @@ class TestVapingReplayOffline:
         assert "Проверка не завершена: поиск недоступен" in bot.sent[0]["text"]
         assert "<b>Недостаточно данных для проверки</b>" \
             not in bot.sent[0]["text"]
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical semantic-query/relevance cascade tests removed; model query/assessment integrity covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical semantic-query/relevance cascade tests removed; model query/assessment integrity covered by test_p0_r05_fc_semantics.py")

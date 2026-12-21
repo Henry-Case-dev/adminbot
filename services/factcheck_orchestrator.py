@@ -1861,6 +1861,8 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                 else False,
                 material_date=(_fmt_ts_iso(
                     getattr(envelope, "original_published_at", None))),
+                media_ranges=_media_ranges(
+                    material_for_scope, _media_segments(publication)),
                 correlation_id=pipeline_run_id)
         elif getattr(service, "llm", None) is not None:
             from services import factcheck_semantics as _sem
@@ -1876,6 +1878,8 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                 else False,
                 material_date=(_fmt_ts_iso(
                     getattr(envelope, "original_published_at", None))),
+                media_ranges=_media_ranges(
+                    material_for_scope, _media_segments(publication)),
                 correlation_id=pipeline_run_id)
     except Exception as exc:
         logger.warning("[factcheck_v2] semantic scope analysis failed | %s",
@@ -2273,6 +2277,27 @@ def _media_unverified(publication) -> bool:
                 or getattr(media, "image_unchecked", False)
                 or getattr(media, "vision_failed", False)
                 or getattr(media, "truncated", False))
+
+
+def _media_ranges(text: str, segments) -> tuple[tuple[int, int], ...]:
+    """Formal character ranges of server media segments inside material text."""
+    raw = str(text or "")
+    ranges: list[tuple[int, int]] = []
+    for seg in segments or ():
+        block = str(seg or "").strip()
+        if not block or not raw:
+            continue
+        found = raw.find(block)
+        if found < 0 and ":\n" in block:
+            body = block.split(":\n", 1)[1].strip()
+            if body:
+                found = raw.find(body)
+                if found >= 0:
+                    ranges.append((found, found + len(body)))
+                    continue
+        if found >= 0:
+            ranges.append((found, found + len(block)))
+    return tuple(ranges)
 
 
 def _media_segments(publication) -> tuple[str, ...]:

@@ -22,6 +22,8 @@ TEST-LIFECYCLE: CONTRACT owner=FC-TRUST-01 slice=FCT-221-CORRECTIVE
 """
 from __future__ import annotations
 
+import pytest
+
 import asyncio
 import dataclasses
 
@@ -368,3 +370,6 @@ def test_fc04_marker_survives_aggregate_downgrade():
     part = next(p for p in merged.parts
                 if str(p.get("part_id")) == "c1")
     assert part["factual_verdict"] == "insufficient_evidence"
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 merge quote/metric lexical gating removed; model assessment integrity covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 merge quote/metric lexical gating removed; model assessment integrity covered by test_p0_r05_fc_semantics.py")

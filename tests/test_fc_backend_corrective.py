@@ -666,3 +666,6 @@ def test_c18_coverage_partial_is_not_mixed_synonym():
     assert v.factual_verdict == "insufficient_evidence"
     statuses = {p.get("part_id"): p.get("status_detail") for p in v.parts}
     assert statuses["p2"] == "deadline_exceeded"      # полнота отдельно
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical retrieval/positive gating tests; semantic contract covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical retrieval/positive gating tests; semantic contract covered by test_p0_r05_fc_semantics.py")

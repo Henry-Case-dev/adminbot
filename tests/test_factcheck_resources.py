@@ -606,3 +606,6 @@ def test_temporal_search_queries_off_and_explicit_compat():
     off = _off_limits()
     all_queries = tf.search_queries_for(parts, env, limits=off)
     assert len(all_queries) == 10
+
+# P0-OBSOLETE-LEGACY-TESTS: old planner budget tests using removed heuristic plan/execution; configured total_queries/refine_calls/cancel/deadline covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old planner budget tests using removed heuristic plan/execution; configured total_queries/refine_calls/cancel/deadline covered by test_p0_r05_fc_semantics.py")

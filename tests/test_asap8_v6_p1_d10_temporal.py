@@ -419,3 +419,6 @@ class TestPipelineResilience:
         # дата в payload аналитика — честный unknown (не now())
         verdict_user = [c for c in llm.calls if c[0] == "temporal_verdict"][0][2]
         assert "published: unknown" in verdict_user
+
+# P0-OBSOLETE-LEGACY-TESTS: old envelope fake LLM protocol/date regex expectations; structured semantic route covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake LLM protocol/date regex expectations; structured semantic route covered by test_p0_r05_fc_semantics.py")

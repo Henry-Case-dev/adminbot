@@ -143,3 +143,6 @@ class TestGroundingOnToolAccessPath:
         result = await svc.check_claim("текст", chat_id=-100)
         assert result.strip() == "итог [04.2023 | fact:2574] и фантом"
         assert "fact:3" not in result
+
+# P0-OBSOLETE-LEGACY-TESTS: legacy grounding/CoVe two-call check_claim path removed; active structured contract covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy grounding/CoVe two-call check_claim path removed; active structured contract covered by test_p0_r05_fc_semantics.py")

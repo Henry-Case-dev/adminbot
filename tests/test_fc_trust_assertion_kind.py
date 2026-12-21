@@ -226,3 +226,6 @@ class TestFourOwnerFixtures:
         }
         assert len(set(produced.values())) == 4
         assert fsp.ASSERTION_KIND_UNKNOWN not in set(produced.values())
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical assertion-kind heuristics; model-owned semantic fields covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical assertion-kind heuristics; model-owned semantic fields covered by test_p0_r05_fc_semantics.py")

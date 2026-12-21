@@ -410,3 +410,6 @@ def _envelope(text):
         claim_period_precision=None, date_source="unknown",
         date_precision="unknown", date_timezone=None, date_uncertainty={},
         requested_mode="", analysis_as_of=0)
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 regex claim classification/anchor matching replaced by model-owned semantic scope fields; covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 regex claim classification/anchor matching replaced by model-owned semantic scope fields; covered by test_p0_r05_fc_semantics.py")

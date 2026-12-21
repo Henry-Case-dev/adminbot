@@ -6,6 +6,7 @@ boundaries (search provider, network fetch, LLM, Telegram) are controlled.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import html as html_lib
 import json
 import re
@@ -484,6 +485,14 @@ def test_assessment_rejects_foreign_ids_quotes_urls_and_snippet_proof():
              "relation": "support", "quote": "Предприятие уменьшило выбросы на 10 процентов."},
             {"claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
              "relation": "support", "quote": "выдуманная цитата из другого документа"},
+            {"claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+             "relation": "support",
+             "quote": "Предприятие уменьшило выбросы на 10 процентов.",
+             "url": "https://foreign.example/x"},
+            {"claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+             "relation": "support",
+             "quote": "Предприятие уменьшило выбросы на 10 процентов.",
+             "version": "deadbeef"},
     ):
         parsed, _ = sem.parse_assessment_payload(
             {"assessments": [bad]}, claims=claims, documents=(doc,))
@@ -954,8 +963,16 @@ def test_old_semantic_prefilters_removed():
     assert not hasattr(fsp, "_relevance_for")
     assert not hasattr(fsp, "_bound_role")
     assert not hasattr(fsp, "_looks_like_signature_block")
+    assert not hasattr(fsp, "_claim_type")
+    assert not hasattr(fsp, "_detect_negation")
+    assert not hasattr(fsp, "_entities")
+    assert not hasattr(fsp, "_claim_metrics")
     assert not hasattr(fr, "_final_body_items")
     assert not hasattr(fr, "_sentence_binding_index")
+    assert not hasattr(tf, "_extract_claimed_period")
+    assert not hasattr(tf, "has_freshness_markers")
+    assert not hasattr(fsvc, "_quote_bindings")
+    assert not hasattr(fsvc, "_assertion_kind_for_part")
 
 
 
@@ -1039,11 +1056,18 @@ def test_direct_check_claim_decline_url_and_persist_all_claim_links(monkeypatch)
     assert row.get("claim_ids") == ["c1"]
     assert row.get("opened") is True
     # direct service check_claim with non-empty search string still searches
-    agg2 = Agg()
-    svc = fsvc.FactCheckService(agg2, FakeLLM(writer_text="ok"))
-    asyncio.run(svc.check_claim("AMD выпускает процессоры",
+    # through the structured scope -> semantic query -> provider boundary
+    agg2 = Agg("Title\nSnippet text\nhttps://news.example/amd")
+    direct_claim = "AMD выпускает процессоры."
+    direct_llm = FakeLLM(
+        claims=[{"match": direct_claim, "text": direct_claim}],
+        queries=[{"text": "AMD процессоры", "purpose": "base",
+                  "public_safe": True}],
+        writer_text="AMD выпускает процессоры.")
+    svc = fsvc.FactCheckService(agg2, direct_llm)
+    asyncio.run(svc.check_claim(direct_claim,
                                 search_results="title https://old.example"))
-    assert agg2.calls == ["AMD выпускает процессоры"]
+    assert agg2.calls == ["AMD процессоры"]
 
 
 def test_full_pipeline_persists_all_claim_evidence_links_and_reorders(monkeypatch):
@@ -1089,3 +1113,455 @@ def test_full_pipeline_persists_all_claim_evidence_links_and_reorders(monkeypatc
     # delivered text has no doubled/foreign claim or lost link
     assert "10%" in res.visible and "90" in res.visible
     assert "https://news.example/eco" in res.visible or "news.example" in res.visible
+
+
+
+def test_model_fields_drive_claim_units_no_semantic_regex_fallback():
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim(
+            "c1", "Компания может снизить выбросы на 10%.", role="fact",
+            claim_type="fact", negation=None,
+            numeric_assertions=({"object": "Компания", "metric": "выбросы",
+                                 "value": 10, "unit": "%", "sign": "-",
+                                 "period": "2024", "base": "2023",
+                                 "valid": True, "problems": []},)),),
+        exclusions=(), queries=())
+    u = fsp.claim_units_from_semantic_scope(scope)[0]
+    assert u.claim_type == "fact"
+    assert u.negation is None
+    assert u.entities == () and u.metrics == () and u.foreign_terms == ()
+    assert u.timezone == ""
+    assert u.numeric_assertions[0]["sign"] == "-"
+    scope2 = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim(
+            "c1", "Компания не снизила выбросы.", role="fact",
+            negation=True, claim_type="fact",
+            entities=("Компания",), metrics=("выбросы",)),),
+        exclusions=(), queries=())
+    u2 = fsp.claim_units_from_semantic_scope(scope2)[0]
+    assert u2.negation is True
+    assert u2.entities == ("Компания",) and u2.metrics == ("выбросы",)
+    # temporal uses model period fields, not regex extraction
+    sc = sem.SemanticClaim(
+        "c1", "Цены выросли на 10%.", period="2024", period_from=1704067200,
+        period_to=1735689599, period_precision="year")
+    env = tf.TemporalClaimEnvelope(
+        claim_id="c1", chat_id=CHAT, target_tg_message_id=TARGET_TG,
+        target_revision=None, target_content_hash=None,
+        trigger_tg_message_id=TRIGGER_TG, claim_text="исходный текст",
+        claim_span=None, source_type="text", attribution={}, origin_type=None,
+        origin_sender_user_id=None, origin_chat_id=None,
+        origin_display_name=None, repost_received_at=None,
+        original_published_at=None, original_published_precision=None,
+        claim_period_from=None, claim_period_to=None,
+        claim_period_precision=None, date_source="unknown",
+        date_precision="unknown", date_timezone=None, date_uncertainty={},
+        requested_mode="contextual", analysis_as_of=1,
+        semantic_scope=sem.SemanticScope((), (sc,), (), ()))
+    part = tf.decompose_claim(env)[0]
+    assert part.period_from == 1704067200
+    assert part.period_to == 1735689599
+    assert part.precision == "year"
+    # model temporal_status is not overridden by freshness regex
+    v = tf.verdict_from_payload(
+        {"factual_verdict": "supported", "temporal_status": "misleading_reuse",
+         "evaluated_period": {}, "parts": [], "uncertainty": {}}, env)
+    assert v.temporal_status == "misleading_reuse"
+
+
+def test_numeric_strict_contract_and_rejected_assessment_removed(monkeypatch):
+    assert sem.validate_numeric_assertion(
+        {"object": "Компания", "metric": "выбросы", "value": 10})[0] is False
+    claim = sem.SemanticClaim(
+        "c1", "Компания снизила выбросы на 10%.",
+        numeric_assertions=({
+            "object": "Компания", "metric": "выбросы", "value": 10,
+            "unit": "%", "sign": "+", "period": "2024", "base": "2023",
+            "valid": True, "problems": []},))
+    bad = sem.PassageAssessment(
+        claim_id="c1", doc_id="doc-1", part_id="part-1",
+        relation="support", rationale="x", quote="Завод снизил выбросы на 10%.",
+        numeric_contract=({
+            "object": "Завод", "metric": "выбросы", "value": 10,
+            "unit": "%", "sign": "-", "period": "2025", "base": "2020",
+            "valid": True},))
+    assert sem.numeric_claim_problem(claim, bad,
+                                     "Завод снизил выбросы на 10%.") is not None
+    bad2 = sem.PassageAssessment(
+        claim_id="c1", doc_id="doc-1", part_id="part-1",
+        relation="support", rationale="x",
+        quote="Компания снизила выбросы на 100%.",
+        numeric_contract=({
+            "object": "Компания", "metric": "выбросы", "value": 10,
+            "unit": "%", "sign": "+", "period": "2024", "base": "2023",
+            "valid": True},))
+    assert sem.numeric_claim_problem(claim, bad2,
+                                     "Компания снизила выбросы на 100%.") is not None
+    # rejected assessment is removed before links/coverage
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(claim,), exclusions=(),
+        queries=(sem.ScopeQuery("компания выбросы", "base", True),))
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim.text, semantic_scope=scope)
+    _patch_env(monkeypatch, agg=Agg(),
+               pages={"https://news.example/a":
+                      "<html><body><p>Завод снизил выбросы на 10%.</p></body></html>"})
+    async def assessor(*, claims, documents, **kw):
+        doc = documents[0]
+        part = doc.parts[0]
+        a = sem.PassageAssessment(
+            claim_id="c1", doc_id=doc.doc_id, part_id=part["part_id"],
+            relation="support", rationale="x", quote=part["text"],
+            numeric_contract=({
+                "object": "Завод", "metric": "выбросы", "value": 10,
+                "unit": "%", "sign": "+", "period": "2024", "base": "2023",
+                "valid": True},))
+        return (a,), {}
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=Agg("T\nS\nhttps://news.example/a"),
+        limits=_off_limits(), semantic_assessor=assessor))
+    assert out.assessments == ()
+    ref = out.evidence_map.refs[0]
+    assert ref.claims == ()
+    assert out.claims[0].outcome in (fsp.CLAIM_OUTCOME_INSUFFICIENT,
+                                     fsp.CLAIM_OUTCOME_TECHNICAL)
+
+
+def test_verification_strict_binding_renderer_and_double_fallback():
+    payload = {"ok": True, "defects": [], "segments": [
+        {"text": "A. ", "claim_ids": ["c999"], "evidence_ids": ["ev-999"]},
+        {"text": "B.", "claim_ids": [], "evidence_ids": ["ev-2"]}]}
+    v = sem.parse_verification_payload(
+        payload, "A. B.", known_claim_ids={"c1"},
+        known_evidence_ids={"ev-1", "ev-2"},
+        claim_evidence_map={"c1": {"ev-1"}})
+    assert v.ok is False
+    refs = (orch.EvidenceRef("ev-1", "https://e/a", "A"),
+            orch.EvidenceRef("ev-2", "https://e/b", "B"))
+    vd = orch.CheckedVerdict(
+        verdict_text="draft", route="envelope_temporal",
+        factual_verdict="supported", temporal_status="current",
+        evaluated_period={},
+        evidence=orch.EvidenceMap(refs=refs, allowlist=("ev-1", "ev-2")),
+        parts=({"part_id": "c1", "claim_id": "c1", "text": "A",
+                "factual_verdict": "supported", "evidence_refs": ["ev-1"]},),
+        uncertainty={"verified_blocks": [
+            {"text": "A", "claim_ids": ["c1"], "evidence_ids": ["ev-2"]},
+            {"text": "Unbound fact.", "claim_ids": [],
+             "evidence_ids": ["ev-2"]}]})
+    p = orch.FactcheckPresentation(text="draft", links=(),
+                                   reply_to_message_id=1)
+    out = fr._serialize(p, vd, html_mode=False)
+    assert "https://e/b" not in out
+    assert "Unbound fact" not in out
+    assert "A" in out
+    # double renderer failure raises honest error, not partial/raw draft
+    import services.factcheck_renderer as fr_mod
+    orig = fr_mod._serialize
+    fr_mod._serialize = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x"))
+    try:
+        with pytest.raises(RuntimeError):
+            fr.render_factcheck(p, vd)
+    finally:
+        fr_mod._serialize = orig
+    # verification payload includes full evidence and uncertainty
+    long_support = "A" * 5000 + " caveat-tail"
+    built = sem._build_verify_payload(
+        final_text="ans", claims=[sem.SemanticClaim("c1", "t")],
+        assessments=[], evidence_rows=[{
+            "evidence_id": "ev-1", "url": "https://e/a",
+            "opened": True, "support": long_support}],
+        uncertainty={"search_boundary": "граница"}, search_boundary="bound")
+    assert "caveat-tail" in built
+    assert "граница" in built
+
+
+def test_legacy_verify_rejects_invented_url_and_empty_claims():
+    llm = FakeLLM(writer_text="ok")
+    async def fake_verify(**kw):
+        txt = kw["final_text"]
+        return sem.WriterVerification(
+            ok=True, defects=(), segments=({
+                "text": txt, "claim_ids": ("c1",),
+                "evidence_ids": ("ev-1",), "non_factual": False},))
+    llm.verify_factcheck_writer = fake_verify
+    class Cov:
+        claim = sem.SemanticClaim("c1", "Компания снизила выбросы на 10%.")
+    retr = types.SimpleNamespace(
+        claims=(Cov(),), assessments=(),
+        semantic_scope=None,
+        evidence_map=orch.EvidenceMap(
+            refs=(orch.EvidenceRef("ev-1", "https://news.example/eco",
+                                   "Компания снизила выбросы на 10%."),),
+            allowlist=("ev-1",)))
+    svc = fsvc.FactCheckService(None, llm)
+    out = asyncio.run(svc._verify_legacy_answer(
+        "Подробнее: https://fake.example/invented", retrieval=retr))
+    assert "fake.example" not in out
+    empty = types.SimpleNamespace(claims=(), assessments=(),
+                                  evidence_map=None, semantic_scope=None)
+    with pytest.raises(Exception):
+        asyncio.run(svc._verify_legacy_answer("raw draft", retrieval=empty))
+
+
+def test_budget_refine_cancel_and_two_arg_aggregator(monkeypatch):
+    claim = "AMD — производитель процессоров."
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", claim),),
+        exclusions=(), queries=(
+            sem.ScopeQuery("AMD base", "base", True),
+            sem.ScopeQuery("AMD refute", "refutation", True),
+            sem.ScopeQuery("AMD alt", "alternative", True)))
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim, semantic_scope=scope)
+    limits = fsp.FactcheckLimits(
+        budgets_enabled=True, budget_source="test", budget_known=True,
+        base_seconds=60, max_seconds=120, refine_calls=0,
+        total_queries=1, search_text_chars=None, page_size=10,
+        primary_fetches=1, excerpt_chars=1000)
+    calls = []
+    class TwoArgAgg:
+        async def search(self, query, max_symbols=None):
+            calls.append(query)
+            return "Title\nSnippet\nhttps://example.org/1"
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=TwoArgAgg(), limits=limits))
+    assert len(calls) == 1
+    assert out.queries_attempted == 1
+    assert out.budget_exhausted is True
+    assert out.stop_reason == fsp.STOP_RESOURCE_LIMIT
+    assert out.claims[0].status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
+    # cancellation reaches claim status and stop reason
+    cancels = {"n": 0}
+    def is_cancelled():
+        cancels["n"] += 1
+        return True
+    out2 = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=TwoArgAgg(), limits=_off_limits(),
+        is_cancelled=is_cancelled))
+    assert out2.cancelled is True
+    assert out2.stop_reason == fsp.STOP_CANCELLED
+    assert out2.claims[0].status_detail == fsp.CLAIM_STATUS_CANCELLED
+
+
+def test_mixed_safe_unsafe_private_query_keeps_safe_search(monkeypatch):
+    raw = {
+        "claims": [{"fragment_ids": ["src-1"], "text": "Мост закрыт."}],
+        "exclusions": [],
+        "queries": [
+            {"text": "Тауэрский мост официальное объявление", "purpose": "base",
+             "public_safe": True},
+            {"text": "мой приватный текст про мост", "purpose": "base",
+             "public_safe": False}],
+        "public_search_blocked": False}
+    frags = sem.build_source_fragments("Мост закрыт.")
+    scope = sem.parse_scope_payload(raw, fragments=frags, private_chat=True)
+    assert scope.public_search_blocked is False
+    assert [q.text for q in scope.queries] == [
+        "Тауэрский мост официальное объявление"]
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": 555,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text="Мост закрыт.", semantic_scope=scope)
+    assert plan is not None and not plan.search_blocked
+    agg = Agg("Title\nSnippet\nhttps://news.example/bridge")
+    _patch_env(monkeypatch, agg=agg,
+               pages={"https://news.example/bridge": "<html><body><p>Мост закрыт.</p></body></html>"})
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=agg, limits=_off_limits()))
+    assert agg.calls == ["Тауэрский мост официальное объявление"]
+    assert out.provider_calls
+
+
+def test_media_ranges_mark_only_ocr_claim_unverified(monkeypatch):
+    material = (
+        "Подпись автора.\n\n"
+        "Текст с изображения 1 (OCR, не слова автора):\n"
+        "На картинке написано: мост закрыт.")
+    ocr_block = (
+        "Текст с изображения 1 (OCR, не слова автора):\n"
+        "На картинке написано: мост закрыт.")
+    from services.factcheck_orchestrator import _media_ranges
+    ranges = _media_ranges(material, (ocr_block,))
+    assert ranges
+    frags = sem.build_source_fragments(material, media_ranges=ranges)
+    flags = {f["text"]: f["media_unverified"] for f in frags}
+    assert flags["Подпись автора."] is False
+    ocr_flags = [v for k, v in flags.items() if "картинке" in k]
+    assert ocr_flags and all(ocr_flags)
+    payload2 = {
+        "claims": [{"fragment_ids": [f["fragment_id"] for f in frags
+                                    if "картинке" in f["text"]],
+                    "text": "На картинке написано: мост закрыт."}],
+        "exclusions": [{"fragment_ids": [frags[0]["fragment_id"]],
+                        "role": "other", "basis": "caption"}],
+        "queries": [{"text": "мост закрыт", "purpose": "base",
+                     "public_safe": True}]}
+    scope2 = sem.parse_scope_payload(payload2, fragments=tuple(frags))
+    unit = fsp.claim_units_from_semantic_scope(
+        scope2, media_unverified=True)[0]
+    assert unit.unverified_media is True
+
+
+def test_provenance_metadata_from_model_fields():
+    claim = sem.SemanticClaim("c1", "Тезис.")
+    doc = sem.build_evidence_document(
+        "doc-1", url="https://example.org/a", opened=True,
+        support="Официальное сообщение ведомства.")
+    payload = {
+        "assessments": [{
+            "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+            "relation": "support", "rationale": "совпадает",
+            "quote": "Официальное сообщение ведомства.",
+            "assertion_type": "report_fact"}],
+        "documents": [{
+            "doc_id": "doc-1", "origin_chain": "press-release-1",
+            "material_role": "original",
+            "publication_kind": "press_release",
+            "assertion_type": "report_fact"}]}
+    assessments, docs = sem.parse_assessment_payload(
+        payload, claims=(claim,), documents=(doc,))
+    assert assessments[0].material_role == "original"
+    assert assessments[0].publication_kind == "press_release"
+    assert assessments[0].assertion_type == "report_fact"
+    assert docs["doc-1"]["origin_chain"] == "press-release-1"
+
+
+
+def test_refine_budget_deadline_and_mixed_technical_evidence_seams(monkeypatch):
+    claim = "AMD — производитель процессоров."
+    scope = sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", claim),),
+        exclusions=(), queries=(
+            sem.ScopeQuery("AMD base", "base", True, ("c1",)),
+            sem.ScopeQuery("AMD refute", "refutation", True, ("c1",)),
+            sem.ScopeQuery("AMD alt", "alternative", True, ("c1",))))
+    plan = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim, semantic_scope=scope)
+    limits = fsp.FactcheckLimits(
+        budgets_enabled=True, budget_source="test", budget_known=True,
+        base_seconds=60, max_seconds=120, refine_calls=0,
+        total_queries=10, search_text_chars=None, page_size=10,
+        primary_fetches=1, excerpt_chars=1000)
+    calls = []
+    class AggCount:
+        async def search(self, query, max_symbols=None):
+            calls.append(query)
+            return "T\nS\nhttps://news.example/a"
+    out = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=AggCount(), limits=limits))
+    assert calls == ["AMD base"]
+    assert out.budget_exhausted is True
+    assert out.stop_reason == fsp.STOP_RESOURCE_LIMIT
+    # deadline is distinct and honest
+    out_dl = asyncio.run(fsp.run_retrieval(
+        plan, aggregator=AggCount(), limits=_off_limits(), budget_seconds=0))
+    assert out_dl.stop_reason == fsp.STOP_GLOBAL_DEADLINE
+    assert out_dl.claims[0].status_detail == fsp.CLAIM_STATUS_DEADLINE
+    # mixed seams: one claim gets proof, another query fails technically
+    claim2 = "Intel выпускает чипы."
+    scope2 = sem.SemanticScope(
+        source_fragments=(),
+        claims=(sem.SemanticClaim("c1", claim),
+                sem.SemanticClaim("c2", claim2)),
+        exclusions=(), queries=(
+            sem.ScopeQuery("AMD query", "base", True, ("c1",)),
+            sem.ScopeQuery("Intel query", "base", True, ("c2",))))
+    plan2 = fsp.build_retrieval_plan(
+        type("D", (), {"scope": "web", "claim_items": [],
+                       "target_ref": {"chat_id": CHAT,
+                                      "target_tg_message_id": TARGET_TG}})(),
+        claim_text=claim + "\n\n" + claim2, semantic_scope=scope2)
+    class MixedAgg:
+        def __init__(self): self.calls = []
+        async def search(self, query, max_symbols=None, **kw):
+            self.calls.append(query)
+            if "Intel" in query:
+                raise sa.AllSearchEnginesFailedException(
+                    "down", reason="provider_error")
+            return "T\nS\nhttps://news.example/a"
+    _patch_env(monkeypatch, agg=MixedAgg(),
+               pages={"https://news.example/a":
+                      "<html><body><p>AMD — производитель процессоров.</p></body></html>"})
+    async def assessor(*, claims, documents, **kw):
+        out = []
+        for c in claims:
+            for d in documents:
+                if c.claim_id != "c1":
+                    continue
+                p = d.parts[0]
+                out.append(sem.PassageAssessment(
+                    claim_id="c1", doc_id=d.doc_id, part_id=p["part_id"],
+                    relation="support", rationale="ok", quote=p["text"]))
+        return tuple(out), {}
+    out2 = asyncio.run(fsp.run_retrieval(
+        plan2, aggregator=MixedAgg(), limits=_off_limits(),
+        semantic_assessor=assessor))
+    cov = {c.claim.claim_id: c for c in out2.claims}
+    assert cov["c1"].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert cov["c2"].outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    assert cov["c2"].status_detail == fsp.CLAIM_STATUS_PROVIDER_ERROR
+
+
+def test_renderer_media_caveat_once_and_chunking_preserves_content():
+    refs = (orch.EvidenceRef("ev-1", "https://e/a", "A"),)
+    v = orch.CheckedVerdict(
+        verdict_text="draft", route="envelope_temporal",
+        factual_verdict="mixed", temporal_status="current",
+        evaluated_period={},
+        evidence=orch.EvidenceMap(refs=refs, allowlist=("ev-1",)),
+        uncertainty={"verified_blocks": [
+            {"text": "Подтверждённая часть. " * 30,
+             "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+            {"text": "Медиа-часть.", "claim_ids": ["c2"],
+             "evidence_ids": ["ev-2"]}]},
+        parts=(
+            {"part_id": "c1", "claim_id": "c1", "text": "Тезис 1",
+             "factual_verdict": "supported", "evidence_refs": ["ev-1"]},
+            {"part_id": "c2", "claim_id": "c2", "text": "Тезис 2",
+             "factual_verdict": "mixed", "evidence_refs": ["ev-2"],
+             "unverified_media": True, "media_note": "Изображение не проверено"},
+        ))
+    v = dataclasses.replace(
+        v, evidence=orch.EvidenceMap(
+            refs=refs + (orch.EvidenceRef("ev-2", "https://e/b", "B"),),
+            allowlist=("ev-1", "ev-2")))
+    p = orch.FactcheckPresentation(text="draft", links=(),
+                                   reply_to_message_id=1)
+    out = fr.visible_text(fr.render_factcheck(p, v).text)
+    assert out.count("Изображение не проверено") == 1
+    rendered = fr.render_factcheck(p, v).text
+    chunks = fr.split_entity_safe(rendered, 200)
+    assert len(chunks) > 1
+    norm = lambda t: " ".join(t.split())
+    assert norm(" ".join(chunks)) == norm(rendered)
+    plain = fr.render_plain(p, v)
+    assert "Подтверждённая часть." in plain.text
+    assert "Изображение не проверено" in plain.text
+
+
+def test_verification_voice_segment_allowed_without_evidence_links():
+    payload = {"ok": True, "defects": [], "segments": [
+        {"text": "Факт.", "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+        {"text": " Шутка.", "claim_ids": [], "evidence_ids": [],
+         "non_factual": True}]}
+    v = sem.parse_verification_payload(
+        payload, "Факт. Шутка.", known_claim_ids={"c1"},
+        known_evidence_ids={"ev-1"}, claim_evidence_map={"c1": {"ev-1"}})
+    assert v.ok is True
+    # voice segment cannot carry evidence ids
+    payload["segments"][1]["evidence_ids"] = ["ev-1"]
+    v2 = sem.parse_verification_payload(
+        payload, "Факт. Шутка.", known_claim_ids={"c1"},
+        known_evidence_ids={"ev-1"}, claim_evidence_map={"c1": {"ev-1"}})
+    assert v2.ok is False

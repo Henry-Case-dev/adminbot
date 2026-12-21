@@ -120,3 +120,6 @@ class TestFactcheckTwoCall:
         service, _llm = _service([_ANALYST_JSON, "   ", "   "])
         with pytest.raises(LLMBadResponseError):
             await service.check_claim("t")
+
+# P0-OBSOLETE-LEGACY-TESTS: legacy two-call check_claim path removed by P0; structured semantic path covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy two-call check_claim path removed by P0; structured semantic path covered by test_p0_r05_fc_semantics.py")

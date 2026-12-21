@@ -32,7 +32,8 @@ class SemanticError(RuntimeError):
 # ── Server-owned source fragments ───────────────────────────────────────────
 
 def build_source_fragments(text: str, *,
-                           provenance: str = "material") -> tuple[dict, ...]:
+                           provenance: str = "material",
+                           media_ranges=()) -> tuple[dict, ...]:
     """Formal boundary split preserving every character range.
 
     No semantic filtering: each paragraph / sentence (and block kind by
@@ -75,14 +76,21 @@ def build_source_fragments(text: str, *,
             lead = len(piece) - len(piece.lstrip())
             body = piece.strip()
             frag_id = f"src-{len(out) + 1}"
+            start_abs = block_start + st
+            end_abs = block_start + en
+            media_unverified = any(
+                not (end_abs <= int(rs) or start_abs >= int(re_))
+                for rs, re_ in (media_ranges or ())
+                if rs is not None and re_ is not None)
             out.append({
                 "fragment_id": frag_id,
                 "text": body,
                 "raw_text": piece,
-                "start": block_start + st,
-                "end": block_start + en,
+                "start": start_abs,
+                "end": end_abs,
                 "kind": base_kind,
                 "provenance": provenance,
+                "media_unverified": bool(media_unverified),
             })
     return tuple(out)
 
@@ -93,7 +101,9 @@ _NUM_TOKEN_RE = re.compile(
     r"(?<![\w])[-+]?\d[\d\s\u00a0\u202f'.,]*\d|(?<![\w])[-+]?\d")
 _UNIT_HINT_RE = re.compile(
     r"(?:\s*)(%|процент\w*|п\.?п\.?|руб\w*|доллар\w*|долл\.?|евро|€|\$|"
-    r"тыс\.?|млн|млрд|трлн|км|м|кг|г|человек|чел|год\w*|лет|дн\w*|"
+    r"тыс\.?|млн|млрд|трлн|тонн\w*|тонна|тонны|километр\w*|км|"
+    r"сантиметр\w*|миллиметр\w*|метр\w*|м|килограмм\w*|кг|грамм\w*|г|"
+    r"человек|чел|год\w*|лет|дн\w*|час\w*|минут\w*|секунд\w*|сек|"
     r"°|градус\w*)",
     re.IGNORECASE)
 
@@ -177,16 +187,26 @@ def recompute_operation(operands, operation: str):
 def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
     """Validate a model-provided numeric contract structurally.
 
-    Required semantic/formal fields: object, metric, value, unit, sign,
-    period, base, source quote/document.  Computed results must carry
-    operands+operation and match server recomputation.
+    Required fields per approved factcheck numeric contract:
+    object, metric, value, unit, sign, period, base.  Computed results must
+    carry operands+operation and match server recomputation.
     """
     problems: list[str] = []
     if not isinstance(assertion, dict):
         return False, ["assertion_not_object"]
-    for field in ("object", "metric", "value"):
-        if assertion.get(field) in (None, ""):
+    for field in ("object", "metric", "value", "unit", "sign", "period",
+                  "base"):
+        value = assertion.get(field)
+        if value is None:
             problems.append(f"missing_{field}")
+        elif field != "value" and not isinstance(value, str):
+            problems.append(f"invalid_{field}")
+        elif field != "value" and not value.strip():
+            problems.append(f"missing_{field}")
+    sign = assertion.get("sign")
+    if isinstance(sign, str) and sign.strip() and sign not in (
+            "+", "-", "±", "=", "positive", "negative", "zero", "equal"):
+        problems.append("invalid_sign")
     op = assertion.get("operation")
     operands = assertion.get("operands")
     if op:
@@ -207,10 +227,7 @@ def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
         _dec(assertion.get("value"))
     except Exception:
         problems.append("non_numeric_value")
-    if assertion.get("sign") not in (None, "", "+", "-", "positive", "negative"):
-        problems.append("invalid_sign")
     return (len(problems) == 0), problems
-
 
 # ── Prompt contracts (service contracts; not personality/user prompts) ──────
 
@@ -225,12 +242,26 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
    "fragment_ids": ["src-1"],
    "text": "проверяемое утверждение (сохрани смысл, атрибуцию, отрицание, модальность, условия, числа/единицы и дату)",
    "role": "fact|quote|opinion|forecast|question",
+   "claim_type": "fact|number|change|cause|quote|forecast",
    "attribution": "кто что сказал/на кого ссылается, или пусто",
+   "author": "автор утверждения/цитаты, или пусто",
    "negation": true|false|null,
    "modality": "fact|possibility|prediction|allegation|condition|negation|unknown",
    "period": "к какому времени относится утверждение, или пусто",
+   "period_from": "ISO-дата/год начала периода или null",
+   "period_to": "ISO-дата/год конца периода или null",
+   "period_precision": "day|month|year|interval|unknown",
+   "event_at": "ISO-дата/год события или null",
+   "timezone": "часовой пояс, если указан, или пусто",
+   "entities": ["сущности по смыслу"],
+   "metrics": ["показатели/числа с единицами по смыслу"],
+   "units": ["единицы измерения по смыслу"],
+   "foreign_terms": ["оригинальные латинские имена/термины, если есть"],
+   "subject": "субъект утверждения или пусто",
+   "predicate": "действие/отношение или пусто",
+   "object": "объект действия или пусто",
    "numeric_assertions": [{"object":"...","metric":"...","value":0,
-       "unit":"...","sign":"+/-/","period":"...","base":"...",
+       "unit":"...","sign":"+|-|±|=|positive|negative|zero","period":"...","base":"...",
        "operands":[{"value":0}],"operation":"add|subtract|multiply|divide|percent_change|round"}],
    "context": "необходимый контекст утверждения"
  }],
@@ -299,10 +330,14 @@ refute. Учитывай перефразирование, перевод, от�
    "numeric_contract": [{"object":"...","metric":"...","value":0,
        "unit":"...","sign":"+/-","period":"...","base":"...",
        "operands":[{"value":0}],"operation":"..."}],
-   "origin_chain": "первоисточник/цепочка перепечаток, если видна"
+   "origin_chain": "первоисточник/цепочка перепечаток, если видна",
+   "assertion_type": "report_fact|attributed_quote|opinion|causal_claim|statistic|legal_status|unknown"
  }],
  "documents": [{"doc_id": "doc-1", "origin_chain": "...",
-                "reprint_of_doc_id": "doc-0 или null"}]
+                "reprint_of_doc_id": "doc-0 или null",
+                "material_role": "original|reprint|attributed_reprint|summary|unknown",
+                "publication_kind": "preprint|press_release|journal_article|secondary_report|interpretation|unknown",
+                "assertion_type": "report_fact|attributed_quote|opinion|causal_claim|statistic|legal_status|unknown"}]
 }
 Правила:
 - Используй ТОЛЬКО ID из реестра ниже. Чужие/выдуманные ID, URL или цитаты
@@ -337,12 +372,15 @@ WRITER_VERIFY_SYSTEM = """Ты — служебный контролёр гот�
  "defects": [{"span": "дословный фрагмент текста", "kind": "unsupported|contradicted|negation|numeric|attribution|omission|invented|url",
               "detail": "конкретный дефект и что должно быть", "claim_id": "c1 или null"}],
  "segments": [{"text": "дословный непрерывный фрагмент текста",
-               "claim_ids": ["c1"], "evidence_ids": ["ev-1"]}]
+               "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
+               "non_factual": false}]
 }
 Правила:
 - segments должны в сумме дословно воспроизводить весь текст ответа по
   порядку (конкатенация text == исходный текст); каждый факт привязывай к
-  claim_ids и evidence_ids из проверенной записи.
+  claim_ids и evidence_ids из проверенной записи. Сегмент без claim_ids
+  допустим ТОЛЬКО для чисто голосовой вставки/иронии без нового факта
+  (non_factual=true); у него не должно быть evidence_ids.
 - Если ok=false, всё равно верни segments (можно один сегмент).
 - Ирония без нового факта допустима. Не требуй вежливости/нейтральности.
 """
@@ -376,10 +414,16 @@ async def _call_json(llm, system: str, user: str, *, step: str,
     if correlation_id:
         kwargs["correlation_id"] = correlation_id
     try:
+        import inspect
+        params = inspect.signature(generate).parameters
+        var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                     for p in params.values())
+        if not var_kw:
+            kwargs = {k: v for k, v in kwargs.items() if k in params}
+    except (TypeError, ValueError):
+        pass
+    try:
         raw = await generate(messages, **kwargs)
-    except TypeError:
-        # test doubles with narrow generate signature
-        raw = await generate(messages)
     except Exception as exc:
         raise SemanticError(f"llm_call_failed:{type(exc).__name__}") from exc
     return _parse_json_object(raw)
@@ -421,6 +465,22 @@ class SemanticClaim:
     numeric_assertions: tuple[dict, ...] = ()
     context: str = ""
     provenance: tuple[tuple[str, str], ...] = ()
+    # model-owned semantic contract fields (server validates structure only)
+    claim_type: str = "fact"
+    entities: tuple[str, ...] = ()
+    metrics: tuple[str, ...] = ()
+    units: tuple[str, ...] = ()
+    foreign_terms: tuple[str, ...] = ()
+    timezone: str = ""
+    period_from: int | None = None
+    period_to: int | None = None
+    period_precision: str | None = None
+    event_at: int | None = None
+    author: str = ""
+    subject: str = ""
+    predicate: str = ""
+    object: str = ""
+    media_unverified: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -470,8 +530,10 @@ async def analyze_scope(llm, *, material_text: str, request_text: str = "",
                         context: str = "", attribution: str = "",
                         source_type: str = "text", private_chat: bool = False,
                         material_date: str = "",
+                        media_ranges=(),
                         correlation_id: str | None = None) -> SemanticScope:
-    fragments = build_source_fragments(material_text)
+    fragments = build_source_fragments(material_text,
+                                       media_ranges=tuple(media_ranges or ()))
     if not fragments and str(request_text or "").strip():
         # Request-only subject: the request itself is the material under
         # review; server marks provenance as request, model separates the
@@ -492,6 +554,58 @@ async def analyze_scope(llm, *, material_text: str, request_text: str = "",
                                material_text=material_text,
                                request_text=request_text,
                                private_chat=private_chat)
+
+
+_CLAIM_TYPE_VALUES = ("fact", "number", "change", "cause", "quote",
+                      "forecast")
+_PRECISION_VALUES = ("day", "month", "year", "interval", "unknown")
+
+
+def _model_timestamp(value) -> int | None:
+    """Formal ISO/year/int parsing of a model-provided date (no natural language)."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)) and int(value) > 0:
+        return int(value)
+    text = str(value).strip()
+    import datetime
+    try:
+        if len(text) == 4 and text.isdigit():
+            return int(datetime.datetime(
+                int(text), 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        if len(text) == 7 and text[4] == "-":
+            return int(datetime.datetime.strptime(
+                text, "%Y-%m").replace(tzinfo=datetime.timezone.utc).timestamp())
+        if len(text) >= 10:
+            if text.endswith("Z"):
+                text = text[:-1] + "+00:00"
+            dt = datetime.datetime.fromisoformat(text)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            return int(dt.timestamp())
+    except Exception:
+        return None
+    return None
+
+
+def _model_str_list(value) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        return ()
+    out: list[str] = []
+    for item in value:
+        if isinstance(item, str) and item.strip() and item.strip() not in out:
+            out.append(item.strip())
+    return tuple(out)
+
+
+def _model_period_precision(raw, from_ts, to_ts) -> str | None:
+    if isinstance(raw, str) and raw in _PRECISION_VALUES:
+        return raw if raw != "unknown" else None
+    if from_ts is None and to_ts is None:
+        return None
+    if from_ts is not None and to_ts is not None and from_ts != to_ts:
+        return "interval"
+    return None
 
 
 def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
@@ -542,6 +656,19 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
         role = str(raw.get("role") or "fact")
         if role not in CLAIM_ROLES:
             role = "fact"
+        raw_claim_type = str(raw.get("claim_type") or "")
+        if raw_claim_type not in _CLAIM_TYPE_VALUES:
+            raw_claim_type = ("quote" if role == "quote"
+                              else "forecast" if role == "forecast"
+                              else "fact")
+        p_from = _model_timestamp(raw.get("period_from"))
+        p_to = _model_timestamp(raw.get("period_to"))
+        p_prec = _model_period_precision(
+            raw.get("period_precision"), p_from, p_to)
+        event_at = _model_timestamp(raw.get("event_at"))
+        neg_raw = raw.get("negation")
+        if not isinstance(neg_raw, bool):
+            neg_raw = None
         assert_rows = []
         for item in raw.get("numeric_assertions") or ():
             if isinstance(item, dict):
@@ -552,6 +679,8 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
                 row["problems"] = problems
                 assert_rows.append(row)
         src_texts = tuple(source_text[f] for f in fids)
+        media_unverified = any(
+            bool(frag_by_id[f].get("media_unverified")) for f in fids)
         claims.append(SemanticClaim(
             claim_id=f"c{len(claims) + 1}",
             text=text,
@@ -559,13 +688,25 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             source_texts=src_texts,
             role=role,
             attribution=str(raw.get("attribution") or ""),
-            negation=(raw.get("negation") if isinstance(
-                raw.get("negation"), bool) else None),
+            negation=neg_raw,
             modality=str(raw.get("modality") or "fact"),
             period=str(raw.get("period") or ""),
             numeric_assertions=tuple(assert_rows),
             context=str(raw.get("context") or ""),
             provenance=tuple((f"fragment:{f}", f) for f in fids),
+            claim_type=raw_claim_type,
+            entities=_model_str_list(raw.get("entities")),
+            metrics=_model_str_list(raw.get("metrics")),
+            units=_model_str_list(raw.get("units")),
+            foreign_terms=_model_str_list(raw.get("foreign_terms")),
+            timezone=str(raw.get("timezone") or ""),
+            period_from=p_from, period_to=p_to,
+            period_precision=p_prec, event_at=event_at,
+            author=str(raw.get("author") or ""),
+            subject=str(raw.get("subject") or ""),
+            predicate=str(raw.get("predicate") or ""),
+            object=str(raw.get("object") or ""),
+            media_unverified=media_unverified,
         ))
         used_fragment_ids.update(fids)
 
@@ -584,6 +725,7 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             source_texts=(frag["text"],),
             role="fact",
             provenance=(("fragment", fid), ("coverage", "uncovered")),
+            media_unverified=bool(frag.get("media_unverified")),
         ))
         coverage_filled.append(fid)
         used_fragment_ids.add(fid)
@@ -600,7 +742,8 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             purpose = str(raw.get("purpose") or "base")
             if purpose not in ("base", "alternative", "refutation"):
                 purpose = "base"
-            public_safe = bool(raw.get("public_safe", True))
+            raw_safe = raw.get("public_safe", True)
+            public_safe = raw_safe if isinstance(raw_safe, bool) else False
             claim_ids = tuple(str(x) for x in (raw.get("claim_ids") or ())
                               if str(x))
         else:
@@ -613,14 +756,22 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
         seen_q.add(key)
         queries.append(ScopeQuery(qtext, purpose, public_safe, claim_ids))
 
-    blocked = bool(payload.get("public_search_blocked", False))
+    raw_blocked = payload.get("public_search_blocked", False)
+    blocked = raw_blocked if isinstance(raw_blocked, bool) else False
     reason = str(payload.get("block_reason") or "")
     if private_chat:
-        # Private chat: only explicitly public-safe queries are allowed.
-        if any(not q.public_safe for q in queries):
-            blocked = True
-            reason = reason or "private_query_not_public_safe"
-            queries = [q for q in queries if q.public_safe]
+        # Private chat: apply the block only to unsafe/private query parts;
+        # preserve existing safe public queries (mixed safe/unsafe case).
+        unsafe_count = sum(1 for q in queries if q.public_safe is not True)
+        safe_queries = [q for q in queries if q.public_safe is True]
+        if unsafe_count:
+            queries = safe_queries
+            if not queries:
+                blocked = True
+                reason = reason or "private_query_not_public_safe"
+            else:
+                # keep the security note but allow safe public queries
+                reason = reason or "unsafe_query_parts_removed"
     return SemanticScope(
         source_fragments=fragments, claims=tuple(claims),
         exclusions=tuple(exclusions), queries=tuple(queries),
@@ -658,6 +809,9 @@ class PassageAssessment:
     modality: str = "unknown"
     attribution: str = ""
     period: str = ""
+    assertion_type: str = "unknown"
+    material_role: str = "unknown"
+    publication_kind: str = "unknown"
 
 
 def build_evidence_document(doc_id: str, *, url, support: str,
@@ -748,10 +902,20 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
         raise SemanticError("assessment_payload_not_object")
     claim_ids = {getattr(c, "claim_id", str(c)) for c in (claims or ())}
     doc_by_id = {d.doc_id: d for d in (documents or ())}
+    _MAT_ROLES = ("original", "reprint", "attributed_reprint", "summary",
+                  "unknown")
+    _PUB_KINDS = ("preprint", "press_release", "journal_article",
+                  "secondary_report", "interpretation", "unknown")
+    _ASSERT_TYPES = ("report_fact", "attributed_quote", "opinion",
+                     "causal_claim", "statistic", "legal_status", "unknown")
     valid_docs: dict[str, dict] = {}
     for d in documents or ():
         valid_docs[d.doc_id] = {"doc_id": d.doc_id, "url": d.url,
-                                "opened": bool(d.opened)}
+                                "opened": bool(d.opened),
+                                "origin_chain": "",
+                                "material_role": "unknown",
+                                "publication_kind": "unknown",
+                                "assertion_type": "unknown"}
     for raw in payload.get("documents") or ():
         if not isinstance(raw, dict):
             continue
@@ -762,6 +926,15 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
         rep = raw.get("reprint_of_doc_id")
         if rep in doc_by_id:
             valid_docs[did]["reprint_of_doc_id"] = str(rep)
+        mr = str(raw.get("material_role") or "unknown")
+        if mr in _MAT_ROLES:
+            valid_docs[did]["material_role"] = mr
+        pk = str(raw.get("publication_kind") or "unknown")
+        if pk in _PUB_KINDS:
+            valid_docs[did]["publication_kind"] = pk
+        at = str(raw.get("assertion_type") or "unknown")
+        if at in _ASSERT_TYPES:
+            valid_docs[did]["assertion_type"] = at
     out: list[PassageAssessment] = []
     accepted: set[tuple[str, str, str]] = set()
     for raw in payload.get("assessments") or ():
@@ -822,6 +995,10 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
                 row["valid"] = ok
                 row["problems"] = problems
                 contracts.append(row)
+        _doc_meta = valid_docs.get(did, {})
+        _a_type = str(raw.get("assertion_type") or "unknown")
+        if _a_type not in _ASSERT_TYPES:
+            _a_type = "unknown"
         out.append(PassageAssessment(
             claim_id=cid, doc_id=did, part_id=pid, relation=relation,
             rationale=str(raw.get("rationale") or "").strip(),
@@ -834,6 +1011,10 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
             modality=str(raw.get("modality") or "unknown"),
             attribution=str(raw.get("attribution") or ""),
             period=str(raw.get("period") or ""),
+            assertion_type=(_a_type if _a_type != "unknown"
+                            else str(_doc_meta.get("assertion_type") or "unknown")),
+            material_role=str(_doc_meta.get("material_role") or "unknown"),
+            publication_kind=str(_doc_meta.get("publication_kind") or "unknown"),
         ))
     return tuple(out), valid_docs
 
@@ -861,8 +1042,9 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                           quote_text: str) -> str | None:
     """Check structured numeric assertions in the SPECIFIC relation.
 
-    Uses server recomputation and source-quote recurrence; rejects numbers
-    from another subject/unit/operation.  Returns problem code or None.
+    Enforces the full approved numeric contract tuple
+    (object, metric, unit, sign, period, base, value, operands/operation),
+    server recomputation and exact token recurrence in the source quote.
     """
     assertions = tuple(getattr(claim, "numeric_assertions", ()) or ())
     if not assertions:
@@ -877,7 +1059,7 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
     source_numbers = {m["value"] for m in numeric_mentions(quote_norm)}
     for assertion in assertions:
         if not isinstance(assertion, dict):
-            continue
+            return "invalid_claim_numeric_contract"
         if not assertion.get("valid", True):
             return "invalid_claim_numeric_contract"
         matched = False
@@ -894,13 +1076,11 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
             if want_val != got_val:
                 continue
             fields_ok = True
-            for field in ("metric", "unit", "object"):
-                a = _norm_ws(assertion.get(field, ""))
-                b = _norm_ws(contract.get(field, ""))
-                if field == "object":
-                    # object may be phrased differently; metric/unit formal
-                    continue
-                if a and b and a != b:
+            for field in ("object", "metric", "unit", "sign", "period",
+                          "base"):
+                a = _norm_ws(assertion.get(field, "") or "")
+                b = _norm_ws(contract.get(field, "") or "")
+                if not a or not b or a != b:
                     fields_ok = False
                     break
             if not fields_ok:
@@ -916,8 +1096,6 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                         continue
                 except Exception:
                     continue
-                # for a computed value the source must contain the input
-                # operands (not necessarily the calculated result)
                 operand_values = []
                 for opnd in (operands or ()):
                     val = opnd.get("value") if isinstance(opnd, dict) else opnd
@@ -925,19 +1103,17 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
                         operand_values.append(_canon_num(val))
                     except Exception:
                         pass
-                if not all(v in source_numbers or v in quote_norm
-                           for v in operand_values):
+                if not operand_values or not all(
+                        v in source_numbers for v in operand_values):
                     continue
             else:
-                if not (want_val in source_numbers
-                        or str(assertion.get("value")) in quote_norm):
+                if want_val not in source_numbers:
                     continue
             matched = True
             break
         if not matched:
             return "numeric_not_in_specific_source"
     return None
-
 
 # ── Writer final semantic verification ──────────────────────────────────────
 
@@ -950,7 +1126,8 @@ class WriterVerification:
 
 
 def _build_verify_payload(*, final_text: str, claims, assessments,
-                          evidence_rows, env_summary="") -> str:
+                          evidence_rows, env_summary="",
+                          uncertainty=None, search_boundary="") -> str:
     claim_rows = []
     for c in claims or ():
         row = _claim_row(c)
@@ -971,12 +1148,18 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
             "evidence_id": r.get("evidence_id"),
             "url": r.get("url"),
             "opened": bool(r.get("opened")),
-            "support": str(r.get("support") or "")[:4000],
+            "support": str(r.get("support") or ""),
             "claim_part": r.get("claim_part"),
+            "claim_ids": r.get("claim_ids"),
             "relation": r.get("relation"),
             "published_at": r.get("published_at"),
             "source_kind": r.get("source_kind"),
+            "media_note": r.get("media_note"),
         })
+    caveats = {}
+    if isinstance(uncertainty, dict):
+        caveats = {str(k): v for k, v in uncertainty.items()
+                   if str(k) not in ("verified_blocks",)}
     return (
         "<verified_claims>" + json.dumps(claim_rows, ensure_ascii=False)
         + "</verified_claims>\n"
@@ -984,60 +1167,121 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
         + "</assessments>\n"
         "<evidence>" + json.dumps(ev_rows, ensure_ascii=False)
         + "</evidence>\n"
+        "<uncertainty>" + json.dumps(caveats, ensure_ascii=False)
+        + "</uncertainty>\n"
+        "<search_boundary>" + str(search_boundary or "")
+        + "</search_boundary>\n"
         "<answer_text>" + str(final_text or "") + "</answer_text>\n"
         "<context>" + str(env_summary or "") + "</context>"
     )
 
 
-def parse_verification_payload(payload: dict, final_text: str) -> WriterVerification:
+def parse_verification_payload(
+        payload: dict, final_text: str, *,
+        known_claim_ids=None, known_evidence_ids=None,
+        claim_evidence_map=None) -> WriterVerification:
     if not isinstance(payload, dict):
         raise SemanticError("verification_payload_not_object")
-    defects = tuple(dict(d) for d in (payload.get("defects") or ())
-                    if isinstance(d, dict))
-    ok = bool(payload.get("ok", False)) and not defects
+    defects: list[dict] = [dict(d) for d in (payload.get("defects") or ())
+                           if isinstance(d, dict)]
+    raw_ok = payload.get("ok") is True
+    ok = raw_ok and not defects
+    known_claims = (set(str(x) for x in known_claim_ids)
+                    if known_claim_ids is not None else None)
+    known_evs = (set(str(x) for x in known_evidence_ids)
+                 if known_evidence_ids is not None else None)
+    link_map = None
+    if claim_evidence_map is not None:
+        link_map = {str(k): {str(x) for x in (v or ())}
+                    for k, v in claim_evidence_map.items()}
     segments: list[dict] = []
     for raw in payload.get("segments") or ():
         if not isinstance(raw, dict):
             continue
         seg = str(raw.get("text") or "")
-        cids = tuple(str(x) for x in (raw.get("claim_ids") or ())
-                     if isinstance(x, (str, int)))
-        eids = tuple(str(x) for x in (raw.get("evidence_ids") or ())
-                     if isinstance(x, (str, int)))
+        raw_cids = raw.get("claim_ids") if isinstance(raw.get("claim_ids"), list) else []
+        raw_eids = raw.get("evidence_ids") if isinstance(raw.get("evidence_ids"), list) else []
+        cids = tuple(str(x) for x in raw_cids if isinstance(x, (str, int)))
+        eids = tuple(str(x) for x in raw_eids if isinstance(x, (str, int)))
+        non_factual = raw.get("non_factual") is True
+        seg_defects: list[dict] = []
+        if known_claims is not None:
+            for c in cids:
+                if c not in known_claims:
+                    seg_defects.append({
+                        "span": seg, "kind": "attribution",
+                        "detail": f"foreign claim_id {c}", "claim_id": c})
+        if known_evs is not None:
+            for e in eids:
+                if e not in known_evs:
+                    seg_defects.append({
+                        "span": seg, "kind": "url",
+                        "detail": f"foreign evidence_id {e}", "claim_id": None})
+        if not cids and not non_factual:
+            seg_defects.append({
+                "span": seg, "kind": "unsupported",
+                "detail": "unbound segment without claim_ids",
+                "claim_id": None})
+        if not cids and eids:
+            seg_defects.append({
+                "span": seg, "kind": "url",
+                "detail": "evidence_ids attached to an unbound segment",
+                "claim_id": None})
+        if non_factual and eids:
+            seg_defects.append({
+                "span": seg, "kind": "url",
+                "detail": "voice segment cannot attach evidence_ids",
+                "claim_id": None})
+        if cids and eids and link_map is not None:
+            allowed = set()
+            for c in cids:
+                allowed |= link_map.get(c, set())
+            for e in eids:
+                if e not in allowed:
+                    seg_defects.append({
+                        "span": seg, "kind": "url",
+                        "detail": f"evidence {e} is not linked to cited claims",
+                        "claim_id": cids[0] if cids else None})
+        if seg_defects:
+            defects.extend(seg_defects)
+            ok = False
         segments.append({"text": seg, "claim_ids": cids,
-                         "evidence_ids": eids})
-    # validate segments reconstruct the accepted text exactly (lossless);
-    # if not, we cannot bind citations by ID; mark invalid verification.
+                         "evidence_ids": eids,
+                         "non_factual": non_factual})
     concat = "".join(s["text"] for s in segments)
     if segments and concat != final_text:
-        # allow trailing whitespace normalization only if text matches strip
-        if concat.strip() != final_text.strip():
-            defects = defects + ({"span": "", "kind": "segments_mismatch",
-                                  "detail": "segments do not reconstruct the answer text",
-                                  "claim_id": None},)
-            ok = False
+        defects.append({"span": "", "kind": "segments_mismatch",
+                        "detail": "segments do not reconstruct the answer text",
+                        "claim_id": None})
+        ok = False
     if not segments:
         segments = [{"text": final_text, "claim_ids": (),
-                     "evidence_ids": ()}]
-        # Absence of segments cannot prove factual binding; if model claimed
-        # ok without binding, require at least one claim id.
-        if ok:
-            defects = defects + ({"span": "", "kind": "unbound_answer",
-                                  "detail": "answer has no claim bindings",
-                                  "claim_id": None},)
-            ok = False
-    return WriterVerification(ok=ok, defects=defects,
-                              segments=tuple(segments),
-                              raw_ok=bool(payload.get("ok", False)))
+                     "evidence_ids": (), "non_factual": False}]
+        defects.append({"span": "", "kind": "unbound_answer",
+                        "detail": "answer has no verified segments",
+                        "claim_id": None})
+        ok = False
+    if not ok and raw_ok:
+        # preserve explicit model disagreement as defect
+        if not any(d.get("kind") == "unbound_answer" for d in defects) and \
+                not any(d.get("span") for d in defects if d):
+            defects.append({"span": "", "kind": "invalid",
+                            "detail": "verification rejected", "claim_id": None})
+    return WriterVerification(ok=bool(ok), defects=tuple(defects),
+                              segments=tuple(segments), raw_ok=raw_ok)
 
 
 async def verify_writer_text(llm, *, final_text: str, claims, assessments=(),
                              evidence_rows=(), env_summary: str = "",
                              correlation_id: str | None = None,
-                             prior_defects: tuple = ()) -> WriterVerification:
+                             prior_defects: tuple = (),
+                             uncertainty=None, search_boundary: str = "",
+                             known_claim_ids=None, known_evidence_ids=None,
+                             claim_evidence_map=None) -> WriterVerification:
     user = _build_verify_payload(
         final_text=final_text, claims=claims, assessments=assessments,
-        evidence_rows=evidence_rows, env_summary=env_summary)
+        evidence_rows=evidence_rows, env_summary=env_summary,
+        uncertainty=uncertainty, search_boundary=search_boundary)
     if prior_defects:
         user += ("\n<previous_defects>"
                  + json.dumps(list(prior_defects), ensure_ascii=False)
@@ -1046,8 +1290,10 @@ async def verify_writer_text(llm, *, final_text: str, claims, assessments=(),
     payload = await _call_json(
         llm, WRITER_VERIFY_SYSTEM, user, step="semantic_verify_writer",
         correlation_id=correlation_id)
-    return parse_verification_payload(payload, final_text)
-
+    return parse_verification_payload(
+        payload, final_text, known_claim_ids=known_claim_ids,
+        known_evidence_ids=known_evidence_ids,
+        claim_evidence_map=claim_evidence_map)
 
 def verified_blocks_from_parts(parts) -> tuple[dict, ...]:
     """Build renderer blocks from server-verified verdict parts."""

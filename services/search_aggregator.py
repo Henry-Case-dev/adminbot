@@ -1144,8 +1144,6 @@ class SearchAggregator:
         attempts: list[dict] = []
         if trace is not None:
             trace["attempts"] = attempts
-        #: FCT-401: первый пак со слабым overlap — резерв, а не отброс
-        low_overlap: tuple[str, str, list[str], float] | None = None
 
         def _left() -> float | None:
             if timeout_budget is None:
@@ -1196,31 +1194,8 @@ class SearchAggregator:
                     text = await fn(query)
                 if not text.strip():
                     raise ValueError("empty result")
-                if relevance_terms and not is_relevant_result(
-                        text, relevance_terms):
-                    # §3.4/FCT-401: низкий overlap — recall-сигнал, не приговор:
-                    # запоминаем пак и продолжаем каскад, чтобы не потерять
-                    # перефразированный материал при живом провайдере.
-                    if low_overlap is None:
-                        low_overlap = (name, text,
-                                       list(reasons) + ["low_overlap"],
-                                       (time.monotonic() - started) * 1000.0)
-                    reasons.append("irrelevant_results")
-                    attempts.append({
-                        "provider": name, "outcome": "irrelevant",
-                        "reason": "irrelevant_results",
-                        "latency_ms": round(
-                            (time.monotonic() - started) * 1000.0, 1)})
-                    logger.info(
-                        "SearchAggregator: level low overlap → next provider | "
-                        "provider=%s | chars=%d", name, len(text))
-                    if trace is not None:
-                        trace.update({
-                            "provider": name, "reason": "low_overlap",
-                            "latency_ms": round(
-                                (time.monotonic() - started) * 1000.0, 1),
-                            "levels": list(reasons), "attempts": attempts})
-                    continue
+                # P0-R05-FC: no lexical relevance prefilter; semantic model
+                # performs relevance/evidence assessment downstream.
                 latency_ms = (time.monotonic() - started) * 1000.0
                 logger.info(
                     "SearchAggregator: level ok | provider=%s | latency_ms=%.0f | chars=%d",
@@ -1258,19 +1233,6 @@ class SearchAggregator:
                                       (time.monotonic() - started) * 1000.0, 1),
                                   "levels": list(reasons),
                                   "attempts": attempts})
-        if low_overlap is not None:
-            # Все уровни ответили, но ни один не прошёл overlap-предфильтр:
-            # возвращаем первый пак как low-overlap кандидат-контекст, а не
-            # «провайдеры недоступны». Claim-aware профиль сам понизит его.
-            name, text, prior, latency_ms = low_overlap
-            logger.info(
-                "SearchAggregator: low overlap fallback | provider=%s | chars=%d",
-                name, len(text))
-            if trace is not None:
-                trace.update({"provider": name, "reason": "low_overlap_fallback",
-                              "latency_ms": round(latency_ms, 1),
-                              "levels": prior, "attempts": attempts})
-            return text
         if trace is not None:
             trace.update({"provider": "", "reason": "provider_error",
                           "levels": list(reasons),

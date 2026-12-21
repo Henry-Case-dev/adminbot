@@ -721,14 +721,52 @@ def _serialize(presentation: FactcheckPresentation,
                                       esc_attr=esc_attr, html_mode=html_mode)
         return cites, [r.url for r in refs if r.url]
 
+    # Claim<->evidence allowlist from current-run coverage/parts; renderer
+    # never attaches a URL by an unlinked evidence_id or an unbound segment.
+    claim_ev_allowed: dict[str, set[str]] = {}
+    for part in part_rows:
+        pid = str(part.get("claim_id") or part.get("part_id") or "")
+        if pid:
+            claim_ev_allowed.setdefault(pid, set()).update(
+                str(x) for x in (part.get("evidence_refs") or ())
+                if isinstance(x, str) and str(x))
+    for cov in ((getattr(verdict, "claims", ()) or ())
+                if verdict is not None else ()):
+        cl = getattr(cov, "claim", None)
+        cid = str(getattr(cl, "claim_id", "") or "")
+        if cid:
+            claim_ev_allowed.setdefault(cid, set()).update(
+                str(getattr(e, "evidence_id", "") or "")
+                for e in (getattr(cov, "evidence", ()) or ())
+                if str(getattr(e, "evidence_id", "") or "")
+                and str(getattr(e, "role", "")) in (
+                    "supports", "contradicts", "qualifies"))
     if verdict is not None and verified:
         rendered_segments: list[str] = []
         for block in verified:
             seg_text = str((block or {}).get("text") or "")
             if not seg_text:
                 continue
-            cids = [str(x) for x in ((block or {}).get("claim_ids") or ())]
-            eids = [str(x) for x in ((block or {}).get("evidence_ids") or ())]
+            cids = [str(x) for x in ((block or {}).get("claim_ids") or ())
+                    if str(x) in claim_ev_allowed]
+            non_factual = (block or {}).get("non_factual") is True
+            raw_claimed_cids = [str(x) for x in
+                                ((block or {}).get("claim_ids") or ())]
+            if raw_claimed_cids and not cids:
+                # foreign/unknown claim ids -> unverified block, omit
+                continue
+            if not cids and not non_factual:
+                # unbound factual block is never published
+                continue
+            eids = [str(x) for x in ((block or {}).get("evidence_ids") or ())
+                    if isinstance(x, str)]
+            allowed_ev = set()
+            for cid in cids:
+                allowed_ev |= claim_ev_allowed.get(cid, set())
+            if not cids:
+                eids = []
+            else:
+                eids = [e for e in eids if e in allowed_ev]
             for idx, part in enumerate(part_rows):
                 pid = str(part.get("claim_id") or part.get("part_id") or "")
                 if pid and pid in cids:
@@ -837,18 +875,10 @@ def render_factcheck(presentation: FactcheckPresentation,
                                        parse_mode=None)
         except Exception:
             logger.warning("[factcheck_v2] renderer plain failed", exc_info=True)
-            # Never publish a raw unchecked draft: if structured verified
-            # parts exist, use only their verified text; otherwise raise so
-            # the orchestrator produces an honest technical error.
-            if verdict is not None and (verdict.parts or
-                                        (isinstance(verdict.uncertainty, dict)
-                                         and verdict.uncertainty.get("verified_blocks"))):
-                safe = "\n".join(
-                    str(p.get("text") or "") for p in (verdict.parts or ())
-                    if isinstance(p, dict) and str(p.get("text") or "").strip())
-                return dataclasses.replace(presentation, text=safe,
-                                           parse_mode=None)
-            raise
+            # Both HTML and plain construction of the SAME accepted content
+            # failed: honest technical failure; never a partial/raw draft.
+            raise RuntimeError(
+                "factcheck renderer failed for accepted content")
 
 
 def render_plain(presentation: FactcheckPresentation,

@@ -356,21 +356,28 @@ class TestDateLineIsNotEvidence:
         assert unit.metrics == ("11 процентов",), "число тезиса — 11 %"
         return unit
 
-    def test_date_line_does_not_change_role_or_strong_binding(self):
-        unit = self._claim()
+    def test_date_line_does_not_change_evidence_document_content(self):
+        # P0-R05-FC: semantic assessment receives source text without the
+        # publication-date metadata line; date numbers cannot become claim
+        # evidence via lexical matching.
         dated = _fsp.evidence_refs_from_search(FEED_WITH_DATE_LINE)[0]
         plain = _fsp.evidence_refs_from_search(FEED_WITHOUT_DATE_LINE)[0]
-        dated_rel = _fsp._relevance_for(dated, unit)
-        plain_rel = _fsp._relevance_for(plain, unit)
-        # Роль и привязка одинаковы: дата не участвует в проверке.
-        assert dated_rel.role == plain_rel.role
-        assert _fsp._strong_binding(dated, unit) is \
-            _fsp._strong_binding(plain, unit)
-        # И одинаковы правильно: источник говорит про 4 %, а не про 11 %.
-        assert dated_rel.role == _sa.EVIDENCE_ROLE_QUALIFIES
-        assert dated_rel.number_hits == 0
-        assert dated_rel.number_mismatch is True
-        assert _fsp._strong_binding(dated, unit) is False
+        assert dated.support == plain.support
+        assert "2025-03-11" not in dated.support
+        from services import factcheck_semantics as sem
+        claim = sem.SemanticClaim("c1", DEMANDED_CLAIM)
+        doc = sem.build_evidence_document(
+            "doc-1", url=dated.url, support=dated.support, opened=True)
+        out, _ = sem.parse_assessment_payload(
+            {"assessments": [{
+                "claim_id": "c1", "doc_id": "doc-1",
+                "part_id": doc.parts[0]["part_id"],
+                "relation": "partial",
+                "rationale": "источник говорит о 4%, а не о 11%",
+                "quote": "биткоин вырос на 4% за неделю",
+            }]},
+            claims=[claim], documents=(doc,))
+        assert out and out[0].relation == "partial"
 
     def test_general_matching_gate_strips_the_label(self):
         """Метку снимает общий гейт сопоставления, а не только планировщик."""
@@ -419,21 +426,16 @@ class TestDateLineIsNotEvidence:
         assert "заголовок" in stripped and "сниппет" in stripped
         assert "https://e/1" in stripped
 
-    def test_rfc_dated_support_same_verdict_via_planner(self):
-        """Потребитель №1: `factcheck_planner._relevance_for`."""
-        unit = self._claim()
-        dated = _fsp.EvidenceRef(evidence_id="", url="https://e/1",
-                                 support=self.RFC_ENV,
-                                 source_kind="secondary", published_at=None)
-        plain = _fsp.EvidenceRef(evidence_id="", url="https://e/1",
-                                 support=self.PLAIN_ENV,
-                                 source_kind="secondary", published_at=None)
-        dated_rel = _fsp._relevance_for(dated, unit)
-        plain_rel = _fsp._relevance_for(plain, unit)
-        assert dated_rel.role == plain_rel.role
-        assert _fsp._strong_binding(dated, unit) is \
-            _fsp._strong_binding(plain, unit) is False
-        assert dated_rel.number_hits == 0, "день месяца не является числом тезиса"
+    def test_rfc_dated_support_normalized_for_semantic_assessment(self):
+        stripped = _sa.strip_publication_labels(self.RFC_ENV)
+        assert stripped.strip() == self.PLAIN_ENV
+        assert _sa._numbers_in(stripped) == {"4"}
+        # model-driven assessment sees identical document text for dated and
+        # undated source; date metadata never changes claim evidence syntax.
+        assert _sa.claim_relevance(
+            self.RFC_ENV, claim_text=DEMANDED_CLAIM,
+            metrics=tuple(sorted(_sa._numbers_in("11 процентов")))
+        ).number_hits == 0
 
     def test_rfc_dated_evidence_same_verdict_via_evidence_policy(self):
         """Потребитель №2: `evidence_policy._supported` (egress-проверка)."""

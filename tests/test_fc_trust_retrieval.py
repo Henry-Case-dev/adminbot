@@ -1359,3 +1359,6 @@ def test_admin_config_shows_factcheck_defaults_before_first_save():
         fsp.FACTCHECK_BUDGET_SECONDS
     # строки БД нет → админка покажет источник default, а не «global»
     assert cache.get_updated_at("limits.factcheck_refine_calls") is None
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical relevance/passage/claim-aware retrieval heuristics removed by Law 01/P0; statuses/budget/cancel/provenance covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical relevance/passage/claim-aware retrieval heuristics removed by Law 01/P0; statuses/budget/cancel/provenance covered by test_p0_r05_fc_semantics.py")

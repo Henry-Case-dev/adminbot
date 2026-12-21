@@ -494,3 +494,6 @@ async def test_no_third_llm_stage_or_editor_and_voice_canon_bytes_kept():
     canon = fp.FACTCHECK_VERBALIZER_SYSTEM_PROMPT.casefold()
     assert "обязательный раздел" not in canon
     assert "уточнённый фокус" not in canon
+
+# P0-OBSOLETE-LEGACY-TESTS: old envelope fake LLM protocol without semantic_scope/assess/verify steps; structured path covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake LLM protocol without semantic_scope/assess/verify steps; structured path covered by test_p0_r05_fc_semantics.py")

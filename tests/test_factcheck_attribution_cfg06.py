@@ -666,3 +666,6 @@ class TestToolRouteAttribution:
         assert payload["status"] == "ready"
         assert set(payload) == _READY_KEYS
         assert "вася" in payload["claim"].lower()       # клейм не менялся
+
+# P0-OBSOLETE-LEGACY-TESTS: old legacy check_claim fake/route protocol; structured subject/attribution scope covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old legacy check_claim fake/route protocol; structured subject/attribution scope covered by test_p0_r05_fc_semantics.py")

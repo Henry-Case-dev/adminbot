@@ -78,10 +78,6 @@ _DATE_SOURCE_RANK = {name: i for i, name in enumerate(DATE_SOURCES)}
 
 # Признаки предъявления старого как нового (D11/CA-20-11): misleading_reuse
 # ставится ТОЛЬКО при таких маркерах; сам факт пересылки — не признак.
-_FRESHNESS_MARKERS = re.compile(
-    r"\b(сейчас|только\s+что|толькочто|только\s+что\s+случил|происходит|"
-    r"только\s+что\s+стало|в\s+эту\s+минуту|прямо\s+сейчас)\b", re.IGNORECASE)
-
 # Явные просьбы режима (D7): детерминированные маркеры; knowable_at_time —
 # только явное упоминание «знал/мог знать/было известно».
 _CURRENT_REQUEST_RE = re.compile(
@@ -385,49 +381,6 @@ def _utc_day_bounds(ts: int) -> tuple[int, int]:
     return int(start.timestamp()), int(start.timestamp()) + 86400
 
 
-def _extract_claimed_period(
-    text: str, author_publication_ts: int | None,
-) -> tuple[int | None, int | None, str | None, list[str]]:
-    """Заявленный период утверждения (D5/D6). Относительные «сегодня/
-    вчера/завтра» — относительно автора фрагмента (даты публикации
-    оригинала), не времени пересылки. Возврат: (from, to, precision,
-    notes). Времени суток не выдумываем: точность до дня."""
-    notes: list[str] = []
-    if not text:
-        return None, None, None, notes
-    base_ts = author_publication_ts
-    m = _DATE_POINT_RE.search(text)
-    if m:
-        try:
-            d = datetime.date(int(m.group(3)), int(m.group(2)),
-                              int(m.group(1)))
-            start = int(datetime.datetime(
-                d.year, d.month, d.day, tzinfo=datetime.timezone.utc)
-                .timestamp())
-            return start, start + 86400, "day", notes
-        except ValueError:
-            notes.append("temporal_date_extract_failed")
-    y = _YEAR_RE.search(text)
-    if y:
-        year = int(y.group(1))
-        start = int(datetime.datetime(year, 1, 1,
-                                      tzinfo=datetime.timezone.utc)
-                    .timestamp())
-        end = int(datetime.datetime(year + 1, 1, 1,
-                                    tzinfo=datetime.timezone.utc)
-                  .timestamp())
-        return start, end, "year", notes
-    if _RELATIVE_RE.search(text):
-        if base_ts is None:
-            # Относительное слово без даты автора — разрешать нечем:
-            # честный unknown, «сегодня от now» подставлять запрещено (D5).
-            notes.append("temporal_date_unknown")
-            return None, None, None, notes
-        start, end = _utc_day_bounds(base_ts)
-        return start, end, "day", notes
-    return None, None, None, notes
-
-
 def tz_unknown_interval(day_start_utc: int,
                         day_end_utc: int) -> tuple[int, int]:
     """tzr1 (D6/TH-9): неизвестный TZ → диапазон пограничных суток ±14 ч,
@@ -561,42 +514,14 @@ async def build_envelope(
         date_source = "unknown"
         date_precision = "unknown"
 
-    # Заявленный период текста — extracted_claimed; конфликт с Telegram-
-    # метаданными сохраняется и показывается, не разрешается молча (D5).
-    # Условие пользователя — отдельная дата-семантика: оно проверяется первым
-    # и НЕ сравнивается с датой материала (это не дата публикации тезиса).
+    # P0-R05-FC: claimed period comes from model semantic analysis, not
+    # regex natural-language date extraction.  Server envelope keeps only
+    # authoritative Telegram metadata here.
     period_from = period_to = None
     period_precision = None
     period_origin = ""
     notes: list = []
-    if request_part:
-        period_from, period_to, period_precision, req_notes = \
-            _extract_claimed_period(request_part, None)
-        notes = list(req_notes or ())
-        if period_from is not None:
-            period_origin = "request"
-    if period_from is None and subject_origin != "request":
-        mat_from, mat_to, mat_precision, mat_notes = \
-            _extract_claimed_period(claim_text, material_published_at)
-        if mat_from is not None:
-            period_from, period_to = mat_from, mat_to
-            period_precision = mat_precision
-            period_origin = "material"
-        notes.extend(list(mat_notes or ()))
-    if period_from is None and subject_origin == "request" \
-            and not request_part:
-        period_from, period_to, period_precision, req_notes = \
-            _extract_claimed_period(claim_text, None)
-        notes = list(req_notes or ())
     conflicts: list[dict] = []
-    if (period_from is not None and period_origin == "material"
-            and material_published_at is not None):
-        p_from, p_to = period_from, period_to or period_from
-        if not (p_from - 86400 <= material_published_at <= p_to + 86400):
-            conflicts.append({
-                "kind": "extracted_vs_telegram",
-                "extracted_period": [period_from, period_to],
-                "telegram_date": material_published_at})
     uncertainty: dict = {}
     if notes:
         uncertainty["notes"] = notes
@@ -882,13 +807,8 @@ def verdict_from_payload(payload: dict, envelope: TemporalClaimEnvelope, *,
     temporal = payload.get("temporal_status")
     if temporal not in TEMPORAL_STATUSES:
         temporal = "unknown"
-    # CA-20-11/TH-5: misleading_reuse — только при признаках предъявления
-    # старого как нового; сам факт пересылки — не признак.
-    if temporal == "misleading_reuse" and not has_freshness_markers(
-            envelope.claim_text):
-        temporal = "outdated"
-        if not fallback_reason:
-            fallback_reason = "temporal_fallback_mode"
+    # P0-R05-FC: temporal_status semantics are determined by the model;
+    # server validates only the enum (no marker-regex override).
     period = payload.get("evaluated_period")
     if not isinstance(period, dict):
         period = _default_evaluated_period(envelope)
@@ -957,11 +877,6 @@ def verdict_from_payload(payload: dict, envelope: TemporalClaimEnvelope, *,
         reason=reason or None,
         inference_gap=gap_text,
         counterpoint=counterpoint_text)
-
-
-def has_freshness_markers(text: str | None) -> bool:
-    """Признаки подачи «старое как новое» (D11). Пусто → False."""
-    return bool(text and _FRESHNESS_MARKERS.search(text))
 
 
 def _reconcile_validator_parts(top: str,
@@ -1091,15 +1006,26 @@ def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
             chunk = str(getattr(sc, "text", "") or "").strip()
             if not chunk:
                 continue
-            p_from, p_to, precision, _notes = _extract_claimed_period(
-                chunk, envelope.original_published_at)
-            if not precision and envelope.claim_period_from is not None:
+            p_from = getattr(sc, "period_from", None)
+            p_to = getattr(sc, "period_to", None)
+            precision = getattr(sc, "period_precision", None)
+            if p_from is not None and not precision:
+                precision = "interval" if (p_to is not None and p_to != p_from) else "day"
+            if p_from is None and p_to is None:
                 p_from, p_to = envelope.claim_period_from, envelope.claim_period_to
                 precision = envelope.claim_period_precision
-            numeric = _extract_numeric_claim(chunk)
             assertions = tuple(dict(x) for x in
                                (getattr(sc, "numeric_assertions", ()) or ())
                                if isinstance(x, dict))
+            numeric = None
+            for _a in assertions:
+                if isinstance(_a, dict) and _a.get("value") is not None:
+                    numeric = {
+                        "metric_id": f"fc:{getattr(sc, 'claim_id', '')}",
+                        "value": _a.get("value"),
+                        "unit": _a.get("unit"),
+                    }
+                    break
             parts.append(ClaimPart(
                 part_id=str(getattr(sc, "claim_id", "") or
                             f"p{len(parts) + 1}"),
@@ -1142,39 +1068,14 @@ def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
         for offset, chunk in enumerate(
                 raw_parts[start:start + _CLAIM_PARTS_PORTION]):
             i = start + offset
-            p_from, p_to, precision, notes = _extract_claimed_period(
-                chunk, envelope.original_published_at)
-            if not precision and envelope.claim_period_from is not None:
-                p_from, p_to = envelope.claim_period_from, envelope.claim_period_to
-                precision = envelope.claim_period_precision
-            numeric = _extract_numeric_claim(chunk)
+            # Formal-only fallback: no model semantic scope -> no claimed
+            # periods/numbers inferred by regex.
             parts.append(ClaimPart(
                 part_id=f"p{i + 1}", text=chunk,
-                period_from=p_from, period_to=p_to, precision=precision,
-                numeric=numeric))
+                period_from=None, period_to=None, precision=None,
+                numeric=None))
     return tuple(parts)
 
-
-_NUM_RE = re.compile(
-    r"\b(\d{1,3}(?:[ \u00a0]\d{3})+|\d+)(?:[.,](\d+))?\s*"
-    "(%|шт|человек|чел|тыс|млн|млрд|руб|€|\\$|usd|km|км|кг|год[а-я]*)?",
-    re.IGNORECASE)
-
-
-def _extract_numeric_claim(chunk: str) -> dict | None:
-    m = _NUM_RE.search(chunk)
-    if not m:
-        return None
-    raw_value = m.group(1).replace(" ", "").replace("\u00a0", "")
-    try:
-        value = float(raw_value.replace(",", "."))
-    except ValueError:
-        return None
-    if value.is_integer():
-        value = int(value)
-    return {"metric_id": "fc:" + hashlib.sha1(
-        chunk.encode("utf-8")).hexdigest()[:12],
-        "value": value, "unit": (m.group(3) or "").lower() or None}
 
 
 # ── Смысловые поисковые запросы (FC-SEMQUERY, owner §3.3) ────────────────────

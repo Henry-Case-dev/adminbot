@@ -470,3 +470,6 @@ class TestOrchestratorAnchor:
         finally:
             object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
                                old)
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 regex query planner contracts removed; semantic scope plan covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 regex query planner contracts removed; semantic scope plan covered by test_p0_r05_fc_semantics.py")

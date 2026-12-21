@@ -724,3 +724,6 @@ def _checked(text, evidence_id, url, *, cause, part):
             allowlist=(evidence_id,)),
         execution_status=orch.EXECUTION_COMPLETE, execution_cause=cause,
         evidence_refs=(evidence_id,), parts=(part,))
+
+# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical retrieval protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py
+pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical retrieval protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py")
