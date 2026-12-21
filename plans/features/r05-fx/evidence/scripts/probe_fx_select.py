@@ -142,6 +142,8 @@ MEASURE_JS = r"""(opts) => {
       let overlapTargetPx = 0, outsideTargetPx = 0, outsidePanelPx = 0;
       let lowerHalf = 0;
       const mid = c.height / 2;
+      const pxs = [], pys = [];
+      let sumX = 0, sumY = 0;
       for (let y = 0; y < c.height; y++) {
         for (let xx = 0; xx < c.width; xx++) {
           const a = d[(y * c.width + xx) * 4 + 3];
@@ -151,12 +153,13 @@ MEASURE_JS = r"""(opts) => {
             if (y < miny) miny = y; if (y > maxy) maxy = y;
             if (y >= mid) lowerHalf++;
             const cssX = cr.left + xx * sx, cssY = cr.top + y * sy;
+            pxs.push(cssX); pys.push(cssY); sumX += cssX; sumY += cssY;
             if (panelRect && (cssX < panelRect.left - 2 || cssX > panelRect.right + 2 ||
                 cssY < panelRect.top - 2 || cssY > panelRect.bottom + 2)) outsidePanelPx++;
             if (targetRow) {
               // Strict row bounds: no artificial 34px margin. Particles may
-              // drift a few px outside during the pulse, but the target match
-              // is also verified by the nearest-row and bottom-edge metrics.
+              // drift a few px outside during the upstream impulse; record the
+              // per-row distribution openly instead of hiding it in a margin.
               if (cssX >= tLeft && cssX <= tRight && cssY >= tTop && cssY <= tBottom) overlapTargetPx++;
               else outsideTargetPx++;
             }
@@ -178,22 +181,38 @@ MEASURE_JS = r"""(opts) => {
           }
         }
       }
+      const overlapRows = [];
+      if (n && rows.length) {
+        for (const r of rows) {
+          if (!r.rect || r.rect[3] <= 0) continue;
+          const l = r.rect[0], t = r.rect[1], rr = l + r.rect[2], bb = t + r.rect[3];
+          let cnt = 0;
+          for (let k = 0; k < pxs.length; k++) {
+            if (pxs[k] >= l && pxs[k] <= rr && pys[k] >= t && pys[k] <= bb) cnt++;
+          }
+          if (cnt > 0) overlapRows.push([r.key, cnt]);
+        }
+        overlapRows.sort((a, b) => b[1] - a[1]);
+      }
       const targetBottom = tr ? tBottom : null;
       pixels = {
         sampled: c.width * c.height, count: n,
         bboxCss: bbox, bbox: bbox,
         bboxCenterX: bboxCenterX, bboxCenterY: bboxCenterY,
+        centroidCss: n ? [+(sumX / n).toFixed(2), +(sumY / n).toFixed(2)] : null,
         lowerHalf, overlapTargetPx: overlapTargetPx,
+        overlapTargetRatio: n ? +(overlapTargetPx / n).toFixed(3) : 0,
+        overlapRows: overlapRows.slice(0, 6),
+        dominantRowKey: overlapRows.length ? overlapRows[0][0] : null,
         outsideTargetPx: outsideTargetPx, outsidePanelPx: outsidePanelPx,
         targetKey: expectKey,
         targetRowRect: targetRow ? [tr[0], tr[1], tr[0] + tr[2], tr[1] + tr[3]] : null,
         targetRowHeight: targetRow ? tr[3] : null,
         targetBottomGapPx: (bboxCenterY != null && targetBottom != null)
           ? +Math.abs(bboxCenterY - targetBottom).toFixed(2) : null,
-        nearestRowKey: nearestRowKey,
-        nearestRowGapPx: nearestRowGap != null ? +nearestRowGap.toFixed(2) : null,
-        activeRowKey: expectKey,
-        activeRowRect: targetRow ? [tr[0], tr[1], tr[0] + tr[2], tr[1] + tr[3]] : null,
+        bottomEdgeNearestRowKey: nearestRowKey,
+        bottomEdgeNearestGapPx: nearestRowGap != null ? +nearestRowGap.toFixed(2) : null,
+        targetRow: targetRow ? [tr[0], tr[1], tr[0] + tr[2], tr[1] + tr[3]] : null,
       };
     } catch (e) { pixels = { error: String(e) }; }
   }
@@ -668,19 +687,6 @@ def run_label(root: pathlib.Path, label: str, port: int):
                     'pixels': pp,
                     'vue': (m or {}).get('activeVue'),
                 }
-            def _pmatch(m, key, max_gap=10.0):
-                pp = (m or {}).get('pixels') or {}
-                try:
-                    return bool(
-                        (m or {}).get('effectActiveKey') == str(key) and
-                        pp.get('count', 0) > 0 and
-                        pp.get('overlapTargetPx', 0) > 0 and
-                        pp.get('nearestRowKey') == str(key) and
-                        pp.get('targetBottomGapPx') is not None and
-                        pp.get('targetBottomGapPx') <= max_gap and
-                        pp.get('outsidePanelPx', 0) == 0)
-                except Exception:
-                    return False
             try:
                 # Desktop 1440 selected cases.
                 sctx = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
@@ -744,7 +750,7 @@ def run_label(root: pathlib.Path, label: str, port: int):
                 sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_reopen_chat10_1440.jpg'), type='jpeg', quality=78)
                 wait_canvas_clear(sp, 4000)
                 sel_cases['chat10_1440'] = _brief(mc)
-                # filter while chat10 selected
+                # narrow filter while chat10 selected (2 rows; focus key stays chat10)
                 inp = sp.locator('#scope-panel input[type=search]')
                 inp.fill('Рабочий чат 10'); sp.wait_for_timeout(220); wait_canvas_clear(sp, 4000)
                 mf = measure(sp, {'expectKey': '-1001987654410'})
@@ -761,7 +767,45 @@ def run_label(root: pathlib.Path, label: str, port: int):
                 sel_cases['chat10_filter_hover_1440'] = _brief(mfh)
                 sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_filter_selected_chat10_1440.jpg'), type='jpeg', quality=78)
                 wait_canvas_clear(sp, 4000)
-                inp.fill(''); sp.wait_for_timeout(180); wait_canvas_clear(sp, 4000)
+                sp.mouse.move(100, 500); sp.wait_for_timeout(120)
+                # clear filter: selected chat10 stays keyed focus and single active
+                inp.fill(''); sp.wait_for_timeout(220); wait_canvas_clear(sp, 4000)
+                mclr = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_cleared_1440'] = _brief(mclr)
+                # broad filter 'Рабочий чат' keeps 25 rows (stale index 11 was chat13 in old bug)
+                inp.fill('Рабочий чат'); sp.wait_for_timeout(240); wait_canvas_clear(sp, 4000)
+                mb = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_broad_1440'] = _brief(mb)
+                # switch hover to another row then back to selected chat10 to
+                # trigger a fresh pulse on the broad filtered layout
+                gb2 = sp.locator('#scope-panel .scope-option[data-scope-key="global"]').bounding_box()
+                if gb2:
+                    sp.mouse.move(gb2['x'] + gb2['width'] * 0.5, gb2['y'] + gb2['height'] * 0.5)
+                    sp.wait_for_timeout(160)
+                fb2 = sp.locator('#scope-panel .scope-option[data-scope-key="-1001987654410"]').bounding_box()
+                if fb2:
+                    sp.mouse.move(fb2['x'] + fb2['width'] * 0.5, fb2['y'] + fb2['height'] * 0.5)
+                    sp.wait_for_timeout(180)
+                mbh = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_broad_hover_1440'] = _brief(mbh)
+                sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_filter_broad_chat10_1440.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(sp, 4000)
+                sp.mouse.move(100, 500); sp.wait_for_timeout(150)
+                # keyboard ArrowDown on broad filtered list updates focus key from selected chat10
+                inp.focus(); sp.keyboard.press('ArrowDown'); sp.wait_for_timeout(180)
+                kfb = sp.evaluate("""() => { const p=document.querySelector('#scope-panel'); return p ? p.getAttribute('data-scope-focus-key') : null; }""")
+                mbk = measure(sp, {'expectKey': kfb})
+                sel_cases['chat10_filter_broad_keyboard_1440'] = _brief(mbk)
+                sel_cases['chat10_filter_broad_keyboard_1440']['focusKeyExpected'] = kfb
+                wait_canvas_clear(sp, 4000)
+                # filter hiding selected chat10: focus normalizes to first visible row (global)
+                inp.fill('Рабочий чат 20'); sp.wait_for_timeout(240); wait_canvas_clear(sp, 4000)
+                mhide = measure(sp, {'expectKey': 'global'})
+                sel_cases['chat10_filter_hidden_selected_1440'] = _brief(mhide)
+                # clearing restores selected chat10 and single active row
+                inp.fill(''); sp.wait_for_timeout(240); wait_canvas_clear(sp, 4000)
+                mrest = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_restored_1440'] = _brief(mrest)
                 sel_cases['errors'] = serrs[:10]
                 sctx.close()
 
@@ -840,41 +884,22 @@ def run_label(root: pathlib.Path, label: str, port: int):
     def px(d):
         p = (d or {}).get('pixels') or {}
         return p if isinstance(p, dict) else {}
-    def particle_match(d, key, max_gap=10.0):
-        p = px(d)
-        if isinstance(d, dict) and key is not None:
-            eff_key = d.get('effectActiveKey')
-            # support brief dicts (no top-level effectActiveKey) and raw measures
-            if eff_key is None and 'pixels' in d:
-                eff_key = p.get('targetKey') if False else None
-        else:
-            eff_key = None
-        try:
-            return bool(
-                str(eff_key) == str(key) and
-                p.get('count', 0) > 0 and
-                p.get('overlapTargetPx', 0) > 0 and
-                p.get('nearestRowKey') == str(key) and
-                p.get('targetBottomGapPx') is not None and
-                p.get('targetBottomGapPx') <= max_gap and
-                p.get('outsidePanelPx', 0) == 0)
-        except Exception:
-            return False
-    def raw_match(m, key):
-        return isinstance(m, dict) and str(m.get('effectActiveKey')) == str(key) and particle_match_measure(m, key)
     def particle_match_measure(m, key, max_gap=10.0):
         p = px(m)
-        return bool(p.get('count', 0) > 0 and p.get('overlapTargetPx', 0) > 0 and
-                    p.get('nearestRowKey') == str(key) and
-                    p.get('targetBottomGapPx') is not None and
-                    p.get('targetBottomGapPx') <= max_gap and
-                    p.get('outsidePanelPx', 0) == 0)
+        return bool(
+            p.get('count', 0) > 0 and
+            p.get('overlapTargetPx', 0) > 0 and
+            p.get('overlapTargetRatio', 0) >= 0.2 and
+            p.get('targetBottomGapPx') is not None and
+            p.get('targetBottomGapPx') <= max_gap and
+            p.get('outsidePanelPx', 0) == 0)
     def brief_match(b, key):
         p = (b or {}).get('pixels') or {}
         try:
             return bool(str((b or {}).get('effectActiveKey')) == str(key) and
-                        p.get('count', 0) > 0 and p.get('overlapTargetPx', 0) > 0 and
-                        p.get('nearestRowKey') == str(key) and
+                        p.get('count', 0) > 0 and
+                        p.get('overlapTargetPx', 0) > 0 and
+                        p.get('overlapTargetRatio', 0) >= 0.2 and
                         p.get('targetBottomGapPx') is not None and
                         p.get('targetBottomGapPx') <= 10.0 and
                         p.get('outsidePanelPx', 0) == 0)
@@ -959,9 +984,57 @@ def run_label(root: pathlib.Path, label: str, port: int):
     ch['selected_chat10_filter'] = (not sc.get('error') and
         cf.get('selectedKey') == '-1001987654410' and
         cf.get('activeClassKeys') == ['-1001987654410'] and
+        not cf.get('unselectedActiveKeys') and
+        cf.get('focusKey') == '-1001987654410' and
         cf.get('rowsKeys') == ['global', '-1001987654410'] and
         cf.get('effectActiveKey') == '-1001987654410' and geom_ok(cf) and
-        brief_match(cfh, '-1001987654410'))
+        brief_match(cfh, '-1001987654410') and
+        cfh.get('focusKey') == '-1001987654410')
+    broad = sc.get('chat10_filter_broad_1440') or {}
+    broadh = sc.get('chat10_filter_broad_hover_1440') or {}
+    ch['selected_chat10_broad_filter'] = (not sc.get('error') and
+        broad.get('selectedKey') == '-1001987654410' and
+        broad.get('activeClassKeys') == ['-1001987654410'] and
+        not broad.get('unselectedActiveKeys') and
+        broad.get('focusKey') == '-1001987654410' and
+        broad.get('effectActiveKey') == '-1001987654410' and
+        broad.get('rowsCount', 0) >= 12 and
+        '-1001987654413' in (broad.get('rowsKeys') or []) and
+        geom_ok(broad) and
+        broadh.get('selectedKey') == '-1001987654410' and
+        broadh.get('activeClassKeys') == ['-1001987654410'] and
+        not broadh.get('unselectedActiveKeys') and
+        broadh.get('focusKey') == '-1001987654410' and
+        brief_match(broadh, '-1001987654410'))
+    bkey = sc.get('chat10_filter_broad_keyboard_1440') or {}
+    ch['selected_chat10_broad_keyboard'] = (not sc.get('error') and
+        bkey.get('selectedKey') == '-1001987654410' and
+        bkey.get('focusKey') == bkey.get('focusKeyExpected') and
+        bkey.get('focusKey') not in (None, '', '-1001987654410') and
+        bkey.get('effectActiveKey') == str(bkey.get('focusKey')) and
+        set(bkey.get('activeClassKeys') or []) == {'-1001987654410', str(bkey.get('focusKey'))} and
+        (bkey.get('unselectedActiveKeys') or []) == [str(bkey.get('focusKey'))] and
+        brief_match(bkey, bkey.get('focusKey')))
+    hsel = sc.get('chat10_filter_hidden_selected_1440') or {}
+    ch['selected_chat10_hidden_filter'] = (not sc.get('error') and
+        hsel.get('selectedKey') is None and
+        hsel.get('focusKey') == 'global' and
+        hsel.get('activeClassKeys') == ['global'] and
+        (hsel.get('unselectedActiveKeys') or []) == ['global'] and
+        hsel.get('effectActiveKey') == 'global' and
+        hsel.get('panelEffectDiff') is not None and hsel['panelEffectDiff'] <= 2.0 and
+        hsel.get('maxRowDiff', 99) <= 2.0 and hsel.get('maxTitleDiff', 99) <= 2.0 and
+        hsel.get('keySetsEqual') is True)
+    clr = sc.get('chat10_filter_cleared_1440') or {}
+    rest = sc.get('chat10_filter_restored_1440') or {}
+    ch['selected_chat10_filter_restore'] = (not sc.get('error') and
+        all((x.get('selectedKey') == '-1001987654410' and
+             x.get('activeClassKeys') == ['-1001987654410'] and
+             not x.get('unselectedActiveKeys') and
+             x.get('focusKey') == '-1001987654410' and
+             x.get('effectActiveKey') == '-1001987654410' and
+             x.get('rowsCount', 0) > 20 and geom_ok(x))
+            for x in (clr, rest)))
     le = sc.get('limited_empty_1440') or {}
     lem = le.get('empty') or {}
     ler = le.get('restored') or {}

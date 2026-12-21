@@ -8526,6 +8526,10 @@
         scopeOpen: false,
         scopeSearch: '',
         scopeFocus: -1,
+        // Stable keyboard-focus target by option key (never an array index
+        // across filtering). scopeFocus stays its current index for legacy
+        // callers and is normalized only together with scopeFocusKey.
+        scopeFocusKey: '',
         // F6 round 10.21 (T-1993/L-4): коллизионное позиционирование панели
         // выбора контекста (иначе при коротком заголовке вкладки `right:0` +
         // min-width 260px выводил панель за левый край вьюпорта).
@@ -17119,6 +17123,19 @@
         // Neural scene reattaches local effects after the new route renders.
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
       },
+      scopeSearch: function () {
+        // Filtering/clearing re-anchors keyboard focus to the selected option
+        // when still visible, else to the first visible row; stale full-list
+        // indices must never mark another row or steer particles.
+        if (typeof this._normalizeScopeFocus === 'function') {
+          this._normalizeScopeFocus(true);
+        }
+      },
+      scopeOptions: function () {
+        if (typeof this._normalizeScopeFocus === 'function') {
+          this._normalizeScopeFocus(false);
+        }
+      },
       logLevel: function () {
         this.loadLogs();
       },
@@ -17310,6 +17327,7 @@
         if (this.scopeOpen) {
           this.scopeOpen = false;
           this.scopeFocus = -1;
+          this.scopeFocusKey = '';
         }
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
         // Уход с вкладки магазина закрывает и панель таймеров: ожидающий
@@ -17534,6 +17552,7 @@
         if (_appVm.scopeOpen) {
           _appVm.scopeOpen = false;
           _appVm.scopeFocus = -1;
+          _appVm.scopeFocusKey = '';
         }
       };
       window.addEventListener('hashchange', _onHashChange);
@@ -21480,7 +21499,11 @@
       openConnectionEditor: function (conn, ev) {
         // Programmatic modal opening while scope is open must not leave the
         // scope list/portal underneath the dialog.
-        if (this.scopeOpen) { this.scopeOpen = false; this.scopeFocus = -1; }
+        if (this.scopeOpen) {
+          this.scopeOpen = false;
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+        }
         var back = null;
         try {
           if (ev && ev.currentTarget
@@ -35821,20 +35844,45 @@
         } catch (e) { /* no DOM */ }
       },
 
+      // Stable scope keyboard focus: key is canonical, index is derived.
+      _normalizeScopeFocus: function (resetToSelected) {
+        if (!this.scopeOpen) {
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+          return;
+        }
+        var opts = this.scopeOptions || [];
+        if (!opts.length) {
+          this.scopeFocus = -1;
+          this.scopeFocusKey = '';
+          return;
+        }
+        var idx = -1;
+        if (!resetToSelected && this.scopeFocusKey) {
+          for (var i = 0; i < opts.length; i++) {
+            if (String(opts[i].key) === String(this.scopeFocusKey)) { idx = i; break; }
+          }
+        }
+        if (idx < 0) {
+          var selIdx = -1;
+          for (var j = 0; j < opts.length; j++) {
+            if (this.isScopeSelected(opts[j])) { selIdx = j; break; }
+          }
+          idx = selIdx >= 0 ? selIdx : 0;
+        }
+        this.scopeFocus = idx;
+        this.scopeFocusKey = opts[idx] ? String(opts[idx].key) : '';
+      },
+
       // ═══ T-1127 (§15.1.3): кастомный scope-dropdown (a11y listbox) ═══
       toggleScope: function () {
         this.scopeOpen = !this.scopeOpen;
         if (this.scopeOpen) {
           this.scopeSearch = '';
           // Start keyboard focus on the actually selected scope, not on the
-          // first/global row: the selected chat must remain the active row on
-          // reopen and must not surrender .active styling to index 0.
-          var opts = this.scopeOptions || [];
-          var selIdx = -1;
-          for (var oi = 0; oi < opts.length; oi++) {
-            if (this.isScopeSelected(opts[oi])) { selIdx = oi; break; }
-          }
-          this.scopeFocus = selIdx >= 0 ? selIdx : 0;
+          // first/global row or an old full-list index.
+          this.scopeFocusKey = '';
+          this._normalizeScopeFocus(true);
           // ASAP 7 F5 (P7-C-6): re-fetch списка чатов при открытии селектора
           // — новый чат появляется без переоткрытия MiniApp; stale saved-id
           // чистится внутри loadAccessCtx (контракт C8 сохранён).
@@ -35843,6 +35891,7 @@
           this.positionScopePanel();
         } else {
           this.scopeFocus = -1;
+          this.scopeFocusKey = '';
         }
       },
 
@@ -35953,6 +36002,7 @@
         } catch (e) { /* no DOM (юнит-стабы) */ }
         this.scopeOpen = false;
         this.scopeFocus = -1;
+        this.scopeFocusKey = '';
         if (!wasOpen) return;
         var lost = !active || active === document.body
           || active === document.documentElement;
@@ -35969,19 +36019,35 @@
         var opts = this.scopeOptions || [];
         var n = opts.length;
         if (!n) return;
-        var cur = this.scopeFocus;
-        if (!(cur >= 0 && cur < n)) {
-          cur = -1;
+        var cur = -1;
+        if (this.scopeFocusKey) {
           for (var i = 0; i < n; i++) {
-            if (this.isScopeSelected(opts[i])) { cur = i; break; }
+            if (String(opts[i].key) === String(this.scopeFocusKey)) { cur = i; break; }
           }
         }
-        if (cur < 0) this.scopeFocus = delta > 0 ? 0 : n - 1;
-        else this.scopeFocus = (cur + delta + n) % n;
+        if (cur < 0) {
+          for (var j = 0; j < n; j++) {
+            if (this.isScopeSelected(opts[j])) { cur = j; break; }
+          }
+        }
+        var next = cur < 0
+          ? (delta > 0 ? 0 : n - 1)
+          : (cur + delta + n) % n;
+        this.scopeFocus = next;
+        this.scopeFocusKey = opts[next] ? String(opts[next].key) : '';
       },
       scopePickFocused: function () {
+        if (this.scopeOpen && this.scopeFocusKey) {
+          var opts = this.scopeOptions || [];
+          for (var i = 0; i < opts.length; i++) {
+            if (String(opts[i].key) === String(this.scopeFocusKey)) {
+              this.pickScope(opts[i]);
+              return;
+            }
+          }
+        }
         if (this.scopeOpen && this.scopeFocus >= 0) {
-          var o = this.scopeOptions[this.scopeFocus];
+          var o = (this.scopeOptions || [])[this.scopeFocus];
           if (o) this.pickScope(o);
         } else {
           this.toggleScope();

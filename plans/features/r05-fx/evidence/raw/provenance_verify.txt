@@ -3,9 +3,9 @@ upstream_original_unchanged: PASS 20535090c8df9446308da64faac67fb5715c9a2cbfff09
 patch_fwd_ok: PASS rc=0
 patch_rev_ok: PASS rc=0
 bundle_build_ok: PASS
-  ...b01b46-21156271-8390caddd31e/tmp/r05-build-dab48i_l/canvas-ui.js  189.7kb
+  ...b01b46-21156271-8390caddd31e/tmp/r05-build-q2l5tuck/canvas-ui.js  189.7kb
 
-⚡ Done in 7ms
+⚡ Done in 6ms
 bundle_byte_identical: PASS sha=9e9cbcac9669d0bb34367e6479d9616fdc96b57dff17c45eaaf711705ec3205f
 sum:web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts: PASS
 sum:web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: PASS

@@ -25,5 +25,5 @@ PASS tests/js/qrng_p5b_ibm_fields_test.js :: QRNG-P5B-OK
 PASS tests/js/round1037_random_source_test.js :: MCA10A-RANDOM-OK
 PASS tests/js/m4b3_experience_feed_test.js :: MOD-ACL-UX-M4B3-EXPERIENCE-OK
 PASS tests/js/evol_cmv_d_fullscreen_test.js :: EVOL-CMV-D-OK checks=119
-PASS tests/js/app_methods_dup_keys_guard_test.js ::   WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 61020, 61039
+PASS tests/js/app_methods_dup_keys_guard_test.js ::   WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 61086, 61105
 PASS tests/js/r05_fx_effects_test.js :: R05-FX-EFFECTS-OK

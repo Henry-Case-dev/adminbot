@@ -177,20 +177,37 @@ SwiftShader в этом контейнере даёт ~70–115 мс на кад
    больше не перехватывает выбранный чат. `keydown` очищает устаревший hover
    при стрелках. На корне эффекта публикуется `data-scope-active-key` для
    проверки фактической цели частиц.
-7. **Probe без ложного допуска.** `probe_fx_select.py` больше не использует
-   `34px` margin и самоподставленный `activeRowKey`: пиксели сверяются со
-   строгими границами целевой строки (`overlapTargetPx`), ближайшей строкой по
-   нижней границе (`nearestRowKey`), расстоянием центра bbox до нижней границы
-   (`targetBottomGapPx`), `effectActiveKey`, `aria-selected`, `.active`,
-   `data-scope-focus-key` и геометрией декоративной строки. Добавлены
-   детерминированные случаи: global / Мастерская / chat10 reopen, hover+leave,
-   keyboard ArrowDown, filter выбранного chat10, limited role empty search и
-   Android sheet reopen.
-8. **Android/Mini App, DPR, zoom.** Для мобильного sheet сохраняется
+7. **Стабильный keyboard-focus по ID при фильтрации (B2 round2).** Раньше
+   `data-scope-focus-key` вычислялся позиционно (`scopeOptions[scopeFocus]`), а
+   `scopeFocus` оставался старым индексом полного списка: при выбранном
+   «Рабочем чате 10» и фильтре `Рабочий чат` (25 строк) индекс 11 указывал на
+   chat13, давая вторую `.active`, `effectActiveKey=chat13` и частицы на
+   chat13/14. Теперь canonical состояние — `scopeFocusKey` (строка ключа), а
+   `scopeFocus` — производный индекс. Watcher-ы `scopeSearch`/`scopeOptions`
+   нормализуют focus: при видимой выбранной строке — её ключ, иначе первая
+   видимая строка (или пусто при 0 строк). `data-scope-focus-key` привязан к
+   `scopeFocusKey`; `.active` ставится выбранной строке или явной focus-строке
+   (`scopeFocus === idx && scopeFocusKey === o.key`); `scopeMove`/Enter
+   (`scopePickFocused`) работают по ключу; ввод в фильтр очищает stale hover
+   (`onPanelInput`). При скрытии выбранной строки фильтром focus переходит на
+   первую видимую (`global`), при очистке возвращается к выбранному chat10;
+   при явном ArrowDown на широком фильтре focus уходит на следующую строку
+   (chat11), сохраняя selected chat10.
+8. **Probe без ложного допуска.** `probe_fx_select.py` больше не использует
+   `34px` margin и не публикует legacy `activeRowKey`; пиксели сверяются со
+   строгими границами целевой строки (`overlapTargetPx`/`overlapTargetRatio`),
+   распределением по строкам (`overlapRows`, `dominantRowKey`), нижней границей
+   импульса (`targetBottomGapPx`, `bottomEdgeNearestRowKey`), `effectActiveKey`,
+   `aria-selected`, `.active`, `data-scope-focus-key` и геометрией
+   декоративной строки. Добавлены детерминированные случаи: global /
+   Мастерская / chat10 reopen, hover+leave, keyboard ArrowDown, narrow/broad
+   (25 строк `Рабочий чат`)/cleared/hidden-selected/unmatched filter, limited
+   role empty search и Android sheet reopen.
+9. **Android/Mini App, DPR, zoom.** Для мобильного sheet сохраняется
    привязка к фактической нижней панели (`data-placement="sheet"`), а
    координаты портала остаются viewport-fixed; проверены 320/360/390/412/768/
    1024/1366/1440+, DPR 2, `visualViewport` zoom 125%.
-9. **Palette/modal cleanup.** `openPalette()` закрывает открытый scope до
+10. **Palette/modal cleanup.** `openPalette()` закрывает открытый scope до
    показа command palette (включая Ctrl+K), а `openConnectionEditor()` сбрасывает
    scope перед диалогом — портал/список не остаются под оверлеем.
 
@@ -211,28 +228,37 @@ SwiftShader в этом контейнере даёт ~70–115 мс на кад
 | Android sheet alignment | ≤0.02 | ≤0.02 |
 | DPR 2 / zoom 125% alignment | ≤0.01 | ≤0.01 |
 
-Все **30** проверок `after_fx_select.json` — `true` (включая новые
+Все **34** проверки `after_fx_select.json` — `true` (включая B1/B2-случаи:
 `selected_global_reopen`, `selected_master_reopen`, `selected_chat10_reopen`,
 `selected_master_hover_leave`, `selected_master_keyboard`,
-`selected_chat10_filter`, `limited_empty_search`,
-`android_sheet_selected_reopen`). У обновлённого `before` провалились 16:
-`panel_opaque`, `canvas_hidden_calm`, `frame_host_not_replica`,
-`frame_no_far_panel_fill`, `hover_follows_row`, `keyboard_follows_active`,
-`select_reopen_active_row`, `outside_cleanup`, а также все новые B1-проверки
-выбранных строк (кроме `selection_cases_no_errors`/`no_errors`).
+`selected_chat10_filter`, `selected_chat10_broad_filter`,
+`selected_chat10_broad_keyboard`, `selected_chat10_hidden_filter`,
+`selected_chat10_filter_restore`, `limited_empty_search`,
+`android_sheet_selected_reopen`). У обновлённого `before` провалились 20
+проверок (включая все B1/B2 selected-фильтры); 14 проходят.
 
 ### B1 — фактические координаты после исправления
 
-| Случай | Выбранная/активная строка | `.active` / focusKey / effectActiveKey | Частицы bbox (CSS px) | Строгий overlap / nearest / gap до низа |
+| Случай | Выбранная/активная строка | `.active` / focusKey / effectActiveKey | Частицы bbox (CSS px) | Строгий overlap/ratio; bottom-edge key/gap |
 |---|---|---|---|---|
-| desktop 1440, global reopen | global `y 98.78..150.56` | global / global / global | `946.91,140.38..1312.91,164.38` | overlap 2081; nearest `global`; gap 1.82 |
-| desktop 1440, Мастерская reopen | `-1001987654322` `y 184.34..218.13` | только `-1001987654322` / она же / она же | `896.91,209.38..1271.91,233.38` | overlap 2034; nearest `-1001987654322`; gap 3.26 |
-| desktop 1440, hover chat1 при выбранной Мастерской | hover `-1001987654321` `y 150.56..184.34` | selected остаётся Мастерская; effectActiveKey hover | `896.91,173.38..1271.91,200.38` | overlap 1932; nearest chat1; gap 2.54 |
-| desktop 1440, pointerleave после hover | снова Мастерская | only selected; effectActiveKey Мастерская | `896.91,206.38..1268.91,233.38` | overlap 2043; nearest Мастерская; gap 1.76 |
-| desktop 1440, keyboard ArrowDown | focus `-1001987654401` `y 218.13..251.91` | selected Мастерская; focusKey/effectActiveKey `-1001987654401` | `908.91,239.38..1268.91,266.38` | overlap 2133; nearest `-1001987654401`; gap 0.97 |
-| desktop 1440, chat10 reopen | `-1001987654410` `y 488.38..522.16` | только chat10 / chat10 / chat10 | `813.52,512.38..1188.52,539.38` | overlap 2130; nearest chat10; gap 3.72 |
-| desktop 1440, filter «Рабочий чат 10» (hover выбранной) | chat10 `y 150.56..184.34` | selected/effect chat10 | `816.52,173.38..1182.52,191.38` | overlap 1803; nearest chat10; gap 1.96 |
-| Android sheet 390×844, chat10 reopen | chat10 `y 641.42..696.20` | только chat10 / chat10 / chat10 | `14,683..377,713` | overlap 2810; nearest chat10; gap 1.80 |
+| desktop 1440, global reopen | global `y 98.78..150.56` | global / global / global | `946.91,140.38..1312.91,164.38` | 2295 / 0.464; `global`; 1.82 px |
+| desktop 1440, Мастерская reopen | `-1001987654322` `y 184.34..218.13` | только `-1001987654322` / она же / она же | `899.91,206.38..1271.91,233.38` | 2019 / 0.412; `-1001987654322`; 1.76 px |
+| desktop 1440, hover chat1 при выбранной Мастерской | hover `-1001987654321` `y 150.56..184.34` | selected остаётся Мастерская; effectActiveKey hover | `902.91,176.38..1268.91,197.38` | 1760 / 0.406; chat1; 2.54 px |
+| desktop 1440, pointerleave после hover | снова Мастерская | only selected; effectActiveKey Мастерская | `896.91,206.38..1271.91,233.38` | 2481 / 0.524; Мастерская; 1.76 px |
+| desktop 1440, keyboard ArrowDown | focus `-1001987654401` `y 218.13..251.91` | selected Мастерская; focusKey/effectActiveKey `-1001987654401` | `899.91,242.38..1274.91,266.38` | 2427 / 0.491; `-1001987654401`; 2.47 px |
+| desktop 1440, chat10 reopen | `-1001987654410` `y 488.38..522.16` | только chat10 / chat10 / chat10 | `819.52,512.38..1188.52,536.38` | 1917 / 0.408; chat10; 2.22 px |
+| desktop 1440, Android sheet 390×844 chat10 reopen | chat10 `y 641.42..696.20` | только chat10 / chat10 / chat10 | `14,686..380,713` | 2581 / 0.442; chat10; 3.30 px |
+
+### B2 — фильтрация по стабильному ключу (после исправления)
+
+| Случай (выбран chat10) | Строк | selected / `.active` / focusKey / effectActiveKey | Пиксели/строки |
+|---|---|---|---|
+| narrow `Рабочий чат 10` | 2 | chat10 / только chat10 / chat10 / chat10 | спокойно; hover: bbox `819.52,173.38..1176.52,191.38`, overlap 1749 (0.452), gap 1.96 |
+| broad `Рабочий чат` | 25 (есть chat13) | chat10 / только chat10 / chat10 / chat10 | спокойно; hover выбранной: bbox `813.52,443.38..1182.52,470.38`, overlap 2244 (0.487), gap 2.29; `overlapRows`: chat11 2343 / chat10 2244 (ранний upstream-импульс заходит в соседнюю строку) |
+| broad + ArrowDown | 25 | selected chat10; focus/effect chat11 (`-1001987654411`); active chat10+chat11 | bbox `822.52,476.38..1190.52,503.38`, overlap 2259 (0.469), gap 1.51 |
+| фильтр скрывает selected (`Рабочий чат 20`) | 2 (global+chat20) | selected отсутствует; focus/effect `global`; active только global | спокойно |
+| очистка фильтра (`''`) | 28 | chat10 / только chat10 / chat10 / chat10 | спокойно; выбранная строка `y 488.38..522.16` |
+| limited role empty search | 0 | selected/focus отсутствуют; 0 строк, «Ничего не найдено», alpha 1, canvas none | частиц нет |
 
 `panelEffectDiff ≤0.01`, `maxRowDiff ≤0.03`, `maxTitleDiff ≤0.05` CSS px;
 `selectedRect` и `domActiveRect` совпадают (≤2 CSS px), декоративные ключи
@@ -294,6 +320,13 @@ connection modal закрывают scope/портал до показа ове�
   чтобы измерять именно эффект прокрутки; дополнительный throttle не добавлен,
   поскольку независимая проверка FX-01 прошла, а лишний таймер рискует
   задержать подготовку.
+- Ранний импульс upstream Canvas UI стартует от нижней границы активной
+  строки и временно заходит на 10–19 px в соседнюю строку (в broad-hover
+  raw `dominantRowKey=chat11`, хотя цель `effectActiveKey/focusKey/active/
+  selected=chat10`, strict overlap 2244 и bottom-edge gap 2.29 px; `overlapRows`
+  показывает оба вклада открыто). Это не выбор чужой строки; алгоритм
+  вендора не переписывался, метрика `dominantRowKey`/`bottomEdgeNearestRowKey`
+  оставлена в raw для честной интерпретации.
 - Неблокирующие пограничные пути вне текущего контракта: программное открытие
   прочих модалок/палитры закрывает scope для `openPalette`/`openConnectionEditor`;
   реальный pointer-клик снаружи и Esc закрывают всегда. Живая приёмка

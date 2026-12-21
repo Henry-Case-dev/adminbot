@@ -982,6 +982,9 @@
       if (eff.panel && eff.onPanelKeyDown) {
         try { eff.panel.removeEventListener('keydown', eff.onPanelKeyDown); } catch (e3k) {}
       }
+      if (eff.panel && eff.onPanelInput) {
+        try { eff.panel.removeEventListener('input', eff.onPanelInput); } catch (e3i) {}
+      }
       if (eff.onAnyScroll) {
         try { document.removeEventListener('scroll', eff.onAnyScroll, true); } catch (e3d) {}
         try { window.removeEventListener('scroll', eff.onAnyScroll); } catch (e3e) {}
@@ -1029,6 +1032,9 @@
         }
         if (eff.onPanelKeyDown) {
           try { eff.panel.removeEventListener('keydown', eff.onPanelKeyDown); } catch (e3k) {}
+        }
+        if (eff.onPanelInput) {
+          try { eff.panel.removeEventListener('input', eff.onPanelInput); } catch (e3i) {}
         }
       }
       eff.panel = null;
@@ -1092,9 +1098,16 @@
           scheduleScopeSync(eff);
         }
       };
+      eff.onPanelInput = function () {
+        // Filtering/clearing changes the visible row set: stale pointer hover
+        // must not outlive the typed query and steal the selected row.
+        if (eff.activeHoverKey != null) eff.activeHoverKey = null;
+        scheduleScopeSync(eff);
+      };
       try { panel.addEventListener('pointermove', eff.onPanelPointerMove, { passive: true }); } catch (ePm) {}
       try { panel.addEventListener('pointerleave', eff.onPanelPointerLeave, { passive: true }); } catch (ePl) {}
       try { panel.addEventListener('keydown', eff.onPanelKeyDown, { passive: true }); } catch (eKd) {}
+      try { panel.addEventListener('input', eff.onPanelInput, { passive: true }); } catch (eIn) {}
       if (typeof MutationObserver === 'function') {
         eff.mo = new MutationObserver(function () { scheduleScopeSync(eff); });
         try {

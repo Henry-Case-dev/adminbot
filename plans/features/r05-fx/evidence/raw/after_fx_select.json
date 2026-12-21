@@ -2,28 +2,23 @@
  "probe": "R05-FX-02 Particle Select rendered probe",
  "label": "after",
  "root": "/scratch/worktrees/b09e23f3a1543f6e/R05-FX-423635b01b46-21156271",
- "timestamp": "2026-12-21T00:35:20.391003+00:00",
+ "timestamp": "2026-12-21T01:04:24.977739+00:00",
  "environment": "headless Chromium/SwiftShader loopback synthetic fixture; real web/ files; not live Telegram",
  "widths": {
   "1440": {
    "height": 900,
-   "framesSaved": 11,
+   "framesSaved": 10,
    "openingFrames": [
     {
-     "t": 135,
-     "canvasDisplay": "block",
-     "alpha": 4770,
-     "bbox": [
-      943.9,
-      146.4,
-      1312.9,
-      161.4
-     ],
+     "t": 1,
+     "canvasDisplay": "none",
+     "alpha": 0,
+     "bbox": null,
      "canvasRect": [
-      937.9,
-      53.4,
-      380,
-      836
+      0,
+      0,
+      0,
+      0
      ],
      "panel": [
       937.921875,
@@ -39,7 +34,7 @@
      "subtitleVisible": true
     },
     {
-     "t": 216,
+     "t": 285,
      "canvasDisplay": "block",
      "alpha": 4725,
      "bbox": [
@@ -68,11 +63,11 @@
      "subtitleVisible": true
     },
     {
-     "t": 328,
+     "t": 443,
      "canvasDisplay": "block",
-     "alpha": 4851,
+     "alpha": 5058,
      "bbox": [
-      946.9,
+      940.9,
       140.4,
       1306.9,
       164.4
@@ -97,13 +92,42 @@
      "subtitleVisible": true
     },
     {
-     "t": 435,
+     "t": 619,
      "canvasDisplay": "block",
-     "alpha": 5823,
+     "alpha": 4698,
+     "bbox": [
+      943.9,
+      146.4,
+      1312.9,
+      161.4
+     ],
+     "canvasRect": [
+      937.9,
+      53.4,
+      380,
+      836
+     ],
+     "panel": [
+      937.921875,
+      53.390625,
+      380,
+      836
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 746,
+     "canvasDisplay": "block",
+     "alpha": 5976,
      "bbox": [
       937.9,
       134.4,
-      1315.9,
+      1312.9,
       164.4
      ],
      "canvasRect": [
@@ -126,9 +150,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 547,
+     "t": 852,
      "canvasDisplay": "block",
-     "alpha": 6174,
+     "alpha": 6531,
      "bbox": [
       937.9,
       131.4,
@@ -155,14 +179,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 639,
+     "t": 966,
      "canvasDisplay": "block",
-     "alpha": 6339,
+     "alpha": 6612,
      "bbox": [
       937.9,
       131.4,
       1317.9,
-      164.4
+      161.4
      ],
      "canvasRect": [
       937.9,
@@ -184,9 +208,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 749,
+     "t": 1073,
      "canvasDisplay": "block",
-     "alpha": 6543,
+     "alpha": 6672,
      "bbox": [
       937.9,
       131.4,
@@ -213,9 +237,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 859,
+     "t": 1195,
      "canvasDisplay": "block",
-     "alpha": 6489,
+     "alpha": 6306,
      "bbox": [
       937.9,
       131.4,
@@ -242,13 +266,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 952,
+     "t": 1282,
      "canvasDisplay": "block",
-     "alpha": 4302,
+     "alpha": 3024,
      "bbox": [
-      937.9,
+      940.9,
       131.4,
-      1312.9,
+      1309.9,
       149.4
      ],
      "canvasRect": [
@@ -271,42 +295,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 1021,
+     "t": 1356,
      "canvasDisplay": "block",
-     "alpha": 1233,
+     "alpha": 684,
      "bbox": [
       943.9,
       131.4,
       1306.9,
-      149.4
-     ],
-     "canvasRect": [
-      937.9,
-      53.4,
-      380,
-      836
-     ],
-     "panel": [
-      937.921875,
-      53.390625,
-      380,
-      836
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 1110,
-     "canvasDisplay": "block",
-     "alpha": 171,
-     "bbox": [
-      943.9,
-      131.4,
-      1303.9,
       149.4
      ],
      "canvasRect": [
@@ -1937,7 +1932,7 @@
     ],
     "pixels": {
      "sampled": 317680,
-     "count": 4527,
+     "count": 4554,
      "bboxCss": [
       946.91,
       212.38,
@@ -1952,9 +1947,25 @@
      ],
      "bboxCenterX": 1128.41,
      "bboxCenterY": 221.38,
+     "centroidCss": [
+      1125.96,
+      219.93
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1530,
-     "outsideTargetPx": 2997,
+     "overlapTargetPx": 1566,
+     "overlapTargetRatio": 0.344,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2988
+      ],
+      [
+       "-1001987654322",
+       1566
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2988,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -1965,10 +1976,9 @@
      ],
      "targetRowHeight": 33.78,
      "targetBottomGapPx": 3.26,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 3.26,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 3.26,
+     "targetRow": [
       945.31,
       184.34,
       1310.53,
@@ -9089,24 +9099,40 @@
      ],
      "pixels": {
       "sampled": 317680,
-      "count": 4518,
+      "count": 4491,
       "bboxCss": [
        940.91,
-       143.38,
-       1306.91,
+       140.38,
+       1309.91,
        164.38
       ],
       "bbox": [
        940.91,
-       143.38,
-       1306.91,
+       140.38,
+       1309.91,
        164.38
       ],
-      "bboxCenterX": 1123.91,
-      "bboxCenterY": 153.88,
+      "bboxCenterX": 1125.41,
+      "bboxCenterY": 152.38,
+      "centroidCss": [
+       1123.91,
+       151.42
+      ],
       "lowerHalf": 0,
-      "overlapTargetPx": 1578,
-      "outsideTargetPx": 2940,
+      "overlapTargetPx": 1794,
+      "overlapTargetRatio": 0.399,
+      "overlapRows": [
+       [
+        "-1001987654408",
+        2682
+       ],
+       [
+        "-1001987654407",
+        1794
+       ]
+      ],
+      "dominantRowKey": "-1001987654408",
+      "outsideTargetPx": 2697,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654407",
       "targetRowRect": [
@@ -9116,11 +9142,10 @@
        149.81
       ],
       "targetRowHeight": 33.78,
-      "targetBottomGapPx": 4.07,
-      "nearestRowKey": "-1001987654407",
-      "nearestRowGapPx": 4.07,
-      "activeRowKey": "-1001987654407",
-      "activeRowRect": [
+      "targetBottomGapPx": 2.57,
+      "bottomEdgeNearestRowKey": "-1001987654407",
+      "bottomEdgeNearestGapPx": 2.57,
+      "targetRow": [
        945.31,
        116.03,
        1310.53,
@@ -12144,24 +12169,40 @@
      ],
      "pixels": {
       "sampled": 317680,
-      "count": 4635,
+      "count": 4887,
       "bboxCss": [
        937.91,
        173.38,
-       1309.91,
-       200.38
+       1312.91,
+       197.38
       ],
       "bbox": [
        937.91,
        173.38,
-       1309.91,
-       200.38
+       1312.91,
+       197.38
       ],
-      "bboxCenterX": 1123.91,
-      "bboxCenterY": 186.88,
+      "bboxCenterX": 1125.41,
+      "bboxCenterY": 185.38,
+      "centroidCss": [
+       1124.94,
+       185.55
+      ],
       "lowerHalf": 0,
-      "overlapTargetPx": 1605,
-      "outsideTargetPx": 3030,
+      "overlapTargetPx": 1935,
+      "overlapTargetRatio": 0.396,
+      "overlapRows": [
+       [
+        "-1001987654322",
+        2937
+       ],
+       [
+        "-1001987654321",
+        1935
+       ]
+      ],
+      "dominantRowKey": "-1001987654322",
+      "outsideTargetPx": 2952,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654321",
       "targetRowRect": [
@@ -12171,11 +12212,10 @@
        184.34
       ],
       "targetRowHeight": 33.78,
-      "targetBottomGapPx": 2.54,
-      "nearestRowKey": "-1001987654321",
-      "nearestRowGapPx": 2.54,
-      "activeRowKey": "-1001987654321",
-      "activeRowRect": [
+      "targetBottomGapPx": 1.04,
+      "bottomEdgeNearestRowKey": "-1001987654321",
+      "bottomEdgeNearestGapPx": 1.04,
+      "targetRow": [
        945.31,
        150.56,
        1310.53,
@@ -13824,24 +13864,40 @@
      ],
      "pixels": {
       "sampled": 317680,
-      "count": 4599,
+      "count": 4536,
       "bboxCss": [
        902.91,
        212.38,
-       1271.91,
+       1268.91,
        230.38
       ],
       "bbox": [
        902.91,
        212.38,
-       1271.91,
+       1268.91,
        230.38
       ],
-      "bboxCenterX": 1087.41,
+      "bboxCenterX": 1085.91,
       "bboxCenterY": 221.38,
+      "centroidCss": [
+       1087.19,
+       220.05
+      ],
       "lowerHalf": 0,
-      "overlapTargetPx": 1593,
-      "outsideTargetPx": 3006,
+      "overlapTargetPx": 1488,
+      "overlapTargetRatio": 0.328,
+      "overlapRows": [
+       [
+        "-1001987654401",
+        3036
+       ],
+       [
+        "-1001987654322",
+        1488
+       ]
+      ],
+      "dominantRowKey": "-1001987654401",
+      "outsideTargetPx": 3048,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654322",
       "targetRowRect": [
@@ -13852,10 +13908,9 @@
       ],
       "targetRowHeight": 33.78,
       "targetBottomGapPx": 3.26,
-      "nearestRowKey": "-1001987654322",
-      "nearestRowGapPx": 3.26,
-      "activeRowKey": "-1001987654322",
-      "activeRowRect": [
+      "bottomEdgeNearestRowKey": "-1001987654322",
+      "bottomEdgeNearestGapPx": 3.26,
+      "targetRow": [
        904.3,
        184.34,
        1269.52,
@@ -16780,15 +16835,20 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 0,
-     "canvasDisplay": "none",
-     "alpha": 0,
-     "bbox": null,
+     "t": 74,
+     "canvasDisplay": "block",
+     "alpha": 4896,
+     "bbox": [
+      869.9,
+      146.4,
+      1238.9,
+      161.4
+     ],
      "canvasRect": [
-      0,
-      0,
-      0,
-      0
+      863.9,
+      53.4,
+      380,
+      836
      ],
      "panel": [
       863.921875,
@@ -16804,7 +16864,7 @@
      "subtitleVisible": true
     },
     {
-     "t": 107,
+     "t": 172,
      "canvasDisplay": "block",
      "alpha": 4806,
      "bbox": [
@@ -16833,69 +16893,11 @@
      "subtitleVisible": true
     },
     {
-     "t": 165,
+     "t": 252,
      "canvasDisplay": "block",
-     "alpha": 4788,
+     "alpha": 5139,
      "bbox": [
-      869.9,
-      143.4,
-      1238.9,
-      161.4
-     ],
-     "canvasRect": [
-      863.9,
-      53.4,
-      380,
-      836
-     ],
-     "panel": [
-      863.921875,
-      53.390625,
-      380,
-      836
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 251,
-     "canvasDisplay": "block",
-     "alpha": 4806,
-     "bbox": [
-      869.9,
-      146.4,
-      1238.9,
-      161.4
-     ],
-     "canvasRect": [
-      863.9,
-      53.4,
-      380,
-      836
-     ],
-     "panel": [
-      863.921875,
-      53.390625,
-      380,
-      836
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 306,
-     "canvasDisplay": "block",
-     "alpha": 5013,
-     "bbox": [
-      869.9,
+      866.9,
       140.4,
       1232.9,
       164.4
@@ -16920,12 +16922,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 357,
+     "t": 318,
      "canvasDisplay": "block",
-     "alpha": 5490,
+     "alpha": 5940,
      "bbox": [
       863.9,
-      137.4,
+      134.4,
       1238.9,
       164.4
      ],
@@ -16949,41 +16951,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 424,
+     "t": 387,
      "canvasDisplay": "block",
-     "alpha": 5787,
+     "alpha": 5868,
      "bbox": [
       863.9,
-      137.4,
-      1241.9,
-      164.4
-     ],
-     "canvasRect": [
-      863.9,
-      53.4,
-      380,
-      836
-     ],
-     "panel": [
-      863.921875,
-      53.390625,
-      380,
-      836
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 476,
-     "canvasDisplay": "block",
-     "alpha": 5913,
-     "bbox": [
-      863.9,
-      134.4,
+      131.4,
       1243.9,
       164.4
      ],
@@ -17007,9 +16980,67 @@
      "subtitleVisible": true
     },
     {
-     "t": 532,
+     "t": 450,
      "canvasDisplay": "block",
-     "alpha": 6006,
+     "alpha": 5820,
+     "bbox": [
+      863.9,
+      131.4,
+      1243.9,
+      164.4
+     ],
+     "canvasRect": [
+      863.9,
+      53.4,
+      380,
+      836
+     ],
+     "panel": [
+      863.921875,
+      53.390625,
+      380,
+      836
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 517,
+     "canvasDisplay": "block",
+     "alpha": 5850,
+     "bbox": [
+      863.9,
+      131.4,
+      1243.9,
+      164.4
+     ],
+     "canvasRect": [
+      863.9,
+      53.4,
+      380,
+      836
+     ],
+     "panel": [
+      863.921875,
+      53.390625,
+      380,
+      836
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 590,
+     "canvasDisplay": "block",
+     "alpha": 6132,
      "bbox": [
       863.9,
       131.4,
@@ -17036,43 +17067,72 @@
      "subtitleVisible": true
     },
     {
-     "t": 583,
+     "t": 654,
      "canvasDisplay": "block",
-     "alpha": 6102,
-     "bbox": [
-      863.9,
-      131.4,
-      1243.9,
-      161.4
-     ],
-     "canvasRect": [
-      863.9,
-      53.4,
-      380,
-      836
-     ],
-     "panel": [
-      863.921875,
-      53.390625,
-      380,
-      836
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 638,
-     "canvasDisplay": "block",
-     "alpha": 6138,
+     "alpha": 6423,
      "bbox": [
       863.9,
       131.4,
       1243.9,
       158.4
+     ],
+     "canvasRect": [
+      863.9,
+      53.4,
+      380,
+      836
+     ],
+     "panel": [
+      863.921875,
+      53.390625,
+      380,
+      836
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 734,
+     "canvasDisplay": "block",
+     "alpha": 6534,
+     "bbox": [
+      863.9,
+      131.4,
+      1243.9,
+      155.4
+     ],
+     "canvasRect": [
+      863.9,
+      53.4,
+      380,
+      836
+     ],
+     "panel": [
+      863.921875,
+      53.390625,
+      380,
+      836
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 787,
+     "canvasDisplay": "block",
+     "alpha": 5886,
+     "bbox": [
+      863.9,
+      131.4,
+      1243.9,
+      155.4
      ],
      "canvasRect": [
       863.9,
@@ -18702,24 +18762,40 @@
     ],
     "pixels": {
      "sampled": 317680,
-     "count": 4554,
+     "count": 4509,
      "bboxCss": [
       869.91,
       212.38,
       1238.91,
-      230.38
+      227.38
      ],
      "bbox": [
       869.91,
       212.38,
       1238.91,
-      230.38
+      227.38
      ],
      "bboxCenterX": 1054.41,
-     "bboxCenterY": 221.38,
+     "bboxCenterY": 219.88,
+     "centroidCss": [
+      1053.13,
+      219.32
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1725,
-     "outsideTargetPx": 2829,
+     "overlapTargetPx": 1728,
+     "overlapTargetRatio": 0.383,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2739
+      ],
+      [
+       "-1001987654322",
+       1728
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2781,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -18729,11 +18805,10 @@
       218.12
      ],
      "targetRowHeight": 33.78,
-     "targetBottomGapPx": 3.26,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 3.26,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "targetBottomGapPx": 1.76,
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 1.76,
+     "targetRow": [
       871.31,
       184.34,
       1236.53,
@@ -21660,33 +21735,9 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 1,
-     "canvasDisplay": "none",
-     "alpha": 0,
-     "bbox": null,
-     "canvasRect": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "panel": [
-      15,
-      102.171875,
-      380,
-      655
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 93,
+     "t": 56,
      "canvasDisplay": "block",
-     "alpha": 4806,
+     "alpha": 4797,
      "bbox": [
       21,
       195.2,
@@ -21713,38 +21764,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 139,
+     "t": 126,
      "canvasDisplay": "block",
-     "alpha": 4950,
-     "bbox": [
-      21,
-      192.2,
-      390,
-      210.2
-     ],
-     "canvasRect": [
-      15,
-      102.2,
-      380,
-      655
-     ],
-     "panel": [
-      15,
-      102.171875,
-      380,
-      655
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 211,
-     "canvasDisplay": "block",
-     "alpha": 4815,
+     "alpha": 4905,
      "bbox": [
       21,
       195.2,
@@ -21771,13 +21793,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 262,
+     "t": 184,
      "canvasDisplay": "block",
-     "alpha": 5175,
+     "alpha": 4968,
      "bbox": [
-      24,
+      21,
       192.2,
-      387,
+      390,
       213.2
      ],
      "canvasRect": [
@@ -21800,14 +21822,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 307,
+     "t": 236,
      "canvasDisplay": "block",
-     "alpha": 5499,
+     "alpha": 5445,
      "bbox": [
-      24,
+      21,
       189.2,
-      387,
-      213.2
+      390,
+      216.2
      ],
      "canvasRect": [
       15,
@@ -21829,13 +21851,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 348,
+     "t": 286,
      "canvasDisplay": "block",
-     "alpha": 6048,
+     "alpha": 6129,
      "bbox": [
-      21,
+      15,
       186.2,
-      393,
+      390,
       216.2
      ],
      "canvasRect": [
@@ -21858,9 +21880,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 392,
+     "t": 334,
      "canvasDisplay": "block",
-     "alpha": 6390,
+     "alpha": 6606,
      "bbox": [
       15,
       183.2,
@@ -21887,12 +21909,41 @@
      "subtitleVisible": true
     },
     {
-     "t": 433,
+     "t": 383,
      "canvasDisplay": "block",
-     "alpha": 6525,
+     "alpha": 6633,
      "bbox": [
       15,
-      183.2,
+      180.2,
+      395,
+      216.2
+     ],
+     "canvasRect": [
+      15,
+      102.2,
+      380,
+      655
+     ],
+     "panel": [
+      15,
+      102.171875,
+      380,
+      655
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 436,
+     "canvasDisplay": "block",
+     "alpha": 6618,
+     "bbox": [
+      15,
+      180.2,
       395,
       213.2
      ],
@@ -21916,43 +21967,72 @@
      "subtitleVisible": true
     },
     {
-     "t": 477,
+     "t": 485,
+     "canvasDisplay": "block",
+     "alpha": 6333,
+     "bbox": [
+      15,
+      180.2,
+      395,
+      213.2
+     ],
+     "canvasRect": [
+      15,
+      102.2,
+      380,
+      655
+     ],
+     "panel": [
+      15,
+      102.171875,
+      380,
+      655
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 540,
+     "canvasDisplay": "block",
+     "alpha": 6366,
+     "bbox": [
+      15,
+      180.2,
+      395,
+      213.2
+     ],
+     "canvasRect": [
+      15,
+      102.2,
+      380,
+      655
+     ],
+     "panel": [
+      15,
+      102.171875,
+      380,
+      655
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 587,
      "canvasDisplay": "block",
      "alpha": 6384,
      "bbox": [
       15,
       180.2,
       395,
-      216.2
-     ],
-     "canvasRect": [
-      15,
-      102.2,
-      380,
-      655
-     ],
-     "panel": [
-      15,
-      102.171875,
-      380,
-      655
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 519,
-     "canvasDisplay": "block",
-     "alpha": 6132,
-     "bbox": [
-      15,
-      180.2,
-      395,
-      216.2
+      213.2
      ],
      "canvasRect": [
       15,
@@ -23582,7 +23662,7 @@
     ],
     "pixels": {
      "sampled": 248900,
-     "count": 4473,
+     "count": 4689,
      "bboxCss": [
       21,
       261.16,
@@ -23597,9 +23677,25 @@
      ],
      "bboxCenterX": 201,
      "bboxCenterY": 270.16,
+     "centroidCss": [
+      202.21,
+      268.57
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1749,
-     "outsideTargetPx": 2724,
+     "overlapTargetPx": 1731,
+     "overlapTargetRatio": 0.369,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2946
+      ],
+      [
+       "-1001987654322",
+       1731
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2958,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -23610,10 +23706,9 @@
      ],
      "targetRowHeight": 33.78,
      "targetBottomGapPx": 3.25,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 3.25,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 3.25,
+     "targetRow": [
       22.39,
       233.13,
       387.61,
@@ -26540,9 +26635,9 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 49,
+     "t": 72,
      "canvasDisplay": "block",
-     "alpha": 4590,
+     "alpha": 4716,
      "bbox": [
       21,
       195.2,
@@ -26569,9 +26664,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 103,
+     "t": 141,
      "canvasDisplay": "block",
-     "alpha": 4752,
+     "alpha": 4626,
      "bbox": [
       21,
       195.2,
@@ -26598,9 +26693,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 150,
+     "t": 201,
      "canvasDisplay": "block",
-     "alpha": 4941,
+     "alpha": 4761,
      "bbox": [
       21,
       192.2,
@@ -26627,13 +26722,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 204,
+     "t": 258,
      "canvasDisplay": "block",
-     "alpha": 5112,
+     "alpha": 5346,
      "bbox": [
-      21,
+      15,
       189.2,
-      387,
+      390,
       213.2
      ],
      "canvasRect": [
@@ -26656,11 +26751,11 @@
      "subtitleVisible": true
     },
     {
-     "t": 252,
+     "t": 312,
      "canvasDisplay": "block",
-     "alpha": 5820,
+     "alpha": 6072,
      "bbox": [
-      21,
+      15,
       186.2,
       395,
       216.2
@@ -26685,9 +26780,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 305,
+     "t": 365,
      "canvasDisplay": "block",
-     "alpha": 6333,
+     "alpha": 6312,
      "bbox": [
       15,
       183.2,
@@ -26714,67 +26809,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 354,
+     "t": 416,
      "canvasDisplay": "block",
-     "alpha": 6711,
-     "bbox": [
-      18,
-      180.2,
-      395,
-      216.2
-     ],
-     "canvasRect": [
-      15,
-      102.2,
-      380,
-      911
-     ],
-     "panel": [
-      15,
-      102.171875,
-      380,
-      911
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 404,
-     "canvasDisplay": "block",
-     "alpha": 6759,
-     "bbox": [
-      15,
-      180.2,
-      395,
-      216.2
-     ],
-     "canvasRect": [
-      15,
-      102.2,
-      380,
-      911
-     ],
-     "panel": [
-      15,
-      102.171875,
-      380,
-      911
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 451,
-     "canvasDisplay": "block",
-     "alpha": 6567,
+     "alpha": 6516,
      "bbox": [
       15,
       180.2,
@@ -26801,14 +26838,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 495,
+     "t": 470,
      "canvasDisplay": "block",
-     "alpha": 6432,
+     "alpha": 6708,
      "bbox": [
       15,
       180.2,
       395,
-      216.2
+      213.2
      ],
      "canvasRect": [
       15,
@@ -26830,14 +26867,72 @@
      "subtitleVisible": true
     },
     {
-     "t": 554,
+     "t": 526,
      "canvasDisplay": "block",
-     "alpha": 6564,
+     "alpha": 6690,
      "bbox": [
       15,
       180.2,
       395,
       210.2
+     ],
+     "canvasRect": [
+      15,
+      102.2,
+      380,
+      911
+     ],
+     "panel": [
+      15,
+      102.171875,
+      380,
+      911
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 583,
+     "canvasDisplay": "block",
+     "alpha": 6615,
+     "bbox": [
+      15,
+      180.2,
+      395,
+      207.2
+     ],
+     "canvasRect": [
+      15,
+      102.2,
+      380,
+      911
+     ],
+     "panel": [
+      15,
+      102.171875,
+      380,
+      911
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 634,
+     "canvasDisplay": "block",
+     "alpha": 6579,
+     "bbox": [
+      15,
+      180.2,
+      395,
+      207.2
      ],
      "canvasRect": [
       15,
@@ -28467,24 +28562,40 @@
     ],
     "pixels": {
      "sampled": 346180,
-     "count": 4527,
+     "count": 4581,
      "bboxCss": [
-      24,
+      21,
       261.16,
-      387,
+      390,
       279.16
      ],
      "bbox": [
-      24,
+      21,
       261.16,
-      387,
+      390,
       279.16
      ],
      "bboxCenterX": 205.5,
      "bboxCenterY": 270.16,
+     "centroidCss": [
+      206.56,
+      268.78
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1575,
-     "outsideTargetPx": 2952,
+     "overlapTargetPx": 1500,
+     "overlapTargetRatio": 0.327,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       3057
+      ],
+      [
+       "-1001987654322",
+       1500
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 3081,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -28495,10 +28606,9 @@
      ],
      "targetRowHeight": 33.78,
      "targetBottomGapPx": 3.25,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 3.25,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 3.25,
+     "targetRow": [
       22.39,
       233.13,
       387.61,
@@ -31425,15 +31535,20 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 0,
-     "canvasDisplay": "none",
-     "alpha": 0,
-     "bbox": null,
+     "t": 57,
+     "canvasDisplay": "block",
+     "alpha": 5211,
+     "bbox": [
+      14,
+      110,
+      398,
+      125
+     ],
      "canvasRect": [
-      0,
-      0,
-      0,
-      0
+      8,
+      8,
+      396,
+      899
      ],
      "panel": [
       8,
@@ -31449,7 +31564,7 @@
      "subtitleVisible": true
     },
     {
-     "t": 62,
+     "t": 133,
      "canvasDisplay": "block",
      "alpha": 5301,
      "bbox": [
@@ -31478,67 +31593,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 104,
+     "t": 186,
      "canvasDisplay": "block",
-     "alpha": 5337,
-     "bbox": [
-      14,
-      107,
-      398,
-      128
-     ],
-     "canvasRect": [
-      8,
-      8,
-      396,
-      899
-     ],
-     "panel": [
-      8,
-      8,
-      396,
-      899
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 166,
-     "canvasDisplay": "block",
-     "alpha": 5238,
-     "bbox": [
-      14,
-      110,
-      398,
-      125
-     ],
-     "canvasRect": [
-      8,
-      8,
-      396,
-      899
-     ],
-     "panel": [
-      8,
-      8,
-      396,
-      899
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 207,
-     "canvasDisplay": "block",
-     "alpha": 5301,
+     "alpha": 5184,
      "bbox": [
       17,
       107,
@@ -31565,13 +31622,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 246,
+     "t": 239,
      "canvasDisplay": "block",
-     "alpha": 5364,
+     "alpha": 5571,
      "bbox": [
-      14,
+      11,
       104,
-      401,
+      398,
       128
      ],
      "canvasRect": [
@@ -31594,13 +31651,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 288,
+     "t": 282,
      "canvasDisplay": "block",
-     "alpha": 5616,
+     "alpha": 6183,
      "bbox": [
       8,
       101,
-      404,
+      401,
       131
      ],
      "canvasRect": [
@@ -31623,40 +31680,11 @@
      "subtitleVisible": true
     },
     {
-     "t": 327,
+     "t": 329,
      "canvasDisplay": "block",
-     "alpha": 6147,
+     "alpha": 6273,
      "bbox": [
-      14,
-      98,
-      404,
-      134
-     ],
-     "canvasRect": [
       8,
-      8,
-      396,
-      899
-     ],
-     "panel": [
-      8,
-      8,
-      396,
-      899
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 365,
-     "canvasDisplay": "block",
-     "alpha": 6336,
-     "bbox": [
-      14,
       98,
       404,
       131
@@ -31681,12 +31709,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 409,
+     "t": 373,
      "canvasDisplay": "block",
-     "alpha": 6453,
+     "alpha": 6372,
      "bbox": [
       8,
-      95,
+      98,
       404,
       131
      ],
@@ -31710,14 +31738,101 @@
      "subtitleVisible": true
     },
     {
-     "t": 459,
+     "t": 440,
      "canvasDisplay": "block",
-     "alpha": 6489,
+     "alpha": 6444,
      "bbox": [
       8,
       95,
       404,
-      131
+      128
+     ],
+     "canvasRect": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "panel": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 502,
+     "canvasDisplay": "block",
+     "alpha": 6660,
+     "bbox": [
+      8,
+      95,
+      404,
+      128
+     ],
+     "canvasRect": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "panel": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 545,
+     "canvasDisplay": "block",
+     "alpha": 6597,
+     "bbox": [
+      8,
+      95,
+      404,
+      125
+     ],
+     "canvasRect": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "panel": [
+      8,
+      8,
+      396,
+      899
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 588,
+     "canvasDisplay": "block",
+     "alpha": 6660,
+     "bbox": [
+      8,
+      95,
+      404,
+      125
      ],
      "canvasRect": [
       8,
@@ -33347,24 +33462,40 @@
     ],
     "pixels": {
      "sampled": 356004,
-     "count": 5220,
+     "count": 5328,
      "bboxCss": [
-      14,
+      11,
       197,
       398,
       215
      ],
      "bbox": [
-      14,
+      11,
       197,
       398,
       215
      ],
-     "bboxCenterX": 206,
+     "bboxCenterX": 204.5,
      "bboxCenterY": 206,
+     "centroidCss": [
+      202.64,
+      205.18
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 2052,
-     "outsideTargetPx": 3168,
+     "overlapTargetPx": 2055,
+     "overlapTargetRatio": 0.386,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       3258
+      ],
+      [
+       "-1001987654322",
+       2055
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 3273,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -33375,10 +33506,9 @@
      ],
      "targetRowHeight": 44,
      "targetBottomGapPx": 2.83,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 2.83,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 2.83,
+     "targetRow": [
       15.39,
       159.17,
       396.61,
@@ -34897,8 +35027,12 @@
      "bbox": null,
      "bboxCenterX": null,
      "bboxCenterY": null,
+     "centroidCss": null,
      "lowerHalf": 0,
      "overlapTargetPx": 0,
+     "overlapTargetRatio": 0,
+     "overlapRows": [],
+     "dominantRowKey": null,
      "outsideTargetPx": 0,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
@@ -34910,10 +35044,9 @@
      ],
      "targetRowHeight": 44,
      "targetBottomGapPx": null,
-     "nearestRowKey": null,
-     "nearestRowGapPx": null,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": null,
+     "bottomEdgeNearestGapPx": null,
+     "targetRow": [
       15.39,
       159.17,
       396.61,
@@ -36334,9 +36467,9 @@
    "framesSaved": 11,
    "openingFrames": [
     {
-     "t": 55,
+     "t": 65,
      "canvasDisplay": "block",
-     "alpha": 5022,
+     "alpha": 4923,
      "bbox": [
       14,
       110,
@@ -36363,9 +36496,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 110,
+     "t": 120,
      "canvasDisplay": "block",
-     "alpha": 4959,
+     "alpha": 4887,
      "bbox": [
       14,
       110,
@@ -36392,11 +36525,11 @@
      "subtitleVisible": true
     },
     {
-     "t": 151,
+     "t": 184,
      "canvasDisplay": "block",
-     "alpha": 5130,
+     "alpha": 5067,
      "bbox": [
-      11,
+      8,
       107,
       374,
       128
@@ -36421,12 +36554,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 199,
+     "t": 244,
      "canvasDisplay": "block",
-     "alpha": 5058,
+     "alpha": 5238,
      "bbox": [
-      8,
-      107,
+      17,
+      104,
       371,
       128
      ],
@@ -36450,41 +36583,41 @@
      "subtitleVisible": true
     },
     {
-     "t": 245,
+     "t": 299,
      "canvasDisplay": "block",
-     "alpha": 5598,
+     "alpha": 5751,
      "bbox": [
-      17,
-      104,
-      377,
-      131
-     ],
-     "canvasRect": [
       8,
-      8,
-      374,
-      828
-     ],
-     "panel": [
-      8,
-      8,
-      374,
-      828
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 287,
-     "canvasDisplay": "block",
-     "alpha": 6006,
-     "bbox": [
-      14,
       101,
+      380,
+      131
+     ],
+     "canvasRect": [
+      8,
+      8,
+      374,
+      828
+     ],
+     "panel": [
+      8,
+      8,
+      374,
+      828
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 359,
+     "canvasDisplay": "block",
+     "alpha": 5955,
+     "bbox": [
+      8,
+      98,
       382,
       131
      ],
@@ -36508,12 +36641,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 324,
+     "t": 402,
      "canvasDisplay": "block",
-     "alpha": 5946,
+     "alpha": 5943,
      "bbox": [
-      11,
-      98,
+      8,
+      95,
       382,
       131
      ],
@@ -36537,38 +36670,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 365,
+     "t": 447,
      "canvasDisplay": "block",
-     "alpha": 6012,
-     "bbox": [
-      8,
-      98,
-      382,
-      128
-     ],
-     "canvasRect": [
-      8,
-      8,
-      374,
-      828
-     ],
-     "panel": [
-      8,
-      8,
-      374,
-      828
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 413,
-     "canvasDisplay": "block",
-     "alpha": 5889,
+     "alpha": 5940,
      "bbox": [
       8,
       95,
@@ -36595,14 +36699,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 463,
+     "t": 499,
      "canvasDisplay": "block",
-     "alpha": 5844,
+     "alpha": 5814,
      "bbox": [
       8,
       95,
       382,
-      128
+      125
      ],
      "canvasRect": [
       8,
@@ -36624,14 +36728,43 @@
      "subtitleVisible": true
     },
     {
-     "t": 524,
+     "t": 569,
      "canvasDisplay": "block",
-     "alpha": 5895,
+     "alpha": 5907,
      "bbox": [
       8,
       95,
       382,
       122
+     ],
+     "canvasRect": [
+      8,
+      8,
+      374,
+      828
+     ],
+     "panel": [
+      8,
+      8,
+      374,
+      828
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 621,
+     "canvasDisplay": "block",
+     "alpha": 6171,
+     "bbox": [
+      8,
+      95,
+      382,
+      119
      ],
      "canvasRect": [
       8,
@@ -38261,24 +38394,40 @@
     ],
     "pixels": {
      "sampled": 309672,
-     "count": 4833,
+     "count": 4644,
      "bboxCss": [
-      14,
-      194,
-      377,
+      11,
+      197,
+      371,
       215
      ],
      "bbox": [
-      14,
-      194,
-      377,
+      11,
+      197,
+      371,
       215
      ],
-     "bboxCenterX": 195.5,
-     "bboxCenterY": 204.5,
+     "bboxCenterX": 191,
+     "bboxCenterY": 206,
+     "centroidCss": [
+      192.49,
+      204.37
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 2154,
-     "outsideTargetPx": 2679,
+     "overlapTargetPx": 2047,
+     "overlapTargetRatio": 0.441,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2582
+      ],
+      [
+       "-1001987654322",
+       2047
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2597,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -38288,11 +38437,10 @@
       203.17
      ],
      "targetRowHeight": 44,
-     "targetBottomGapPx": 1.33,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 1.33,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "targetBottomGapPx": 2.83,
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 2.83,
+     "targetRow": [
       15.39,
       159.17,
       374.61,
@@ -39811,8 +39959,12 @@
      "bbox": null,
      "bboxCenterX": null,
      "bboxCenterY": null,
+     "centroidCss": null,
      "lowerHalf": 0,
      "overlapTargetPx": 0,
+     "overlapTargetRatio": 0,
+     "overlapRows": [],
+     "dominantRowKey": null,
      "outsideTargetPx": 0,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
@@ -39824,10 +39976,9 @@
      ],
      "targetRowHeight": 44,
      "targetBottomGapPx": null,
-     "nearestRowKey": null,
-     "nearestRowGapPx": null,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": null,
+     "bottomEdgeNearestGapPx": null,
+     "targetRow": [
       15.39,
       159.17,
       374.61,
@@ -45442,7 +45593,7 @@
      ],
      "pixels": {
       "sampled": 309672,
-      "count": 5202,
+      "count": 5157,
       "bboxCss": [
        14,
        104,
@@ -45457,9 +45608,25 @@
       ],
       "bboxCenterX": 194,
       "bboxCenterY": 114.5,
+      "centroidCss": [
+       190.81,
+       113.86
+      ],
       "lowerHalf": 0,
-      "overlapTargetPx": 1842,
-      "outsideTargetPx": 3360,
+      "overlapTargetPx": 1757,
+      "overlapTargetRatio": 0.341,
+      "overlapRows": [
+       [
+        "-1001987654408",
+        3388
+       ],
+       [
+        "-1001987654407",
+        1757
+       ]
+      ],
+      "dominantRowKey": "-1001987654408",
+      "outsideTargetPx": 3400,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654407",
       "targetRowRect": [
@@ -45470,10 +45637,9 @@
       ],
       "targetRowHeight": 54.78,
       "targetBottomGapPx": 2.64,
-      "nearestRowKey": "-1001987654407",
-      "nearestRowGapPx": 2.64,
-      "activeRowKey": "-1001987654407",
-      "activeRowRect": [
+      "bottomEdgeNearestRowKey": "-1001987654407",
+      "bottomEdgeNearestGapPx": 2.64,
+      "targetRow": [
        15.39,
        57.08,
        374.61,
@@ -46992,8 +47158,12 @@
       "bbox": null,
       "bboxCenterX": null,
       "bboxCenterY": null,
+      "centroidCss": null,
       "lowerHalf": 0,
       "overlapTargetPx": 0,
+      "overlapTargetRatio": 0,
+      "overlapRows": [],
+      "dominantRowKey": null,
       "outsideTargetPx": 0,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654407",
@@ -47005,10 +47175,9 @@
       ],
       "targetRowHeight": 54.78,
       "targetBottomGapPx": null,
-      "nearestRowKey": null,
-      "nearestRowGapPx": null,
-      "activeRowKey": "-1001987654407",
-      "activeRowRect": [
+      "bottomEdgeNearestRowKey": null,
+      "bottomEdgeNearestGapPx": null,
+      "targetRow": [
        15.39,
        57.08,
        374.61,
@@ -48526,24 +48695,40 @@
      ],
      "pixels": {
       "sampled": 309672,
-      "count": 5256,
+      "count": 4968,
       "bboxCss": [
-       11,
+       14,
        146,
        368,
        173
       ],
       "bbox": [
-       11,
+       14,
        146,
        368,
        173
       ],
-      "bboxCenterX": 189.5,
+      "bboxCenterX": 191,
       "bboxCenterY": 159.5,
+      "centroidCss": [
+       193.14,
+       160.83
+      ],
       "lowerHalf": 0,
-      "overlapTargetPx": 2126,
-      "outsideTargetPx": 3130,
+      "overlapTargetPx": 2079,
+      "overlapTargetRatio": 0.418,
+      "overlapRows": [
+       [
+        "-1001987654322",
+        2883
+       ],
+       [
+        "-1001987654321",
+        2079
+       ]
+      ],
+      "dominantRowKey": "-1001987654322",
+      "outsideTargetPx": 2889,
       "outsidePanelPx": 0,
       "targetKey": "-1001987654321",
       "targetRowRect": [
@@ -48554,10 +48739,9 @@
       ],
       "targetRowHeight": 44,
       "targetBottomGapPx": 0.33,
-      "nearestRowKey": "-1001987654321",
-      "nearestRowGapPx": 0.33,
-      "activeRowKey": "-1001987654321",
-      "activeRowRect": [
+      "bottomEdgeNearestRowKey": "-1001987654321",
+      "bottomEdgeNearestGapPx": 0.33,
+      "targetRow": [
        15.39,
        115.17,
        374.61,
@@ -49994,7 +50178,89 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 49,
+     "t": 2,
+     "canvasDisplay": "none",
+     "alpha": 0,
+     "bbox": null,
+     "canvasRect": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "panel": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 77,
+     "canvasDisplay": "block",
+     "alpha": 4527,
+     "bbox": [
+      14,
+      110,
+      347,
+      125
+     ],
+     "canvasRect": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "panel": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 121,
+     "canvasDisplay": "block",
+     "alpha": 4725,
+     "bbox": [
+      14,
+      107,
+      344,
+      128
+     ],
+     "canvasRect": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "panel": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 194,
      "canvasDisplay": "block",
      "alpha": 4581,
      "bbox": [
@@ -50023,42 +50289,13 @@
      "subtitleVisible": true
     },
     {
-     "t": 104,
+     "t": 244,
      "canvasDisplay": "block",
-     "alpha": 4563,
+     "alpha": 4689,
      "bbox": [
-      14,
-      110,
-      347,
-      125
-     ],
-     "canvasRect": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "panel": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 134,
-     "canvasDisplay": "block",
-     "alpha": 4635,
-     "bbox": [
-      14,
+      17,
       107,
-      347,
+      341,
       128
      ],
      "canvasRect": [
@@ -50081,14 +50318,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 167,
+     "t": 282,
      "canvasDisplay": "block",
-     "alpha": 4707,
+     "alpha": 5157,
      "bbox": [
       14,
       104,
       347,
-      128
+      131
      ],
      "canvasRect": [
       8,
@@ -50110,38 +50347,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 208,
+     "t": 318,
      "canvasDisplay": "block",
-     "alpha": 4950,
-     "bbox": [
-      14,
-      104,
-      350,
-      128
-     ],
-     "canvasRect": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "panel": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 238,
-     "canvasDisplay": "block",
-     "alpha": 5484,
+     "alpha": 5502,
      "bbox": [
       8,
       101,
@@ -50168,9 +50376,38 @@
      "subtitleVisible": true
     },
     {
-     "t": 276,
+     "t": 359,
      "canvasDisplay": "block",
-     "alpha": 5763,
+     "alpha": 5880,
+     "bbox": [
+      8,
+      101,
+      352,
+      131
+     ],
+     "canvasRect": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "panel": [
+      8,
+      8,
+      344,
+      724
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 402,
+     "canvasDisplay": "block",
+     "alpha": 6006,
      "bbox": [
       8,
       98,
@@ -50197,9 +50434,9 @@
      "subtitleVisible": true
     },
     {
-     "t": 325,
+     "t": 438,
      "canvasDisplay": "block",
-     "alpha": 5766,
+     "alpha": 5838,
      "bbox": [
       8,
       98,
@@ -50226,72 +50463,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 357,
+     "t": 472,
      "canvasDisplay": "block",
-     "alpha": 5874,
+     "alpha": 5700,
      "bbox": [
       8,
       98,
       352,
-      134
-     ],
-     "canvasRect": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "panel": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 389,
-     "canvasDisplay": "block",
-     "alpha": 5907,
-     "bbox": [
-      8,
-      95,
-      352,
-      134
-     ],
-     "canvasRect": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "panel": [
-      8,
-      8,
-      344,
-      724
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 422,
-     "canvasDisplay": "block",
-     "alpha": 5781,
-     "bbox": [
-      8,
-      95,
-      352,
-      134
+      128
      ],
      "canvasRect": [
       8,
@@ -51921,24 +52100,40 @@
     ],
     "pixels": {
      "sampled": 249056,
-     "count": 4329,
+     "count": 4401,
      "bboxCss": [
-      14,
-      197,
+      20,
+      194,
       344,
       215
      ],
      "bbox": [
-      14,
-      197,
+      20,
+      194,
       344,
       215
      ],
-     "bboxCenterX": 179,
-     "bboxCenterY": 206,
+     "bboxCenterX": 182,
+     "bboxCenterY": 204.5,
+     "centroidCss": [
+      181.52,
+      204.01
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1824,
-     "outsideTargetPx": 2505,
+     "overlapTargetPx": 2067,
+     "overlapTargetRatio": 0.47,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2334
+      ],
+      [
+       "-1001987654322",
+       2067
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2334,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -51948,11 +52143,10 @@
       203.17
      ],
      "targetRowHeight": 44,
-     "targetBottomGapPx": 2.83,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 2.83,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "targetBottomGapPx": 1.33,
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 1.33,
+     "targetRow": [
       15.39,
       159.17,
       344.61,
@@ -53471,8 +53665,12 @@
      "bbox": null,
      "bboxCenterX": null,
      "bboxCenterY": null,
+     "centroidCss": null,
      "lowerHalf": 0,
      "overlapTargetPx": 0,
+     "overlapTargetRatio": 0,
+     "overlapRows": [],
+     "dominantRowKey": null,
      "outsideTargetPx": 0,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
@@ -53484,10 +53682,9 @@
      ],
      "targetRowHeight": 44,
      "targetBottomGapPx": null,
-     "nearestRowKey": null,
-     "nearestRowGapPx": null,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "bottomEdgeNearestRowKey": null,
+     "bottomEdgeNearestGapPx": null,
+     "targetRow": [
       15.39,
       159.17,
       344.61,
@@ -54908,36 +55105,7 @@
    "framesSaved": 0,
    "openingFrames": [
     {
-     "t": 51,
-     "canvasDisplay": "block",
-     "alpha": 4023,
-     "bbox": [
-      14,
-      110,
-      305,
-      125
-     ],
-     "canvasRect": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "panel": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 102,
+     "t": 58,
      "canvasDisplay": "block",
      "alpha": 4050,
      "bbox": [
@@ -54966,43 +55134,43 @@
      "subtitleVisible": true
     },
     {
-     "t": 131,
+     "t": 125,
      "canvasDisplay": "block",
-     "alpha": 4014,
+     "alpha": 3897,
+     "bbox": [
+      14,
+      110,
+      305,
+      125
+     ],
+     "canvasRect": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "panel": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 171,
+     "canvasDisplay": "block",
+     "alpha": 3969,
      "bbox": [
       14,
       107,
-      305,
-      128
-     ],
-     "canvasRect": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "panel": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 157,
-     "canvasDisplay": "block",
-     "alpha": 4041,
-     "bbox": [
-      17,
-      107,
       308,
-      128
+      125
      ],
      "canvasRect": [
       8,
@@ -55024,43 +55192,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 187,
+     "t": 230,
      "canvasDisplay": "block",
-     "alpha": 4113,
-     "bbox": [
-      17,
-      104,
-      308,
-      128
-     ],
-     "canvasRect": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "panel": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 213,
-     "canvasDisplay": "block",
-     "alpha": 4302,
+     "alpha": 4212,
      "bbox": [
       11,
-      101,
+      104,
       311,
-      131
+      128
      ],
      "canvasRect": [
       8,
@@ -55082,41 +55221,12 @@
      "subtitleVisible": true
     },
     {
-     "t": 242,
+     "t": 275,
      "canvasDisplay": "block",
-     "alpha": 4590,
+     "alpha": 4764,
      "bbox": [
       8,
       101,
-      311,
-      131
-     ],
-     "canvasRect": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "panel": [
-      8,
-      8,
-      304,
-      624
-     ],
-     "hostTag": "DIV",
-     "hostOpacity": "0",
-     "popupBg": "rgba(0, 0, 0, 0)",
-     "panelBg": "rgb(16, 18, 22)",
-     "searchVisible": true,
-     "subtitleVisible": true
-    },
-    {
-     "t": 276,
-     "canvasDisplay": "block",
-     "alpha": 4656,
-     "bbox": [
-      8,
-      98,
       312,
       131
      ],
@@ -55140,14 +55250,14 @@
      "subtitleVisible": true
     },
     {
-     "t": 316,
+     "t": 312,
      "canvasDisplay": "block",
-     "alpha": 4794,
+     "alpha": 5097,
      "bbox": [
       8,
-      98,
+      101,
       312,
-      131
+      134
      ],
      "canvasRect": [
       8,
@@ -55171,12 +55281,12 @@
     {
      "t": 345,
      "canvasDisplay": "block",
-     "alpha": 4830,
+     "alpha": 5265,
      "bbox": [
       8,
       98,
-      312,
-      131
+      311,
+      134
      ],
      "canvasRect": [
       8,
@@ -55198,12 +55308,99 @@
      "subtitleVisible": true
     },
     {
-     "t": 371,
+     "t": 378,
      "canvasDisplay": "block",
-     "alpha": 5028,
+     "alpha": 5337,
      "bbox": [
       8,
       98,
+      312,
+      134
+     ],
+     "canvasRect": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "panel": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 408,
+     "canvasDisplay": "block",
+     "alpha": 5310,
+     "bbox": [
+      8,
+      95,
+      312,
+      134
+     ],
+     "canvasRect": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "panel": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 440,
+     "canvasDisplay": "block",
+     "alpha": 5331,
+     "bbox": [
+      8,
+      95,
+      312,
+      134
+     ],
+     "canvasRect": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "panel": [
+      8,
+      8,
+      304,
+      624
+     ],
+     "hostTag": "DIV",
+     "hostOpacity": "0",
+     "popupBg": "rgba(0, 0, 0, 0)",
+     "panelBg": "rgb(16, 18, 22)",
+     "searchVisible": true,
+     "subtitleVisible": true
+    },
+    {
+     "t": 472,
+     "canvasDisplay": "block",
+     "alpha": 5316,
+     "bbox": [
+      8,
+      95,
       312,
       131
      ],
@@ -56835,24 +57032,40 @@
     ],
     "pixels": {
      "sampled": 189696,
-     "count": 3897,
+     "count": 3951,
      "bboxCss": [
-      14,
-      194,
-      308,
+      17,
+      197,
+      305,
       215
      ],
      "bbox": [
-      14,
-      194,
-      308,
+      17,
+      197,
+      305,
       215
      ],
      "bboxCenterX": 161,
-     "bboxCenterY": 204.5,
+     "bboxCenterY": 206,
+     "centroidCss": [
+      159.78,
+      205.14
+     ],
      "lowerHalf": 0,
-     "overlapTargetPx": 1630,
-     "outsideTargetPx": 2267,
+     "overlapTargetPx": 1536,
+     "overlapTargetRatio": 0.389,
+     "overlapRows": [
+      [
+       "-1001987654401",
+       2415
+      ],
+      [
+       "-1001987654322",
+       1536
+      ]
+     ],
+     "dominantRowKey": "-1001987654401",
+     "outsideTargetPx": 2415,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
      "targetRowRect": [
@@ -56862,11 +57075,10 @@
       203.17
      ],
      "targetRowHeight": 44,
-     "targetBottomGapPx": 1.33,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 1.33,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "targetBottomGapPx": 2.83,
+     "bottomEdgeNearestRowKey": "-1001987654322",
+     "bottomEdgeNearestGapPx": 2.83,
+     "targetRow": [
       15.39,
       159.17,
       304.61,
@@ -58380,23 +58592,17 @@
     ],
     "pixels": {
      "sampled": 189696,
-     "count": 9,
-     "bboxCss": [
-      17,
-      197,
-      20,
-      200
-     ],
-     "bbox": [
-      17,
-      197,
-      20,
-      200
-     ],
-     "bboxCenterX": 18.5,
-     "bboxCenterY": 198.5,
+     "count": 0,
+     "bboxCss": null,
+     "bbox": null,
+     "bboxCenterX": null,
+     "bboxCenterY": null,
+     "centroidCss": null,
      "lowerHalf": 0,
-     "overlapTargetPx": 9,
+     "overlapTargetPx": 0,
+     "overlapTargetRatio": 0,
+     "overlapRows": [],
+     "dominantRowKey": null,
      "outsideTargetPx": 0,
      "outsidePanelPx": 0,
      "targetKey": "-1001987654322",
@@ -58407,11 +58613,10 @@
       203.17
      ],
      "targetRowHeight": 44,
-     "targetBottomGapPx": 4.67,
-     "nearestRowKey": "-1001987654322",
-     "nearestRowGapPx": 4.67,
-     "activeRowKey": "-1001987654322",
-     "activeRowRect": [
+     "targetBottomGapPx": null,
+     "bottomEdgeNearestRowKey": null,
+     "bottomEdgeNearestGapPx": null,
+     "targetRow": [
       15.39,
       159.17,
       304.61,
@@ -59855,6 +60060,10 @@
   "selected_master_hover_leave": true,
   "selected_master_keyboard": true,
   "selected_chat10_filter": true,
+  "selected_chat10_broad_filter": true,
+  "selected_chat10_broad_keyboard": true,
+  "selected_chat10_hidden_filter": true,
+  "selected_chat10_filter_restore": true,
   "limited_empty_search": true,
   "android_sheet_selected_reopen": true,
   "selection_cases_no_errors": true,
@@ -59864,12 +60073,12 @@
  "android_sheet": {
   "frames": [
    {
-    "t": 130,
+    "t": 160,
     "canvasDisplay": "block",
-    "alpha": 4923,
+    "alpha": 4977,
     "bbox": [
      14,
-     110,
+     107,
      377,
      128
     ],
@@ -59890,9 +60099,9 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 170,
+    "t": 199,
     "canvasDisplay": "block",
-    "alpha": 6492,
+    "alpha": 6558,
     "bbox": [
      8,
      98,
@@ -59916,12 +60125,12 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 222,
+    "t": 266,
     "canvasDisplay": "block",
-    "alpha": 6537,
+    "alpha": 6186,
     "bbox": [
      8,
-     98,
+     95,
      382,
      131
     ],
@@ -59942,9 +60151,9 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 275,
+    "t": 335,
     "canvasDisplay": "block",
-    "alpha": 6429,
+    "alpha": 6195,
     "bbox": [
      8,
      95,
@@ -59968,35 +60177,9 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 323,
+    "t": 400,
     "canvasDisplay": "block",
-    "alpha": 6264,
-    "bbox": [
-     8,
-     95,
-     382,
-     128
-    ],
-    "canvasRect": [
-     8,
-     8,
-     374,
-     828
-    ],
-    "panel": [
-     8,
-     8,
-     374,
-     828
-    ],
-    "hostTag": "DIV",
-    "popupBg": "rgba(0, 0, 0, 0)",
-    "panelBg": "rgb(16, 18, 22)"
-   },
-   {
-    "t": 369,
-    "canvasDisplay": "block",
-    "alpha": 6135,
+    "alpha": 6036,
     "bbox": [
      8,
      95,
@@ -60020,35 +60203,9 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 422,
+    "t": 460,
     "canvasDisplay": "block",
-    "alpha": 6030,
-    "bbox": [
-     8,
-     95,
-     382,
-     125
-    ],
-    "canvasRect": [
-     8,
-     8,
-     374,
-     828
-    ],
-    "panel": [
-     8,
-     8,
-     374,
-     828
-    ],
-    "hostTag": "DIV",
-    "popupBg": "rgba(0, 0, 0, 0)",
-    "panelBg": "rgb(16, 18, 22)"
-   },
-   {
-    "t": 469,
-    "canvasDisplay": "block",
-    "alpha": 6069,
+    "alpha": 6105,
     "bbox": [
      8,
      95,
@@ -60072,14 +60229,66 @@
     "panelBg": "rgb(16, 18, 22)"
    },
    {
-    "t": 515,
+    "t": 524,
     "canvasDisplay": "block",
-    "alpha": 6273,
+    "alpha": 6153,
     "bbox": [
      8,
      95,
      382,
      119
+    ],
+    "canvasRect": [
+     8,
+     8,
+     374,
+     828
+    ],
+    "panel": [
+     8,
+     8,
+     374,
+     828
+    ],
+    "hostTag": "DIV",
+    "popupBg": "rgba(0, 0, 0, 0)",
+    "panelBg": "rgb(16, 18, 22)"
+   },
+   {
+    "t": 581,
+    "canvasDisplay": "block",
+    "alpha": 6216,
+    "bbox": [
+     8,
+     95,
+     382,
+     116
+    ],
+    "canvasRect": [
+     8,
+     8,
+     374,
+     828
+    ],
+    "panel": [
+     8,
+     8,
+     374,
+     828
+    ],
+    "hostTag": "DIV",
+    "popupBg": "rgba(0, 0, 0, 0)",
+    "panelBg": "rgb(16, 18, 22)"
+   },
+   {
+    "t": 643,
+    "canvasDisplay": "block",
+    "alpha": 4905,
+    "bbox": [
+     8,
+     95,
+     377,
+     116
     ],
     "canvasRect": [
      8,
@@ -61715,24 +61924,40 @@
    ],
    "pixels": {
     "sampled": 1238688,
-    "count": 20628,
+    "count": 20268,
     "bboxCss": [
      14,
      107,
-     380,
+     377,
      128
     ],
     "bbox": [
      14,
      107,
-     380,
+     377,
      128
     ],
-    "bboxCenterX": 197,
+    "bboxCenterX": 195.5,
     "bboxCenterY": 117.5,
+    "centroidCss": [
+     194.91,
+     117.24
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 7662,
-    "outsideTargetPx": 12966,
+    "overlapTargetPx": 7416,
+    "overlapTargetRatio": 0.366,
+    "overlapRows": [
+     [
+      "-1001987654321",
+      12810
+     ],
+     [
+      "global",
+      7416
+     ]
+    ],
+    "dominantRowKey": "-1001987654321",
+    "outsideTargetPx": 12852,
     "outsidePanelPx": 0,
     "targetKey": "global",
     "targetRowRect": [
@@ -61743,10 +61968,9 @@
     ],
     "targetRowHeight": 51.78,
     "targetBottomGapPx": 2.33,
-    "nearestRowKey": "global",
-    "nearestRowGapPx": 2.33,
-    "activeRowKey": "global",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "global",
+    "bottomEdgeNearestGapPx": 2.33,
+    "targetRow": [
      15.39,
      63.39,
      374.61,
@@ -64768,7 +64992,7 @@
    ],
    "pixels": {
     "sampled": 389500,
-    "count": 6750,
+    "count": 6774,
     "bboxCss": [
      944.31,
      146.18,
@@ -64783,9 +65007,25 @@
     ],
     "bboxCenterX": 1128.71,
     "bboxCenterY": 153.78,
+    "centroidCss": [
+     1129.98,
+     152.66
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 2454,
-    "outsideTargetPx": 4296,
+    "overlapTargetPx": 2428,
+    "overlapTargetRatio": 0.358,
+    "overlapRows": [
+     [
+      "-1001987654321",
+      4284
+     ],
+     [
+      "global",
+      2428
+     ]
+    ],
+    "dominantRowKey": "-1001987654321",
+    "outsideTargetPx": 4346,
     "outsidePanelPx": 0,
     "targetKey": "global",
     "targetRowRect": [
@@ -64796,10 +65036,9 @@
     ],
     "targetRowHeight": 51.78,
     "targetBottomGapPx": 3.22,
-    "nearestRowKey": "global",
-    "nearestRowGapPx": 3.22,
-    "activeRowKey": "global",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "global",
+    "bottomEdgeNearestGapPx": 3.22,
+    "targetRow": [
      945.31,
      98.78,
      1310.53,
@@ -67784,7 +68023,7 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 5094,
+    "count": 4941,
     "bboxCss": [
      946.91,
      140.38,
@@ -67799,9 +68038,25 @@
     ],
     "bboxCenterX": 1129.91,
     "bboxCenterY": 152.38,
+    "centroidCss": [
+     1128.44,
+     151.53
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 2081,
-    "outsideTargetPx": 3013,
+    "overlapTargetPx": 2295,
+    "overlapTargetRatio": 0.464,
+    "overlapRows": [
+     [
+      "-1001987654321",
+      2640
+     ],
+     [
+      "global",
+      2295
+     ]
+    ],
+    "dominantRowKey": "-1001987654321",
+    "outsideTargetPx": 2646,
     "outsidePanelPx": 0,
     "targetKey": "global",
     "targetRowRect": [
@@ -67812,10 +68067,9 @@
     ],
     "targetRowHeight": 51.78,
     "targetBottomGapPx": 1.82,
-    "nearestRowKey": "global",
-    "nearestRowGapPx": 1.82,
-    "activeRowKey": "global",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "global",
+    "bottomEdgeNearestGapPx": 1.82,
+    "targetRow": [
      945.31,
      98.78,
      1310.53,
@@ -67893,24 +68147,40 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 4959,
+    "count": 4905,
     "bboxCss": [
-     896.91,
-     209.38,
+     899.91,
+     206.38,
      1271.91,
      233.38
     ],
     "bbox": [
-     896.91,
-     209.38,
+     899.91,
+     206.38,
      1271.91,
      233.38
     ],
-    "bboxCenterX": 1084.41,
-    "bboxCenterY": 221.38,
+    "bboxCenterX": 1085.91,
+    "bboxCenterY": 219.88,
+    "centroidCss": [
+     1089.63,
+     219.51
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 2034,
-    "outsideTargetPx": 2925,
+    "overlapTargetPx": 2019,
+    "overlapTargetRatio": 0.412,
+    "overlapRows": [
+     [
+      "-1001987654401",
+      2871
+     ],
+     [
+      "-1001987654322",
+      2019
+     ]
+    ],
+    "dominantRowKey": "-1001987654401",
+    "outsideTargetPx": 2886,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654322",
     "targetRowRect": [
@@ -67920,11 +68190,10 @@
      218.12
     ],
     "targetRowHeight": 33.78,
-    "targetBottomGapPx": 3.26,
-    "nearestRowKey": "-1001987654322",
-    "nearestRowGapPx": 3.26,
-    "activeRowKey": "-1001987654322",
-    "activeRowRect": [
+    "targetBottomGapPx": 1.76,
+    "bottomEdgeNearestRowKey": "-1001987654322",
+    "bottomEdgeNearestGapPx": 1.76,
+    "targetRow": [
      904.3,
      184.34,
      1269.52,
@@ -68002,24 +68271,40 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 5202,
+    "count": 4338,
     "bboxCss": [
-     896.91,
-     173.38,
-     1271.91,
-     200.38
+     902.91,
+     176.38,
+     1268.91,
+     197.38
     ],
     "bbox": [
-     896.91,
-     173.38,
-     1271.91,
-     200.38
+     902.91,
+     176.38,
+     1268.91,
+     197.38
     ],
-    "bboxCenterX": 1084.41,
+    "bboxCenterX": 1085.91,
     "bboxCenterY": 186.88,
+    "centroidCss": [
+     1087.21,
+     185.32
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 1932,
-    "outsideTargetPx": 3270,
+    "overlapTargetPx": 1760,
+    "overlapTargetRatio": 0.406,
+    "overlapRows": [
+     [
+      "-1001987654322",
+      2566
+     ],
+     [
+      "-1001987654321",
+      1760
+     ]
+    ],
+    "dominantRowKey": "-1001987654322",
+    "outsideTargetPx": 2578,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654321",
     "targetRowRect": [
@@ -68030,10 +68315,9 @@
     ],
     "targetRowHeight": 33.78,
     "targetBottomGapPx": 2.54,
-    "nearestRowKey": "-1001987654321",
-    "nearestRowGapPx": 2.54,
-    "activeRowKey": "-1001987654321",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "-1001987654321",
+    "bottomEdgeNearestGapPx": 2.54,
+    "targetRow": [
      904.3,
      150.56,
      1269.52,
@@ -68111,24 +68395,40 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 5094,
+    "count": 4734,
     "bboxCss": [
      896.91,
      206.38,
-     1268.91,
+     1271.91,
      233.38
     ],
     "bbox": [
      896.91,
      206.38,
-     1268.91,
+     1271.91,
      233.38
     ],
-    "bboxCenterX": 1082.91,
+    "bboxCenterX": 1084.41,
     "bboxCenterY": 219.88,
+    "centroidCss": [
+     1088.57,
+     217.79
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 2043,
-    "outsideTargetPx": 3051,
+    "overlapTargetPx": 2481,
+    "overlapTargetRatio": 0.524,
+    "overlapRows": [
+     [
+      "-1001987654322",
+      2481
+     ],
+     [
+      "-1001987654401",
+      2217
+     ]
+    ],
+    "dominantRowKey": "-1001987654322",
+    "outsideTargetPx": 2253,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654322",
     "targetRowRect": [
@@ -68139,10 +68439,9 @@
     ],
     "targetRowHeight": 33.78,
     "targetBottomGapPx": 1.76,
-    "nearestRowKey": "-1001987654322",
-    "nearestRowGapPx": 1.76,
-    "activeRowKey": "-1001987654322",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "-1001987654322",
+    "bottomEdgeNearestGapPx": 1.76,
+    "targetRow": [
      904.3,
      184.34,
      1269.52,
@@ -68223,24 +68522,40 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 4986,
+    "count": 4941,
     "bboxCss": [
-     908.91,
-     239.38,
-     1268.91,
+     899.91,
+     242.38,
+     1274.91,
      266.38
     ],
     "bbox": [
-     908.91,
-     239.38,
-     1268.91,
+     899.91,
+     242.38,
+     1274.91,
      266.38
     ],
-    "bboxCenterX": 1088.91,
-    "bboxCenterY": 252.88,
+    "bboxCenterX": 1087.41,
+    "bboxCenterY": 254.38,
+    "centroidCss": [
+     1088.9,
+     252.32
+    ],
     "lowerHalf": 0,
-    "overlapTargetPx": 2133,
-    "outsideTargetPx": 2853,
+    "overlapTargetPx": 2427,
+    "overlapTargetRatio": 0.491,
+    "overlapRows": [
+     [
+      "-1001987654402",
+      2484
+     ],
+     [
+      "-1001987654401",
+      2427
+     ]
+    ],
+    "dominantRowKey": "-1001987654402",
+    "outsideTargetPx": 2514,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654401",
     "targetRowRect": [
@@ -68250,11 +68565,10 @@
      251.91
     ],
     "targetRowHeight": 33.78,
-    "targetBottomGapPx": 0.97,
-    "nearestRowKey": "-1001987654401",
-    "nearestRowGapPx": 0.97,
-    "activeRowKey": "-1001987654401",
-    "activeRowRect": [
+    "targetBottomGapPx": 2.47,
+    "bottomEdgeNearestRowKey": "-1001987654401",
+    "bottomEdgeNearestGapPx": 2.47,
+    "targetRow": [
      904.3,
      218.13,
      1269.52,
@@ -68333,24 +68647,40 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 317680,
-    "count": 5058,
+    "count": 4698,
     "bboxCss": [
-     813.52,
+     819.52,
      512.38,
      1188.52,
-     539.38
+     536.38
     ],
     "bbox": [
-     813.52,
+     819.52,
      512.38,
      1188.52,
-     539.38
+     536.38
     ],
-    "bboxCenterX": 1001.02,
-    "bboxCenterY": 525.88,
-    "lowerHalf": 5058,
-    "overlapTargetPx": 2130,
-    "outsideTargetPx": 2928,
+    "bboxCenterX": 1004.02,
+    "bboxCenterY": 524.38,
+    "centroidCss": [
+     994.2,
+     523.42
+    ],
+    "lowerHalf": 4698,
+    "overlapTargetPx": 1917,
+    "overlapTargetRatio": 0.408,
+    "overlapRows": [
+     [
+      "-1001987654411",
+      2772
+     ],
+     [
+      "-1001987654410",
+      1917
+     ]
+    ],
+    "dominantRowKey": "-1001987654411",
+    "outsideTargetPx": 2781,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654410",
     "targetRowRect": [
@@ -68360,11 +68690,10 @@
      522.16
     ],
     "targetRowHeight": 33.78,
-    "targetBottomGapPx": 3.72,
-    "nearestRowKey": "-1001987654410",
-    "nearestRowGapPx": 3.72,
-    "activeRowKey": "-1001987654410",
-    "activeRowRect": [
+    "targetBottomGapPx": 2.22,
+    "bottomEdgeNearestRowKey": "-1001987654410",
+    "bottomEdgeNearestGapPx": 2.22,
+    "targetRow": [
      817.91,
      488.38,
      1183.13,
@@ -68390,7 +68719,7 @@
     "-1001987654410"
    ],
    "unselectedActiveKeys": [],
-   "focusKey": "",
+   "focusKey": "-1001987654410",
    "hoveredKey": null,
    "domActiveKey": "-1001987654410",
    "domActiveRect": [
@@ -68419,7 +68748,7 @@
     "chatId": "-1001987654410",
     "scopeOpen": true,
     "scopeSearch": "Рабочий чат 10",
-    "scopeFocus": 11
+    "scopeFocus": 1
    }
   },
   "chat10_filter_hover_1440": {
@@ -68434,7 +68763,7 @@
     "-1001987654410"
    ],
    "unselectedActiveKeys": [],
-   "focusKey": "",
+   "focusKey": "-1001987654410",
    "hoveredKey": "-1001987654410",
    "domActiveKey": "-1001987654410",
    "domActiveRect": [
@@ -68460,24 +68789,36 @@
    "placement": "bottom",
    "pixels": {
     "sampled": 52440,
-    "count": 3834,
+    "count": 3870,
     "bboxCss": [
-     816.52,
+     819.52,
      173.38,
-     1182.52,
+     1176.52,
      191.38
     ],
     "bbox": [
-     816.52,
+     819.52,
      173.38,
-     1182.52,
+     1176.52,
      191.38
     ],
-    "bboxCenterX": 999.52,
+    "bboxCenterX": 998.02,
     "bboxCenterY": 182.38,
-    "lowerHalf": 3834,
-    "overlapTargetPx": 1803,
-    "outsideTargetPx": 2031,
+    "centroidCss": [
+     996.2,
+     184.36
+    ],
+    "lowerHalf": 3870,
+    "overlapTargetPx": 1749,
+    "overlapTargetRatio": 0.452,
+    "overlapRows": [
+     [
+      "-1001987654410",
+      1749
+     ]
+    ],
+    "dominantRowKey": "-1001987654410",
+    "outsideTargetPx": 2121,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654410",
     "targetRowRect": [
@@ -68488,10 +68829,9 @@
     ],
     "targetRowHeight": 33.78,
     "targetBottomGapPx": 1.96,
-    "nearestRowKey": "-1001987654410",
-    "nearestRowGapPx": 1.96,
-    "activeRowKey": "-1001987654410",
-    "activeRowRect": [
+    "bottomEdgeNearestRowKey": "-1001987654410",
+    "bottomEdgeNearestGapPx": 1.96,
+    "targetRow": [
      817.91,
      150.56,
      1183.13,
@@ -68502,6 +68842,532 @@
     "chatId": "-1001987654410",
     "scopeOpen": true,
     "scopeSearch": "Рабочий чат 10",
+    "scopeFocus": 1
+   }
+  },
+  "chat10_filter_cleared_1440": {
+   "selectedKey": "-1001987654410",
+   "selectedRect": [
+    817.91,
+    488.38,
+    365.22,
+    33.78
+   ],
+   "activeClassKeys": [
+    "-1001987654410"
+   ],
+   "unselectedActiveKeys": [],
+   "focusKey": "-1001987654410",
+   "hoveredKey": null,
+   "domActiveKey": "-1001987654410",
+   "domActiveRect": [
+    817.91,
+    488.38,
+    365.22,
+    33.78
+   ],
+   "effectActiveKey": "-1001987654410",
+   "rowsKeys": [
+    "global",
+    "-1001987654321",
+    "-1001987654322",
+    "-1001987654401",
+    "-1001987654402",
+    "-1001987654403",
+    "-1001987654404",
+    "-1001987654405",
+    "-1001987654407",
+    "-1001987654408",
+    "-1001987654409",
+    "-1001987654410",
+    "-1001987654411",
+    "-1001987654413",
+    "-1001987654414",
+    "-1001987654415",
+    "-1001987654416",
+    "-1001987654417",
+    "-1001987654419",
+    "-1001987654420",
+    "-1001987654421",
+    "-1001987654422",
+    "-1001987654423",
+    "5885953495",
+    "-1001987654406",
+    "-1001987654412",
+    "-1001987654418",
+    "-1001987654424"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 28,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "none",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {},
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "",
+    "scopeFocus": 11
+   }
+  },
+  "chat10_filter_broad_1440": {
+   "selectedKey": "-1001987654410",
+   "selectedRect": [
+    817.91,
+    420.81,
+    365.22,
+    33.78
+   ],
+   "activeClassKeys": [
+    "-1001987654410"
+   ],
+   "unselectedActiveKeys": [],
+   "focusKey": "-1001987654410",
+   "hoveredKey": null,
+   "domActiveKey": "-1001987654410",
+   "domActiveRect": [
+    817.91,
+    420.81,
+    365.22,
+    33.78
+   ],
+   "effectActiveKey": "-1001987654410",
+   "rowsKeys": [
+    "global",
+    "-1001987654401",
+    "-1001987654402",
+    "-1001987654403",
+    "-1001987654404",
+    "-1001987654405",
+    "-1001987654407",
+    "-1001987654408",
+    "-1001987654409",
+    "-1001987654410",
+    "-1001987654411",
+    "-1001987654413",
+    "-1001987654414",
+    "-1001987654415",
+    "-1001987654416",
+    "-1001987654417",
+    "-1001987654419",
+    "-1001987654420",
+    "-1001987654421",
+    "-1001987654422",
+    "-1001987654423",
+    "-1001987654406",
+    "-1001987654412",
+    "-1001987654418",
+    "-1001987654424"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 25,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "none",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {},
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "Рабочий чат",
+    "scopeFocus": 9
+   }
+  },
+  "chat10_filter_broad_hover_1440": {
+   "selectedKey": "-1001987654410",
+   "selectedRect": [
+    817.91,
+    420.81,
+    365.22,
+    33.78
+   ],
+   "activeClassKeys": [
+    "-1001987654410"
+   ],
+   "unselectedActiveKeys": [],
+   "focusKey": "-1001987654410",
+   "hoveredKey": "-1001987654410",
+   "domActiveKey": "-1001987654410",
+   "domActiveRect": [
+    817.91,
+    420.81,
+    365.22,
+    33.78
+   ],
+   "effectActiveKey": "-1001987654410",
+   "rowsKeys": [
+    "global",
+    "-1001987654401",
+    "-1001987654402",
+    "-1001987654403",
+    "-1001987654404",
+    "-1001987654405",
+    "-1001987654407",
+    "-1001987654408",
+    "-1001987654409",
+    "-1001987654410",
+    "-1001987654411",
+    "-1001987654413",
+    "-1001987654414",
+    "-1001987654415",
+    "-1001987654416",
+    "-1001987654417",
+    "-1001987654419",
+    "-1001987654420",
+    "-1001987654421",
+    "-1001987654422",
+    "-1001987654423",
+    "-1001987654406",
+    "-1001987654412",
+    "-1001987654418",
+    "-1001987654424"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 25,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "block",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {
+    "sampled": 317680,
+    "count": 4608,
+    "bboxCss": [
+     813.52,
+     443.38,
+     1182.52,
+     470.38
+    ],
+    "bbox": [
+     813.52,
+     443.38,
+     1182.52,
+     470.38
+    ],
+    "bboxCenterX": 998.02,
+    "bboxCenterY": 456.88,
+    "centroidCss": [
+     994.07,
+     455.18
+    ],
+    "lowerHalf": 0,
+    "overlapTargetPx": 2244,
+    "overlapTargetRatio": 0.487,
+    "overlapRows": [
+     [
+      "-1001987654411",
+      2343
+     ],
+     [
+      "-1001987654410",
+      2244
+     ]
+    ],
+    "dominantRowKey": "-1001987654411",
+    "outsideTargetPx": 2364,
+    "outsidePanelPx": 0,
+    "targetKey": "-1001987654410",
+    "targetRowRect": [
+     817.91,
+     420.81,
+     1183.13,
+     454.59000000000003
+    ],
+    "targetRowHeight": 33.78,
+    "targetBottomGapPx": 2.29,
+    "bottomEdgeNearestRowKey": "-1001987654410",
+    "bottomEdgeNearestGapPx": 2.29,
+    "targetRow": [
+     817.91,
+     420.81,
+     1183.13,
+     454.59000000000003
+    ]
+   },
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "Рабочий чат",
+    "scopeFocus": 9
+   }
+  },
+  "chat10_filter_broad_keyboard_1440": {
+   "selectedKey": "-1001987654410",
+   "selectedRect": [
+    817.91,
+    420.81,
+    365.22,
+    33.78
+   ],
+   "activeClassKeys": [
+    "-1001987654410",
+    "-1001987654411"
+   ],
+   "unselectedActiveKeys": [
+    "-1001987654411"
+   ],
+   "focusKey": "-1001987654411",
+   "hoveredKey": null,
+   "domActiveKey": "-1001987654411",
+   "domActiveRect": [
+    817.91,
+    454.59,
+    365.22,
+    33.78
+   ],
+   "effectActiveKey": "-1001987654411",
+   "rowsKeys": [
+    "global",
+    "-1001987654401",
+    "-1001987654402",
+    "-1001987654403",
+    "-1001987654404",
+    "-1001987654405",
+    "-1001987654407",
+    "-1001987654408",
+    "-1001987654409",
+    "-1001987654410",
+    "-1001987654411",
+    "-1001987654413",
+    "-1001987654414",
+    "-1001987654415",
+    "-1001987654416",
+    "-1001987654417",
+    "-1001987654419",
+    "-1001987654420",
+    "-1001987654421",
+    "-1001987654422",
+    "-1001987654423",
+    "-1001987654406",
+    "-1001987654412",
+    "-1001987654418",
+    "-1001987654424"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 25,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "block",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {
+    "sampled": 317680,
+    "count": 4818,
+    "bboxCss": [
+     822.52,
+     476.38,
+     1190.52,
+     503.38
+    ],
+    "bbox": [
+     822.52,
+     476.38,
+     1190.52,
+     503.38
+    ],
+    "bboxCenterX": 1006.52,
+    "bboxCenterY": 489.88,
+    "centroidCss": [
+     1002.09,
+     488.47
+    ],
+    "lowerHalf": 4818,
+    "overlapTargetPx": 2259,
+    "overlapTargetRatio": 0.469,
+    "overlapRows": [
+     [
+      "-1001987654411",
+      2259
+     ],
+     [
+      "-1001987654413",
+      2205
+     ]
+    ],
+    "dominantRowKey": "-1001987654411",
+    "outsideTargetPx": 2559,
+    "outsidePanelPx": 0,
+    "targetKey": "-1001987654411",
+    "targetRowRect": [
+     817.91,
+     454.59,
+     1183.13,
+     488.37
+    ],
+    "targetRowHeight": 33.78,
+    "targetBottomGapPx": 1.51,
+    "bottomEdgeNearestRowKey": "-1001987654411",
+    "bottomEdgeNearestGapPx": 1.51,
+    "targetRow": [
+     817.91,
+     454.59,
+     1183.13,
+     488.37
+    ]
+   },
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "Рабочий чат",
+    "scopeFocus": 10
+   },
+   "focusKeyExpected": "-1001987654411"
+  },
+  "chat10_filter_hidden_selected_1440": {
+   "selectedKey": null,
+   "selectedRect": null,
+   "activeClassKeys": [
+    "global"
+   ],
+   "unselectedActiveKeys": [
+    "global"
+   ],
+   "focusKey": "global",
+   "hoveredKey": null,
+   "domActiveKey": "global",
+   "domActiveRect": [
+    817.91,
+    98.78,
+    365.22,
+    51.78
+   ],
+   "effectActiveKey": "global",
+   "rowsKeys": [
+    "global",
+    "-1001987654420"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 2,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "none",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {},
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "Рабочий чат 20",
+    "scopeFocus": 0
+   }
+  },
+  "chat10_filter_restored_1440": {
+   "selectedKey": "-1001987654410",
+   "selectedRect": [
+    817.91,
+    488.38,
+    365.22,
+    33.78
+   ],
+   "activeClassKeys": [
+    "-1001987654410"
+   ],
+   "unselectedActiveKeys": [],
+   "focusKey": "-1001987654410",
+   "hoveredKey": null,
+   "domActiveKey": "-1001987654410",
+   "domActiveRect": [
+    817.91,
+    488.38,
+    365.22,
+    33.78
+   ],
+   "effectActiveKey": "-1001987654410",
+   "rowsKeys": [
+    "global",
+    "-1001987654321",
+    "-1001987654322",
+    "-1001987654401",
+    "-1001987654402",
+    "-1001987654403",
+    "-1001987654404",
+    "-1001987654405",
+    "-1001987654407",
+    "-1001987654408",
+    "-1001987654409",
+    "-1001987654410",
+    "-1001987654411",
+    "-1001987654413",
+    "-1001987654414",
+    "-1001987654415",
+    "-1001987654416",
+    "-1001987654417",
+    "-1001987654419",
+    "-1001987654420",
+    "-1001987654421",
+    "-1001987654422",
+    "-1001987654423",
+    "5885953495",
+    "-1001987654406",
+    "-1001987654412",
+    "-1001987654418",
+    "-1001987654424"
+   ],
+   "keySetsEqual": true,
+   "rowsCount": 28,
+   "emptyVisible": false,
+   "panelBgAlpha": 1,
+   "panelEffectDiff": 0.01,
+   "maxRowDiff": 0.03,
+   "maxTitleDiff": 0.05,
+   "canvasDisplay": "block",
+   "roots": 1,
+   "placement": "bottom",
+   "pixels": {
+    "sampled": 317680,
+    "count": 0,
+    "bboxCss": null,
+    "bbox": null,
+    "bboxCenterX": null,
+    "bboxCenterY": null,
+    "centroidCss": null,
+    "lowerHalf": 0,
+    "overlapTargetPx": 0,
+    "overlapTargetRatio": 0,
+    "overlapRows": [],
+    "dominantRowKey": null,
+    "outsideTargetPx": 0,
+    "outsidePanelPx": 0,
+    "targetKey": "-1001987654410",
+    "targetRowRect": [
+     817.91,
+     488.38,
+     1183.13,
+     522.16
+    ],
+    "targetRowHeight": 33.78,
+    "targetBottomGapPx": null,
+    "bottomEdgeNearestRowKey": null,
+    "bottomEdgeNearestGapPx": null,
+    "targetRow": [
+     817.91,
+     488.38,
+     1183.13,
+     522.16
+    ]
+   },
+   "vue": {
+    "chatId": "-1001987654410",
+    "scopeOpen": true,
+    "scopeSearch": "",
     "scopeFocus": 11
    }
   },
@@ -68570,24 +69436,40 @@
    "placement": "sheet",
    "pixels": {
     "sampled": 309672,
-    "count": 5751,
+    "count": 5841,
     "bboxCss": [
      14,
-     683,
-     377,
+     686,
+     380,
      713
     ],
     "bbox": [
      14,
-     683,
-     377,
+     686,
+     380,
      713
     ],
-    "bboxCenterX": 195.5,
-    "bboxCenterY": 698,
-    "lowerHalf": 5751,
-    "overlapTargetPx": 2810,
-    "outsideTargetPx": 2941,
+    "bboxCenterX": 197,
+    "bboxCenterY": 699.5,
+    "centroidCss": [
+     194.42,
+     697.44
+    ],
+    "lowerHalf": 5841,
+    "overlapTargetPx": 2581,
+    "overlapTargetRatio": 0.442,
+    "overlapRows": [
+     [
+      "-1001987654411",
+      3233
+     ],
+     [
+      "-1001987654410",
+      2581
+     ]
+    ],
+    "dominantRowKey": "-1001987654411",
+    "outsideTargetPx": 3260,
     "outsidePanelPx": 0,
     "targetKey": "-1001987654410",
     "targetRowRect": [
@@ -68597,11 +69479,10 @@
      696.1999999999999
     ],
     "targetRowHeight": 54.78,
-    "targetBottomGapPx": 1.8,
-    "nearestRowKey": "-1001987654410",
-    "nearestRowGapPx": 1.8,
-    "activeRowKey": "-1001987654410",
-    "activeRowRect": [
+    "targetBottomGapPx": 3.3,
+    "bottomEdgeNearestRowKey": "-1001987654410",
+    "bottomEdgeNearestGapPx": 3.3,
+    "targetRow": [
      15.39,
      641.42,
      374.61,
@@ -68643,7 +69524,7 @@
      "chatId": "-1001987654321",
      "scopeOpen": true,
      "scopeSearch": "нет-такого-чата",
-     "scopeFocus": 0
+     "scopeFocus": -1
     }
    },
    "restored": {

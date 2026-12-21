@@ -1,9 +1,9 @@
-R05-FX test summary (candidate after B1 fix)
+R05-FX test summary (candidate after B2 filter stable focus fix)
 JS: 29/29 PASS (raw/js_tests.txt)
 Python scope_selector_round1025: 21 passed
 Provenance: PROVENANCE_R05_FX_OK True (raw/provenance_verify.txt)
-R04 Playwright: 2 + 3 = 5 passed separately (raw/r04_pytest.txt); combined had transient load timeout
-Select render probe after: 30/30 checks true (raw/after_fx_select.json)
-Scroll render probe after: 16/16 checks true (raw/after_fx_scroll.json)
+R04 Playwright: test_r04_01 2 passed + test_r04_06 3 passed = 5 passed (raw/r04_pytest.txt)
+Select render probe after: 34/34 checks true (raw/after_fx_select.json)
+Select render probe before: 20/34 false including B1/B2 selected-filter checks (raw/before_fx_select.json)
+Scroll render probe after: 16/16 checks true (raw/after_fx_scroll.json); before: 1/16 false theme_change_invalidates
 Palette/modal cleanup check: ok=true (raw/palette_modal_check.json)
-B1 selected/reopen geometry: raw/after_fx_select.json selectionCases

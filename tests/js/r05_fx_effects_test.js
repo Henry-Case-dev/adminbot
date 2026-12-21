@@ -175,13 +175,81 @@ assert.ok(CONSOLE_SRC.indexOf("panel.addEventListener('pointermove'") >= 0 &&
   /removeScopeWatchers[\s\S]{0,1700}onPanelKeyDown/.test(CONSOLE_SRC) &&
   /removeScopeWatchers[\s\S]{0,1900}onAnyScroll/.test(CONSOLE_SRC),
   'FX-02 hover/keyboard/scroll/resize/visualViewport continue after 800ms watcher window; cleanup removes all');
-assert.ok(APP.indexOf("this.scopeFocus = selIdx >= 0 ? selIdx : 0;") >= 0 &&
-  APP.indexOf("if (this.isScopeSelected(opts[oi])) { selIdx = oi; break; }") >= 0 &&
-  APP.indexOf("if (!(cur >= 0 && cur < n)) {") >= 0 &&
-  /data-scope-focus-key="scopeOptions\[scopeFocus\] \? scopeOptions\[scopeFocus\]\.key : ''"/.test(INDEX) &&
+assert.ok(APP.indexOf('scopeFocusKey:') >= 0 &&
+  APP.indexOf('_normalizeScopeFocus: function (resetToSelected)') >= 0 &&
+  APP.indexOf("scopeSearch: function () {") >= 0 &&
+  APP.indexOf("scopeOptions: function () {") >= 0 &&
+  APP.indexOf("this.scopeFocusKey = opts[idx] ? String(opts[idx].key) : '';") >= 0 &&
+  APP.indexOf("this.scopeFocusKey = opts[next] ? String(opts[next].key) : '';") >= 0 &&
+  APP.indexOf("if (this.scopeOpen && this.scopeFocusKey) {") >= 0 &&
+  /data-scope-focus-key="scopeFocusKey"/.test(INDEX) &&
+  /:class="\{ active: isScopeSelected\(o\) \|\| \(scopeFocus === idx && scopeFocusKey === o\.key\) \}"/.test(INDEX) &&
   CONSOLE_SRC.indexOf("var focusKey = panel.getAttribute('data-scope-focus-key');") >= 0 &&
-  CONSOLE_SRC.indexOf("eff.root.setAttribute('data-scope-active-key',") >= 0,
-  'FX-02 selected scope starts keyboard focus/stable focus key on the chosen chat, not index 0');
+  CONSOLE_SRC.indexOf("eff.root.setAttribute('data-scope-active-key',") >= 0 &&
+  CONSOLE_SRC.indexOf("eff.onPanelInput = function () {") >= 0 &&
+  CONSOLE_SRC.indexOf("panel.addEventListener('input', eff.onPanelInput") >= 0,
+  'FX-02 stable keyed scope focus: selected/visible normalization, single active row, input clears hover');
+{
+  const normStart = APP.indexOf('      _normalizeScopeFocus: function (resetToSelected) {');
+  const normEnd = APP.indexOf('      // ═══ T-1127', normStart);
+  const moveStart = APP.indexOf('      scopeMove: function (delta) {');
+  const moveEnd = APP.indexOf('      pickScope: function (o) {', moveStart);
+  assert.ok(normStart >= 0 && normEnd > normStart && moveStart >= 0 && moveEnd > moveStart,
+    'focus normalization and navigation methods are extractable');
+  const normSrc = APP.slice(normStart, normEnd).trim().replace(/,$/, '');
+  const moveSrc = APP.slice(moveStart, moveEnd).trim().replace(/,$/, '');
+  const box = {};
+  vm.createContext(box);
+  vm.runInContext('this.__m = { ' + normSrc + ', ' + moveSrc + ' };', box);
+  const mk = (keys) => keys.map((key) => ({ key }));
+  const ctx = {
+    scopeOpen: true, scopeOptions: mk(['global', '-1001987654321', '-1001987654410', '-1001987654413']),
+    scopeFocus: -1, scopeFocusKey: '', selectedKey: '-1001987654410', picked: [], toggled: false,
+    isScopeSelected(o) { return o.key === this.selectedKey; },
+    pickScope(o) { this.picked.push(o.key); },
+    toggleScope() { this.toggled = true; }
+  };
+  ctx._normalizeScopeFocus = box.__m._normalizeScopeFocus;
+  ctx.scopeMove = box.__m.scopeMove;
+  ctx.scopePickFocused = box.__m.scopePickFocused;
+  const activeKeys = () => ctx.scopeOptions.filter((o, i) =>
+    ctx.isScopeSelected(o) || (ctx.scopeFocus === i && ctx.scopeFocusKey === o.key)).map((o) => o.key);
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, '-1001987654410', 'open focuses selected stable key');
+  assert.deepStrictEqual(activeKeys(), ['-1001987654410'], 'single active selected row');
+  // Broad filter keeps selected visible among 25 rows; stale full-list index 11 must not point to chat13.
+  ctx.scopeOptions = mk(['global', '-1001987654410', '-1001987654413']);
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, '-1001987654410', 'broad filter keeps focus on selected stable key');
+  assert.deepStrictEqual(activeKeys(), ['-1001987654410'], 'broad filter has one active selected row');
+  // Narrow 2-row filter also keeps key valid (previously empty because stale index out of range).
+  ctx.scopeOptions = mk(['global', '-1001987654410']);
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, '-1001987654410', 'narrow filter where selected visible keeps focus key');
+  // Filter hides selected: normalize to first visible row, never an unrelated stale index.
+  ctx.scopeOptions = mk(['global', '-1001987654413']);
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, 'global', 'filter hiding selected falls back to first visible row');
+  assert.deepStrictEqual(activeKeys(), ['global'], 'only first visible row is active when selected hidden');
+  // Expand/clear restores selected key.
+  ctx.scopeOptions = mk(['global', '-1001987654321', '-1001987654410', '-1001987654413']);
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, '-1001987654410', 'clear/expand restores selected focus key');
+  // Explicit keyboard navigation updates key and Enter picks that stable key.
+  ctx.scopeMove(1);
+  assert.strictEqual(ctx.scopeFocusKey, '-1001987654413', 'arrow navigation updates focus by stable key');
+  ctx.scopePickFocused();
+  assert.deepStrictEqual(ctx.picked, ['-1001987654413'], 'Enter uses focused key');
+  ctx.picked = [];
+  ctx._normalizeScopeFocus(true);
+  ctx.scopePickFocused();
+  assert.deepStrictEqual(ctx.picked, ['-1001987654410'], 'Enter uses normalized selected key');
+  // Empty list has no focus key.
+  ctx.scopeOptions = [];
+  ctx._normalizeScopeFocus(true);
+  assert.strictEqual(ctx.scopeFocusKey, '', 'empty filter has no focus key');
+  assert.strictEqual(ctx.scopeFocus, -1, 'empty filter has no focus index');
+}
 {
   const arStart = CONSOLE_SRC.indexOf('    function scopeActiveRow(snap, hoverKey) {');
   const arEnd = CONSOLE_SRC.indexOf('    function scopeRowFocusRect(snap, row) {', arStart);
@@ -224,7 +292,7 @@ assert.ok(CONSOLE_SRC.indexOf('copyScopePopupStyle') >= 0 &&
   CONSOLE_SRC.indexOf('pop.style.boxShadow = \'none\'') >= 0,
   'FX-02 decorative layer cannot copy a second frame/backdrop');
 assert.ok(/openPalette: function \(seed, invoker\) \{[\s\S]{0,260}if \(this\.scopeOpen\) this\.closeScope\(\);/.test(APP) &&
-  /openConnectionEditor: function \(conn, ev\) \{[\s\S]{0,160}if \(this\.scopeOpen\) \{ this\.scopeOpen = false; this\.scopeFocus = -1; \}/.test(APP),
+  /openConnectionEditor: function \(conn, ev\) \{[\s\S]{0,260}if \(this\.scopeOpen\) \{[\s\S]{0,160}this\.scopeFocusKey = '';[\s\S]{0,80}\}/.test(APP),
   'FX-02 palette/modal opening closes a scope portal instead of stacking under overlay');
 assert.ok(APP.indexOf('_onScopeOutside') >= 0 &&
   APP.indexOf("document.addEventListener('pointerdown', _onScopeOutside, true)") >= 0 &&
