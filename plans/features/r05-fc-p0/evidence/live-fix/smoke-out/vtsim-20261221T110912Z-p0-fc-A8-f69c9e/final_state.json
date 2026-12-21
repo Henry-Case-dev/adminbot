@@ -1,0 +1,95 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 5,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 1802,
+      "text": "<b>Подтверждается</b>\n\n• Ракета стартовала сегодня — подтверждается частично (источники расходятся): <a href=\"https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/blogs/missions/2022/11/16/artemis-i-liftoff\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-5\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-detail/amf-nhq202211160015\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/artemis-i-launch-6\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://spectam.com/sky/space-missions/artemis-1\">spectam.com</a> — пересказ, <a href=\"https://www.flickr.com/photos/nasacommons/52504289825\">flickr.com</a> — пересказ, <a href=\"https://spaceagechronicle.com/a-new-era-of-space-exploration-dawns-with-artemis-i-liftoff\">spaceagechronicle.com</a> — пересказ, <a href=\"https://www.nasa.gov/gallery/artemis-i\">nasa.gov</a> — первоисточник, <a href=\"https://www.spacevoyaging.com/artemis-i-is-finally-flying\">spacevoyaging.com</a> — пересказ, <a href=\"https://www.engadget.com/how-to-watch-nasa-artemis-1-moon-launch-113048363.html\">engadget.com</a> — пересказ, <a href=\"https://abcnews.com/Technology/live-updates/artemis-1-launch?id=88941570&amp;entryId=89072645\">abcnews.com</a> — пересказ, <a href=\"https://abcnews.com/Technology/artemis-launch-attempt-set-tuesday-hurricane-delay-plans/story?id=90378198\">abcnews.com</a> — пересказ, <a href=\"https://science.nasa.gov/svs/nasa-interview-opportunity-artemis-i-mission-preparing-for-sept-27-launch\">science.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/press-release/nasa-sets-new-coverage-for-artemis-i-moon-mission-launch\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://www.nasa.gov/image-article/orion-spacecraft-joins-artemis-i-moon-rocket-kennedy\">nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство\n• Исходное сообщение NASA: https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/ — подтверждается\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "NASA",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "nasa"
+    },
+    {
+      "first_name": "Автор перепоста",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7102,
+      "username": "reposter1802"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797851352
+}

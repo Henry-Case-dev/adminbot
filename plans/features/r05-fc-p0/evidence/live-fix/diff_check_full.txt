@@ -1,0 +1,16 @@
+services/factcheck_orchestrator.py
+services/factcheck_planner.py
+services/factcheck_renderer.py
+services/factcheck_semantics.py
+services/factcheck_service.py
+services/prompt_registry.py
+services/system2_handoff.py
+services/temporal_factcheck.py
+tests/test_asap_fc_voice01_verbalizer.py
+tests/test_evol_fc_evidence_style.py
+tests/test_expression_isolation_followup.py
+tests/test_factcheck_fc_r1_fix.py
+tests/test_fc_backend_corrective.py
+tests/test_p0_fc_live_fix.py
+tests/test_p0_prompts_core.py
+tests/test_r05_fc_factcheck.py

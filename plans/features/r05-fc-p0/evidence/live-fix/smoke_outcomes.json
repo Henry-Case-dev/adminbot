@@ -1,0 +1,562 @@
+[
+  {
+    "smoke": "smoke1",
+    "case_id": "A1",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "mixed",
+    "temporal_status": "current",
+    "visible_text": "Подтверждается частично\n\n• Юрий Гагарин первым облетел Землю в космосе в 1961 году — подтверждается частично (источники расходятся): kprf.ru — пересказ, kprf.ru — пересказ, kprf.ru — пересказ, giport.ru — пересказ, dumaikids.ru — пересказ, dumaikids.ru — пересказ, belta.by — пересказ, science.mail.ru — пересказ, авторская интерпретация — не прямое доказательство, science.mail.ru — пересказ, авторская интерпретация — не прямое доказательство, nasledie.pravda.ru — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "tool",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 8,
+    "evidence_total": 15
+  },
+  {
+    "smoke": "smoke1",
+    "case_id": "A2",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "refuted",
+    "temporal_status": "current",
+    "visible_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): ru.alegsaonline.com — пересказ, ru.alegsaonline.com — пересказ, rus.lb.ua — пересказ, newsru.co.il — пересказ, snob.ru — пересказ, loveopium.ru — пересказ, nssdc.gsfc.nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 12,
+    "evidence_total": 15
+  },
+  {
+    "smoke": "smoke1",
+    "case_id": "A5",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "mixed",
+    "temporal_status": "current",
+    "visible_text": "Подтверждается частично\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: peterburg.center — пересказ, авторская интерпретация — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ, thespaceway.info — пересказ, hi-news.ru — пересказ, overclockers.ru — пересказ, ria.ru — пересказ, ria.ru — пересказ, science.mail.ru — пересказ, science.mail.ru — пересказ, maestrovirtuale.com — пересказ, baike.baidu.com — пересказ, авторская интерпретация — не прямое доказательство, eg.ru — пересказ, focus.ua — пересказ, hi-news.ru — пересказ, авторская интерпретация — не прямое доказательство, moya-planeta.ru — пересказ, moya-planeta.ru — пересказ, hi-news.ru — пересказ, hi-news.ru — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): deti.mail.ru — пересказ, авторская интерпретация — не прямое доказательство\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 18,
+    "evidence_total": 19
+  },
+  {
+    "smoke": "smoke1",
+    "case_id": "A8",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "supported",
+    "temporal_status": "old_but_valid",
+    "visible_text": "Подтверждается\n\n• Ракета стартовала сегодня — подтверждается частично (источники расходятся): nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, spectam.com — пересказ, flickr.com — пересказ, spaceagechronicle.com — пересказ, nasa.gov — первоисточник, spacevoyaging.com — пересказ, engadget.com — пересказ, abcnews.com — пересказ, abcnews.com — пересказ, science.nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, nasa.gov — первоисточник, пресс-релиз — не прямое доказательство\n• Исходное сообщение NASA: https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/ — подтверждается\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize_repair",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 18,
+    "evidence_total": 19
+  },
+  {
+    "smoke": "smoke1",
+    "case_id": "A13",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "mixed",
+    "temporal_status": "current",
+    "visible_text": "Подтверждается частично\n\n• Операции с цифровыми валютами для недружественных нерезидентов приостановлены. — подтверждается частично (источники расходятся): 1prime.ru — пересказ, 1prime.ru — пересказ, cbr.ru — пересказ, пресс-релиз — не прямое доказательство, currenttime.tv — пересказ, klerk.ru — пересказ, readovka.news — пересказ, vedomosti.ru — пересказ, consultant.ru — пересказ, tks.ru — пересказ\n• Информация об этом опубликована на официальном сайте регулятора — Информация Банка России от 30 ноября 2026 г. — подтверждается\n• Заголовок информации Банка России от 30 ноября 2026 г.: «Банк России приостановил операции с цифровыми валютами и правами для недружественных нерезидентов». — подтверждается: storage.consultant.ru — пересказ\n• Публикация размещена по адресу https://www.garant.ru/news/2325398/ и датирована 30.11.2026. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• Найдены три независимых подтверждения события (Интерфакс, Ведомости, ГАРАНТ.РУ). — подтверждается частично (источники расходятся)",
+    "writer_verification_rejected": false,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "error",
+        "LLMBalanceError"
+      ]
+    ],
+    "evidence_opened": 10,
+    "evidence_total": 13
+  },
+  {
+    "smoke": "smoke1",
+    "case_id": "A14",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "factual_verdict": "insufficient_evidence",
+    "temporal_status": "current",
+    "visible_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "error",
+        "LLMBalanceError"
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 9,
+    "evidence_total": 11
+  },
+  {
+    "smoke": "smoke2",
+    "case_id": "A2",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "f063665bd2750aeb34dfbaaa86015b23ae8d4ec0",
+    "factual_verdict": "refuted",
+    "temporal_status": "old_but_valid",
+    "visible_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: bolshoyvopros.ru — пересказ, bolshoyvopros.ru — пересказ, habr.com — пересказ, uam.ru — исследование, пересказ, uam.ru — исследование, пересказ, 5-tv.ru — пересказ, ru.postposmo.com — пересказ, ru.postposmo.com — пересказ, nasledie.pravda.ru — пересказ, facebook.com — пересказ, yaplakal.com — пересказ, yaplakal.com — пересказ, baike.baidu.com — пересказ, baike.baidu.com — пересказ, tury.ru — пересказ, snob.ru — пересказ, snob.ru — пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ, nasa.gov — первоисточник, пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize_repair",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ]
+    ],
+    "evidence_opened": 17,
+    "evidence_total": 18
+  },
+  {
+    "smoke": "smoke3",
+    "case_id": "A2",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "b31f2d5f94f9969fef71a0bff965d25d0d92b481",
+    "factual_verdict": "refuted",
+    "temporal_status": "old_but_valid",
+    "visible_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: bolshoyvopros.ru — пересказ, bolshoyvopros.ru — пересказ, bolshoyvopros.ru — пересказ, ru.postposmo.com — пересказ, ru.postposmo.com — пересказ, surwiki.admsurgut.ru — пересказ, sud.ua — пересказ, kosmokid.ru — пересказ, info.wikireading.ru — пересказ, nasledie.pravda.ru — пересказ, yaplakal.com — пересказ, habr.com — пересказ, tury.ru — пересказ, sl.ceur.ru — пересказ, chat.aiacademy.me — пересказ\n• Автор прав в утверждении, что первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize_repair",
+        "error",
+        "LLMBalanceError"
+      ]
+    ],
+    "evidence_opened": 14,
+    "evidence_total": 16
+  },
+  {
+    "smoke": "smoke3",
+    "case_id": "A5",
+    "status": "completed",
+    "runner_verdict": "PASS",
+    "candidate_commit": "b31f2d5f94f9969fef71a0bff965d25d0d92b481",
+    "factual_verdict": "insufficient_evidence",
+    "temporal_status": "outdated",
+    "visible_text": "• Плутон исключили из Солнечной системы в 2006 году. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• С тех пор он вообще не планета — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "writer_verification_rejected": true,
+    "llm_steps": [
+      [
+        "generate",
+        "subject_resolve",
+        "ok",
+        null
+      ],
+      [
+        "generate_chat",
+        "stage1",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_assess_evidence",
+        "error",
+        "LLMBalanceError"
+      ],
+      [
+        "generate",
+        "temporal_verdict",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_validator",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "temporal_verbalize_repair",
+        "ok",
+        null
+      ],
+      [
+        "generate",
+        "semantic_verify_writer",
+        "error",
+        "LLMBalanceError"
+      ]
+    ],
+    "evidence_opened": 13,
+    "evidence_total": 15
+  },
+  {
+    "smoke": "smoke3",
+    "run_dir": "vtsim-20261221T122523Z-p0-fc-A8-4231d1",
+    "status": "incomplete_no_report"
+  }
+]

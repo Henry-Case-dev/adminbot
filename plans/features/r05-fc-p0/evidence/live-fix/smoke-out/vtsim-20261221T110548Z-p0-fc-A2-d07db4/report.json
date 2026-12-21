@@ -1,0 +1,1025 @@
+{
+  "case_id": "A2",
+  "run_id": "vtsim-20261221T110548Z-p0-fc-A2-d07db4",
+  "run_dir": "/tmp/p0-fc-livefix-gUIxjy/out/vtsim-20261221T110548Z-p0-fc-A2-d07db4",
+  "started_at": "2026-12-21T11:05:48.918914+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix-gUIxjy/code",
+    "commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix-gUIxjy/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix-gUIxjy/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T11:07:16.429088+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html\">rus.lb.ua</a> — пересказ, <a href=\"https://www.newsru.co.il/world/25aug2012/armstrong_601.html\">newsru.co.il</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html\">loveopium.ru</a> — пересказ, <a href=\"https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html\">nssdc.gsfc.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): ru.alegsaonline.com — пересказ, ru.alegsaonline.com — пересказ, rus.lb.ua — пересказ, newsru.co.il — пересказ, snob.ru — пересказ, loveopium.ru — пересказ, nssdc.gsfc.nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html\">rus.lb.ua</a> — пересказ, <a href=\"https://www.newsru.co.il/world/25aug2012/armstrong_601.html\">newsru.co.il</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html\">loveopium.ru</a> — пересказ, <a href=\"https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html\">nssdc.gsfc.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html\">rus.lb.ua</a> — пересказ, <a href=\"https://www.newsru.co.il/world/25aug2012/armstrong_601.html\">newsru.co.il</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html\">loveopium.ru</a> — пересказ, <a href=\"https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html\">nssdc.gsfc.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1201,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797851236,
+        "parent_message_ref": "tg:1201",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): ru.alegsaonline.com — пересказ, ru.alegsaonline.com — пересказ, rus.lb.ua — пересказ, newsru.co.il — пересказ, snob.ru — пересказ, loveopium.ru — пересказ, nssdc.gsfc.nasa.gov — первоисточник, пресс-релиз — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "0f8ce6d449b7263aa13dbc71d1751ad4062ac0082e9a0b034618fd0902efff28",
+        "correlation_id": "b5fe297280c04942b86f4cf979241488",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797851236
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-d924b24470144d87",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1201,
+      "target_revision": 1,
+      "target_content_hash": "f70750e2c65f31df7d4960ef0a973b6432713a2063a6980aedccc2ed28edecfd",
+      "claim_text": "Первым на Луну ступил Юрий Гагарин в 1969 году",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пересланный канал"
+      },
+      "origin_type": "channel",
+      "repost_received_at": 1797850548,
+      "original_published_at": 1797764148,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_origin",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797851150,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": -31536000,
+        "precision": "year",
+        "to": -31536000
+      },
+      "verdict_text": "Проверка неполная — ниже то, что уже установлено. Недостаточно подтверждено: Первым на Луну ступил Юрий Гагарин в 1969 году Дата оригинала: 20.12.2026. Проверялось на период 01.01.1969.",
+      "verdict_uncertainty": {
+        "basis": "сопоставление тезиса с evidence: совпадение только по году, подмена лица",
+        "summary": "Все релевантные источники единогласно называют первым человеком на Луне Нила Армстронга и датируют событие 20 июля 1969 года; ни один не приписывает первенство Гагарину. Цепочка происхождения: несколько независимых вторичных отчётов плюс первичное подтверждение NASA (NSSDCA) по дате/миссии. Гагарин 1961 года фигурирует только как первый в космическом полёте (контекст), о высадке на Луну — ни слова. Дата пересылки/сообщения в чате (21.12.2026) не влияет на исторический факт.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "temporal_fallback_mode",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "первый человек на Луне 1969 Apollo 11 Нил Армстронг",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Юрий Гагарин первый человек в космосе 12 апреля 1961 Восток-1, летал ли он на Луну",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Apollo 11 официальный сайт NASA пресс-релиз дата высадки на Луну 20 июля 1969",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797851236,
+      "updated_at": 1797851236,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://ru.alegsaonline.com/art/127484",
+      "support": "Нил Армстронг\n\nНил Олден Армстронг (5 августа 1930 г. - 25 августа 2012 г.) - американский астронавт и инженер, известный как первый человек, побывавший на Луне. 20 июля 1969 года Нил Армстронг и Базз Олдрин приземлились на Луну на небольшом космическом корабл…\n\nНил Олден Армстронг (5 августа 1930 г. - 25 августа 2012 г.) - американский астронавт и инженер, известный как первый человек, побывавший на Луне. 20 июля 1969 года Нил Армстронг и Базз Олдрин приземлились на Луну на небольшом космическом корабле, который был отправлен на Луну ракетой \"Сатурн V\". Миссия называлась \"Аполлон-11\". Они оба ходили по Луне, и миллионы людей смотрели и слышали это событие в прямом эфире.\n\nОн получил степень бакалавра авиационной техники в Университете Пердью и степень магистра авиакосмической техники в Университете Южной Калифорнии. В 1970 году он получил почетную докторскую степень в области инженерии в Университете Purdue. В 1971 году он стал профессором аэрокосмической техники в Университете Цинциннати. После окончания Университета Пердью (1955 год) он поступил на работу в Национальное управление по аэронавтике и исследованию космического пространства, известное тогда как Национальный консультативный комитет по аэронавтике, и служил гражданским летчиком-испытателем на авиабазе Эдвардс, Ланкастер, Калифорния.\n\nВ 2005 году получил почетную докторскую степень Университета Южной Калифорнии. 1 октября 2006 года газета \"Хьюстон Хроникл\" сообщила, что австралийский программист Питер Шенн Форд нашел недостающую букву \"а\" из знаменитых первых слов Армстронга на Луне. Форд сообщил, что он скачал аудиозапись с сайта НАСА и проанализировал ее с помощью программы для редактирования, изначально предназначенной для людей с нарушениями слуха. Армстронг, как говорят, был доволен обнаружением Фордом пропавшей буквы \"а\".\n\nГалерея изображений\n\n10 Изображения\n\nКарьера\n\nДо того, как стать астронавтом, Армстронг был призван на военно-морскую авиационную станцию Пенсакола во Флориде в 1949 году, прежде чем смог закончить обучение. Там в 20 лет он заработал крылья для своих пилотов, что сделало его самым молодым летчиком в своей эскадрилье. Во время обучения для получения диплома авиационного инженера в 1950 году началась Корейская война, в которой он выполнил 78 боевых заданий. Однажды его самолет был сбит, а также он был награжден 3 медалями авиации. Позже он стал искусным летчиком-испытателем, летящим прямо к краю атмосферы, 207 500 футов (63 200 м) со скоростью 4000 миль в час (6400 км/ч), в экспериментальном реактивном самолете Х-15. Свой первый полет в космос Армстронг совершил 16 марта 1966 года на космическом корабле \"Близнецы 8\" в качестве командного пилота. Он успешно пристыковал \"Джемини-8\" с уже находившимся на орбите кораблем-мишенью \"Агена\". Несмотря на то, что стыковка была достаточно гладкой, в то время как космические корабли двигались по орбите вместе, они начали катиться и двигаться. Затем Армстронгу удалось отстыковать \"Близнецы\" и вернуть контроль над кораблем с помощью ретроракет. Однако это привело к тому, что астронавтам пришлось совершить вынужденную аварийную посадку в Тихом океане. После смертельного взрыва шаттла \"Челленджер\" в январе 1986 года Армстронг был назначен заместителем главы президентской комиссии, созданной для расследования катастрофы.\n\nвысадка на Луну\n\nЕго самая известная цитата: \"Это один маленький шаг для (а) человека, один гигантский прыжок для человечества\". \"\n\nОн произнес эти слова, когда ступил на луну. Он хотел сказать: \"Это один маленький шаг для человека...\", но по какой-то причине \"а\" так и не было сказано. Армстронг думал, что он это сказал. Прослушивание аудио показывает, что \"за\" проходит гладко, не оставляя времени для произнесения \"а\". Армстронг предпочитает писать цитаты, чтобы заключить букву \"а\" в круглые скобки.\n\nличная жизнь\n\nАрмстронг был женат на Джанет Широн с 1956 года до развода в 1994 году, у них было трое детей: Марк, Эрик и Карен. Наконец, он женился на Кэрол Хелд Найт с 1994 года до своей смерти в 2012 году.\n\nЧерез несколько лет после возвращения с Луны он посетил 2000-летнюю Храмовую гору Царя Ирода в городе Иерусалиме. Пока он был там, Нил Армстронг сказал, что было более захватывающим ступить на каменные ступени, по которым ходил Иисус Христос, чем даже ступить на Луну.\n\nЕго биография описывает его как деиста.\n\nСмерть\n\nАрмстронг скончался утром 25 августа 2012 года от осложнений заблокированной коронарной артерии после операции в больнице в Цинциннати, штат Огайо. Ему было 82 года. В июле 2019 года газета The New York Times сообщила, что Армстронг скончался после того, как медсестры удалили провода, подключенные к его временному кардиостимулятору. У него началось внутреннее кровотечение, снизилось давление, и врачи не смогли вовремя провести операцию, чтобы спасти его.\n\nВопросы и ответы\n\nВ: Кем был Нил Армстронг?\n\nО: Нил Армстронг был американским астронавтом и инженером, который известен как первый человек, ступивший на Луну.\n\nВ: Когда он высадился на Луну?\n\nО: 20 июля 1969 года Нил Армстронг и Базз Олдрин высадились на Луну в небольшом космическом корабле, который был отправлен на Луну с помощью ракеты Saturn V.\n\nВ: Какие ученые степени он получил?\n\nО: Он получил степень бакалавра наук по аэронавтике в Университете Пердью в 1955 году и степень магистра наук по аэрокосмической технике в Университете Южной Калифорнии.\n\nВ: Какие почетные докторские степени он получил?\n\nО: В 1970 году он получил почетную степень доктора технических наук от Университета Пердью, а в 2005 году - почетную степень доктора литературы от Университета Южной Калифорнии.\n\nВ: Какую должность он занимал в НАСА?\n\nО: В НАСА (тогда известном как Национальный консультативный комитет по аэронавтике) Армстронг работал гражданским летчиком-испытателем на базе ВВС Эдвардс, Ланкастер, Калифорния.\n\nВ: Как было обнаружено, что в его знаменитых первых словах на Луне пропущена буква \"а\"?\n\nО: Это обнаружил австралийский программист Питер Шенн Форд, который скачал аудиозаписи с сайта NASA и проанализировал их, используя программное обеспечение для редактирования, изначально предназначенное для использования инвалидами по слуху.\n\nВ: Был ли Армстронг доволен этим открытием?\n\nО: Да, говорят, что Армстронг был доволен тем, что Форд обнаружил недостающую букву \"а\".\n\nАвтор\n\nAlegsaOnline.com Нил Армстронг Leandro Alegsa\n\nURL: https://ru.alegsaonline.com/art/127484",
+      "source_ref": null,
+      "published_at": 1610987946,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://kprf.ru/history/date/242941.html",
+      "support": "Дата в истории. 12 апреля 1961 г. советский космонавт, коммунист Ю.А. Гагарин совершил первый в мире пилотируемый полёт в космическое пространство\n\n12 апреля 1961 года – Советский космонавт, коммунист Юрий Алексеевич Гагарин совершил первый в мире пилотируемый полёт в космическое пространство.\n\n12 апреля 1961 года произошло важнейшее событие в истории – человек впервые смог выйти за пределы Земли. В 9 часов 7 минут утра по московскому времени с космодрома «Байконур» в СССР был запущен космический корабль «Восток-1», на борту которого находился советский космонавт, коммунист Юрий Алексеевич Гагарин. Полет «Восток-1» продолжался в течение 108 минут, за которые корабль совершил один полный виток вокруг Земли, и завершился успешным приземлением космонавта в Саратовской области.\n\nПолет Юрия Алексеевича Гагарина в космос стал крупнейшим научно-техническим достижением СССР и важнейшим событием в истории человечества наравне с Великой Октябрьской социалистической революцией. Пройдя через Гражданскую войну, тяжелое время индустриализации и коллективизации, Великую Отечественную войну, советский народ осуществил великую мечту всех людей – проложил дорогу в космос. Первый полет человека в космос явился результатом развития социалистической системы в СССР, плодом Великой Октябрьской социалистической революции и преобразований, осуществленных в 1920-1950 годы.",
+      "source_ref": null,
+      "published_at": 1776006079,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "support": "The American flag heralded the launch of Apollo 11, the first Lunar landing mission, on July 16, 1969. The massive Saturn V rocket lifted off from NASA’s Kennedy Space Center with astronauts Neil A. Armstrong, Michael Collins, and Edwin “Buzz” Aldrin at 9:32 a.m. EDT. Four days later, on July 20, Armstrong and Aldrin landed on the Moon’s surface while Collins orbited overhead in the Command Module. Armstrong and Aldrin gathered samples of lunar material and deployed scientific experiments that transmitted data about the lunar environment.Image Credit: NASA\n\n1 min read",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "primary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://science.nasa.gov/resource/apollo-11-launch",
+      "support": "Apollo 11 Launch\n\n| Credit | NASA |\n\n|---|---|\n\n| Historical Date | July 16, 1969 |\n\n| Language | english |\n\nOn July 16, 1969, the huge, 363-feet tall Saturn V rocket launches on the Apollo 11 mission from Pad A, Launch Complex 39, Kennedy Space Center, at 9:32 a.m. EDT. Onboard the Apollo 11 spacecraft are astronauts Neil A. Armstrong, commander; Michael Collins, command module pilot; and Edwin E. Aldrin Jr., lunar module pilot. Apollo 11 was the United States' first lunar landing mission. While astronauts Armstrong and Aldrin descended in the Lunar Module \"Eagle\" to explore the Sea of Tranquility region of the moon, astronaut Collins remained with the Command and Service Modules \"Columbia\" in lunar orbit.",
+      "source_ref": null,
+      "published_at": 1531195200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "primary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 13,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html",
+      "support": "See the Apollo 11 30th Anniversary Page\n\nLaunched: 16 July 1969 UT 13:32:00 (09:32:00 a.m. EDT)\n\nLanded on Moon: 20 July 1969 UT 20:17:40 (04:17:40 p.m. EDT)\n\nLanding Site: Mare Tranquillitatis - Sea of Tranquility (0.67 N, 23.47 E)\n\nReturned to Earth: 24 July 1969 UT 16:50:35 (12:50:35 p.m. EDT)\n\nNeil A. Armstrong, commander\n\nMichael Collins, command module pilot\n\nEdwin E. Aldrin, Jr., lunar module pilot\n\nApollo 11 Mission Summary\n\n-\n\nPhotographic Studies -\n\nExperiment Description\n\nData Sets\n\n-\n\nWindow Meteoroid Detector -\n\nExperiment Description\n\nNo Data Sets Available at NSSDCA.\n\n-\n\nPhotographic Studies -\n\nExperiment Description\n\nData Sets\n\n-\n\nLunar Field Geology -\n\nExperiment Description\n\nData Sets\n\n-\n\nSolar Wind Composition by Foil Entrapment -\n\nExperiment Description\n\nNo Data Sets Available at NSSDCA.\n\n-\n\nPassive Seismic Experiment -\n\nExperiment Description\n\nData Sets\n\n-\n\nLaser Ranging Retroreflector -\n\nExperiment Description\n\nData Sets\n\n-\n\nLunar Dust Detector -\n\nExperiment Description\n\nNo Data Sets Available at NSSDCA.\n\n-\n\nSoil Mechanics -\n\nExperiment Description\n\nData Sets\n\nImages from the Apollo 11 Mission - Catalog of Spaceborne Imaging\n\n30th Anniversary of Apollo - Images, audio clips, and a brief history.\n\nThe Apollo 11 mission - 25th Anniversary\n\nMore details on Apollo lunar landings\n\nPrecise positions of LM's and science experiments on the Moon\n\nImpact sites of the Apollo LM's and SIVB's\n\nWhere are they now? - A guide to the current locations of the Apollos\n\nApollo 11 Mission Overview\n\n- Lunar and Planetary Institute\n\nApollo 11 Mission Summary\n\n- Apollo by the Numbers, NASA History Office\n\nApollo Lunar Surface Journal\n\n- Transcript of Apollo 11 communications\n\nApollo 11 Preliminary Science Report (PDF)\n\nApollo 11 Press Kit (PDF)\n\nReturn to Apollo page\n\nReturn to Lunar home page\n\nAuthor/Curator:\n\nDr. David R. Williams, dave.williams@nasa.gov\n\nNSSDCA, Mail Code 690.1\n\nNASA Goddard Space Flight Center\n\nGreenbelt, MD 20771\n\n+1-301-286-1258\n\nLast Updated: 15 August 2022, DRW",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "primary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-13",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 14,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://www.nasa.gov/image-article/apollo-11-launches-into-history",
+      "support": "At 9:32 a.m. EDT on July 16, 1969, the Apollo 11 mission launched via a Saturn V rocket with Commander Neil Armstrong, command module pilot Michael Collins and lunar module pilot Buzz Aldrin from Kennedy Space Center’s Launch Complex Pad 39A.\n\nIn a little more than eight years after the flights of Yuri Gagarin and Alan Shepard, followed quickly by President John F. Kennedy’s challenge to put a man on the Moon before the decade is out, Apollo 11 launched on its historic mission.\n\nImage Credit: NASA",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "primary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-14",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 15,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing",
+      "support": "Первой высадке на Луну исполняется 51 год\n\n20 июля 2020 года мир празднует знаменательную дату — с момента первой высадки на Луну прошел 51 год. Чего добились ученые, отправив первого человека на Луну? Читайте дальше, чтобы узнать об исторической лунной миссии Аполлон 11!\n\nМиссия Аполлон 11\n\nДля США главной целью этой миссии было выполнить задачу, которую поставил президент Джон Кеннеди 25 мая 1961 года: высадить первого человека на Луну и затем безопасно вернуть его обратно на Землю.\n\n16 июля 1969 астронавты Нил Армстронг, Базз Олдрин и Майкл Коллинз отправились в путешествие на Луну из космического центра Кеннеди НАСА во Флориде. Пока Коллинз совершал полет по лунной орбите на командном модуле, 20 июля 1969 в 20:17 по всемирному координированному времени UTC Армстронг и Олдрин посадили лунный модуль Аполлона 11 (“Орел”) в юго-западном районе Моря Спокойствия и стали первыми людьми, ступившими на поверхность Луны.\n\nСегодня вы можете воспользоваться преимуществами технологий 21 века и скачать приложение Moon Walk, чтобы стать свидетелем истории. С Moon Walk вы можете самостоятельно пройти через это легендарное событие — проделать путь Нила Армстронга, услышать настоящие записи диалогов астронавтов, окружить себя лунными пейзажами и испытать опыт высадки на Луну с помощью виртуальной реальности!\n\nАрмстронг и Олдрин исследовали поверхность Луны, сделали ее фотографии и собрали 21,55 кг образцов лунного грунта, которые потом были доставлены на Землю. На Луне они оставили флаг США, нашивку в честь погибшего экипажа Аполлона 1 и маленькую металлическую пластину, прикрепленную к одной из пластин посадочной ступени “Орла”. На ней были изображены оба полушария Земли, океаны и континенты без государственных границ. Ниже был помещён текст: “Здесь люди с планеты Земля впервые ступили на Луну. Июль 1969 нашей эры. Мы пришли с миром от имени всего человечества”.\n\nВсего Армстронг и Олдрин провели на Луне 21 час и 36 минут. Обратно на Землю экипаж вернулся 24 июля, приземлившись на Гавайях. Цель, поставленная Кеннеди, была выполнена. Люди совершили прогулку по Луне и вернулись домой на Землю целыми и невредимыми.\n\nОдин маленький шаг для человека, но гигантский скачок для всего человечества\n\nПрограмма Аполлон была создана для того, чтобы отправить людей на Луну и безопасно вернуть обратно на Землю. Эта программа стартовала в 1963 году и завершилась в 1972. Всего за последние годы НАСА отправили больше 500 образцов, которые были получены благодаря этому проекту, для анализам ученым по всему миру.\n\nДругими словами, программа Аполлон породила крепкий фундамент для развития будущих миссий. Сейчас НАСА работает над новой программой возвращения людей на Луну под названием Артемида. В рамках этой программы НАСА планируют к 2024 году высадить на Луну первую женщину и следующего мужчину. Используя инновационные технологии, они смогут исследовать еще больше лунной поверхности, чем прежде. После этой программы они планируют совершить следующий гигантский скачок — отправить астронавтов на Марс.\n\nОставайтесь с нами и не пропустите самые интересные события из мира астрономии!",
+      "source_ref": null,
+      "published_at": 1594944000,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-15",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html",
+      "support": "Нил Армстронг - первый человек, побывавший на Луне, - скончался на 83 году жизни. По предварительным данным, причиной смерти Армстронга стали осложнения после операции на коронарных артериях, проведенной в начале августа.\n\nВ июле 1969 года Армстронг возглавил экипаж космического корабля \"Аполлон-11\", задачей которого была посадка на Луну. 20 июля 1969 года Армстронг стал первым человеком в истории, ступившим на поверхность Луны. Вместе с напарником Эдвином \"Баззом\" Олдрином он провел на естественном спутнике Земли около двух с половиной часов.\n\nНил Олден Армстронг родился 5 августа 1930 года в городе Вапаконета в штате Огайо. Армстронг проходил службу в авиации ВМС США, в рамках которой в 1951-1952 годах участвовал в Корейской войне, совершив в общей сложности 78 боевых вылетов.\n\nПосле военной службы Армстронг работал пилотом-испытателем, а в 1962 году он был включен в состав отряда астронавтов NASA. В 1966 году он совершил свой первый полет в космос в составе миссии \"Джемини-8\". В 1971 году Армстронг покинул NASA и впоследствии занялся преподавательской деятельностью и бизнесом.",
+      "source_ref": null,
+      "published_at": 1345938600,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://www.newsru.co.il/world/25aug2012/armstrong_601.html",
+      "support": "Умер знаменитый астронавт Нил Армстронг - первый человек, побывавший на Луне\n\nБывший американский астронавт Нил Армстронг – первый человек, побывавший на Луне, – скончался в США на 83-м году жизни. Об этом в субботу, 25 августа, сообщила его семья.\n\nКак отмечает информационное агентство Reuters, 7 августа Нил Армстронг перенес операцию на сердце. По предварительным данным, причиной смерти стали осложнения после операции.\n\nНил Олден Армстронг родился 5 августа 1930 г. в городе Вапаконета (штат Огайо). В 1947 году, окончив школу, поступил в Университет Пердью. В 1949 году Нилу Армстронгу пришлось прервать учебу в связи с призывом в военно-морские силы США. В 1950 году он стал летчиком ВМФ и был направлен в Корею. В 1950-1952 гг. участвовал в Корейской войне, в ходе которой совершил 78 боевых вылетов на истребителе Grumman F9F Panther и был один раз сбит. Получил Авиационную медаль и две медали \"Золотая звезда\".\n\nВ 1952 году Нил Армстронг вернулся в Университет Пердью, который с успехом окончил в 1955 году, получив степень бакалавра наук по авиационной технике.\n\nВ 1955 году Армстронг начал работать в Лаборатории двигательных установок им. Льюиса. Через год перешел на работу в принадлежавшую NASA Станцию изучения высокоскоростных полетов (High-Speed Flight Station). Принимал участие в испытаниях опытных и экспериментальных самолетов F-100A и F-100C, F-101, F-104A, X-1B, X-5, F-105, F-106, B-47, KC-135.\n\nВ 1962 году был зачислен во второй набор астронавтов NASA, пройдя отбор из 250 кандидатов. Прошел подготовку к полетам по программам Gemini и Apollo. В 1966 году в качестве командира корабля Gemini 8 Армстронг совершил свой первый полет в космос. Из-за аварийного прекращения полета большинство запланированных на Gemini 8 задач остались невыполненными, но основная – первая стыковка с беспилотной ракетой Agena – была выполнена успешно. Продолжительность полета составила 10 часов 41 минута 26 секунд, пишет РИА \"Новости\".\n\n16 июня 1969 года в качестве командира корабля Apollo-11 Нил Армстронг начал свой второй полет в космос, который принес ему всемирную известность. 20 июля 1969 года на глазах у миллионов телезрителей, наблюдавших высадку на Луну в прямом эфире, он стал первым человеком, ступившим на ее поверхность. \"Это маленький шаг для человека, большой прыжок для человечества\", – произнес астронавт впоследствии вошедшие в историю слова. Он провел за пределами космического корабля 2 часа 21 минуту.\n\nВернулся на Землю 24 июля 1969 года Продолжительность полета составила 8 суток 3 часа 18 минут 35 секунд.\n\nВ 1969-1971 гг. после полета на Луну Армстронг работал заместителем начальника отдела аэронавтики в NASA.\n\nВ 1970 году Нил Армстронг получил степень магистра наук по аэрокосмической технике в Университете Южной Калифорнии. В 1974 году уволился из NASA и занялся частным бизнесом.\n\nСреди огромного количества наград Армстронга Президентская медаль свободы и Космическая медаль почета конгресса США. Его имя внесено в Зал славы американских астронавтов. В 2009 году он был награжден Золотой медалью Конгресса США.",
+      "source_ref": null,
+      "published_at": 1345931525,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://snob.ru/tag/ai/35726",
+      "support": "Нил Армстронг\n\nНил Армстронг (1930–2012) — американский астронавт, лётчик-испытатель и профессор, ставший первым человеком, ступившим на поверхность Луны. Он родился 5 августа 1930 года в городе Уапаконета, штат Огайо. Армстронг получил степень бакалавра в области авиационной техники в Университете Пердью и степень магистра в Университете Южной Калифорнии.\n\nДо полёта в космос Армстронг служил лётчиком-испытателем в Национальном консультативном комитете по аэронавтике (NACA), где испытывал экспериментальные самолёты, включая X-15. В 1962 году он был зачислен в отряд астронавтов НАСА. Его первый космический полёт состоялся в 1966 году на корабле «Джемини-8», где он выполнил первую в истории стыковку двух космических аппаратов.\n\nВсемирную известность Армстронгу принесла миссия «Аполлон-11» в июле 1969 года. 20 июля 1969 года лунный модуль «Игл» совершил посадку в Море Спокойствия. Спустя несколько часов Армстронг первым вышел на лунную поверхность, произнеся знаменитую фразу: «Это один маленький шаг для человека, но гигантский скачок для человечества».\n\nПосле возвращения на Землю Армстронг покинул НАСА в 1971 году и занялся преподавательской деятельностью, став профессором аэрокосмической техники в Университете Цинциннати. Он также входил в состав комиссий по расследованию аварий космических аппаратов, в том числе катастрофы шаттла «Челленджер» в 1986 году.\n\nНил Армстронг скончался 25 августа 2012 года в возрасте 82 лет. Его имя навсегда вписано в историю освоения космоса, а место посадки «Аполлона-11» — База Транквилити — признано объектом культурного наследия, находящимся под угрозой из-за развития космического туризма.\n\nИскусственный интеллект может ошибаться, поэтому перепроверяйте ответы.",
+      "source_ref": null,
+      "published_at": 1791464947,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": "c1",
+      "url": "https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html",
+      "support": "Первый человек на Луне\n\n45 лет назад, 16 июля 1969 пилотируемый космический корабль «Аполлон-11» отправился в полет, в ходе которого жители Земли впервые в истории совершили посадку на поверхность другого небесного тела — Луны. 20 июля 1969 года астронавт Нил Армстронг стал первым человеком, когда-либо ступавшим на поверхность Луны. В тот момент он произнес свою знаменитую фразу: «Маленький шаг для человека, но гигантский скачок для всего человечества».\n\n1. Экипаж корабля «Аполлон-11»: астронавт Нил Армстронг (слева), который был командиром этой миссии, пилот лунного модуля Эдвин Базз Олдрин (справа) и Майкл Коллинз, который во время высадки Армстронга и Олдрина на Луну пилотировал командный модуль на орбите. 1 мая 1969 года. (Фото NASA | Handout | Reuters):\n\n2. Ракету Saturn V с космическим кораблем «Аполлон-11» выкатывают на стартовую площадку в космическом центре имени Кеннеди перед стартом на Луну, 20 мая 1969 года. (Фото NASA):\n\n3. Вид вблизи. (Фото NASA):\n\n4. Экипаж «Аполлон-11» перед вылетом, 6 июля 1969. Нил Армстронг машет рукой. (Фото AP Photo | File):\n\n5. Многие во всем мире наблюдали за стартом Аполлона. Это прохожие в Берлине, смотрят телевизор через витрину магазина, 16 июля 1969. (Фото AP Photo | Edwin Reichert):\n\n6. Старт корабля «Аполлон-11» на Луну, 16 июня 1969. (Фото NASA):\n\n7. Земля и облака. Снимок сделан с корабля «Аполлон-11». (Фото NASA):\n\n8. Интерьер лунного модуля «Аполлон-11» и Эдвин Олдрин. (Фото NASA):\n\n9. Жена Нила Армстронга с фотографией мужа со старта корабля, 18 июля 1969. (Фото AP Photo):\n\n10. Выход на лунную орбиту. Уже видны лунные кратеры. (Фото NASA):\n\n11. Земля за горизонтом Луны. (Фото NASA):\n\n12. Спуск на поверхность Луны. (Фото NASA):\n\n13. Лунный модуль «Орел». (Фото NASA):\n\n14. После прилунения Армстронг передал Земле: «Хьюстон, говорит База Спокойствия. „Орёл“ сел». (Фото NASA):\n\n15. Первый человек на Луне — астронавт Нил Армстронг, ступает на поверхность Луны 20 июля 1969 года. (Фото AP Photo):\n\n16. Первое фото Нила Армстронга после спуска на Луну. (Фото NASA):\n\n17. Лунные пейзажи. (Фото NASA):\n\n18. Тем временем, некоторые исследователи называют высадку американцев на Луну самой большой мистификацией XX века. По их мнению, существует ряд неопровержимых доказательств того, что американские астронавты вообще не высаживались на поверхность естественного спутника Земли. В сети на эту тему можно найти массу материалов. (Фото NASA):\n\n19. Возможно, что в силу определенных причин, американцы действительно занимались павильонными съемками. Некоторые фотографии действительно больше похожи на подделку, чем на реальные снимки, сделанные на Луне, но для этого могло быть ряд причин. Например, некоторые фото могли оказаться просто неудачными, ведь фотоаппараты в то время были без видоискателей. Или на Луне вышла из строя какая-то съемочная аппаратура. Вполне возможно, что часть фотографий пришлось дорисовать, а часть доснять в павильонах. Но сам факт, что они там были, сомнения не вызывает.\n\nК 40-летию высадки человека на спутник Земли, американское космическое агентство запустило на орбиту Луны космический зонд. Впервые в истории он передал на Землю детальные снимки всех космических модулей, оставленного астронавтами оборудования и даже следов от протекторов вездеходов, на которых американские астронавты передвигались по Луне.\n\nСпустя ровно год индийские астрофизики тоже запустили к Луне автоматический зонд, и он как и американский смог сделать детальные фотографии посадочных модулей и других следов, доказывающих, что полет человека на Луну все-таки был.\n\nКосмонавт А. А. Леонов: «Всерьез верить в то, что американцы не были на Луне, могут только абсолютно невежественные люди». (Фото NASA):\n\n20. Базз Олдрин на Луне. (Фото NASA):\n\n21. Базз Олдрин и лунный модуль. (Фото NASA):\n\n22. Базз Олдрин на Луне. (Фото NASA):\n\n23. Базз Олдрин на Луне. (Фото NASA):\n\n24. Тень Армстронга и лунный модуль. (Фото NASA):\n\n25. Лунный модуль «Орел». Выше видна наша Земля. (Фото NASA):\n\n26. Возвращение домой. Лунный модуль оторвался от лунной поверхности. (Фото NASA):\n\n27. Последний взгляд на Луну. (Фото NASA):\n\n28. А вот и Земля. (Фото NASA):\n\n29. Экипаж корабля «Аполлон-11» успешно вернулся на Землю и приводнился. (Фото AP Photo):\n\n30. Жители Нью-Йорка и кортеж с астронавтами, 13 августа 1969. (Фото AP Photo | STF):\n\n31. Астронавт Нил Армстронг с семьей. Хьюстон, штат Техас, 16 августа 1969. (Фото AP Photo):\n\n32. Также смотрите «Другая сторона Луны» и «Лунный мост в Пекине».",
+      "source_ref": null,
+      "published_at": 1405470150,
+      "published_at_source": null,
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://cont.ws/@dollarbigusdt/3252069",
+      "support": "Продолжительность: 108 минут (1 час 48 минут)",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-6",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://e-mis.com.ua/ru/khto-pershyi-poletiv-v-kosmos-iurii-haharin-ta-istorychnyi-proryv",
+      "support": "Кто первым полетел в космос: Юрий Гагарин и полёт Восток-1 | История космического прорыва. 12 апреля 1961 года ракета-носитель «Восток» оторвалась от земли на космодроме Байконур и унесла в небо 27-летнего лётчика Юрия Гагарина. За 108 минут он стал первым человеком, облетевшим Землю на орбите. Этот короткий полёт изменил представления человечества о своих возможностях, открыл эру пилотируемых кос",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-7",
+      "opened": 0,
+      "strength": "indirect"
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://www.facebook.com/embrus.guyana/posts/-12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3-%D1%81%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B9-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D0%BD%D0%B0%D0%B2%D1%82-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BD%D0%B0-%D0%BA%D0%BE%D1%80%D0%B0%D0%B1%D0%BB%D0%B5-%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA-1-%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D1%88%D0%B8%D0%BB-/1246874184288840",
+      "support": "Sorry, something went wrong.\n\nWe're working on getting this fixed as soon as we can.\n\nGo back",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-d924b24470144d87",
+      "claim_part": null,
+      "url": "https://www.wiking.edu.pl/ru/kim-by-jurij-gagarin-od-wiejskiego-chopca-do-pierwszego-czowieka-w-kosmosie",
+      "support": "Юрий Гагарин — кто он был: биография, первый полет в космос и наследие. Юрий Алексеевич Гагарин родился 9 марта 1934 года в небольшой деревне Клушино под Смоленском в крестьянской семье. Отец работал плотником в колхозе, мать доила коров. Третий из четверых детей, еще мальчиком он мечтал о полетах — его завораживали самолеты, которые он видел у себя над головой. 12 апреля 1961 года, в возрасте 27",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851204,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797851236,
+      "evidence_id": "ev-9",
+      "opened": 0,
+      "strength": "indirect"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 1871,
+      "in_chars": 2331,
+      "out_chars": 190
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 6174,
+      "in_chars": 6550,
+      "out_chars": 1556
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12659,
+      "in_chars": 43326,
+      "out_chars": 9773
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 6570,
+      "in_chars": 41198,
+      "out_chars": 2159
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 2655,
+      "in_chars": 30707,
+      "out_chars": 320
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 5644,
+      "in_chars": 61727,
+      "out_chars": 1444
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "b5fe297280c04942b86f4cf979241488",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 12554,
+      "in_chars": 47027,
+      "out_chars": 10012
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "первый человек на Луне 1969 Apollo 11 Нил Армстронг",
+      "status": "ok",
+      "out_chars": 3068,
+      "duration_ms": 699,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 699.8
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 699.8,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Юрий Гагарин первый человек в космосе 12 апреля 1961 Восток-1, летал ли он на Луну",
+      "status": "ok",
+      "out_chars": 5733,
+      "duration_ms": 753,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 753.7
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 753.7,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Apollo 11 официальный сайт NASA пресс-релиз дата высадки на Луну 20 июля 1969",
+      "status": "ok",
+      "out_chars": 4051,
+      "duration_ms": 727,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 727.3
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 727.3,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://ru.alegsaonline.com/art/127484",
+      "status": "ok",
+      "chars": 167961,
+      "duration_ms": 407
+    },
+    {
+      "url": "https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html",
+      "status": "ok",
+      "chars": 30965,
+      "duration_ms": 371
+    },
+    {
+      "url": "https://www.newsru.co.il/world/25aug2012/armstrong_601.html",
+      "status": "ok",
+      "chars": 66067,
+      "duration_ms": 294
+    },
+    {
+      "url": "https://snob.ru/tag/ai/35726",
+      "status": "ok",
+      "chars": 175892,
+      "duration_ms": 1487
+    },
+    {
+      "url": "https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html",
+      "status": "ok",
+      "chars": 119985,
+      "duration_ms": 1164
+    },
+    {
+      "url": "https://cont.ws/@dollarbigusdt/3252069",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8001
+    },
+    {
+      "url": "https://e-mis.com.ua/ru/khto-pershyi-poletiv-v-kosmos-iurii-haharin-ta-istorychnyi-proryv",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8004
+    },
+    {
+      "url": "https://www.facebook.com/embrus.guyana/posts/-12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3-%D1%81%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B9-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D0%BD%D0%B0%D0%B2%D1%82-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BD%D0%B0-%D0%BA%D0%BE%D1%80%D0%B0%D0%B1%D0%BB%D0%B5-%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA-1-%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D1%88%D0%B8%D0%BB-/1246874184288840",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 342
+    },
+    {
+      "url": "https://www.wiking.edu.pl/ru/kim-by-jurij-gagarin-od-wiejskiego-chopca-do-pierwszego-czowieka-w-kosmosie",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8002
+    },
+    {
+      "url": "https://kprf.ru/history/date/242941.html",
+      "status": "ok",
+      "chars": 26186,
+      "duration_ms": 1245
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "status": "ok",
+      "chars": 274115,
+      "duration_ms": 1046
+    },
+    {
+      "url": "https://science.nasa.gov/resource/apollo-11-launch",
+      "status": "ok",
+      "chars": 259348,
+      "duration_ms": 692
+    },
+    {
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html",
+      "status": "ok",
+      "chars": 6906,
+      "duration_ms": 303
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/apollo-11-launches-into-history",
+      "status": "ok",
+      "chars": 274799,
+      "duration_ms": 1176
+    },
+    {
+      "url": "https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing",
+      "status": "ok",
+      "chars": 155400,
+      "duration_ms": 277
+    },
+    {
+      "url": "https://www.facebook.com/embrus.guyana/posts/-12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3-%D1%81%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B9-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D0%BD%D0%B0%D0%B2%D1%82-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BD%D0%B0-%D0%BA%D0%BE%D1%80%D0%B0%D0%B1%D0%BB%D0%B5-%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA-1-%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D1%88%D0%B8%D0%BB-/1246874184288840",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 92
+    },
+    {
+      "url": "https://www.nasa.gov/image-article/apollo-11-launch",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 570
+    },
+    {
+      "url": "https://cont.ws/@dollarbigusdt/3252069",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4004
+    },
+    {
+      "url": "https://e-mis.com.ua/ru/khto-pershyi-poletiv-v-kosmos-iurii-haharin-ta-istorychnyi-proryv",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4000
+    },
+    {
+      "url": "https://www.wiking.edu.pl/ru/kim-by-jurij-gagarin-od-wiejskiego-chopca-do-pierwszego-czowieka-w-kosmosie",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4000
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "первый человек на Луне 1969 Apollo 11 Нил Армстронг",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Юрий Гагарин первый человек в космосе 12 апреля 1961 Восток-1, летал ли он на Луну",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Apollo 11 официальный сайт NASA пресс-релиз дата высадки на Луну 20 июля 1969",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 7,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 3,
+    "fetch_calls": 20,
+    "vision_calls": 0,
+    "stage_provider_calls": 3
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "__main__.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797851148,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html\">rus.lb.ua</a> — пересказ, <a href=\"https://www.newsru.co.il/world/25aug2012/armstrong_601.html\">newsru.co.il</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html\">loveopium.ru</a> — пересказ, <a href=\"https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html\">nssdc.gsfc.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 1201
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

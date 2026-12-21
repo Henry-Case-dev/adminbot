@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 1201,
+      "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — не подтверждается: <a href=\"https://bolshoyvopros.ru/questions/8730-kto-byl-pervym-na-lune-i-byl-li-voobsche.html\">bolshoyvopros.ru</a> — пересказ, <a href=\"https://bolshoyvopros.ru/questions/8730-kto-byl-pervym-na-lune-i-byl-li-voobsche.html\">bolshoyvopros.ru</a> — пересказ, <a href=\"https://habr.com/ru/companies/ru_mts/articles/830152\">habr.com</a> — пересказ, <a href=\"https://uam.ru/paper/personazh/nil-armstrong-kosmonavt\">uam.ru</a> — исследование, пересказ, <a href=\"https://uam.ru/paper/personazh/nil-armstrong-kosmonavt\">uam.ru</a> — исследование, пересказ, <a href=\"https://www.5-tv.ru/news/5043513/kim-kardasan-vysadka-amerikancami-nalunu-v1969-godu-byla-inscenirovkoj-aii\">5-tv.ru</a> — пересказ, <a href=\"https://ru.postposmo.com/%D0%BF%D0%B5%D1%80%D0%B2%D1%8B%D0%B9-%D1%87%D0%B5%D0%BB%D0%BE%D0%B2%D0%B5%D0%BA-%D0%BD%D0%B0-%D0%BB%D1%83%D0%BD%D0%B5\">ru.postposmo.com</a> — пересказ, <a href=\"https://ru.postposmo.com/%D0%BF%D0%B5%D1%80%D0%B2%D1%8B%D0%B9-%D1%87%D0%B5%D0%BB%D0%BE%D0%B2%D0%B5%D0%BA-%D0%BD%D0%B0-%D0%BB%D1%83%D0%BD%D0%B5\">ru.postposmo.com</a> — пересказ, <a href=\"https://nasledie.pravda.ru/308926-komarov\">nasledie.pravda.ru</a> — пересказ, <a href=\"https://www.facebook.com/bbcnewsrussian/videos/12-%D0%B0%D0%BF%D1%80%D0%B5%D0%BB%D1%8F-1961-%D0%B3%D0%BE%D0%B4%D0%B0-%D1%8E%D1%80%D0%B8%D0%B9-%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D0%BB-%D0%B2-%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D1%81-%D0%B0-20-%D0%B8%D1%8E%D0%BB%D1%8F-1969-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%B0%D0%BC%D0%B5%D1%80%D0%B8%D0%BA%D0%B0%D0%BD%D1%81%D0%BA/949493494107874\">facebook.com</a> — пересказ, <a href=\"https://www.yaplakal.com/print/forum28/topic3066680.html\">yaplakal.com</a> — пересказ, <a href=\"https://www.yaplakal.com/print/forum28/topic3066680.html\">yaplakal.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9D%D0%B8%D0%BB%20%D0%9E%D0%BB%D0%B4%D0%B5%D0%BD%20%D0%90%D1%80%D0%BC%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%B3/1057522\">baike.baidu.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9D%D0%B8%D0%BB%20%D0%9E%D0%BB%D0%B4%D0%B5%D0%BD%20%D0%90%D1%80%D0%BC%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%B3/1057522\">baike.baidu.com</a> — пересказ, <a href=\"https://tury.ru/digest.php?id=10879\">tury.ru</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://www.nasa.gov/image-article/50-years-ago-apollo-11-launches-into-history\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/mission/apollo-11\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/mission/apollo-11\">nasa.gov</a> — первоисточник, пересказ, <a href=\"https://www.nasa.gov/mission/apollo-11\">nasa.gov</a> — первоисточник, пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Друг",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "friend7101"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797854260
+}

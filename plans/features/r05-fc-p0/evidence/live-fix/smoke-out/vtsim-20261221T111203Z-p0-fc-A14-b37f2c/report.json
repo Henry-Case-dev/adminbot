@@ -1,0 +1,1208 @@
+{
+  "case_id": "A14",
+  "run_id": "vtsim-20261221T111203Z-p0-fc-A14-b37f2c",
+  "run_dir": "/tmp/p0-fc-livefix-gUIxjy/out/vtsim-20261221T111203Z-p0-fc-A14-b37f2c",
+  "started_at": "2026-12-21T11:12:03.195387+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix-gUIxjy/code",
+    "commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix-gUIxjy/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix-gUIxjy/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T11:18:01.344633+00:00",
+  "delivered": {
+    "raw_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797851881,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "96e2fe0e315ef7120ec8024d32d5b23f14f85c7fd1a7c60131b9a3a91183bb3a",
+        "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797851881
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-54d99b6f707742f9",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "1b86431513a5593cd9806e1e9b2c07a93699f08c951efe490c2c3236e15ef816",
+      "claim_text": "Мне кажется, дизайн в стиле Liquid Glass ужасен. А через пять лет все сайты будут такими. Дизайн в стиле Liquid Glass ужасен, и через пять лет все сайты будут такими.",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797851523,
+      "original_published_at": 1797851523,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797851547,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": null,
+        "precision": "unknown",
+        "to": null
+      },
+      "verdict_text": "Проверка не завершена: подтверждённых сведений по утверждению не получено. Дата сообщения: 21.12.2026.",
+      "verdict_uncertainty": {
+        "summary": "c1 — субъективная эстетическая оценка, которую фактические доказательства не подтверждают и не опровергают; приём Liquid Glass в источниках поляризован. c2 — прогноз на ≈2031, не проверяемый на момент анализа; нет доказательств всеобщего перехода всех веб-сайтов, только планы Apple для своей экосистемы и технические барьеры для веба. Даты claim_period отсутствуют (null), точный период прогноза не установлен.",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "temporal_fallback_mode",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "дизайн Liquid Glass что такое примеры внедрения на сайтах",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "не все сайты будут в стиле Liquid Glass критика прогноза",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "почему дизайн Liquid Glass может не стать стандартом для всех сайтов",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Liquid Glass дизайн официальный сайт пресс-релиз компания",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797851881,
+      "updated_at": 1797851881,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://liquidglassdesign.com/blog/liquid-glass-website-examples",
+      "support": "Liquid Glass DesignDesign10 min read\n\nLiquid Glass website examples: 15 designs to study\n\n15 Liquid Glass website examples from our gallery: glass nav bars, hero cards, WebGL lenses and app shells, with notes on what to reuse on your own site.\n\nThe best Liquid Glass websites use glass in one or two places, usually the navigation bar or a single hero card, and keep everything people read on solid surfaces. Below are 15 web examples from our gallery, grouped by pattern, with notes on what each designer did with tint, edge light, layering and contrast, followed by a short checklist you can apply to your own site.\n\nEvery example links to its page on liquidglassdesign.com, which credits the designer, links to the original post and includes a copy-ready style prompt. Where a shot is animated, the notes describe the cover frame shown here.\n\nGlass navigation bars\n\nThe floating pill nav is the most common Liquid Glass pattern on the web, and the easiest to get right. These five show how much the background decides the result.\n\nRoman Vasylovskyi: a header pill over a landscape\n\nIn Liquid glass navigation, a single rounded bar holds a logo, a thin divider, four text links, a sun and moon theme toggle and a \"Get Started\" button. The bar sits across the ridge of a dark dune with pale sky above, and you can see the ridge line shift where it passes under the glass, which is the refraction doing its job. The one fully opaque thing in the bar is the white \"Get Started\" pill, so the call to action reads first even though the rest of the bar is see-through.\n\nPiqo Studio: glass on a mobile site\n\nPiqo Studio's caption for Liquid Glass Design Video is one line: \"We brought Liquid Glass to the web.\" The frame shows a phone-width site with a glass pill nav holding the studio name, a black \"Book a call\" button and a round plus button, all floating over a desk photo. A second glass pill below it reads \"Pricing Starting from $2500/mo\". Putting the price in its own floating chip is a neat idea for agency sites, and the black button inside the light glass keeps the main action legible over a busy photo.\n\n@rpavlini: a portfolio with a glass lens\n\nhtml-in-canvas, posted by @rpavlini, is a portfolio page for Marijana Pavlinić. Most of the page is plain off-white. A glass sphere sits in the middle of a pile of black-and-white stickers under a \"Coming soon\" headline and the line \"Meanwhile, click, drag and explore\", and the sphere bends the sticker graphics behind it. The bottom nav (Work, About, Shop, Contact) is a small pill with the current page marked by a slightly darker pill. On a white page glass has nothing to show, so the designer gave it high-contrast artwork to refract.\n\nPranjay: a SaaS dropdown\n\nLiquid Glass SAAS Dropdown Component is the opposite case: light gray on light gray. The menu panel is defined almost entirely by its edge, a faint inner highlight and a soft shadow. The hovered \"Profile\" row rises as a lighter pill inside the panel, and \"Logout\" is set apart in red under a divider. When there is nothing colorful behind the glass, this edge treatment is what makes it read as glass at all.\n\nTanvir Ahammed Tamim: a sidebar over a photo\n\nLiquid Glass Effect Sidebar UI floats a rounded sidebar over a photo of rice terraces, and the terrace lines visibly warp inside the panel. The active \"Dashboard\" item is a lighter pill. It looks great in a still, but the small white labels sit on a mid-tone, high-detail photo, which is the hardest background for text. Test a pattern like this with the photo you will really ship.\n\nFrom the gallery\n\nEach comes with a copy-ready AI style prompt\n\nHero glass cards and conversion panels\n\nA glass card in the hero works when the card holds one task and the background has been chosen to support it.\n\nSerhii Antoniuk: one form, one button\n\nLiquid glass animation is a card offer for monobank. The designer says the goal was \"a frictionless and visually appealing user experience while maintaining focus on the CTA.\" The whole frame is grayscale: a frosted panel with a white headline, a white phone-number field and a dark \"Get the link\" button, over a fan of black bank cards. With no color anywhere, contrast does all the work, and the input and button are solid shapes laid on top of the glass.\n\nsanoj sunny: a single saturated button\n\nConcepts, tiles and buttons by sanoj sunny looks like a slide from a travel site. A tall glass card for \"Zermatt, Switzerland\" with a round portrait floats over snowy peaks, and below it a glass bar reads \"Find Runner\" next to a yellow \"Let's Go\" pill. Everything else is blue and white, so the yellow button is the only saturated element on the page and the eye goes straight to it.\n\nBadr Rehman: glass around the card, solid inside it\n\nBadr Rehman describes Liquid Glass UI Card Design as a card \"designed for modern web interfaces\" with \"strong visual hierarchy & readability\", aimed at fintech, referral and SaaS products. Look closely and the referral card itself is close to opaque white. The glass lives in the oversized \"UI CARD\" letters behind it and in the header strip at the top of the card. The instructions and the \"Copy Link\" button stay on a solid surface. For anything people need to read step by step, copy this approach.\n\nRoobinium: a dark sign-in modal\n\nLiquid Glass UI Modal Window is a dark frosted sign-in modal with Sign In and Join tabs, an orange underline on the active tab, two input fields and four social login buttons. The glass sits over chrome 3D shapes, which blur where they pass behind the panel. Roobinium pitches it at \"fintech, Web3 or SaaS products\". The useful idea is the background: decorative objects behind a modal give the glass something to refract without competing with page content.\n\nInteractive lenses and hero effects\n\nThese are showpieces, the kind of thing you put above the fold once.\n\nAlessandro Gori: accessible glass in WebGL2\n\nLiquid Glass component for Dynamo Caffeina is the most thoughtful web example in the gallery. Gori built \"a rounded glass slab, rendered in raw WebGL2\", with no three.js and nothing loaded at runtime. Each color of light bends by a slightly different amount, so \"the rainbow-split only shows up exactly where the shape actually curves: the flat centre stays perfectly clear.\" The slab resizes to fit its content and swaps that content only when it is turned edge-on. The Italian headline in the frame translates to \"Liquid glass is accessible. But only if someone decides it is\", and the description backs that up: motion can be paused, and the headline is \"real selectable DOM text (not baked into the effect).\"\n\nVictoria®: a lens over a photo in Framer\n\nLiquid glass effect in Framer is a black-and-white card with a Dalmatian looking into the camera and a round glass lens with a paw icon over its nose, labeled \"Liquid glass in Framer\". A cursor is visible in the frame. Using a monochrome photo means the lens's magnification is the only thing happening on the card, which is why it reads so clearly.\n\nvaibhav aggarwal: a lens over a wordmark\n\nLiquid Glass animation in Vercel logo is a screen capture of a browser editor (the address bar shows unicorn.studio) with a round lens over the black Vercel wordmark on white. Where the lens bends the letter edges you get thin blue fringes. Black type on white is the clearest possible background for showing refraction, and a wordmark is something visitors already recognize, so the distortion reads as intentional.\n\nAvevn: glass as the navigation itself\n\nIn Web Design | 3D Glass | Landing Page, clear glass blobs on a black page carry the menu: \"INFO\", \"MENU\" and \"PROGRAMME\" are set in acid-yellow serif type across the blobs, with thin yellow orbit lines and a rotated \"PART 1.\" in the margin. On pure black, the glass is visible only through its bright rims and reflections, so the labels sit on top in the hottest color on the page. This only works for a small number of items, but for an event or studio site it is memorable.\n\nGlass in web apps and dashboards\n\nRonDesignLab: Payrix on desktop\n\nIn Payrix SaaS Web Finance Dashboard, the brief quoted on the shot says users found it \"difficult to quickly interpret financial data due to cluttered visuals and rigid layouts.\" The answer on screen: a glass \"Account Value\" card in the hero over teal and orange 3D shapes, and below it data cards (Spending Overview, Transaction Activity) that are nearly opaque white, so the numbers never sit on glass.\n\nPooja Hooda: a gallery grid\n\nLiquid Glass Gallery is a grid of thick, rounded glass tiles over photos of sea and clouds, with titles like \"Wet Season\" and \"Long Exposure\" and a caption calling it \"a reimplementation study\". The photos warp around each tile's bevel, so the glass reads from the edges inward while the center of each image stays clean, which suits a portfolio grid.\n\nA Liquid Glass website design checklist\n\nApple's own guidance from the WWDC25 session \"Meet Liquid Glass\" is that \"Liquid Glass is best reserved for the navigation layer\". The web examples that hold up follow the same rule, whether or not their designers meant to.\n\n- Put glass on navigation, toolbars and one hero element, and keep forms, tables and long text on solid or nearly solid surfaces.\n\n- Make the call to action the one opaque or saturated thing in a glass bar (Vasylovskyi's white pill, sunny's yellow button).\n\n- Give the glass something to refract: a photo, a 3D object or bold type. Over a flat background, rely on edge highlights and shadow instead, as Pranjay does.\n\n- Check label contrast against the busiest part of the background. WCAG 2.2 asks for 4.5:1 for normal text and 3:1 for large text and for the visual boundaries of controls.\n\n- Keep text as real HTML, and let people pause motion, as Gori does.\n\n- Ship a fallback. Use @supports for browsers withoutbackdrop-filter andprefers-contrast: more to swap in solid fills.prefers-reduced-transparency helps too, but MDN's compatibility data lists it for Chromium only, so it cannot be the only switch.\n\n- Limit live effects. Each blur, displacement filter or WebGL lens costs GPU time, so keep one or two on screen at once.\n\nbackdrop-filter is supported unprefixed in Chrome 76+, Firefox 103+ and Safari 18+ according to caniuse, so a frosted look is safe almost everywhere. For true refraction you need SVG displacement filters or WebGL, or one of the React libraries that wrap them; our resource pages on SVG filter Liquid Glass and real liquid glass for the web are good starting points, and our Liquid Glass explainer covers how it differs from glassmorphism.\n\nTo browse more, the UI gallery has every web and app example we have collected, and the prompts page collects the style prompts if you want to generate a moodboard first.\n\nVersions, settings and figures checked on 14 November 2026.\n\nSources\n\nUpdated\n\nFrom the gallery\n\nEach comes with a copy-ready AI style prompt",
+      "source_ref": null,
+      "published_at": 1794985918,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://www.liquid-glass.com",
+      "support": "Welcome to LIQUID\n\nWe are a design and manufacturing company positioned at the heart of the fashion forward jewelry and body jewelry markets. Our exclusive, clients-only website is poised to become a leading buying tool for retailers worldwide.\n\nAbout Us\n\nFounded almost 20 years ago, we have grown significantly from our roots in hand-blown glass body jewelry. Liquid now boasts a vast selection of products that encompass the entire body jewelry and costume jewelry markets.\n\nHarnessing the power of analytics - alongside our website's unprecedented customization features - Liquid leads the body jewelry industry in product availability. Our key to success is our ability to provide nearly unlimited options to meet our clients' constant demands for innovation.\n\nClients\n\nManufacturing\n\nWe produce millions of products every year, and boast some of the industry’s highest quality standards. We work closely with our clients to ensure that every product fits their unique design specifications, quality standards and profit margins.\n\nWe have an enormous array of materials at our disposal, ranging from industry standards like surgical steel, acrylic and silicon, to niche organics like stone, wood and bone. We have not forgotten our roots in glass, and still proudly hand-craft our signature glass eyelets in the USA.\n\nAs a company, we are dedicated to innovation at every stage of design and production. We are constantly designing and testing new products, ideas, and manufacturing techniques.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://www.liquid-glass.net/",
+      "support": "Experience the new generation of liquid glass sealant\n\nGermany has long been regarded as a progressive, modern country, a pioneer in research and technology. It is therefore not surprising that the development and perfection of surface sealing by liquid glass is also based in Germany. Why this sealing technique is so revolutionary and important and where it has its origin, we would like to explain to you here.\n\nWhat is liquid glass?\n\nLiquid glass is a breakthrough technology that can be used to seal virtually any surface to protect it from dirt, corrosion and wear. By applying it, the lotus effect is achieved, which means that dirt no longer sticks to it and liquid simply rolls off instead of leaving stains and marks.\n\nWhen we speak of so-called liquid glass, we are talking about a compound of glass molecules, SiO2 – silicon dioxide. The basis for this is quartz sand – a raw material that occurs very frequently in nature and of which there is no reason to fear that it will run dry in the foreseeable future – the existing natural reserves are enormous.\n\nWhat properties make liquid glass so special?\n\nAs the name suggests, liquid glass has a relationship to household glass, which is particularly evident in its resistance to irritants such as acids or solvents. But there are important differences that make liquid glass sealing special and beneficial:\n\nCompared to normal glass, the liquid glass coating is flexible, resistant to heat and bacteria, long lasting and breathable, which is especially important for materials such as wood or stone to avoid unwanted changes such as mould. The high-tech sealing forms a dirt-resistant protective film on the surface, which is usually very easy to clean with water only and saves the purchase of expensive and ecologically harmful chemicals. Dirt no longer adheres.\n\nDue to these properties, liquid glass can be used universally for almost all surfaces in all fields of work – be it in the automotive industry, aviation, gastronomy, industry or even medicine. All sectors depend on cleanliness, precision and durability of their working environments, especially the medical and food industries. With liquid glass we meet the high demands of industrial customers. In user-friendly quantities, we also offer private customers the opportunity to benefit from the advantages of liquid glass sealing.\n\nWho invented it?\n\nThe principle of surface sealing is getting on in years. As early as 1845, the Frenchman Ebelmen discovered that glass could be created by using a liquid containing silicic acid – the sol-gel effect was discovered. Unfortunately, it remained with plain lumps of glass. A few years later the company “Schott Glaswerke” took up these discoveries again and deepened the research in the field. By the end of the 1950s, they were showing signs of success, which further spurred work in this area.\n\nContrary to a worldwide trend, we in Germany continued to concentrate constantly on the improvement of liquid glass sealing, as a result of which we are now able to offer extremely reliable products for almost any substrate.\n\nWhat about the environment?\n\nWhat impact does the use of liquid glass have on the environment? Keyword sustainability\n\nThe application of liquid glass sealants is quite simple. Individual information and application examples can be found here.\n\nThe use of liquid glass is beneficial to the environment in several ways: the treated surfaces are dirt-repellent and can usually be cleaned effectively simply by using water. The use of chemical “clubs” as well as cleaners that are harmful to health and the environment is thus largely unnecessary. In this way, nature is spared on the one hand, and the user on the other, as it is not uncommon for harsh cleaners to be carcinogenic or allergenic.\n\nAs already mentioned at the beginning, silicon dioxide is produced from pure quartz sand. This is considered one of the most abundant raw materials in the world, incredible quantities guarantee the sustainability of the resulting liquid glass production. Furthermore, liquid glass is also harmless to health. It is food safe by nature, which is why it is particularly suitable for use in the food industry and also in the catering trade, for example.\n\nApplication of liquid glass\n\nHow complex is the application of liquid glass?\n\nWhether used industrially or privately – the high-tech sealing by SiO2 molecules can be applied time-savingly and safely. In most cases, the surfaces can be sprayed, rubbed or brushed with the liquid – this also depends on the surface to be sealed.\n\nOf utmost importance in the application is a conscientious pre-cleaning. Everything that is to be sealed must be spotlessly clean, so that on the one hand no dirt is trapped by the liquid glass and on the other hand the effectiveness of the protective film is guaranteed. Dirt or oils on the surface prevent the molecules from cross-linking smoothly to form a flush liquid glass layer. We therefore recommend repeating this pre-cleaning step several times if necessary.\n\nIs the liquid glass seal visible? Does the appearance of the treated surfaces change?\n\nWe can answer the previous questions with a clear conscience with NO. Liquid glass is virtually invisible due to the extremely low thickness of the protective film. The applied layer is up to 500 times thinner than a human hair, depending on the surface and the application method. Yet you achieve such an incredible effect. We would like to give you an impression of how effective liquid glass sealing is in the following video.\n\nConclusion\n\nThe liquid glass technology is revolutionary for industry and private use, the products guarantee quality made in Germany. Almost any surface can be protected by the high-tech product to improve appearance, cleanliness and durability. The coating is invisible, harmless and environmentally friendly. We will be happy to answer your questions about liquid glass sealants in general or specifically for your area of application. Write to us and we will get in touch with you as soon as possible.",
+      "source_ref": null,
+      "published_at": 1625254252,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://www.linkedin.com/pulse/apples-liquid-glass-web-mostly-fake-heres-truth-roki-roy-idstc",
+      "support": "Apple’s “Liquid Glass” on the Web is Mostly Fake (Here’s the Truth)\n\nEver since Apple introduced Liquid Glass at WWDC25, the frontend community has been going crazy.\n\nTwitter/X is full of:\n\nBut after spending days researching how it actually works under the hood, here’s the uncomfortable truth:\n\nA true Apple-style Liquid Glass effect is NOT properly possible on the web today.\n\nAt least not in a production-safe, cross-browser, accessible way.\n\nAnd honestly, most demos you see online are just renamed glassmorphism with extra blur and shiny gradients.\n\nFirst — what Apple actually built\n\nApple didn’t just make “blur UI”.\n\nLiquid Glass is a real rendering material inside SwiftUI.\n\nIt does:\n\nThe important part:\n\nPixels behind the glass are actually being warped.\n\nThat’s the key difference.\n\nNormal web glass:\n\nApple Liquid Glass:\n\nCompletely different rendering model.\n\nAnd Apple can do this because they control:\n\nBrowsers don’t expose that level of control.\n\nThe Main Problem With the Web\n\nCSS simply does not have a real refraction system.\n\nbackdrop-filter only supports:\n\nThere is NO:\n\nThat API literally doesn’t exist.\n\nSo all these “Liquid Glass” web demos are using hacks.\n\nMostly:\n\nAnd almost all of them break somewhere.\n\nThe Biggest Reality Nobody Talks About\n\nSafari and Firefox cannot properly do it\n\nThis is the funniest part.\n\nApple invented Liquid Glass.\n\nBut Safari itself cannot properly reproduce the Chromium SVG displacement technique people are using.\n\nThe advanced backdrop refraction trick:\n\nbackdrop-filter: url(#svg-filter)\n\nworks mostly in Chromium browsers:\n\nBut fails or degrades in:\n\nSo the “Apple-inspired” effect ironically works best outside Apple browsers.\n\nThat alone should tell you the ecosystem is not ready.\n\nMost “Liquid Glass” Libraries are Marketing\n\nI checked almost every major library.\n\nMost are:\n\nWhich is fine.\n\nBut that is NOT Liquid Glass.\n\nThat is just polished glassmorphism.\n\nAnd honestly? That’s okay.\n\nRecommended by LinkedIn\n\nThe problem starts when people claim:\n\n“production-ready Apple Liquid Glass for web”\n\nNo. It isn’t.\n\nBecause production means:\n\nMost demos fail 3–4 of these instantly.\n\nPerformance Gets Ugly Very Fast\n\nOne fancy glass card? Fine.\n\n8 layered refracting surfaces while scrolling? Now your GPU is crying.\n\nEspecially on:\n\nSVG displacement filters are expensive.\n\nReal-time backdrop manipulation is expensive.\n\nMultiple stacked blur layers are expensive.\n\nAnd once you add:\n\nthe browser starts dropping frames fast.\n\nPeople test on M3 MacBooks and think everything is optimized.\n\nReal users are not on M3 MacBooks.\n\nAccessibility is the Real Dealbreaker\n\nThis is the part most designers ignore.\n\nText on transparent refracting surfaces is a nightmare for accessibility.\n\nBecause contrast changes depending on the backdrop.\n\nThat can easily violate WCAG contrast rules.\n\nApple solves this at the system level with adaptive materials.\n\nWeb apps usually don’t.\n\nSo if your UI becomes unreadable depending on the background image or content scroll state, your “beautiful glass UI” is actually bad UX.\n\nSo What SHOULD Web Teams Do?\n\nThis is the practical answer.\n\nDon’t chase “true Liquid Glass”\n\nInstead:\n\nThat is the real production-ready approach today.\n\nThe best setup right now is:\n\nBasically:\n\npremium glass UI, not fake physics simulation\n\nAnd honestly? That already looks very good when implemented properly.\n\nMost teams don’t even execute Tier-1 glass correctly.\n\nMy Take\n\nI think the industry is repeating the same cycle again:\n\nEveryone rushes to recreate the visual trend before understanding the technical reality.\n\nApple can ship Liquid Glass because Apple owns the rendering stack.\n\nThe browser does not.\n\nRight now:\n\nSo if you’re building real products:\n\nstop chasing 1:1 Apple replication.\n\nBuild systems that are:\n\nGood UI engineering matters more than trendy rendering tricks.\n\nAnd until browsers expose actual refraction primitives someday, “Liquid Glass on the Web” will mostly remain a clever illusion.\n\nCurious what other frontend engineers think about this.\n\nAre we overhyping the effect, or do you think browsers will eventually support proper refraction materials?",
+      "source_ref": null,
+      "published_at": 1779986272,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://www.grafit.agency/blog-post/why-you-shouldnt-use-the-liquid-glass-effect-on-your-website-yet",
+      "support": "This page never shipped\n\nThe URL you followed didn't make it past QA. Growth happens on pages that did.\n\nOur work\n\nFeatured Case Study\n\nAISaaS\n\nWebsites, landing pages and ads that kept pace from viral launch to a $75M Series A.\n\nmore traffic driven toward signup\n\nhigher sales-form conversion\n\nProject ManagementSaaS\n\nA component system that lets marketing ship new pages fast.\n\nmore demo requests\n\nmore returning users\n\nSoftware Development\n\n6 weeks. 176% more conversions. A component-based build for Callstack that drives growth.\n\nConversion rate boost\n\nReusable components powering a scalable design system\n\nJoin our team\n\nMeet our team\n\nResources\n\nFeatured Story\n\n- viktor.comFeatured Case StudyAI SaaSWebsites, landing pages and ads that kept pace from viral launch to a $75M Series A. +88%more traffic driven toward signup +75%higher sales-form conversion IC ProjectFeatured Case StudyProject Management SaaSA component system that lets marketing ship new pages fast. +36%more demo requests +34%more returning users CallstackFeatured Case StudySoftware Development6 weeks. 176% more conversions. A component-based build for Callstack that drives growth. 176%Conversion rate boost 208Reusable components powering a scalable design system\n\n- Join our team\n\nAvailable for Q1\n\nLet's talk growth\n\n404 This page never shipped\n\nThe URL you followed didn't make it past QA. Growth happens on pages that did.\n\nCookies and analytics\n\nWe use analytics to understand site performance and improve Grafit Agency. Your choice is saved on this device.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://www.grafit.agency/blog/why-you-shouldnt-use-the-liquid-glass-effect-on-your-website-yet",
+      "support": "It’s shiny. It’s futuristic. It’s everywhere in Apple’s new UI. And now, designers are racing to bring the Liquid Glass effect to the web. But there is a catch: most browsers (and dev teams) aren’t ready.\n\nTL;DR\n\n- Real-time distortion adds rendering cost, especially on mobile.\n\n- Changing backgrounds can make text contrast unreliable.\n\n- Use glass effects sparingly and keep essential content readable.\n\nWhat is the Liquid Glass Effect?\n\nLiquid Glass is Apple’s latest design language – a step beyond standard glassmorphism. Instead of a simple blurred background with transparency, you get real light distortion. It behaves like looking through a lens, not a smudge.\n\nCore features include:\n\n- Specular highlights – reflections that react to movement.\n\n- Real-time distortion – live warping of background.\n\n- Adaptive transparency – the effect shifts based on context.\n\nThis isn’t just for looks. Liquid Glass helps separate UI elements from content while keeping visual continuity. The problem? It’s heavy on performance and hard to implement on the web.\n\nFigma Jumps on the Hype Train – But Why Now?\n\nIn July 2025, Figma launched native support for the glass effect (in beta). That’s no accident – it’s a strategic response to Apple’s design shift. Figma had to keep up with the trends Apple was setting.\n\nBut there’s another reason: pressure from the community. As designers scrambled to mimic Apple’s effect, plugins with names like “Liquid Glass” started flooding the marketplace. Figma had to step in and take control. The timing also lines up technically. New tools like light, refraction, frost, and prism give designers more control than ever over glass parameters.\n\nDoes it look cool? Yes. But don’t confuse mockups with production reality.\n\nReality vs. Hype\n\n1. The Design-to-Dev Gap\n\nDesigners love it. Developers... not so much.\n\nRight now, there’s no standard, performant way to recreate Liquid Glass in the browser. You can hack it with SVG filters or WebGL, but:\n\n- It breaks in Safari.\n\n- It’s heavy to render.\n\n- It rarely looks like the design file.\n\nSo until there’s native CSS support (which isn’t even close), most developers simply won’t be able to ship these effects reliably. We wouldn't recommend experimenting with it, especially for client-facing work.\n\n2. Performance Hell\n\nEach glass element needs real-time computation. Stack a few of them and your site starts choking. And especially on mobile, every millisecond matters. Too much glass means:\n\n- Slower page loads\n\n- Stuttering scroll and animations\n\n- Faster battery drain (goodbye, user retention)\n\nIt's a steep price to pay for a pretty look.\n\n3. Accessibility Nightmare\n\nText over glass is unpredictable. Contrast shifts based on the background, and that breaks WCAG rules. You simply can’t guarantee readability.\n\nSource: reddit.com\n\nHow to Fake It (If You Must)\n\nThere are two reasonable ways to simulate Liquid Glass on the web right now. None are perfect, but each has its place - especially if you’re aiming for concept prototypes, landing pages, or decorative UI.\n\n1. CSS + SVG filters\n\nThis is the simplest and most browser-friendly approach. By layering semi-transparent elements and applying backdrop blur and SVG distortion filters, you can mimic a light version of the glass effect — enough to suggest the look without taxing performance.\n\nPros:\n\n- Lightweight and performant.\n\n- Easy to implement with HTML/CSS.\n\n- Works across most modern browsers.\n\nCons:\n\n- Doesn’t capture real distortion or refraction.\n\n- Lacks depth and realism.\n\n- Limited to 2D usage and basic animations.\n\nBest for:\n\n- Buttons, badges, or small UI accents.\n\n- Decorative glass “panes” behind icons or CTAs.\n\n- Prototypes that hint at the visual style.\n\nExamples:\n\n2. WebGL with Fragment Shaders\n\nFor serious realism, you’ll need to move into WebGL territory. Using fragment shaders, you can distort background content in real time, simulate light refraction, and create the illusion of true \"liquid\" depth, much closer to what you see in Apple’s UI.\n\nPros:\n\n- Highly realistic visual effects.\n\n- Supports real-time distortion and lighting.\n\n- Much closer to Apple’s native version.\n\nCons:\n\n- Heavy on performance.\n\n- Not beginner-friendly – requires JavaScript, shaders, and math.\n\n- Can introduce accessibility issues.\n\n- May fail on low-powered devices or older browsers.\n\nBest for:\n\n- Experimental sites, microsites, or single-page demos.\n\n- High-end product or campaign landing pages.\n\n- Web experiences built for desktop (with fallback options).\n\nExample:\n\nBoth options work across most modern browsers, but neither is perfect.\n\nThe Bigger Picture: Spatial Design & VisionOS\n\nHere’s the twist - Liquid Glass isn’t made for websites.\n\nIt’s built for spatial computing. In 3D interfaces, glass effects aren’t just pretty - they’re useful. They help separate floating UI from immersive content, build visual hierarchy, and add context without blocking the view. VisionOS already uses this everywhere. Every UI layer is liquid glass. Because you don’t want buttons or menus floating awkwardly in your face. You want interfaces that feel integrated, light, and intuitive. This is where Liquid Glass delivers. This isn’t just a trend - it’s the foundation of future interfaces.\n\nSource: Apple.com\n\nBottom Line\n\nThe web may not be ready – but spatial platforms are already building with the Liquid Glass. And that’s where the real design frontier is forming. Most dev teams in 2025 won’t be able to implement these designs. But that doesn’t mean you shouldn’t explore them. Spatial computing is coming fast. Knowing how to design with Liquid Glass could matter a lot in 2–3 years. Until then, use it with caution. Avoid text. Test everything on real devices.\n\nBecause if a design looks great but breaks performance or usability – it’s just not a good design.\n\nCurious how to push creative boundaries without sacrificing performance? Talk to us.\n\nWe’re a team of designers and developers who build fast, functional websites for leading B2B tech teams.",
+      "source_ref": null,
+      "published_at": 1754352000,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://habr.com/ru/articles/919464",
+      "support": "Каждый год в июне техномир замирает в ожидании WWDC, и 2025-й не стал исключением. Apple выкатила на сцену целую россыпь обновлений, но главным героем (или злодеем?) вечера стал не новый гаджет, а радикальный редизайн всех операционных систем под названием \"Liquid Glass\" (\"жидкое стекло\"). Компания назвала это самым значительным обновлением со времен iOS 7.\n\n💡 Впервые написал это у себя в блоге «Контролируемые галлюцинации». Оригинал статьи здесь.\n\nНо, как говорится, дьявол в деталях. И похоже, что в погоне за футуристичной эстетикой Apple наступила на старые и очень болезненные грабли юзабилити. Давайте разберемся, что не так с этим стеклянным будущим и почему сообщество встретило его со смесью восторга и скепсиса.\n\nГод 2026-й и эстетика жидкого стекла\n\nДля начала — о формальностях. Apple решила покончить с последовательной нумерацией и перешла на нейминг по году использования. Так что встречайте не iOS 19, а сразу iOS 26. Логика, как у EA Sports с их FIFA, — система выходит осенью 2025-го, но основной жизненный цикл придется на 2026-й. Вместе с ней прибыли iPadOS 26, macOS 26 \"Tahoe\", watchOS 26 и другие.\n\nНовая дизайн-система \"Liquid Glass\", вдохновленная интерфейсом Vision Pro, пронизывает все платформы. Полупрозрачность, объемные элементы, тени, преломление света — все это выглядит эффектно на промо-роликах. Подробная информация о Liquid Glass в ролике от Apple здесь. Но как только дело доходит до реального использования, стеклянная карета рискует превратиться в тыкву.\n\nДизайн против доступности: главный парадокс Liquid Glass\n\nПервыми тревогу забили эксперты по доступности. Новый дизайн с его полупрозрачными слоями — прямой удар по стандартам WCAG (Web Content Accessibility Guidelines), которые требуют четкого контраста между текстом и фоном.\n\nКогда ваше уведомление всплывает поверх пестрых обоев, текст может стать абсолютно нечитаемым. Это создает проблемы для всех, но особенно для:\n\n- Людей с нарушениями зрения: они могут попросту не заметить важную информацию.\n\n- Пользователей с дислексией: визуальный шум от просвечивающего фона усложняет чтение.\n\n- Людей с расстройствами внимания: многослойность и анимации становятся серьезным отвлекающим фактором.\n\nДа, в Apple предусмотрели опцию \"Уменьшить прозрачность\". Но это не инклюзивный дизайн, а скорее парадный вход и черный ход с табличкой «для людей с особенностями». Вместо того чтобы создавать универсальный интерфейс, компания предлагает компромисс, который рушит всю эстетическую задумку.\n\nКонкуренты не дремлют: официальный аккаунт Windows в TikTok отреагировал едким роликом с подписью «Y'all good???».\n\nДежавю из 2016-го: почему «жидкое стекло» — это грабли\n\nСамое интересное, что индустрия это уже проходила. На Reddit всплыла история от команды Akveo, которая в 2016 году создала open-source дашборд Blur Admin. Он использовал очень похожие эффекты размытия и был невероятно популярен... пока его не начали внедрять в реальные проекты. Демо можно потыкать здесь.\n\nРазработчики столкнулись с полным набором проблем, которые сегодня предрекают Apple:\n\n- Нечитаемый текст из-за плавающего контраста.\n\n- Исчезающие элементы управления на сложном фоне.\n\n- Низкая производительность даже с использованием backdrop-filter .\n\n- Жалобы пользователей на головокружение от анимированных переходов.\n\nВ итоге проект пришлось закрыть. И теперь, глядя на Liquid Glass, автор поста задается резонным вопросом: неужели в Apple не учли этот опыт и решили повторить те же ошибки, только в масштабе всей своей экосистемы?\n\nГлас народа с Reddit: от любви до ненависти\n\nПервые бета-тестеры уже поделились впечатлениями, и их мнения крайне поляризованы.\n\niOS 26: красиво, но больно\n\nЧасть пользователей в восторге от свежести и плавных анимаций. Но большинство сходится во мнении, что читаемость упала до критического уровня. Текст на виджетах и в Центре управления становится неразличимым на солнце или поверх ярких обоев. Некоторые сравнивают новый стиль с темами из эпохи джейлбрейка или интерфейсом Windows Vista — сомнительный комплимент.\n\nmacOS 26: провал в духе Windows 8\n\nНастольная система пострадала еще сильнее. \"Плавающие\" полупрозрачные панели и меню \"съедают\" полезное пространство и отвлекают. Многие проводят прямые параллели с провалом Windows 8, когда Microsoft неудачно попыталась натянуть мобильный интерфейс на десктоп. macOS, по мнению некоторых, превращается в \"коллекцию полузавершенных проектов\".\n\nwatchOS 26: сплошное разочарование\n\nЗдесь все просто: обновление назвали \"крайне невпечатляющим\". Новый \"Workout Buddy\" — функция, которую никто не просил, а действительно важные улучшения для отслеживания здоровья, как у Garmin, так и не завезли.\n\nЧто еще в коробке? Прощай, Intel, и здравствуй, гейминг\n\nНа фоне дизайнерских баталий некоторые важные анонсы отошли на второй план.\n\n- Конец эпохи Intel Mac. macOS Tahoe станет последней версией с поддержкой процессоров Intel. Это официальный закат эры \"хакинтошей\" и мощный стимул переходить на Apple Silicon.\n\n- Большие амбиции в гейминге. Apple представила графический API Metal 4 с технологиями MetalFX Frame Interpolation (аналог NVIDIA Frame Generation) и Denoising для трассировки лучей. Благодаря этому на Mac анонсированы Cyberpunk 2077, Crimson Desert и другие AAA-проекты.\n\nФинальный аккорд\n\nApple сделала смелый шаг, но, кажется, споткнулась о базовые принципы юзабилити. Liquid Glass — это яркий пример того, как эстетика может победить здравый смысл. Конечно, это лишь первая бета, и к осеннему релизу многое может измениться.\n\nНо главный вопрос остается открытым: это временное помутнение или фундаментальный сдвиг в философии Apple, где форма окончательно возобладала над функцией? Учитывая влияние компании на всю индустрию, ответ на этот вопрос определит, как будут выглядеть и ощущаться интерфейсы ближайшего будущего. И пока это будущее выглядит красивым, но очень непрактичным.\n\nВзгляд инди-хакера на AI и разработку: глубокое погружение в языковые модели, гаджеты и self-hosting через практический опыт в моем телеграм канале.",
+      "source_ref": null,
+      "published_at": 1750234538,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-5",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://fb.ru/news/cell-phones/2026/3/19/456169",
+      "support": "Apple готовится полностью исключить поддержку классического интерфейса в пользу новой дизайн-системы Liquid Glass. С выходом Xcode 27 и iOS 27 разработчики потеряют возможность использовать режим совместимости, что сделает «жидкое стекло» единственным стандартом для экосистемы.\n\nПринципы работы системы Liquid Glass\n\nApple анонсировала концепцию «жидкого стекла» в июне 2025 года для iOS 26, macOS Tahoe 26 и других своих платформ. Дизайн-система имитирует оптические свойства стекла и физику жидкости, используя эффекты прозрачности и динамические блики. По данным Apple, компания стремится унифицировать внешний вид всех устройств — от iPhone до компьютеров Mac. Концепция во многом вдохновлена операционной системой visionOS, откуда в мобильные и десктопные ОС перенесли принцип многослойности интерфейса.\n\nДействующие правила и временные исключения\n\nНа текущий момент приложения, созданные на базе SDK iOS 26, получают обновленный дизайн автоматически. В Apple предусмотрели временную лазейку: разработчики могут сохранить привычный пользовательский интерфейс с помощью ключа UIDesignRequiresCompatibility в файле Info.plist. Этот режим востребован для сложных интерфейсов, которые некорректно отображаются при автоматическом применении эффектов Liquid Glass. При этом компания установила жесткий дедлайн: к апрелю 2026 года большинство обновлений в App Store должны быть собраны с использованием SDK iOS 26.\n\nТехнические последствия перехода и риски для компаний\n\nУдаление ключа совместимости потребует от разработчиков полной адаптации кастомных элементов интерфейса, созданных на UIKit, SwiftUI или AppKit. Стандартные компоненты, такие как таб-бары и сайдбары, обновятся автоматически. В iOS 26 таб-бары получили новую механику: они сжимаются при прокрутке и плавно расширяются при возврате к началу страницы. По прогнозам, новые требования создадут сложности для крупных корпораций, включая Google, которые традиционно сохраняют собственный визуальный код в своих продуктах.\n\nМетоды подготовки приложений к новым стандартам\n\nДля корректного перехода Apple рекомендует начать тестирование текущих сборок в последней версии Xcode. Важным этапом станет пересмотр иерархии слоев для правильной работы эффектов преломления и отражения фона. Специалисты советуют проверять читаемость текста на полупрозрачных поверхностях и внедрять системные материалы для автоматической поддержки динамического освещения. В iPadOS 26 новая система дизайна дополняется функциями свободного изменения размера окон и размещения приложений в любой части экрана.",
+      "source_ref": null,
+      "published_at": 1773878400,
+      "published_at_source": null,
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://liquidglassdesign.com/what-is-liquid-glass",
+      "support": "What is Liquid Glass?\n\nApple’s translucent interface material, introduced at WWDC 2025 — what it actually is, where it came from, and how it differs from the glassmorphism that preceded it.\n\nLast reviewed: August 3, 2026\n\nThe short answer\n\nLiquid Glass is a material, not a colour scheme or a filter. It is the translucent surface Apple introduced at WWDC 2025 and shipped across iOS 26, iPadOS 26, macOS 26 Tahoe, watchOS 26, tvOS 26, and visionOS 26 — the company’s largest visual overhaul since iOS 7 flattened everything in 2013.\n\nWhat separates it from every frosted panel that came before is that it behaves optically. Rather than blurring whatever sits behind it, a Liquid Glass surface bends that content the way a real lens would, catches specular highlights that shift as you tilt the device, and adapts its own tint and shadow to whatever is passing underneath. Move the content, and the glass responds. It is closer to a simulated physical object than to a CSS effect.\n\nWhere it came from\n\nApple showed it first at WWDC 2025 on June 9, alongside a rename of every operating system to year-based numbering — hence iOS 26 rather than iOS 19. Two sessions introduced it in depth: Meet Liquid Glass and Build a SwiftUI app with the new design.\n\nThe lineage is longer than one keynote, though. You can read Liquid Glass as Apple consolidating twenty years of its own experiments: the glossy depth of Aqua in early Mac OS X, the real-time background blur that arrived with iOS 7, the fluid motion language of the iPhone X gestures and the Dynamic Island, and — most directly — the glass panels of visionOS, where interface surfaces had to sit convincingly inside a real room. Liquid Glass is that visionOS material brought back down to flat screens.\n\nThe reception was not universally warm. Early betas drew sustained criticism over legibility, and Apple spent the 26.1 releases adding controls to tone the effect down — a more opaque tinted appearance alongside the default clear one, on top of the existing Reduce Transparency and Increase Contrast accessibility settings. That history is worth knowing before you copy the look wholesale.\n\nApple’s own guidance on adopting it lives in the Human Interface Guidelines.\n\nLiquid Glass vs. glassmorphism\n\nThese get used interchangeably and they are not the same thing.\n\nGlassmorphism is the older and broader term, coined by designer Michal Malewicz in November 2020 and everywhere within weeks. It describes a look: a translucent panel, the background behind it blurred, a hairline light border to catch the edge, a soft shadow for lift. On the web it is four CSS properties — backdrop-filter: blur(), a semi-transparent background, a low-opacity border, a box shadow. It is static. The blur is the same whether the panel is at rest or mid-animation.\n\nLiquid Glass is Apple’s 2025 evolution of that idea into something dynamic. The distinction that matters: glassmorphism blurs what is behind it, Liquid Glass refracts it. Add specular highlights that track device motion, tint and shadow that respond to the content passing underneath, and shapes that morph and merge into one another as the interface changes, and you have a material that is simulated per frame rather than declared once.\n\nPractically: most of what gets posted online as “liquid glass” on the web is glassmorphism with better lighting. Genuine refraction in a browser needs displacement mapping or a shader, not backdrop-filter. Both are well represented in the UI gallery, and the difference is easy to see once you know to look for the edges — real refraction distorts straight lines running behind the panel.\n\nHow it's built\n\nOn Apple platforms it is largely handed to you. In SwiftUI the .glassEffect() modifier applies the material to a custom view, and GlassEffectContainer groups several glass shapes so they blend, light consistently, and morph between one another — which is also the cheaper path, since the container renders the group once rather than each shape separately.\n\nOn the web there is no equivalent primitive, so the effect is reconstructed. The approaches in circulation, roughly in order of fidelity:\n\n- CSS only — backdrop-filter with a layered border and highlight. Cheap, universally supported, and stops at glassmorphism: no refraction.\n\n- SVG filters — feDisplacementMap driven by a gradient to bend the backdrop at the edges. Real refraction with no WebGL. See Liquid Glass SVG filters.\n\n- WebGL / shaders — the closest match, since refraction, chromatic dispersion, and highlights are what fragment shaders are for. Liquid Glass Studio is the most complete web recreation; Liquid Glass Vue is a smaller Vue 3 take on the same idea.\n\n- Framework components — prebuilt implementations for React and Flutter, and a native glass effect in Figma for design work.\n\nEvery one of these is collected in Resources.\n\nDesigning with it\n\nThe failure mode is uniform and predictable: text on glass over a busy background stops being readable. Apple ran into it publicly enough to ship opacity controls in a point release. If you take one principle from the HIG, take this one — glass is for the layer that floats above content, not for the content itself. Toolbars, tab bars, sheets, and controls sit on it. Body copy does not.\n\nTwo more worth internalising. Contrast is not optional: check every glass surface against the busiest background it can land on, not a convenient one, and honour Reduce Transparency rather than treating it as an edge case. And restraint reads as intentional — the interfaces that hold up put glass on one or two layers and leave everything else solid. Glass on glass on glass reads as a demo.\n\nSee it in practice\n\nThe rest of this site is the reference library: UI design for interfaces and components, Art for generative and illustrative work in the same visual language, and Video for motion studies — where the material is easiest to understand, since most of what makes Liquid Glass distinct only shows up once something moves.\n\nEvery gallery item carries a ready-to-use AI style prompt distilled from its cover, so you can generate new visuals in the same style rather than only looking at existing ones. Browse the full gallery",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://liquid-glass.cc/",
+      "support": "Core Principles of Liquid Glass",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-8",
+      "opened": 0,
+      "strength": ""
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-54d99b6f707742f9",
+      "claim_part": null,
+      "url": "https://liquid-glass.cc",
+      "support": "Explore the principles, guidelines, and technology behind Liquid Glass and see how it's shaping the next generation of interfaces",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851663,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851881,
+      "evidence_id": "ev-9",
+      "opened": 0,
+      "strength": ""
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 23844,
+      "in_chars": 2457,
+      "out_chars": 234
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 89880,
+      "in_chars": 6517,
+      "out_chars": 2903
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "error",
+      "error_type": "LLMBalanceError",
+      "duration_ms": 5,
+      "in_chars": 67007
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 110544,
+      "in_chars": 54197,
+      "out_chars": 2596
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 82874,
+      "in_chars": 49778,
+      "out_chars": 489
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 6899,
+      "in_chars": 68190,
+      "out_chars": 2600
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "edae40f8fadf42f09c8abd0d9ae7602b",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 13864,
+      "in_chars": 58935,
+      "out_chars": 8815
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "дизайн Liquid Glass что такое примеры внедрения на сайтах",
+      "status": "ok",
+      "out_chars": 6974,
+      "duration_ms": 697,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 697.9
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 697.9,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "не все сайты будут в стиле Liquid Glass критика прогноза",
+      "status": "ok",
+      "out_chars": 6713,
+      "duration_ms": 751,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 751.6
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 751.6,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "почему дизайн Liquid Glass может не стать стандартом для всех сайтов",
+      "status": "ok",
+      "out_chars": 6849,
+      "duration_ms": 655,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 655.8
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 655.8,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Liquid Glass дизайн официальный сайт пресс-релиз компания",
+      "status": "ok",
+      "out_chars": 5601,
+      "duration_ms": 602,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 602.9
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 602.9,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://liquidglassdesign.com/blog/liquid-glass-website-examples",
+      "status": "ok",
+      "chars": 211147,
+      "duration_ms": 701
+    },
+    {
+      "url": "https://www.linkedin.com/pulse/apples-liquid-glass-web-mostly-fake-heres-truth-roki-roy-idstc",
+      "status": "ok",
+      "chars": 193839,
+      "duration_ms": 705
+    },
+    {
+      "url": "https://www.grafit.agency/blog-post/why-you-shouldnt-use-the-liquid-glass-effect-on-your-website-yet",
+      "status": "ok",
+      "chars": 161655,
+      "duration_ms": 392
+    },
+    {
+      "url": "https://www.grafit.agency/blog/why-you-shouldnt-use-the-liquid-glass-effect-on-your-website-yet",
+      "status": "ok",
+      "chars": 212068,
+      "duration_ms": 535
+    },
+    {
+      "url": "https://habr.com/ru/articles/919464",
+      "status": "ok",
+      "chars": 117049,
+      "duration_ms": 1602
+    },
+    {
+      "url": "https://fb.ru/news/cell-phones/2026/3/19/456169",
+      "status": "ok",
+      "chars": 254424,
+      "duration_ms": 1227
+    },
+    {
+      "url": "https://liquidglassdesign.com/what-is-liquid-glass",
+      "status": "ok",
+      "chars": 82871,
+      "duration_ms": 476
+    },
+    {
+      "url": "https://liquid-glass.cc/",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8003
+    },
+    {
+      "url": "https://liquid-glass.cc",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8006
+    },
+    {
+      "url": "https://www.liquid-glass.com",
+      "status": "ok",
+      "chars": 13856,
+      "duration_ms": 372
+    },
+    {
+      "url": "https://www.liquid-glass.net/",
+      "status": "ok",
+      "chars": 122130,
+      "duration_ms": 1150
+    },
+    {
+      "url": "https://liquidglassdesign.com/what-is-liquid-glass",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 265
+    },
+    {
+      "url": "https://www.grafit.agency/blog-post/why-you-shouldnt-use-the-liquid-glass-effect-on-your-website-yet",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 299
+    },
+    {
+      "url": "https://www.liquid-glass.com",
+      "status": "ok",
+      "chars": 13856,
+      "duration_ms": 325
+    },
+    {
+      "url": "https://liquid-glass.cc/",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4004
+    },
+    {
+      "url": "https://liquid-glass.cc",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4004
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "дизайн Liquid Glass что такое примеры внедрения на сайтах",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "не все сайты будут в стиле Liquid Glass критика прогноза",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "почему дизайн Liquid Glass может не стать стандартом для всех сайтов",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Liquid Glass дизайн официальный сайт пресс-релиз компания",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 7,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 4,
+    "fetch_calls": 16,
+    "vision_calls": 0,
+    "stage_provider_calls": 4
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "__main__.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797851523,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "• Мне кажется, дизайн в стиле Liquid Glass ужасен. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n• А через пять лет все сайты будут такими. — данных недостаточно (не удалось сопоставить утверждения с источниками — проверка не завершена) (проверяемой ссылки нет)\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 5000,
+      "text": "<b>Подтверждается частично</b>\n\n• Юрий Гагарин первым облетел Землю в космосе в 1961 году — подтверждается частично (источники расходятся): <a href=\"https://kprf.ru/history/date/242941.html\">kprf.ru</a> — пересказ, <a href=\"https://kprf.ru/history/date/242941.html\">kprf.ru</a> — пересказ, <a href=\"https://kprf.ru/history/date/242941.html\">kprf.ru</a> — пересказ, <a href=\"https://giport.ru/sovet/education-tips/istoriya/108-minut-izmenivshie-sssr-chto-stoyalo-za-polyotom-gagarina\">giport.ru</a> — пересказ, <a href=\"https://dumaikids.ru/tpost/kto-pervym-poletel-v-kosmos\">dumaikids.ru</a> — пересказ, <a href=\"https://dumaikids.ru/tpost/kto-pervym-poletel-v-kosmos\">dumaikids.ru</a> — пересказ, <a href=\"https://belta.by/society/view/ot-gagarina-k-novym-vysotam-65-let-so-dnja-pervogo-poleta-cheloveka-v-kosmos-774977-2026\">belta.by</a> — пересказ, <a href=\"https://science.mail.ru/articles/46858-legendy-i-mify-o-gagarine\">science.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://science.mail.ru/articles/46858-legendy-i-mify-o-gagarine\">science.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://nasledie.pravda.ru/1197610-gagarin\">nasledie.pravda.ru</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Друг",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "friend7101"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797851044
+}

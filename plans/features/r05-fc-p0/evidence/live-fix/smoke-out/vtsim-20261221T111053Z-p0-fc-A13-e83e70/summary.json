@@ -1,0 +1,10 @@
+{
+  "checks": 3,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-21T11:12:03.164+00:00",
+  "notes": "Runner mechanics only (delivery + recorded run). Factual/semantic properties are assessed independently by Reviewer per P0 §5.",
+  "run_id": "vtsim-20261221T111053Z-p0-fc-A13-e83e70",
+  "scenario": "p0-fc-A13",
+  "verdict": "PASS"
+}

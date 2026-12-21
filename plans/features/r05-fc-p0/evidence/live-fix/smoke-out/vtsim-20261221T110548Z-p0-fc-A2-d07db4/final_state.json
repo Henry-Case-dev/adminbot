@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 1201,
+      "text": "<b>Не подтверждается</b>\n\n• Первым на Луну ступил Юрий Гагарин в 1969 году — данных недостаточно (источники расходятся: подтверждают только часть утверждения): <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://ru.alegsaonline.com/art/127484\">ru.alegsaonline.com</a> — пересказ, <a href=\"https://rus.lb.ua/world/2012/08/26/167408_skonchalsya_amerikanskiy_astronavt.html\">rus.lb.ua</a> — пересказ, <a href=\"https://www.newsru.co.il/world/25aug2012/armstrong_601.html\">newsru.co.il</a> — пересказ, <a href=\"https://snob.ru/tag/ai/35726\">snob.ru</a> — пересказ, <a href=\"https://loveopium.ru/kosmos/pervyj-chelovek-na-lune.html\">loveopium.ru</a> — пересказ, <a href=\"https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html\">nssdc.gsfc.nasa.gov</a> — первоисточник, пресс-релиз — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/the-51st-anniversary-of-the-first-moon-landing\">starwalk.space</a> — пересказ\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Друг",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "friend7101"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797851148
+}

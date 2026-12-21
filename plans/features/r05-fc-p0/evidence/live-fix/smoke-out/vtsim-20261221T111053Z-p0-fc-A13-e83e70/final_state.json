@@ -1,0 +1,108 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 6,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 2303,
+      "text": "<b>Подтверждается частично</b>\n\n• Операции с цифровыми валютами для недружественных нерезидентов приостановлены. — подтверждается частично (источники расходятся): <a href=\"https://1prime.ru/20261130/tsb-875667423.html\">1prime.ru</a> — пересказ, <a href=\"https://1prime.ru/20261130/tsb-875667423.html\">1prime.ru</a> — пересказ, <a href=\"https://www.cbr.ru/press/event?id=33026\">cbr.ru</a> — пересказ, пресс-релиз — не прямое доказательство, <a href=\"https://www.currenttime.tv/a/tsentrobank-zapretil-operatsii-s-kriptovalyutoy/33908605.html\">currenttime.tv</a> — пересказ, <a href=\"https://www.klerk.ru/buh/news/721282\">klerk.ru</a> — пересказ, <a href=\"https://readovka.news/news/252672\">readovka.news</a> — пересказ, <a href=\"https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii\">vedomosti.ru</a> — пересказ, <a href=\"https://www.consultant.ru/document/cons_doc_LAW_550038\">consultant.ru</a> — пересказ, <a href=\"https://www.tks.ru/reviews/2026/12/01/0001/zakryitie-granitsyi-s-estoniej-tehnologicheskij-sbor-i-eksportnyie-ogranicheniya-chto-izmenitsya-s-1-dekabrya\">tks.ru</a> — пересказ\n• Информация об этом опубликована на официальном сайте регулятора — Информация Банка России от 30 ноября 2026 г. — подтверждается\n• Заголовок информации Банка России от 30 ноября 2026 г.: «Банк России приостановил операции с цифровыми валютами и правами для недружественных нерезидентов». — подтверждается: <a href=\"https://storage.consultant.ru/site20/202611/30/cb_301126-tsifrvalut_nedruzh.pdf\">storage.consultant.ru</a> — пересказ\n• Публикация размещена по адресу https://www.garant.ru/news/2325398/ и датирована 30.11.2026. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\n• Найдены три независимых подтверждения события (Интерфакс, Ведомости, ГАРАНТ.РУ). — подтверждается частично (источники расходятся)"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Интерфакс",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7201,
+      "username": "interfax"
+    },
+    {
+      "first_name": "Ведомости",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7202,
+      "username": "vedomosti"
+    },
+    {
+      "first_name": "ГАРАНТ.РУ",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7203,
+      "username": "garant"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797851453
+}

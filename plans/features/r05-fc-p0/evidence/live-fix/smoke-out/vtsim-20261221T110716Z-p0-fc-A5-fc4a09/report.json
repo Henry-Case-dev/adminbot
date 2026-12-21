@@ -1,0 +1,1180 @@
+{
+  "case_id": "A5",
+  "run_id": "vtsim-20261221T110716Z-p0-fc-A5-fc4a09",
+  "run_dir": "/tmp/p0-fc-livefix-gUIxjy/out/vtsim-20261221T110716Z-p0-fc-A5-fc4a09",
+  "started_at": "2026-12-21T11:07:16.442552+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix-gUIxjy/code",
+    "commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix-gUIxjy/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix-gUIxjy/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "status": "completed",
+  "errors": [],
+  "vision": [],
+  "tool_router_calls": [],
+  "vision_calls": [],
+  "finished_at": "2026-12-21T11:09:12.663823+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается частично</b>\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: <a href=\"https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh\">peterburg.center</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ, <a href=\"https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html\">hi-news.ru</a> — пересказ, <a href=\"https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety\">overclockers.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение\">maestrovirtuale.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745\">baike.baidu.com</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ, <a href=\"https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis\">focus.ua</a> — пересказ, <a href=\"https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html\">hi-news.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): <a href=\"https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej\">deti.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+    "visible_text": "Подтверждается частично\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: peterburg.center — пересказ, авторская интерпретация — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ, thespaceway.info — пересказ, hi-news.ru — пересказ, overclockers.ru — пересказ, ria.ru — пересказ, ria.ru — пересказ, science.mail.ru — пересказ, science.mail.ru — пересказ, maestrovirtuale.com — пересказ, baike.baidu.com — пересказ, авторская интерпретация — не прямое доказательство, eg.ru — пересказ, focus.ua — пересказ, hi-news.ru — пересказ, авторская интерпретация — не прямое доказательство, moya-planeta.ru — пересказ, moya-planeta.ru — пересказ, hi-news.ru — пересказ, hi-news.ru — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): deti.mail.ru — пересказ, авторская интерпретация — не прямое доказательство\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+    "chunks": [
+      "<b>Подтверждается частично</b>\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: <a href=\"https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh\">peterburg.center</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ, <a href=\"https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html\">hi-news.ru</a> — пересказ, <a href=\"https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety\">overclockers.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение\">maestrovirtuale.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745\">baike.baidu.com</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ, <a href=\"https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis\">focus.ua</a> — пересказ, <a href=\"https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html\">hi-news.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): <a href=\"https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej\">deti.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается частично</b>\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: <a href=\"https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh\">peterburg.center</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ, <a href=\"https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html\">hi-news.ru</a> — пересказ, <a href=\"https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety\">overclockers.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение\">maestrovirtuale.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745\">baike.baidu.com</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ, <a href=\"https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis\">focus.ua</a> — пересказ, <a href=\"https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html\">hi-news.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): <a href=\"https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej\">deti.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797851352,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается частично\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: peterburg.center — пересказ, авторская интерпретация — не прямое доказательство, starwalk.space — пересказ, starwalk.space — пересказ, thespaceway.info — пересказ, hi-news.ru — пересказ, overclockers.ru — пересказ, ria.ru — пересказ, ria.ru — пересказ, science.mail.ru — пересказ, science.mail.ru — пересказ, maestrovirtuale.com — пересказ, baike.baidu.com — пересказ, авторская интерпретация — не прямое доказательство, eg.ru — пересказ, focus.ua — пересказ, hi-news.ru — пересказ, авторская интерпретация — не прямое доказательство, moya-planeta.ru — пересказ, moya-planeta.ru — пересказ, hi-news.ru — пересказ, hi-news.ru — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): deti.mail.ru — пересказ, авторская интерпретация — не прямое доказательство\n\nЧасть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.",
+        "content_ref": null,
+        "content_hash": "1bb41711592128d76c068604dca47b9effbc39334852254b5709d6a8854ac789",
+        "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797851352
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "5162cc75aa65ff0c265cf7b5f0884165cd9d7b0fbde9d96624a7ae1cf3bff55a",
+      "claim_text": "Плутон исключили из Солнечной системы в 2006 году. С тех пор он вообще не планета",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797851236,
+      "original_published_at": 1797851236,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797851239,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "mixed",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 1156377600,
+        "precision": "day",
+        "to": 1797851239
+      },
+      "verdict_text": "Проверка неполная — ниже то, что уже установлено. Подтверждено: Плутон исключили из Солнечной системы в 2006 году. Подтверждено частично: С тех пор Плутон вообще не планета. Дата сообщения: 21.12.2026. Проверялось на период 24.08.2006—21.12.2026.",
+      "verdict_uncertainty": {
+        "summary": "Внешний факт подтверждён прямыми согласующимися описаниями решения МАС 2006 года (часть источников — перепечатки/пересказы одной цепочки, но дата и содержание совпадают независимо от них). Отдельно: директор NASA Айзекман в 2026 году выступает за возврат статуса, но официальное решение принимает МАС и оно не изменено; в статьях от 2026 года (ev-6, ev-16, ev-17) статус на дату анализа по-прежнему «карликовая планета».",
+        "writer_verification_rejected": "Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения."
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "skipped",
+          "reason": "temporal_fallback_mode",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Плутон лишён статуса планеты решение МАС 24 августа 2006",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Международный астрономический союз официальный пресс-релиз 2006 определение планеты Плутон карликовая планета",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Плутон остаётся в Солнечной системе карликовая планета пояс Койпера",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "tavily",
+              "query": "Плутон планета снова вернули статус планеты",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797851352,
+      "updated_at": 1797851352,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": null,
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "support": "Sorry, something went wrong.\n\nWe're working on getting this fixed as soon as we can.\n\nGo back",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 10,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "c2",
+      "url": "https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej",
+      "support": "Почему Плутон перестали считать планетой\n\nВ 2006 году Международный астрономический союз принял правило, по которому планета в Солнечной системе должна подходить под три условия. Она должна обращаться вокруг Солнца, быть достаточно массивной, чтобы стать почти круглой, и расчистить область рядом со своей орбитой от других похожих объектов. Плутон подходит под первые два условия, но не подходит под третье. Поэтому его отнесли к карликовым планетам.\n\nПроще говоря, Плутон летает вокруг Солнца и имеет почти шарообразную форму, но он не стал главным хозяином своей орбиты. Рядом с ним в той далекой области находится много других объектов. Из-за этого ученые решили, что правильнее выделить для таких тел отдельную группу.\n\nЧто значит «не расчистил свою орбиту»\n\nЭто самая трудная часть темы, но ребенку ее можно объяснить просто. Представим дорожку, по которой кто-то бегает кругами. Если эта дорожка почти пустая и бегун там главный, можно сказать, что он занял свое место. А если на той же дорожке рядом еще много похожих бегунов и предметов, значит, место не расчищено.\n\nС Плутоном происходит нечто похожее. Он находится в поясе Койпера — далекой области за Нептуном, где много ледяных тел. Плутон — один из самых известных объектов этого района, но он не единственный и не полностью выделяется среди соседей. Именно поэтому его и не оставили в списке больших планет.\n\nПочему ученые вообще решили менять правило\n\nПроблема возникла не на пустом месте. Астрономы стали находить все больше объектов, похожих на Плутон. Один из важных поводов для спора дала находка Эриды — далекого мира, сопоставимого с Плутоном. Тогда ученым пришлось решить: либо считать планетами сразу много похожих тел, либо точнее определить, что такое планета. В итоге они выбрали второй путь.\n\nПолучается, Плутон «понизили» не из-за какой-то ошибки в нем самом. Просто наука узнала о Солнечной системе больше, и старая схема из девяти планет перестала всем подходить. Такое в науке бывает часто: когда появляется новая информация, определения становятся точнее.\n\nЗначит ли это, что Плутон стал неважным\n\nСовсем нет. Плутон по-прежнему очень интересный мир. NASA относит его к карликовым планетам, а после полета аппарата New Horizons ученые узнали, что у него есть горы, равнины, ледники и сложная поверхность. То есть Плутон не перестал быть важным для науки — у него просто изменилось место в космической классификации.\n\nДля ребенка это можно сформулировать так: Плутон не исчез из Солнечной системы и не стал «хуже». Его просто теперь называют более точным словом — карликовая планета. Это как если бы сначала кто-то назвал животное просто «кошкой», а потом выяснилось, что это рысь: зверь тот же, но название точнее.\n\nЧем карликовая планета отличается от обычной\n\nКарликовая планета тоже летает вокруг Солнца и тоже имеет округлую форму. Но она не расчистила пространство рядом со своей орбитой. Именно это и отличает ее от восьми больших планет Солнечной системы. Международный астрономический союз прямо относит Плутон к карликовым планетам, а NASA использует ту же классификацию.\n\nСоветы родителям\n\nОтвечая ребенку, лучше начать с самой простой мысли: Плутон перестали считать планетой, потому что ученые изменили правило, по которому различают планеты и карликовые планеты. Это короткий и понятный ответ, который не путает. Уже потом можно добавить, что Плутон не расчистил свою орбиту.\n\nХорошо работают сравнения. Например, можно сказать, что в космосе есть большие «главные» планеты, которые заняли свое место на орбите, а есть похожие, но более «тесно живущие» объекты. Через такой образ ребенку легче понять трудную идею про расчистку орбиты.\n\nПолезно сразу подчеркнуть, что Плутон не стал менее интересным. Дети часто воспринимают это как обиду для Плутона, будто его «выгнали». Лучше объяснить иначе: ученые просто нашли для него более точное место в космической семье. Тогда вопрос воспринимается не как потеря, а как новое знание.\n\nНе стоит сразу перегружать ребенка длинными определениями. Сначала важнее, чтобы он понял главную картину: Плутон очень похож на планету, но по одному важному правилу относится к другой группе. Этого уже достаточно для хорошего первого понимания.\n\nИ главное — поддерживать любопытство. После такого разговора можно вместе обсудить, что такое пояс Койпера, сколько у Плутона спутников и почему ученые иногда меняют привычные названия, когда узнают о мире больше.",
+      "source_ref": null,
+      "published_at": 1777791914,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-10",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 11,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://ria.ru/20260823/pluton-2112592430.html",
+      "support": "Краткий пересказ от РИА ИИ\n\n- Плутон утратил статус планеты из-за того, что не доминирует в районе своей орбиты и не «расчистил» ее от других крупных тел.\n\n- Чтобы считаться планетой, небесное тело должно соответствовать трем критериям: вращаться вокруг Солнца, иметь достаточную массу для приобретения сферической формы и доминировать в районе своей орбиты.\n\n- Плутон находится в поясе Койпера и делит свою орбиту с другими крупными телами, включая карликовую планету Эриду, поэтому с 2006 года классифицируется как карликовая планета Солнечной системы.\n\nПЕРМЬ, 23 авг - РИА Новости. Плутон утратил статус планеты не из-за маленьких размеров, а потому что он не доминировал в районе своей орбиты и не \"расчищал\" ее от других крупных тел, рассказал РИА Новости эксперт в области астрономии Пермского политеха Евгений Бурмистров.\n\nПо его словам, чтобы считаться планетой, небесное тело должно соответствовать трем критериям: вращаться вокруг Солнца, иметь достаточную массу, чтобы под действием собственной гравитации приобрести сферическую форму, и доминировать в районе своей орбиты, то есть \"расчистить\" ее от других крупных тел.\n\n\"Плутон находится в пределах пояса Койпера — огромного региона за пределами Нептуна, где расположены тысячи ледяных объектов. Он делит свою орбиту со множеством других крупных тел, включая карликовую планету Эриду, которая по массе сопоставима с Плутоном\", - рассказал собеседник.\n\nПо словам ученого, Плутон не соответствует третьему условию. В результате с 2006 года он классифицируется как карликовая планета Солнечной системы.\n\nДиаметр Плутона составляет около 2,4 тысячи километров, площадь его поверхности равна более 17 миллионам квадратных километров, что примерно сопоставимо с территорией России.\n\nАстроном рассказал, когда россияне смогут увидеть красную Луну\n\n21 августа, 15:10",
+      "source_ref": null,
+      "published_at": 1787467740,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-11",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 12,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton",
+      "support": "Плутон — одно из самых известных небесных тел на окраине Солнечной системы. Его открыли в 1930 году и почти 80 лет считали девятой планетой. Но с развитием наблюдательных технологий выяснилось, что он меньше, чем предполагалось, и не соответствует планетарным критериям. Сегодня Плутон — карликовая планета, которая помогает ученым лучше понять устройство пояса Койпера и раннюю историю Солнечной системы.\n\nГлавное о Плутоне:\n\n- Плутон — сравнительно небольшое ледяное тело, удаленное от Солнца на 5,9 млрд км.\n\n- Его орбита вытянутая и наклонена, полный оборот занимает 248 земных лет.\n\n- Планету открыл 18 февраля 1930 года в США астроном Клайд Томбо.\n\n- Название предложила 11-летняя Венеция Берни, в честь римского бога подземного мира.\n\n- В 2006 году Плутон исключили из списка планет из-за несоответствия новым критериям — он не расчистил свою орбиту от присутствия других тел.\n\n- Сегодня он относится к классу карликовых планет. Плутон — крупнейший объект пояса Койпера.\n\n- Его поверхность покрыта замерзшими газами, а климат меняется в зависимости от расстояния до Солнца.\n\nЧто собой представляет и как выглядит Плутон\n\nПлутон — сравнительно небольшое холодное небесное тело на окраине Солнечной системы. Он находится в поясе Койпера — регионе, где летают ледяные глыбы и объекты, оставшиеся после формирования планет. Его орбита вытянутая и наклонена, поэтому он движется не по той плоскости, что Земля и другие планеты. Один оборот вокруг Солнца занимает почти 250 земных лет.\n\nПо составу Плутон напоминает смесь камня и льда. Внутри — плотное ядро, вокруг него — мантия из водяного льда, а сверху — корка из замерзших газов, прежде всего азота и метана. Солнечный свет отражается от этой ледяной поверхности, поэтому планета кажется светлой.\n\nВ 2015 году зонд New Horizons передал первые детальные снимки. На них виден сложный рельеф: горы высотой около трех километров, обширные равнины, глубокие тени в кратерах. Особенно выделяется участок в форме сердца — область Томбо. Это обширная равнина из азотного льда.\n\nКогда Плутон немного приближается к Солнцу, часть льда на поверхности превращается в газ и образует вокруг планеты легкую газовую оболочку. Когда он уходит дальше, эта оболочка снова оседает инеем. Поэтому со временем внешний вид планеты меняется: поверхность то кажется чуть более мутной, то снова покрывается блестящей коркой.\n\nОсновная информация о карликовой планете Плутон\n\nСобрали ключевую информацию о Плутоне в таблицу.\n\n| Статус | Карликовая планета |\n\n| Место нахождения | Пояс Койпера |\n\n| Среднее расстояние от Солнца | 5,9 млрд км |\n\n| Площадь поверхности | 17,7 млн км² |\n\n| Диаметр | 2 377 км |\n\n| Масса | 0,2 % массы Земли |\n\n| Орбитальный период | 248 земных лет |\n\n| Время вращения вокруг оси | ~ 6,4 земных суток |\n\n| Температура поверхности | От −240 °C до −218 °C |\n\n| Средняя плотность | 1,860 ± 0,013 г/см³ |\n\n| Атмосфера | 5 (крупнейший — Харон) |\n\n| Год открытия | 1930 |\n\n| Ускорение свободного падения на экваторе | 0,617 м/с² (0,063 g) |\n\nКогда и как открыли Плутон\n\nВ начале XX века астрономы заметили, что орбита Нептун ведет себя немного иначе, чем предсказывали расчеты. Это навело их на мысль о существовании некой «Планеты X» — большого тела, которое якобы притягивает Нептун и Уран, заставляя их орбиты немного «плавать».\n\nПоиск этой планеты велся в США в обсерватории Лоуэлла. Ее основатель, Персиваль Лоуэлл, сделал снимок Плутона в 1915 году, но так и не опознал его — слишком слабым и нечетким было изображение.\n\nПосле его смерти поиски продолжил молодой сотрудник — Клайд Томбо. Он использовал метод сравнительной астрономической съемки: делал две фотографии одного и того же участка неба с разницей в несколько дней и с помощью специального прибора — блинг-компаратора — сравнивал их. Если на снимках появлялась точка, которая сместилась, он анализировал ее положение, чтобы понять, где находится «Планета X».\n\n18 февраля 1930 года Томбо заметил такую точку. После проверок астрономическое сообщество признало открытие нового небесного тела. Его назвали Плутоном — это имя предложила 11-летняя Венеция Берни из Великобритании. Оно показалось удачным сразу по нескольким причинам: Плутон — бог подземного мира в римской мифологии, а сама планета находилась в далеких и темных краях Солнечной системы. Кроме того, первые две буквы совпадали с инициалами Персиваля Лоуэлла, что тоже сыграло роль.\n\nСразу после открытия Плутон официально признали девятой планетой Солнечной системы. Астрономы тех лет полагали, что он по массе сопоставим с Землей или хотя бы с Марсом. Но с развитием наблюдательных технологий стало ясно, что он гораздо меньше. В 1978 году открыли его крупнейший спутник — Харон. Благодаря этому удалось точнее вычислить массу Плутона: оказалось, она в 500 раз меньше земной. Позже, с запуском космических телескопов, стали известны и другие параметры — диаметр, плотность, орбита.\n\nНовые данные постепенно разрушали образ «девятой планеты»: Плутон оказался не гигантом, а небольшим ледяным телом. При этом его орбита находится в резонансе с орбитой Нептуна.\n\nНа каждые три оборота Нептуна вокруг Солнца приходится два оборота Плутона. Вышеперечисленные факты стали основой для последующей научной дискуссии о планетарном статусе небесного тела.\n\nПочему Плутон исключили из списка планет Солнечной системы\n\nДо 2006 года официального научного определения слова «планета» не существовало. На практике планетой считалось любое достаточно крупное небесное тело, вращающееся вокруг Солнца. По этому принципу Плутон с 1930 года был девятой планетой Солнечной системы. Этого подхода долго хватало, потому что других похожих объектов за орбитой Нептуна никто не находил.\n\nСитуация изменилась в начале 2000-х годов. Астрономы открыли за орбитой Нептуна несколько крупных ледяных тел. Одно из них — Эрида — оказалось лишь немногим меньше Плутона. Сперва оно вовсе считалось самым большим.\n\nЕсли бы статус Плутона как планеты сохранили, в перечень пришлось бы включить и другие объекты пояса Койпера. Это означало, что планет стало бы не девять, а десятки.\n\nВ августе 2006 года Международный астрономический союз разработал новые критерии планеты. Планета должна вращаться вокруг Солнца, иметь достаточную массу, чтобы принять форму эллипса, и быть главным телом на своем участке — то есть расчистить орбиту от других объектов.\n\nПлутон подходит под первые два критерия, но не под третий. Он не контролирует орбитальное пространство: делит его с множеством тел пояса Койпера и движется в резонансе с Нептуном.\n\n24 августа 2006 года Плутон лишили планетарного статуса и отнесли к новому классу — карликовые планеты. Это решение сократило список планет до восьми и закрепило четкие правила, которые действуют до сих пор.\n\nВ честь кого назвали карликовую планету Плутон\n\nПосле открытия в 1930 году новому небесному телу нужно было дать имя. Сначала астрономы использовали только техническое обозначение — «объект Лоуэлла». Вскоре обсерватория, где работал Клайд Томбо, объявила конкурс на название. Предложения поступали со всего мира: от имен античных богов до фамилий выдающихся ученых. Вдова Персиваля Лоуэлла тоже предложила несколько версий, но все их проигнорировали.\n\nПобедило предложение 11-летней школьницы Венеции Берни из Оксфорда. Она предложила назвать новую планету Плутоном — в честь бога подземного мира из римской мифологии.\n\nНазвание выбирали члены лаборатории Лоуэлла. Они голосовали за один из трех вариантов: Плутон, Минерва и Кронос. Первый выбрали единогласно.\n\nДополнительным аргументом стали первые буквы названия — «PL». Они совпадали с инициалами Персиваля Лоуэлла, астронома, чьи расчеты и инициатива положили начало поискам «девятой планеты».\n\n1 мая 1930 года обсерватория официально утвердила название «Плутон», 25 мая выпустили официальное сообщение.\n\nВопросы и ответы\n\nВ разделе ответили на вопросы о Плутоне.\n\nМеняются ли на Плутоне времена года?\n\nДа, но они очень длинные. Из-за вытянутой орбиты и наклона оси годы на Плутоне длятся десятки земных лет. Когда он приближается к Солнцу, часть замерзших газов испаряется и образует атмосферу. Когда удаляется — атмосфера оседает инеем обратно на поверхность.\n\nЕсть ли на Плутоне вулканы?\n\nДа, есть признаки криовулканизма. Вместо лавы вулканы на Плутоне выбрасывают воду, аммиак и другие летучие вещества.\n\nМожно ли колонизировать Плутон?\n\nВ обозримом будущем — нет. На Плутоне экстремально низкие температуры, слабая гравитация, разреженная атмосфера и полная изоляция от источников энергии. В теории колония возможна только как автоматизированная научная станция, но не как место для жизни людей.",
+      "source_ref": null,
+      "published_at": 1760367756,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-12",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 13,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение",
+      "support": "Плутон, ранее считавшийся девятой планетой Солнечной системы, — небольшая карликовая планета, расположенная в области, известной как пояс Койпера. Состоящий в основном из льда и горных пород, Плутон обладает разреженной атмосферой, состоящей из азота, метана и оксида углерода. Его эллиптическая орбита вокруг Солнца довольно эксцентрична, что приводит к пересечению орбиты Нептуна в определённые моменты времени. Кроме того, Плутон обладает необычным вращательным движением: его спутник Харон находится на синхронной орбите, из-за чего оба тела всегда обращены друг к другу одной и той же стороной.\n\nОткройте для себя путь Плутона вокруг Солнца во всех подробностях.\n\nПлутон, девятая планета Солнечной системы, — загадочный и захватывающий мир. Благодаря своим относительно небольшим размерам и вытянутой орбите, Плутон интриговал астрономов с момента своего открытия в 1930 году. Давайте подробно рассмотрим траекторию движения этой карликовой планеты вокруг Солнца.\n\nПлутон имеет сильно вытянутую эллиптическую орбиту, что означает, что его расстояние от Солнца значительно меняется со временем. Полный оборот по орбите занимает около 248 земных лет, то есть большую часть времени Плутон проводит вдали от Солнца. В течение части своего орбитального цикла Плутон находится дальше от Солнца, чем Нептун, самая дальняя планета в нашей Солнечной системе.\n\nПлутон преимущественно каменистый, с разреженной атмосферой, состоящей в основном из азота, метана и оксида углерода. Его поверхность покрыта водяным и метановым льдом, что придаёт ему красноватый оттенок.\n\nВращение Плутона вокруг своей оси довольно медленное: полный оборот занимает около 6,4 земных суток. Это означает, что сутки на Плутоне довольно длинные по сравнению с земными.\n\nМедленное вращение и переменное расстояние от Солнца делают эту карликовую планету уникальной в нашей Солнечной системе.\n\nСостав Плутона: узнайте, из каких элементов состоит самая далекая карликовая планета в Солнечной системе.\n\nСостав Плутона уже несколько десятилетий интригует астрономов. Эта карликовая планета, расположенная на краю Солнечной системы, состоит преимущественно из водяного льда и горных пород.\n\nПлутон также имеет тонкую атмосферу, состоящую из азота, метана и оксида углерода. Эти элементы придают его поверхности красноватый оттенок.\n\nНедавние исследования показывают, что Плутон может содержать следы других элементов, таких как железо и силикаты. Разнообразие химических соединений делает эту маленькую планету объектом большого интереса для научного сообщества.\n\nПлутон вращается вокруг Солнца по эксцентричной орбите, совершая полный оборот примерно за 248 земных лет. Более того, его вращение довольно медленное: плутоновские сутки длятся почти 6 земных суток.\n\nЭта карликовая планета продолжает оставаться объектом изучения и открытий, раскрывая все больше тайн о внешних границах Солнечной системы.\n\nС какой скоростью Плутон вращается вокруг своей оси?\n\nПлутон — карликовая планета, расположенная в Солнечной системе, а точнее, в области, известной как пояс Койпера. Он обладает такими специфическими характеристиками, как эксцентричная и наклонная орбита, а также преимущественно каменисто-ледяной состав.\n\nЧто касается движения, Плутон имеет сильно вытянутую орбиту, наклоненную относительно плоскости орбиты ближайших планет. Это означает, что на протяжении своей траектории он проходит через различные области Солнечной системы.\n\nЧто касается вращения вокруг своей оси, у Плутона есть особенность: период его вращения почти равен периоду обращения вокруг Солнца, то есть он всегда повёрнут к Солнцу одной стороной. Это обеспечивает Плутону очень длинные сутки, длящиеся около 6,4 земных суток.\n\nТаким образом, скорость вращения Плутона вокруг своей оси довольно мала, поскольку он всегда обращён к Солнцу одной и той же стороной. Это способствует экстремальным температурным условиям на его поверхности, которые существенно различаются между освещённой и тёмной сторонами планеты.\n\nОткройте для себя характеристики малой планеты Плутон в полном и информативном руководстве.\n\nПлутон — одна из карликовых планет Солнечной системы, расположенная в области, известной как пояс Койпера. Плутон меньше Луны Земли и обладает уникальными характеристиками, отличающими его от других небесных тел.\n\nВ состав Плутона входят преимущественно лёд и камни, а его атмосфера состоит в основном из азота, метана и оксида углерода. Этот состав придаёт поверхности Плутона красноватый оттенок.\n\nЧто касается орбиты Плутона, то она эксцентрична и наклонена относительно других планет Солнечной системы. Это означает, что его траектория вокруг Солнца не идеально круговая и находится в наклонной плоскости относительно других небесных тел.\n\nВращение Плутона довольно медленное: один оборот вокруг своей оси занимает около 6 земных суток. У Плутона также есть спутник Харон, который почти такого же размера, как и сама карликовая планета.\n\nХотя Плутон больше не считается крупной планетой, он продолжает привлекать внимание астрономов и любителей космоса.\n\nПлутон (планета): характеристики, состав, орбита, движение\n\nПлутон — небесное тело, в настоящее время считающееся карликовой планетой, хотя долгое время он был самой далёкой планетой в Солнечной системе. В 2006 году Международный астрономический союз решил включить Плутон в новую категорию: карликовые планеты , поскольку он не соответствует некоторым требованиям для того, чтобы считаться планетой.\n\nОбратите внимание, что споры о природе Плутона не новы. Всё началось, когда молодой астроном Клайд Томбо открыл его 18 февраля 1930 года.\n\nАстрономы предположили, что за Нептуном может существовать планета, и для её поиска они следовали той же схеме, что и для её открытия. Используя законы небесной механики, они определили орбиту Нептуна (и Урана), сравнив свои расчёты с наблюдениями их реальных орбит.\n\nЭти отклонения, если таковые имелись, были вызваны неизвестной планетой за орбитой Нептуна. Именно этим и занимался Персиваль Лоуэлл, основатель обсерватории Лоуэлла в Аризоне и ярый сторонник разумной жизни на Марсе. Лоуэлл обнаружил эти отклонения и благодаря им рассчитал орбиту неизвестной «Планеты X», масса которой оценивалась в семь раз больше массы Земли.\n\nЧерез несколько лет после смерти Лоуэлла Клайд Томбо обнаружил новую звезду с помощью сделанного им телескопа, вот только планета оказалась меньше ожидаемой.\n\nНовая планета получила название Плутон в честь римского бога подземного мира. Это вполне объяснимо, поскольку первые две буквы соответствуют инициалам Персиваля Лоуэлла, вдохновителя этого открытия.\n\nОднако предполагаемые нарушения, обнаруженные Лоуэллом, были не более чем результатом некоторых случайных ошибок в его расчетах.\n\nХарактеристики Плутона\n\nПлутон — небольшая звезда, поэтому неравномерности гигантской орбиты Нептуна не могут быть связаны с ней. Изначально считалось, что Плутон имеет размер Земли, но наблюдения постепенно привели к тому, что его масса ещё больше уменьшилась.\n\nНедавние оценки массы Плутона, основанные на совместных орбитальных данных Плутона и его спутника Харона, показывают, что масса системы Плутон-Харон составляет 0,002 массы Земли.\n\nНа самом деле, это очень небольшое количество вещества, способное нарушить ориентацию Нептуна. Большая часть этой массы приходится на Плутон, который в 12 раз массивнее Харона. Поэтому плотность Плутона оценивается в 2.000 кг/м³ , поскольку он состоит на 65% из горных пород и на 35% из льда.\n\nВажнейшей особенностью ледяного, неправильной формы Плутона является его сильно вытянутая эллиптическая орбита вокруг Солнца. Из-за этого он иногда оказывается ближе к Солнцу, чем Нептун, как это было в период с 1979 по 1999 год.\n\nВ этой встрече звёзды не столкнулись, поскольку этому препятствовал наклон их орбит, а также потому, что Плутон и Нептун находятся в орбитальном резонансе. Это означает, что их орбитальные периоды связаны из-за взаимного гравитационного влияния.\n\nПлутон преподнесёт ещё один сюрприз: он испускает рентгеновское излучение — высокоэнергетическое излучение в электромагнитном спектре. Это неудивительно, поскольку зонд «Новые горизонты» подтвердил наличие у Плутона слабой атмосферы. И когда молекулы в этом тонком слое газов взаимодействуют с солнечным ветром, они испускают излучение.\n\nОднако рентгеновский телескоп «Чандра» обнаружил гораздо большее излучение, чем ожидалось, что удивило экспертов.\n\nКраткое изложение основных физических характеристик Плутона\n\n-Масса: 1,25 x 10²² кг\n\n- Радиоволны: 1.185 км (меньше Луны)\n\nФорма: закругленная.\n\nСреднее расстояние от Солнца: 5.900 миллиарда км.\n\n– Наклон орбиты : 17º относительно эклиптики.\n\nТемпература : в среднем -229,1 °C.\n\nГравитация: 0,6 м/ с²\n\n– Собственное магнитное поле: Нет.\n\nАтмосфера: Да, темно.\n\nПлотность: 2 г/ см³\n\n– Спутников: на данный момент известно 5.\n\nКольца: На данный момент нет.\n\nПочему Плутон не планета?\n\nПричина, по которой Плутон не является планетой, заключается в том, что он не соответствует критериям Международного астрономического союза для небесных тел, признаваемых планетами. Эти критерии таковы:\n\n-Вращение вокруг звезды или ее остатков.\n\n– Иметь достаточную массу, чтобы собственная гравитация позволяла ему иметь более или менее сферическую форму.\n\nОтсутствие собственного света.\n\n- Они обладают орбитальным доминированием, то есть исключительной орбитой, которая не пересекается с орбитой другой планеты и свободна от более мелких объектов.\n\nИ хотя Плутон, как мы видели ранее, соответствует первым трём требованиям, его орбита пересекается с орбитой Нептуна. Это означает, что Плутон, так сказать, не очистил свою орбиту. И поскольку у него нет орбитального доминирования, его нельзя считать планетой.\n\nВ дополнение к категории карликовых планет Международный астрономический союз создал еще одну: самые маленькие тела в Солнечной системе , к которым относятся кометы, астероиды и метеороиды.\n\nТребования к карликовой планете\n\nМеждународный астрономический союз также тщательно определил требования, предъявляемые к планетам-карликам:\n\n-Вращается вокруг звезды.\n\n- Он имеет достаточную массу, чтобы иметь сферическую форму.\n\n-Не излучает собственный свет.\n\nОтсутствие четкой орбиты.\n\nИтак, единственное различие между планетами и карликовыми планетами заключается в последнем пункте: у карликовых планет просто нет «чистой» или уникальной орбиты.\n\nПереводческое движение\n\nОрбита Плутона очень эллиптическая и, находясь так далеко от Солнца, имеет очень большой период обращения: 248 лет, из которых 20 лет он проводит ближе к Солнцу, чем сам Нептун.\n\nОрбита Плутона имеет наибольший наклон по отношению к плоскости эклиптики: 17º; поэтому, когда она пересекает плоскость Нептуна, планеты находятся очень далеко друг от друга и опасности столкновения между ними нет.\n\nОрбитальный резонанс, существующий между двумя планетами, является таким, который гарантирует устойчивость их траекторий.\n\nДанные о движении Плутона\n\nСледующие данные кратко описывают движение Плутона:\n\n– Средний радиус орбиты: 39,5 астрономических единиц* или 5,9 триллиона километров.\n\n– Наклон орбиты : 17º относительно плоскости эклиптики.\n\nЭксцентриситет: 0,244\n\nСредняя орбитальная скорость : 4,7 км/с\n\nСрок передачи: 248 лет и 197 дней\n\nПериод ротации: приблизительно 6,5 дней.\n\n* Одна астрономическая единица (а.е.) эквивалентна 150 миллионам километров.\n\nКак и когда наблюдать Плутон\n\nПлутон находится слишком далеко от Земли, чтобы его можно было наблюдать невооружённым глазом, всего в 0,1 угловой секунды. Поэтому необходим телескоп, даже любительские модели работают. Более того, в последних моделях реализованы программируемые функции для поиска Плутона.\n\nОднако даже в телескоп Плутон будет виден как крошечная точка среди тысяч других, поэтому, чтобы заметить его, нужно сначала знать, куда смотреть, а затем следить за ним несколько ночей подряд, как Клайд Томбо. Плутон будет выглядеть как движущаяся точка на фоне звёзд.\n\nПоскольку орбита Плутона находится за пределами орбиты Земли, лучшее время для его наблюдения (но важно уточнить, что это не единственное время) — это когда он находится в противостоянии , то есть Земля расположена между карликовой планетой и Солнцем.\n\nЭто также относится к Марсу, Юпитеру, Сатурну, Урану и Нептуну, так называемым верхним планетам . Наилучшие наблюдения получаются, когда они находятся в противостоянии, хотя, конечно, их можно увидеть и в другое время.\n\nЧтобы узнать больше о планетарных противостояниях, рекомендуется посетить специализированные сайты или скачать астрономическое приложение на смартфон. Это позволит правильно спланировать наблюдения.\n\nВ случае Плутона с 2006 по 2023 год он переместится из созвездия Хвоста Змеи в созвездие Стрельца.\n\nВращательное движение\n\nПлутон вращается вокруг своей оси, как Земля и другие планеты. Плутон совершает один оборот за шесть с половиной дней, поскольку скорость его вращения меньше скорости вращения Земли.\n\nНаходясь так далеко от Солнца, хотя и являясь самым ярким объектом на небе Плутона, звезда-король кажется немного большей точкой, чем остальные звезды.\n\nВот почему дни на карликовой планете проходят в полумраке, даже самые светлые, поскольку разреженная атмосфера способна рассеивать часть света.\n\nС другой стороны, его ось вращения наклонена на 120° к вертикали, то есть северный полюс находится ниже горизонтали. Другими словами, Плутон вращается боком, как и Уран.\n\nЭтот наклон намного больше наклона земной оси, который составляет всего 23,5º; поэтому времена года на Плутоне экстремальные и очень продолжительные, так как полный оборот вокруг Солнца занимает чуть более 248 лет.\n\nМногие ученые полагают, что ретроградное вращение, как в случае с Венерой и Ураном, или столь крутые оси вращения, как у Урана и Плутона, вызваны случайными столкновениями с другими крупными небесными телами.\n\nВ этом случае остается еще один важный вопрос, на который еще предстоит ответить: почему ось Плутона остановилась именно на 120º, а не на другом значении.\n\nМы знаем, что Уран сделал это на 98º, а Венера — на 177º, в то время как у Меркурия, ближайшей к Солнцу планеты, ось полностью вертикальна.\n\nНа рисунке показан наклон оси вращения планет. Поскольку ось вертикальна, на Меркурии нет смен времен года:\n\nсостав\n\nПлутон состоит из камня и льда, хотя внешне они сильно отличаются от земных, поскольку Плутон невероятно холоден. Учёные подсчитали, что температура на карликовой планете колеблется от -228°C до -238°C, а самая низкая температура, наблюдаемая в Антарктиде, составляет -128°C.\n\nОчевидно, химические элементы широко распространены. На поверхности Плутона можно выделить:\n\n-Метан\n\n-Азот\n\n-Оксид углерода\n\nПо мере того, как Плутон приближается к Солнцу, под действием тепла лёд из этих веществ испаряется, и они становятся частью атмосферы. Исчезая, они снова замерзают на поверхности.\n\nЭти периодические изменения приводят к появлению на поверхности Плутона светлых и темных участков, которые сменяют друг друга с течением времени.\n\nНа Плутоне часто встречаются любопытные частицы, называемые «толинами» (названные в честь известного астронома и популяризатора Карла Сагана), которые образуются, когда ультрафиолетовое излучение Солнца расщепляет молекулы метана и отделяет молекулы азота. Реакция между образовавшимися молекулами приводит к образованию более сложных, хотя и более неупорядоченных молекул.\n\nТолины не образуются на Земле, но встречаются в объектах внешней Солнечной системы, придавая им розоватый оттенок, например, в Титане (Сатурне) и, конечно же, в Плутоне.\n\nВнутренняя структура\n\nПока что все указывает на то, что у Плутона есть каменное ядро, образованное силикатами и, вероятно, покрытое слоем водяного льда.\n\nТеория образования планет предполагает, что более плотные частицы скапливаются в центре, в то время как более легкие частицы, такие как лед, остаются наверху, образуя мантию — промежуточный слой между ядром и поверхностью.\n\nПод поверхностью и над замерзшей мантией может находиться слой жидкой воды.\n\nНедра планеты очень горячие из-за присутствия радиоактивных элементов, распад которых создает излучение, часть которого распространяется в виде тепла.\n\nРадиоактивные элементы нестабильны по своей природе, поэтому они склонны превращаться в более стабильные, непрерывно испуская частицы и гамма-излучение, пока не достигнут стабильности. В зависимости от изотопа, определённое количество радиоактивного материала распадается за доли секунды или миллионы лет.\n\nгеология\n\nХолодная поверхность Плутона почти полностью состоит из замёрзшего азота со следами метана и оксида углерода. Последние два соединения неравномерно распределены по поверхности карликовой планеты.\n\nНа снимках видны светлые и темные участки, а также цветовые вариации, что позволяет предположить существование нескольких формаций и преобладание некоторых химических соединений в определенных местах.\n\nНесмотря на ограниченное количество проникающего солнечного света, ультрафиолетового излучения достаточно для запуска химических реакций в разреженной атмосфере. Образующиеся при этом соединения смешиваются с дождём и снегом, выпадающими на поверхность, придавая Плутону жёлтый и розовый цвета, наблюдаемые в телескопы.\n\nПочти всё, что мы знаем о геологии Плутона, получено из данных, собранных зондом «Новые горизонты». Благодаря этим данным учёные теперь знают, что геология Плутона удивительно разнообразна:\n\nЛедяные равнины\n\n-Ледники\n\nГоры замерзшей воды\n\n-Некоторые кратеры\n\nСвидетельства криовулканизма — вулканов, которые извергают воду, аммиак и метан, в отличие от наземных вулканов, которые извергают лаву.\n\nСпутники Плутона\n\nУ Плутона есть несколько естественных спутников, из которых Харон является крупнейшим.\n\nНекоторое время астрономы считали, что Плутон гораздо больше, чем он есть на самом деле, поскольку Харон вращается очень близко к планете и почти по круговой орбите. Поэтому поначалу астрономы не могли их различить.\n\nВ 1978 году астроном Джеймс Кристи открыл Харон с помощью фотографий. Он вдвое меньше Плутона, и его название также происходит из греческой мифологии: Харон был паромщиком, перевозившим души в подземный мир, царство Плутона, или Аид.\n\nПозднее, в 2005 году, благодаря космическому телескопу «Хаббл» были обнаружены две небольшие луны — Гидра и Никта. А затем, в 2011 и 2012 годах, появились Цербер и Стикс соответственно, все с мифологическими названиями.\n\nЭти спутники также имеют круговые орбиты вокруг Плутона и могут быть захваченными объектами пояса Койпера.\n\nПлутон и Харон образуют очень интересную систему, в которой барицентр, или центр масс, находится вне более крупного объекта. Другой необычный пример — система Солнце-Юпитер.\n\nОба они также вращаются синхронно, то есть всегда обращены одной и той же стороной. Таким образом, орбитальный период Харона составляет около 6,5 дней, как и у Плутона. Именно столько же времени требуется Харону, чтобы совершить один оборот вокруг своей оси.\n\nМногие астрономы считают, что это веские основания считать эту пару двойной планетой. Такие двойные системы не редкость среди объектов во Вселенной; двойные системы часто встречаются и среди звёзд.\n\nБыло даже высказано предположение, что Земля и Луна также считаются двойной планетой.\n\nЕще одним интересным моментом в отношении Харона является то, что внутри него может находиться жидкая вода, которая выходит на поверхность через трещины и образует гейзеры, которые тут же замерзают.\n\nЕсть ли у Плутона кольца?\n\nХороший вопрос, ведь Плутон, в конце концов, находится на краю Солнечной системы и когда-то считался планетой. А у всех внешних планет есть кольца.\n\nВ принципе, поскольку у Плутона есть две луны, которые достаточно малы и обладают слабой гравитацией, столкновения с ними могут поднять и рассеять достаточно материала, чтобы он накопился на орбите карликовой планеты, образуя кольца.\n\nОднако данные, предоставленные миссией NASA New Horizons, показывают, что в настоящее время у Плутона нет колец.\n\nНо кольцевые системы — временные структуры, по крайней мере, в астрономическом масштабе. Современные данные о кольцевых системах планет-гигантов показывают, что они образовались относительно недавно и, формируясь, могут исчезать, и наоборот.\n\nМиссии к Плутону\n\nNew Horizons — миссия NASA по исследованию Плутона, его спутников и других объектов в поясе Койпера — области вокруг Солнца в радиусе от 30 до 55 астрономических единиц.\n\nПлутон и Харон входят в число крупнейших объектов в этом регионе, который также включает в себя другие объекты, такие как кометы и астероиды, так называемые малые тела Солнечной системы.\n\nБыстро движущийся зонд New Horizons стартовал с мыса Канаверал в 2006 году и прибыл к Плутону в 2015 году. Он получил многочисленные изображения, демонстрирующие никогда ранее не наблюдавшиеся особенности карликовой планеты и ее спутников, а также провел измерения магнитного поля, спектрометрию и многое другое.\n\nNew Horizons продолжает передавать информацию и сейчас находится на расстоянии около 46 а.е. от Земли, в центре пояса Койпера.\n\nВ 2019 году он изучал объект под названием Аррокот (Ultima Thule) и теперь, как ожидается, вскоре проведет измерения параллакса и отправит на Землю изображения звезд с совершенно другой точки обзора, нежели Земля, что послужит ему в качестве навигационного ориентира.\n\nОжидается, что New Horizons продолжит отправлять информацию как минимум до 2030 года.\n\nссылки\n\n- Лью, К. 2010. Космос: Карликовая планета Плутон. Маршалл Кавендиш.\n\n- PAN. Исследование Солнечной системы: Плутон, карликовая планета. Источник: solarsystem.nasa.gov.\n\n- Дом Плутона. Экспедиция к открытиям. Источник: www.plutorules.\n\n- Пауэлл, М. Планеты, видимые невооружённым глазом на ночном небе (и как их распознать). Источник: nakedeyeplanets.com\n\n- Сементес, М. 2011. Солнечная система. Седьмое издание. Cengage Learning.\n\n- Википедия. Геология Плутона. Источник: en.wikipedia.org.\n\n- Википедия. Плутон (планета). Источник: es.wikipedia.org.\n\n- Захуменский, К. Они обнаружили, что Плутон испускает рентгеновские лучи. Источник: es.gizmodo.com.",
+      "source_ref": null,
+      "published_at": 1596033618,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-13",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 14,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745",
+      "support": "Плутон (Pluto, Малая планета 134340, астрономический символ ♇) — карликовая планета в Пояс Койпера, а также первый обнаруженный объект пояса Койпера и плутоид. Это крупнейший по объёму известный транснептуновый объект и девятое по объёму и десятое по массе известное тело, обращающееся вокруг Солнца в Солнечная система. По массе Плутон уступает только Эрида в рассеянном диске, составляя примерно одну шестую массы Луны и одну треть её объёма. Плутон состоит в основном из льда и горных пород, его диаметр составляет 2376,6 ± 3,2 км.\n\n72\n\nОрбита Плутона имеет довольно высокий эксцентриситет и наклонение; расстояние до Солнца варьируется от 30 до 49 астрономических единиц (4,4–7,4 млрд км). Хотя его орбита периодически приводит Плутон ближе к Солнцу, чем Нептун, благодаря стабильному механизму орбитального резонанса Плутон и Нептун не сталкиваются. При среднем расстоянии солнечному свету требуется около 5,5 часа, чтобы достичь Плутона. На поверхности Плутона имеется ледниковая область в форме сердца (регион Томбо), её западная часть — равнина Спутник — состоит из азотного льда; недавние наблюдения показывают, что жидкий азот может подниматься на поверхность через трещины у северного края этой равнины.\n\n121\n\nВ 1930 году Клайд Томбо открыл Плутон; в то время он считался девятой планетой Солнечной системы. Однако с 1992 года, по мере обнаружения всё большего числа объектов пояса Койпера, планетарный статус Плутона постепенно стал подвергаться сомнению. В частности, обнаруженная в 2005 году Эрида, масса которой на 27% больше массы Плутона, побудила Международный астрономический союз (МАС) в 2006 году переопределить понятие «планета» и переклассифицировать Плутон как карликовую планету. В научном сообществе по этому решению по-прежнему существуют разные мнения. Плутон имеет пять известных спутников: Харон (крупнейший спутник, диаметр которого немного превышает половину диаметра Плутона), Никта, Гидра, Кербер и Стикс. Поскольку барицентр орбит Плутона и Харона не находится внутри ни одного из них, их часто рассматривают как двойную систему карликовых планет. 14 июля 2015 года космический аппарат «Новые горизонты» НАСА успешно совершил пролёт через систему Плутона, выполнив подробные наблюдения Плутона и его спутников, и стал первым космическим аппаратом, исследовавшим эту систему небесных тел.\n\n122\n\n- Китайское название\n\n- 冥王星\n\n- Афелий\n\n- 49,305 а.е.2\n\n- Другие названия\n\n- Малая планета 134340、Плутон (божество)\n\n- Перигелий\n\n- 29,658 а.е.1\n\n- Классификация\n\n- карликовая планета\n\n- Синодический период\n\n- 366,73 земных суток2\n\n- Открыватель\n\n- Клайд Уильям Томбо\n\n- Средняя орбитальная скорость\n\n- 4,743 км/с2\n\n- Дата открытия\n\n- 18 февраля 1930 года\n\n- Площадь поверхности\n\n- 1,779×10⁷ км²2\n\n- Абсолютная звёздная величина\n\n- -0,7 m4\n\n- Объём\n\n- 7,057×10⁹ км³2\n\n- Период вращения\n\n- 6 дней 9 часов 17 минут 36 секунд (ретроградное)2\n\n- Ускорение свободного падения на экваторе\n\n- 0,620 м/с²2\n\n- большая полуось\n\n- 39,482 астрономической единицы (4 436 820 000 км)4\n\n- Аргумент перицентра\n\n- 113,834°1\n\n- Эксцентриситет орбиты\n\n- 0,24881\n\n- Скорость вращения на экваторе\n\n- 47,18 км/ч1\n\n- период обращения\n\n- 247,94 земного года1\n\n- Масса (M)\n\n- (1,3025±0,0006)×10²² кг1\n\n- Наклонение орбиты\n\n- 17,16°1\n\n- Средняя плотность (ρ)\n\n- 1,853±0,004 г/см³1\n\n- Долгота восходящего узла\n\n- 110,299°1\n\n- Средний радиус\n\n- 1188,3±0,8 км1\n\n- скорость убегания\n\n- 1,212 км/с2\n\n- Альбедо (α)\n\n- 0,52 (геометрическое), 0,72 (сферическое)1\n\n- видимая звёздная величина\n\n- в среднем 15,1 звёздной величины (в перигелии около 13,65 звёздной величины)2\n\n- Средняя температура поверхности\n\n- 44 K (-229 °C)1\n\n- средняя аномалия\n\n- 14,53 градуса3\n\n- Количество естественных спутников\n\n- 51\n\n- Состав атмосферы\n\n- метан, азот, угарный газ3\n\n- Угловой диаметр\n\n- 0,065″ ~ 0,115″1\n\n- Наклон оси вращения\n\n- 119,591±0,014°3\n\n- Давление у поверхности\n\n- 1,0 Па1\n\nИстория\n\nОткрытие\n\nОткрытие\n\nВ 1840-х годах Урбен Леверье, проанализировав возмущения орбиты Урана, использовал ньютоновскую механику для предсказания положения тогда ещё не открытой планеты — Нептуна. Последующие в конце XIX века наблюдения за Нептуном привели астрономов к предположению, что орбита Урана подвержена возмущениям со стороны ещё одной планеты за пределами Нептуна.\n\n5\n\nВ 1906 году Персиваль Лоуэлл, богатый бостонец, основавший в 1894 году Обсерваторию Лоуэлла во Флагстаффе, Аризона, начал поиски девятой планеты — Планеты Икс. К 1909 году Лоуэлл и Уильям Генри Пикеринг предложили несколько возможных небесных координат для такой планеты.\n\n6\n\nПоиски продолжались до смерти Лоуэлла в 1916 году, но не увенчались успехом. Обзор неба 19 марта 1915 года уже запечатлел два изображения с размытым изображением Плутона, но эти изображения не были правильно идентифицированы. Известно ещё 15 таких предварительно восстановленных фотографий, самая ранняя из которых была сделана в обсерватории Йеркса 20 августа 1909 года.\n\n7\n\nВдова Персиваля Лоуэлла, Констанс Лоуэлл, в попытке получить долю в обсерватории, принадлежавшую её мужу, развязала десятилетнюю судебную тяжбу. Поиски Планеты Икс были возобновлены только в 1929 году из-за возникших в результате этого юридических споров. Директор обсерватории того времени, Весто Мелвин Слайфер, увидев образцы астрономических рисунков Клайда Томбо, поручил ему задачу поиска Планеты Икс.\n\nЗадачей Томбо было систематическое попарное фотографирование участков ночного неба и анализ каждого снимка на предмет изменения положения небесных тел. Используя блинк-компаратор для быстрого переключения между фотопластинками, Томбо искал изменения в положении или внешнем виде объектов. 18 февраля 1930 года, после почти года поисков, он обнаружил на снимках, сделанных 23 и 29 января того же года, объект, который, возможно, переместился. Фотография от 21 января, хотя и низкого качества, подтвердила движение этого объекта. После того, как обсерватория сделала дополнительные подтверждающие снимки, новость об открытии девятой планеты была телеграфирована в Гарвардскую обсерваторию 13 марта 1930 года.\n\n7\n\nНазвание и символ\n\nНазвание Плутон (Pluto) происходит от римского бога подземного мира, который также является альтернативным именем греческого бога Аида (Hades).\n\nПосле объявления об открытии в обсерваторию Лоуэлла поступило более тысячи предложений по названию. В итоге на первое место вышли три имени: Минерва (Minerva), Плутон (Pluto) и Кронос (Cronus). Первоначально сотрудники обсерватории Лоуэлла выбрали «Минерву», но это имя было отклонено, так как уже использовалось для астероида; «Кронос» был исключён из-за его непопулярности и продвижения высокомерным астрономом Томасом Джефферсоном Джексоном Си (Thomas Jefferson Jackson See). В результате голосования единогласным выбором стал «Плутон». Чтобы гарантировать, что название не будет изменено, как в случае с Ураном, обсерватория Лоуэлла предложила это имя Американскому астрономическому обществу и Королевскому астрономическому обществу, и оба общества единогласно его одобрили. Название было официально объявлено 1 мая 1930 года.\n\n11\n\nВ письмах и телеграммах, отправленных в обсерваторию Лоуэлла, имя «Плутон» было предложено около 150 раз. Первое предложение поступило от 11-летней школьницы из Оксфорда (Англия) Венеции Бёрни (Venetia Burney, 1918–2009), которая интересовалась классической мифологией. Когда её дедушка Фолкнер Мэдан (Falconer Madan) за завтраком прочитал новость об открытии Плутона, она предложила ему это имя; Мэдан передал его профессору астрономии Герберту Холлу Тёрнеру (Herbert Hall Turner), который по телеграфу передал это предложение коллегам из обсерватории Лоуэлла 16 марта, через три дня после объявления.\n\n13\n\nИмя «Плутон» имеет соответствующую символику в мифологии: Плутон является одним из шести выживших детей Сатурна, в то время как имена его братьев и сестер уже были использованы для названий основных или второстепенных планет (его братья — Юпитер и Нептун, его сёстры — Церера, Юнона и Веста). И Плутон (бог), и планета Плутон обитают в «тёмном» месте, и Плутон может становиться невидимым, подобно тому, как планета Плутон долгое время оставалась неоткрытой. Дополнительным аргументом в пользу выбора этого имени стало то, что первые две буквы «PL» в названии Плутона (Pluto) являются инициалами Персиваля Лоуэлла (Percival Lowell); фактически, «Percival» было одним из популярных предложений для названия новой планеты. Астрономический символ Плутона ⟨♇⟩ представляет собой монограмму букв «PL». Этот символ редко используется в астрономии, но всё ещё распространён в астрологии. Однако наиболее распространённый астрологический символ Плутона — это комбинация сферы, возможно, символизирующей шапку-невидимку Плутона, и его жезла; этот символ появился в начале 1930-х годов.\n\n15\n\nИмя «Плутон» быстро получило широкое культурное признание. В 1930 году Уолт Дисней, по-видимому, вдохновившись этим, представил собаку по кличке Плуто в качестве компаньона Микки Мауса, хотя аниматор Диснея Бен Шарпстин не смог подтвердить, почему было выбрано именно это имя. В 1941 году Гленн Т. Сиборг, создав новый элемент плутоний, назвал его так, чтобы продолжить традицию называть элементы в честь недавно открытых планет, вслед за ураном, названным в честь Урана, и нептунием, названным в честь Нептуна.\n\n19\n\nВ большинстве языков используются различные формы транслитерации названия «Плутон». В японском языке Хоуэй Нодзири предложил использовать «Meiōsei» (что означает «звезда повелителя подземного мира»), это название также было заимствовано китайским и корейским языками. Некоторые языки Индии используют имя «Плуто», но другие, такие как хинди, используют имя Ямы, бога смерти в индуизме. Полинезийские языки также склонны использовать местных богов подземного мира, например, «Whiro» в маори. Хотя вьетнамский язык мог бы использовать китайскую форму, но из-за омонимии вьетнамского слова «Minh» (означающего «тёмный») со словом «Minh» (означающим «светлый»), китайская форма не была принята; вместо этого используется буддийская концепция царя Ямы, имя «Sao Diêm Vương» (звезда Яма), происходящее от китайского «Ян Ван / Ихьм Вон».\n\n20\n\nНаблюдения и исследование\n\nНаблюдения\n\nПлутон находится настолько далеко от Земли, что его сложно детально изучать и исследовать. 14 июля 2015 года космический зонд НАСА «Новые горизонты» совершил пролёт мимо системы Плутона, предоставив множество информации.\n\nСредняя видимая звёздная величина Плутона составляет 15.1m, в перигелии она увеличивается до 13.65m. Для его наблюдения требуется телескоп с апертурой около 30 сантиметров (12 дюймов). Плутон выглядит как звезда, даже в крупные телескопы не виден его диск, его угловой диаметр составляет всего 0.11 угловой секунды. Первые карты Плутона были составлены в конце 1980-х годов путём наблюдения за изменениями общей средней яркости системы Плутон-Харон во время близких покрытий Хароном.\n\n21\n\nНапример, покрытие яркой области на поверхности Плутона вызывало большее изменение общей яркости, чем покрытие тёмной области. Многочисленные данные наблюдений обрабатывались компьютером для создания карт яркости. Этот метод также позволял отслеживать изменения яркости со временем. Более качественные карты были созданы на основе изображений, полученных космическим телескопом Хаббл (HST), которые имели более высокое разрешение и показывали больше деталей, с точностью определения изменений яркости до сотен километров, включая полярные регионы и крупные светлые области. Эти карты были созданы с помощью сложной компьютерной обработки, которая находила наиболее подходящую проекцию на основе пикселей, предоставленных космическим телескопом Хаббл. До пролёта зонда «Новые горизонты» мимо системы Плутона в июле 2015 года эти карты оставались самыми подробными картами Плутона, поскольку две камеры на телескопе Хаббл, использовавшиеся для съёмки этих фотографий, больше не используются.\n\n23\n\nИсследование\n\nКосмический аппарат «Новые горизонты» провёл пролётные наблюдения Плутона в июле 2015 года, что стало первой и единственной на сегодняшний день попыткой прямого исследования Плутона. «Новые горизонты» был запущен в 2006 году, и в конце сентября 2006 года, во время тестирования своей камеры LORRI (Long Range Reconnaissance Imager), он сделал первые удалённые снимки Плутона. Эти изображения были сделаны с расстояния около 4.2 миллиардов километров и подтвердили способность аппарата отслеживать удалённые цели, что было критически важно для навигации к Плутону и другим объектам пояса Койпера. В начале 2007 года аппарат получил ускорение с помощью гравитационного манёвра у Юпитера.\n\n25\n\nПосле 3462-дневного путешествия по Солнечной системе, зонд «Новые горизонты» совершил близкий пролёт мимо Плутона 14 июля 2015 года. Научные наблюдения Плутона начались за пять месяцев до пролёта и продолжались как минимум месяц после него. Наблюдения проводились с использованием комплекса дистанционного зондирования, включающего приборы для получения изображений и инструменты для радиометрических измерений, а также проводились спектроскопические анализы и другие эксперименты. Научными целями «Новых горизонтов» были измерение глобальной геологии и морфологии Плутона и Харона, картирование состава их поверхности, анализ нейтральной атмосферы Плутона и скорости её рассеяния. 25 октября 2016 года в 17:48 по восточному времени США с Земли были получены последние данные о системе Плутона от «Новых горизонтов» (всего 50 миллиардов бит или 6,25 ГБ данных).\n\n26\n\nПосле пролёта аппарата «Новые горизонты» мимо Плутона учёные постоянно выступали за выполнение новой орбитальной миссии — запуск нового орбитального аппарата к Плутону для достижения новых научных целей. Среди этих целей — картографирование поверхности с точностью 9,1 метра на пиксель, наблюдение за малыми спутниками Плутона, изучение того, как изменяется ось вращения Плутона, а также составление топографической карты областей, которые из-за наклона оси длительное время остаются в темноте. Последняя цель может быть достигнута с помощью лазерных импульсов, что позволит создать полную топографическую карту Плутона. Главный исследователь миссии «Новые горизонты» Алан Стерн (Alan Stern) выступал за разработку орбитального аппарата, аналогичного Зонд Кассини; этот аппарат планируется запустить около 2030 года (к 100-летию открытия Плутона), а после прибытия в систему Плутона он должен по мере необходимости использовать гравитацию Харон для корректировки своей орбиты с целью достижения научных целей.\n\n32\n\nПосле выполнения всех научных задач по исследованию Плутона орбитальный аппарат сможет использовать гравитацию Харона, чтобы покинуть систему Плутона и исследовать больше объектов пояса Койпера. Концептуальное исследование, финансируемое программой NASA «Инновационные передовые концепции» (NIAC), основано на термоядерном реакторе с полоидальной конфигурацией Принстона и включает в себя орбитальный аппарат и посадочный модуль для Плутона.\n\n35\n\nЗонд «Новые горизонты» сфотографировал всё северное полушарие Плутона, а также область от экватора до примерно 30° южной широты. Более высокие южные широты наблюдались только с Земли с очень низким разрешением. Изображения с космического телескопа Хаббл 1996 года покрывали около 85% поверхности Плутона и показывали крупные детали альбедо около 75° южной широты. Этого было достаточно, чтобы показать распределение тёмных пятен (maculae) в умеренных широтах. Разрешение последующих изображений улучшилось благодаря небольшим усовершенствованиям оборудования Хаббла. Экваториальные области подхароновского полушария Плутона были сняты только с низким разрешением, поскольку «Новые горизонты» во время своего ближайшего пролёта приближались к антихароновскому полушарию.\n\n37\n\nБлагодаря свету Харона (Charon-shine, свет, отражённый от Харона), зонд «Новые горизонты» смог зафиксировать некоторые изменения альбедо в районах с высокими южными широтами. Южная полярная область, по-видимому, темнее северной полярной области, однако в южном полушарии существует область с высоким альбедо, которая, возможно, представляет собой локальные отложения азотного или метанового льда.\n\n40\n\nИсторические споры\n\nПосле открытия Плутона, из-за его слабого блеска и отсутствия видимого планетарного диска, возникли сомнения в том, является ли он «Планетой Икс» (Planet X) Лоуэлла. На протяжении всего XX века оценки массы Плутона постепенно снижались: от изначальной оценки Лоуэлла в 7 масс Земли до оценки Бьюи и других в 0,00218 массы Земли.\n\n41\n\nАстрономы изначально рассчитывали массу Плутона на основе его предполагаемого влияния на Нептун и Уран. В 1931 году масса Плутона была рассчитана как примерно равная массе Земли, а дальнейшие расчёты в 1948 году снизили её до примерно массы Марса. В 1976 году Дейл Круикшанк (Dale Cruikshank), Карл Пилчер (Carl Pilcher) и Дэвид Моррисон (David Morrison) из Гавайского университета впервые вычислили альбедо Плутона и обнаружили, что оно соответствует альбедо метанового льда; это означало, что Плутон необычайно ярок для своего объёма, и поэтому его масса не могла превышать 1% массы Земли. (Альбедо Плутона в 1,4–1,9 раза выше, чем у Земли).\n\n21\n\nИзображение поверхности Плутона, сделанное зондом «Новые горизонты»\n\nОткрытие в 1978 году спутника Плутона Харона впервые позволило измерить массу Плутона: она составила около 0,2% массы Земли, что было совершенно недостаточно для объяснения расхождений в орбите Урана. Последующие поиски альтернативной «Планеты Икс», в частности под руководством Роберта Саттона Харрингтона (Robert Sutton Harrington), не увенчались успехом.\n\n46\n\nВ 1992 году Майлз Стэндиш (Myles Standish), используя данные, полученные «Вояджером-2» во время его пролёта мимо Нептуна в 1989 году, пересчитал гравитационное влияние Нептуна на Уран; эти данные снизили массу Нептуна на 0,5% — что эквивалентно массе Марса. После включения этих новых данных расхождения исчезли, а вместе с ними исчезла и потребность в «Планете Икс».\n\n47\n\nК 2000 году большинство учёных согласилось, что «Планета Икс», как её определил Лоуэлл, не существует. Лоуэлл предсказал орбиту и положение «Планеты Икс» в 1915 году, и это предсказание было довольно близко к реальной орбите Плутона и его положению на тот момент; однако Эрнест У. Браун вскоре после открытия Плутона пришёл к выводу, что это было просто совпадением.\n\n48\n\nКроме того, начиная с 1992 года было обнаружено множество других объектов, движущихся в той же области, что и Плутон, что указывало на то, что Плутон является частью популяции объектов, называемой Поясом Койпера. Всё это сделало официальный статус Плутона как планеты спорным, и многие задавались вопросом, следует ли рассматривать Плутон отдельно от окружающих его объектов или вместе с ними. Управляющие планетариев и музеев иногда вызывали споры, убирая Плутон из моделей Солнечной системы. В феврале 2000 года планетарий Хейдена в Нью-Йорке представил модель Солнечной системы только с восемью планетами, что почти год спустя стало заголовком новостей.\n\n50\n\nПосле открытия многих других астероидов в 1840-х годах Церера, Паллада, Юнона и Веста потеряли статус планет среди большинства астрономов. С другой стороны, планетарные геологи обычно считают Цереру, а иногда и Палладу с Вестой, отличными от более мелких астероидов, поскольку они достаточно велики, чтобы пройти геологическую эволюцию.\n\n51\n\nХотя первые обнаруженные объекты пояса Койпера были очень маленькими, вскоре были найдены объекты, сопоставимые по размеру с Плутоном, некоторые достаточно крупные (как и сам Плутон), чтобы соответствовать геологическому, а не динамическому определению планеты. 29 июля 2005 года этот спор стал неизбежным, когда астрономы из Калифорнийского технологического института объявили об открытии нового транснептунового объекта — Эриды, масса которой значительно превышает массу Плутона, что делает её самым массивным объектом, обнаруженным в Солнечной системе со времён открытия Тритона в 1846 году. Первооткрыватели и СМИ изначально назвали её десятой планетой, хотя официального консенсуса о том, следует ли называть её планетой, на тот момент не было, а другие в астрономическом сообществе сочли это открытие самым веским аргументом для переклассификации Плутона в астероид.\n\n52\n\nС астрофизической точки зрения масса Плутона ставилась под сомнение, поскольку она намного меньше, чем у обычных планет, тогда как с геологической точки зрения сферические объекты малой массы, такие как Плутон, по-прежнему считались планетами. Кроме того, общественное восприятие и культурное признание «девятой планеты» к концу прошлого века глубоко укоренились, поэтому исторически статус Плутона «как планеты» был предметом ожесточённых споров.\n\nОпределение МАС и последующие споры\n\nДебаты о статусе Плутона достигли апогея в августе 2006 года, когда Международный астрономический союз (МАС) принял резолюцию, официально определяющую термин «планета». Согласно этой резолюции, небесное тело в Солнечной системе считается планетой, если оно соответствует следующим трём критериям:\n\n1. Оно должно обращаться по орбите вокруг Солнца;\n\n2. Оно должно иметь достаточную массу, чтобы его собственная гравитация придавала ему форму гидростатического равновесия (почти сферическую);\n\n3. Оно должно расчистить окрестности своей орбиты от других объектов.\n\n54\n\nПлутон не соответствует третьему критерию. Его масса значительно меньше совокупной массы всех других объектов на его орбите, составляя лишь 0,07 от неё, в то время как масса Земли в 1,7 миллиона раз превышает массу всех других объектов на её орбите (не считая Луны). МАС также постановил, что тела, соответствующие критериям 1 и 2, но не 3, будут называться «карликовыми планетами».\n\n55\n\nВ сентябре 2006 года МАС внёс Плутон, Эрида и её спутник Дисномию (Dysnomia, что означает «богиня парадокса») в каталог малых планет и присвоил им номера малых планет: «(134340) Плутон», «(136199) Эрида» и «(136199) Эрида I (Дисномия)». Если бы Плутон был включён в каталог при его открытии в 1930 году, он мог бы получить номер 1164, сразу после астероида (1163) Сага (Saga), открытого месяцем ранее.\n\n57\n\nВ астрономическом сообществе существовало некоторое сопротивление этой реклассификации, особенно среди планетологов, которые часто продолжали отвергать это определение, считая, что Плутон, Харон, Эрида и Церера должны рассматриваться как планеты, что по сути означает принятие только второго критерия определения МАС. Главный исследователь миссии НАСА «Новые горизонты» к Плутону Алан Стерн раскритиковал резолюцию МАС. Он также отметил, что за неё проголосовало менее 5% астрономов, поэтому это решение не отражает мнение всего астрономического сообщества. Марк У. Бьюи, находившийся в то время в Обсерватории Лоуэлла, также выступил против этого определения. С другой стороны, такие астрономы, как Майк Браун, открывший Эриду, поддержали решение МАС.\n\n59\n\nОднако реакция общественности на решение МАС была неоднозначной. Например, в законодательном собрании штата Калифорния, США, была предложена шутливая резолюция, объявлявшая решение МАС «научной ересью» и т.д. Внутри страны также наблюдались случаи, когда некоторые представители общественности отказывались принимать изменение статуса, указывая на разногласия в научном сообществе по этому вопросу или по эмоциональным причинам, считая, что они всегда считали Плутон планетой и будут продолжать считать так независимо от решения МАС.\n\n62\n\nВ июне 2008 года МАС объявил о введении термина «plutoid» для обозначения Плутона и других планетоподобных объектов с большой полуосью орбиты, превышающей орбиту Нептуна, хотя этот термин не получил широкого распространения.\n\nВ 2014 году Гарвард-Смитсоновский центр астрофизики пригласил экспертов для обсуждения этой темы, а затем предложил аудитории проголосовать: «Считать ли Плутон планетой?» Большинство слушателей выбрали ответ «Да».\n\n118\n\nВ 2018 году американская команда астрономических исследователей опубликовала в Американском журнале \"Международные исследования Солнечной системы\" научный доклад, в котором утверждалось, что решение Международного астрономического союза о понижении статуса не имеет разумных оснований, и Плутон должен вернуться в ряд девяти планет Солнечной системы.\n\n118\n\n28 апреля 2026 года администратор Национального управления по аэронавтике и исследованию космического пространства Джаред Айзекман заявил, что как сторонник кампании \"Сделаем Плутон снова планетой\" он будет стремиться восстановить былую славу Плутона в качестве девятой планеты Солнечной системы.\n\n118\n\nГипотезы происхождения\n\nГипотеза остаточных планетезималей (Planetesimal Remnant Hypothesis)\n\nСогласно этой гипотезе, Плутон является реликтом «планетезималей» из ранней протопланетной диска Солнечной системы, которые не полностью аккрецировали в планету. Его смешанный ледяно-каменный состав (примерно 70% горных пород, 30% льда) соответствует общим характеристикам объектов пояса Койпера, что поддерживает идею его формирования на месте. В качестве доказательств приводятся:\n\n1. Поверхность Плутона, покрытая азотным льдом, схожа с поверхностями объектов пояса Койпера (таких как Эрида), что указывает на общее происхождение.\n\n63\n\n2. Динамические модели показывают, что объекты пояса Койпера могут сохранять орбитальное распределение первоначальной популяции планетезималей.\n\n64\n\nСпорным моментом этой гипотезы является то, что масса Плутона значительно превышает массу типичных объектов пояса Койпера, и обычной аккреции для её достижения могло быть недостаточно, возможно, потребовались особые условия.\n\nВ настоящее время неясно, какими именно были эти условия.\n\nГипотеза обломков столкновения (Collisional Fragment Hypothesis)\n\nНекоторые учёные предполагают, что Плутон мог образоваться из обломков столкновения более крупного небесного тела. Например, его система спутников (таких как Харон) могла сформироваться в результате гигантского столкновения, аналогично системе Земля-Луна. Аргументы в пользу этой гипотезы включают:\n\n1. Угловой момент системы Плутон-Харон согласуется с моделями столкновения.\n\n65\n\n2. В Поясе Койпера существуют аналогичные семейства столкновений (например, у Хаумеи).\n\n66\n\nПотенциальным опровержением этой гипотезы является несоответствие наклонения орбиты Плутона (17°) типичной плоскости эклиптики, в которой находятся группы обломков столкновений в Поясе Койпера. В динамике планетных орбит тела одного типа происхождения, как правило, находятся в одной орбитальной плоскости; например, восемь планет Солнечной системы в основном лежат в плоскости эклиптики.\n\nГипотеза миграции орбиты (Orbital Migration Hypothesis)\n\nСогласно этой гипотезе, Плутон первоначально сформировался во внутренней области Солнечной системы (например, вблизи орбиты Нептуна), а затем был выброшен в Пояс Койпера в результате гравитационных возмущений, вызванных миграцией Нептуна наружу. Аргументы в пользу этой гипотезы:\n\n1. Моделирование по модели Ниццы (Nice Model) показывает, что миграция планет-гигантов может перестроить структуру Пояса Койпера.\n\n67\n\n2. Орбитальный резонанс Плутона с Нептуном 3:2 поддерживает механизм динамического захвата.\n\n68\n\nСуществующие спорные моменты: остаются вопросы относительно динамического процесса, как избежать полного выброса из Солнечной системы гравитацией Нептуна во время миграции. Существующие спорные моменты: остаются вопросы относительно динамического процесса, как избежать полного выброса из Солнечной системы гравитацией Нептуна во время миграции.\n\nГипотеза захвата двойной системы (Binary Capture Hypothesis)\n\nНекоторые исследования предполагают, что Плутон и Харон могли быть независимой двойной системой, которая впоследствии была захвачена гравитацией Солнца. Их орбита с высоким барицентром значительно отличается от типичных спутниковых систем. Доказательства этой гипотезы:\n\n1. Существование двойных малых тел за пределами Солнечной системы (например, Arrokoth) поддерживает возможность захвата двойных систем.\n\n69\n\nВысокий наклон орбиты системы Плутона может указывать на процесс захвата.\n\nСуществующие спорные моменты: механизм захвата требует динамических условий с крайне низкой вероятностью, отсутствуют прямые наблюдательные доказательства, и изотопный состав Плутона (например, отношение D/H) соответствует таковому у объектов Солнечной системы, что опровергает гипотезу межзвёздного происхождения. В эксперименте с динамическим моделированием 2017 года было показано, что вероятность захвата межзвёздного объекта на стабильную орбиту в поясе Койпера крайне мала.\n\n70\n\nНаучные исследования\n\n5 августа 2026 года Национальное управление по аэронавтике и исследованию космического пространства (НАСА) опубликовало сообщение в блоге, в котором сообщалось, что астрономы, анализируя изображения, сделанные зондом «Новые горизонты» во время его пролёта мимо Плутона в 2015 году, обнаружили свидетельства существования жидкости на его поверхности. Исследование показало, что жидкий азот может подниматься на поверхность через трещины на северной окраине Равнины Спутник, что является первым доказательством недавнего существования потоков жидкости на поверхности Плутона.\n\n119\n\nФизико-химические свойства\n\nМасса и размеры\n\nНаиболее точное на сегодняшний день измерение диаметра Плутона составляет 2376,6±3,2 км, площадь его поверхности — примерно 1,774443×10⁷ км², что немного больше площади России или Антарктиды (включая морской лёд зимой). Его масса равна (1,303±0,003)×10²² кг, что составляет 17,7% массы Луны или 0,22% массы Земли, что значительно меньше, чем у планет земной группы и семи крупнейших спутников (Ганимед, Титан, Каллисто, Ио, Луна, Европа, Тритон). Поверхностная гравитация Плутона составляет примерно 0,063 земной (у Луны — 0,17), вторая космическая скорость — 4363,2 км/ч, что значительно ниже земных 40270 км/ч.\n\n72\n\nДиаметр Плутона более чем в 2 раза превышает диаметр крупнейшего объекта пояса астероидов — Цереры, а масса более чем в 10 раз, однако масса Плутона немного меньше, чем у карликовой планеты Эриды, также обнаруженной в Поясе Койпера в 2005 году. Тем не менее, диаметр Плутона (2376,6 км) немного больше, чем у Эриды (около 2326 км).\n\n74\n\nАтмосфера Плутона и углеводородная дымка долгое время затрудняли определение его размеров. Исследование Леллуша и де Берга в марте 2014 года показало, что соотношение смеси метана в атмосфере Плутона указывает на диаметр более 2360 км, с наилучшей оценкой в 2368 км. 13 июля 2015 года данные прибора LORRI (Long Range Reconnaissance Imager) зонда НАСА «Новые горизонты» определили его диаметр как 2370 км, а 24 июля он был скорректирован до 2372 км; последующие исследования окончательно скорректировали его до 2374±8 км. Окончательно точный диаметр 2376,6±3,2 км был измерен с помощью данных о покрытии от эксперимента REX (Radio Science Experiment) на зонде «Новые горизонты».\n\n75\n\nСравнительная диаграмма размеров системы Плутон-Харон и системы Земля-Луна\n\nОрбита и вращение\n\nОрбитальный период Плутона составляет около 248 лет, а большая полуось его орбиты периодически меняется в диапазоне примерно от 39,3 до 39,6 а.е. (астрономических единиц) с периодом около 19951 земного года. В настоящее время и большая полуось, и орбитальный период демонстрируют тенденцию к увеличению. Характеристики его орбиты существенно отличаются от планетных: планеты движутся вокруг Солнца по почти круговым орбитам, лежащим вблизи плоскости эклиптики, в то время как орбита Плутона имеет значительный наклон относительно плоскости эклиптики (более 17°) и умеренный эксцентриситет (эллиптическую форму) — эта вытянутость приводит к тому, что на части своего пути он оказывается ближе к Солнцу, чем Нептун. Барицентр системы Плутон-Харон достиг перигелия 5 сентября 1989 года, и в период с 7 февраля 1979 года по 11 февраля 1999 года он находился ближе к Солнцу, чем Нептун.\n\n79\n\nХотя Плутон находится в орбитальном резонансе 3:2 с Нептуном, его орбитальный наклон и эксцентриситет демонстрируют хаотическое поведение. Компьютерное моделирование позволяет предсказать его положение на миллионы лет вперед или назад, но за пределами времени Ляпунова (примерно 10–20 миллионов лет) вычисления становятся ненадежными — положение Плутона крайне чувствительно к мельчайшим гравитационным возмущениям в Солнечной системе, и эти трудно предсказуемые факторы постепенно изменяют параметры его орбиты.\n\n82\n\nПериод вращения Плутона составляет 6,387 земных суток. Подобно Урану и Палладе (2 Pallas), Плутон вращается вокруг Солнца, находясь как бы «на боку», с наклоном оси вращения, достигающим 120°, что приводит к чрезвычайно резким сезонным изменениям: в моменты солнцестояний четверть его поверхности находится в условиях постоянного дня, а другая четверть — в непрерывной темноте.\n\n83\n\nПроисхождение такого аномального наклона является предметом дискуссий. Исследования Университета Аризоны указывают, что это может быть связано с тем, что вращающееся тело стремится минимизировать энергию: избыточная масса смещается к экватору, а области с дефицитом массы — к полюсам. Это явление называется истинным полярным блужданием (true polar wander), поэтому аномальный наклон оси Плутона может быть вызван скоплениями массы из твердого азота в его теневых областях. Поскольку Плутон находится очень далеко от Солнца, температура на его экваторе может опускаться до −240 °C / −400,0 °F / 33,1 K, при которой азот замерзает, как вода на Земле. Таким образом, эти азотные льды могли привести к переориентации небесного тела, в конечном итоге сформировав наклон оси в 120°. Если бы ледяной покров на Южном полюсе Земли был увеличен в несколько раз, наблюдался бы аналогичный эффект полярного блуждания.\n\n84\n\nГеологическое строение\n\nПоверхность Плутона состоит из равнин, более чем на 98% сложенных азотным льдом, с примесями метана и монооксида углерода. Азот и монооксид углерода наиболее сконцентрированы в полушарии, противоположном Харону (область примерно 180° долготы, то есть равнина Спутник в западной части региона Томбо), в то время как пик концентрации метана наблюдается вблизи 300°E (восточной долготы). Горы на поверхности Плутона в основном состоят из водяного льда. Поверхность демонстрирует значительные различия в яркости и цвете, являясь одним из тел Солнечной системы с наибольшим контрастом, сравнимым с Япетом — её цветовая гамма варьируется от угольно-чёрного и тёмно-оранжевого до белого, общий тон ближе к Ио, но более оранжевый, чем у Марса, с менее выраженным красным оттенком.\n\n27\n\nК основным регионам рельефа поверхности Плутона относятся:\n\n1. Регион Томбо (Tombaugh Regio), или «сердце», — яркая область на стороне, противоположной Харону.\n\n2. Область Белтон (Belton Regio), также известная как «Кит», представляет собой тёмную область, расположенную на заднем полушарии.\n\n3. Область Латунных Костей (Brass Knuckles) — серия тёмных пятен в экваториальной зоне переднего (ведомого) полушария.\n\nСхема ячеистой геологической структуры поверхности Плутона\n\nТакже присутствуют небольшие формы рельефа. Например, равнина Спутник (расположенная в западной части «сердца») представляет собой бассейн шириной 1000 км, заполненный азотным и монооксид-углеродным льдом, поверхность которого разделена на полигональные ячейки. Эти ячейки интерпретируются как конвективные, перемещающие блоки плавающей водно-ледяной коры и ямы сублимации к краям бассейна. В этом регионе видны явные следы ледников, втекающих в бассейн и вытекающих из него, и не обнаружено ударных кратеров, различимых зондом «Новые горизонты», что указывает на возраст поверхности менее 10 миллионов лет. Последние исследования показывают, что её возраст составляет 180 тысяч лет с погрешностью от –4 до +9 тысяч лет. В западной части равнины Спутник существует поле поперечных дюн, сформированное ветром, дующим от центра равнины в сторону окружающих гор. Длина волны дюн составляет от 0,4 до 1 км, и они, вероятно, состоят из частиц метана размером 200–300 микрометров.\n\n88\n\nПлотность Плутона составляет 1,853±0,004 г/см³. Поскольку тепло, выделяемое при распаде радиоактивных элементов, в конечном итоге приводит к разделению льда и горных пород, учёные предполагают, что его внутренняя структура дифференцирована: каменистый материал опустился, образовав плотное ядро, которое окружено мантией из водяного льда. До миссии «Новые горизонты» предполагалось, что диаметр его ядра составляет около 1700 км, что составляет 70% диаметра Плутона. Подобная тепловая активность может продолжаться до сих пор, образуя подповерхностный океан из жидкой воды толщиной 100–180 км на границе ядра и мантии.\n\n92\n\nВ 2020 году Дентон и его коллеги в журнале «Geophysical Research Letters» сообщили, что после моделирования ударного события, сформировавшего равнину Спутник, возможно, происходило поднятие жидкой воды из глубин, что указывает на существование подповерхностного океана глубиной не менее 100 км.\n\n95\n\nВ июне 2020 года астрономы выдвинули гипотезу, что Плутон мог обладать подповерхностным океаном и потенциальной обитаемостью уже на ранних этапах своего формирования.\n\n96\n\nВ марте 2022 года исследовательская группа указала, что гора Райт и гора Пикар на самом деле образованы слиянием нескольких небольших криовулканических куполов, что свидетельствует о наличии у Плутона внутренних источников тепла, превышающих ранее ожидаемые.\n\n97\n\nСхема внутреннего строения Плутона\n\nАтмосфера\n\nПлутон обладает разреженной атмосферой, состоящей в основном из азота (N₂), метана (CH₄) и угарного газа (CO), которые находятся в фазовом равновесии с его ледяной поверхностью. Согласно данным измерений зонда «Новые горизонты», давление у его поверхности составляет около 1 Па, что всего лишь от одной миллионной до одной стотысячной давления земной атмосферы. Согласно ранним теориям, по мере удаления Плутона от Солнца его атмосфера должна была постепенно замерзать и оседать на поверхность, однако данные «Новых горизонтов» и наземных наблюдений покрытий звёзд показали, что плотность атмосферы Плутона, наоборот, увеличивается, и она, вероятно, остаётся газообразной на протяжении всего орбитального периода. Наблюдения «Новых горизонтов» показали, что скорость утечки азота из атмосферы в 10000 раз ниже, чем предполагалось.\n\n98\n\nАлан Стерн (Alan Stern) предположил, что небольшое повышение температуры поверхности Плутона может привести к экспоненциальному росту плотности его атмосферы, при этом давление может варьироваться от 1,8 кПа (примерно в 3 раза выше давления на Марсе) до 28 кПа (четверть земного атмосферного давления). При такой плотности азот может находиться в жидком состоянии и течь по поверхности. По аналогии с механизмом охлаждения за счёт испарения пота с кожи, сублимация в атмосфере Плутона также охлаждает его поверхность.\n\nВ атмосфере Плутона почти отсутствует тропосфера; наблюдения «Новых горизонтов» выявили лишь тонкий пограничный слой тропосферы. Толщина пограничного слоя в точке измерения составила 4 км, температура — 37 ± 3 K, при этом слой имеет прерывистое распространение. Наблюдение покрытия в июле 2019 года показало, что атмосферное давление Плутона с 2016 года неожиданно снизилось на 20%, а в 2021 году астрономы подтвердили эту тенденцию по данным покрытия 2018 года: постепенное ослабление света, проходящего за диском Плутона, свидетельствует об истончении атмосферы. С середины 2021 года по июль 2023 года атмосферное давление Плутона снизилось примерно на 16%, и он вступил в фазу «замерзания и коллапса».\n\n102\n\nМетан, являясь сильным парниковым газом, создаёт в атмосфере Плутона инверсионный слой, из-за чего средняя температура атмосферы на десятки кельвинов выше температуры поверхности. Однако наблюдения «Новых горизонтов» показали, что температура верхних слоёв атмосферы значительно ниже ожидаемых 70 K и составляет не около 100 K, как предполагалось. Атмосфера Плутона разделена примерно на 20 регулярно расположенных слоёв дымки, простирающихся на высоту до 150 км. Предполагается, что они образованы атмосферными волнами, возникающими при обтекании воздушными потоками горных хребтов Плутона.\n\n101\n\nФотография атмосферы Плутона, сделанная зондом «Новые горизонты»\n\nСпутники\n\nЕстественные спутники\n\nУ Плутона известно пять естественных спутников. Крупнейшим и ближайшим из них является Харон (Charon), открытый астрономом Джеймсом Кристи в 1978 году. Это также единственный спутник Плутона, который, вероятно, находится в состоянии гидростатического равновесия. Однако, поскольку масса Харона достаточна для того, чтобы центр масс системы находился за пределами самого Плутона, часть учёного сообщества считает, что Харон следует классифицировать как «компаньон», а систему Плутон-Харон рассматривать как «двойную систему карликовых планет». Это один из немногих случаев в Солнечной системе, когда центр масс расположен вне основного тела (меньшим примером является двойная система астероидов Патрокл-Менотий, а большим — только система Солнце-Юпитер). Ещё одной особенностью этой системы является их взаимный приливный захват — Плутон и Харон всегда обращены друг к другу одной и той же стороной.\n\n105\n\nОстальные четыре меньших спутника, обращающихся вокруг пары тел, в порядке увеличения расстояния: Стикс (Styx), Никта (Nix), Кербер (Kerberos) и Гидра (Hydra). Никта и Гидра были открыты в 2005 году, Кербер — в 2011 году, Стикс — в 2012 году. Орбитальные периоды всех спутников образуют сложную систему орбитальных резонансов и близких к резонансам. С учётом прецессии орбитальные периоды Стикса, Никты и Гидры находятся в точном соотношении 18:22:33. Периоды Стикса, Никты, Кербера и Гидры образуют приблизительную последовательность 3:4:5:6 по отношению к периоду Харона, причём для более далёких спутников это соотношение становится более точным. Орбиты всех этих спутников близки к круговым (эксцентриситет e < 0,006) и лежат в плоскости экватора Плутона (наклонение орбиты θ < 1°), поэтому их наклонение относительно плоскости орбиты Плутона составляет около 120°. Система Плутона высококомпактна: орбиты всех пяти известных спутников расположены в пределах внутренних 3% области устойчивого прямого движения.\n\n106\n\nСогласно научным представлениям, спутники Плутона сформировались на ранних этапах существования Солнечной системы, вероятно, в результате столкновения Плутона с другим телом сопоставимого размера, при котором выброшенное вещество сконденсировалось, образовав существующую систему спутников.\n\n113\n\nСравнительная схема спутников Плутона\n\nКвазиспутники\n\nРасчёты 2012 года показали, что астероид (15810) Араун может быть квазиспутником Плутона, то есть особым типом соорбитальной конфигурации (у Земли также есть квазиспутники). Согласно расчётам, это тело проводит около 350 000 лет в статусе квазиспутника Плутона в течение цикла продолжительностью примерно 2 миллиона лет. В 2016 году данные измерений зонда «Новые горизонты» позволили уточнить расчёт орбиты Арауна и подтвердили более ранние выводы.\n\n114\n\nОднако в астрономическом сообществе до сих пор нет консенсуса относительно его классификации: несмотря на наличие случайных гравитационных возмущений со стороны Плутона, орбитой Арауна доминирует Нептун, поэтому вопрос о том, следует ли считать его квазиспутником Плутона, остаётся спорным.\n\n117\n\nИсточники\n\n1.\n\nSimon J L , Francou G , Fienga A , et al. New analytical planetary theories VSOP2013 and TOP2013[J]. Astronomy & Astrophysics, 2013, 557(2): A49.\n\n2.\n\nPluto Fact Sheet . NASA . 2015-07-24 . [2020-12-15]\n\n3.\n\nAstDys (134340) Pluto Ephemerides . University of Pisa . 2010-06-27 . [2020-12-15]\n\n4.\n\nJPL Small-Body Database Browser: 134340 Pluto . NASA . 2008-06-12 . [2020-12-15]\n\n5.\n\nCroswell Ken . Planet Quest: The Epic Discovery of Alien Solar Systems . New York：The Free Press . 1997\n\n6.\n\nTombaugh C W . The Search for the Ninth Planet, Pluto[J]. Astronomical Society of the Pacific Leaflets, 1946, 5 (209): 73–80.\n\n7.\n\nHoyt W G . W. H. Pickering's Planetary Predictions and the Discovery of Pluto[J]. Isis, 67 (4): 551–564.\n\n8.\n\nLittman Mark . Planets Beyond: Discovering the Outer Solar System . Wiley . 1990：p. 70\n\n9.\n\nBuchwald Greg, Dimario Michael, Wild Walter . Pluto is Discovered Back in Time . San Francisco：Amateur–Professional Partnerships in Astronomy . 2000：p. 335\n\n10.\n\nCroswell, Ken . Planet Quest: The Epic Discovery of Alien Solar Systems . New York：The Free Press . 1997\n\nРазвернуть",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-14",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 15,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu",
+      "support": "Плутон хотят реабилитировать как планету\n\nМногострадальный Плутон снова может стать планетой. В 2006 году он лишился этого статуса из-за более жестких критериев. Тогда Международный астрономический союз (МАС) ввел три показателя: шаровидная форма, вращение вокруг Солнца и способность собственной гравитаций разогнать другие небесные тела из зоны своей орбиты. Так как вблизи Плутона наблюдались небесные тела пояса Койпера, его лишили звания планеты.\n\nОднако за Плутон вступились сотрудники Университета Центральной Флориды, говорится в пресс-релизе . Астрономы заявили, что третий критерий — о «зачистке» других небесных тел вблизи — не применяется исследователями. Ученые в своих работах зачастую называют планетами небесные тела, нарушающие этот принцип, например спутник Сатурна Титан и спутник Юпитера Европу.\n\nКритерий был назван астрономами ненадежным, так как около любой планеты пролегают орбиты небесных тел — астероидов, комет. Исходя из этого, американские ученые предложили снова отнести Плутон к числу планет, считая абсолютным критерием лишь форму шара. Астрономы из США подчеркнули, что у Плутона есть атмосфера из нескольких слоев и подземный океан, то есть он геологически столь же сложен, как и Земля, а значит, имеет право на звание планеты.",
+      "source_ref": null,
+      "published_at": 1536603461,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-15",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 16,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "c1",
+      "url": "https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis",
+      "support": "NASA хочет снова сделать Плутон девятой планетой Солнечной системы: мнения разделились\n\nПлутон потерял статус планеты в 2006 году. Теперь администратор NASA Джаред Айзекман заявил о том, что стоит пересмотреть это решение.\n\nУже 20 лет в научном сообществе продолжаются споры о том, является ли Плутон девятой планетой Солнечной системы или нет. После открытия в 1930 году Плутон назывался планетой до 2006 года, но затем Международный астрономический союз принял решение, что это карликовая планета. Теперь администратор NASA Джаред Айзекман заявил о том, что стоит пересмотреть это решение и снова вернуть Плутону статус планеты. Но мнения ученых по этому поводу расходятся, пишет Фокус.\n\nУ Фокус. Технологии появился свой Telegram-канал. Подписывайтесь, чтобы не пропускать самые свежие и захватывающие новости из мира науки!\n\n20 лет назад Международный астрономический союз начал определять планету Солнечной системы по новым критериям: она должна вращаться вокруг Солнца, быть достаточно массивной, чтобы иметь сферическую форму, и не разделять свою орбиту с астероидами и карликовыми планетами. Плутон не соответствовал третьему критерию, поскольку делит пространство в далеком поясе Койпера с многими астероидами и карликовыми планетами. Но Земля делит орбиту со множеством астероидов, как и Юпитер, а многие исследования за последние 20 лет показывают, что Плутон действительно является планетой. Но пока что этот ми размером 2376 км считают карликовой планетой и с этим многие не согласны.\n\n28 апреля глава NASA Джеред Айзекман принял участие в слушаниях в Сенате США по поводу бюджета космического агентства на 2027 год. В самом конце слушаний сенатор-республиканец Джерри Моран спросил главу NASA о том, что он думает по поводу возвращения Плутону статуса планеты.\n\n\"Я твердо убежден в необходимости снова признать Плутон планетой\", — заявил Айзекман. По его словам, NASA готовит научное обоснование этому, чтобы его могли обсудить ученые со всего мира.\n\nМайк Браун из Калифорнийского технологического института, который принимал участие в решении Международного астрономического союза о понижении статуса Плутона, говорит решение было обоснованным с научной точки зрения. И это решение, по мнению ученого, менять не стоит, ведь Плутон – это не планета.\n\nАдам Франк из Рочестерского университета говорит, что Плутон должен остаться карликовой планетой, которая находится во внешней части Солнечной системы за пределами орбиты последней планеты – Нептуна.\n\n\"Конечно, Плутон — планета, но это карликовая планета. Споры разгораются по поводу того, являются ли карликовые планеты планетами или нет. Это пустая трата времени\", — говорит Билл Маккиннон из Вашингтонского университета в Сент-Луисе. Ученый говорит, что Плутон круглый, имеет атмосферу, а также пять спутников, поэтому данный мир является планетой, хоть и карликовой. Проблема Плутона только в том, что он не такой же большой как Земля или Марс, говорит Маккиннон.\n\nПроблема состоит еще и в том, как считают некоторые ученые, что если вернуть Плутону статус планеты, то что делать с остальными карликовыми планетами? Сейчас известно, что их пять в Солнечной системе, но предполагается, что их может быть более 100.\n\n\"Проще представить Солнечную систему с восемью планетами, чем, скажем, с двенадцатью или более. Если Плутон снова окажется планетой, то будут проблемы с определением статуса остальных карликовых планет\", — говорит Адин Дентон из Университета штата Аризона. И все же Дентон считает, что Плутон – это планета, которая достаточно большая, чтобы иметь активную геологию.\n\nЭрик Иан Асфауг из Университета штата Аризона выразил мнение, что формальное определение планеты имеет много проблем.\n\n\"Если однажды мы обнаружим планету размером с Землю, где существует жизнь, но она вращается вокруг другой планеты, то этот мир нельзя будет считать полноценной планетой с точки зрения Международного астрономического союза и это глупо\", — говорит ученый.\n\nЧтобы Плутон снова официально был назван девятой планетой Солнечной системы, это решение должен поддержать Международный астрономический союз, глобальное общество профессиональных астрономов.\n\nФокус уже писал подробно о многих особенностях карликовой планеты Плутон.\n\nТакже Фокус писал о том, что Вселенная может умереть на триллионы лет раньше, чем предполагали астрономы.\n\nПри написании материала использованы источники: The Independent, Space.",
+      "source_ref": null,
+      "published_at": 1777448291,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-16",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 17,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html",
+      "support": "Если вы помните, как в школе учили девять планет, похоже, эту историю могут переписать. Глава NASA Джаред Айзекман заявил, что поддерживает возвращение Плутону статуса полноценной планеты, и агентство уже готовит научные публикации по этому вопросу. Заявление прозвучало на фоне обсуждения бюджета, который может почти вдвое сократить научные программы NASA, и снова раскололо астрономическое сообщество. И это уже не первый раз, когда директор NASA настаивает, что Плутон это планета.\n\nЧто заявил глава NASA о статусе Плутона\n\nВыступая 28 апреля 2026 года перед подкомитетом Сената по торговле, юстиции, науке и смежным агентствам, Айзекман открыто поддержал идею пересмотра классификации Плутона. Он не стал ограничиваться общими словами: по его словам, NASA уже готовит научные публикации, которые должны стать основой для дискуссии в научном сообществе.\n\nАйзекман подчеркнул, что речь идет о координированной работе, а не о символическом жесте. Он заявил, что агентство хочет пересмотреть эту дискуссию и убедиться, что Клайд Томбо получит заслуженное признание. Томбо — американский астроном, открывший Плутон в 1930 году.\n\nВажно понимать, что окончательное решение о планетарном статусе Плутона принимает не NASA, а Международный астрономический союз (МАС) — организация, которая и «понизила» Плутон двадцать лет назад. Но когда крупнейшее космическое агентство мира начинает готовить публикации в поддержку пересмотра, это создает серьезное давление на научное сообщество.\n\nЕще больше познавательных статей вы найдете в нашем Telegram-канале. Подпишитесь прямо сейчас!\n\nПочему Плутон перестал считаться планетой в 2006 году\n\nЧтобы понять, почему заявление Айзекмана вызвало такой резонанс, стоит вспомнить, как Плутон потерял свой статус. МАС определил планету по трем критериям: она должна вращаться вокруг Солнца, быть достаточно массивной, чтобы принять сферическую форму, и расчистить свое орбитальное окружение от других объектов.\n\nПлутон не выполнил третье условие, поскольку делит пространство в далеком поясе Койпера со множеством других карликовых планет. Пояс Койпера — это область ледяных тел за орбитой Нептуна, своего рода «космическая окраина» Солнечной системы.\n\nПредставьте себе восемь планет как крупных хозяев, которые полностью контролируют свои участки дороги: все камни и обломки на их пути либо поглощены, либо разогнаны. Плутон же, это скорее один из множества путников на многолюдной тропе, а не хозяин своего участка. Его масса составляет лишь 0,07 от суммарной массы других объектов на его орбите, тогда как Земля превосходит все, что находится на ее орбите, в 1,7 миллиона раз.\n\nНо у сторонников Плутона есть контраргумент. Земля тоже делит орбитальное пространство с множеством астероидов, как и Юпитер, отмечают они. Так почему Плутон наказали за то, что прощают другим?\n\nЧитайте также: Плутон может стать последней обитаемой планетой Солнечной системы через 5 миллиардов лет\n\nОткрытие Эриды и цепная реакция в астрономии\n\nНастоящим «убийцей» планетарного статуса Плутона стало открытие Эриды. Команда астронома Майка Брауна из Калтеха обнаружила в поясе Койпера объект, который оказался массивнее Плутона. Если Плутон — планета, рассуждали ученые, то и Эрида должна ею стать. А за ней, еще десятки похожих тел. Солнечная система рисковала обзавестись не девятью, а десятками планет.\n\nВ августе 2006 года МАС проголосовал за «понижение» Плутона. Голосованию предшествовала неделя дебатов, и рассматривались разные предложения, включая вариант, при котором Плутон оставался бы планетой, а Церера и Харон добавлялись к списку.\n\nРешение критиковали за низкую явку: голосовали всего 424 астронома из примерно 10 000 профессиональных астрономов по всему миру. Этот аргумент до сих пор используют те, кто считает «понижение» Плутона нелегитимным.\n\nПочему научное сообщество спорит о статусе Плутона\n\nЗаявление Айзекмана вызвало полярные реакции. Алан Стерн, главный научный руководитель миссии Новые Горизонты — зонда, который впервые сфотографировал Плутон вблизи, давно и последовательно выступает за возвращение ему планетарного статуса. Среди аргументов — сложная геология Плутона, тонкая атмосфера и геофизические характеристики, выявленные при пролете зонда в 2015 году.\n\nНа другой стороне — Майк Браун, профессор планетарной астрономии Калтеха, которого называют «убийцей Плутона». Он заявил, что пока администраторы NASA предаются ностальгии по временам, когда Плутон был планетой, настоящие ученые продолжат классифицировать объекты Солнечной системы так, чтобы это помогало нам понимать мир, в котором мы живем.\n\nМногие астрономы не в восторге от того, что глава влиятельного ведомства пересматривает научное решение с помощью политического слогана. Фраза Айзекмана «Make Pluto A Planet Again» действительно перекликается с известным политическим лозунгом.\n\nВпрочем, раскол в научном сообществе по этому вопросу существовал задолго до слов Айзекмана. Многие планетологи продолжают считать Плутон и другие карликовые планеты полноценными планетами. Спор идет не столько о Плутоне, сколько о самом определении: что такое планета и кто имеет право это определять.\n\nДавайте разберемся: что такое карликовая планета?\n\nСокращение бюджета NASA и вопрос приоритетов\n\nЗаявление о Плутоне прозвучало в неоднозначном контексте. Бюджетный запрос на 2027 год предлагает сократить общее финансирование NASA на 23%, а научные программы — на 47%. По данным Планетарного общества, бюджет научного директората NASA предлагается уменьшить с 7,25 до 3,9 миллиарда долларов, а это крупнейшее сокращение науки в истории агентства. Если предложение будет реализовано, могут быть закрыты до 53 научных миссий, почти половина всего научного флота NASA.\n\nИменно на этом фоне выделение ресурсов на пересмотр классификации Плутона выглядит, по мнению некоторых наблюдателей, странным приоритетом. Под угрозой оказывается и сама миссия New Horizons: она может попасть под сокращение, если предложенный бюджет будет одобрен.\n\nВпрочем, Конгресс неоднократно отклонял глубокие сокращения научного бюджета NASA, и в этот раз сопротивление уже началось. Комитет по ассигнованиям Палаты представителей предложил сохранить общий бюджет NASA на уровне 24,4 миллиарда долларов, фактически отвергнув запрос Белого дома.\n\nФото миссии Artemis II: 9 снимков Луны и Земли от NASA\n\nКогда запустят телескоп Нэнси Грейс Роман\n\nПомимо Плутона, Айзекман сообщил сенаторам, что космический телескоп Нэнси Грейс Роман может быть запущен раньше запланированного, в августе вместо сентября 2026 года. Этот телескоп предназначен для изучения темной энергии и поиска экзопланет, в том числе потенциально обитаемых миров.\n\nДосрочный запуск — хорошая новость для NASA, которое давно критикуют за задержки и перерасход бюджета крупных проектов. Однако у некоторых это вызывает вопросы: не были ли пропущены важные этапы тестирования ради ускорения графика?\n\nСлушания также стали площадкой для обсуждения успешной миссии Артемида 2 и планов по созданию постоянной лунной базы. Айзекман подтвердил намерение запустить миссию Space Reactor-1 Freedom к Марсу в 2028 году, это первое испытание ядерного реактора деления для питания межпланетного аппарата.\n\nВсе это формирует амбициозную картину: NASA одновременно пытается продвигать лунную программу, готовить марсианскую миссию, запускать новый телескоп и при этом пересматривать статус Плутона. Вопрос в том, хватит ли на все это ресурсов при сокращенном бюджете.\n\nЧтобы оставаться в курсе новостей космоса, подпишитесь на наш канал в MAX. Сделайте это прямо сейчас!\n\nИстория с Плутоном — больше, чем спор о терминах. Она показывает, как научные классификации переплетаются с культурой, политикой и общественным вниманием. Для целого поколения Плутон был девятой планетой, и его «понижение» стало одним из самых обсуждаемых решений в истории астрономии. Вернет ли инициатива Айзекмана Плутону прежний статус, будет решать не NASA, а международное научное сообщество. Но сам факт того, что крупнейшее космическое агентство мира готовит аргументы в защиту маленькой ледяной планеты на краю Солнечной системы, гарантирует, что дискуссия в ближайшие месяцы станет только острее.\n\nМатериал был написан на основе Обзора бюджетного запроса на 2027 финансовый год для NASA.",
+      "source_ref": null,
+      "published_at": 1777620647,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-17",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 18,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://moya-planeta.ru/travel/view/pluton",
+      "support": "Однажды фермерский парень из Канзаса открыл планету, а потом астрономы сказали: ошибка, никакая это не планета. Но на этом все не закончилось. Споры продолжаются до сих пор.\n\nКак Плутон стал планетой\n\nКлайд Томбо не собирался открывать новое небесное тело. В 1929 году двадцатитрехлетний самоучка, дни напролет работавший на семейной ферме в Канзасе, разослал свои рисунки ночного неба в несколько американских обсерваторий. Он просто хотел услышать мнение профессионалов. Ответ из Лоуэллской обсерватории во Флагстаффе пришел неожиданный: никакой критики, вместо нее — предложение работы. Директор обсерватории искал человека, который поможет возобновить поиски загадочной планеты X.\n\nЭту гипотетическую планету предсказал Персиваль Лоуэлл еще в начале XX века. Он рассчитал ее примерное положение, опираясь на кажущиеся отклонения в движении Урана и Нептуна, потратил годы на наблюдения, но так ничего и не нашел. После смерти Лоуэлла в 1916 году поиски свернули — научное сообщество решило, что неизвестных планет в Солнечной системе больше нет.\n\nТомбо об этом либо не знал, либо не придал значения. Он купил билет на автобус в один конец и приехал в Аризону. Работа оказалась мучительно кропотливой: Томбо сравнивал десятки почти идентичных фотопластинок с одним и тем же участком неба, быстро переключая изображения в поисках движущихся объектов. Звезды оставались неподвижными, планеты за ночь заметно смещались. Но Плутон находился так далеко, что его движение угадывалось с огромным трудом.\n\n18 февраля 1930 года Томбо все-таки увидел крошечную точку, которая перебиралась с места на место. Она лежала почти там, где когда-то предсказывал Лоуэлл. Ирония открытия в том, что расчеты Лоуэлла опирались на неверные данные о массах Урана и Нептуна. Так что Томбо нашел планету просто по счастливой случайности.\n\n1930 год, Великая депрессия. США, открывшие первую планету на своей территории, отчаянно нуждались в хороших новостях. Пресса сделала из Плутона героя. Одна девочка из Оксфорда предложила назвать его в честь римского бога подземного царства, и астрономы согласились.\n\nТак Плутон стал девятой планетой. Самой маленькой, самой далекой.\n\nКак Плутон перестал быть планетой\n\nВ 1992 году астрономы открыли первый объект пояса Койпера. За орбитой Нептуна обнаружилась целая россыпь ледяных миров, и Плутон оказался не уникальным одиночкой, а одним из многих. В 2005 году Майкл Браун из Калифорнийского технологического института нашел Эриду — небесное тело, которое по первоначальным оценкам даже превосходило Плутон по размерам.\n\nВопрос повис в воздухе. Если Плутон — планета, то Эрида — тоже планета. Как и многие другие небесные тела.\n\nВ 2006 году Международный астрономический союз собрался в Праге, чтобы наконец дать четкое определение планете. После восьми дней ожесточенных споров 424 астронома проголосовали за три критерия.\n\nПланетой стали считать тело, которое:\n\nобращается вокруг Солнца;\n\nобладает достаточной массой, чтобы под действием собственной гравитации принять почти сферическую форму;\n\nрасчистило окрестности своей орбиты от других объектов.\n\nПлутон соответствует первым двум пунктам, но проваливает третий. Он живет в густонаселенном поясе Койпера, среди тысяч ледяных родственников. Его перевели в новую категорию — карликовые планеты.\n\nРешение вызвало бурю возмущения. Алан Стерн, руководитель миссии «Новые горизонты», назвал его позорным. Противники указывали на неуклюжесть формулировок: вокруг Земли тоже летают тысячи астероидов. Если подходить формально, ни одна планета не удовлетворяет третьему критерию на 100%.\n\nНо Международный астрономический союз стоял на своем. Плутон разжаловали.\n\nПочему споры вокруг Плутона не утихают\n\nДо 2015 года Плутон оставался для землян размытым пятнышком — даже космический телескоп «Хаббл» видел лишь горстку тусклых пикселей. 14 июля 2015 года зонд «Новые горизонты» пролетел мимо Плутона и прислал первые детальные снимки.\n\nТо, что увидели астрономы, перевернуло представления о ледяном карлике. Перед ними предстал не мертвый кусок льда, а геологически активный мир. Горы высотой до 3 км в высоту, сложенные из льда. Гладкие ледяные равнины, на которых не видно кратеров — значит, поверхность обновлялась совсем недавно по геологическим меркам. Тонкая азотная атмосфера, простирающаяся далеко в космос.\n\nУ Плутона обнаружилось пять спутников. Самый крупный, Харон, настолько велик по отношению к хозяину, что многие астрономы предпочитают называть эту пару двойной системой. И при этом у двух полноправных планет — Меркурия и Венеры — нет ни одного естественного спутника.\n\nСторонники возвращения Плутона в планетный статус заговорили громче. В 2014 году в Гарвард-Смитсоновском центре астрофизики прошли публичные дебаты. Историк науки Оуэн Джинджерич, некогда возглавлявший комитет по определению планеты, предложил рассматривать термин как культурную категорию, меняющуюся со временем. Зрители в зале подавляющим большинством проголосовали за то определение, которое оставляет Плутон в числе больших планет.\n\nНо Международный астрономический союз не спешит возвращаться к обсуждению. Научное сообщество словно заморозило дискуссию, ожидая новых данных. Но, возможно, когда-нибудь Плутон вернет свой статус девятой планеты.",
+      "source_ref": null,
+      "published_at": 1771167600,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-18",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 19,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html",
+      "support": "Причина, по которой Плутон потерял свой статус планеты, недействительна, согласно новому исследованию от Университета Центральной Флориды в Орландо. В 2006 году Международный астрономический союз, группа мировых экспертов в области астрономии, установила определение планеты, по которому она должна «расчищать» свою орбиту или, другими словами, иметь самую большую гравитационную силу на своей орбите.\n\nПоскольку гравитация Нептуна влияет на соседнюю планету Плутон, а Плутон делит свою орбиту с ледяными объектами пояса Койпера, статуса планеты Плутон лишили. Однако в новом исследовании, опубликованном в журнале Icarus, планетолог Филип Метцгер сообщил, что этот стандарт классификации планет не поддерживается исследовательской литературой.\n\nПочему Плутон не планета?\n\nМетцгер пересмотрел научную литературу за последние 200 лет и нашел только одну публикацию — от 1802 года — которая использует аргумент очищения орбиты для классификации планеты, основанный на опровергнутых уже рассуждениях.\n\nОн говорит, что спутники, такие как Титан и Европа, считались планетами со времен Галилея.\n\n«По определению МАС фундаментальный объект планетарной науки, планета, определяется на основании концепции, которую никто не использует в своих исследованиях», говорит Метцгер. «И лишает этого статуса вторую по сложности, самую интересную планету нашей Солнечной системы. У нас есть список из более сотни недавних примеров, когда планетологи использовали слово «планета» в нарушение дефиниции МАС, но делали это, потому что это было функционально полезно. Дефиниция МАС небрежная. Она не объясняет, что значит расчищать свою орбиту. Если принять это буквально, не существует планет, потому что ни одна планета не расчищает свою орбиту».\n\nСтоит вернуть Плутону статус планеты? Расскажите в нашем чате в Телеграме.",
+      "source_ref": null,
+      "published_at": 1536395445,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-19",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": null,
+      "url": "https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "support": "We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 3,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": null,
+      "url": "https://www.kommersant.ru/doc/699171",
+      "support": "Плутон атакован с Земли\n\nЕго хотят лишить статуса полноценной планеты\n\nреформа Солнечной системы\n\nАссамблея Международного астрономического союза (МАС) приняла решение о реформировании Солнечной системы: из нее исключен Плутон. На официальном голосовании 24 августа Плутону будет присвоен статус карликовой планеты. В заявлении МАС решение названо \"революционным изменением в системе взглядов человека на окружающий его мир и устройство нашей Галактики\". Российские ученые и астрологи считают вердикт МАС \"нелепостью\" и предрекают, что Солнечная система \"это переживет\".\n\nНа проходящей в Праге ассамблее Международного астрономического союза принято решение о лишении Плутона статуса планеты Солнечной системы и придания ему статуса планеты-карлика. Дискуссия вокруг статуса планет возникла не случайно и связана с нежеланием МАС увеличивать число планет Солнечной системы. Накануне научного съезда ряд ученых настаивали на присвоении статуса планет астероиду Церера, расположенному между Марсом и Юпитером, а также спутнику Плутона Харону и расположенной еще дальше от Солнца планете Зена. По сути, перед МАС стояла дилемма: либо увеличить количество планет Солнечной системы до 12, либо сократить их до 8. Ассамблея склонилась ко второму варианту. Теперь по новой классификации в Солнечной системе будут существовать четыре планеты земной группы (Меркурий, Венера, Земля и Марс), столько же планет-гигантов (Юпитер, Сатурн, Нептун и Уран) и неограниченное количество планет-карликов. 24 августа эта классификация будет утверждена на итоговом голосовании ассамблеи МАС. Однако уже сейчас в заявлении МАС сказано, что произошло \"революционное изменение в системе взглядов человека на окружающий его мир и устройство нашей Галактики\".\n\nПлутон был открыт в 1930 году астрономом Клайдом Томбо. Это самая маленькая планета Солнечной системы с радиусом 1195 км (в 5,3 раза меньше Земли). Предполагается, что планета состоит изо льда, перемешанного со скалистыми породами. У Плутона разреженная атмосфера, состоящая в основном из метана, аргона и неона. Средняя температура на Плутоне — минус 223°C.\n\nЧленами МАС, научного астрономического сообщества, являются 43 государства, в том числе и Россия. МАС утверждает научные открытия в области астрономии, визирует наименования планет и астероидов. Решения МАС носят рекомендательный характер. В частности, десять лет назад научное сообщество уже рассматривало вопрос о статусе Плутона и тогда большинством голосов постановило считать его полноценной планетой Солнечной системы. Однако теперь ученые МАС в корне поменяли свое мнение.\n\nРоссийские астрономы не согласны с лишением Плутона статуса планеты. Например, в Государственном астрономическом институте имени Штернберга МГУ считают, что такое решение \"МАС принял ради собственной популяризации\". \"Никаких веских оснований для таких перемен нет. Чтобы привлечь к себе внимание, МАС доиграется до того, что и Землю статуса планеты лишит. Так что исследования продолжаются, Солнечная система переживет эту нелепость\",— заявил Ъ научный сотрудник института имени Штернберга Марат Абубекеров. Массового переписывания учебников по астрономии, по его словам, не будет. Просто в их новых редакциях появится несколько строк о дискуссионном характере статуса Плутона.\n\n\"Нам прекрасно известны основные характеристики Плутона, и они не изменятся. Какие-то минимальные изменения в учебники будут внесены. То же самое касается и готовящихся научных трудов об этой планете. Но это всего лишь вопрос терминологии, а не сути предмета\",— поддержал его член президиума РАН академик Владимир Фортов.\n\nПримечательно, что в астрологии Плутон характеризуется как \"окончательный вершитель судеб\". \"Его никто не может обмануть, и он видит, подобно орлу, мельчайшие детали, рассеивая своим холодным пламенем нептунианские обманы и обнажая до последней песчинки неприкрытую сущность бытия\",— говорит, к примеру, российский астролог Авессалом Подводный. Но массового переписывания гороскопов ожидать также не приходится. \"Астрологи классической школы уже целые столетия работают только по семи планетам. И только модернисты добавляют к ним еще и Уран с Плутоном. Думаю, они даже не заметят такого решения астрономов\",— заверил Ъ ректор Академии мировой астрологии и метаинформации Борис Бойко.\n\nГазета «Коммерсантъ» №153/П\n\nот 21.08.2006, стр. 4",
+      "source_ref": null,
+      "published_at": 1156104000,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-3",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 4,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh",
+      "support": "Плутон (134340 Pluto) — крупнейшая известная карликовая планета Солнечной системы, транснептуновый объект и десятое по массе (без учёта спутников) небесное тело, обращающееся вокруг Солнца — после восьми планет и Эриды. Первоначально Плутон считали планетой, но сейчас он считается карликовой планетой и крупнейшим объектом пояса Койпера (в частности, крупнее Эриды).\n\nМеждународный астрономический союз присвоил Плутону статус планеты в мае 1930 года, тогда предполагалось, что он сравним по размеру с Землёй. Однако начиная с 1992 года, когда был открыт первый объект пояса Койпера (15760) 1992 QB1, этот статус подвергался сомнениям. Открытия в поясе Койпера других тел лишь усилили споры.\n\nВ итоге, 24 августа 2006 года Плутон перенесли в разряд карликовых планет. В решающую стадию дебаты о статусе Плутона перешли в 2006 году с решением Международного астрономического союза дать понятию «планета» официальное определение. Согласно принятому решению, планетой Солнечной системы называется объект, удовлетворяющий таким критериям:\n\n- Он должен обращаться по орбите вокруг Солнца и быть спутником нашей звезды, а не одной из планет.\n\n- Он должен быть достаточно массивным, чтобы принять форму гидростатического равновесия (близкую к сферической) под действием своих гравитационных сил.\n\n- Он должен расчистить окрестности своей орбиты (то есть он должен быть гравитационной доминантой и рядом не должно быть других тел сравнимого размера, кроме его собственных спутников или находящихся под его гравитационным воздействием).\n\nПлутон не удовлетворяет третьему условию, так как его масса составляет всего 7 % массы всех объектов пояса Койпера. Для сравнения, масса Земли в 1,7 млн раз больше, чем у всех остальных тел в окрестностях её орбиты. МАС решил отнести Плутон одновременно к двум новым категориям объектов — к карликовым планетам и (в качестве прототипа) к классу транснептуновых тел, позже получившему название «плутоиды».\n\n7 сентября 2006 года МАС включил Плутон в каталог малых планет, дав ему номер 134340. Если бы Плутон получил статус малой планеты сразу после открытия, то его номер был бы среди первых тысяч. Первая после открытия Плутона малая планета была обнаружена месяц спустя, ею стала (1164) Кобольда; таким образом, Плутон мог бы иметь номер 1164.\n\nВ астрономическом сообществе было некоторое сопротивление переклассификации Плутона. Алан Стерн — ответственный исследователь миссии НАСА \"Новые горизонты\" — публично высмеял решение МАС, заявив, что определение никуда не годится и ему не соответствуют даже Земля, Марс, Юпитер и Нептун, так как они разделяют свои орбиты с астероидами.\n\nОн также заявил, что так как проголосовало меньше 5 % астрономов, решение нельзя считать мнением всего астрономического сообщества. Ряд других замечаний высказал Марк Буйе из Лоуэлловской обсерватории, тоже не согласившийся с новым определением планеты. Майкл Браун, астроном, обнаруживший Эриду, поддержал решение МАС. Он сказал:\n\nНесмотря на эту больше похожую на цирк сумасшедшую процедуру, мы, так или иначе, наткнулись на ответ. Это потребовало немало времени. В конце концов наука самокорректируется, даже если в обсуждении были сильные эмоции.\n\nШирокая публика по-разному восприняла утерю Плутоном статуса планеты. Большинство спокойно приняли это решение, некоторые же ходатайствовали МАС в онлайн-режиме и даже устраивали митинги и уличные акции с лозунгами \"Спасите Плутон!\" и тому подобное, стараясь убедить астрономов его пересмотреть.\n\nГруппа членов законодательного собрания штата Калифорния внесла проект постановления с осуждением решения МАС, где оно названо научной ересью. Законодательные собрания штатов Иллиной и Нью-Мексико (где родился и жил Клайд Томбо) постановили, что в его честь Плутон в этих штатах всегда будет считаться планетой. Немало людей не приняли решение МАС по сентиментальным причинам, так как они всю жизнь знали Плутон как планету и продолжают так считать вне зависимости от решений МАС.\n\nОпросы среди американцев свидетельствуют о том, что многие из них настроены против решения также и потому, что Плутон вплоть до лишения статуса был единственной планетой, открытой американцем. 11 июня 2008 года МАС объявил о введении понятия плутоид. К плутоидам были отнесены карликовые планеты Плутон и Эрида, а позднее — Макемаке и Хаумеа. Карликовая планета Церера плутоидом не является.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-4",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 5,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": null,
+      "url": "https://pwcalc.ru/lists/pluton-hotyat-vernut-v-spisok-planet",
+      "support": "24 августа 2006 года МАС впервые дал определение термину «планета». Плутон не попадал под это определение, и МАС причислил его к новой категории карликовых планет вместе с Эридой и Церерой. [...] Плут",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-5",
+      "opened": 0,
+      "strength": "indirect"
+    },
+    {
+      "id": 6,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://starwalk.space/ru/news/facts-about-pluto",
+      "support": "Все о Плутоне: изучаем необычную карликовую планету\n\nДо 2006 года Плутон считался девятой планетой Солнечной системы, но после его «понизили» в статусе до карликовой планеты. Что побудило ученых сделать это? Что делает Плутон уникальным? В этой статье мы подробно расскажем об этом загадочном объекте Солнечной системы. Хотя Плутон сложно наблюдать даже в телескоп, вы можете легко отслеживать его положение на небе с помощью приложения Sky Tonight.\n\nСодержание\n\nФакты о Плутоне\n\n- Тип: карликовая планета\n\n- Радиус: 1 188 км\n\n- Масса: 1,30 × 10²² кг\n\n- Афелий: 7,37 млрд км\n\n- Перигелий: 4,44 млрд км\n\n- Расстояние до Земли: 4,3–7,5 млрд км\n\n- Температура поверхности: от −240 °C до −226 °C\n\n- Солнечные сутки: 6,3868 земных суток\n\n- Звездные сутки: 6,3872 земных суток\n\n- Год: 248 земных лет\n\n- Возраст: 4,46–4,6 млрд лет\n\n- Назван в честь: древнеримского бога подземного царства\n\nИнтересные факты о Плутоне\n\n- Плутон меньше некоторых спутников — а именно Ганимеда, Титана, Каллисто, Ио, Европы, Тритона и нашей Луны.\n\n- Самый большой спутник Плутона — Харон — никогда не заходит и не восходит в небе на карликовой планете. Подобно спутникам связи на геостационарной орбите Земли, Харон находится на синхронной орбите вокруг Плутона.\n\n- Орбита Плутона очень вытянутая: несмотря на то, что карликовая планета относится к транснептуновым объектам, она иногда оказывается ближе к Солнцу, чем Нептун.\n\n- У Плутона есть разреженная атмосфера, которая меняется в зависимости от сезонов. Когда Плутон приближается к Солнцу, лед на поверхности сублимируется непосредственно в газ, что приводит к расширению атмосферы. При удалении от Солнца часть атмосферы может конденсироваться и оседать на поверхность в виде льда.\n\n- Плутон – не планета. В 2006 году Международный астрономический союз переклассифицировал его в «карликовую планету». Эта перемена вызвала непрекращающиеся споры в сообществе любителей космоса. Хотя Плутон теперь и не считается полноправной планетой, он, безусловно, занимает особое место в сердцах людей!\n\nКогда был открыт Плутон?\n\nПлутон был открыт в 1930 году американским астрономом Клайдом Томбо. Томбо впервые наблюдал его в обсерватории Лоуэлла. Это событие стало одной из многих вех, сформировавших наше понимание космоса. Чтобы узнать, где маленький Плутон в этой большой истории, взгляните на эту инфографику об истории астрономии.\n\nВ 1906 году основатель обсерватории Персиваль Лоуэлл начал поиски так называемой Планеты X — гипотетической девятой планеты Солнечной системы, которая, как предполагалось, влияла на орбиты Урана и Нептуна. В 1916 году Лоуэлл умер, так и не найдя Планету X. После долгого перерыва, в 1929 году, Клайд Томбо возобновил поиски с помощью фотографий и обнаружил Плутон 18 февраля 1930 года.\n\nПочему Плутон не считается планетой?\n\nПосле открытия Плутон сразу отнесли к планетам — он стал самой маленькой и далекой из них. Однако в последующие десятилетия астрономы нашли за орбитой Нептуна множество похожих объектов. Открытие Эриды — тела, сопоставимого с Плутоном по размеру, но немного более массивного, — показало, что необходимо дать термину «планета» формальное определение. Поэтому 24 августа 2006 года Международный астрономический союз (МАС) пересмотрел классификацию и присвоил Плутону статус карликовой планеты.\n\nСогласно определению МАС 2006 года, планета — это небесное тело, которое:\n\n- обращается вокруг Солнца;\n\n- обладает достаточной массой, чтобы под действием собственной гравитации принять почти сферическую форму;\n\n- расчистило окрестности своей орбиты от других сопоставимых тел.\n\nПлутон соответствует первым двум критериям: он обращается вокруг Солнца и обладает достаточной массой, чтобы иметь почти сферическую форму. Однако он не расчистил окрестности своей орбиты и делит эту область пространства со множеством других объектов пояса Койпера. Поэтому МАС классифицирует Плутон как карликовую планету.\n\nКак вы думаете, Плутон следует считать планетой?\n\nВ нашей огромной Солнечной системе карликовые планеты представляют собой интересную категорию, которая стирает границы между планетами и малыми небесными телами. Эти загадочные миры во главе с Плутоном обладают уникальными характеристиками и собственными историями. Пройдите квиз и проверьте свои знания о карликовых планетах — от истории их открытия до отличительных особенностей.\n\nНасколько массивен Плутон?\n\nУченые спорят о размерах Плутона с момента его открытия в 1930 году. Только недавно астрономы установили точный размер карликовой планеты.\n\nРазмер Плутона\n\nПоскольку Плутон находится очень далеко от Земли, о нем мало что было известно до недавнего времени. Только в 2015 году до карликовой планеты добрался космический аппарат НАСА «Новые горизонты», который обнаружил, что Плутон имеет диаметр 2 377 км. Несмотря на скромные размеры, Плутон остается крупнейшим известным транснептуновым объектом¹ по диаметру, хотя Эрида немного превосходит его по массе.\n\n¹Небесное тело, которое обращается вокруг Солнца на большем среднем расстоянии, чем Нептун.\n\nРазмер Плутона по отношению к Земле\n\nПлутон более чем в пять раз меньше Земли и почти в полтора раза меньше нашей Луны. Если вы решите отправиться в автомобильное путешествие по экватору Плутона, то сможете завершить его примерно за пять дней.\n\nКак выглядит Плутон?\n\nПоверхность Плутона\n\nПоверхность Плутона разнообразна: на ней есть горы, долины, равнины и кратеры. Горы карликовой планеты состоят из водяного льда и могут достигать более трех километров в высоту.\n\nПримечательная особенность поверхности Плутона — область в форме сердца под названием область Томбо, названная в честь Клайда Томбо, открывшего Плутон. Это обширная ледниковая зона, богатая льдом из азота, монооксида углерода и метана. Западная часть «сердца», равнина Спутника, более гладкая, чем восточная, и не имеет кратеров, что указывает на возраст менее 10 миллионов лет.\n\nКак выглядит Плутон при наблюдении с Земли?\n\nИз-за огромного расстояния от Солнца Плутон невозможно увидеть невооруженным глазом. Его видимая звездная величина составляет около 14,1, поэтому карликовая планета довольно тусклая по сравнению со звездами и планетами, видимыми без оптики. Даже в мощный любительский телескоп Плутон остается похожей на звезду точкой, диск которой нельзя различить. Опознать его можно только с помощью точной поисковой карты и наблюдений за его движением на фоне звезд в течение нескольких ночей.\n\nОрбита и вращение Плутона\n\nПлутон имеет необычную орбиту по сравнению с восемью планетами Солнечной системы. Давайте подробнее рассмотрим, как эта карликовая планета вращается вокруг Солнца и вокруг своей оси.\n\nСколько длится год на Плутоне?\n\nУ Плутона очень длинный орбитальный период — карликовой планете нужно 248 земных лет, чтобы завершить один оборот вокруг Солнца. Кроме того, Плутон вращается не в той же орбитальной плоскости, что и восемь планет Солнечной системы, а под углом 17 градусов. Наконец, из-за эксцентричной (вытянутой) орбиты он то приближается, то отдаляется от Солнца.\n\nСколько длится день на Плутоне?\n\nПлутон вращается гораздо медленнее Земли: один оборот вокруг своей оси занимает около 6 суток, 9 часов и 18 минут. Как и Уран, Плутон вращается на боку: его ось наклонена примерно на 120 градусов.\n\nКак далеко находится Плутон?\n\nОбычно Плутон находится дальше от Солнца, чем Нептун, однако из-за вытянутой орбиты временами оказывается ближе к Солнцу.\n\nКак далеко Плутон от Солнца?\n\nВ среднем, Плутон расположен в 39,5 а.е. от Солнца, что эквивалентно 5,9 млрд км. Это почти в сорок раз дальше от Солнца, чем Земля. Карликовая планета находится так далеко, что солнечному свету, который проходит 300 000 км в секунду, нужно больше пяти часов, чтобы достичь Плутона.\n\nКак далеко Плутон от Земли?\n\nИз-за эксцентричной орбиты Плутона, расстояние между Землей и карликовой планетой меняется на протяжении всей орбиты. В самой дальней точке Плутон располагается в 7,5 млрд км от нашей планеты. Когда объекты находятся близко друг к другу, расстояние между ними составляет 4,28 млрд км.\n\nСколько времени нужно, чтобы добраться до Плутона?\n\nЧтобы ответить на этот вопрос, посмотрим на примеры. Космический аппарат НАСА «Новые горизонты» был запущен к Плутону в 2006 году. На тот момент «Новые горизонты» был самым быстрым космическим кораблем — его скорость составляла 58 536 км в час. В 2007 году «Новые горизонты» совершил гравитационный маневр около Юпитера, чтобы получить необходимое ускорение. Таким образом, его скорость увеличилась до 83 000 км в час, что сократило его путь до Плутона на три года. В конечном итоге аппарату «Новые горизонты» потребовалось девять лет, пять месяцев и двадцать пять дней, чтобы достичь карликовой планеты.\n\nИз чего состоит Плутон?\n\nВ отличие от соседних планет-гигантов, Плутон не относится ни к газовым, ни к ледяным гигантам. Это небольшой объект из льда и камня, заметно отличающийся и от планет земной группы, и от планет-гигантов.\n\nФормирование Плутона\n\nПлутон сформировался около 4,5 млрд лет назад. Он принадлежит к поясу Койпера — области в форме бублика за орбитой Нептуна, где находятся тысячи небольших ледяных тел. Эти тела, известные как объекты пояса Койпера или транснептуновые объекты, остались со времен формирования Солнечной системы.\n\nСтроение Плутона\n\nКак и другие объекты пояса Койпера, Плутон состоит в основном из льда и камня: у него есть каменное ядро, окруженное мантией из водяного льда. Возможно, между ядром и мантией находится океан жидкой воды.\n\nСпутники Плутона\n\nНесмотря на свой маленький размер, у Плутона есть несколько спутников, которые различаются по размеру, форме и характеру вращения.\n\nСколько спутников у Плутона?\n\nУ Плутона известно пять спутников: Харон, Стикс, Никта, Кербер и Гидра. Они могли сформироваться в результате столкновения Плутона с другим объектом из пояса Койпера миллиарды лет назад.\n\nКогда были открыты спутники Плутона?\n\nКому-то это может показаться странным, но вот вам интересный факт: все пять известных спутников Плутона были открыты в июне, хотя и в разные годы.\n\nПервым был Харон: Джеймс Кристи заметил его 22 июня 1978 года, изучая фотографии. Снимки были сделаны на станции Военно-морской обсерватории США во Флагстаффе, недалеко от обсерватории Лоуэлла, где несколькими десятилетиями ранее был открыт сам Плутон. Роберт Харрингтон помог подтвердить открытие.\n\nЗатем появились Никта и Гидра: оба спутника были обнаружены в июне 2005 года Хэлом Уивером и большой группой астрономов с помощью космического телескопа «Хаббл». «Хаббл» также помог открыть два самых маленьких известных спутника Плутона: Кербер, обнаруженный 28 июня 2011 года группой под руководством Марка Шоуолтера, и Стикс, обнаруженный 26 июня 2012 года другой группой под руководством Шоуолтера.\n\nТак что же, это какой-то космический заговор? Не совсем. У такого совпадения есть гораздо более простое объяснение: противостояние Плутона.\n\nПротивостояние происходит, когда Плутон располагается на нашем небе напротив Солнца, что делает условия для его наблюдения особенно благоприятными. В это время карликовая планета полностью освещена солнечным светом и остается над горизонтом большую часть ночи. И именно в это время астрономы чаще наблюдают Плутон.\n\nДаты действительно совпадают: Плутон находился в противостоянии 14 июня 2005 года, 28 июня 2011 года и 29 июня 2012 года — как раз примерно в то время, когда были открыты его меньшие спутники.\n\nБыла и другая причина, по которой в начале 2010-х за Плутоном особенно внимательно наблюдали. Космический аппарат НАСА «Новые горизонты» уже направлялся к карликовой планете, готовясь к своему историческому пролету в 2015 году. Прежде чем команда НАСА смогла окончательно выбрать самый безопасный маршрут через систему Плутона, ей нужно было найти всевозможные опасности: неизвестные спутники, кольца или обломки.\n\nКак объяснил Марк Шоуолтер: «Это последний шанс наблюдать Плутон, прежде чем команде придется окончательно выбрать резервную траекторию пролета. Поиск новых интересных целей — всего лишь приятный бонус».\n\nСамый большой спутник Плутона\n\nКрупнейший спутник Плутона называется Харон. Это шарообразное небесное тело диаметром около 1 214 км — чуть больше половины диаметра Плутона. Таким образом, Харон — крупнейший известный спутник в Солнечной системе по отношению к своему основному телу. Из-за размеров Харона некоторые астрономы даже называют Плутон и Харон двойной карликовой планетой или двойной системой.\n\nКак и наша Луна, Харон находится в приливном захвате: он совершает один оборот вокруг своей оси за каждый оборот вокруг Плутона, поэтому всегда обращен к нему одной стороной. За это же время Плутон тоже совершает один оборот вокруг своей оси. На той стороне Плутона, которая обращена к Харону, спутник всегда остается в одной и той же части неба.\n\nОстальные четыре спутника Плутона гораздо меньше Харона и имеют неправильную форму. В отличие от многих других спутников в Солнечной системе, они не вращаются синхронно со своим центральным телом. Вместо этого, Никта, Гидра, Кербер и Стикс вращаются хаотично и невероятно быстро, поворачиваясь разными сторонами к карликовой планете.\n\nМиссии на Плутон\n\nАппарат НАСА «Новые горизонты» остается единственным космическим аппаратом, совершившим пролет около Плутона. Он был запущен в 2006 году и достиг Плутона в 2015 году. В момент наибольшего сближения, 14 июля, «Новые горизонты» прошел на расстоянии 12 500 км от поверхности Плутона. Зонд сфотографировал поверхности Плутона и Харона, изучил тонкую атмосферу Плутона и попытался обнаружить атмосферу у Харона.\n\nПосле пролета около Плутона «Новые горизонты» продолжил путешествие. В 2019 году аппарат исследовал контактно-двойной объект Аррокот, а затем получил изображения нескольких других объектов пояса Койпера. Сейчас «Новые горизонты» находится в более чем 60 а.е. от Солнца и продолжает работать во внешней части Солнечной системы. Это пятый космический аппарат, удалившийся от Земли на столь большое расстояние; остальные четыре — это «Пионер-10», «Пионер-11», «Вояджер-1» и «Вояджер-2».\n\n«Новые горизонты» был первым аппаратом, показавшим нам Плутон вблизи. Космос полон новаторских моментов – от первых открытий до первых пролетов и посадок космических аппаратов. Сможете ли вы вспомнить их все? Проверьте это с помощью нашего квиза «Первые в космосе».\n\nСобытия с Плутоном и годовщины космических миссий\n\nПлутон наблюдать непросто: даже в телескоп он выглядит как очень тусклая «звездочка», которую трудно отличить от звезд на фоне. Однако с астрономическим приложением Sky Tonight можно легко ориентироваться на ночном небе и находить даже такие неуловимые объекты, как Плутон. Нажмите на значок лупы в нижней части главного экрана, введите название карликовой планеты в строке поиска и нажмите на синюю иконку прицела напротив нужного результата. Небольшая подсказка: лучше всего Плутон виден во время противостояния — тогда он наиболее яркий и дольше всего находится на ночном небе.\n\n19 января 2027 года: 21 год со дня запуска «Новых горизонтов» к Плутону\n\n19 января 2006 года космический аппарат НАСА «Новые горизонты» стартовал с мыса Канаверал во Флориде. В тот день Плутон еще был девятой планетой. Семь месяцев спустя астрономы перевели его в категорию карликовых планет, а «Новые горизонты» уже был в пути. 14 июля 2015 года аппарат впервые показал нам Плутон вблизи, открыв горы из водяного льда и яркую область в форме сердца на его поверхности.\n\n25 января 2027 года: Плутон в соединении с Солнцем\n\n25 января 2027 года в 08:01 GMT (11:01 МСК, UTC+3) Плутон достигнет соединения с Солнцем и окажется рядом с ним на небе, на угловом расстоянии 4°17′. Из-за солнечного сияния Плутон будет недоступен для наблюдений в течение нескольких недель до и после этой даты. Затем он постепенно начнет появляться на предрассветном небе. Не пытайтесь наблюдать Плутон, пока он находится близко к Солнцу: случайно направив бинокль или телескоп на Солнце, можно серьезно и необратимо повредить зрение.\n\n7 марта 2027 года: Плутон рядом с Венерой\n\n7 марта 2027 года в 15:13 GMT (18:13 МСК, UTC+3) Венера (зв. вел. −4,1) и карликовая планета Плутон (зв. вел. 14,6) будут иметь одинаковое прямое восхождение. Угловое расстояние между ними составит 4°53′. Оба объекта будут находиться в созвездии Козерога на предрассветном небе.\n\n2178 год: Плутон завершит первый оборот вокруг Солнца с момента открытия\n\nВ 2178 году Плутон завершит первый полный оборот вокруг Солнца с момента своего открытия в 1930 году. (Будут ли его к тому времени по-прежнему называть карликовой планетой — отдельный вопрос.) Это произойдет всего через несколько лет после того, как Нептуну «исполнится» два года: он завершит свой второй оборот вокруг Солнца.\n\nОдин оборот вокруг Солнца занимает у Плутона около 248 земных лет. Двигаясь по вытянутой орбите, он приближается к Солнцу примерно на 30 а.е. и удаляется от него приблизительно на 49,3 а.е. Среднее расстояние Плутона от Солнца составляет около 39 а.е.\n\nВ последний раз Плутон прошел перигелий — ближайшую к Солнцу точку орбиты — в 1989 году. С 1979 по 1999 год он находился ближе к Солнцу, чем Нептун, хотя на большей части своей орбиты расположен дальше от нашей звезды.\n\nЧасто задаваемые вопросы о Плутоне\n\nКакого цвета Плутон?\n\nНа поверхности Плутона можно увидеть множество разных цветов, включая белый, желтый и даже темно-красный. Однако в основном Плутон имеет светло-коричневый оттенок.\n\nКак выглядит Солнце на Плутоне?\n\nПоскольку Плутон находится очень далеко, Солнце на карликовой планете выглядит как яркая точка в небе. Несмотря на то, что на Плутоне Солнце выглядит примерно в 1 000 раз тусклее, чем на Земле, оно все равно очень яркое — в 150-450 раз ярче, чем полная Луна на Земле.\n\nМожно ли увидеть Плутон с Земли?\n\nДаже при максимальной яркости Плутон нельзя увидеть с Земли невооруженным глазом. Для наблюдения попробуйте использовать телескоп с апертурой около 28 см или больше в период, близкий к противостоянию, при темном безлунном небе.\n\nУ Плутона есть кольца?\n\nНесмотря на небольшие размеры, у карликовых планет бывают кольца — например, кольцо есть у Хаумеа. Однако астрономы пока не обнаружили у Плутона системы колец.\n\nКакая погода на Плутоне?\n\nПлутон — одно из самых холодных мест в Солнечной системе. Температура на карликовой планете варьируется от −240 °C до −226 °C. Для сравнения, самая низкая температура, зафиксированная на поверхности Земли (в Антарктиде) составила «всего лишь» −89,2 °C\n\nПлутон снова считается планетой?\n\nТо, что в 2006 году Плутон перевели в категорию карликовых планет, все еще вызывает споры в научном сообществе. Например, доктор Алан Стерн, планетолог, возглавляющий миссию НАСА «Новые горизонты», считает, что Международный астрономический союз принял поспешное и ошибочное решение. По мнению доктора Стерна, определение планеты, предложенное МАС, плохо сформулировано и не имеет научного смысла. Тем не менее официально Плутон остается карликовой планетой наряду с Эридой, Церерой, Хаумеа и Макемаке.\n\nВсе о Плутоне: подводим итоги\n\nПлутон — карликовая планета, расположенная за орбитой Нептуна. Из-за небольшого размера и огромного расстояния от Солнца его трудно наблюдать: даже в мощный телескоп он выглядит как тусклая точка. Пусть Плутон и утратил статус девятой планеты, его уникальные особенности и увлекательные загадки продолжают пробуждать наше любопытство к космосу. Чтобы исследовать Плутон и другие небесные чудеса, установите астрономическое приложение Sky Tonight, которое поможет сделать наблюдения интереснее и предоставит информацию о ночном небе в режиме реального времени!\n\nУзнайте больше о планетах Солнечной системы\n\nНадеемся, вам понравилась статья о Плутоне – карликовой планете с гигантским значением для науки и культуры. А хотите узнать больше о планетах Солнечной системы? У нас есть отдельные статьи о каждой:",
+      "source_ref": null,
+      "published_at": 1797163200,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-6",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 7,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html",
+      "support": "Пояс Койпера — одна из самых загадочных областей Солнечной системы. Он начинается за орбитой Нептуна и населен множеством ледяных тел: от небольших ледяных фрагментов до крупных миров, которые уже достаточно массивны, чтобы принимать форму, близкую к шарообразной.\n\nИменно здесь находятся самые известные карликовые планеты внешней Солнечной системы: Плутон, Хаумеа, Макемаке и Эрида. Кроме них, в этом далеком регионе есть и другие крупные тела, которые считаются кандидатами в карликовые планеты, но пока не имеют официального статуса.\n\nЧто такое пояс Койпера\n\nПояс Койпера начинается за орбитой Нептуна, примерно в 30 астрономических единицах от Солнца, и простирается до 50–55 астрономических единиц. Одна астрономическая единица — это среднее расстояние от Земли до Солнца, то есть около 150 миллионов километров.\n\nПо сути, пояс Койпера можно представить как огромный внешний пояс ледяных остатков, сохранившихся со времен формирования Солнечной системы. Внутренняя часть Солнечной системы была теплее, поэтому там чаще встречались каменистые тела. А за орбитой Нептуна холод позволил сохраниться льдам воды, метана, аммиака и других летучих веществ.\n\nЭта область похожа на главный пояс астероидов между Марсом и Юпитером, но есть важное отличие: пояс Койпера гораздо дальше от Солнца, значительно шире и состоит в основном не из каменных и металлических тел, а из ледяных объектов.\n\nПочему пояс Койпера важен для науки\n\nОбъекты пояса Койпера интересны не только сами по себе. Они помогают понять, какой была Солнечная система в молодости.\n\nПланеты не появились из пустоты. Они формировались из протопланетного диска — огромного облака газа, пыли, льда и мелких тел вокруг молодого Солнца. Часть вещества вошла в состав крупных планет, часть была выброшена, а часть осталась на окраинах системы.\n\nПоэтому пояс Койпера можно считать своеобразным архивом ранней Солнечной системы. Его объекты находятся очень далеко от Солнца, получают мало тепла и могут хранить следы древней истории, которые на крупных планетах давно были изменены или стерты внутренней активностью, атмосферой и геологическими процессами.\n\nКосмический аппарат NASA «Новые горизонты», пролетевший мимо Плутона 14 июля 2015 года, показал, что Плутон — не скучный ледяной мир, а сложная карликовая планета с высокими горами, огромными равнинами, азотными льдами, атмосферой и признаками геологической активности. Это стало важным напоминанием: окраины Солнечной системы хранят множество секретов, которые еще только предстоит раскрыть.\n\nЧто такое карликовая планета\n\nКарликовая планета Солнечной системы — это небесное тело, которое обращается вокруг Солнца, не является спутником другой планеты и обладает достаточной массой, чтобы собственная гравитация придала ему форму, близкую к шарообразной. Однако в отличие от обычной планеты, такое тело не расчистило окрестности своей орбиты от других объектов.\n\nПоследний пункт и стал ключевым для Плутона. Он движется вокруг Солнца, имеет форму, близкую к шарообразной, обладает пятью спутниками и сложной геологией, но в его орбитальной зоне остаются другие тела. Поэтому в 2006 году Международный астрономический союз переклассифицировал Плутон: из девятой планеты Солнечной системы он стал карликовой планетой.\n\nЭто не значит, что Плутон «стал хуже» или потерял научную ценность. Изменилась классификация, а не сам объект.\n\nСколько карликовых планет в поясе Койпера\n\nЗдесь важно не запутаться. Официально Международный астрономический союз признает пять карликовых планет Солнечной системы: Цереру, Плутон, Хаумеа, Макемаке и Эриду.\n\nНо Церера находится не в поясе Койпера, а в главном поясе астероидов между Марсом и Юпитером. Поэтому, когда речь идет именно о карликовых планетах за орбитой Нептуна, называют четыре объекта: Плутон, Хаумеа, Макемаке и Эриду.\n\nС Эридой есть нюанс. Ее часто упоминают вместе с карликовыми планетами пояса Койпера, но с точки зрения динамики орбиты ее нередко относят к рассеянному диску — более вытянутой и удаленной области транснептуновых объектов. Поэтому в строгом смысле список карликовых планет именно пояса Койпера зависит от того, насколько широко мы проводим границы этой далекой области.\n\nВ этом материале Эрида будет рассматриваться вместе с Плутоном, Хаумеа и Макемаке — как одна из крупнейших карликовых планет внешней Солнечной системы, связанная с областью за орбитой Нептуна.\n\nПлутон\n\nПлутон — самая известная карликовая планета и первый крупный объект, обнаруженный в этой далекой области Солнечной системы. Его открыли в 1930 году, и большую часть XX века он считался девятой планетой.\n\nПосле открытия других крупных объектов за Нептуном стало понятно, что Плутон не одинок. Он оказался частью целого населения ледяных миров, а не единственным «странным» объектом на краю планетной системы.\n\nДиаметр Плутона составляет около 2 376 километров. У него есть пять спутников: Харон, Никта, Гидра, Кербер и Стикс. Харон настолько велик по сравнению с Плутоном, что их систему иногда называют двойной карликовой планетой, хотя официально Харон считается спутником.\n\nХаумеа\n\nХаумеа — одна из самых необычных карликовых планет во внешней Солнечной системе, открытая в 2004 году. Из-за быстрого вращения она сильно вытянута и больше напоминает деформированный ледяной эллипсоид. По данным NASA, экваториальный диаметр Хаумеа составляет около 1 740 километров, но из-за вытянутой формы по самой длинной оси она может достигать примерно 2 300 километров.\n\nОдин оборот вокруг оси Хаумеа совершает примерно за четыре часа. Считается, что необычная форма и быстрое вращение могут быть связаны с древним столкновением.\n\nНа сегодня известны два спутника Хаумеа — Хииака и Намака. Кроме того, вокруг нее обнаружено тонкое кольцо. Это делает Хаумеа особенно интересным объектом: кольца есть не только у планет-гигантов, но и у некоторых небольших тел на окраинах Солнечной системы.\n\nПоверхность Хаумеа, вероятно, богата водяным льдом. Поэтому она выглядит иначе, чем многие транснептуновые объекты с более темной поверхностью, где заметную роль играют органические вещества и метановые льды.\n\nМакемаке\n\nМакемаке — еще одна официально признанная карликовая планета за орбитой Нептуна, открытая в 2005 году. По данным NASA, ее экваториальный диаметр составляет около 1 434 километров. Это меньше диаметра Плутона, но по меркам пояса Койпера Макемаке все равно остается очень крупным телом.\n\nПоверхность Макемаке яркая и холодная, а наблюдения указывают на присутствие метанового льда.\n\nНа сегодня у Макемаке известен один спутник — S/2015 (136472) 1, который также называют MK 2. Его диаметр оценивается примерно в 160 километров. Открытие спутника важно, потому что такие объекты помогают ученым уточнять массу карликовых планет.\n\nЭрида\n\nЭрида, открытая в 2005 году, сыграла особую роль в истории классификации планет. Именно ее обнаружение стало одним из главных поводов пересмотреть статус Плутона.\n\nДиаметр Эриды составляет около 2 326 километров. По размеру она немного уступает Плутону, но зато чуть превосходит его по массе. Когда стало ясно, что за Нептуном есть объект, сопоставимый с Плутоном и даже более массивный, возник вопрос: считать ли такие тела новыми планетами или ввести отдельную категорию? В итоге в 2006 году появилась современная классификация, а Плутон, Эрида и другие похожие объекты получили статус карликовых планет.\n\nЭрида движется по очень вытянутой орбите и может удаляться от Солнца гораздо дальше, чем Плутон. У нее есть спутник Дисномия. Из-за огромной удаленности карликовая планета получает крайне мало солнечного света, поэтому ее поверхность крайне холодная.\n\nКакие еще объекты могут быть карликовыми планетами\n\nОфициальный список карликовых планет короткий, но это не значит, что в поясе Койпера и за его пределами всего несколько таких тел. На самом деле кандидатов гораздо больше.\n\nК ним часто относят Квавар, Орк, Гун-гун, Седну, Салацию и некоторые другие крупные транснептуновые объекты. Часть из них, вероятно, достаточно велика, чтобы иметь форму, близкую к шарообразной, но для официального статуса нужны надежные данные о размере, массе, форме и физических свойствах.\n\nПроблема в том, что такие объекты находятся очень далеко. Они слабо отражают солнечный свет, медленно движутся на фоне звезд и часто видны только как маленькие точки даже в мощные телескопы.\n\nПоэтому список карликовых планет в будущем может измениться. Вероятно, за орбитой Нептуна находятся десятки, а возможно, и сотни тел, которые при более точных наблюдениях могут оказаться карликовыми планетами.\n\nЧем карликовые планеты пояса Койпера отличаются от астероидов\n\nНа первый взгляд карликовые планеты и астероиды могут показаться похожими: и те, и другие меньше обычных планет. Но различия между ними существенные.\n\nБольшинство астероидов имеют неправильную форму, потому что их гравитации не хватает, чтобы сделать тело округлым. Карликовые планеты, напротив, достаточно массивны, чтобы собственная гравитация придала им форму, близкую к шарообразной.\n\nСостав тоже различается. Многие астероиды внутренней Солнечной системы состоят преимущественно из горных пород и металлов. Объекты пояса Койпера обычно содержат много льда и летучих веществ, потому что формировались и сохранились в холодной внешней области.\n\nКроме того, карликовые планеты могут иметь сложную поверхность, атмосферу, признаки внутренней активности, спутники и даже кольца. От астероидов их отличает не один отдельный признак, а сочетание размеров, формы, состава и сложности. Это уже не просто небольшие тела на окраинах Солнечной системы, а полноценные маленькие миры.\n\nПочему карликовые планеты пояса Койпера трудно изучать\n\nГлавная проблема — расстояние. Пояс Койпера находится далеко за орбитой Нептуна, поэтому его объекты получают мало солнечного света и слабо видны с Земли.\n\nДаже крупные тела выглядят как тусклые точки. Чтобы определить их размеры, форму, отражательную способность, наличие спутников или атмосферных признаков, нужны мощные телескопы, сложные методы и продолжительные серии наблюдений.\n\nКосмические миссии к таким объектам еще сложнее. Аппарат «Новые горизонты» добрался до Плутона только спустя девять с половиной лет после запуска. После пролета Плутона он продолжил работу и исследовал объект пояса Койпера Аррокот, но полноценного орбитального аппарата у Плутона или других карликовых планет за Нептуном пока не было.\n\nИменно поэтому наши знания о дальних карликовых планетах остаются неполными. Мы знаем достаточно, чтобы понимать их важность, но слишком мало, чтобы считать внешнюю Солнечную систему хорошо изученной.\n\nЧитайте также: Что находится за поясом Койпера.",
+      "source_ref": null,
+      "published_at": 1781004113,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-7",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 8,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html",
+      "support": "Если среди читателей есть поклонники мультсериала «Рик и Морти», то вы определенно помните серию про Плутон и зятя главного героя по имени Джерри. Для тех, кто не в курсе, поясним: помогая своему 14-летнему сыну Морти с научным проектом, Джерри не переставая твердить, что Плутон это планета. Чтобы доказать ему, что это на самом деле не так, герои отправляются на Плутон, где местные жители отказываются лишать свой дом статуса планеты. Джерри становится любимчиком общественности, каждый раз громко заявляя: «Плутон это планета». До сегодняшнего дня над Джерри можно было спокойно смеяться. Однако теперь ситуация изменилась. Дело в том, что самый главный человек в NASA по имени Джим Браденстайн настаивает на том, что Плутон это все-таки планета.\n\nЧто из себя представляет Плутон?\n\nПлутон — это десятое по массе небесное тело в Солнечной системе. Он настолько маленький, что примерно равен площади нашей страны. Поверхность Плутона покрыта камнями и льдом, при этом, у планеты есть разреженная атмосфера, которая состоит в основном из метана. Стоит Плутону отдалится от Солнца, как она замерзает. А это не редкость, так как небесное тело находится на расстоянии 5900 миллионов километров от нашей домашней звезды.\n\nПериод обращения Плутона вокруг Солнца составляет 248 земных лет, а сутки там длятся 152 земных часа. Известие о существовании самой далекой планеты от Солнца сообщил широкой общественности астроном Клайд Томбо 18 февраля 1930 года. Кстати, если вы не знали, то Плутоном звали повелителя загробного мира в древнеримской мифологии. Название планете Плутон дала 11-летняя девочка по имени Венеция Берни.\n\nОбсудить не назвали ли карликовую планету в честь собаки Микки Мауса Плуто можно здесь\n\nПосле открытия Плутон считался планетой, пока в 2006 году в ходе XXVI Ассамблеи Международного астрономического союза, ученые определили его в планеты-карлики. Это произошло из-за обнаружения новых крупных объектов в поясе Койпера, который находится за пределами орбиты Плутона. У астрономов возник вопрос — какие объекты должны считаться планетой, а какие нет?\n\nЧем карликовая планета отличается от обычной?\n\nИтак, с этим вроде разобрались. Но чем карликовая планета отличается от обычной? Согласно определению XXVI Ассамблеи Международного астрономического союза в 2006 году — это небесное тело, которое:\n\nА планета — это небесное тело, которое:\n\nБольше о различиях между небесными телами читайте на нашем канале в Яндекс.Дзен.\n\nПлутон — это планета?\n\nЗа последние годы сообщения в мировой прессе пестрили заголовками: «Плутон лишили статуса планеты», «Плутону вернули статус планеты», «Почему Плутон — это не планета?» и так далее. Мы тоже часто писали о Плутоне и его переменчивом статусе.\n\nНа самом деле мнения астрономов разделились. Так в 2017 году группа ученых из университета Джона Хопкинса предложили нарекать Плутон не иначе как планетой. Вот и директор NASA Джим Браденстайн на днях сделал заявление о том, что считает Плутон планетой. Свое мнение глава американского космического агентства обосновал тем, что всегда так думал. Да, вот так просто.\n\nОднако, если международный астрономический союз не внесет изменения в классификацию карликовых и обычных планет, быть Плутону карликовой планетой, несмотря на то, что директор NASA считает иначе. А как вы думаете, Плутон планета или нет?",
+      "source_ref": null,
+      "published_at": 1567321255,
+      "published_at_source": null,
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-8",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 9,
+      "run_id": "tfr-0ca61c31515a4e2b",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety",
+      "support": "Глава NASA Джаред Айзекман планирует вернуть Плутону статус планеты\n\nВ августе 2006 года Международный астрономический союз, всемирная ассоциация астрономов, опубликовал определение термина «планета». Это определение имело значительные последствия, прежде всего для Плутона, который с тех пор был классифицирован не как полноценная планета, а как карликовая планета. Это связано с тем, что масса самого Плутона не превышает суммарную массу всех тел на его орбите. Последствия пересмотра определения вызвали споры среди примерно 2500 астрономов, присутствовавших на той конференции.\n\nС тех пор неоднократно велись дискуссии по поводу этого решения и поступали сообщения о том, что некоторые астрономы и отдельные органы власти не принимают это решение и продолжают считать Плутон планетой. Однако карликовая планета так и не получила официального статуса планеты. Теперь администратор НАСА Джаред Айзекман (Jared Isaacman) снова поднимает этот важный для науки вопрос, как сообщает портал Space.\n\nАйзекману недавно пришлось обосновывать бюджет, запрошенный НАСА у правительства на 2027 год, перед Комитетом по ассигнованиям Сената США. В конце сессии сенатор-республиканец Джерри Моран спросил Айзекмана, что он думает о Плутоне. Глава НАСА ответил: «Я определенно на стороне тех, кто выступает за то, чтобы сделать Плутон снова великим». По его словам, в настоящее время агентство работает над некоторыми документами. Айзекман хочет донести свою позицию до научного сообщества и возобновить дискуссию по этому вопросу. Также он упомянул научные работы Клайда Томбо.\n\nТомбо первым наблюдал Плутон в 1930 году и является единственным американцем, открывшим полноценную планету. Айзекман не раскрыл, какие именно документы могут возобновить дискуссию. Однако усилия главы НАСА все же могут оказаться тщетными, несмотря на эти документы. В конечном итоге, Международный астрономический союз имеет право решать, какие небесные тела классифицируются как планеты, а какие нет. Если Плутон будет восстановлен в статусе планеты, определение таких небесных тел придется снова изменить, что, вероятно, приведет к переклассификации многих космических объектов.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "retrieved_at": 1797851319,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "secondary",
+      "created_at": 1797851352,
+      "evidence_id": "ev-9",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "llm_calls": [
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "subject_resolve",
+      "purpose": null,
+      "correlation_id": null,
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 3019,
+      "in_chars": 2425,
+      "out_chars": 250
+    },
+    {
+      "method": "generate_chat",
+      "module": "factcheck",
+      "step": "stage1",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": -1005778012842,
+      "role": "service",
+      "tool_name": "",
+      "tools_announced": [
+        "dig_into_lore",
+        "compile_lore_story",
+        "execute_web_search"
+      ],
+      "finish_reason": "stop",
+      "response_kind": "text",
+      "status": "ok",
+      "duration_ms": 5053,
+      "in_chars": 6449,
+      "out_chars": 2384
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_assess_evidence",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 39372,
+      "in_chars": 187278,
+      "out_chars": 39904
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verdict",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 6612,
+      "in_chars": 185988,
+      "out_chars": 2854
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_validator",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": null,
+      "role": "service",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 3665,
+      "in_chars": 151336,
+      "out_chars": 451
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "temporal_verbalize",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": null,
+      "role": "answers",
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 9261,
+      "in_chars": 207205,
+      "out_chars": 3039
+    },
+    {
+      "method": "generate",
+      "module": "factcheck",
+      "step": "semantic_verify_writer",
+      "purpose": null,
+      "correlation_id": "ecdbcc94dd88440a9e7eb0295ab2e68f",
+      "chat_id": null,
+      "role": null,
+      "tool_name": null,
+      "status": "ok",
+      "duration_ms": 9749,
+      "in_chars": 196169,
+      "out_chars": 7813
+    }
+  ],
+  "search_calls": [
+    {
+      "method": "search",
+      "query": "Плутон лишён статуса планеты решение МАС 24 августа 2006",
+      "status": "ok",
+      "out_chars": 5889,
+      "duration_ms": 814,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 814.8
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 814.8,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Международный астрономический союз официальный пресс-релиз 2006 определение планеты Плутон карликовая планета",
+      "status": "ok",
+      "out_chars": 4084,
+      "duration_ms": 1486,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1486.5
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 1486.5,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Плутон остаётся в Солнечной системе карликовая планета пояс Койпера",
+      "status": "ok",
+      "out_chars": 6043,
+      "duration_ms": 670,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 670.8
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 670.8,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    },
+    {
+      "method": "search",
+      "query": "Плутон планета снова вернули статус планеты",
+      "status": "ok",
+      "out_chars": 5541,
+      "duration_ms": 638,
+      "trace": {
+        "attempts": [
+          {
+            "provider": "tavily",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 638.4
+          }
+        ],
+        "provider": "tavily",
+        "reason": "ok",
+        "latency_ms": 638.4,
+        "levels": [
+          "tavily:ok"
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 166
+    },
+    {
+      "url": "https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "status": "ok",
+      "chars": 3715,
+      "duration_ms": 159
+    },
+    {
+      "url": "https://www.kommersant.ru/doc/699171",
+      "status": "ok",
+      "chars": 336445,
+      "duration_ms": 1404
+    },
+    {
+      "url": "https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh",
+      "status": "ok",
+      "chars": 35846,
+      "duration_ms": 772
+    },
+    {
+      "url": "https://pwcalc.ru/lists/pluton-hotyat-vernut-v-spisok-planet",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 8005
+    },
+    {
+      "url": "https://starwalk.space/ru/news/facts-about-pluto",
+      "status": "ok",
+      "chars": 242164,
+      "duration_ms": 316
+    },
+    {
+      "url": "https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html",
+      "status": "ok",
+      "chars": 438892,
+      "duration_ms": 1562
+    },
+    {
+      "url": "https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html",
+      "status": "ok",
+      "chars": 49850,
+      "duration_ms": 1398
+    },
+    {
+      "url": "https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety",
+      "status": "ok",
+      "chars": 11515,
+      "duration_ms": 2784
+    },
+    {
+      "url": "https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej",
+      "status": "ok",
+      "chars": 184265,
+      "duration_ms": 2130
+    },
+    {
+      "url": "https://ria.ru/20260823/pluton-2112592430.html",
+      "status": "ok",
+      "chars": 185871,
+      "duration_ms": 2405
+    },
+    {
+      "url": "https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton",
+      "status": "ok",
+      "chars": 229335,
+      "duration_ms": 1946
+    },
+    {
+      "url": "https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение",
+      "status": "ok",
+      "chars": 313655,
+      "duration_ms": 941
+    },
+    {
+      "url": "https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745",
+      "status": "ok",
+      "chars": 327645,
+      "duration_ms": 3087
+    },
+    {
+      "url": "https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu",
+      "status": "ok",
+      "chars": 200028,
+      "duration_ms": 1666
+    },
+    {
+      "url": "https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis",
+      "status": "ok",
+      "chars": 178966,
+      "duration_ms": 260
+    },
+    {
+      "url": "https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html",
+      "status": "ok",
+      "chars": 55684,
+      "duration_ms": 629
+    },
+    {
+      "url": "https://moya-planeta.ru/travel/view/pluton",
+      "status": "ok",
+      "chars": 124105,
+      "duration_ms": 946
+    },
+    {
+      "url": "https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html",
+      "status": "ok",
+      "chars": 41890,
+      "duration_ms": 771
+    },
+    {
+      "url": "https://www.facebook.com/planetariumoscow/posts/%D0%BA%D0%B0%D1%80%D0%BB%D0%B8%D0%BA%D1%83-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD%D1%83-12-%D0%BB%D0%B5%D1%8224-%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82%D0%B0-2006-%D0%B3%D0%BE%D0%B4%D0%B0-%D0%BF%D0%BB%D1%83%D1%82%D0%BE%D0%BD-%D0%B1%D1%8B%D0%BB-%D0%BB%D0%B8%D1%88%D0%B5%D0%BD-%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B-%D1%81%D0%BE%D0%BB%D0%BD/1993755277312250",
+      "status": "ok",
+      "chars": 1557,
+      "duration_ms": 98
+    },
+    {
+      "url": "https://ru.wikinews.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC%D1%8B_%D0%BB%D0%B8%D1%88%D0%B8%D0%BB%D0%B8_%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD_%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%D0%B0_%D0%BF%D0%BB%D0%B0%D0%BD%D0%B5%D1%82%D1%8B_%E2%80%94_%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC_%D0%BC%D0%B0%D0%BB%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 367
+    },
+    {
+      "url": "https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety",
+      "status": "ok",
+      "chars": 11515,
+      "duration_ms": 706
+    },
+    {
+      "url": "https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh",
+      "status": "ok",
+      "chars": 35846,
+      "duration_ms": 753
+    },
+    {
+      "url": "https://pwcalc.ru/lists/pluton-hotyat-vernut-v-spisok-planet",
+      "status": "error",
+      "error_type": "SafeFetchError",
+      "duration_ms": 4004
+    }
+  ],
+  "provider_calls": [
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Плутон лишён статуса планеты решение МАС 24 августа 2006",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Международный астрономический союз официальный пресс-релиз 2006 определение планеты Плутон карликовая планета",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Плутон остаётся в Солнечной системе карликовая планета пояс Койпера",
+      "reason": "ok"
+    },
+    {
+      "outcome": "ok",
+      "provider": "tavily",
+      "query": "Плутон планета снова вернули статус планеты",
+      "reason": "ok"
+    }
+  ],
+  "provider_attempts": {
+    "llm_calls": 7,
+    "generate_chat_calls": 1,
+    "tool_router_calls": 0,
+    "search_calls": 4,
+    "fetch_calls": 24,
+    "vision_calls": 0,
+    "stage_provider_calls": 4
+  },
+  "tooling": {
+    "memory_wired": true,
+    "memory_class": "services.summary_memory.MemoryManager",
+    "memory_initialized": false,
+    "memory_note": "real product MemoryManager bound to isolated throwaway SQLite; initialize()/embedding probe intentionally not called to avoid unrequested network/paid embed calls",
+    "tool_router_wired": true,
+    "tool_router_class": "__main__.RecordingToolRouter",
+    "factcheck_tools_allowed": [
+      "dig_into_lore",
+      "compile_lore_story",
+      "execute_web_search"
+    ],
+    "recording_llm_has_generate_chat": true,
+    "generate_chat_calls": 1,
+    "tool_loop_invoked": true,
+    "tool_call_names_observed": [],
+    "tool_dispatch_calls": 0
+  },
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797851236,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается частично</b>\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: <a href=\"https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh\">peterburg.center</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ, <a href=\"https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html\">hi-news.ru</a> — пересказ, <a href=\"https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety\">overclockers.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение\">maestrovirtuale.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745\">baike.baidu.com</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ, <a href=\"https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis\">focus.ua</a> — пересказ, <a href=\"https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html\">hi-news.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): <a href=\"https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej\">deti.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>",
+        "reply_markup": null,
+        "reply_to_message_id": 5000
+      }
+    ],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  },
+  "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+  "runner_verdict": "PASS"
+}

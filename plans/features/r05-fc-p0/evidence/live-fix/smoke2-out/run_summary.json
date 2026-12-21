@@ -1,0 +1,92 @@
+{
+  "status": "completed",
+  "finished_at": "2026-12-21T11:59:44.582048+00:00",
+  "version": {
+    "code_root": "/tmp/p0-fc-livefix2-rop5Y7/code",
+    "commit": "f063665bd2750aeb34dfbaaa86015b23ae8d4ec0",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "clean_verified": false,
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "candidate_commit_override": true,
+    "runner_path": "/tmp/p0-fc-livefix2-rop5Y7/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix2-rop5Y7/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  },
+  "config": {
+    "pg_config_cache_loaded": true,
+    "effective_llm_host": "nano-gpt.com",
+    "effective_llm_model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "model_identity": {
+      "provider_host": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "effective_llm_key_present": true,
+    "effective_embedding_host": "api.nano-gpt.com",
+    "effective_embedding_model": "gemini-embedding-001",
+    "effective_embedding_key_present": true,
+    "search_tavily_key_present": true,
+    "search_exa_key_present": true,
+    "factcheck_enabled_flag": true,
+    "config_source_booleans": {
+      "env_file_loaded": true,
+      "pg_config_cache_loaded": true,
+      "hot_llm_base_url_present": true,
+      "hot_llm_model_name_present": true,
+      "hot_llm_api_key_present": true,
+      "hot_embedding_base_url_present": true,
+      "hot_embedding_model_present": true,
+      "hot_search_tavily_key_present": true,
+      "hot_search_exa_key_present": true
+    },
+    "env_file_loaded": true,
+    "vision": {
+      "master_enabled": true,
+      "requested_global": true,
+      "route_source": "dedicated",
+      "provider_host": "openrouter.ai",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible",
+      "api_key_present": true,
+      "config_revision": "a3ed06b38a021513",
+      "effective_enabled_before_probe": false,
+      "effective_reason_before_probe": "capability_check_pending",
+      "effective_capability_before_probe": "pending"
+    }
+  },
+  "flags": {
+    "pipeline_v2": true,
+    "temporal_factcheck_enabled": true,
+    "vision_master_enabled": true,
+    "summary_observer_enabled": true,
+    "factcheck_critique_section_enabled": true
+  },
+  "materials": [],
+  "material_metadata_path": "/tmp/p0-fc-livefix2-rop5Y7/materials/sources_metadata.json",
+  "case_outcomes": [
+    {
+      "case_id": "A2",
+      "status": "completed",
+      "runner_verdict": "PASS",
+      "acceptance_status": "PENDING_INDEPENDENT_REVIEW",
+      "semantics": "PENDING_INDEPENDENT_REVIEW",
+      "delivered_chars": 774,
+      "factcheck_runs": 1,
+      "evidence_rows": 18,
+      "llm_calls": 9,
+      "generate_chat_calls": 1,
+      "tool_router_calls": 0,
+      "search_calls": 4,
+      "fetch_calls": 23,
+      "vision_calls": 0,
+      "vision_outcomes": [],
+      "errors": [],
+      "run_dir": "/tmp/p0-fc-livefix2-rop5Y7/out/vtsim-20261221T115740Z-p0-fc-A2-79d2d0",
+      "report_path": "/tmp/p0-fc-livefix2-rop5Y7/out/vtsim-20261221T115740Z-p0-fc-A2-79d2d0/report.json"
+    }
+  ],
+  "semantics": "PENDING_INDEPENDENT_REVIEW",
+  "note": "Runner mechanics only; factual/semantic/visual acceptance is assessed independently by Reviewer per P0 §5."
+}

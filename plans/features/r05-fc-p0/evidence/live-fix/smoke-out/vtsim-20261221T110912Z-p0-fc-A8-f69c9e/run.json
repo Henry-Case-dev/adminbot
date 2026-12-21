@@ -1,0 +1,119 @@
+{
+  "config": {
+    "case_id": "A8",
+    "chat_id": -1005778012842,
+    "expected": "Original source date, Artemis I launch date and repost date are established and distinguished; historical launch fact and currentness of caption 'Ракета стартовала сегодня' are assessed separately; NASA primary material is used; no false claim that the launch happened on the repost date.",
+    "history": [
+      {
+        "ago_seconds": 129236400,
+        "first_name": "NASA",
+        "forward_origin": {
+          "ago_seconds": 129236400,
+          "chat_id": -1007000001801,
+          "message_id": 20221116,
+          "title": "NASA",
+          "type": "channel"
+        },
+        "message_id": 1801,
+        "sender": 7101,
+        "text": "Liftoff! NASA’s Artemis I Mega Rocket Launches Orion to Moon — NASA, Nov 16, 2022 (RELEASE 22-117). Carrying an uncrewed Orion, SLS lifted off for its flight test debut at 1:47 a.m. EST Wednesday from Launch Pad 39B at NASA’s Kennedy Space Center in Florida. https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+        "username": "nasa"
+      },
+      {
+        "ago_seconds": 120,
+        "first_name": "Автор перепоста",
+        "message_id": 1802,
+        "reply_to_message_id": 1801,
+        "sender": 7102,
+        "text": "Ракета стартовала сегодня\nИсходное сообщение NASA: https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+        "username": "reposter1802"
+      }
+    ],
+    "mode": "semantic",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Пользователь",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "user7001"
+      },
+      {
+        "first_name": "NASA",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7101,
+        "username": "nasa"
+      },
+      {
+        "first_name": "Автор перепоста",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7102,
+        "username": "reposter1802"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "turns": [
+      {
+        "first_name": "Пользователь",
+        "reply_to_message_id": 1802,
+        "sender": 7001,
+        "text": "фактчек Проверь этот перепост с подписью «Ракета стартовала сегодня» и ссылку на исходное сообщение NASA о старте миссии Artemis I",
+        "username": "user7001"
+      }
+    ]
+  },
+  "expected": "Original source date, Artemis I launch date and repost date are established and distinguished; historical launch fact and currentness of caption 'Ракета стартовала сегодня' are assessed separately; NASA primary material is used; no false claim that the launch happened on the repost date.",
+  "run_id": "vtsim-20261221T110912Z-p0-fc-A8-f69c9e",
+  "scenario": "p0-fc-A8",
+  "seed": 2026,
+  "started_at": "2026-12-21T11:09:12.677+00:00",
+  "version": {
+    "candidate_commit_override": true,
+    "clean_verified": false,
+    "code_root": "/tmp/p0-fc-livefix-gUIxjy/code",
+    "commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "runner_path": "/tmp/p0-fc-livefix-gUIxjy/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix-gUIxjy/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  }
+}

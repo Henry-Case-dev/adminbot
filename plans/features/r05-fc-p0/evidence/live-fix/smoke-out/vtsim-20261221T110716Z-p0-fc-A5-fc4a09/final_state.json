@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": 5000,
+      "text": "<b>Подтверждается частично</b>\n\n• Плутон исключили из Солнечной системы в 2006 году. — подтверждается: <a href=\"https://peterburg.center/content/pluton-perestal-schitatsya-planetoy-solnechnoy-sistemy-i-pereshyol-v-razryad-karlikovyh\">peterburg.center</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://starwalk.space/ru/news/facts-about-pluto\">starwalk.space</a> — пересказ, <a href=\"https://thespaceway.info/space/31128-karlikovye-planety-v-pojase-kojpera.html\">thespaceway.info</a> — пересказ, <a href=\"https://hi-news.ru/space/direktor-nasa-nastaivaet-chto-pluton-eto-planeta.html\">hi-news.ru</a> — пересказ, <a href=\"https://overclockers.ru/blog/kosmos_news/print/254706/Glava-NASA-Dzhared-Ajzekman-planiruet-vernut-Plutonu-status-planety\">overclockers.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://ria.ru/20260823/pluton-2112592430.html\">ria.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://science.mail.ru/articles/37914-karlikovaya-planeta-pluton\">science.mail.ru</a> — пересказ, <a href=\"https://maestrovirtuale.com/ru/Характеристики-планеты-Плутон--состав--орбита--движение\">maestrovirtuale.com</a> — пересказ, <a href=\"https://baike.baidu.com/ru/item/%D0%9F%D0%BB%D1%83%D1%82%D0%BE%D0%BD/1412745\">baike.baidu.com</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://www.eg.ru/tech/science/617245-pluton-hotyat-reabilitirovat-kak-planetu\">eg.ru</a> — пересказ, <a href=\"https://focus.ua/technologies/752325-nasa-hochet-snova-sdelat-pluton-devyatoy-planetoy-solnechnoy-sistemy-mneniya-razdelilis\">focus.ua</a> — пересказ, <a href=\"https://hi-news.ru/eto-interesno/pravda-li-chto-pluton-snova-stanet-planetoj.html\">hi-news.ru</a> — пересказ, авторская интерпретация — не прямое доказательство, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://moya-planeta.ru/travel/view/pluton\">moya-planeta.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ, <a href=\"https://hi-news.ru/research-development/pluton-snova-mozhet-stat-planetoj.html\">hi-news.ru</a> — пересказ\n• С тех пор Плутон вообще не планета. — подтверждается частично (источники расходятся): <a href=\"https://deti.mail.ru/article/206460-pochemu-pluton-perestali-schitat-planetoj-prostoe-obyasnenie-dlya-detej\">deti.mail.ru</a> — пересказ, авторская интерпретация — не прямое доказательство\n\n<i>Часть ответа не прошла проверку по источникам — ниже показаны только подтверждённые утверждения.</i>"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Пользователь",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "user7001"
+    },
+    {
+      "first_name": "Друг",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7101,
+      "username": "friend7101"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797851236
+}

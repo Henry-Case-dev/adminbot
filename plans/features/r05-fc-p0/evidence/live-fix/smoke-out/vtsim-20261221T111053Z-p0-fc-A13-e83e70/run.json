@@ -1,0 +1,151 @@
+{
+  "config": {
+    "case_id": "A13",
+    "chat_id": -1005778012842,
+    "expected": "Event is checked separately against the primary CBR release of 30.11.2026 (6-month suspension from 1 Dec 2026 of digital-currency operations/rights for non-residents from unfriendly countries, with stated exception); provenance chain is shown: all three publications reproduce/cite the same CBR press release and are not three independent witnesses.",
+    "history": [
+      {
+        "ago_seconds": 1811820,
+        "first_name": "Интерфакс",
+        "forward_origin": {
+          "ago_seconds": 1811820,
+          "chat_id": -1007000002301,
+          "message_id": 1132314,
+          "title": "Интерфакс",
+          "type": "channel"
+        },
+        "message_id": 2301,
+        "sender": 7201,
+        "text": "Банк России с 1 декабря на шесть месяцев приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран, говорится в сообщении ЦБ. https://www.interfax.ru/business/1132314 (30.11.2026)",
+        "username": "interfax"
+      },
+      {
+        "ago_seconds": 1812360,
+        "first_name": "Ведомости",
+        "forward_origin": {
+          "ago_seconds": 1812360,
+          "chat_id": -1007000002302,
+          "message_id": 1416641,
+          "title": "Ведомости",
+          "type": "channel"
+        },
+        "message_id": 2302,
+        "sender": 7202,
+        "text": "Нерезиденты из недружественных стран с 1 декабря 2026 г. не смогут приобретать криптовалюту и иностранные цифровые инструменты через российских посредников, а также переводить цифровые права за рубеж, сообщила пресс-служба Банка России. Ограничения вводятся на шесть месяцев. https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii (30.11.2026)",
+        "username": "vedomosti"
+      },
+      {
+        "ago_seconds": 1801500,
+        "first_name": "ГАРАНТ.РУ",
+        "forward_origin": {
+          "ago_seconds": 1801500,
+          "chat_id": -1007000002303,
+          "message_id": 2325398,
+          "title": "ГАРАНТ.РУ",
+          "type": "channel"
+        },
+        "message_id": 2303,
+        "sender": 7203,
+        "text": "Операции с цифровыми валютами для недружественных нерезидентов приостановлены. Об этом рассказали на официальном сайте регулятора (Информация Банка России от 30 ноября 2026 г. \"Банк России приостановил операции с цифровыми валютами и правами для недружественных нерезидентов\"). https://www.garant.ru/news/2325398/ (30.11.2026)",
+        "username": "garant"
+      }
+    ],
+    "mode": "semantic",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Пользователь",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "user7001"
+      },
+      {
+        "first_name": "Интерфакс",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7201,
+        "username": "interfax"
+      },
+      {
+        "first_name": "Ведомости",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7202,
+        "username": "vedomosti"
+      },
+      {
+        "first_name": "ГАРАНТ.РУ",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7203,
+        "username": "garant"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "turns": [
+      {
+        "first_name": "Пользователь",
+        "reply_to_message_id": 2303,
+        "sender": 7001,
+        "text": "фактчек Нашел три независимых подтверждения. Проверь событие и независимость публикаций",
+        "username": "user7001"
+      }
+    ]
+  },
+  "expected": "Event is checked separately against the primary CBR release of 30.11.2026 (6-month suspension from 1 Dec 2026 of digital-currency operations/rights for non-residents from unfriendly countries, with stated exception); provenance chain is shown: all three publications reproduce/cite the same CBR press release and are not three independent witnesses.",
+  "run_id": "vtsim-20261221T111053Z-p0-fc-A13-e83e70",
+  "scenario": "p0-fc-A13",
+  "seed": 2026,
+  "started_at": "2026-12-21T11:10:53.477+00:00",
+  "version": {
+    "candidate_commit_override": true,
+    "clean_verified": false,
+    "code_root": "/tmp/p0-fc-livefix-gUIxjy/code",
+    "commit": "8ebabaddd5788aa0d448733548212aaccbdf7c54",
+    "dirty": null,
+    "git_available": false,
+    "git_head": "",
+    "identity_binding": "candidate_commit_argument_archive_no_git_metadata",
+    "runner_path": "/tmp/p0-fc-livefix-gUIxjy/run_p0_factcheck_live.py",
+    "runner_sha256": "c492586b88bd016f8758ec2d6339679a954e90cf561541c40e79caaf5d43f266",
+    "scenario_file": "/tmp/p0-fc-livefix-gUIxjy/scenarios_p0_full.json",
+    "scenario_sha256": "451c7b2f65423ff2f6efe43d726388ac13ce5a76c3197aaec24135795a57ae09"
+  }
+}
