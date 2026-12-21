@@ -1,0 +1,231 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+=========== 1. B1 REQUESTED DISTINCT PAIRS (n=2 expected) ===========
+инженер/врач (Оправдали врача): n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Оправдали врача.'(src=1, frags=['Оправдали врача.'])
+   RESULT ok=True
+инженер/врач (Врача оправдали): n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Врача оправдали.'(src=1, frags=['Врача оправдали.'])
+   RESULT ok=True
+мужчину/женщину (Женщину оправдали): n=2 -> c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Женщину оправдали.'(src=1, frags=['Женщину оправдали.'])
+   RESULT ok=True
+мужчину/женщину (Оправдали женщину): n=2 -> c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   RESULT ok=True
+Иванов/Петрова (Петрова оправдали): n=2 -> c1:'Иванов оправдал компанию.'(src=1, frags=['Иванов оправдал компанию.']) || c2:'Петрова оправдали.'(src=1, frags=['Петрова оправдали.'])
+   RESULT ok=True
+Иванов/Петрова (Оправдали Петрову): n=2 -> c1:'Иванов оправдал компанию.'(src=1, frags=['Иванов оправдал компанию.']) || c2:'Оправдали Петрову.'(src=1, frags=['Оправдали Петрову.'])
+   RESULT ok=True
+Иванов/Петрова (subject explicit): n=2 -> c1:'Суд оправдал Иванова.'(src=1, frags=['Суд оправдал Иванова.']) || c2:'Суд оправдал Петрову.'(src=1, frags=['Суд оправдал Петрову.'])
+   RESULT ok=True
+инженер/женщина: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   RESULT ok=True
+компания/женщина: n=2 -> c1:'Суд оправдал компанию.'(src=1, frags=['Суд оправдал компанию.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   RESULT ok=True
+мать/мужчина: n=2 -> c1:'Суд оправдал мать.'(src=1, frags=['Суд оправдал мать.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   RESULT ok=True
+мать/мужчина (reverse): n=2 -> c1:'Суд оправдал мужчину.'(src=1, frags=['Суд оправдал мужчину.']) || c2:'Оправдали мать.'(src=1, frags=['Оправдали мать.'])
+   RESULT ok=True
+компания/мужчина: n=2 -> c1:'Суд оправдал компанию.'(src=1, frags=['Суд оправдал компанию.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   RESULT ok=True
+
+=========== 1b. B1 TRUE DUPLICATES (n=1, sources/fragments preserved) ===========
+инженера/инженера: n=1 -> c1:'Суд оправдал инженера.'(src=2, frags=['Суд оправдал инженера.', 'Оправдали инженера.'])
+   RESULT n1=True src2=True
+heading+generic woman: n=1 -> c1:'Присяжные на Камчатке оправдали мать.'(src=2, frags=['Присяжные на Камчатке оправдали мать.', 'Женщину оправдали.'])
+   RESULT n1=True src2=True
+heading+same object verb-final: n=1 -> c1:'Суд оправдал инженера.'(src=2, frags=['Суд оправдал инженера.', 'Инженера оправдали.'])
+   RESULT n1=True src2=True
+KAMCHATKA_POST: n=3 -> c1:'На Камчатке присяжные оправдали мать, заморившую девочку голодом'(src=2, frags=['На Камчатке присяжные оправдали мать, заморившую девочку голодом', 'Женщину оправдали.']) || c2:'44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей.'(src=1, frags=['44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей.']) || c3:'Присяжные три месяца изучали материалы дела об убийстве с особой жестокостью и решили, что преступления не было.'(src=1, frags=['Присяжные три месяца изучали материалы дела об убийстве с особой жестокостью и решили, что преступления не было.'])
+   acquittal n= 1 frags= [['На Камчатке присяжные оправдали мать, заморившую девочку голодом', 'Женщину оправдали.']]
+
+=========== 1c. B1 HEADING / SINGLE-LINE REGRESSION ===========
+2P Иванов/Петров: n=2 -> c1:'Иванов оправдал компанию.'(src=1, frags=['Иванов оправдал компанию.']) || c2:'Петров оправдал компанию.'(src=1, frags=['Петров оправдал компанию.'])
+   RESULT expected=2 got=2 ok=True
+2P инженер/врач: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Суд оправдал врача.'(src=1, frags=['Суд оправдал врача.'])
+   RESULT expected=2 got=2 ok=True
+2P мужчину/женщину: n=2 -> c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Женщина оправдала женщину.'(src=1, frags=['Женщина оправдала женщину.'])
+   RESULT expected=2 got=2 ok=True
+2P виновной/невиновной: n=2 -> c1:'Суд признал компанию виновной.'(src=1, frags=['Суд признал компанию виновной.']) || c2:'Суд признал компанию невиновной.'(src=1, frags=['Суд признал компанию невиновной.'])
+   RESULT expected=2 got=2 ok=True
+1L Иванов/Петров: n=2 -> c1:'Иванов оправдал компанию.'(src=1, frags=['Иванов оправдал компанию.']) || c2:'Петров оправдал компанию.'(src=1, frags=['Петров оправдал компанию.'])
+   RESULT expected=2 got=2 ok=True
+1L инженер/врач: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Суд оправдал врача.'(src=1, frags=['Суд оправдал врача.'])
+   RESULT expected=2 got=2 ok=True
+1L мужчину/женщину: n=2 -> c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Женщина оправдала женщину.'(src=1, frags=['Женщина оправдала женщину.'])
+   RESULT expected=2 got=2 ok=True
+1L виновной/невиновной: n=2 -> c1:'Суд признал компанию виновной.'(src=1, frags=['Суд признал компанию виновной.']) || c2:'Суд признал компанию невиновной.'(src=1, frags=['Суд признал компанию невиновной.'])
+   RESULT expected=2 got=2 ok=True
+2P полярность: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Суд не оправдал инженера.'(src=1, frags=['Суд не оправдал инженера.'])
+   RESULT expected=2 got=2 ok=True
+2P модальность: n=2 -> c1:'Суд мог оправдать инженера.'(src=1, frags=['Суд мог оправдать инженера.']) || c2:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.'])
+   RESULT expected=2 got=2 ok=True
+2P reprint KAMCHATKA-like: n=2 -> c1:'На Камчатке присяжные оправдали мать.'(src=1, frags=['На Камчатке присяжные оправдали мать.']) || c2:'Женщину оправдали на Камчатке.'(src=1, frags=['Женщину оправдали на Камчатке.'])
+   RESULT expected=2 got=2 ok=True
+1L adverb refinement: n=1 -> c1:'Суд признал компанию виновной полностью.'(src=2, frags=['Суд признал компанию виновной.', 'Суд признал компанию виновной полностью.'])
+   RESULT expected=1 got=1 ok=True
+
+=========== 1d. B1 OWN ADVERSARIAL PROBES (same class) ===========
+male genitive surname / женщину: n=2 -> c1:'Суд оправдал Иванова.'(src=1, frags=['Суд оправдал Иванова.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   separate=True
+male genitive surname Петрова / женщину: n=2 -> c1:'Суд оправдал Петрова.'(src=1, frags=['Суд оправдал Петрова.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   separate=True
+brother / женщину: n=2 -> c1:'Суд оправдал брата.'(src=1, frags=['Суд оправдал брата.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   separate=True
+father / женщину: n=2 -> c1:'Суд оправдал отца.'(src=1, frags=['Суд оправдал отца.']) || c2:'Оправдали женщину.'(src=1, frags=['Оправдали женщину.'])
+   separate=True
+inanimate банк / мужчину: n=2 -> c1:'Суд оправдал банк.'(src=1, frags=['Суд оправдал банк.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+inanimate завод / мужчину: n=2 -> c1:'Суд оправдал завод.'(src=1, frags=['Суд оправдал завод.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+inanimate фирму / мужчину: n=2 -> c1:'Суд оправдал фирму.'(src=1, frags=['Суд оправдал фирму.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+inanimate газету / мужчину: n=2 -> c1:'Суд оправдал газету.'(src=1, frags=['Суд оправдал газету.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+банк виновным / мужчину: n=2 -> c1:'Суд признал банк виновным.'(src=1, frags=['Суд признал банк виновным.']) || c2:'Признали мужчину виновным.'(src=1, frags=['Признали мужчину виновным.'])
+   separate=True
+гражданку / мужчину: n=2 -> c1:'Суд оправдал мужчину.'(src=1, frags=['Суд оправдал мужчину.']) || c2:'Оправдали гражданку.'(src=1, frags=['Оправдали гражданку.'])
+   separate=True
+гражданку / мужчину reverse: n=2 -> c1:'Суд оправдал гражданку.'(src=1, frags=['Суд оправдал гражданку.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+женщину / гражданку: n=2 -> c1:'Женщина оправдала мужчину.'(src=1, frags=['Женщина оправдала мужчину.']) || c2:'Гражданку оправдали.'(src=1, frags=['Гражданку оправдали.'])
+   separate=True
+subject conflict суд/женщина: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Женщина оправдала инженера.'(src=1, frags=['Женщина оправдала инженера.'])
+   separate=True
+subject conflict Иванов/Петров: n=2 -> c1:'Иванов оправдал инженера.'(src=1, frags=['Иванов оправдал инженера.']) || c2:'Петров оправдал инженера.'(src=1, frags=['Петров оправдал инженера.'])
+   separate=True
+same gender non-person neither: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Оправдали директора.'(src=1, frags=['Оправдали директора.'])
+   separate=True
+same gender person generic male: n=2 -> c1:'Суд оправдал инженера.'(src=1, frags=['Суд оправдал инженера.']) || c2:'Оправдали мужчину.'(src=1, frags=['Оправдали мужчину.'])
+   separate=True
+
+=========== 2. B2 REQUESTED ENGLISH SUBSTRING CASES ===========
+'The market grew in 2025.'
+  tf=['2025']
+  queries=['market grew 2025']
+'Maybe it will rain tomorrow.'
+  tf=['']
+  queries=['Maybe rain tomorrow']
+'A marching band performed.'
+  tf=['']
+  queries=['marching band performed']
+'The company may report results in 2026.'
+  tf=['2026']
+  queries=['company may report results 2026']
+'The mayor opened the session.'
+  tf=['']
+  queries=['mayor opened session']
+
+=========== 2b. B2 REAL ENGLISH DATES / PERIODS ===========
+'The company reported on May 5, 2024 strong growth.'
+  tf=['on May 5, 2024']
+  queries=['company reported May strong growth on May 5, 2024']
+'In March 2025 the project launched.'
+  tf=['In March 2025']
+  queries=['March project launched In March 2025']
+'On 5 November 2024 the report was published.'
+  tf=['5 November 2024']
+  queries=['November report published 5 November 2024']
+'May 5, 2024 was the date.'
+  tf=['May 5, 2024']
+  queries=['May date May 5, 2024']
+'The meeting was in May.'
+  tf=['in May']
+  queries=None
+'From May 2024 to June 2025 the project ran.'
+  tf=['From May 2024 to June 2025']
+  queries=['May June project ran From May 2024 to June 2025']
+'The project ran between May and June 2024.'
+  tf=['between May and June 2024']
+  queries=['project ran between May June between May and June 2024']
+'They stayed during March.'
+  tf=['during March']
+  queries=['stayed during March during March']
+'Mar 5, 2024 was the launch date.'
+  tf=['Mar 5, 2024']
+  queries=['Mar launch date Mar 5, 2024']
+'The report was published Sept 2024.'
+  tf=['Sept 2024']
+  queries=['report published Sept Sept 2024']
+
+=========== 2c. B2 OWN SUBSTRING / MODAL PROBES ===========
+'The markets fell in March 2024.'
+  tf=['in March 2024']
+  queries=['markets fell March in March 2024']
+'The mayor may report results in March 2025.'
+  tf=['in March 2025']
+  queries=['mayor may report results March in March 2025']
+'Maybe the law will pass in May 2025.'
+  tf=['in May 2025']
+  queries=['Maybe law pass May in May 2025']
+'The marching band played in March.'
+  tf=['in March']
+  queries=['marching band played March in March']
+'Remarkable dismay spread through Mayhem after Octoberfest.'
+  tf=['']
+  queries=['Remarkable dismay spread through Mayhem Octoberfest']
+'He may have gone in May.'
+  tf=['in May']
+  queries=None
+'The date was 5 May 2024 and the venue was ready.'
+  tf=['5 May 2024']
+  queries=['date May venue ready 5 May 2024']
+'Between 5 May and 6 June 2024 the talks continued.'
+  tf=['Between 5 May and 6 June 2024']
+  queries=['Between May June talks continued Between 5 May and 6 June 2024']
+'The protesters march 5 kilometers every day.'
+  tf=['']
+  queries=['protesters march kilometers every day 5']
+'The runners will march 3 miles in May.'
+  tf=['in May']
+  queries=['runners march miles May 3 in May']
+
+=========== 2d. B2 RUSSIAN DATES / NON-MONTH WORDS ===========
+'Компания «Май» выпустила отчёт.'
+  tf=['']
+  queries=['компания май выпустила отчёт']
+'Материалы дела поступили в суд.'
+  tf=['']
+  queries=['материалы дела поступили суд']
+'Мартышка убежала из зоопарка.'
+  tf=['']
+  queries=['мартышка убежала зоопарка']
+'На мартышку смотрели дети.'
+  tf=['']
+  queries=['мартышку смотрели дети']
+'В мартышке нашли ошибку.'
+  tf=['']
+  queries=['мартышке нашли ошибку']
+'С мартышками играли дети.'
+  tf=['']
+  queries=['мартышками играли дети']
+'В мартовском отчёте выросли продажи.'
+  tf=['']
+  queries=['мартовском отчёте выросли продажи']
+'К майским праздникам всё готово.'
+  tf=['']
+  queries=['майским праздникам готово']
+'В майском отчёте выросли продажи.'
+  tf=['']
+  queries=['майском отчёте выросли продажи']
+'В смартфоне нашли ошибку.'
+  tf=['']
+  queries=['смартфоне нашли ошибку']
+'1 мая 2024 года компания запустила проект.'
+  tf=['1 мая 2024 года']
+  queries=['1 мая 2024 года компания запустила проект 1 мая 2024 года', '1 мая 2024 года компания запустила проект 2024']
+'В марте 2024 года суд вынес решение.'
+  tf=['в марте 2024 года']
+  queries=['марте 2024 года суд вынес решение в марте 2024 года', 'марте 2024 года суд вынес решение 2024']
+'В мае 2025 года курс вырос до 100 рублей.'
+  tf=['в мае 2025 года']
+  queries=['мае 2025 года курс вырос 100 рублей рост в мае 2025 года', 'мае 2025 года курс вырос 100 рублей рост 100 рублей', 'мае 2025 года курс вырос 100 рублей рост 2025']
+'В январе 2026 года продажи выросли на 10%.'
+  tf=['в январе 2026 года']
+  queries=['январе 2026 года продажи выросли 10 в январе 2026 года', 'январе 2026 года продажи выросли 10 10%', 'январе 2026 года продажи выросли 10 2026']
+'С 1 марта 2024 года по 31 декабря 2024 года длился проект.'
+  tf=['С 1 марта 2024 года по 31 декабря 2024 года']
+  queries=['1 марта 2024 года 31 декабря длился проект С 1 марта 2024 года по 31 декабря 2024 года', '1 марта 2024 года 31 декабря длился проект 2024']
+'Со 2 мая 2024 года по 3 июня 2024 года длился проект.'
+  tf=['Со 2 мая 2024 года по 3 июня 2024 года']
+  queries=['2 мая 2024 года 3 июня длился проект Со 2 мая 2024 года по 3 июня 2024 года', '2 мая 2024 года 3 июня длился проект 2024']
+'С марта 2024 года по январь 2025 года длился проект.'
+  tf=['С марта 2024 года по январь 2025 года']
+  queries=['марта 2024 года январь 2025 длился проект С марта 2024 года по январь 2025 года', 'марта 2024 года январь 2025 длился проект 2024 2025']
