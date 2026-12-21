@@ -578,7 +578,35 @@ class TestR05Extraction:
                 ("Суд оправдал инженера.\n\nОправдали женщину.",
                  "инженера", "женщину"),
                 ("Суд оправдал компанию.\n\nОправдали женщину.",
-                 "компанию", "женщину")):
+                 "компанию", "женщину"),
+                ("Суд оправдал Иванова.\n\nОправдали женщину.",
+                 "Иванова", "женщину"),
+                ("Суд оправдал Петрова.\n\nОправдали женщину.",
+                 "Петрова", "женщину"),
+                ("Суд оправдал брата.\n\nОправдали женщину.",
+                 "брата", "женщину"),
+                ("Суд оправдал отца.\n\nОправдали женщину.",
+                 "отца", "женщину"),
+                ("Суд оправдал банк.\n\nОправдали мужчину.",
+                 "банк", "мужчину"),
+                ("Суд оправдал завод.\n\nОправдали мужчину.",
+                 "завод", "мужчину"),
+                ("Суд оправдал фирму.\n\nОправдали мужчину.",
+                 "фирму", "мужчину"),
+                ("Суд оправдал газету.\n\nОправдали мужчину.",
+                 "газету", "мужчину"),
+                ("Суд оправдал мужчину.\n\nОправдали гражданку.",
+                 "мужчину", "гражданку"),
+                ("Суд оправдал гражданку.\n\nОправдали мужчину.",
+                 "гражданку", "мужчину"),
+                ("Женщина оправдала мужчину.\n\nГражданку оправдали.",
+                 "мужчину", "гражданку"),
+                ("Суд оправдал инженера.\n\nОправдали мужчину.",
+                 "инженера", "мужчину"),
+                ("Суд оправдал Братова.\n\nОправдали мужчину.",
+                 "Братова", "мужчину"),
+                ("Суд оправдал материалы.\n\nОправдали женщину.",
+                 "материалы", "женщину")):
             units = _units(text)
             assert len(units) == 2, (text, [u.text for u in units])
             assert all(len(u.source_fragments) == 1 for u in units)
@@ -589,8 +617,16 @@ class TestR05Extraction:
         same = _units("Присяжные на Камчатке оправдали мать.\n\n"
                       "Женщину оправдали.")
         assert len(same) == 1 and len(same[0].source_fragments) >= 2
-        same_obj = _units("Суд оправдал инженера.\n\nОправдали инженера.")
-        assert len(same_obj) == 1 and len(same_obj[0].source_fragments) == 2
+        for text in (
+                "Суд оправдал инженера.\n\nОправдали инженера.",
+                "Суд оправдал мать.\n\nОправдали женщину.",
+                "Суд оправдал брата.\n\nОправдали мужчину.",
+                "Суд оправдал сестру.\n\nОправдали женщину.",
+                "Суд оправдал гражданина.\n\nОправдали мужчину.",
+                "Суд оправдал гражданку.\n\nОправдали женщину."):
+            same_obj = _units(text)
+            assert len(same_obj) == 1, (text, [u.text for u in same_obj])
+            assert len(same_obj[0].source_fragments) == 2
         kam = _units(KAMCHATKA_POST)
         acquittal = [u for u in kam if "оправд" in u.text.lower()]
         assert len(acquittal) == 1
@@ -2033,7 +2069,11 @@ class TestR05FinalWriterAndInterfaxAcceptance:
                 ("The company may report results in 2026.", "2026",
                  "company may report results 2026"),
                 ("The mayor opened the session.", "",
-                 "mayor opened session")):
+                 "mayor opened session"),
+                ("The protesters march 5 kilometers every day.", "",
+                 "protesters march kilometers every day 5"),
+                ("March 5 kilometers were covered by runners.", "",
+                 "march kilometers covered runners 5")):
             units = _units(text)
             assert units[0].timeframe == expected, (text, units[0].timeframe)
             plan = _plan(text)
@@ -2058,6 +2098,29 @@ class TestR05FinalWriterAndInterfaxAcceptance:
         assert _units(
             "The project ran between May and June 2024."
         )[0].timeframe == "between May and June 2024"
+        for text, expected in (
+                ("They stayed during March.", "during March"),
+                ("Mar 5, 2024 was the launch date.", "Mar 5, 2024"),
+                ("The report was published Sept 2024.", "Sept 2024"),
+                ("Between 5 May and 6 June 2024 the talks continued.",
+                 "Between 5 May and 6 June 2024"),
+                ("The runners will march 3 miles in May 2025.",
+                 "in May 2025"),
+                ("The protesters will march 5 kilometers in May 2025.",
+                 "in May 2025"),
+                ("The runners will march 3 miles in May.", "in May")):
+            units = _units(text)
+            assert units[0].timeframe == expected, (text, units[0].timeframe)
+        for text, bogus in (
+                ("The runners will march 3 miles in May 2025.", "march 3"),
+                ("The protesters will march 5 kilometers in May 2025.",
+                 "march 5")):
+            units = _units(text)
+            assert units[0].timeframe == "in May 2025"
+            assert units[0].event_at is None, (text, units[0].event_at)
+            joined = " ".join(q.text.lower() for q in _plan(text).queries)
+            assert bogus not in joined, (text, joined)
+            assert "in may 2025" in joined
 
     def test_album_incomplete_sent_message_is_honest(self, monkeypatch):
         from services import mca_vision

@@ -1446,70 +1446,99 @@ def _dedupe_args(text: str) -> tuple[set[str], set[str], set[str]] | None:
     return subject, obj, extra
 
 
-def _raw_object_words(text: str) -> list[str]:
-    """Сырые словоформы дополнения (для проверки совместимости роли)."""
+def _raw_object_words(text: str) -> list[tuple[str, bool]]:
+    """(словоформа, можно_как_нарицательное) для дополнения.
+
+    Собственные имена в середине предложения (капитализированные токены)
+    не считаются уверенным человек-термином: «Братов/Иванова» остаются
+    неизвестными, пока объект не совпадёт точно.
+    """
     from services.factcheck_context import _STOPWORDS
     stop = {str(w).lower() for w in _STOPWORDS}
-    words = [w for w in re.findall(
-        r"[0-9a-zа-я]+", str(text or "").lower().replace("ё", "е"))
-        if len(w) >= 3 and w not in stop
-        and w not in ("не", "ни", "нет")]
-    if not words:
+    entries: list[tuple[int, str, bool]] = []
+    for idx, raw in enumerate(re.findall(
+            r"[0-9A-Za-zА-Яа-яЁё]+", str(text or ""))):
+        low = raw.lower().replace("ё", "е")
+        if len(low) < 3 or low in stop or low in ("не", "ни", "нет"):
+            continue
+        # Капитализация в начале предложения не делает слово именем
+        # собственным; капитализация внутри предложения — делает.
+        safe_common = idx == 0 or not raw[0].isupper()
+        entries.append((idx, low, safe_common))
+    if not entries:
         return []
+    words = [entry[1] for entry in entries]
     preds = [i for i, w in enumerate(words) if _VERB_LIKE_RE.fullmatch(w)]
     if not preds:
         return []
     first, last = preds[0], preds[-1]
-    before, after = words[:first], words[last + 1:]
-    return after if after else before
+    chosen = entries[last + 1:] if last + 1 < len(entries) else entries[:first]
+    return [(entry[1], entry[2]) for entry in chosen]
 
 
-def _generic_person_gender(word: str) -> str | None:
-    """Родовой человек-термин («женщина/мужчина/человек/…»): только он
-    допускает пересказ роли в коротком бессубъектном финальном предложении."""
+#: Уверенные человек-термины: только точные словоформы с известным родом.
+#: Неизвестные/собственные/неодушевлённые формы не получают рода и не
+#: допускают short-summary слияние. (generic=True — родовой термин вроде
+#: «женщина/мужчина/гражданин», который может пересказывать роль.)
+_PERSON_TERMS: tuple[tuple[re.Pattern, str, bool], ...] = tuple(
+    (re.compile(pattern), gender, generic)
+    for pattern, gender, generic in (
+        (r"женщин(?:а|ы|е|у|ой|ам|ами|ах)?", "f", True),
+        (r"девушк(?:а|и|е|у|ой|ам|ами|ах)?", "f", True),
+        (r"гражданк(?:а|и|е|у|ой|ам|ами|ах)?", "f", True),
+        (r"мужчин(?:а|ы|е|у|ой|ам|ами|ах)?", "m", True),
+        (r"юнош(?:а|и|е|у|ей|ам|ами|ах)?", "m", True),
+        (r"гражданин|гражданина|гражданину|гражданином|гражданине|"
+         r"граждане", "m", True),
+        (r"мать|матери|матерью|матерей|матерям|матерями|матерях", "f", False),
+        (r"отец|отца|отцу|отцом|отце|отцы|отцов|отцам|отцами|отцах",
+         "m", False),
+        (r"брат|брата|брату|братом|брате|братья|братьев|братьям|"
+         r"братьями|братьях", "m", False),
+        (r"сестра|сестры|сестре|сестру|сестрой|сестер|сестрам|"
+         r"сестрами|сестрах", "f", False),
+        (r"сын|сына|сыну|сыном|сыне|сыновья|сыновей|сыновьям|"
+         r"сыновьями|сыновьях", "m", False),
+        (r"дочь|дочери|дочерью|дочерей|дочерям|дочерьми|дочерях|"
+         r"дочка|дочки|дочке|дочку|дочкой", "f", False),
+        (r"девочка|девочки|девочке|девочку|девочкой|девочек|девочкам|"
+         r"девочками|девочках", "f", False),
+        (r"мальчик|мальчика|мальчику|мальчиком|мальчике|мальчики|"
+         r"мальчиков|мальчикам|мальчиками|мальчиках", "m", False),
+    ))
+
+
+def _person_term_info(word: str) -> tuple[str, bool] | None:
+    """(род, generic?) для уверенного человек-термина, иначе None."""
     low = str(word or "").lower().replace("ё", "е")
-    for prefix, gender in (
-            ("женщин", "f"), ("девушк", "f"),
-            ("мужчин", "m"), ("юнош", "m"),
-            ("человек", "m"), ("граждан", "m"), ("люд", "m")):
-        if low.startswith(prefix):
-            return gender
+    for pattern, gender, generic in _PERSON_TERMS:
+        if pattern.fullmatch(low):
+            return gender, generic
     return None
 
-
-def _person_word_gender(word: str) -> str | None:
-    """Грубая морфологическая совместимость человек-роли по словоформе.
-
-    Не является тематическим словарём: отсекает явные неодушевлённые
-    основы и различает мужской/женский род для generic-пересказа."""
-    low = str(word or "").lower().replace("ё", "е")
-    generic = _generic_person_gender(low)
-    if generic:
-        return generic
-    if re.search(r"(?:ия|ие|ии|ию|ией|цией|ость|ение|ание)$", low):
-        return None
-    if low in ("мать", "дочь", "свекровь"):
-        return "f"
-    if re.search(
-            r"(?:тель|ник|щик|чик|ец|ёр|ер|ор|арь|ач|ист|лог|вед|"
-            r"ант|ент)(?:а|у|ом|е|ы|и|ой|ем)?$", low):
-        return "m"
-    if low.endswith(("а", "я", "ь")):
-        return "f"
-    return "m"
-
-
 def _generic_object_gender(text: str) -> str | None:
-    for word in _raw_object_words(text):
-        gender = _generic_person_gender(word)
-        if gender:
-            return gender
+    for word, safe_common in _raw_object_words(text):
+        if not safe_common:
+            continue
+        info = _person_term_info(word)
+        if info and info[1]:
+            return info[0]
     return None
 
 
 def _object_has_gender(text: str, gender: str) -> bool:
-    return any(_person_word_gender(word) == gender
-               for word in _raw_object_words(text))
+    """Есть ли в дополнении уверенный человек-термин того же рода.
+
+    Неизвестные/собственные фамилии и неодушевлённые объекты сюда не
+    попадают: для них слияние допустимо только при точном равенстве объекта.
+    """
+    for word, safe_common in _raw_object_words(text):
+        if not safe_common:
+            continue
+        info = _person_term_info(word)
+        if info and info[0] == gender:
+            return True
+    return False
 
 
 def _adverb_like_token(token: str) -> bool:
@@ -1538,9 +1567,9 @@ def _dedupe_args_compatible(text: str, old_text: str,
         only_r = obj_r - obj_l
         if not shared:
             # Заголовок + короткая бессубъектная финальная строка могут
-            # пересказывать объект generic-человеком («мать» → «Женщину
-            # оправдали»). Разные роли/объекты (инженер/врач, мужчина/
-            # женщина, Иванов/Петрова) и конфликт с субъектом запрещены.
+            # пересказывать объект уверенным generic-человеком («мать» →
+            # «Женщину оправдали»). Неизвестные/собственные/неодушевлённые
+            # объекты, разные роли и конфликт с субъектом запрещены.
             short_summary = False
             if heading_pair and bool(subj_l) != bool(subj_r):
                 if not subj_l:
@@ -1832,19 +1861,24 @@ _MONTHS_EN = {
     "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12,
 }
 _EN_MONTH_ALT = "|".join(sorted(_MONTHS_EN, key=len, reverse=True))
+_EN_MONTH_TITLE_ALT = "|".join(sorted(
+    {name.capitalize() for name in _MONTHS_EN}, key=len, reverse=True))
 _EN_MONTH_RE = re.compile(
     r"(?<![A-Za-z])(?P<month>" + _EN_MONTH_ALT + r")(?![A-Za-z])",
     re.IGNORECASE)
 _EN_DATE_PREP_RE = re.compile(
     r"(?<![A-Za-z])(?:in|on|at|during|since|until|by|before|after|from|to|"
     r"of)\s+$", re.IGNORECASE)
-_EN_DATE_PART = (
-    r"(?:(?:the\s+)?(?:\d{1,2}\s+)?(?:" + _EN_MONTH_ALT + r")"
+_EN_DATE_PART_TITLE = (
+    r"(?:(?:(?i:the)\s+)?(?:\d{1,2}\s+)?(?:" + _EN_MONTH_TITLE_ALT + r")"
     r"(?:\s+\d{1,2})?(?:,?\s+(?:19|20)\d{2})?)")
 _EN_PERIOD_RE = re.compile(
-    r"\b(?:from|between)\s+(?P<start>" + _EN_DATE_PART + r")"
-    r"\s+(?:to|and|through|until)\s+(?P<end>" + _EN_DATE_PART + r")\b",
-    re.IGNORECASE)
+    r"\b(?i:from|between)\s+(?P<start>" + _EN_DATE_PART_TITLE + r")"
+    r"\s+(?i:to|and|through|until)\s+(?P<end>" + _EN_DATE_PART_TITLE + r")\b")
+_EN_MEASURE_AFTER_DAY_RE = re.compile(
+    r"\s+(?:kilometers?|kilometres?|miles?|km|meters?|metres?|"
+    r"percent|people|persons?|minutes?|hours?|days?|weeks?|months?|"
+    r"years?|tons?|kilograms?|kg|dollars?|cents?)\b", re.IGNORECASE)
 _TZ_RE = re.compile(
     r"\b(UTC|GMT|MSK|EST|EDT|PST|CET|CEST|по Москве|по Нью-Йорку)\b",
     re.IGNORECASE)
@@ -1960,7 +1994,12 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
               if day_token and year else None)
         return phrase[:80], ts
     for match in _EN_MONTH_RE.finditer(low):
-        token = match.group("month").lower()
+        raw_month = text[match.start():match.end()]
+        if not raw_month or not raw_month[0].isupper():
+            # Английские месяцы в датах капитализированы; строчные
+            # «march»/«may» — глагол/модальность, не месяц.
+            continue
+        token = raw_month.lower()
         month = _MONTHS_EN.get(token)
         if not month:
             continue
@@ -1988,6 +2027,10 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
             day = int(day_after.group(1))
             year_token = day_after.group(2)
             end_pos = end + day_after.end()
+            if not year_token and _EN_MEASURE_AFTER_DAY_RE.match(
+                    after[day_after.end():]):
+                # «March 5 kilometers» — количество, не дата.
+                continue
         elif day_before:
             day = int(day_before.group(1))
             start = start - (len(before) - day_before.start())
@@ -1995,6 +2038,8 @@ def _claim_timeframe(unit: str, claim_years: list[str]) -> tuple[str, int | None
             if year_after_day:
                 year_token = year_after_day.group(1)
                 end_pos = end + year_after_day.end()
+            elif _EN_MEASURE_AFTER_DAY_RE.match(after):
+                continue
         elif year_after:
             year_token = year_after.group(1)
             end_pos = end + year_after.end()
