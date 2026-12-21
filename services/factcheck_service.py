@@ -19,6 +19,7 @@ kwarg `tool_router` (DI из bot.py, только kwargs). Если роутер
 """
 import dataclasses
 import datetime
+import hashlib
 import json
 import logging
 import re
@@ -2170,8 +2171,21 @@ def classify_retrieval(retrieval) -> str:
     if retrieval is None:
         return RETRIEVAL_NOT_RUN
     try:
-        if getattr(getattr(retrieval, "evidence_map", None), "refs", ()):
+        search_status = str(getattr(retrieval, "search_status", "") or "")
+        if bool(getattr(retrieval, "search_blocked", False)):
+            return RETRIEVAL_INSUFFICIENT
+        refs = tuple(getattr(getattr(retrieval, "evidence_map", None), "refs", ()) or ())
+        claims_cov = tuple(getattr(retrieval, "claims", ()) or ())
+        any_opened = any(
+            bool(getattr(e, "opened", False))
+            for cov in claims_cov
+            for e in (getattr(cov, "evidence", ()) or ()))
+        if refs and (any_opened or search_status not in
+                     ("source_unreadable", "source_extract_failed")):
             return RETRIEVAL_OK
+        if refs and search_status in ("source_unreadable",
+                                      "source_extract_failed"):
+            return RETRIEVAL_PROCESSING_FAILED
         attempted = int(getattr(retrieval, "queries_attempted", 0) or 0)
         used = int(getattr(retrieval, "queries_used", 0) or 0)
         failures = int(getattr(retrieval, "provider_failures", 0) or 0)
@@ -2317,6 +2331,20 @@ def evidence_diagnostics(*, retrieval, retrieval_state: str,
         # маршрут (R17: без текстов и ключей). divergence БД↔payload виден как
         # delivered_rows vs citable_evidence_count.
         "evidence_delivery": delivery_meta,
+        "search_status": (str(getattr(retrieval, "search_status", "") or "")
+                          if known else _DIAG_UNKNOWN),
+        "search_blocked": (bool(getattr(retrieval, "search_blocked", False))
+                           if known else _DIAG_UNKNOWN),
+        "search_block_reason": (str(getattr(retrieval, "search_block_reason",
+                                               "") or "") if known else _DIAG_UNKNOWN),
+        "provider_calls": [
+            {"provider": str(c.get("provider") or ""),
+             "outcome": str(c.get("outcome") or ""),
+             "reason": str(c.get("reason") or ""),
+             "query": str(c.get("query") or "")[:160]}
+            for c in tuple(getattr(retrieval, "provider_calls", ()) or ())
+            if isinstance(c, dict)
+        ] if known else _DIAG_UNKNOWN,
     }
 
 
@@ -2794,34 +2822,14 @@ def _part_text_key(text) -> str:
 
 
 def _claim_part_match(part: dict, claim) -> bool:
-    """R05-FC (FC-04): устойчивое сопоставление части вердикта и тезиса.
+    """P0-R05-FC: match ONLY by server-assigned claim/part ID.
 
-    Стабильный claim_id (если часть его несёт) важнее текста. Без ID —
-    только точное нормализованное совпадение/вхождение по границе слова с
-    проверкой чисел: два тезиса с одинаковым началом и разными числами не
-    склеиваются старым срезом первых 40 символов."""
-    part_id = str(part.get("part_id") or "")
+    No text/prefix/number similarity: reordered, paraphrased or extra model
+    parts cannot transfer verdicts between claims.
+    """
+    part_id = str(part.get("part_id") or part.get("claim_id") or "")
     claim_id = str(getattr(claim, "claim_id", "") or "")
-    if part_id and part_id == claim_id:
-        return True
-    key = re.sub(r"\s+", " ", str(part.get("text") or "").strip().lower())
-    claim_key = re.sub(r"\s+", " ", str(getattr(claim, "text", "")
-                                        or "").strip().lower())
-    if not key or not claim_key:
-        return False
-    if key == claim_key:
-        return True
-    part_digits = set(re.findall(r"\d+(?:[.,]\d+)?", key))
-    claim_digits = set(re.findall(r"\d+(?:[.,]\d+)?", claim_key))
-    if part_digits != claim_digits:
-        return False
-    # вхождение только по границе слова и достаточно содержательное
-    shorter, longer = (key, claim_key) if len(key) <= len(claim_key) \
-        else (claim_key, key)
-    if len(shorter) < 12:
-        return False
-    return re.search(r"(?<!\w)" + re.escape(shorter) + r"(?!\w)",
-                     longer) is not None
+    return bool(part_id and claim_id and part_id == claim_id)
 
 
 def _assertion_kind_for_part(part, coverage) -> str:
@@ -2923,6 +2931,15 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # одна её часть. Если нет — серверные части не делают вывод положительным.
     model_positive = model_factual in _CLAIM_POSITIVE or any(
         str(p.get("factual_verdict") or "") in _CLAIM_POSITIVE for p in parts)
+    semantic_mode = any(
+        any(str(b).startswith("model:") for b in
+            (getattr(e, "basis", ()) or ()))
+        for cov in (coverage or ())
+        for e in (getattr(cov, "evidence", ()) or ()))
+    if semantic_mode:
+        # The model's pairwise semantic assessments are already validated
+        # server-side; server coverage is the authoritative claim verdict.
+        model_positive = True
     # Единственный владелец сопоставления «итог claim → существующий enum» —
     # планировщик (параллельной системы вердиктов не создаём).
     from services.factcheck_planner import (
@@ -3049,6 +3066,10 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             "claim_reason": str(getattr(cov, "reason_code", "") or ""),
         }
         if index is None:
+            model_assessed_cov = any(
+                any(str(b).startswith("model:") for b in
+                    (getattr(e, "basis", ()) or ()))
+                for e in (getattr(cov, "evidence", ()) or ()))
             outcome_verdict = CLAIM_OUTCOME_TO_VERDICT.get(
                 str(getattr(cov, "outcome", "") or ""),
                 "insufficient_evidence")
@@ -3059,7 +3080,21 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 gap = gap or ("источники по этому пункту есть, но общий "
                               "вывод проверки — недостаточно данных")
             relation_binding = ""
-            if outcome_verdict in _CLAIM_POSITIVE and not has_logical_basis:
+            if model_assessed_cov:
+                from services.factcheck_planner import (
+                    CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED,
+                    CLAIM_OUTCOME_CONFLICTING)
+                cov_outcome = str(getattr(cov, "outcome", "") or "")
+                if cov_outcome == CLAIM_OUTCOME_CONFIRMED:
+                    outcome_verdict = "supported"
+                elif cov_outcome == CLAIM_OUTCOME_REFUTED:
+                    outcome_verdict = "refuted"
+                elif cov_outcome == CLAIM_OUTCOME_CONFLICTING:
+                    outcome_verdict = "mixed"
+                else:
+                    outcome_verdict = "insufficient_evidence"
+                relation_binding = "model_assessment"
+            elif outcome_verdict in _CLAIM_POSITIVE and not has_logical_basis:
                 # FCT-221 corrective (F1, п.2; review r1 F1): синтезированная
                 # сервером часть не имеет `evidence_quotes`, поэтому дословная
                 # привязка для неё невозможна. Positive-часть остаётся только
@@ -3115,10 +3150,46 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         cited_direct_ids = part_ids & direct_ids
         quote_ids = _quote_bindings(part, cited_direct_ids, passage_by_id)
         metric_ids = _metric_bindings(cited_direct_ids, evidence_by_id)
+        model_assessed = any(
+            any(str(b).startswith("model:") for b in
+                (getattr(e, "basis", ()) or ()))
+            for e in (getattr(cov, "evidence", ()) or ()))
         has_passage = any(
             bool(passage_by_id.get(evidence_id, ""))
             for evidence_id in cited_direct_ids)
-        if part_verdict == "supported":
+        if model_assessed:
+            # The server already validated each claim<->passage model
+            # assessment (IDs, opened document, verbatim quote, numeric
+            # contract).  Use the coverage outcome/roles directly; do not
+            # re-gate on analyst-provided quote spelling.
+            cov_outcome = str(getattr(cov, "outcome", "") or "")
+            from services.factcheck_planner import (
+                CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED,
+                CLAIM_OUTCOME_CONFLICTING, CLAIM_OUTCOME_PARTIAL)
+            if cov_outcome == CLAIM_OUTCOME_CONFIRMED:
+                part["factual_verdict"] = "supported"
+                part_verdict = "supported"
+                backed = True
+            elif cov_outcome == CLAIM_OUTCOME_REFUTED:
+                part["factual_verdict"] = "refuted"
+                part_verdict = "refuted"
+                backed = True
+            elif cov_outcome == CLAIM_OUTCOME_CONFLICTING:
+                part["factual_verdict"] = "mixed"
+                part_verdict = "mixed"
+                backed = True
+            elif cov_outcome == CLAIM_OUTCOME_PARTIAL:
+                part["factual_verdict"] = "insufficient_evidence"
+                part_verdict = "insufficient_evidence"
+                backed = True
+            else:
+                part["factual_verdict"] = "insufficient_evidence"
+                part_verdict = "insufficient_evidence"
+                backed = True
+            part["relation_binding"] = "model_assessment"
+            part_ids = set(bound) | part_ids
+            part["evidence_refs"] = [x for x in bound if x in part_ids] or list(bound)
+        elif part_verdict == "supported":
             supporting_ids = part_ids & set(supporting)
             backed = bool(supporting_ids)
             if backed and not has_logical_basis:
@@ -3543,6 +3614,19 @@ class NumericBinding:
     source: str
     ref: str
     unit: str = ""
+    # P0-R05-FC: numeric attestation belongs to a concrete clause/claim
+    # context (object/metric/unit/period); a number from another subject does
+    # not validate a foreign statement.
+    scope_tokens: tuple[str, ...] = ()
+    scope_id: str = ""
+    # structured model numeric contract (per specific claim)
+    claim_id: str = ""
+    object: str = ""
+    metric: str = ""
+    sign: str = ""
+    period: str = ""
+    operands: tuple = ()
+    operation: str = ""
 
 
 def _canon_number(token) -> str:
@@ -3588,6 +3672,72 @@ def _bind_numbers(target: dict, text, *, source: str, ref: str,
                     canon=part, raw=piece, source="part", ref=ref))
 
 
+def _numeric_scope_tokens(text: str) -> tuple[str, ...]:
+    """Morphological tokens of a clause (formal normalization only)."""
+    try:
+        from services.text_morphology import stem_word
+        stem = lambda w: stem_word(w)
+    except Exception:
+        stem = lambda w: w
+    out = []
+    for w in re.findall(r"[0-9a-zа-яё]+", str(text or "").lower().replace("ё", "е")):
+        if len(w) >= 4 and not w.isdigit():
+            key = stem(w)
+            if key and key not in out:
+                out.append(key)
+    return tuple(out)
+
+
+def _numeric_clauses(text: str) -> list[str]:
+    """Lossless formal split into sentences/clauses for numeric provenance."""
+    value = str(text or "")
+    if not value.strip():
+        return []
+    parts = re.split(r"(?<=[.!?…;])\s+|\n+", value)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _unit_for_mention(text: str, start: int, end: int) -> str:
+    from services.factcheck_semantics import numeric_mentions
+    for m in numeric_mentions(text):
+        if m.get("start") == start and m.get("end") == end:
+            return str(m.get("unit") or "")
+    return ""
+
+
+def _bind_numbers(target: dict, text, *, source: str, ref: str,
+                  unit: str = "") -> None:
+    """Bind numbers with their concrete clause context.
+
+    The same numeric value under a different subject/metric creates a separate
+    binding; checking a claim uses context compatibility, never a global set.
+    """
+    from services.factcheck_semantics import numeric_mentions
+    for clause in _numeric_clauses(text):
+        scope_id = hashlib.sha1(
+            f"{source}:{ref}:{clause}".encode("utf-8")).hexdigest()[:12]
+        tokens = _numeric_scope_tokens(clause)
+        for mention in numeric_mentions(clause):
+            raw = str(mention.get("raw") or "")
+            canon = _canon_number(raw)
+            if not canon:
+                continue
+            key = f"{canon}|{source}|{ref}|{scope_id}"
+            target.setdefault(key, NumericBinding(
+                canon=canon, raw=raw, source=source, ref=ref,
+                unit=str(mention.get("unit") or unit or ""),
+                scope_tokens=tokens, scope_id=scope_id))
+            # date components (12.05.2021 → 12/05/2021) are formal parts
+            for piece in re.split(r"[./:-]", raw):
+                part = _canon_number(piece)
+                if part and part != canon:
+                    target.setdefault(
+                        f"part:{part}|{source}|{ref}|{scope_id}",
+                        NumericBinding(
+                            canon=part, raw=piece, source="part", ref=ref,
+                            scope_tokens=tokens, scope_id=scope_id))
+
+
 def build_numeric_contract(
     *,
     claim_text: str = "",
@@ -3595,17 +3745,42 @@ def build_numeric_contract(
     metric_results=(),
     evidence_rows=(),
     temporal_context=None,
+    numeric_assertions=(),
+    claim_id: str = "",
 ) -> tuple[NumericBinding, ...]:
     """Собрать ПРОВЕРЯЕМЫЙ набор чисел прогона (data-stage, без LLM).
 
-    ``writer_payload`` — именно то структурное представление, которое увидит
-    Writer: число, которого там нет, он не мог взять из facts-слоя.
-    ``metric_results`` — per-turn реестр измерений (MetricResult → NumericClaim
-    с metric_id/unit); ``evidence_rows`` — выдержки источников с evidence_id;
-    ``temporal_context`` — envelope (даты публикации/заявленного периода).
-    Никогда не бросает: любая ошибка источника просто не даёт привязки.
+    Every binding stores the concrete clause context (object/metric/unit) in
+    which the number occurred.  Numbers from another claim/evidence clause do
+    not validate a cross-subject substitution.
     """
     bindings: dict[str, NumericBinding] = {}
+    for idx, assertion in enumerate(numeric_assertions or ()):
+        if not isinstance(assertion, dict):
+            continue
+        try:
+            from services import factcheck_semantics as _sem
+            ok, problems = _sem.validate_numeric_assertion(assertion)
+            if not ok:
+                continue
+            canon = _canon_number(assertion.get("value"))
+            obj = str(assertion.get("object") or "")
+            metric = str(assertion.get("metric") or "")
+            unit = str(assertion.get("unit") or "")
+            cid = str(assertion.get("claim_id") or claim_id or f"contract:{idx}")
+            key = f"{canon}|contract|{cid}|{idx}"
+            bindings[key] = NumericBinding(
+                canon=canon, raw=str(assertion.get("value")), source="contract",
+                ref=cid, unit=unit,
+                scope_tokens=_numeric_scope_tokens(obj + " " + metric + " " +
+                                                   str(assertion.get("period") or "")),
+                scope_id=cid, claim_id=cid, object=obj, metric=metric,
+                sign=str(assertion.get("sign") or ""),
+                period=str(assertion.get("period") or ""),
+                operands=tuple(assertion.get("operands") or ()),
+                operation=str(assertion.get("operation") or ""))
+        except Exception:
+            continue
     _bind_numbers(bindings, claim_text, source="claim", ref="claim")
     _bind_numbers(bindings, writer_payload, source="analysis",
                   ref="writer_payload")
@@ -3613,7 +3788,7 @@ def build_numeric_contract(
         try:
             from services import chat_statistics as _cs
             claims = _cs.claims_for_result(result)
-        except Exception:      # не MetricResult/сбой реестра — нет привязки
+        except Exception:
             continue
         for claim in claims:
             value = getattr(claim, "value", None)
@@ -3622,10 +3797,14 @@ def build_numeric_contract(
             canon = _canon_number(value)
             if not canon:
                 continue
-            bindings.setdefault(canon, NumericBinding(
+            metric = str(getattr(claim, "metric_id", "") or "measurement")
+            unit = str(getattr(claim, "unit", "") or "")
+            key = f"{canon}|measurement|{metric}|{unit}"
+            bindings.setdefault(key, NumericBinding(
                 canon=canon, raw=str(value), source="measurement",
-                ref=str(getattr(claim, "metric_id", "") or "measurement"),
-                unit=str(getattr(claim, "unit", "") or "")))
+                ref=metric, unit=unit,
+                scope_tokens=_numeric_scope_tokens(metric + " " + unit),
+                scope_id=metric))
     for row in evidence_rows or ():
         if not isinstance(row, dict):
             continue
@@ -3649,16 +3828,12 @@ def build_numeric_contract(
 
 
 def numeric_contract_payload(bindings) -> dict:
-    """Блок payload Writer'а: какие числа проверены и чем именно.
-
-    Список — только проверяемые привязки (измерения/источники/даты), без
-    тезиса и структурного разбора: у Writer'а они уже есть в самой структуре.
-    Пустой список честен: измерений и датированных выдержек не было.
-    """
+    """Payload Writer'а: какие числа проверены и чем именно (с контекстом)."""
     checked: list[dict] = []
     seen: set[tuple[str, str, str]] = set()
     for binding in bindings or ():
-        if binding.source not in ("measurement", "evidence", "date"):
+        if binding.source not in ("measurement", "evidence", "date",
+                                  "contract"):
             continue
         key = (binding.canon, binding.source, binding.ref)
         if key in seen:
@@ -3669,30 +3844,177 @@ def numeric_contract_payload(bindings) -> dict:
         if binding.unit:
             item["unit"] = binding.unit
         checked.append(item)
-        if len(checked) >= _NUMBERS_PAYLOAD_CAP:
-            break
     return {
         "checked": checked,
         "note": ("числа из checked проверены по структурным данным этого "
-                 "прогона; остальные числа ответа не проверены"),
+                 "прогона с учётом контекста; остальные числа не проверены"),
     }
 
 
-def _number_is_bound(raw: str, allowed: frozenset[str]) -> bool:
+def _canon_unit(unit: str) -> str:
+    """Formal unit normalization (symbols/morphology, no topic semantics)."""
+    value = str(unit or "").lower().replace("ё", "е").strip(" .,")
+    if not value:
+        return ""
+    if value in ("%",):
+        return "%"
+    try:
+        from services.text_morphology import stem_word
+        stem = stem_word(value)
+    except Exception:
+        stem = value[:6]
+    if stem.startswith("процент"):
+        return "%"
+    if stem.startswith(("руб", "₽")):
+        return "rub"
+    if value in ("$", "usd") or stem.startswith(("доллар", "долл")):
+        return "usd"
+    if value in ("€", "eur") or stem.startswith("евро"):
+        return "eur"
+    if stem.startswith(("тыс",)):
+        return "thousand"
+    if stem.startswith(("млн",)):
+        return "million"
+    if stem.startswith(("млрд",)):
+        return "billion"
+    if stem.startswith(("трлн",)):
+        return "trillion"
+    if stem.startswith(("км", "kilomet")):
+        return "km"
+    if stem.startswith(("кг", "kilogram")):
+        return "kg"
+    if value in ("м", "m", "метр", "метры", "метров", "метра") or stem.startswith("метр"):
+        return "m"
+    if value in ("см", "cm") or stem.startswith("сантиметр"):
+        return "cm"
+    if value in ("мм", "mm") or stem.startswith("миллиметр"):
+        return "mm"
+    if value in ("г", "g") or stem.startswith("грамм"):
+        return "g"
+    if value in ("т", "тонн", "тонна", "тонны") or stem.startswith("тонн"):
+        return "ton"
+    if value in ("ч", "час", "часа", "часов") or stem.startswith("час"):
+        return "h"
+    if value in ("мин", "минута", "минуты", "минут") or stem.startswith("минут"):
+        return "min"
+    if value in ("с", "сек", "секунд", "секунды", "секунда") or stem.startswith("секунд"):
+        return "s"
+    return stem
+
+
+def _convert_unit_value(value_canon: str, from_unit: str, to_unit: str):
+    """Formal unit conversion for equivalent numeric expressions."""
+    from_unit = _canon_unit(from_unit)
+    to_unit = _canon_unit(to_unit)
+    if not from_unit or not to_unit or from_unit == to_unit:
+        return None
+    try:
+        from decimal import Decimal
+        val = Decimal(value_canon)
+        factors = {
+            ("km", "m"): Decimal(1000), ("m", "km"): Decimal("0.001"),
+            ("m", "cm"): Decimal(100), ("cm", "m"): Decimal("0.01"),
+            ("m", "mm"): Decimal(1000), ("mm", "m"): Decimal("0.001"),
+            ("km", "cm"): Decimal(100000), ("cm", "km"): Decimal("0.00001"),
+            ("cm", "mm"): Decimal(10), ("mm", "cm"): Decimal("0.1"),
+            ("kg", "g"): Decimal(1000), ("g", "kg"): Decimal("0.001"),
+            ("ton", "kg"): Decimal(1000), ("kg", "ton"): Decimal("0.001"),
+            ("ton", "g"): Decimal(1000000), ("g", "ton"): Decimal("0.000001"),
+            ("h", "min"): Decimal(60), ("min", "h"): Decimal(60) ** -1,
+            ("min", "s"): Decimal(60), ("s", "min"): Decimal(60) ** -1,
+            ("h", "s"): Decimal(3600), ("s", "h"): Decimal(3600) ** -1,
+        }
+        factor = factors.get((from_unit, to_unit))
+        if factor is None:
+            return None
+        return val * factor
+    except Exception:
+        return None
+
+
+def _number_is_bound(raw: str, allowed, *, mention: dict | None = None,
+                     source_text: str = "", bindings=None) -> bool:
     canon = _canon_number(raw)
-    if canon in allowed:
+    mention_unit = _canon_unit(str((mention or {}).get("unit") or ""))
+    clause_tokens = set(_numeric_scope_tokens(source_text))
+    matched = []
+    for binding in (bindings or ()):
+        binding_unit = _canon_unit(binding.unit)
+        if binding.canon != canon:
+            if not (mention_unit and binding_unit and mention_unit != binding_unit):
+                continue
+            converted = _convert_unit_value(
+                binding.canon, binding_unit, mention_unit)
+            try:
+                from decimal import Decimal
+                if converted is None or abs(
+                        Decimal(canon) - converted) > Decimal("0.00001"):
+                    continue
+            except Exception:
+                continue
+            matched.append(binding)
+            continue
+        if binding.source in ("date", "part"):
+            matched.append(binding)
+            continue
+        if binding.source == "contract":
+            if mention_unit and binding_unit and mention_unit != binding_unit:
+                converted = _convert_unit_value(
+                    binding.canon, binding_unit, mention_unit)
+                try:
+                    from decimal import Decimal
+                    if converted is None or abs(
+                            Decimal(canon) - converted) > Decimal("0.00001"):
+                        continue
+                except Exception:
+                    continue
+            matched.append(binding)
+            continue
+        if binding.scope_tokens:
+            if not (clause_tokens & set(binding.scope_tokens)):
+                continue
+        if mention_unit and binding_unit and mention_unit != binding_unit:
+            converted = _convert_unit_value(
+                binding.canon, binding_unit, mention_unit)
+            try:
+                from decimal import Decimal
+                if converted is None or abs(
+                        Decimal(canon) - converted) > Decimal("0.00001"):
+                    continue
+            except Exception:
+                continue
+            matched.append(binding)
+            continue
+        matched.append(binding)
+    if matched:
         return True
+    # date components
     parts = [p for p in re.split(r"[./:-]", raw) if p.strip()]
     if len(parts) > 1:
-        return all(_canon_number(p) in allowed for p in parts)
+        for part in parts:
+            if not _number_is_bound(part, allowed, source_text=source_text,
+                                    bindings=bindings):
+                return False
+        return True
     return False
 
 
-def unvalidated_numbers(text, bindings) -> tuple[str, ...]:
-    """Числа текста, которых НЕТ в проверенном наборе (детерминированно)."""
-    allowed = frozenset(b.canon for b in (bindings or ()))
-    return tuple(raw for raw in number_tokens(text)
-                 if not _number_is_bound(raw, allowed))
+def unvalidated_numbers(text, bindings, *, claim_id: str | None = None
+                        ) -> tuple[str, ...]:
+    """Numbers in text that are not attested in the SPECIFIC claim/evidence
+    context (object/metric/unit/sign/period).  A global number set is not a
+    contract: a value from another subject cannot validate this statement."""
+    from services.factcheck_semantics import numeric_mentions
+    rows = tuple(bindings or ())
+    result: list[str] = []
+    for clause in _numeric_clauses(text):
+        for mention in numeric_mentions(clause):
+            raw = str(mention.get("raw") or "")
+            if not _number_is_bound(raw, None, mention=mention,
+                                    source_text=clause, bindings=rows):
+                if raw not in result:
+                    result.append(raw)
+    return tuple(result)
 
 
 def report_sources_from_text(*texts, limit: int = _NUMERIC_REPORT_SOURCES_CAP
@@ -3809,6 +4131,117 @@ class FactCheckService:
         # T-1907: DI ToolRouter (None → прежнее поведение без тулов).
         self.tool_router = tool_router
 
+    # ── P0-R05-FC: structured semantic contract (server IDs + LLM meaning) ──
+    async def analyze_factcheck_scope(
+        self, *, material_text: str, request_text: str = "",
+        context: str = "", attribution: str = "", source_type: str = "text",
+        private_chat: bool = False, material_date: str = "",
+        correlation_id: str | None = None,
+    ):
+        from services import factcheck_semantics as sem
+        return await sem.analyze_scope(
+            self.llm, material_text=material_text, request_text=request_text,
+            context=context, attribution=attribution,
+            source_type=source_type, private_chat=private_chat,
+            material_date=material_date, correlation_id=correlation_id)
+
+    async def assess_factcheck_evidence(
+        self, *, claims, documents, temporal_context=None,
+        material_text: str = "", request_text: str = "",
+        correlation_id: str | None = None,
+    ):
+        from services import factcheck_semantics as sem
+        return await sem.assess_claims(
+            self.llm, claims=claims, documents=documents,
+            temporal_context=temporal_context, material_text=material_text,
+            request_text=request_text, correlation_id=correlation_id)
+
+    async def verify_factcheck_writer(
+        self, *, final_text: str, claims, assessments=(),
+        evidence_rows=(), env_summary: str = "",
+        correlation_id: str | None = None, prior_defects=(),
+    ):
+        from services import factcheck_semantics as sem
+        return await sem.verify_writer_text(
+            self.llm, final_text=final_text, claims=claims,
+            assessments=assessments, evidence_rows=evidence_rows,
+            env_summary=env_summary, correlation_id=correlation_id,
+            prior_defects=prior_defects)
+
+    async def _verify_legacy_answer(self, text: str, *, retrieval,
+                                    target_text: str = "",
+                                    chat_id: int | None = None) -> str:
+        """Structured semantic check for legacy Writer text; never raw draft."""
+        claims = []
+        for cov in (getattr(retrieval, "claims", ()) or ()):
+            cl = getattr(cov, "claim", None)
+            if cl is not None:
+                claims.append(cl)
+        if not claims:
+            scope = getattr(retrieval, "semantic_scope", None)
+            claims = list(getattr(scope, "claims", ()) or ())
+        if not claims:
+            return text
+        assessments = []
+        for a in (getattr(retrieval, "assessments", ()) or ()):
+            if dataclasses.is_dataclass(a):
+                assessments.append(dataclasses.asdict(a))
+            elif isinstance(a, dict):
+                assessments.append(dict(a))
+        ev_rows = []
+        emap = getattr(retrieval, "evidence_map", None)
+        for ref in (getattr(emap, "refs", ()) or ()):
+            ev_rows.append({
+                "evidence_id": getattr(ref, "evidence_id", ""),
+                "url": getattr(ref, "url", None),
+                "support": str(getattr(ref, "support", "") or ""),
+                "opened": True,
+                "claim_part": (list(getattr(ref, "claims", ()) or ()) or None),
+                "relation": "",
+                "source_kind": getattr(ref, "source_kind", ""),
+                "published_at": getattr(ref, "published_at", None),
+            })
+        try:
+            vres = await self.verify_factcheck_writer(
+                final_text=text, claims=claims, assessments=assessments,
+                evidence_rows=ev_rows,
+                env_summary="legacy_single")
+            if vres is not None and vres.ok:
+                allowed_claims = {str(getattr(c, "claim_id", ""))
+                                  for c in claims}
+                allowed_ev = {str(r["evidence_id"]) for r in ev_rows}
+                foreign = False
+                for seg in vres.segments:
+                    if any(str(c) not in allowed_claims
+                           for c in (seg.get("claim_ids") or ())):
+                        foreign = True
+                    if any(str(e) not in allowed_ev
+                           for e in (seg.get("evidence_ids") or ())):
+                        foreign = True
+                if not foreign:
+                    return text
+        except Exception:
+            logger.warning("[factcheck] legacy writer verification failed",
+                           exc_info=True)
+        # Rejected draft is never published: emit only server-known verified
+        # claims with an explicit limitation.
+        from services.factcheck_planner import CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED
+        lines = []
+        for cov in (getattr(retrieval, "claims", ()) or ()):
+            cl = getattr(cov, "claim", None)
+            if cl is None:
+                continue
+            outcome = str(getattr(cov, "outcome", "") or "")
+            status = ("подтверждается" if outcome == CLAIM_OUTCOME_CONFIRMED
+                      else "опровергается" if outcome == CLAIM_OUTCOME_REFUTED
+                      else "надёжно не установлено")
+            lines.append(f"• {getattr(cl, 'text', '')} — {status}")
+        if not lines:
+            raise LLMBadResponseError("factcheck: unverified writer answer")
+        return ("Проверка по подтверждённым данным:\n" + "\n".join(lines)
+                + "\n\nОтвет writer не прошёл смысловую проверку; "
+                  "приведены только проверенные утверждения.")
+
     async def check_claim(
         self,
         target_text: str,
@@ -3817,6 +4250,7 @@ class FactCheckService:
         chat_id: int | None = None,
         chat_context: str | None = None,
         search_results: str | None = None,
+        retrieval=None,
     ) -> str:
         """MCA-17 (`factcheck.run`): терминал verify — success/failed +
         reason из словаря §17.2, затем делегация в пайплайн 10.22.
@@ -3833,7 +4267,8 @@ class FactCheckService:
             result = await self._check_claim_pipeline(
                 target_text, user_hint=user_hint,
                 forward_source=forward_source, chat_id=chat_id,
-                chat_context=chat_context, search_results=search_results)
+                chat_context=chat_context, search_results=search_results,
+                retrieval=retrieval)
         except AllSearchEnginesFailedException:
             _emit_factcheck("failed", level="WARN", chat_id=chat_id,
                             reason_code="provider_unavailable",
@@ -3852,6 +4287,12 @@ class FactCheckService:
             _emit_factcheck("failed", level="WARN", chat_id=chat_id,
                             duration_ms=duration_ms())
             raise
+        if retrieval is not None and str(result or "").strip() and (
+                getattr(retrieval, "semantic_scope", None) is not None
+                or getattr(retrieval, "assessments", ())):
+            result = await self._verify_legacy_answer(
+                result, retrieval=retrieval, target_text=target_text,
+                chat_id=chat_id)
         _emit_factcheck("success", chat_id=chat_id,
                         duration_ms=duration_ms())
         return result
@@ -3864,6 +4305,7 @@ class FactCheckService:
         chat_id: int | None = None,
         chat_context: str | None = None,
         search_results: str | None = None,
+        retrieval=None,
     ) -> str:
         """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
         Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
@@ -3884,10 +4326,18 @@ class FactCheckService:
         # persisted-значение канона проходит провенанс/вычистку legacy-речи.
         system_prompt = resolve_prompt("prompts.factcheck_system_prompt",
                                        FACTCHECK_SYSTEM_PROMPT)
-        if search_results is None:
+        # P0-R05-FC: non-empty search_results alone is not proof of a fresh
+        # provider call.  Reuse in-run retrieval only when it carries an actual
+        # provider trace (or an explicit safe query block); otherwise search.
+        verified_reuse = False
+        if retrieval is not None:
+            provider_calls = tuple(getattr(retrieval, "provider_calls", ()) or ())
+            if provider_calls or bool(getattr(retrieval, "search_blocked", False)):
+                verified_reuse = True
+        if verified_reuse:
+            results = str(getattr(retrieval, "search_text", "") or "")
+        elif search_results is None or True:
             results = await self.aggregator.search(target_text, max_symbols)
-        else:
-            results = str(search_results)
         if self.memory is not None and chat_id is not None:
             fire_and_forget(
                 self.memory.memorize_facts(chat_id, results, "search_fact"), "factcheck")
@@ -4326,6 +4776,24 @@ class FactCheckService:
         сервером до honest insufficient_evidence."""
         trace = stage_trace or tf.StageTrace()
         env = envelope
+        # P0-R05-FC: direct service calls also get the structured semantic
+        # scope and a real provider search (single decomposition path).
+        if getattr(env, "semantic_scope", None) is None \
+                and getattr(self, "llm", None) is not None \
+                and callable(getattr(self.llm, "generate", None)):
+            _scope = await self.analyze_factcheck_scope(
+                material_text=env.claim_text,
+                request_text=str(getattr(env, "request_text", "") or ""),
+                context=chat_context or "",
+                attribution=str((env.attribution or {}).get(
+                    "display_name", "") if isinstance(env.attribution, dict)
+                    else ""),
+                source_type=str(env.source_type or "text"),
+                private_chat=(int(env.chat_id) > 0
+                              if env.chat_id is not None else False),
+                correlation_id=run_id)
+            if _scope is not None:
+                env = dataclasses.replace(env, semantic_scope=_scope)
         trace.add("target_resolve", "success"
                   if env.target_tg_message_id is not None else "skipped")
         # origin/date_resolve: даты уже в envelope (каскад D5); unknown —
@@ -4342,7 +4810,85 @@ class FactCheckService:
         parts = tf.decompose_claim(env)
         trace.add("claim_decompose", "success")
         tf.stage_event("claim_decompose", "success", chat_id=env.chat_id)
+        # A retrieval passed without a current-run provider trace (or explicit
+        # safe-query block) is NOT proof of a fresh provider call: run the same
+        # semantic retrieval for this run instead of reusing search_text.
+        retrieval_verified = bool(
+            retrieval is not None and (
+                getattr(retrieval, "provider_calls", ())
+                or bool(getattr(retrieval, "search_blocked", False))))
+        if (retrieval is None or not retrieval_verified) \
+                and getattr(env, "semantic_scope", None) is not None \
+                and getattr(self, "aggregator", None) is not None:
+            from services import factcheck_planner as _fsp
+            _scope = env.semantic_scope
+            _units = _fsp.claim_units_from_semantic_scope(
+                _scope, request_text=str(getattr(env, "request_text", "") or ""))
+            _blocked = bool(getattr(_scope, "public_search_blocked", False))
+            _queries = []
+            _seen = set()
+            for _q in (getattr(_scope, "queries", ()) or ()):
+                _qt = str(getattr(_q, "text", "") or "").strip()
+                if not _qt or not bool(getattr(_q, "public_safe", True)):
+                    if _qt:
+                        _blocked = True
+                    continue
+                if _qt.casefold() in _seen:
+                    continue
+                _seen.add(_qt.casefold())
+                for _u in (_units or ()):
+                    _queries.append(_fsp.SearchQuery(
+                        text=_qt, intent=_fsp.INTENT_ENTITY_CHECK,
+                        claim_id=_u.claim_id))
+            if not _queries and not _blocked:
+                _blocked = True
+            _plan = _fsp.RetrievalPlan(
+                queries=tuple(_queries), needs_web=True,
+                needs_primary_fetch=True, claim_text=env.claim_text,
+                claims=tuple(_units), semantic_scope=_scope,
+                search_blocked=_blocked,
+                search_block_reason=str(getattr(_scope, "block_reason", "") or
+                                        ("semantic_queries_missing"
+                                         if _blocked else "")))
+            _assessor = None
+            if _units:
+                async def _direct_assessor(*, claims, documents,
+                                           temporal_context=None,
+                                           material_text="", request_text=""):
+                    return await self.assess_factcheck_evidence(
+                        claims=claims, documents=documents,
+                        temporal_context=temporal_context,
+                        material_text=material_text, request_text=request_text,
+                        correlation_id=run_id)
+                _assessor = _direct_assessor
+            try:
+                retrieval = await _fsp.run_retrieval(
+                    _plan, aggregator=self.aggregator,
+                    semantic_assessor=_assessor,
+                    temporal_context={
+                        "claim_period_from": env.claim_period_from,
+                        "claim_period_to": env.claim_period_to,
+                        "original_published_at": env.original_published_at,
+                        "repost_received_at": env.repost_received_at,
+                        "analysis_as_of": env.analysis_as_of,
+                        "requested_mode": env.requested_mode},
+                    material_text=env.claim_text,
+                    request_text=str(getattr(env, "request_text", "") or ""),
+                    correlation_id=run_id)
+            except Exception:
+                logger.warning("[factcheck] direct semantic retrieval failed",
+                               exc_info=True)
+                retrieval = None
 
+        retrieval_verified = bool(
+            retrieval is not None and (
+                getattr(retrieval, "provider_calls", ())
+                or bool(getattr(retrieval, "search_blocked", False))))
+        if retrieval is not None and not retrieval_verified:
+            # Cannot prove origin and fresh search unavailable/not applicable:
+            # do not reuse unverified search_text as if it were a fresh call.
+            if not getattr(retrieval, "search_blocked", False):
+                retrieval = None
         # temporal_search (D8/FC-UNIFY): выдача ЕДИНОГО retrieval-контура v2,
         # когда план выполнен оркестратором (один поиск на прогон); None →
         # внутренний fallback — теперь тоже СМЫСЛОВЫЕ запросы по частям
@@ -4362,19 +4908,51 @@ class FactCheckService:
             tf.stage_event("temporal_search", "success",
                            reason_code="unified_retrieval",
                            chat_id=env.chat_id)
+        elif retrieval is not None:
+            # Unified retrieval already owns this run: never start a second
+            # internal search (no duplicate provider call / no fake search).
+            results = ""
+            rstatus = str(getattr(retrieval, "search_status", "") or "")
+            if bool(getattr(retrieval, "search_blocked", False)):
+                search_reason = "temporal_search_blocked"
+                internal_failure_cause = "blocked_private_query"
+            elif rstatus == "provider_unavailable":
+                search_reason = "temporal_insufficient_evidence"
+                internal_failure_cause = "provider_error"
+            elif rstatus == "empty_results":
+                search_reason = "temporal_insufficient_evidence"
+                internal_failure_cause = "empty_results"
+            elif rstatus in ("source_unreadable", "source_extract_failed"):
+                search_reason = "temporal_insufficient_evidence"
+                internal_failure_cause = "source_unreadable"
+            elif rstatus in ("blocked_private_query",):
+                search_reason = "temporal_search_blocked"
+                internal_failure_cause = "blocked_private_query"
+            else:
+                search_reason = "temporal_insufficient_evidence"
+                internal_failure_cause = ""
+            trace.add("temporal_search",
+                      "success" if rstatus == "provider_ok" else "skipped",
+                      reason=search_reason)
+            tf.stage_event("temporal_search",
+                           "success" if rstatus == "provider_ok" else "skipped",
+                           reason_code=search_reason, chat_id=env.chat_id)
         else:
+            # Direct service calls without orchestrator retrieval: the
+            # temporal branch must use semantic queries if present; otherwise
+            # temporal search queries are formal-only.
             queries = tf.search_queries_for(parts, env)
             from services.search_aggregator import content_terms
             for q in queries:
                 try:
-                    if hasattr(self.aggregator, "search_relevant"):
-                        # FC-EVIDQ: нерелевантная выдача уровня → следующий
-                        # провайдер каскада (внутри агрегатора)
-                        chunk = await self.aggregator.search_relevant(
-                            q, 2500, relevance_terms=content_terms(q,
-                                                                   limit=10))
+                    # P0-R05-FC: no lexical overlap prefilter; provider
+                    # results go to the semantic model assessment.
+                    search_fn = getattr(self.aggregator, "search", None)
+                    if search_fn is not None:
+                        chunk = await search_fn(q, 2500)
                     else:
-                        chunk = await self.aggregator.search(q, 2500)
+                        chunk = await self.aggregator.search_relevant(
+                            q, 2500, relevance_terms=None)
                 except AllSearchEnginesFailedException as exc:
                     search_reason = "temporal_insufficient_evidence"
                     internal_failure_cause = str(
@@ -4427,17 +5005,26 @@ class FactCheckService:
                 # §3.3: выдержка связана с claim-частью, к которой привязана
                 # на retrieval-слое (иначе в хранинном evidence claim_part
                 # всегда null и связь «тезис ↔ источник» теряется).
-                claim_by_evidence = {
-                    str(getattr(ref, "evidence_id", "")): str(
-                        (getattr(ref, "claims", ()) or ("",))[0])
+                # Preserve ALL justified claim<->evidence links both ways
+                # (never only ref.claims[0]).
+                claims_by_evidence = {
+                    str(getattr(ref, "evidence_id", "")):
+                        tuple(str(c) for c in
+                              (getattr(ref, "claims", ()) or ()) if str(c))
                     for ref in retrieval_refs
                     if (getattr(ref, "claims", ()) or ())}
-                if claim_by_evidence:
-                    evidence = tuple(
-                        {**row, "claim_part": claim_by_evidence.get(
-                            str(row.get("evidence_id")))} if claim_by_evidence.get(
-                            str(row.get("evidence_id"))) else row
-                        for row in evidence)
+                if claims_by_evidence:
+                    def _with_links(row):
+                        eid = str(row.get("evidence_id"))
+                        cids = claims_by_evidence.get(eid)
+                        if not cids:
+                            return row
+                        claim_part = (cids[0] if len(cids) == 1
+                                      else json.dumps(list(cids),
+                                                      ensure_ascii=False))
+                        return {**row, "claim_part": claim_part,
+                                "claim_ids": list(cids)}
+                    evidence = tuple(_with_links(row) for row in evidence)
                     delivery = dataclasses.replace(delivery, rows=evidence)
         else:
             # Внутренний поиск ветки: строки без URL тоже не доказательство
@@ -4528,11 +5115,15 @@ class FactCheckService:
         claim_coverage = tuple(getattr(retrieval, "claims", ()) or ()) \
             if retrieval is not None else ()
 
+        semantic_assessments = tuple(
+            getattr(retrieval, "assessments", ()) or ()) if retrieval is not None else ()
+
         def _analyst_payload(delivery_obj: EvidenceDelivery) -> str:
             """Payload аналитика для конкретной порции evidence (route-aware)."""
             payload = self._temporal_user_payload(
                 env, parts, delivery_obj.rows, chat_context, analysis_context,
-                coverage=claim_coverage, delivery=delivery_obj)
+                coverage=claim_coverage, delivery=delivery_obj,
+                assessments=semantic_assessments)
             if _temporal_snap is not None:
                 payload = _cclock.append_time_block(
                     payload, _temporal_snap, phase=_cclock.PHASE_ANSWER)
@@ -4791,11 +5382,23 @@ class FactCheckService:
         # verbalize (D11/CA-20-13): стилизация ПОСЛЕ вердикта; даты/
         # оговорки — обязательная часть payload каждой стадии; все ветки
         # (включая fallback) получают один envelope.
+        verification_out: dict = {}
         verdict_text = await self._temporal_verbalize(
             env, verdict, fallback_used, correlation_id,
             retrieval_state=retrieval_state, coverage=claim_coverage,
             evidence=evidence, time_snap=_temporal_snap,
-            search_boundary=search_boundary)
+            search_boundary=search_boundary,
+            verification_out=verification_out)
+        if verification_out.get("blocks"):
+            _unc = dict(verdict.uncertainty or {})
+            _unc["verified_blocks"] = list(verification_out["blocks"])
+            verdict = dataclasses.replace(verdict, uncertainty=_unc)
+        elif verification_out.get("rejected"):
+            _unc = dict(verdict.uncertainty or {})
+            _unc["writer_verification_rejected"] = (
+                "ответ Writer не прошёл смысловую проверку — опубликованы "
+                "только проверенные утверждения")
+            verdict = dataclasses.replace(verdict, uncertainty=_unc)
         trace.add("verbalize", "success" if verdict_text else "skipped",
                   reason=None if verdict_text else "temporal_fallback_mode")
 
@@ -4812,16 +5415,36 @@ class FactCheckService:
             verdict=verdict, pipeline_run_id=correlation_id,
             delivery=delivery)
 
+        _provider_calls = tuple(
+            getattr(retrieval, "provider_calls", ()) or ()
+            if retrieval is not None else ())
+        _search_status = (str(getattr(retrieval, "search_status", "") or "")
+                          if retrieval is not None else "")
+        _trace_list = trace.as_list()
+        if _provider_calls or _search_status:
+            _trace_list.append({
+                "stage": "provider_calls", "outcome": "success"
+                if _search_status == "provider_ok" else _search_status or "unknown",
+                "search_status": _search_status,
+                "calls": [{
+                    "provider": str(c.get("provider") or ""),
+                    "outcome": str(c.get("outcome") or ""),
+                    "reason": str(c.get("reason") or ""),
+                    "query": str(c.get("query") or "")[:160],
+                } for c in _provider_calls if isinstance(c, dict)]})
         return tf.TemporalRunResult(
             envelope=env, verdict=verdict, verdict_text=verdict_text,
-            evidence_rows=evidence, stage_trace=trace.as_list(),
-            fallback_used=fallback_used, cache_hit=False)
+            evidence_rows=evidence, stage_trace=_trace_list,
+            fallback_used=fallback_used, cache_hit=False,
+            provider_calls=_provider_calls,
+            search_status=_search_status)
 
     def _temporal_user_payload(
         self, env: tf.TemporalClaimEnvelope, parts, evidence,
         chat_context: str | None, analysis_context: str = "",
         coverage=(),
         delivery: EvidenceDelivery | None = None,
+        assessments=(),
     ) -> str:
         """User-content вердиктной стадии: <claim> + <temporal_context>
         (даты/периоды/режим — серверные метаданные, D2) + <evidence> +
@@ -4899,6 +5522,18 @@ class FactCheckService:
         coverage_section = _claim_coverage_payload(coverage)
         if coverage_section:
             sections.append(coverage_section)
+        if assessments:
+            rows = []
+            for a in assessments:
+                if dataclasses.is_dataclass(a):
+                    rows.append(dataclasses.asdict(a))
+                elif isinstance(a, dict):
+                    rows.append(dict(a))
+            if rows:
+                sections.append(
+                    "<claim_passage_assessments>"
+                    + escape_xml_text(json.dumps(rows, ensure_ascii=False))
+                    + "</claim_passage_assessments>")
         if analysis_context:
             sections.append(analysis_context)
         if chat_context:
@@ -5004,6 +5639,7 @@ class FactCheckService:
         fallback_used: bool, correlation_id: str | None,
         *, retrieval_state: str | None = None, coverage=(), evidence=(),
         time_snap=None, search_boundary: str = "",
+        verification_out: dict | None = None,
     ) -> str:
         """Вербализатор (REUSE существующего контракта фактчека): verdict →
         текст с СОХРАНЕНИЕМ существенных дат/оговорок (SC-R3c). Любой сбой
@@ -5135,11 +5771,21 @@ class FactCheckService:
         # RLR R-03.4/R-06/§3.4: проверенный набор чисел — из структурного
         # payload'а, evidence этого прогона и дат envelope; уходит Writer'у
         # ЯВНО до генерации. Post-L2 numeric-правки здесь нет.
+        _contract_assertions = []
+        for _cov in (coverage or ()):
+            _cl = getattr(_cov, "claim", None)
+            _cid = str(getattr(_cl, "claim_id", "") or "")
+            for _a in (getattr(_cl, "numeric_assertions", ()) or ()):
+                if isinstance(_a, dict):
+                    _row = dict(_a)
+                    _row.setdefault("claim_id", _cid)
+                    _contract_assertions.append(_row)
         numeric_bindings = build_numeric_contract(
             claim_text=env.claim_text,
             writer_payload=json.dumps(payload, ensure_ascii=False),
             evidence_rows=evidence,
-            temporal_context=env)
+            temporal_context=env,
+            numeric_assertions=_contract_assertions)
         payload["numbers"] = numeric_contract_payload(numeric_bindings)
         situation = _RETRIEVAL_SITUATION.get(str(retrieval_state or ""))
         if situation:
@@ -5260,34 +5906,228 @@ class FactCheckService:
         out = strip_service_tokens(out)
         if not out:
             return ""
-        # RLR §3.4/§8: неподтверждённое число не публикуется и НЕ правится в
-        # готовой фразе — вместо пересказа идёт структурный отчёт проверки
-        # (тот же verdict-класс, те же источники).
-        unverified = unvalidated_numbers(out, numeric_bindings)
-        if unverified:
-            logger.warning(
-                "factcheck numeric | chat=%s | code=%s | unverified=%d | "
-                "action=structural_report", getattr(env, "chat_id", None),
-                NUMBER_UNVALIDATED, len(unverified))
-            # UR-26.4: структурный отчёт вместо вербализации — явный код
-            # решения (неподтверждённое число не правится молча).
-            _tpe.emit_stage(
-                _tpe.STAGE_FC_TEMPORAL_VERBALIZE, outcome="success",
-                chat_id=getattr(env, "chat_id", None),
-                correlation_id=correlation_id,
-                model=_tpe.llm_model(self.llm),
-                provider=_tpe.llm_provider(self.llm),
-                finish_reason="structural_report",
-                chars=len(out),
-                text_digest=_tpe.text_digest(out),
-                clock=_tpe.clock_meta_messages(messages, chat_id=_chat),
-                decision=("verbalize=structural_report:unverified_numbers=%d"
-                          ";server_time=%s"
-                          % (len(unverified),
-                             "snapshot" if time_snap is not None
-                             else "absent")))
-            return deterministic_temporal_report(
-                env, verdict, evidence=evidence, reason_code=retrieval_state)
+        # P0-R05-FC: unvalidated numbers are a concrete Writer defect (not a
+        # silent rewrite); returned to Writer for one repair within budget,
+        # otherwise only verified content is published.
+        # ── P0-R05-FC: structured final semantic check of the whole Writer
+        # answer (intro, ending, jokes, omissions) against verified claims.
+        # No regex/word filtering here; on defect return specific defect to
+        # Writer within the existing budget; never publish raw draft.
+        verify_fn = getattr(self, "verify_factcheck_writer", None)
+        accepted_blocks = None
+        if verify_fn is not None:
+            verify_claims = [cov.claim for cov in (coverage or ())
+                             if getattr(cov, "claim", None) is not None]
+            if not verify_claims:
+                verify_claims = list(tf.decompose_claim(env))
+            assessments = []
+            for cov in (coverage or ()):
+                for ev in (getattr(cov, "evidence", ()) or ()):
+                    assessments.append({
+                        "claim_id": getattr(ev, "claim_id", ""),
+                        "evidence_id": getattr(ev, "evidence_id", ""),
+                        "relation": getattr(ev, "role", ""),
+                        "rationale": getattr(ev, "note", ""),
+                        "quote": getattr(ev, "passage", ""),
+                        "url": getattr(ev, "url", None),
+                        "opened": bool(getattr(ev, "opened", False)),
+                    })
+            allowed_claim_ids = {str(getattr(c, "claim_id", ""))
+                                 for c in verify_claims}
+            allowed_ev_ids = {str(r.get("evidence_id") or "")
+                              for r in (evidence or ()) if isinstance(r, dict)}
+            env_summary = (
+                f"factual={verdict.factual_verdict}; "
+                f"temporal={verdict.temporal_status}; "
+                f"mode={env.requested_mode}; original_date="
+                f"{env.original_published_at}; search={retrieval_state or ''}")
+            prior_defects = ()
+            accepted_blocks = None
+            out_repaired = out
+            for attempt in range(2):
+                num_unverified = unvalidated_numbers(
+                    out_repaired, numeric_bindings)
+                num_defects = tuple({
+                    "span": str(val), "kind": "numeric",
+                    "detail": ("число " + str(val) + " не подтверждено "
+                               "контрактом конкретного утверждения"),
+                    "claim_id": None,
+                } for val in num_unverified)
+                if num_defects:
+                    logger.warning(
+                        "factcheck numeric | chat=%s | code=%s | "
+                        "unverified=%d | action=writer_defect",
+                        getattr(env, "chat_id", None), NUMBER_UNVALIDATED,
+                        len(num_defects))
+                    vres = None
+                    prior_defects = num_defects
+                    if attempt == 0:
+                        defect_note = (
+                            "<verification_defects>"
+                            + json.dumps(list(prior_defects),
+                                         ensure_ascii=False)
+                            + "</verification_defects>\nИсправь именно эти "
+                              "дефекты, сохрани живой авторский голос и не "
+                              "добавляй новых фактов.")
+                        repair_messages = list(messages) + [
+                            {"role": "assistant", "content": out_repaired},
+                            {"role": "user", "content": defect_note},
+                        ]
+                        try:
+                            raw2 = await self.llm.generate(
+                                repair_messages, module="factcheck",
+                                step="temporal_verbalize_repair",
+                                correlation_id=correlation_id,
+                                **task_call_kwargs("factcheck.verbalize"))
+                            out_repaired = cleanup_llm_text(
+                                strip_reasoning_tags(str(raw2 or ""))).strip()
+                            out_repaired = strip_service_tokens(out_repaired)
+                        except Exception:
+                            out_repaired = ""
+                        if out_repaired:
+                            continue
+                    break
+                try:
+                    vres = await verify_fn(
+                        final_text=out_repaired, claims=verify_claims,
+                        assessments=assessments, evidence_rows=evidence,
+                        env_summary=env_summary,
+                        correlation_id=correlation_id,
+                        prior_defects=prior_defects)
+                except Exception:
+                    logger.warning("[factcheck] writer semantic verify failed",
+                                   exc_info=True)
+                    vres = None
+                if vres is None:
+                    accepted_blocks = None
+                    out_repaired = ""
+                    break
+                # Validate IDs in segments; foreign IDs are rejected.
+                foreign = False
+                blocks = []
+                for seg in vres.segments:
+                    cids = [c for c in (seg.get("claim_ids") or ())
+                            if str(c) in allowed_claim_ids]
+                    eids = [e for e in (seg.get("evidence_ids") or ())
+                            if str(e) in allowed_ev_ids]
+                    if len(cids) != len(seg.get("claim_ids") or ()) or \
+                            len(eids) != len(seg.get("evidence_ids") or ()):
+                        foreign = True
+                    blocks.append({"text": str(seg.get("text") or ""),
+                                   "claim_ids": cids,
+                                   "evidence_ids": eids})
+                if not foreign and vres.ok and verify_claims and not any(
+                        blk.get("claim_ids") for blk in blocks):
+                    # An answer with factual claims but no claim bindings is
+                    # not accepted (missing mandatory bindings).
+                    foreign = True
+                if foreign:
+                    vres = None
+                    accepted_blocks = None
+                    out_repaired = ""
+                    break
+                if vres.ok:
+                    # URL registry: every URL in accepted Writer text must be
+                    # a current-run EvidenceMap URL; invented/foreign URLs
+                    # are a concrete defect returned to Writer.
+                    allowed_urls = {
+                        str(r.get("url")) for r in (evidence or ())
+                        if isinstance(r, dict) and r.get("url")}
+                    text_urls = re.findall(r"https?://[^\s<>'\"]+",
+                                           out_repaired)
+                    foreign_urls = [u.rstrip(".,;:!?)]}") for u in text_urls
+                                    if u.rstrip(".,;:!?)]}") not in allowed_urls]
+                    if foreign_urls:
+                        vres = type("V", (), {
+                            "ok": False, "segments": vres.segments,
+                            "defects": ({"span": foreign_urls[0],
+                                         "kind": "url",
+                                         "detail": "URL отсутствует в реестре доказательств текущего прогона",
+                                         "claim_id": None},)})()
+                    else:
+                      pass
+                if vres.ok:
+                    # Server maps missing evidence_ids deterministically from
+                    # verified claim->evidence links; reject cross-claim IDs.
+                    claim_ev_map = {}
+                    for _cov in (coverage or ()):
+                        _cl = getattr(_cov, "claim", None)
+                        _cid = str(getattr(_cl, "claim_id", "") or "")
+                        if _cid:
+                            claim_ev_map[_cid] = set(
+                                str(e.evidence_id) for e in
+                                (getattr(_cov, "evidence", ()) or ())
+                                if str(e.evidence_id) and
+                                str(e.role) in ("supports", "contradicts",
+                                                "qualifies"))
+                    normalized_blocks = []
+                    for blk in blocks:
+                        cids = list(blk.get("claim_ids") or ())
+                        allowed_ev = set()
+                        for cid in cids:
+                            allowed_ev |= claim_ev_map.get(str(cid), set())
+                        eids = list(blk.get("evidence_ids") or ())
+                        if cids:
+                            # evidence must be linked to cited claims; drop
+                            # unlinked foreign IDs
+                            eids = [e for e in eids if str(e) in allowed_ev]
+                            if not eids and allowed_ev:
+                                eids = sorted(allowed_ev)
+                        normalized_blocks.append({
+                            "text": blk["text"], "claim_ids": cids,
+                            "evidence_ids": eids})
+                    accepted_blocks = normalized_blocks
+                    break
+                prior_defects = tuple(vres.defects or (
+                    {"kind": "invalid", "detail": "answer rejected",
+                     "span": ""},))
+                if attempt == 0:
+                    defect_note = (
+                        "<verification_defects>"
+                        + json.dumps(list(prior_defects), ensure_ascii=False)
+                        + "</verification_defects>\nТвою проверку отклонили: "
+                          "исправь именно эти дефекты, сохрани живой "
+                          "авторский голос и не добавляй новых фактов.")
+                    repair_messages = list(messages) + [
+                        {"role": "assistant", "content": out_repaired},
+                        {"role": "user", "content": defect_note},
+                    ]
+                    try:
+                        raw2 = await self.llm.generate(
+                            repair_messages, module="factcheck",
+                            step="temporal_verbalize_repair",
+                            correlation_id=correlation_id,
+                            **task_call_kwargs("factcheck.verbalize"))
+                        out_repaired = cleanup_llm_text(
+                            strip_reasoning_tags(str(raw2 or ""))).strip()
+                        out_repaired = strip_service_tokens(out_repaired)
+                    except Exception:
+                        out_repaired = ""
+                    if not out_repaired:
+                        break
+                else:
+                    break
+            if accepted_blocks is None or not out_repaired:
+                # Honest failure: no raw draft publication; caller uses
+                # deterministic verified-only fallback.
+                logger.warning("[factcheck] writer answer rejected by semantic "
+                               "verification | chat=%s | action=verified_only",
+                               getattr(env, "chat_id", None))
+                if verification_out is not None:
+                    verification_out["rejected"] = True
+                _tpe.emit_stage(
+                    _tpe.STAGE_FC_TEMPORAL_VERBALIZE, outcome="error",
+                    chat_id=getattr(env, "chat_id", None),
+                    correlation_id=correlation_id,
+                    model=_tpe.llm_model(self.llm),
+                    provider=_tpe.llm_provider(self.llm),
+                    finish_reason="semantic_verification_rejected",
+                    clock=_tpe.clock_meta_messages(messages, chat_id=_chat),
+                    decision="writer=rejected;unverified_draft=blocked")
+                return ""
+            out = out_repaired
+            if verification_out is not None:
+                verification_out["blocks"] = accepted_blocks
         # UR-26.4: payload-событие вербализации — размер/digest текста,
         # маркер снапшота времени оценки (server_time из ChatClock), коды
         # ретраев. Даты публикации остаются отдельными полями вердикта.

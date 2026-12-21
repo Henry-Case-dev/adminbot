@@ -1,0 +1,62 @@
+{
+  "label": "controlled offline simulation (fake LLM/search/fetch boundaries; product orchestrator/service/planner/renderer real)",
+  "input": {
+    "claim": "Компания снизила выбросы на 10%.",
+    "search_query": "компания выбросы 10%",
+    "source_url": "https://news.example/eco",
+    "source_passage": "Компания снизила выбросы на 10%."
+  },
+  "model_route": [
+    "semantic_scope_analyze",
+    "semantic_assess_evidence",
+    "temporal_verdict",
+    "temporal_validator",
+    "temporal_verbalize",
+    "temporal_verbalize_repair",
+    "semantic_verify_writer"
+  ],
+  "provider_calls": [
+    {
+      "query": "компания выбросы 10%",
+      "aggregator": "controlled"
+    }
+  ],
+  "writer_before": "ВЕРДИКТ (JSON):\n{\"verdict\": \"утверждение подтверждается доступными данными\", \"freshness\": \"данные актуальны\", \"caveats\": [\"дата публикации оригинала не определена — временная оценка ограничена\"], \"par",
+  "verification_blocks": [
+    "c1"
+  ],
+  "delivered_text": "Подтверждается\n\nКомпания снизила выбросы на 10% — news.example — пересказ.",
+  "outcome": "verdict",
+  "db_evidence": [
+    {
+      "evidence_id": "ev-1",
+      "claim_part": "c1",
+      "url": "https://news.example/eco",
+      "support": "Компания снизила выбросы на 10%.",
+      "source_ref": null,
+      "published_at": null,
+      "published_at_source": "date_parse_failed",
+      "date_parse_status": "failed",
+      "retrieved_at": 1797833040,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "publication_kind": "secondary_report",
+      "publication_kind_basis": "default:secondary_report",
+      "claim_valid_from": null,
+      "claim_valid_to": null,
+      "original_posted_at": null,
+      "timezone": "",
+      "timestamp_source": "",
+      "timestamp_confidence": "unknown",
+      "unverified_media": false,
+      "raw_search_text": false,
+      "opened": true,
+      "strength": "direct",
+      "claim_ids": [
+        "c1"
+      ],
+      "date_parse_reason": "date_parse_failed"
+    }
+  ]
+}

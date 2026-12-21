@@ -1,0 +1,274 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...............F..F..................................................... [  5%]
+.....................FFFFFFFFFF..F.F........F.......FF..FFFFFFFFF.FF.F.. [ 11%]
+.FF..................................................................... [ 16%]
+................................................................FFFF.... [ 22%]
+........................F..F..F.....FFFFF...FF..FF..FF..........F...FF.. [ 28%]
+........F..FFFFFFFFFFFFFFFF...FF....F..FFF........................F..... [ 33%]
+...............FF.........FF...FF....FFFF...F........................... [ 39%]
+....................F........................F.......................... [ 44%]
+.........................FF.FF.FFF...F...............F.............FF..F [ 50%]
+....FFFFFFFFF..Fsssssss...................FFFFFFF..F.FFFF........F...... [ 56%]
+....F................................................F.........F........ [ 61%]
+....FF....FFFF.FFFFFFFFFF...FFFFFFFFFFFFFFFFF.......FFF................. [ 67%]
+.........................................FFFF..FFFFFFF...F.......F...... [ 73%]
+........................................................................ [ 78%]
+.....F...FF......FF.FF..........FF..FF.....F.FFFF.FFF..F.....FF.FF....FF [ 84%]
+.FFFF...FFFFFFFFFFFFF.FFF.FFF.........................FF.FFF.FFF........ [ 89%]
+................FFF..................................................... [ 95%]
+.........F........................F.......................               [100%]
+WARNING: closed 12 leaked aiosqlite connection(s)
+
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_factcheck_attribution_cfg06.py::TestOrchestratorAttribution::test_found_thesis_checked_and_chat_evidence
+FAILED tests/test_factcheck_attribution_cfg06.py::TestOrchestratorAttribution::test_participant_name_in_claim_reaches_provider
+FAILED tests/test_factcheck_evidence_delivery.py::test_evidence_over_8000_reaches_analyst_and_validator
+FAILED tests/test_factcheck_evidence_delivery.py::test_no_hidden_row_cap_20
+FAILED tests/test_factcheck_evidence_delivery.py::test_capacity_resolver_called_with_actual_route
+FAILED tests/test_factcheck_evidence_delivery.py::test_real_capacity_budget_limits_portion_and_keeps_remainder
+FAILED tests/test_factcheck_evidence_delivery.py::test_capacity_unknown_degrades_honestly
+FAILED tests/test_factcheck_evidence_delivery.py::test_fallback_route_recomposes_payload_to_its_capacity
+FAILED tests/test_factcheck_evidence_delivery.py::test_budget_stopped_search_forbids_absence_conclusion
+FAILED tests/test_factcheck_evidence_delivery.py::test_no_budget_note_on_complete_search
+FAILED tests/test_factcheck_evidence_delivery.py::test_provenance_and_social_source_not_blocked
+FAILED tests/test_factcheck_evidence_delivery.py::test_tiny_share_route_still_marks_remainder
+FAILED tests/test_factcheck_fc_r1_fix.py::TestSemanticQueries::test_vaping_plan_queries_by_meaning_not_raw_slice
+FAILED tests/test_factcheck_fc_r1_fix.py::TestSemanticQueries::test_search_queries_for_semantic_fallback
+FAILED tests/test_factcheck_fc_r1_fix.py::TestSourceClassification::test_run_retrieval_ranks_and_fetches_primary
+FAILED tests/test_factcheck_fc_r1_fix.py::TestVapingReplayOffline::test_validator_downgrade_yields_honest_insufficient
+FAILED tests/test_factcheck_fc_r1_fix.py::TestVapingReplayOffline::test_all_supported_parts_with_agreeing_validator_is_supported
+FAILED tests/test_factcheck_fc_r1_fix.py::TestVapingReplayOffline::test_refuted_part_reported_not_hidden
+FAILED tests/test_factcheck_fc_r1_fix.py::TestVapingReplayOffline::test_empty_search_stays_honest_insufficient
+FAILED tests/test_factcheck_finalization.py::test_whole_message_is_the_subject_without_duplication
+FAILED tests/test_factcheck_finalization.py::test_related_part_question_sees_material_and_request
+FAILED tests/test_factcheck_finalization.py::test_budget_interruption_keeps_evidence_and_splits_honestly
+FAILED tests/test_factcheck_finalization.py::test_verbalizer_receives_partial_inventory_not_limit_stub
+FAILED tests/test_factcheck_finalization.py::test_technical_part_is_not_reported_as_no_data
+FAILED tests/test_factcheck_finalization.py::test_empty_research_still_reports_the_technical_cause
+FAILED tests/test_factcheck_finalization.py::test_service_enums_ids_and_ocr_context_never_reach_the_user
+FAILED tests/test_factcheck_finalization.py::test_unclosed_service_container_content_removed
+FAILED tests/test_factcheck_finalization.py::test_service_container_only_is_not_published_as_the_answer
+FAILED tests/test_factcheck_finalization.py::test_service_only_answer_is_not_published_as_the_answer
+FAILED tests/test_factcheck_finalization.py::test_short_fact_gets_short_answer_and_long_publication_is_not_capped
+FAILED tests/test_factcheck_finalization.py::test_no_third_llm_stage_or_editor_and_voice_canon_bytes_kept
+FAILED tests/test_factcheck_orchestrator_cfg06.py::TestFlagAndParity::test_v2_implies_wide_context_and_gate
+FAILED tests/test_factcheck_orchestrator_cfg06.py::TestRoutes::test_legacy_branch_same_call_args_as_prod
+FAILED tests/test_factcheck_orchestrator_cfg06.py::TestRoutes::test_legacy_run_no_verdict_cache_write
+FAILED tests/test_factcheck_orchestrator_cfg06.py::TestRoutes::test_envelope_branch_fresh_run_and_links
+FAILED tests/test_factcheck_p0_fc.py::TestFC03SecondarySources::test_primary_unavailable_keeps_secondary
+FAILED tests/test_factcheck_p0_fc.py::TestFC05Budget::test_budget_exhausted_marks_outcome
+FAILED tests/test_factcheck_p0_fc.py::TestFC07Partial::test_mixed_not_hidden_by_insufficient_title
+FAILED tests/test_factcheck_p0_fc.py::TestF1CascadeRealPath::test_retrieval_numbers_after_tavily_failure
+FAILED tests/test_factcheck_p0_fc.py::TestF2EnvelopeEvidencePath::test_url_less_retrieval_is_not_citable_not_parser_break
+FAILED tests/test_factcheck_p0_fc.py::TestF2EnvelopeEvidencePath::test_real_extract_failure_keeps_technical_headline
+FAILED tests/test_factcheck_p0_fc.py::TestF2EnvelopeEvidencePath::test_model_called_but_unbacked_positive_downgraded
+FAILED tests/test_factcheck_p0_fc.py::TestF3RepeatFreshRun::test_repeat_claim_runs_fresh_analysis
+FAILED tests/test_factcheck_p0_fc.py::TestF5NoContradictoryParts::test_positive_top_has_no_synthesized_contradiction
+FAILED tests/test_factcheck_p0_fc.py::TestF5NoContradictoryParts::test_insufficient_top_still_gets_parts
+FAILED tests/test_factcheck_p0_fc.py::TestFC05RealServicePath::test_budget_outcome_class_reason_and_headline
+FAILED tests/test_factcheck_p0_fc.py::TestFC05RealServicePath::test_deadline_reaches_delivered_message
+FAILED tests/test_factcheck_p0_fc.py::TestFC08RealVisionPath::test_end_to_end_caption_and_ocr_reach_search_and_analyst
+FAILED tests/test_factcheck_p0_fc.py::TestFC08RealVisionPath::test_orchestrator_reports_image_not_analyzed
+FAILED tests/test_factcheck_planner_cfg06.py::TestStructuredEvidence::test_execute_retrieval_consistent_map
+FAILED tests/test_factcheck_planner_cfg06.py::TestOrchestratorAnchor::test_legacy_branch_evidence_filled_args_parity
+FAILED tests/test_factcheck_planner_cfg06.py::TestOrchestratorAnchor::test_envelope_branch_unified_retrieval
+FAILED tests/test_factcheck_post_release_w1.py::TestClassifyRetrieval::test_rate_limited_run_reaches_public_text_as_technical
+FAILED tests/test_factcheck_post_release_w1.py::TestPlannerPartialAndCauses::test_first_down_second_works_evidence_used
+FAILED tests/test_factcheck_post_release_w1.py::TestPlannerPartialAndCauses::test_partial_evidence_kept_on_next_failure
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_all_providers_down_analyst_still_runs
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_chat_context_reaches_analyst
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_math_verdict_with_basis_stands
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_unbacked_positive_downgraded
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_invented_evidence_refs_filtered
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_contradiction_explained_not_uncertain
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_principle_vs_unverified_spec_separated
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_no_confirmation_is_not_technical_failure
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_technical_failure_keeps_honest_headline
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_substantive_verdict_no_technical_headline
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_no_results_state_not_called_down
+FAILED tests/test_factcheck_post_release_w1.py::TestEmptyEvidenceAnalysisContinues::test_empty_results_state_in_payload
+FAILED tests/test_factcheck_post_release_w1.py::TestVerbalization::test_no_analysis_short_limit_note
+FAILED tests/test_factcheck_post_release_w1.py::TestVerbalization::test_substantive_result_passes_through
+FAILED tests/test_factcheck_post_release_w1.py::TestVerdictCacheRemoved::test_repeat_claim_runs_fresh
+FAILED tests/test_factcheck_post_release_w1.py::TestVerdictCacheRemoved::test_old_error_not_served_after_recovery
+FAILED tests/test_factcheck_post_release_w1.py::TestNonBlockingDegradation::test_invalid_input_still_rejected
+FAILED tests/test_factcheck_post_release_w2.py::TestFC08AnalystDirective::test_directive_in_payload_with_evidence
+FAILED tests/test_factcheck_post_release_w2.py::TestFC08AnalystDirective::test_directive_in_payload_empty_evidence
+FAILED tests/test_factcheck_post_release_w2.py::TestFC08AnalystDirective::test_no_extra_llm_call_added
+FAILED tests/test_factcheck_renderer_cfg06.py::TestRenderStructure::test_part_bindings_are_fallback_only
+FAILED tests/test_factcheck_renderer_cfg06.py::TestStyleNoteLeakGone::test_payload_humanized_no_service_fields
+FAILED tests/test_factcheck_renderer_cfg06.py::TestStyleNoteLeakGone::test_payload_layout_bytes_snapshot
+FAILED tests/test_factcheck_resources.py::test_on_deadline_and_query_budget_are_applied
+FAILED tests/test_factcheck_resources.py::test_on_page_size_20_and_smaller_provider_results_used_as_is
+FAILED tests/test_factcheck_resources.py::test_off_removes_deadline_query_and_char_caps
+FAILED tests/test_factcheck_resources.py::test_off_has_no_product_deadline_even_when_queries_are_slow
+FAILED tests/test_factcheck_resources.py::test_off_saved_budget_does_not_enforce_end_to_end
+FAILED tests/test_factcheck_resources.py::test_normal_path_uses_plan_chat_limits_without_manual_args
+FAILED tests/test_factcheck_resources.py::test_stop_reason_sufficient_evidence_before_using_all_queries
+FAILED tests/test_factcheck_resources.py::test_stop_reason_no_progress_and_provider_failure_are_distinct
+FAILED tests/test_factcheck_resources.py::test_temporal_search_queries_off_and_explicit_compat
+FAILED tests/test_factcheck_subject_contract.py::TestMaterialAnchorInQuestionQuery::test_controlled_aggregator_irrelevant_pages_do_not_confirm_question
+FAILED tests/test_factcheck_subject_contract.py::TestStageConsistency::test_envelope_branch_checks_the_established_subject
+FAILED tests/test_factcheck_w6_cfg06.py::TestUnifiedRetrieval::test_one_search_per_run_and_args_parity
+FAILED tests/test_factcheck_w6_cfg06.py::TestUnifiedRetrieval::test_budget_deadline_honest_degradation
+FAILED tests/test_factcheck_w6_cfg06.py::TestEnvelopeFreshRunDelivery::test_stale_cache_entries_are_not_served
+FAILED tests/test_factcheck_w6_cfg06.py::TestEndToEndEgress::test_request_to_delivery_no_service_fields
+FAILED tests/test_factcheck_w7_acceptance_cfg06.py::TestCompositeCfg06B::test_s1_meaningful_with_sources
+FAILED tests/test_factcheck_w7_acceptance_cfg06.py::TestCompositeCfg06B::test_s2_meaningful_without_sources_honest_limit
+FAILED tests/test_factcheck_w7_acceptance_cfg06.py::TestCompositeCfg06B::test_s3_engines_down_honest_error
+FAILED tests/test_factcheck_w7_acceptance_cfg06.py::TestCompositeCfg06B::test_s7_fallback_legacy_error_honest
+FAILED tests/test_fc_backend_corrective.py::test_fc03_reddit_candidate_never_enters_citations
+FAILED tests/test_fc_backend_corrective.py::test_fc05_budget_deadline_is_technical_status
+FAILED tests/test_fc_backend_corrective.py::test_fc05_page_open_error_is_source_extract_status
+FAILED tests/test_fc_backend_corrective.py::test_fc03_candidate_metadata_stored
+FAILED tests/test_fc_trust_acceptance.py::test_s7_01_forwarded_calendar_plus_mironov_and_no_image
+FAILED tests/test_fc_trust_acceptance.py::test_s7_02_broken_ocr_flags_only_the_media_part
+FAILED tests/test_fc_trust_acceptance.py::test_s7_03_anchor_bridges_language_and_pack_alone_is_not_evidence
+FAILED tests/test_fc_trust_acceptance.py::test_s7_04_chat_participant_nickname_is_not_public_person
+FAILED tests/test_fc_trust_acceptance.py::test_s7_05_single_quality_source_suffices_and_copies_are_one_group
+FAILED tests/test_fc_trust_acceptance.py::test_s7_06_off_topic_and_testosterone_reddit_never_published
+FAILED tests/test_fc_trust_acceptance.py::test_s7_07_units_scale_and_causality_do_not_confirm
+FAILED tests/test_fc_trust_acceptance.py::test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real
+FAILED tests/test_fc_trust_acceptance.py::test_s7_09_refinement_cascade_technical_dates_logic
+FAILED tests/test_fc_trust_acceptance.py::test_s7_12_concurrency_injection_and_mutation
+FAILED tests/test_fc_trust_fct221_corrective.py::test_real_planner_evidence_carries_passage_and_empty_note
+FAILED tests/test_fc_trust_fct221_corrective.py::test_invented_quote_is_not_proof_on_real_path
+FAILED tests/test_fc_trust_fct221_corrective.py::test_verbatim_quote_binds_supported_part_on_real_path
+FAILED tests/test_fc_trust_fct221_corrective.py::test_positive_part_without_any_quote_is_downgraded_on_real_path
+FAILED tests/test_fc_trust_fct221_corrective.py::test_synthesized_part_is_not_unconditionally_supported
+FAILED tests/test_fc_trust_fct221_corrective.py::test_synthesized_snippet_only_part_is_downgraded_single_claim
+FAILED tests/test_fc_trust_fct221_corrective.py::test_synthesized_snippet_only_part_is_downgraded_multi_claim
+FAILED tests/test_fc_trust_fct221_corrective.py::test_structural_refs_still_back_positive
+FAILED tests/test_fc_trust_fct221_r3_top_refuted.py::test_unopened_snippet_refuted_top_is_honest_insufficient
+FAILED tests/test_fc_trust_fct221_r3_top_refuted.py::test_opened_contradiction_keeps_refuted_top
+FAILED tests/test_fc_trust_fct221_r3_top_refuted.py::test_supported_snippet_only_is_still_downgraded
+FAILED tests/test_fc_trust_fct221_r3_top_refuted.py::test_mixed_without_two_sided_parts_is_still_downgraded
+FAILED tests/test_fc_trust_fct221_r3_top_refuted.py::test_downgraded_refuted_part_has_gap_and_reason
+FAILED tests/test_fc_trust_relation_binding.py::TestYearConflict::test_planner_wrapper_passes_claim_timeframe
+FAILED tests/test_fc_trust_render.py::TestPartialStatus::test_partial_keeps_confirmed_part_when_body_empty
+FAILED tests/test_fc_trust_render.py::TestUnverifiedMediaPerPart::test_body_does_not_hide_part_caveat
+FAILED tests/test_fc_trust_retrieval.py::test_ticker_abbreviation_is_an_anchor
+FAILED tests/test_fc_trust_retrieval.py::test_word_overlap_only_pack_is_not_evidence_end_to_end
+FAILED tests/test_fc_trust_retrieval.py::test_stale_provider_date_drops_candidate
+FAILED tests/test_fc_trust_retrieval.py::test_claim_specific_passage_not_first_paragraph
+FAILED tests/test_fc_trust_retrieval.py::test_unmatched_document_is_marked_not_claim_passage
+FAILED tests/test_fc_trust_retrieval.py::test_fetched_page_reports_full_text_and_date_source
+FAILED tests/test_fc_trust_retrieval.py::test_gov_press_digest_is_not_original
+FAILED tests/test_fc_trust_retrieval.py::test_gov_own_statement_without_attribution_is_original
+FAILED tests/test_fc_trust_retrieval.py::test_secondary_without_markers_stays_unknown
+FAILED tests/test_fc_trust_retrieval.py::test_successful_fetch_does_not_upgrade_material_role
+FAILED tests/test_fc_trust_retrieval.py::test_copies_share_independence_group
+FAILED tests/test_fc_trust_retrieval.py::test_one_quality_primary_suffices_and_copies_are_not_independent
+FAILED tests/test_fc_trust_retrieval.py::test_rejected_candidate_absent_when_others_accepted
+FAILED tests/test_fc_trust_retrieval.py::test_off_topic_candidates_do_not_reach_model_or_evidence
+FAILED tests/test_fc_trust_retrieval.py::test_low_overlap_candidate_is_typed_non_evidence_section
+FAILED tests/test_fc_trust_retrieval.py::test_query_journal_has_claim_intent_purpose_and_outcome
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds0-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds1-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds2-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds3-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds4-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds5-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439]
+FAILED tests/test_fc_trust_retrieval.py::test_technical_attempt_outranks_irrelevant_attempt
+FAILED tests/test_fc_trust_retrieval.py::test_evidence_claim_keeps_content_status_despite_technical_attempt[False-rate_limit-evidence_insufficient_for_exact_number]
+FAILED tests/test_fc_trust_retrieval.py::test_evidence_claim_keeps_content_status_despite_technical_attempt[True-rate_limit-evidence_insufficient_for_exact_number]
+FAILED tests/test_fc_trust_retrieval.py::test_evidence_claim_keeps_content_status_despite_technical_attempt[False-timeout-evidence_insufficient_for_exact_number]
+FAILED tests/test_fc_trust_retrieval.py::test_evidence_claim_keeps_content_status_despite_technical_attempt[True-timeout-evidence_insufficient_for_exact_number]
+FAILED tests/test_fc_trust_retrieval.py::test_resource_limit_is_not_claim_not_searched
+FAILED tests/test_fc_trust_retrieval.py::test_claim_with_evidence_keeps_status_under_run_limit
+FAILED tests/test_fc_trust_retrieval.py::test_global_deadline_is_distinct_and_honest
+FAILED tests/test_fc_trust_retrieval.py::test_cancelled_run_is_reported_as_cancelled
+FAILED tests/test_fc_trust_retrieval.py::test_unreadable_source_is_counted_and_not_marked_opened
+FAILED tests/test_fc_trust_retrieval.py::test_source_unreadable_code_is_reachable
+FAILED tests/test_fc_trust_retrieval.py::test_assertion_type_comes_from_passage_not_claim
+FAILED tests/test_fc_trust_retrieval.py::test_displayable_relation_always_has_basis
+FAILED tests/test_fc_trust_retrieval.py::test_assertion_type_from_passage_in_pipeline
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_press_release_is_not_direct_support
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_interpretation_is_not_direct_support
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_official_primary_press_release_keeps_support
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_negative_control_without_non_direct_kinds
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_news_url_keeps_confirmed_outcome
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_opened_press_release_stays_qualifies
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_opened_official_press_release_stays_supports
+FAILED tests/test_fc_trust_s4_evidence.py::TestPublicationKind::test_as_dict_is_additive
+FAILED tests/test_fc_trust_s4_evidence.py::TestTimeFields::test_plan_carries_valid_period_and_original_posted_at
+FAILED tests/test_fc_trust_s4_evidence.py::TestTimeFields::test_unknown_dates_stay_unknown_never_now
+FAILED tests/test_fc_trust_s4_evidence.py::TestTimeFields::test_opened_page_fills_retrieved_at_and_high_confidence
+FAILED tests/test_fc_trust_s4_evidence.py::TestUnverifiedMediaPerPart::test_evidence_carries_flag_for_affected_part
+FAILED tests/test_fc_trust_s4_reliability.py::TestFCT1002ChatIsolation::test_roles_and_sources_do_not_mix_between_chats
+FAILED tests/test_fc_trust_verdict.py::TestFCT504EnvelopeDateParity::test_same_payload_with_and_without_date_keeps_evidence_logic
+FAILED tests/test_fc_trust_verdict.py::TestFCT1002ConcurrentChatsIsolation::test_two_chats_concurrently_do_not_share_evidence_or_parts
+FAILED tests/test_fc_trust_verdict.py::TestFCT315ChatRagIsTypedContext::test_rag_goes_into_typed_chat_context
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_boundaries_heading_paragraphs_and_non_claim_wrappers
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_acquittal_deduplicated_accusation_stays_separate
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_semantic_dedupe_preserves_negation_subject_modality_date
+FAILED tests/test_r05_fc_factcheck.py::TestR05Extraction::test_heading_paragraph_dedupe_checks_subjects_objects_polarity
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_long_period_queries_are_clean_and_do_not_leak_year
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_contradiction_requires_symmetric_strong_binding
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_reprints_share_independence_group_and_agency_role
+FAILED tests/test_r05_fc_factcheck.py::TestR05Retrieval::test_strong_conflict_triggers_retry_and_reports_discrepancy
+FAILED tests/test_r05_fc_factcheck.py::TestR05InterfaxFixture::test_default_excerpt_opens_full_paragraphs_for_each_claim
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_fixed_interfax_true_material_sent_with_link_and_chain
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_false_material_sent_as_refuted
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_mixed_material_sent_starts_with_established
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_irrelevant_refutation_downgraded_not_sent_as_refuted
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_two_reprints_count_once_independent
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_forward_date_not_mixed_with_message_date
+FAILED tests/test_r05_fc_factcheck.py::TestR05SentMessages::test_media_caption_checked_when_vision_failed_notice_once
+FAILED tests/test_r05_fc_factcheck.py::TestR05AdditionalAcceptance::test_sentence_year_and_relations_do_not_cross_boundaries
+FAILED tests/test_r05_fc_factcheck.py::TestR05AdditionalAcceptance::test_two_non_court_topics_build_queries_and_find_sources
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_interfax_full_post_sent_message_preserves_all_distinctions
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_writer_speculation_removed_and_link_adjacent_sent
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_normal_writer_sent_with_inline_link_no_bottom_duplicate
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_medical_inference_relation_not_sent_as_confirmed
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_causal_medical_inference_variants_not_confirmed
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_digit_start_sentence_split_preserves_adversarial_filtering
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_accusation_variants_not_sent_as_proven
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_accusation_not_proven_and_c2_gap_not_suppressed
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_benign_full_post_order_punctuation_preserved
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_long_writer_with_inline_link_chunks_without_breaking_html
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_envelope_decompose_reuses_planner_boundaries_and_keeps_tail
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_envelope_queries_combine_material_facets_not_hardcoded
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_opened_document_strips_scripts_nav_and_shares_paragraphs
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_real_envelope_sent_message_sources_guard_and_no_signatures
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_real_envelope_caption_fixture_sent_without_contradiction
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeLiveShape::test_real_envelope_prose_does_not_contradict_insufficient_bullet
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_ungrounded_lead_in_removed_in_any_position[first]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_ungrounded_lead_in_removed_in_any_position[middle]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_ungrounded_lead_in_removed_in_any_position[last]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_reorder_normalizes_empty_separator_and_keeps_grounded_lead_in
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_normal_grounded_lead_in_is_preserved
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_standalone_reaction_and_plain_signature_not_claims
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_shared_generic_term_does_not_ground_contradictory_lead_in[first]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_shared_generic_term_does_not_ground_contradictory_lead_in[middle]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_shared_generic_term_does_not_ground_contradictory_lead_in[last]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_standalone_reactions_excluded_at_all_positions_and_ask_preserves
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_passage_matcher_handles_paraphrase_inflection_and_anchors
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeRoundThreeResiduals::test_genuine_paraphrased_article_opens_while_unrelated_does_not
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestEvidenceRefsAllowlist::test_pipeline_allowlist_end_to_end
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestEvidenceRefsAllowlist::test_fallback_retry_refs_filtered_after_validator_failure
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestEvidenceRefsAllowlist::test_analyst_prompt_requires_ev_ids
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestBoundedUncertainty::test_unresolved_dates_marked_not_forced
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestBoundedUncertainty::test_known_dates_no_marker
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestRepostOriginalSeparation::test_run_record_keeps_both_dates
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestRepostOriginalSeparation::test_evidence_dates_persisted_with_parse_status
+FAILED tests/test_asap8_v6_p1_d10_temporal.py::TestPipelineResilience::test_verdict_reached_with_garbage_dates
+FAILED tests/test_mca20_temporal_round1044.py::TestDecomposition::test_search_queries_carry_temporal_constraints
+FAILED tests/test_mca20_temporal_round1044.py::TestNoFalseVerdicts::test_search_engines_down_gives_insufficient
+FAILED tests/test_mca20_temporal_round1044.py::TestNoFalseVerdicts::test_missing_source_not_proof_of_fake
+FAILED tests/factcheck_acceptance/test_s17_subject_acceptance.py::TestMaterialAnchorInQuestionQuery::test_controlled_aggregator_irrelevant_pages_do_not_confirm_question
+FAILED tests/factcheck_acceptance/test_s17_subject_acceptance.py::TestStageConsistency::test_envelope_branch_checks_the_established_subject
+238 failed, 1037 passed, 7 skipped, 2 warnings in 244.24s (0:04:04)

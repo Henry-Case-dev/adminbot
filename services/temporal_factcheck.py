@@ -211,6 +211,9 @@ class TemporalClaimEnvelope:
     form_request: str = ""
     #: Версия контракта предмета (диагностика совместимости).
     subject_version: str = ""
+    #: P0-R05-FC: единый структурированный разбор (server IDs) для planner,
+    #: envelope и main; temporal обогащает те же ClaimPart ID.
+    semantic_scope: object = None
 
     @property
     def origin_known(self) -> bool:
@@ -236,6 +239,14 @@ class ClaimPart:
     period_to: int | None = None
     precision: str | None = None
     numeric: dict | None = None       # REUSE mca-15: NumericClaim-совместимое
+    # P0-R05-FC: same server IDs as semantic scope claims; temporal enriches
+    # the same IDs (no second decomposition).
+    source_fragment_ids: tuple[str, ...] = ()
+    role: str = "fact"
+    attribution: str = ""
+    negation: bool | None = None
+    modality: str = "fact"
+    numeric_assertions: tuple[dict, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -248,6 +259,8 @@ class TemporalRunResult:
     stage_trace: tuple = ()
     fallback_used: bool = False
     cache_hit: bool = False
+    provider_calls: tuple = ()
+    search_status: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1060,21 +1073,49 @@ def _default_evaluated_period(envelope: TemporalClaimEnvelope) -> dict:
 _CLAIM_PARTS_PORTION = 32
 
 def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
-    """Детерминированная декомпозиция: ЕДИНЫЕ с FC-02 границы claim-частей.
+    """One decomposition shared by planner/temporal/main.
 
-    R05-FC (FC-02, live 2.58.375): envelope-ветка обязана использовать тот же
-    разбор, что planner/renderer: границы заголовка/абзаца/цитаты/подписи,
-    исключение реакций/emoji/подписи канала, смысловой dedupe и сохранение
-    исходных фрагментов. Прежний наивный split по ``[.!?;]`` склеивал
-    заголовок без точки с первым абзацем и проверял «Нет слов.»/«W — значит
-    White.» как тезисы.
-
-    Проверяемые числа — NumericClaim-совместимые словари (REUSE mca-15).
-    S14 §5.2/§6.6: 32 — размер ПОРЦИИ, а не потолок; хвост не удаляется.
+    When the server-validated semantic scope is attached to the envelope, its
+    claim IDs and texts are used verbatim (temporal only enriches the same IDs
+    with formal period/numeric metadata).  Without a semantic scope, formal
+    fragment boundaries are preserved losslessly (no semantic filtering).
     """
     text = envelope.claim_text or ""
     if not text.strip():
         return ()
+    parts: list[ClaimPart] = []
+    scope = getattr(envelope, "semantic_scope", None)
+    semantic_claims = tuple(getattr(scope, "claims", ()) or ()) if scope else ()
+    if semantic_claims:
+        for sc in semantic_claims:
+            chunk = str(getattr(sc, "text", "") or "").strip()
+            if not chunk:
+                continue
+            p_from, p_to, precision, _notes = _extract_claimed_period(
+                chunk, envelope.original_published_at)
+            if not precision and envelope.claim_period_from is not None:
+                p_from, p_to = envelope.claim_period_from, envelope.claim_period_to
+                precision = envelope.claim_period_precision
+            numeric = _extract_numeric_claim(chunk)
+            assertions = tuple(dict(x) for x in
+                               (getattr(sc, "numeric_assertions", ()) or ())
+                               if isinstance(x, dict))
+            parts.append(ClaimPart(
+                part_id=str(getattr(sc, "claim_id", "") or
+                            f"p{len(parts) + 1}"),
+                text=chunk,
+                period_from=p_from, period_to=p_to, precision=precision,
+                numeric=numeric,
+                source_fragment_ids=tuple(
+                    str(x) for x in (getattr(sc, "fragment_ids", ()) or ())),
+                role=str(getattr(sc, "role", "fact") or "fact"),
+                attribution=str(getattr(sc, "attribution", "") or ""),
+                negation=(getattr(sc, "negation", None)
+                          if isinstance(getattr(sc, "negation", None), bool)
+                          else None),
+                modality=str(getattr(sc, "modality", "fact") or "fact"),
+                numeric_assertions=assertions))
+        return tuple(parts)
     try:
         from services import factcheck_planner as _fsp
         fragments = _fsp._claim_unit_fragments(
@@ -1087,8 +1128,6 @@ def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
         logger.warning("[temporal] claim decomposition fallback", exc_info=True)
         raw_parts = []
     if not raw_parts:
-        # Аварийная деградация (планировщик недоступен/сломан): сохраняем
-        # границы абзацев/строк, а не склеиваем заголовок с абзацем.
         normalized = text.replace("\r\n", "\n").replace("\r", "\n")
         raw_parts = []
         for block in re.split(r"\n\s*\n+", normalized):
@@ -1099,7 +1138,6 @@ def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
                 sentence = sentence.strip()
                 if sentence:
                     raw_parts.append(sentence)
-    parts: list[ClaimPart] = []
     for start in range(0, len(raw_parts), _CLAIM_PARTS_PORTION):
         for offset, chunk in enumerate(
                 raw_parts[start:start + _CLAIM_PARTS_PORTION]):
@@ -1114,10 +1152,6 @@ def decompose_claim(envelope: TemporalClaimEnvelope) -> tuple[ClaimPart, ...]:
                 part_id=f"p{i + 1}", text=chunk,
                 period_from=p_from, period_to=p_to, precision=precision,
                 numeric=numeric))
-            if notes:
-                # Дата-ошибка извлечения ≠ дата-отсутствие (D15) — в uncertainty
-                # части на уровне вердикта попадает через envelope.date_uncertainty.
-                pass
     return tuple(parts)
 
 
@@ -1153,106 +1187,38 @@ _QUERY_ENTITY_RE = re.compile(
     r"(?<![.!?…]\s)(?<!^)\b[А-ЯЁA-Z][а-яёa-z]{3,}\b", re.UNICODE)
 
 
-def _query_entities(text: str, *, cap: int = 3) -> list[str]:
-    """Потенциальные именованные сущности части (детерминированно)."""
-    out: list[str] = []
-    for match in _QUERY_ENTITY_RE.finditer(str(text or "")):
-        token = match.group(0)
-        if token.lower() not in {t.lower() for t in out}:
-            out.append(token)
-        if len(out) >= cap:
-            break
-    return out
-
-
-def _numeric_tail(text: str) -> str:
-    """Первая числовая фраза части (для проверки чисел отдельным смыслом)."""
-    m = _NUM_RE.search(str(text or ""))
-    if m and any(ch.isdigit() for ch in m.group(0)):
-        return m.group(0).strip()
-    return ""
-
-
-def _semantic_query_text(text: str, *, limit: int = 200) -> str:
-    """Смысловая формулировка части: сущности + термины + числа."""
-    from services.search_aggregator import content_terms
-    terms = content_terms(text, limit=8)
-    ents = [e for e in _query_entities(text)
-            if e.lower() not in {t.lower() for t in terms}]
-    pieces = ents + terms
-    numeric = _numeric_tail(text)
-    if numeric:
-        pieces.append(numeric)
-    query = re.sub(r"\s{2,}", " ", " ".join(pieces)).strip()
-    return query[:limit].strip()
-
-
 def search_queries_for(parts: tuple[ClaimPart, ...],
                        envelope: TemporalClaimEnvelope,
                        *, max_queries: int | None = None,
                        limits=None) -> list[str]:
-    """Поисковые запросы temporal-поиска (D8/FC-SEMQUERY): по одному
-    смысловому запросу на самостоятельную часть (сущности/термины/числа
-    этой части), НЕ копия начала публикации. Годы заявленного периода
-    добавляются к первому запросу (временное ограничение D8 сохранено).
-    Деградация: пустые части → смысловая формулировка всего клейма.
+    """Search queries come ONLY from the structured semantic scope (LLM).
 
-    S14 §5.2/§6.4: при effective budgets OFF (`max_queries=None`, limits
-    budgets OFF) фиксированного cap нет — запрос строится на каждую часть.
-    При ON действует общий бюджет фактчека (заводской 64), а не прежний
-    скрытый «2 запроса на весь temporal-поиск».
-
-    FC-01.1/FC-02.2 (corrective 05.11.2026): служебные обёртки OCR/vision
-    вынесены из запросов (REUSE factcheck_planner.search_thesis_text)."""
-    try:
-        from services import factcheck_planner as _fcp
-        search_thesis_text = _fcp.search_thesis_text
-    except Exception:          # pragma: no cover — модуль не рвёт поиск
-        _fcp = None
-
-        def search_thesis_text(text: str) -> str:
-            return str(text or "")
-    if max_queries is None and limits is None and _fcp is not None:
-        try:
-            limits = _fcp.resolve_factcheck_limits_sync(
-                getattr(envelope, "chat_id", None))
-        except Exception:      # pragma: no cover — конфиг не рвёт поиск
-            limits = None
-    cap: int | None = None
-    if max_queries is not None:
-        cap = max(1, int(max_queries))
-    elif limits is not None and getattr(limits, "budgets_enabled", False) \
-            and getattr(limits, "total_queries", None):
-        cap = max(1, int(limits.total_queries))
-
+    No lexical query-composition heuristics: when no semantic queries are
+    available (or the model blocked a private/unsafe query), return empty and
+    let the caller record the honest search limitation.
+    """
+    scope = getattr(envelope, "semantic_scope", None)
+    if scope is None:
+        return []
+    if bool(getattr(scope, "public_search_blocked", False)):
+        return []
     queries: list[str] = []
     seen: set[str] = set()
-    years: list[int] = []
-    for p in parts:
-        for ts in (p.period_from, envelope.original_published_at):
-            if ts:
-                year = datetime.datetime.fromtimestamp(
-                    ts, datetime.timezone.utc).year
-                if year not in years:
-                    years.append(year)
-    years_str = " OR ".join(str(y) for y in years[:3]) if years else ""
-    for p in parts:
-        if cap is not None and len(queries) >= cap:
-            break
-        text = _semantic_query_text(search_thesis_text(p.text))
-        if not text:
+    for q in (getattr(scope, "queries", ()) or ()):
+        text = str(getattr(q, "text", "") or "").strip()
+        if not text or not bool(getattr(q, "public_safe", True)):
             continue
-        query = f"{text} {years_str}" if years_str and not queries else text
-        if query.lower() not in seen:
-            seen.add(query.lower())
-            queries.append(query)
-    if not queries:
-        base = (_semantic_query_text(
-                    search_thesis_text(envelope.claim_text))
-                or normalize_text(search_thesis_text(
-                    envelope.claim_text))[:200])
-        queries.append(f"{base} {years_str}" if years_str else base)
-    return queries[:cap] if cap is not None else queries
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        queries.append(text)
+        if max_queries is not None and len(queries) >= max(1, int(max_queries)):
+            break
+    if limits is not None and getattr(limits, "budgets_enabled", False) \
+            and getattr(limits, "total_queries", None):
+        queries = queries[:max(1, int(limits.total_queries))]
+    return queries
 
 
 # ── Промпт вердиктной стадии (data-only, без инструментов — CA-20-12) ───────
@@ -1736,7 +1702,9 @@ async def record_legacy_run(db, *, correlation_id: str | None,
                             verdict_text: str = "",
                             factual_verdict: str | None = None,
                             reason: str | None = None,
-                            scope: str = "global") -> str | None:
+                            scope: str = "global",
+                            provider_calls=(),
+                            search_status: str = "") -> str | None:
     """FCT-S6 U1: минимальная durable run-строка legacy-ветки.
 
     Legacy-путь не строит envelope, поэтому пишется только фактически
@@ -1759,7 +1727,19 @@ async def record_legacy_run(db, *, correlation_id: str | None,
             "source_type": "text" if claim_text else None,
             "factual_verdict": factual_verdict,
             "verdict_text": verdict_text,
-            "stage_trace": ({"stage": "verdict", "outcome": "success"},),
+            "stage_trace": (
+                {"stage": "verdict", "outcome": "success"},
+                *([{
+                    "stage": "provider_calls",
+                    "outcome": search_status or "unknown",
+                    "search_status": search_status,
+                    "calls": [{
+                        "provider": str(c.get("provider") or ""),
+                        "outcome": str(c.get("outcome") or ""),
+                        "reason": str(c.get("reason") or ""),
+                        "query": str(c.get("query") or "")[:160],
+                    } for c in provider_calls if isinstance(c, dict)],
+                }] if (provider_calls or search_status) else [])),
             "pipeline_version": "legacy_single",
             "reason": reason,
         })

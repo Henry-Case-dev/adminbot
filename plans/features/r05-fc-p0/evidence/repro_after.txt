@@ -1,0 +1,42 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+== §3.1 dash/tail fragments (after) ==
+['Вчера состоялось заседание.', 'AMD — производитель процессоров.', 'Проверка начнется в 2027 году.']
+['Мост открыли.', 'Работы завершены.', 'Мост закрыт.']
+- ['Вчера состоялось заседание.', 'AMD - производитель процессоров.', 'Проверка начнется в 2027 году.']
+— ['Вчера состоялось заседание.', 'AMD — производитель процессоров.', 'Проверка начнется в 2027 году.']
+– ['Вчера состоялось заседание.', 'AMD – производитель процессоров.', 'Проверка начнется в 2027 году.']
+ask tail: ['Вчера состоялось заседание.', 'Мост закрыт.', 'Проверь фразу «Мост закрыт.»']
+== §3.2 passage semantic decision (after) ==
+has _passage_matches_claim: False
+paraphrase assessment: support
+wrong metric assessment: no_relation
+== §3.3 numeric context (after) ==
+bindings: [('10', 'claim', '%', ('компани', 'снизи', 'выброс')), ('90', 'claim', '', ('завод', 'выпуст', 'автобус'))]
+emissions 90%: ('90',)
+emissions 10%: ()
+== §3.4 renderer negation/inversion/URL (after) ==
+draft: Мэр не подписал указ.
+Подтверждается
+
+• Мэр подписал указ. — подтверждается: https://e/a — пересказ
+• Присяжные оправдали женщину. — подтверждается: https://e/b — пересказ
+draft: Мэр подписал указ. Итог: мэр получил миллион долларов.
+Подтверждается
+
+• Мэр подписал указ. — подтверждается: https://e/a — пересказ
+• Присяжные оправдали женщину. — подтверждается: https://e/b — пересказ
+draft: Присяжные оправдали женщину. https://e/b https://e/a
+Подтверждается
+
+• Мэр подписал указ. — подтверждается: https://e/a — пересказ
+• Присяжные оправдали женщину. — подтверждается: https://e/b — пересказ
+== §3.5 invented middle/joke/final removed by verified-parts rendering (after) ==
+has _final_body_items: False
+Подтверждается
+
+• Мэр подписал указ. — подтверждается: https://e/a — пересказ
+• Присяжные оправдали женщину. — подтверждается: https://e/b — пересказ
+== removed semantic prefilter symbols ==
+services.factcheck_planner {'_passage_matches_claim': False, '_relevance_for': False, '_bound_role': False, '_looks_like_signature_block': False}
+services.factcheck_renderer {'_final_body_items': False, '_sentence_binding_index': False}

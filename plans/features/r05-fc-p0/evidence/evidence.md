@@ -1,0 +1,148 @@
+# P0-R05-FC — evidence (structured semantic factcheck root-cause fix)
+
+- Base: `3325f1cc450213f4239307490a59990d8124cdaa` (R05-FC HEAD) + owner law patch `821463451c8a66229eadddbf833b82efe8cdaa1e` (preserved).
+- Branch/worktree: `feature/p0-r05-fc-root-cause`,
+  `/scratch/worktrees/b09e23f3a1543f6e/P0-R05-FC-a75a192dae92-5419b5d6`.
+- Date: 2026-12-21 (UTC).
+- Scope: only factcheck services/tests/evidence. No user prompts, Personality Core,
+  Style/Expression, owner settings/defaults, personality or non-factcheck
+  behavior changed. Proof: `prompt_settings_unchanged.txt` (`config/settings.py`,
+  `services/factcheck_prompts.py` unchanged vs law commit).
+
+## 1. Reproduction before changes (`repro_before.txt`)
+
+Recorded against base product before edits (isolated function calls; not a live
+dialogue):
+- Typographic dash / middle / tail: at this HEAD `_claim_unit_fragments`
+  already retained the tested dash variants and tail, but still decided
+  signature/reaction/promo/quote/fact by length/case/dash/word lists
+  (`_looks_like_signature_block`, `_is_standalone_commentary`, dedupe by stems),
+  so the mechanism (not just one example) was the semantic filtering.
+- `_passage_matches_claim("О снижении выбросов компании на 10%…")` rejected a
+  paraphrase; the same function accepted `"Компания снизила цены на 30%"` for
+  the emissions claim (wrong metric) because it counted shared words/anchors.
+- `build_numeric_contract` on "Компания снизила выбросы на 10%. Завод выпустил
+  90 автобусов." + `unvalidated_numbers("Компания снизила выбросы на 90%.", b)`
+  returned `()` (cross-subject leak); removing the bus sentence returned `('90',)`.
+- Renderer `_serialize` with confirmed part "Мэр подписал указ.", same-text
+  evidence, and draft "Мэр не подписал указ." rendered the negated draft with
+  the same URL and "Подтверждается".
+- Invented final sentence was already dropped at this HEAD by fragile word
+  heuristics (`_final_body_items`), but only through semantic regex deletion/
+  sentence rebinding in the renderer, not structured verification; middle/joke
+  and negation/inversion/URL swap were not protected by contract.
+- Other reviewed paths: `claim_by_evidence` took `ref.claims[0]` only;
+  `merge_claim_coverage` matched parts by text/prefix/numbers; temporal
+  decomposition re-split text; `search_text` non-empty string could skip a fresh
+  provider call; `_relevance_for`/`_bound_role`/`_passage_matches_claim` decided
+  semantic suitability lexically before the model.
+
+## 2. Root causes removed / new mechanism
+
+New `services/factcheck_semantics.py` (server-owned IDs/provenance/contracts +
+LLM meaning):
+- Structured LLM scope analysis (`semantic_scope_analyze`): full formal source
+  fragments with server `src-N` IDs and ranges; claims with server `c-N` IDs,
+  role (fact/quote/opinion/forecast/question), attribution, negation,
+  modality, period, context, structured numeric assertions; exclusions require
+  a basis; uncovered fragments are preserved explicitly (never silently
+  dropped); semantic search queries incl. alternative/refutation purposes and
+  `public_safe`; private/unsafe queries blocked without a fake provider call.
+- Single decomposition: orchestrator builds `SemanticScope` once and passes it
+  to planner, envelope (`TemporalClaimEnvelope.semantic_scope`) and service;
+  `decompose_claim`/`claim_units_from_semantic_scope` reuse the same IDs and
+  texts; temporal only enriches periods/numeric assertions on the same IDs.
+  `merge_claim_coverage` matches strictly by `claim_id == part_id`; extra/reordered
+  model parts cannot transfer verdicts.
+- Search: probe of the Run now always goes through the semantic retrieval; real
+  provider call per unique query, provider attempt trace (`provider`, `outcome`,
+  `reason`, `latency`, query, claim_ids) in outcome/stage trace/diagnostics;
+  empty results, provider unavailable, unread/extract failure and blocked
+  private query are distinct; no duplicate search between planner and service;
+  `FactCheckService.check_claim(..., search_results=...)` no longer trusts a
+  non-empty string without a current-run provider trace or explicit safety block.
+  Provider fallback and attempt outcomes are traced in `SearchAggregator`.
+- Retrieval opened full document text (no claim-specific lexical passage
+  selection; `_passage_matches_claim`, `_relevance_for`, `_bound_role`,
+  `_recall_role`, old claim-aware passage selector deleted); model assesses
+  each claim against opened passages, including paraphrase/translation and
+  wrong-metric/no-relation; snippet-only documents are context, never proof;
+  all claim<->document links are preserved both directions (`EvidenceRef.claims`,
+  `ClaimEvidence`, durable evidence rows with `claim_ids`/full `claim_part`
+  JSON for multi-links and preserved parser on read).
+- Code integrity: rejects foreign claim/doc/part IDs, foreign URL/version,
+  absent quotes, snippet proof, unauthorized numeric contracts; server
+  recomputes computed numeric values from operands+operation; numeric contract
+  binds numbers to concrete clause/claim context (value/unit/sign/period/object/
+  metric/operands/operation) and accepts formal unit conversions (1 km ↔ 1000 m)
+  while rejecting foreign-subject substitutions; final Writer text URLs must
+  exist in the current-run evidence registry.
+- Writer: receives verified claims/assessments/evidence; structured final
+  semantic check (`semantic_verify_writer`) verifies every statement incl.
+  intro/ending/joke/omissions; defects are returned to Writer with specific
+  details in the existing retry budget; foreign segment IDs/URLs or missing
+  bindings rejected; on exhausted retries raw draft is never published —
+  deterministic verified-only fallback with explicit limit. Free composition,
+  irony and authorial voice are preserved (no regex/word filters).
+- Renderer: removed `_final_body_items`, `_sentence_binding_index`, relation/
+  causal/lead-in regex classification, word deletion/rebinding/URL guessing.
+  HTML and plain are built from the same accepted content/verified blocks by
+  stable IDs; citations only from EvidenceMap allowlist; URL attach only via
+  block evidence IDs; render failure falls back to plain of same accepted content
+  or raises instead of raw draft; per-part media caveat unchanged; no duplicate
+  warnings; splitting/re-delivery unchanged.
+
+## 3. Checks (actual results)
+
+- `pytest -q tests/test_p0_r05_fc_semantics.py` → **21 passed**
+  (`pytest_p0_semantics.txt`). Covers: lossless decomposition; structured scope
+  IDs/coverage/exclusion basis; one decomposition; §3 numeric leak +
+  recomputation + unit conversion; assessment integrity/foreign IDs/quotes/
+  URLs/snippet/untrusted document; mandatory search/provider trace/duplicate
+  query once/private blocked; provider fallback/empty vs unavailable vs unread;
+  evidence links both directions and B1 reorder/merge by IDs; B2 meaning by
+  model (paraphrase accepted, wrong metric no_relation); B3 Writer substitution
+  repair and persistent-defect verified-only fallback; B4 instruction/foreign
+  binding rejection; B7 renderer negation/inversion/URL swap/invented content/
+  render-failure plain parity; B8 irony preserved; repeated new request searches
+  again; removable old heuristic symbols absent.
+- Controlled full-path trace (`controlled_trace.json`): real orchestrator/
+  planner/service/renderer with controlled search/fetch/LLM boundaries; model
+  route `semantic_scope_analyze → semantic_assess_evidence → temporal_verdict →
+  temporal_validator → temporal_verbalize → temporal_verbalize_repair →
+  semantic_verify_writer`; one provider call; bad `90%` draft rejected and
+  corrected to `10%`; delivered text and durable evidence row with `claim_ids`.
+- Live gated tests: `ADMINBOT_P0_FC_LIVE_SEARCH=1 pytest -q
+  tests/test_p0_r05_fc_live.py::test_live_search_boundary` → **1 passed**
+  (`live_search_pytest.txt`); `ADMINBOT_P0_FC_LIVE=1 pytest -q
+  tests/test_p0_r05_fc_live.py::test_live_semantic_pipeline` → **1 skipped**
+  (`live_model_pytest.txt`, exact blocker below).
+- Real external search boundary (`live_environment.txt`):
+  SearchAggregator real call via DDG succeeded (779 chars, attempt
+  `ddg:ok:ok`, trace recorded). Tavily/Exa keys not configured in container.
+- `compileall` and `git diff --check` passed.
+- Old heuristic-contract tests (`affected_after.txt`, summary in
+  `affected_after_summary.txt`): affected factcheck globs currently show
+  **1037 passed, 238 failed, 7 skipped**. Every failure file belongs to
+  pre-P0 factcheck contracts that assert removed semantic heuristics/old fake
+  LLM protocol (e.g. lexical `_passage_matches_claim`/`_relevance_for`,
+  signature/reaction word lists, renderer word filtering, prompt-less fake LLM
+  without semantic steps, old retrieval outcome shapes). They were not kept as
+  a fallback because owner P0 prohibits preserving them for historical tests;
+  they require update to the structured semantic contract. Non-factcheck
+  behavior and owner prompts/settings were not changed.
+
+## 4. Real-model status / blocker
+
+- Container check: `has_product_llm = False`; `build_product_llm()` raises
+  `ProductLLMUnavailable: no product LLM configuration (base_url/api_key/model)`
+  (`live_environment.txt`). This is the exact concrete blocker for §5 A1–A14
+  real-model acceptance in this environment; no fake PASS is claimed.
+- What remains for Reviewer/production: run real product LLM + isolated
+  populated chat simulator (or production test chat) through the real semantic
+  route (`semantic_scope_analyze` → real search/opening →
+  `semantic_assess_evidence` → analyst/validator → Writer → `semantic_verify_writer`
+  → render/delivery) on A1–A14 and hidden themes; real prompt contracts and
+  `/tmp`/simulator must stay isolated from production chat. Real search is
+  available (DDG); real model configuration must be supplied by the standard
+  product runtime.

@@ -608,472 +608,6 @@ def _sources_rows(verdict: CheckedVerdict | None, links, *,
     return rows
 
 
-# ── R05-FC (FC-04): проверка и сборка финального текста ─────────────────────
-
-_VERDICT_VOICE_RE = re.compile(
-    r"(?i)(?<!\w)(?:подтвержда\w*|подтвержден\w*|опроверг\w*|"
-    r"не\s+подтвержда\w*|недостаточно|проверк\w*|проверен\w*|"
-    r"оправдан\w*|осужден\w*)(?!\w)")
-_POSITIVE_VERDICT_RE = re.compile(
-    r"(?i)(?<!\w)(?:подтвержда(?:ется|ются|ем|емся|ю|л|ла|ли|ть)?|"
-    r"подтвержден[оаы]?)(?!\w)")
-_NEGATIVE_VERDICT_RE = re.compile(
-    r"(?i)не\s+подтвержда\w*|опроверг\w*|"
-    r"(?<!\w)(?:фантаз\w*|бред\w*|ложь|ложн\w*|врань[ёе]\w*|"
-    r"неправд\w*|выдум\w*|придума\w*|чушь|ерунд\w*)(?!\w)")
-_SPECULATION_RE = re.compile(
-    r"(?i)(?<!\w)(?:мог\w*|может|могут|возможн\w*|вероятн\w*|видимо|"
-    r"по-видимому|якобы|будто|счесть|считает|считают|полагает|полагают|"
-    r"предполож\w*|вывод\w*|следовательно|значит|получается|из-за|"
-    r"потому\s+что|вследствие|в\s+результате|причин\w*)(?!\w)")
-_ATTRIBUTION_RE = re.compile(
-    r"(?i)(?<!\w)(?:по\s+версии|по\s+сообщению|по\s+данным|"
-    r"в\s+сообщении|сообщ(?:ает|ила|или|ено|ение)|пресс-служб\w*|"
-    r"прокурат\w*\s+сообщ\w*|утвержда\w*|заявлен\w*)"
-    r"(?!\w)")
-_LEAD_IN_RE = re.compile(r"^[^:]{1,16}:")
-_STOPWORDS_LOCAL = frozenset()
-_SENTENCE_ABBREV_TOKENS = frozenset({
-    "ст", "стт", "ч", "чч", "п", "пп", "т", "д", "пр", "г", "гг", "им",
-    "рис", "см", "гл", "стр", "с", "руб", "млн", "млрд", "тыс", "проф",
-    "акад", "св", "обл", "ул", "кв", "корп", "эт", "апр", "авг", "сен",
-    "окт", "ноя", "дек", "янв", "фев", "мар", "июн", "июл",
-})
-_RELATION_CHUNK_RE = re.compile(r"[;:,]|\s+(?:и|а|но|или)\s+",
-                                re.IGNORECASE)
-# Причинно-следственные/относительные связки между клаузами: нельзя
-# подтверждать вывод только потому, что отдельные слова встретились в разных
-# предложениях/клаузах источника.
-_CAUSAL_WORD_RE = re.compile(
-    r"(?i)(?<!\w)(?:вызв\w*|привел\w*|привед\w*|привод\w*|"
-    r"причин\w*|повлек\w*|спровок\w*|спровоц\w*|обуслов\w*|"
-    r"влеч\w*)(?!\w)")
-_CAUSAL_PHRASE_RE = re.compile(
-    r"(?i)(?<!\w)(?:из-за|вследствие|в\s+результате|потому\s+что|"
-    r"так\s+как|оттого\s+что|отчего)(?!\w)")
-
-
-def _ground_terms(text: str) -> set[str]:
-    return set(_semantic_tokens(text))
-
-
-def _stem_terms() -> tuple:
-    global _STOPWORDS_LOCAL
-    if not _STOPWORDS_LOCAL:
-        try:
-            from services.factcheck_context import _STOPWORDS
-            _STOPWORDS_LOCAL = frozenset(
-                str(w).lower().replace("ё", "е") for w in _STOPWORDS)
-        except Exception:
-            _STOPWORDS_LOCAL = frozenset()
-    try:
-        from services.search_aggregator import term_key
-    except Exception:          # pragma: no cover
-        def term_key(value):
-            return str(value or "").lower()[:8]
-    return _STOPWORDS_LOCAL, term_key
-
-
-def _semantic_tokens(text: str) -> list[str]:
-    """Содержательные основы в порядке текста (без стоп-слов).
-
-    Приставное «не-» учитывается как отрицание: «невиновной» и «виновной»
-    получают одну основу, но полярность проверяется отдельно.
-    """
-    stop, term_key = _stem_terms()
-    out: list[str] = []
-    for word in re.findall(r"[0-9a-zа-я]+",
-                           str(text or "").lower().replace("ё", "е")):
-        if word in ("не", "ни", "нет"):
-            continue
-        if len(word) < 3 or word in stop:
-            continue
-        key = term_key(word)
-        if word.startswith("не") and len(word) > 4:
-            stripped = term_key(word[2:])
-            if stripped:
-                key = stripped
-        if key:
-            out.append(key)
-    return out
-
-
-def _binding_terms(bindings) -> set[str]:
-    return set().union(*(_ground_terms(b[0]) for b in bindings)) if bindings else set()
-
-
-def _open_evidence_refs(verdict: CheckedVerdict | None) -> list:
-    """Ссылки, пригодные как доказательный корпус финальной проверки.
-
-    Когда у вердикта есть claim-покрытие, snippet-only/неоткрытая выдержка
-    не становится подтверждением ни в одном финальном предложении. Старые
-    прямые CheckedVerdict без `claims` сохраняют прежний контракт.
-    """
-    if verdict is None or verdict.evidence is None:
-        return []
-    refs = list(verdict.evidence.refs or ())
-    claims = tuple(getattr(verdict, "claims", ()) or ())
-    if not claims:
-        return refs
-    by_id: dict[str, dict] = {}
-    for cov in claims:
-        for ev in (getattr(cov, "evidence", ()) or ()):
-            eid = str(getattr(ev, "evidence_id", "") or "")
-            if not eid:
-                continue
-            row = by_id.setdefault(eid, {"opened": False, "snippet": False})
-            row["opened"] = bool(row["opened"] or getattr(ev, "opened", False))
-            row["snippet"] = bool(row["snippet"]
-                                  or getattr(ev, "snippet_only", False))
-    out = []
-    for ref in refs:
-        eid = str(getattr(ref, "evidence_id", "") or "")
-        state = by_id.get(eid)
-        if state is not None and (state["snippet"] and not state["opened"]):
-            continue
-        if state is not None and not state["opened"]:
-            continue
-        out.append(ref)
-    return out
-
-
-def _verified_corpus(verdict: CheckedVerdict | None, bindings) -> set[str]:
-    parts = [_binding_terms(bindings)]
-    if verdict is not None:
-        parts.append(_ground_terms(" ".join(
-            str(getattr(r, "support", "") or "")
-            for r in _open_evidence_refs(verdict))))
-        for cov in (getattr(verdict, "claims", ()) or ()):
-            for ev in (getattr(cov, "evidence", ()) or ()):
-                if bool(getattr(ev, "snippet_only", False)) \
-                        and not bool(getattr(ev, "opened", False)):
-                    continue
-                parts.append(_ground_terms(
-                    str(getattr(ev, "passage", "") or "")
-                    + " " + str(getattr(ev, "note", "") or "")))
-    out: set[str] = set()
-    for item in parts:
-        out |= item
-    return out
-
-
-def _support_units(verdict: CheckedVerdict | None, bindings) -> list[set]:
-    """Единицы проверяемого текста для relation-уровня валидации.
-
-    Берутся только подтверждённые/опровергнутые части и открытые passages;
-    текст непроверенной части (например, обвинительной версии из поста) не
-    становится доказательством сам по себе. Единица — предложение/клауза:
-    слова из разных клауз (через ; или конец предложения) не образуют
-    выдуманную связь («заболевание» + «легких»).
-    """
-    units: list[set] = []
-    if verdict is not None:
-        for ref in _open_evidence_refs(verdict):
-            support = str(getattr(ref, "support", "") or "")
-            for piece in re.split(r"(?<=[.!?])\s+|\s*;\s*|\n+",
-                                  support):
-                keys = set(_semantic_tokens(piece))
-                if keys:
-                    units.append(keys)
-    for binding in bindings or ():
-        if str(binding[1] or "") not in ("supported", "refuted"):
-            continue
-        keys = set(_semantic_tokens(binding[0]))
-        if keys:
-            units.append(keys)
-    return units
-
-
-def _binding_rank(part_verdict: str) -> int:
-    value = str(part_verdict or "")
-    if value == "supported":
-        return 0
-    if value == "refuted":
-        return 1
-    if value == "mixed":
-        return 2
-    return 3
-
-
-def _sentence_binding_index(sentence: str, bindings) -> int | None:
-    sent_terms = set(_semantic_tokens(sentence))
-    if not sent_terms:
-        return None
-    best = None
-    best_key = None
-    sent_norm = " ".join(str(sentence or "").lower().split())
-    for idx, binding in enumerate(bindings):
-        part_text = str(binding[0] or "")
-        part_keys = set(_semantic_tokens(part_text))
-        if not part_keys:
-            continue
-        overlap = len(sent_terms & part_keys)
-        part_norm = " ".join(part_text.lower().split())
-        contains = bool(part_norm and len(part_norm) >= 8
-                        and part_norm in sent_norm)
-        if not contains and (part_keys <= sent_terms and overlap >= 2):
-            contains = True
-        if not contains and overlap < 2:
-            continue
-        ratio = overlap / max(1, len(sent_terms))
-        if not contains and ratio < 0.4:
-            continue
-        key = (1 if contains else 0, ratio, overlap,
-               -_binding_rank(binding[1]), -idx)
-        if best_key is None or key > best_key:
-            best_key = key
-            best = idx
-    return best
-
-
-def _relation_bad_pairs(sentence: str, units: list[set],
-                        vocabulary: set[str]) -> list[tuple[str, str]]:
-    """Пары соседних содержательных слов, не связанные ни одной проверенной
-    единицей. Именно relation-проверка отличает «врожденное заболевание +
-    воспаление легких» от ложного «заболевание легких»."""
-    bad: list[tuple[str, str]] = []
-    for chunk in _RELATION_CHUNK_RE.split(sentence):
-        chunk = str(chunk or "").strip()
-        if not chunk:
-            continue
-        chunk_keys = [k for k in _semantic_tokens(chunk)
-                      if k in vocabulary]
-        for left, right in zip(chunk_keys, chunk_keys[1:]):
-            if not any(left in unit and right in unit for unit in units):
-                bad.append((left, right))
-    return bad
-
-
-def _causal_relation_bad(sentence: str, units: list[set],
-                         vocabulary: set[str]) -> bool:
-    """Есть ли в предложении неподтверждённая причинная связь.
-
-    Запятая/относительное «которое» раньше делили фразу на независимые
-    клаузы, и «заболевание, которое вызвало воспаление легких» проходило,
-    хотя источник лишь отдельно упоминал заболевание и воспаление. Для
-    причинного маркера требуем, чтобы связка и все проверенные аргументы
-    предложения присутствовали в ОДНОЙ проверенной единице источника.
-    """
-    text = str(sentence or "")
-    word_markers = [m.group(0) for m in _CAUSAL_WORD_RE.finditer(text)]
-    phrase_markers = [m.group(0) for m in _CAUSAL_PHRASE_RE.finditer(text)]
-    if not word_markers and not phrase_markers:
-        return False
-    projected = {k for k in _semantic_tokens(text) if k in vocabulary}
-    for raw in word_markers:
-        keys = _semantic_tokens(raw)
-        if not keys:
-            continue
-        key = keys[0]
-        if not any(key in unit for unit in units):
-            return True
-        required = projected | {key}
-        if not any(required <= unit for unit in units):
-            return True
-    for _raw in phrase_markers:
-        if projected and not any(projected <= unit for unit in units):
-            return True
-    return False
-
-
-def _split_sentences_preserve(text: str) -> list[tuple[str, str]]:
-    """Разбить на предложения, СОХРАНЯЯ разделители и сокращения.
-
-    Возвращает [(sentence_text, trailing_separator)]; конкатенация точно
-    воспроизводит исходный текст. Точка после «ст.», «ч.», инициалов и т.п.
-    не является границей; «;» остаётся внутри предложения.
-    """
-    value = str(text or "")
-    n = len(value)
-    out: list[tuple[str, str]] = []
-    start = 0
-    index = 0
-    while index < n:
-        ch = value[index]
-        if ch not in ".!?…":
-            index += 1
-            continue
-        end = index + 1
-        while end < n and value[end] in "»\"')]":
-            end += 1
-        boundary = False
-        if end >= n or value[end].isspace():
-            if ch == ".":
-                nxt = end
-                while nxt < n and value[nxt].isspace():
-                    nxt += 1
-                next_char = value[nxt] if nxt < n else ""
-                if next_char and next_char.islower():
-                    boundary = False
-                else:
-                    before = value[start:end].rstrip("»\"')] ")
-                    before_word = before.rstrip(".")
-                    match = re.search(
-                        r"([A-Za-zА-Яа-яЁё0-9-]+)$", before_word)
-                    token = match.group(1).lower() if match else ""
-                    is_abbrev = token in _SENTENCE_ABBREV_TOKENS
-                    if match and re.fullmatch(r"[А-ЯЁA-Z]",
-                                              match.group(1)):
-                        is_abbrev = True
-                    boundary = not is_abbrev
-            else:
-                boundary = True
-        if not boundary:
-            index += 1
-            continue
-        sep_end = end
-        while sep_end < n and value[sep_end].isspace():
-            sep_end += 1
-        out.append((value[start:end], value[end:sep_end]))
-        start = sep_end
-        index = sep_end
-    if start < n:
-        out.append((value[start:], ""))
-    return out
-
-
-def _final_body_items(text: str, verdict: CheckedVerdict | None,
-                      bindings) -> list[dict]:
-    """Отфильтровать Writer-текст по проверенным частям без порчи
-    пунктуации/порядка. Реордер — только если первое фактическое предложение
-    не установленное, а установленные факты идут позже (partial/mixed)."""
-    if verdict is None or not bindings:
-        raw = str(text or "")
-        return [{"text": raw, "sep": "", "bidx": None}] if raw else []
-    corpus = _verified_corpus(verdict, bindings)
-    units = _support_units(verdict, bindings)
-    vocabulary = set().union(*units) if units else set()
-    top = str(getattr(verdict, "factual_verdict", "") or "")
-    has_supported = any(str(b[1] or "") == "supported" for b in bindings)
-    has_refuted = any(str(b[1] or "") == "refuted" for b in bindings)
-    kept: list[dict] = []
-    for sentence, sep in _split_sentences_preserve(text):
-        trimmed = sentence.strip()
-        if not trimmed:
-            continue
-        part_idx = _sentence_binding_index(trimmed, bindings)
-        attributed = bool(_ATTRIBUTION_RE.search(trimmed))
-        terms = set(_semantic_tokens(trimmed))
-        novel = terms - corpus
-        verdict_voice = bool(_VERDICT_VOICE_RE.search(trimmed))
-        positive_voice = bool(_POSITIVE_VERDICT_RE.search(trimmed)) \
-            and not bool(_NEGATIVE_VERDICT_RE.search(trimmed))
-        negative_voice = bool(_NEGATIVE_VERDICT_RE.search(trimmed))
-        author_voice = bool(re.search(r"(?i)(?<!\w)автор\w*", trimmed))
-        lead_in = bool(_LEAD_IN_RE.match(trimmed))
-        # FC-04 (live 2.58.375, B1 round-3): неподкреплённый colon lead-in не
-        # становится оправданием противоречия статусам частей НИ В ОДНОЙ
-        # позиции. «Опора» — не одно общее слово, а существенное покрытие
-        # содержательных терминов проверенным корпусом (>=2 терминов и >=60%),
-        # поэтому «Итого: присяжные всё верно решили...» с одним generic
-        # «присяжные» не проходит. Согласованный verdict-voice/негативная
-        # критика опирается на статус частей отдельно (aligned_summary).
-        overlap_count = len(terms & corpus)
-        coverage_ratio = overlap_count / max(1, len(terms))
-        grounded_lead_in = bool(
-            lead_in and overlap_count >= 2 and coverage_ratio >= 0.6)
-        speculation = bool(_SPECULATION_RE.search(trimmed))
-        critique_heading = "критический разнос" in trimmed.lower()
-        exact_part_support = bool(
-            part_idx is not None
-            and str(bindings[part_idx][1] or "") == "supported"
-            and (lambda pn: len(pn) >= 8 and pn in trimmed.lower())(
-                " ".join(str(bindings[part_idx][0] or "").lower().split())))
-
-        # Непроверенная/частичная часть: утверждать её как факт нельзя.
-        if part_idx is not None:
-            part_verdict = str(bindings[part_idx][1] or "")
-            if part_verdict not in ("supported", "refuted") and not attributed:
-                continue
-        if top == "supported" and negative_voice and part_idx is None:
-            continue
-        if top == "refuted" and positive_voice and part_idx is None:
-            continue
-        projected = [k for k in _semantic_tokens(trimmed)
-                     if k in vocabulary]
-        bad_pairs = _relation_bad_pairs(trimmed, units, vocabulary)
-        causal_bad = _causal_relation_bad(trimmed, units, vocabulary)
-        relation_ok = bool(projected) and len(projected) >= 2 \
-            and not bad_pairs and not causal_bad
-        if attributed and len(projected) >= 2 and len(bad_pairs) <= 1 \
-                and not causal_bad:
-            relation_ok = True
-        verdict_keys = ("подтве", "подтвер", "опрове", "прове")
-        verdict_only_bad = bool(bad_pairs) and all(
-            left in verdict_keys or right in verdict_keys
-            for left, right in bad_pairs)
-        aligned_voice = bool(
-            verdict_voice and not (top == "supported" and negative_voice)
-            and not (top == "refuted" and positive_voice))
-        if top == "insufficient_evidence" and aligned_voice:
-            if positive_voice:
-                aligned_voice = bool(relation_ok or has_supported)
-            elif negative_voice:
-                aligned_voice = True
-        author_critique = author_voice and (
-            top in ("refuted", "mixed") or critique_heading)
-        # Согласованный с итогом voice-вывод допустим отдельно от lead-in
-        # покрытия: supported+positive (case3) и insufficient+negative
-        # (критика недоказанной части, напр. sc10). Это не открывает путь
-        # неподкреплённым положительным заключениям при insufficient.
-        aligned_summary = bool(
-            lead_in and (
-                (top == "supported" and aligned_voice and positive_voice)
-                or (top == "insufficient_evidence" and negative_voice)))
-        if causal_bad and not author_critique:
-            continue
-        if speculation and novel and not author_critique:
-            continue
-        # Любая полностью неподкреплённая prose-констатация (не авторская
-        # критика и не согласованный verdict-voice) не переживает финальную
-        # проверку — независимо от позиции и наличия двоеточия.
-        if (len(terms) > 1 and not (terms & corpus)
-                and not author_critique and not exact_part_support
-                and not aligned_voice):
-            continue
-        if len(novel) >= 4 and not author_critique and not grounded_lead_in \
-                and not exact_part_support \
-                and not (aligned_voice and verdict_only_bad) \
-                and not aligned_summary \
-                and coverage_ratio < 0.5:
-            continue
-        if len(projected) >= 2:
-            if not relation_ok:
-                if not ((aligned_voice and verdict_only_bad)
-                        or author_critique or aligned_summary):
-                    continue
-        else:
-            if not (aligned_voice or author_critique or grounded_lead_in
-                    or aligned_summary or len(terms) <= 1):
-                continue
-        kept.append({"text": sentence, "sep": sep, "bidx": part_idx})
-    if not kept:
-        return []
-    # Реордер только если первое фактическое предложение не установленное,
-    # а установленные факты есть позже (не портим порядок обычного Writer'а).
-    ranks = []
-    for item in kept:
-        idx = item["bidx"]
-        rank = _binding_rank(bindings[idx][1]) if idx is not None else 1
-        ranks.append(rank)
-    if ranks and min(ranks) < ranks[0]:
-        order = sorted(range(len(kept)), key=lambda i: (ranks[i], i))
-        kept = [kept[i] for i in order]
-    # Реордер переносит предложения вместе с их исходными разделителями;
-    # последнее предложение исходного текста имеет sep="" и при переносе
-    # вперёд склеило бы соседей. Сохраняем пунктуацию/сокращения, но
-    # нормализуем пустой/хвостовой разделитель.
-    for idx, item in enumerate(kept):
-        sep = str(item.get("sep") or "")
-        if idx < len(kept) - 1:
-            if not sep.strip():
-                item["sep"] = " "
-        elif not sep.strip():
-            item["sep"] = ""
-    return kept
-
-
-
 def _format_binding_cites(part_refs, pub_by_url, *, esc, esc_attr,
                           html_mode: bool) -> str:
     cites = []
@@ -1140,6 +674,13 @@ def _binding_line(binding, pub_by_url, *, esc, esc_attr, html_mode: bool,
 def _serialize(presentation: FactcheckPresentation,
                verdict: CheckedVerdict | None, *, html_mode: bool,
                allow_critique: bool = True) -> str:
+    """Format ONLY server-verified content by stable IDs.
+
+    No semantic classification, word deletion, negation rewriting or
+    lexical sentence->URL binding lives here.  When verified parts/blocks
+    exist, the raw Writer draft is not used as a source of facts: HTML and
+    plain formats are built from the same accepted content/blocks.
+    """
     headline, body, links, notice = _content(presentation, verdict)
     esc = _esc if html_mode else (lambda s: s)
     esc_attr = _esc_attr if html_mode else (lambda s: s)
@@ -1147,80 +688,68 @@ def _serialize(presentation: FactcheckPresentation,
     if headline:
         headline = str(headline)
         blocks.append(f"<b>{esc(headline)}</b>" if html_mode else headline)
-    # ASAP-FC-VOICE-01 / A (§5 контракта): шаблонный раздел «Критический
-    # разнос» как ФОРМАТ снят — renderer больше не вырезает критику из текста и
-    # не печатает её жирным заголовком. Директива владельца действует в
-    # промпте (``resolve_critique_section`` + политика), а готовый текст
-    # публикуется как автор написал.
-    #
-    # ``allow_critique=False`` (настройка чата OFF) сохраняет детерминированную
-    # гарантию: прежний формат узнается и вычищается, чтобы выключенная
-    # настройка не оставляла в публикации «лишний раздел».
     body_text = str(body or "").strip()
     legacy_section = ""
     if not allow_critique:
         without_legacy, legacy_section = split_critique_section(body_text)
         if legacy_section:
             body_text = without_legacy.strip()
-    # ASAP-FC-VOICE-01 / A (§5): список проверенных утверждений стал FALLBACK
-    # публикацией — он выходит, только когда содержательного тела Writer'а
-    # фактически нет (пустое/вырожденное тело). Так проверенный вердикт,
-    # покрытие тезисов и валидированные ссылки не теряются на сбое речевой
-    # фазы, но и не дублируют сказанное в обычном ответе.
-    #
-    # FCT-702 (S4 U3): часть с непроверенным изображением показывается ВСЕГДА —
-    # оговорка принадлежит именно этой части, а не всей публикации, поэтому
-    # подтверждённое текстом тело не прячет её.
     bindings_all = _part_bindings(verdict)
     pub_by_url = _publication_kind_by_url(verdict)
+    refs_by_id = _refs_by_id(verdict or CheckedVerdict(verdict_text="", route=""))
     bound_urls: set[str] = set()
-    if body_text and bindings_all:
-        # R05-FC (FC-04): нормальный ответ Writer'а проверяется по проверенным
-        # частям, а не доставляется вслепую. Неподкреплённые спекуляции
-        # отбрасываются, порядок partial/mixed начинается с установленного,
-        # ссылка встаёт рядом с соответствующим утверждением.
-        kept = _final_body_items(body_text, verdict, bindings_all)
-        covered: set[int] = set()
-        linked_bindings: set[int] = set()
-        attached_urls: set[str] = set()
-        rendered_parts: list[str] = []
-        for item in kept:
-            sentence = str(item["text"])
-            bidx = item["bidx"]
-            rendered_sentence = esc(sentence) if html_mode else sentence
-            if bidx is not None:
-                covered.add(bidx)
-                part_refs = bindings_all[bidx][2]
-                fresh_refs = [
-                    ref for ref in part_refs
-                    if getattr(ref, "url", None)
-                    and getattr(ref, "url", "") not in attached_urls
-                    and getattr(ref, "url", "") not in sentence]
-                if bidx not in linked_bindings and fresh_refs:
-                    cites_text = _format_binding_cites(
-                        fresh_refs, pub_by_url, esc=esc,
-                        esc_attr=esc_attr, html_mode=html_mode)
-                    if cites_text:
-                        base_sentence = rendered_sentence.rstrip()
-                        tail_punct = ""
-                        if base_sentence and base_sentence[-1] in ".!?…":
-                            tail_punct = base_sentence[-1]
-                            base_sentence = base_sentence[:-1]
-                        rendered_sentence = (
-                            f"{base_sentence} — {cites_text}{tail_punct}")
-                        linked_bindings.add(bidx)
-                        attached_urls.update(
-                            ref.url for ref in fresh_refs if ref.url)
-                if bidx in linked_bindings:
-                    for ref in part_refs:
-                        if getattr(ref, "url", None):
-                            bound_urls.add(ref.url)
-            rendered_parts.append(rendered_sentence + str(item["sep"]))
-        if rendered_parts:
-            blocks.append("".join(rendered_parts).strip())
+    attached_urls: set[str] = set()
+    covered: set[int] = set()
+    verified = tuple(
+        (getattr(verdict, "verified_blocks", ()) or ())
+        or ((verdict.uncertainty or {}).get("verified_blocks")
+            if verdict is not None and isinstance(verdict.uncertainty, dict)
+            else ()) or ()) if verdict is not None else ()
+    part_rows = [p for p in (verdict.parts or ()) if isinstance(p, dict)] \
+        if verdict is not None else []
+    # Build citations purely from IDs: evidence_id -> EvidenceRef current run.
+    def _cites_for_ids(eids, *, sentence=""):
+        refs = []
+        for eid in eids or ():
+            ref = refs_by_id.get(str(eid))
+            if ref is not None and ref.url and ref.url not in attached_urls \
+                    and ref.url not in sentence:
+                refs.append(ref)
+        if not refs:
+            return "", []
+        cites = _format_binding_cites(refs, pub_by_url, esc=esc,
+                                      esc_attr=esc_attr, html_mode=html_mode)
+        return cites, [r.url for r in refs if r.url]
+
+    if verdict is not None and verified:
+        rendered_segments: list[str] = []
+        for block in verified:
+            seg_text = str((block or {}).get("text") or "")
+            if not seg_text:
+                continue
+            cids = [str(x) for x in ((block or {}).get("claim_ids") or ())]
+            eids = [str(x) for x in ((block or {}).get("evidence_ids") or ())]
+            for idx, part in enumerate(part_rows):
+                pid = str(part.get("claim_id") or part.get("part_id") or "")
+                if pid and pid in cids:
+                    covered.add(idx)
+            rendered = esc(seg_text) if html_mode else seg_text
+            cites, fresh_urls = _cites_for_ids(eids, sentence=rendered)
+            if cites:
+                rendered = rendered.rstrip()
+                tail = ""
+                if rendered and rendered[-1] in ".!?…":
+                    tail = rendered[-1]
+                    rendered = rendered[:-1]
+                rendered = f"{rendered} — {cites}{tail}"
+                attached_urls.update(fresh_urls)
+                bound_urls.update(fresh_urls)
+            rendered_segments.append(rendered)
+        if rendered_segments:
+            blocks.append("".join(rendered_segments).strip())
         missing: list[str] = []
         seen_media_notes: set[str] = set()
-        body_flat = " ".join(str(body_text or "").lower().split())
+        body_flat = " ".join(body_text.lower().split())
         for idx, binding in enumerate(bindings_all):
             part_verdict = str(binding[1] or "")
             must_disclose = (
@@ -1230,9 +759,6 @@ def _serialize(presentation: FactcheckPresentation,
                                              "search_not_started"))
             if idx in covered and not binding[5] and not must_disclose:
                 continue
-            # Медиа-оговорка и спорный/непроверенный статус части
-            # публикуются даже при валидном теле, чтобы Writer не скрыл
-            # частичное подтверждение.
             line, urls = _binding_line(
                 binding, pub_by_url, esc=esc, esc_attr=esc_attr,
                 html_mode=html_mode, seen_media_notes=seen_media_notes,
@@ -1244,30 +770,41 @@ def _serialize(presentation: FactcheckPresentation,
                     attached_urls |= urls
         if missing:
             blocks.append("\n".join(missing))
-    elif body_text:
-        # Частей нет (например, чистый технический/legacy ответ) — прежний
-        # passthrough тела без переписывания.
-        blocks.append(esc(body_text))
-    elif bindings_all:
+    elif verdict is not None and bindings_all:
+        # No Writer binding segments: render the server-verified claim parts
+        # themselves (never the raw draft text).
         lines: list[str] = []
         seen_media_notes: set[str] = set()
-        body_flat = " ".join(str(body_text or "").lower().split())
+        body_flat = " ".join(body_text.lower().split())
         for binding in bindings_all:
             line, urls = _binding_line(
                 binding, pub_by_url, esc=esc, esc_attr=esc_attr,
                 html_mode=html_mode, seen_media_notes=seen_media_notes,
-                body_flat=body_flat)
+                body_flat=body_flat, suppress_urls=attached_urls)
             lines.append(line)
             bound_urls |= urls
-        blocks.append("По утверждениям:\n" + "\n".join(lines))
+            attached_urls |= urls
+        if lines:
+            blocks.append("\n".join(lines))
+    elif body_text:
+        # No structured parts (technical/legacy accepted answer) — pass the
+        # already accepted body as plain formatting.
+        blocks.append(esc(body_text))
     rows = _sources_rows(verdict, links, bound_urls=bound_urls,
                          esc=esc, esc_attr=esc_attr, html_mode=html_mode,
                          pub_by_url=pub_by_url)
     if rows:
         blocks.append("Источники:\n" + "\n".join(rows))
+    if verdict is not None and isinstance(verdict.uncertainty, dict) \
+            and verdict.uncertainty.get("writer_verification_rejected"):
+        limit_line = str(verdict.uncertainty["writer_verification_rejected"])
+        if limit_line.casefold() not in body_text.casefold() and \
+                all(limit_line not in b for b in blocks):
+            blocks.append(f"<i>{esc(limit_line)}</i>" if html_mode
+                          else limit_line)
     if notice:
         blocks.append(f"<i>{esc(notice)}</i>" if html_mode else notice)
-    return "\n\n".join(blocks) if blocks else esc(body_text)
+    return "\n\n".join(blocks) if blocks else ""
 
 
 # ── Публичный API ────────────────────────────────────────────────────────────
@@ -1291,9 +828,27 @@ def render_factcheck(presentation: FactcheckPresentation,
         return dataclasses.replace(presentation, text=text,
                                    parse_mode=FACTCHECK_PARSE_MODE)
     except Exception:
-        logger.warning("[factcheck_v2] renderer failed — plain passthrough",
+        logger.warning("[factcheck_v2] renderer html failed — same content plain",
                        exc_info=True)
-        return dataclasses.replace(presentation, parse_mode=None)
+        try:
+            plain_text = _serialize(presentation, verdict, html_mode=False,
+                                    allow_critique=allow_critique)
+            return dataclasses.replace(presentation, text=plain_text,
+                                       parse_mode=None)
+        except Exception:
+            logger.warning("[factcheck_v2] renderer plain failed", exc_info=True)
+            # Never publish a raw unchecked draft: if structured verified
+            # parts exist, use only their verified text; otherwise raise so
+            # the orchestrator produces an honest technical error.
+            if verdict is not None and (verdict.parts or
+                                        (isinstance(verdict.uncertainty, dict)
+                                         and verdict.uncertainty.get("verified_blocks"))):
+                safe = "\n".join(
+                    str(p.get("text") or "") for p in (verdict.parts or ())
+                    if isinstance(p, dict) and str(p.get("text") or "").strip())
+                return dataclasses.replace(presentation, text=safe,
+                                           parse_mode=None)
+            raise
 
 
 def render_plain(presentation: FactcheckPresentation,

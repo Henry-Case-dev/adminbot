@@ -1,0 +1,12 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+/scratch/worktrees/b09e23f3a1543f6e/P0-R05-FC-a75a192dae92-5419b5d6/services/search_aggregator.py:1401: RuntimeWarning: This package (`duckduckgo_search`) has been renamed to `ddgs`! Use `pip install ddgs` instead.
+  with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
+date: 2026-12-21T06:03:46.885280+00:00
+has_product_llm: False
+llm_status: blocked ProductLLMUnavailable no product LLM configuration (base_url/api_key/model)
+provider_keys_configured: {'tavily': False, 'exa': False}
+real_search_status: ok
+real_search_chars: 779
+real_search_provider: ddg
+real_search_attempts: [{'provider': 'ddg', 'outcome': 'ok', 'reason': 'ok', 'latency_ms': 2692.3}]

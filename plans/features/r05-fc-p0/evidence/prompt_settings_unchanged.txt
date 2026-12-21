@@ -1,0 +1,8 @@
+prompt/settings unchanged proof
+base: 3325f1cc450213f4239307490a59990d8124cdaa
+law commit: 821463451c8a66229eadddbf833b82efe8cdaa1e
+diff vs 821463451 for config/settings.py services/factcheck_prompts.py AGENTS.md:
+diff vs 3325f1cc4 names for protected files:
+sha256:
+25366bc0d7e24b5d05a0c541487b15b14e2b7c45be47a4dc636f5ac0c3aa006c  config/settings.py
+4cd1e893d8c5fed8566ed242af1b1c54d90da91d71bd6dd7b782f1415dde1bb4  services/factcheck_prompts.py

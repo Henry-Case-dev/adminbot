@@ -1835,6 +1835,56 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
     # в обе. Бюджеты: ≤3 запроса (план) + общий дедлайн контура; ошибки —
     # честный fallback на внутренний поиск ветки (search_results=None).
     from services import factcheck_planner as fsp
+    # P0-R05-FC: structured semantic scope analysis (one decomposition shared
+    # by planner, temporal envelope and main pipeline).  Source text is data;
+    # server assigns claim/fragment IDs.  No lexical heuristics.
+    semantic_scope = None
+    semantic_scope_error = ""
+    try:
+        material_for_scope = str(claim_text or external_claim or "").strip()
+        request_for_scope = str(req.user_hint or "").strip()
+        if not request_for_scope:
+            request_for_scope = str(
+                getattr(subject, "request_part", "") or "").strip()
+        analyze_scope_fn = getattr(service, "analyze_factcheck_scope", None)
+        if analyze_scope_fn is not None:
+            semantic_scope = await analyze_scope_fn(
+                material_text=material_for_scope,
+                request_text=request_for_scope,
+                context=feed or "",
+                attribution=str(
+                    getattr(publication, "claim_anchor_author", "")
+                    or req.forward_source or ""),
+                source_type=str(getattr(envelope, "source_type", "")
+                                or req.source_type or "text"),
+                private_chat=int(req.chat_id) > 0 if req.chat_id is not None
+                else False,
+                material_date=(_fmt_ts_iso(
+                    getattr(envelope, "original_published_at", None))),
+                correlation_id=pipeline_run_id)
+        elif getattr(service, "llm", None) is not None:
+            from services import factcheck_semantics as _sem
+            semantic_scope = await _sem.analyze_scope(
+                service.llm, material_text=material_for_scope,
+                request_text=request_for_scope, context=feed or "",
+                attribution=str(
+                    getattr(publication, "claim_anchor_author", "")
+                    or req.forward_source or ""),
+                source_type=str(getattr(envelope, "source_type", "")
+                                or req.source_type or "text"),
+                private_chat=int(req.chat_id) > 0 if req.chat_id is not None
+                else False,
+                material_date=(_fmt_ts_iso(
+                    getattr(envelope, "original_published_at", None))),
+                correlation_id=pipeline_run_id)
+    except Exception as exc:
+        logger.warning("[factcheck_v2] semantic scope analysis failed | %s",
+                       type(exc).__name__)
+        semantic_scope_error = str(type(exc).__name__)
+        raise
+    if envelope is not None and semantic_scope is not None:
+        envelope = dataclasses.replace(envelope,
+                                       semantic_scope=semantic_scope)
     # План строится от клейма, которое проверяется по существу: для
     # атрибуционного спора это тезис без обвязки «X сказал» (BGS-01: имена
     # внутри тезиса сохраняются); без спора — сам req.target_text (паритет).
@@ -1873,7 +1923,8 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # caption/OCR-блоки, которые реально вошли в материал.
         media_unverified=_media_unverified(publication),
         media_segments=_media_segments(publication),
-        media_elements=_media_elements(publication))
+        media_elements=_media_elements(publication),
+        semantic_scope=semantic_scope)
     if retrieval_plan is not None and retrieval_plan.queries:
         logger.info("[factcheck_v2] retrieval plan | chat=%s | queries=%d | "
                     "intents=%s", req.chat_id,
@@ -1902,15 +1953,41 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
     retrieval_outcome = None
     if retrieval_plan is not None and retrieval_plan.needs_web:
         aggregator = getattr(service, "aggregator", None)
-        if aggregator is not None:
-            try:
-                retrieval_outcome = await fsp.run_retrieval(
-                    retrieval_plan, aggregator=aggregator)
-            except Exception:
-                logger.warning("[factcheck_v2] planner retrieval failed",
-                               exc_info=True)
-                retrieval_outcome = None
-            _log_retrieval_metrics(req.chat_id, retrieval_outcome)
+        assessor = None
+        assess_fn = getattr(service, "assess_factcheck_evidence", None)
+        if assess_fn is not None and semantic_scope is not None:
+            async def _assessor(*, claims, documents, temporal_context=None,
+                                material_text="", request_text=""):
+                return await assess_fn(
+                    claims=claims, documents=documents,
+                    temporal_context=temporal_context,
+                    material_text=material_text, request_text=request_text,
+                    correlation_id=pipeline_run_id)
+            assessor = _assessor
+        try:
+            retrieval_outcome = await fsp.run_retrieval(
+                retrieval_plan, aggregator=aggregator,
+                semantic_assessor=assessor,
+                temporal_context={
+                    "claim_period_from": getattr(envelope, "claim_period_from", None),
+                    "claim_period_to": getattr(envelope, "claim_period_to", None),
+                    "original_published_at": getattr(
+                        envelope, "original_published_at", None),
+                    "repost_received_at": getattr(
+                        envelope, "repost_received_at", None),
+                    "analysis_as_of": getattr(envelope, "analysis_as_of", None),
+                    "requested_mode": getattr(envelope, "requested_mode", ""),
+                },
+                material_text=str(claim_text or external_claim or ""),
+                request_text=str(req.user_hint or ""),
+                correlation_id=pipeline_run_id)
+        except Exception:
+            logger.warning("[factcheck_v2] planner retrieval failed",
+                           exc_info=True)
+            if semantic_scope is not None:
+                raise
+            retrieval_outcome = None
+        _log_retrieval_metrics(req.chat_id, retrieval_outcome)
 
     # 5. Ветка вычисления → CheckedVerdict.
     if use_envelope:
@@ -1925,8 +2002,7 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                                              run_id=pipeline_run_id)
     else:
         search_results = (retrieval_outcome.search_text
-                          if retrieval_outcome is not None
-                          and retrieval_outcome.search_text else None)
+                          if retrieval_outcome is not None else None)
         verdict = await _run_legacy_branch(req, service, feed,
                                            search_results=search_results,
                                            target_text=external_claim,
@@ -2168,6 +2244,17 @@ def derive_execution_state(*, retrieval, claims=(), parts=(),
     return status, cause, proof_basis
 
 
+def _fmt_ts_iso(ts) -> str:
+    if not ts:
+        return ""
+    try:
+        import datetime
+        return datetime.datetime.fromtimestamp(
+            int(ts), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        return ""
+
+
 def _media_unverified(publication) -> bool:
     """R05-FC (FC-02): единый предикат «содержимое изображения не проверено».
 
@@ -2268,13 +2355,28 @@ async def _run_envelope_branch(req: FactcheckRequest, service, db, bot,
         db, run, scope=scope, cache_hit=False,
         max_evidence=max(len(run.evidence_rows or ()), 1),
         correlation_id=run_id)
+    def _row_claims(row):
+        raw_ids = row.get("claim_ids")
+        if isinstance(raw_ids, (list, tuple)) and raw_ids:
+            return tuple(str(x) for x in raw_ids if str(x))
+        raw_part = row.get("claim_part")
+        if not raw_part:
+            return ()
+        text = str(raw_part)
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    return tuple(str(x) for x in parsed if str(x))
+            except Exception:
+                pass
+        return (text,)
     refs = tuple(
         EvidenceRef(evidence_id=str(r.get("evidence_id") or ""),
                     url=r.get("url"), support=str(r.get("support") or ""),
                     source_kind=str(r.get("source_kind") or "secondary"),
                     published_at=r.get("published_at"),
-                    claims=((str(r.get("claim_part")),)
-                            if r.get("claim_part") else ()))
+                    claims=_row_claims(r))
         for r in (run.evidence_rows or ()))
     claims_cov = tuple(getattr(retrieval, "claims", ()) or ())
     parts_rows = tuple(run.verdict.parts or ())
@@ -2324,10 +2426,18 @@ async def _run_legacy_branch(req: FactcheckRequest, service,
     Writer по search_results; сигнатура ``check_claim`` не меняется)."""
     claim_text = str(target_text if target_text is not None
                      else req.target_text)
+    check_kwargs = {}
+    if retrieval is not None:
+        try:
+            import inspect
+            if "retrieval" in inspect.signature(service.check_claim).parameters:
+                check_kwargs["retrieval"] = retrieval
+        except Exception:
+            pass
     verdict = await service.check_claim(
         claim_text, req.user_hint, req.forward_source,
         chat_id=req.chat_id, chat_context=feed or None,
-        search_results=search_results)
+        search_results=search_results, **check_kwargs)
     # FCT-S6 U1: legacy-ветка тоже оставляет durable run (минимальный,
     # честный маршрут `legacy_single`), сшитый correlation_id с событиями
     # и отправленным текстом. Fail-open: запись не рвёт ответ.
@@ -2338,7 +2448,12 @@ async def _run_legacy_branch(req: FactcheckRequest, service,
             trigger_tg_message_id=req.trigger_tg_message_id,
             target_tg_message_id=req.target_tg_message_id,
             claim_text=claim_text, verdict_text=str(verdict or ""),
-            scope=f"chat:{req.chat_id}")
+            scope=f"chat:{req.chat_id}",
+            provider_calls=tuple(
+                getattr(retrieval, "provider_calls", ()) or ()
+                if retrieval is not None else ()),
+            search_status=(str(getattr(retrieval, "search_status", "") or "")
+                           if retrieval is not None else ""))
     claims_cov = tuple(getattr(retrieval, "claims", ()) or ())
     execution_status, execution_cause, proof_basis = derive_execution_state(
         retrieval=retrieval, claims=claims_cov)
@@ -2372,11 +2487,15 @@ def _log_retrieval_metrics(chat_id: int, outcome) -> None:
     дайджест + mca-событие (fail-open)."""
     if outcome is None:
         return
+    provider_trace = [
+        f"{c.get('provider')}:{c.get('outcome')}:{c.get('reason')}"
+        for c in tuple(getattr(outcome, "provider_calls", ()) or ())
+        if isinstance(c, dict)]
     logger.info(
         "[factcheck_v2] retrieval | chat=%s | attempted=%d | used=%d | "
         "refs=%d | fetch_errors=%d | provider_failures=%d | empty=%d | "
         "irrelevant=%d | budget_exhausted=%s | fetch_skipped_deadline=%s | "
-        "version=%s",
+        "search_status=%s | provider_calls=%s | version=%s",
         chat_id, outcome.queries_attempted, outcome.queries_used,
         outcome.refs_collected, outcome.fetch_errors,
         getattr(outcome, "provider_failures", 0),
@@ -2384,6 +2503,7 @@ def _log_retrieval_metrics(chat_id: int, outcome) -> None:
         getattr(outcome, "irrelevant_results", 0),
         outcome.budget_exhausted,
         getattr(outcome, "fetch_skipped_deadline", 0),
+        getattr(outcome, "search_status", ""), provider_trace,
         outcome.planner_version)
     try:
         from services import mca_events
@@ -2400,8 +2520,12 @@ def _log_retrieval_metrics(chat_id: int, outcome) -> None:
             empty_results=getattr(outcome, "empty_results", 0),
             irrelevant_results=getattr(outcome, "irrelevant_results", 0),
             planner_version=outcome.planner_version,
+            search_status=getattr(outcome, "search_status", ""),
+            provider_calls=provider_trace,
             entity_ids={"fetch_skipped_deadline": getattr(
-                outcome, "fetch_skipped_deadline", 0)})
+                outcome, "fetch_skipped_deadline", 0),
+                "search_status": getattr(outcome, "search_status", ""),
+                "provider_calls_count": len(provider_trace)})
     except Exception:      # события не рвут вердикт
         pass
 

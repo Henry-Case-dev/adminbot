@@ -1141,6 +1141,9 @@ class SearchAggregator:
         # «недоступно»: ddg-уровень без библиотеки не затирает причину
         # ответивших уровней)
         reasons: list[str] = []
+        attempts: list[dict] = []
+        if trace is not None:
+            trace["attempts"] = attempts
         #: FCT-401: первый пак со слабым overlap — резерв, а не отброс
         low_overlap: tuple[str, str, list[str], float] | None = None
 
@@ -1171,6 +1174,14 @@ class SearchAggregator:
                 continue
             left = _left()
             if left is not None and left <= 0.2:
+                attempts.append({"provider": name, "outcome": "error",
+                                 "reason": "budget",
+                                 "latency_ms": None})
+                if trace is not None:
+                    trace.update({"provider": name, "reason": "budget",
+                                  "latency_ms": None,
+                                  "levels": list(reasons),
+                                  "attempts": attempts})
                 raise AllSearchEnginesFailedException(
                     f"search budget exhausted (tavily → exa → ddg) | "
                     f"query={query!r}", reason="budget")
@@ -1195,6 +1206,11 @@ class SearchAggregator:
                                        list(reasons) + ["low_overlap"],
                                        (time.monotonic() - started) * 1000.0)
                     reasons.append("irrelevant_results")
+                    attempts.append({
+                        "provider": name, "outcome": "irrelevant",
+                        "reason": "irrelevant_results",
+                        "latency_ms": round(
+                            (time.monotonic() - started) * 1000.0, 1)})
                     logger.info(
                         "SearchAggregator: level low overlap → next provider | "
                         "provider=%s | chars=%d", name, len(text))
@@ -1203,18 +1219,22 @@ class SearchAggregator:
                             "provider": name, "reason": "low_overlap",
                             "latency_ms": round(
                                 (time.monotonic() - started) * 1000.0, 1),
-                            "levels": list(reasons)})
+                            "levels": list(reasons), "attempts": attempts})
                     continue
                 latency_ms = (time.monotonic() - started) * 1000.0
                 logger.info(
                     "SearchAggregator: level ok | provider=%s | latency_ms=%.0f | chars=%d",
                     name, latency_ms, len(text),
                 )
+                attempts.append({"provider": name, "outcome": "ok",
+                                 "reason": "ok",
+                                 "latency_ms": round(latency_ms, 1)})
                 if trace is not None:
                     trace.update({
                         "provider": name, "reason": "ok",
                         "latency_ms": round(latency_ms, 1),
-                        "levels": list(reasons) + [f"{name}:ok"]})
+                        "levels": list(reasons) + [f"{name}:ok"],
+                        "attempts": attempts})
                 return text
             except Exception as exc:
                 # §5.1/§5.3: реальная причина уровня — в техническом логе
@@ -1225,11 +1245,19 @@ class SearchAggregator:
                     name, cause, exc,
                 )
                 reasons.append(cause)
+                out_kind = ("empty" if cause == "empty_results"
+                            else "irrelevant" if cause == "irrelevant_results"
+                            else "error")
+                attempts.append({
+                    "provider": name, "outcome": out_kind, "reason": cause,
+                    "latency_ms": round(
+                        (time.monotonic() - started) * 1000.0, 1)})
                 if trace is not None:
                     trace.update({"provider": name, "reason": cause,
                                   "latency_ms": round(
                                       (time.monotonic() - started) * 1000.0, 1),
-                                  "levels": list(reasons)})
+                                  "levels": list(reasons),
+                                  "attempts": attempts})
         if low_overlap is not None:
             # Все уровни ответили, но ни один не прошёл overlap-предфильтр:
             # возвращаем первый пак как low-overlap кандидат-контекст, а не
@@ -1241,11 +1269,12 @@ class SearchAggregator:
             if trace is not None:
                 trace.update({"provider": name, "reason": "low_overlap_fallback",
                               "latency_ms": round(latency_ms, 1),
-                              "levels": prior})
+                              "levels": prior, "attempts": attempts})
             return text
         if trace is not None:
             trace.update({"provider": "", "reason": "provider_error",
-                          "levels": list(reasons)})
+                          "levels": list(reasons),
+                          "attempts": attempts})
         raise AllSearchEnginesFailedException(
             f"all search engines failed (tavily → exa → ddg) | query={query!r}",
             reason=_most_informative_reason(reasons),
