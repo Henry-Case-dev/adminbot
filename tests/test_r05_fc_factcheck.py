@@ -2798,3 +2798,160 @@ class TestR05EnvelopeGuardAndBoundaries:
                        for ev in cov.evidence), cov.evidence
         assert all(not ev.opened for ev in cov.evidence), cov.evidence
         assert cov.opened == 0
+
+
+class TestR05EnvelopeRoundThreeResiduals:
+    """Round-9 blocking residuals: substantive lead-in, claim boundaries,
+    morphology-aware opened-page relevance."""
+
+    @pytest.mark.parametrize("position", ["first", "middle", "last"])
+    def test_shared_generic_term_does_not_ground_contradictory_lead_in(
+            self, position, monkeypatch):
+        claim = "На Камчатке присяжные оправдали 44-летнюю опекуншу."
+        lead = ("Итого: присяжные всё верно решили, заголовок "
+                "жизнеспособный.")
+        fact_a = ("По сообщению пресс-службы судов, присяжные не установили "
+                  "события преступлений.")
+        fact_b = ("Приговор не вступил в законную силу; прокуратура сообщила "
+                  "о намерении обжаловать.")
+        if position == "first":
+            writer = f"{lead} {fact_a} {fact_b}"
+        elif position == "middle":
+            writer = f"{fact_a} {lead} {fact_b}"
+        else:
+            writer = f"{fact_a} {fact_b} {lead}"
+        result = _run_real_envelope(
+            monkeypatch, claim=claim,
+            aggregator=PackAgg(default=_interfax_block()),
+            pages={INTERFAX_URL: INTERFAX_ARTICLE},
+            writer_text=writer,
+            part_specs=(
+                {"needle": "оправдали 44-летнюю",
+                 "verdict": "insufficient_evidence"},
+            ))
+        assert result.outcome == orch.OUTCOME_VERDICT
+        low = result.visible.lower()
+        assert "всё верно решили" not in low, result.visible
+        assert "заголовок жизнеспособный" not in low, result.visible
+        assert "данных недостаточно" in low, result.visible
+        assert "не установили события преступлений" in low, result.visible
+
+    def test_genuine_dash_and_short_factual_claims_preserved(self):
+        claims = (
+            "Илон Маск — основатель Tesla.",
+            "OpenAI — разработчик ChatGPT.",
+            "Apple — американская компания.",
+            "Москва — столица России.",
+        )
+        for text in claims:
+            units = _units(text)
+            assert [u.text for u in units] == [text], (text, units)
+        mixed = ("На Камчатке присяжные оправдали мать девочки.\n\n"
+                 "Илон Маск — основатель Tesla.")
+        assert [u.text for u in _units(mixed)] == [
+            "На Камчатке присяжные оправдали мать девочки.",
+            "Илон Маск — основатель Tesla.",
+        ]
+        bridge = ("Мост через реку открыли в 2026 году.\n\n"
+                  "Работы завершены.")
+        units = _units(bridge)
+        assert [u.text for u in units] == [
+            "Мост через реку открыли в 2026 году.", "Работы завершены."
+        ]
+        parts = [p.text for p in tf.decompose_claim(_env_for(bridge))]
+        assert parts == ["Мост через реку открыли в 2026 году.",
+                         "Работы завершены."]
+
+    def test_standalone_reactions_excluded_at_all_positions_and_ask_preserves(
+            self):
+        base = "На Камчатке присяжные оправдали мать девочки."
+        other = "Присяжные изучили дело три месяца."
+        variants = (
+            f"Нет слов.\n\n{base}",
+            f"{base}\n\nНет слов.\n\n{other}",
+            f"{base}\n\nНет слов.",
+            f"W — значит White.\n\n{base}",
+            f"{base}\n\nW — значит White.\n\n{other}",
+            f"Увы.\n\n{base}",
+            f"Живи ярко!\n\n{base}",
+        )
+        for text in variants:
+            texts = [u.text for u in _units(text)]
+            joined = " ".join(texts)
+            assert "Нет слов" not in joined, (text, texts)
+            assert "W — значит" not in joined, (text, texts)
+            assert "Увы" not in joined and "Живи ярко" not in joined, (
+                text, texts)
+            assert any("оправдали мать девочки" in t for t in texts), (
+                text, texts)
+        # явный вопрос о подписи сохраняет и подпись, и названную реакцию
+        ask_sig = _units(f"{base}\n\nW — значит White.",
+                         request_text="Кто автор подписи канала?")
+        assert any("W — значит White" in u.text for u in ask_sig)
+        ask_react = _units(f"{base}\n\nНет слов.",
+                           request_text="Что за подпись канала «Нет слов.»?")
+        assert any(u.text == "Нет слов." for u in ask_react)
+
+    def test_passage_matcher_handles_paraphrase_inflection_and_anchors(self):
+        pairs = (
+            ("Компания снизила выбросы на 10%.",
+             "Предприятие уменьшило выбросы на 10 процентов."),
+            ("Компания снизила выбросы на 10%.",
+             "Снижение составило 10 процентов."),
+            ("Полиция задержала подозреваемого в краже.",
+             "Сотрудники полиции задержали подозреваемого в хищении."),
+            ("The company reduced emissions by 10%.",
+             "The company cut emissions by 10 percent."),
+            ("Tesla выпустила 12 электромобилей Model Y в 2026 году.",
+             "Tesla shipped 12 electric cars in 2026; Model Y led sales."),
+        )
+        for claim_text, passage in pairs:
+            unit = fsp.build_claim_units([], claim_text)[0]
+            assert fsp._passage_matches_claim(passage, unit), (
+                claim_text, passage)
+        for claim_text, passage in (
+                ("На Камчатке присяжные оправдали 44-летнюю опекуншу.",
+                 "На Камчатке почти пять лет назад верфь спустила судно "
+                 "для северного завоза."),
+                ("44-летняя приемная мать почти год намеренно лишала еды "
+                 "5-летнего ребенка.",
+                 "Почти два года на верфи строят танкер; мать заказчика "
+                 "сообщила о сроках."),
+        ):
+            unit = fsp.build_claim_units([], claim_text)[0]
+            assert not fsp._passage_matches_claim(passage, unit), (
+                claim_text, passage)
+
+    def test_genuine_paraphrased_article_opens_while_unrelated_does_not(
+            self, monkeypatch):
+        claim = "Компания снизила выбросы на 10%."
+        url = "https://news.example/eco"
+        block = _pack("Компания снизила выбросы на 10%",
+                      "Компания снизила выбросы на 10%.",
+                      url, date="2026-12-16")
+        page = ("<html><body><article><p>Предприятие уменьшило выбросы "
+                "на 10 процентов.</p><p>Об этом говорится в отчёте.</p>"
+                "</article></body></html>")
+        monkeypatch.setattr(
+            safe_fetch.SafeFetcher, "fetch_text",
+            lambda self, u, **kw: _page_map_async({url: page})(u))
+        outcome = asyncio.run(fsp.run_retrieval(
+            _plan(claim), aggregator=PackAgg(default=block),
+            limits=_off_limits()))
+        cov = outcome.claims[0]
+        assert cov.evidence, cov
+        ev = cov.evidence[0]
+        assert ev.opened is True and ev.snippet_only is False
+        assert ev.role == "supports"
+        assert cov.outcome in (fsp.CLAIM_OUTCOME_CONFIRMED,
+                               fsp.CLAIM_OUTCOME_PARTIAL)
+        # без открытия документа сниппет остаётся snippet-only и не поднимает
+        # часть до confirmed/прямого подтверждения
+        async def fail_fetch(u, **kw):
+            raise RuntimeError("offline")
+        monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fail_fetch)
+        snippet = asyncio.run(fsp.run_retrieval(
+            _plan(claim), aggregator=PackAgg(default=block),
+            limits=_off_limits())).claims[0]
+        assert snippet.evidence and all(e.snippet_only for e in snippet.evidence)
+        assert snippet.opened == 0

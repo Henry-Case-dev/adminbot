@@ -618,7 +618,9 @@ _POSITIVE_VERDICT_RE = re.compile(
     r"(?i)(?<!\w)(?:подтвержда(?:ется|ются|ем|емся|ю|л|ла|ли|ть)?|"
     r"подтвержден[оаы]?)(?!\w)")
 _NEGATIVE_VERDICT_RE = re.compile(
-    r"(?i)не\s+подтвержда\w*|опроверг\w*")
+    r"(?i)не\s+подтвержда\w*|опроверг\w*|"
+    r"(?<!\w)(?:фантаз\w*|бред\w*|ложь|ложн\w*|врань[ёе]\w*|"
+    r"неправд\w*|выдум\w*|придума\w*|чушь|ерунд\w*)(?!\w)")
 _SPECULATION_RE = re.compile(
     r"(?i)(?<!\w)(?:мог\w*|может|могут|возможн\w*|вероятн\w*|видимо|"
     r"по-видимому|якобы|будто|счесть|считает|считают|полагает|полагают|"
@@ -959,12 +961,17 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         negative_voice = bool(_NEGATIVE_VERDICT_RE.search(trimmed))
         author_voice = bool(re.search(r"(?i)(?<!\w)автор\w*", trimmed))
         lead_in = bool(_LEAD_IN_RE.match(trimmed))
-        # FC-04 (live 2.58.375, B1 rerun): неподкреплённый colon lead-in не
+        # FC-04 (live 2.58.375, B1 round-3): неподкреплённый colon lead-in не
         # становится оправданием противоречия статусам частей НИ В ОДНОЙ
-        # позиции. «Опора» — реальное пересечение с проверенным корпусом
-        # (corpus включает подтверждённые passages и тексты частей), а не
-        # позиция предложения в ответе.
-        grounded_lead_in = bool(lead_in and (terms & corpus))
+        # позиции. «Опора» — не одно общее слово, а существенное покрытие
+        # содержательных терминов проверенным корпусом (>=2 терминов и >=60%),
+        # поэтому «Итого: присяжные всё верно решили...» с одним generic
+        # «присяжные» не проходит. Согласованный verdict-voice/негативная
+        # критика опирается на статус частей отдельно (aligned_summary).
+        overlap_count = len(terms & corpus)
+        coverage_ratio = overlap_count / max(1, len(terms))
+        grounded_lead_in = bool(
+            lead_in and overlap_count >= 2 and coverage_ratio >= 0.6)
         speculation = bool(_SPECULATION_RE.search(trimmed))
         critique_heading = "критический разнос" in trimmed.lower()
         exact_part_support = bool(
@@ -1005,6 +1012,14 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
                 aligned_voice = True
         author_critique = author_voice and (
             top in ("refuted", "mixed") or critique_heading)
+        # Согласованный с итогом voice-вывод допустим отдельно от lead-in
+        # покрытия: supported+positive (case3) и insufficient+negative
+        # (критика недоказанной части, напр. sc10). Это не открывает путь
+        # неподкреплённым положительным заключениям при insufficient.
+        aligned_summary = bool(
+            lead_in and (
+                (top == "supported" and aligned_voice and positive_voice)
+                or (top == "insufficient_evidence" and negative_voice)))
         if causal_bad and not author_critique:
             continue
         if speculation and novel and not author_critique:
@@ -1019,16 +1034,17 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         if len(novel) >= 4 and not author_critique and not grounded_lead_in \
                 and not exact_part_support \
                 and not (aligned_voice and verdict_only_bad) \
-                and len(terms & corpus) / max(1, len(terms)) < 0.5:
+                and not aligned_summary \
+                and coverage_ratio < 0.5:
             continue
         if len(projected) >= 2:
             if not relation_ok:
                 if not ((aligned_voice and verdict_only_bad)
-                        or author_critique):
+                        or author_critique or aligned_summary):
                     continue
         else:
             if not (aligned_voice or author_critique or grounded_lead_in
-                    or len(terms) <= 1):
+                    or aligned_summary or len(terms) <= 1):
                 continue
         kept.append({"text": sentence, "sep": sep, "bidx": part_idx})
     if not kept:

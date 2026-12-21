@@ -1103,6 +1103,57 @@ def _is_reaction_only(text: str) -> bool:
     return len(core) < 3
 
 
+_SHORT_PREDICATE_RE = re.compile(
+    r"(?i)(?<!\w)[а-яёa-z]{4,}(?:ен|ён|ан|ян|т|та|то|ты|ены|ана|ано|"
+    r"аны|ова|ово|ево|ится|ется|ются|ут|ют|ал|ала|али|ила|или|ило|"
+    r"ился|илась|ились)(?!\w)")
+_PRONOUN_SUBJECT_RE = re.compile(
+    r"(?i)^(?:я|ты|он|она|оно|они|мы|вы|это)\b")
+
+
+def _is_standalone_commentary(text: str, request_text: str = "") -> bool:
+    """Короткая самостоятельная реакция/междометие/слоган/подпись/emoji.
+
+    R05-FC (FC-02): исключаем такие фрагменты в ЛЮБОЙ позиции (не только в
+    хвосте), но НЕ трогаем настоящие короткие фактические утверждения:
+    copular через тире («Москва — столица России.»), причастные/глагольные
+    предикаты («Работы завершены.», «Женщину оправдали.»), предложения с
+    субъектом-местоимением, числами/сущностями. Явный вопрос о
+    подписи/авторе сохраняет подпись/реакцию. Никаких словарей каналов.
+    """
+    rest = _strip_leading_decor(str(text or "")).strip()
+    if not rest:
+        return True
+    req = str(request_text or "")
+    if req and _SIGNATURE_ASK_RE.search(req) \
+            and _request_mentions_fragment(req, rest):
+        return False
+    if _is_reaction_only(rest):
+        return True
+    if _looks_like_signature_block(rest, req):
+        return True
+    if _looks_like_promo_block(rest, req):
+        return True
+    words = re.findall(r"[\wа-яёА-ЯЁ]+", rest.lower())
+    if len(words) > 4:
+        return False
+    if (_has_predicate(rest) or _SHORT_PREDICATE_RE.search(rest)
+            or re.search(r"[—–]", rest) or re.search(r"\d", rest)
+            or _entities(rest) or _PRONOUN_SUBJECT_RE.match(rest)):
+        return False
+    # Однословный клейм-имя («Маша») — не реакция; короткие междометия
+    # («Увы.», «Нет.») остаются reaction-only по длине/структуре.
+    if len(words) == 1 and len(re.sub(r"[^\w]", "", rest, flags=re.UNICODE)) >= 4:
+        return False
+    keys = _content_keys(rest)
+    if len(keys) <= 1:
+        return True
+    # Короткий восклицательный слоган без фактического предиката/субъекта.
+    if rest.endswith("!") and len(words) <= 3:
+        return True
+    return False
+
+
 def _predicate_keys(text: str) -> set[str]:
     """Основы глагольных словоформ (для смыслового слияния пересказов)."""
     out: set[str] = set()
@@ -1159,14 +1210,13 @@ def _looks_like_signature_block(block: str, request_text: str) -> bool:
     decorated = bool(_DECOR_PREFIX_RE.match(text))
     has_dash = bool(_SIGNATURE_DASH_RE.search(text))
     # R05-FC (FC-02): подпись канала без ведущей декорации («W — значит
-    # White.») распознаётся по структурной форме короткой строки с тире и
-    # смешанными алфавитами/коротким латинским маркером, а не по словарю
-    # каналов. Явный вопрос о подписи обрабатывается выше и её сохраняет.
-    mixed_script = (bool(re.search(r"[A-Za-z]", text))
-                    and bool(re.search(r"[А-Яа-яЁё]", text)))
+    # White.») распознаётся только по очень короткому латинскому/цифровому
+    # маркеру перед тире (1–2 символа). Обычные фактические copular-клаймы
+    # («Илон Маск — основатель Tesla.», «OpenAI — разработчик ChatGPT.»,
+    # «Apple — американская компания.») не становятся подписью.
     short_mark = bool(re.search(
-        r"(?:^|\s)[A-Za-z0-9]{1,3}\s*[—–|-]\s*", text))
-    signature_shape = bool(has_dash and (mixed_script or short_mark))
+        r"(?:^|\s)[A-Za-z0-9]{1,2}\s*[—–|-]\s*", text))
+    signature_shape = bool(has_dash and short_mark)
     return bool((decorated or signature_shape)
                 and (has_dash or len(words) <= 6))
 
@@ -1332,6 +1382,8 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
             value = _strip_leading_decor(line)
             if not value or _is_reaction_only(value):
                 continue
+            if _is_standalone_commentary(value, request_text):
+                continue
             if _looks_like_promo_block(value, request_text):
                 continue
             if pending_kind:
@@ -1355,6 +1407,8 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
             if _looks_like_signature_block(sentence, request_text) \
                     and kind != "heading":
                 continue
+            if _is_standalone_commentary(sentence, request_text):
+                continue
             if _looks_like_promo_block(sentence, request_text):
                 continue
             if not sentence.strip():
@@ -1373,37 +1427,6 @@ def _extract_claim_fragments(claim: str, request_text: str = "") -> list[dict]:
                 rel["sentence_count"] = len(sentences)
                 fragments.append(rel)
             offset += len(sentence) + 1
-    # короткие реакции в хвосте, не несущие новой информации, не проверяем
-    if len(fragments) >= 2:
-        key_counts: dict[str, int] = {}
-        frag_keys = []
-        for frag in fragments:
-            keys = _content_keys(frag["text"])
-            frag_keys.append(keys)
-            for key in set(keys):
-                key_counts[key] = key_counts.get(key, 0) + 1
-        kept: list[dict] = []
-        for index, frag in enumerate(fragments):
-            keys = frag_keys[index]
-            text = frag["text"]
-            sentence_count = int(frag.get("sentence_count") or 1)
-            sentence_index = int(frag.get("sentence_index") or 0)
-            short_tail = bool(
-                (sentence_count > 1
-                 and sentence_index == sentence_count - 1)
-                or (sentence_count == 1
-                    and index == len(fragments) - 1))
-            if (str(frag.get("kind") or "") in ("paragraph", "text", "heading")
-                    and index > 0 and short_tail
-                    and len((frag.get("source_fragment") or "").split()) <= 3
-                    and 1 <= len(keys) <= 2
-                    and all(key_counts.get(k, 0) <= 1 for k in keys)
-                    and not re.search(r"\d", text)
-                    and not re.search(r"(?<=[a-zа-яё])\s+[A-ZА-ЯЁ][a-zа-яё]+",
-                                      text)):
-                continue
-            kept.append(frag)
-        fragments = kept
     return fragments
 
 
@@ -3082,41 +3105,85 @@ def _score_passage(window: str, tokens: tuple[str, ...]) -> int:
 def _passage_matches_claim(passage: str, claim) -> bool:
     """R05-FC (FC-03): открытый текст действительно относится к тезису.
 
-    Совпадение только по коротким/общим словам («мать», «год», «почти»,
-    «5») у посторонней статьи на сайте не делает её доказательством.
-    Требуем не менее двух содержательных терминов самой части (для короткого
-    тезиса — всех доступных) ИЛИ двух собственных структурных анкеров части
-    (сущность/иностр. термин/метрика, например Tesla + 12): это сохраняет
-    законный англоязычный якорный мост, но чужой регион/контекст материала
-    сам по себе доказательством не становится.
+    Учитывает нормальное словоизменение/пересказ через существующую лёгкую
+    морфологию (`stem_word`: снизила/снижение/снизили, выбросы/выбросов,
+    полиция/полиции) и собственные структурные анкеры (число/метрика/
+    сущность). При этом короткие общие слова и один регион/контекст
+    материала не делают постороннюю статью доказательством.
     """
+    from services.text_morphology import stem_word
+
     claim_text = str(getattr(claim, "text", claim) or "")
     tokens = tuple(_claim_terms(claim_text, limit=None))
-    distinctive = tuple(t for t in tokens if len(str(t)) >= 5)
-    active = distinctive or tokens
-    required = min(2, len(active))
-    low = str(passage or "").lower().replace("ё", "е").replace(",", ".")
-    if required:
-        matched = sum(1 for token in active
-                      if str(token).lower().replace("ё", "е").replace(",", ".")
-                      in low)
-        if matched >= required:
-            return True
-    own_anchors: set[str] = set()
+    claim_stems = {stem_word(str(tok).lower().replace("ё", "е"))
+                   for tok in tokens if str(tok)}
+    distinctive = {st for st in claim_stems if len(st) >= 5}
+    active_stems = distinctive or {st for st in claim_stems if len(st) >= 3}
+    anchor_stems: set[str] = set()
     for source in (getattr(claim, "entities", ()) or (),
                    getattr(claim, "foreign_terms", ()) or ()):
         for value in source:
             value_low = (str(value or "").strip().lower()
-                         .replace("ё", "е").replace(",", "."))
+                         .replace("ё", "е"))
             if len(value_low) >= 3:
-                own_anchors.add(value_low)
+                anchor_stems.add(stem_word(value_low))
+    numeric_anchors: set[str] = set()
     for metric in (getattr(claim, "metrics", ()) or ()):
         for number in re.findall(r"\d+(?:[.,]\d+)?", str(metric or "")):
-            own_anchors.add(number.replace(",", "."))
-    if own_anchors:
-        own_matched = sum(1 for token in own_anchors if token in low)
-        if own_matched >= 2:
+            numeric_anchors.add(number.replace(",", "."))
+    for tok in tokens:
+        if re.fullmatch(r"\d{2,}(?:[.,]\d+)?", str(tok)):
+            numeric_anchors.add(str(tok).replace(",", "."))
+
+    low = str(passage or "").lower().replace("ё", "е").replace(",", ".")
+    passage_stems = {
+        stem_word(word) for word in re.findall(r"[0-9a-zа-яё]+", low)
+        if len(word) >= 3}
+    def _norm_stem(value: str) -> str:
+        # частая русская чередующаяся согласная основы: снизить→снижение
+        return value.replace("ж", "з")
+
+    def _stem_matches(stem: str) -> bool:
+        if stem in passage_stems:
             return True
+        if len(stem) < 5:
+            return False
+        norm_stem = _norm_stem(stem)
+        for candidate in passage_stems:
+            if len(candidate) < 5:
+                continue
+            left_stem, right_stem = norm_stem, _norm_stem(candidate)
+            common = 0
+            for left, right in zip(left_stem, right_stem):
+                if left != right:
+                    break
+                common += 1
+            # лёгкая морфология/чередование основы: снизила→снижение
+            # (снизи/снижен), выбросы→выбросов и т.п.
+            if common >= 4 and abs(len(left_stem) - len(right_stem)) <= 2:
+                return True
+        return False
+
+    matched_active = {st for st in active_stems if _stem_matches(st)}
+    matched_anchor_stems = {
+        st for st in anchor_stems if _stem_matches(st)}
+    matched_numbers = {num for num in numeric_anchors if num in low}
+    content_ratio = len(matched_active) / max(1, len(active_stems))
+    # 1) существенный пересказ/словоизменение самого тезиса;
+    if len(matched_active) >= 2 and content_ratio >= 0.5:
+        return True
+    # 2) два собственных структурных анкера (напр. Tesla + 12 / S&P + 2.1);
+    anchor_count = len(matched_anchor_stems) + len(matched_numbers)
+    if anchor_count >= 2:
+        return True
+    # 3) один собственный анкер + хотя бы один содержательный термин
+    #    тезиса (не сводится к самому анкеру/региону-контексту).
+    non_anchor_content = matched_active - anchor_stems
+    if anchor_count >= 1 and non_anchor_content:
+        return True
+    available = len(active_stems | anchor_stems) + len(numeric_anchors)
+    if available > 0:
+        return False
     return False
 
 
