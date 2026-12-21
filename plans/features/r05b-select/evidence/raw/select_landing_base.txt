@@ -1,0 +1,24 @@
+1 { count: 8051, bands: 2, mae: 85.75421686746985 }
+-1 { count: 8051, bands: 2, mae: 85.06265060240987 }
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: ParticleSelect surfaceOnly landing math failed for side(s)
+
+2 !== 0
+
+    at file:///scratch/worktrees/b09e23f3a1543f6e/R05B-SELECT-2a7d75e25d4d-6866d5cd/tests/r05b/select-landing.mjs:50:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+exit=1

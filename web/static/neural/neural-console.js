@@ -369,6 +369,29 @@
     }
   };
 
+  // ── choice registry: one owner per native/control surface ───────────────
+  // Shared with the renderer so every select/choice group is discoverable,
+  // including non-standard widgets marked with data-fx-choice in templates.
+  var CHOICES = [
+    'select', '[role="combobox"]', '[role="listbox"]',
+    '[aria-haspopup="listbox"]', '[role="radiogroup"]', '[role="tablist"]',
+    '.module-filters', '.model-tasks__filter', '.shop-mode-picker',
+    '[data-fx-choice]'
+  ].join(',');
+  function choiceCandidates(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return [];
+    var found = Array.from(root.querySelectorAll(CHOICES));
+    if (root.nodeType === 1 && root.matches && root.matches(CHOICES)) {
+      found.unshift(root);
+    }
+    return found.filter(function (el) {
+      try {
+        return !el.closest ||
+          !el.closest('.nc-scope-select-effect,.nc-native-select-root,.cui-ps,[data-fx-portal]');
+      } catch (e) { return true; }
+    });
+  }
+
   // ── accessible native <select> → original ParticleSelect adapter ───────
   // Keeps the real <select> in place as the value/validation/RBAC source of
   // truth (v-model, @change, :value, disabled, options, optgroups) and mounts
@@ -388,6 +411,9 @@
       return selectEnhancer;
     }
     var records = new Map();
+    var choiceOwners = new Map();
+    var listAdapters = new Map();
+    var staticChoices = new Map();
     var destroyed = false;
     var scanFrame = 0;
     var resetTimer = 0;
@@ -552,11 +578,34 @@
     }
 
     function isSkipped(sel) {
+      // All native select controls participate: single, multiple, size>1,
+      // optgroup, disabled/empty. `.shop-compact` and the legacy skip marker
+      // are not justified exceptions (spec §4.3).
       if (!sel || sel.tagName !== 'SELECT') return true;
-      if (sel.multiple) return true;
-      if (sel.hasAttribute('data-neural-select-skip')) return true;
-      if (sel.closest && sel.closest('.shop-compact')) return true;
       return false;
+    }
+
+    function isSelectVisible(sel) {
+      if (!sel || !sel.isConnected) return false;
+      if (sel.hidden) return false;
+      if (sel.style && sel.style.display === 'none') return false;
+      try {
+        if (sel.closest) {
+          var hiddenAncestor = sel.closest('[hidden]');
+          if (hiddenAncestor) return false;
+        }
+        if (typeof sel.getClientRects === 'function') {
+          var rects = sel.getClientRects();
+          if (rects && rects.length) {
+            return rects[0].width > 0 && rects[0].height > 0;
+          }
+          // Real browser layout exists for connected elements; zero rects
+          // mean an ancestor (v-show/modal/drawer) hides the control.
+          if (typeof document !== 'undefined' && document.body &&
+              typeof document.body.getClientRects === 'function') return false;
+        }
+      } catch (e) {}
+      return true;
     }
 
     function pick(rec, value) {
@@ -597,6 +646,7 @@
     }
 
     function syncRootVisibility(rec) {
+      if (!rec || !rec.root) return;
       var sel = rec.sel;
       var rootEl = rec.root;
       var hidden = !!sel.hidden;
@@ -653,8 +703,14 @@
 
     function syncContent(rec) {
       if (!rec || rec.dead) return;
+      if (rec.multi) { syncMultiContent(rec); return; }
       var sel = rec.sel;
       if (!sel.isConnected) { destroyRecord(rec); return; }
+      if (!rec.instance) {
+        if (!isSelectVisible(sel)) return;
+        initSingleInstance(rec);
+        if (!rec.instance) return;
+      }
       syncRootClasses(rec);
       syncRootVisibility(rec);
       var items = readItems(sel);
@@ -720,7 +776,9 @@
     function syncLayout(rec) {
       if (!rec || rec.dead) return;
       if (!rec.sel.isConnected) { destroyRecord(rec); return; }
-      syncRootVisibility(rec);
+      if (rec.multi) { syncMultiContent(rec); return; }
+      if (!rec.instance && isSelectVisible(rec.sel)) syncContent(rec);
+      else syncRootVisibility(rec);
     }
 
     function syncAllLayout() {
@@ -741,12 +799,16 @@
       try { if (rec.mo) rec.mo.disconnect(); } catch (e) {}
       try { rec.sel.removeEventListener('change', rec.onNative); } catch (e5) {}
       try { rec.sel.removeEventListener('input', rec.onNative); } catch (e6) {}
+      try { rec.sel.removeEventListener('keydown', rec.onMultiKey); } catch (e6k) {}
+      try { rec.sel.removeEventListener('pointerdown', rec.onMultiPointer); } catch (e6p) {}
       try { delete rec.sel.value; } catch (e7a) {}
       try { delete rec.sel.selectedIndex; } catch (e7b) {}
       unhookOptions(rec.sel);
       try { if (rec.instance) rec.instance.destroy(); } catch (e7) {}
+      try { if (rec.effect) destroyFxLayer(rec.effect); } catch (e7e) {}
       try { if (rec.root && rec.root.parentNode) rec.root.parentNode.removeChild(rec.root); } catch (e8) {}
       try { rec.sel.classList.remove('nc-native-select-hidden'); } catch (e9) {}
+      try { rec.sel.classList.remove('nc-native-select-multi'); } catch (e9m) {}
       try {
         if (rec.origAriaHidden == null) rec.sel.removeAttribute('aria-hidden');
         else rec.sel.setAttribute('aria-hidden', rec.origAriaHidden);
@@ -756,7 +818,9 @@
         else rec.sel.setAttribute('tabindex', rec.origTabindex);
       } catch (e11) {}
       try { rec.sel.removeAttribute('data-neural-select-enhanced'); } catch (e12) {}
+      try { rec.sel.removeAttribute('data-neural-select-multi'); } catch (e13) {}
       records.delete(rec.sel);
+      choiceOwners.delete(rec.sel);
     }
 
     function destroyAll() {
@@ -772,6 +836,7 @@
         scopeRouteHandler = null;
       }
       destroyScopeEffect();
+      destroyAllChoices();
       Array.from(records.values()).forEach(destroyRecord);
       selectEnhancer = null;
     }
@@ -837,25 +902,17 @@
       } catch (e1) {}
     }
 
-    function attach(sel) {
-      if (isSkipped(sel) || records.has(sel)) return;
+    function initSingleInstance(rec) {
+      if (!rec || rec.dead || rec.multi || rec.instance) return;
+      var sel = rec.sel;
+      if (!sel || !sel.isConnected || !sel.parentNode || !isSelectVisible(sel)) return;
       if (sel.hasAttribute('data-neural-select-enhanced')) return;
-      if (!sel.parentNode) return;
       var initItems = readItems(sel);
       var initValue = activeValue(sel, initItems);
       var initLabel = deriveLabel(sel);
       var root = document.createElement('div');
       root.className = 'nc-native-select-root nc-select';
       root.setAttribute('data-neural-native-select', '');
-      var instance = null;
-      var rec = {
-        sel: sel, root: root, trigger: null, popup: null, currentEl: null,
-        instance: null, dead: false, itemsKey: null, lastValue: '__init__',
-        lastLabel: '__init__', lastDisabled: null, lastInvalid: null,
-        lastRequired: null, lastDescribed: null, mo: null,
-        origAriaHidden: sel.getAttribute('aria-hidden'),
-        origTabindex: sel.getAttribute('tabindex')
-      };
       var keep = [];
       var list = sel.classList || [];
       for (var ci = 0; ci < list.length; ci++) {
@@ -866,6 +923,7 @@
       root.className = 'nc-native-select-root nc-select' +
         (keep.length ? (' ' + keep.join(' ')) : '');
       sel.parentNode.insertBefore(root, sel.nextSibling);
+      rec.root = root;
       try { rec.instance = window.NeuralVendor.createParticleSelect({ root: root }, {
         items: initItems.map(function (it) {
           return {
@@ -892,7 +950,7 @@
       }); } catch (err) { rec.instance = null; }
       if (!rec.instance) {
         if (root.parentNode) root.parentNode.removeChild(root);
-        records.delete(sel);
+        rec.root = null;
         return;
       }
       rec.trigger = root.querySelector('.cui-ps-trigger');
@@ -902,17 +960,36 @@
       sel.classList.add('nc-native-select-hidden');
       sel.setAttribute('aria-hidden', 'true');
       sel.setAttribute('tabindex', '-1');
-      rec.onNative = function () {
-        syncContent(rec);
-      };
-      sel.addEventListener('change', rec.onNative);
-      sel.addEventListener('input', rec.onNative);
       root.addEventListener('pointerdown', function () {
         syncContent(rec);
       }, true);
       root.addEventListener('focusin', function () {
         syncContent(rec);
       }, true);
+      syncContent(rec);
+    }
+
+    function attach(sel) {
+      if (isSkipped(sel) || records.has(sel)) return;
+      if (sel.hasAttribute('data-neural-select-enhanced')) return;
+      if (!sel.parentNode) return;
+      if (sel.multiple || (sel.size && sel.size > 1)) {
+        attachMulti(sel);
+        return;
+      }
+      var rec = {
+        sel: sel, root: null, trigger: null, popup: null, currentEl: null,
+        instance: null, dead: false, multi: false, itemsKey: null, lastValue: '__init__',
+        lastLabel: '__init__', lastDisabled: null, lastInvalid: null,
+        lastRequired: null, lastDescribed: null, mo: null,
+        origAriaHidden: sel.getAttribute('aria-hidden'),
+        origTabindex: sel.getAttribute('tabindex')
+      };
+      rec.onNative = function () {
+        syncContent(rec);
+      };
+      sel.addEventListener('change', rec.onNative);
+      sel.addEventListener('input', rec.onNative);
       if (typeof MutationObserver === 'function') {
         rec.mo = new MutationObserver(function () {
           syncContent(rec);
@@ -928,6 +1005,104 @@
       records.set(sel, rec);
       defineSelectorHooks(rec);
       syncContent(rec);
+    }
+
+    // ── multiple / size>1: keep the native control fully functional ────────
+    // No single-value pick(): selected ranges/values, keyboard and native
+    // <select> semantics stay on the original element; a lazy passive layer
+    // only reacts to a real user change with a local particle impulse.
+    function attachMulti(sel) {
+      if (records.has(sel) || sel.hasAttribute('data-neural-select-enhanced')) return;
+      var rec = {
+        sel: sel, root: null, trigger: null, popup: null, currentEl: null,
+        instance: null, effect: null, dead: false, multi: true,
+        itemsKey: null, lastValue: '__init__', lastLabel: '', lastDisabled: null,
+        lastInvalid: null, lastRequired: null, lastDescribed: null, mo: null,
+        origAriaHidden: sel.getAttribute('aria-hidden'),
+        origTabindex: sel.getAttribute('tabindex')
+      };
+      sel.setAttribute('data-neural-select-enhanced', '1');
+      sel.setAttribute('data-neural-select-multi', '1');
+      sel.classList.add('nc-native-select-multi');
+      rec.onNative = function () {
+        syncMultiContent(rec);
+        pulseMulti(rec);
+      };
+      rec.onMultiKey = function (ev) {
+        if (ev && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown' ||
+            ev.key === 'Home' || ev.key === 'End' || ev.key === ' ')) {
+          rec.multiInput = true;
+        }
+      };
+      rec.onMultiPointer = function () { rec.multiInput = true; };
+      sel.addEventListener('change', rec.onNative);
+      sel.addEventListener('input', rec.onNative);
+      sel.addEventListener('keydown', rec.onMultiKey, { passive: true });
+      sel.addEventListener('pointerdown', rec.onMultiPointer, { passive: true });
+      if (typeof MutationObserver === 'function') {
+        rec.mo = new MutationObserver(function () { syncMultiContent(rec); });
+        rec.mo.observe(sel, {
+          childList: true, subtree: true, characterData: true,
+          attributes: true,
+          attributeFilter: ['disabled', 'class', 'style', 'hidden', 'title',
+            'multiple', 'size', 'label']
+        });
+      }
+      records.set(sel, rec);
+    }
+
+    function multiItemsKey(sel) {
+      var items = readItems(sel);
+      return items.map(function (it) {
+        return it.value + '\u0001' + it.label + '\u0001' +
+          (it.disabled ? 1 : 0) + '\u0001' + it.group;
+      }).join('\u0002');
+    }
+
+    function syncMultiContent(rec) {
+      if (!rec || rec.dead) return;
+      if (!rec.sel.isConnected) { destroyRecord(rec); return; }
+      var key = multiItemsKey(rec.sel);
+      if (key !== rec.itemsKey) rec.itemsKey = key;
+      if (rec.effect && (!isSelectVisible(rec.sel) || rec.sel.disabled)) {
+        destroyFxLayer(rec.effect);
+        rec.effect = null;
+      }
+    }
+
+    function pulseMulti(rec) {
+      if (!rec || rec.dead || rec.sel.disabled) return;
+      if (scopeStaticMode() || !isSelectVisible(rec.sel)) return;
+      var sel = rec.sel;
+      var items = readItems(sel);
+      if (!items.length) return;
+      var rect = sel.getBoundingClientRect();
+      if (!(rect.width > 1 && rect.height > 1)) return;
+      if (!rec.effect) {
+        rec.effect = createFxLayer({
+          kind: 'choice',
+          host: sel,
+          rect: rect,
+          items: items,
+          value: activeValue(sel, items),
+          onOpenChange: null
+        });
+        if (!rec.effect) return;
+      } else {
+        moveFxLayer(rec.effect, rect);
+        var value = activeValue(sel, items);
+        rec.effect.instance.setOptions({
+          items: items.map(function (it) {
+            return { value: it.value, label: it.label, disabled: it.disabled, group: it.group };
+          }),
+          value: value
+        });
+        rec.effect.value = value;
+      }
+      try {
+        rec.effect.instance.setFocusRect({ x: 0, y: 0, w: rect.width, h: rect.height });
+        rec.effect.instance.pulse();
+      } catch (ePulse) {}
     }
 
     function scopeRequestFrame(fn) {
@@ -975,6 +1150,9 @@
       }
       if (eff.panel && eff.onPanelPointerMove) {
         try { eff.panel.removeEventListener('pointermove', eff.onPanelPointerMove); } catch (e3b) {}
+      }
+      if (eff.panel && eff.onPanelPointerDown) {
+        try { eff.panel.removeEventListener('pointerdown', eff.onPanelPointerDown, true); } catch (e3bp) {}
       }
       if (eff.panel && eff.onPanelPointerLeave) {
         try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
@@ -1027,6 +1205,9 @@
         if (eff.onPanelPointerMove) {
           try { eff.panel.removeEventListener('pointermove', eff.onPanelPointerMove); } catch (e3b) {}
         }
+        if (eff.onPanelPointerDown) {
+          try { eff.panel.removeEventListener('pointerdown', eff.onPanelPointerDown, true); } catch (e3bp) {}
+        }
         if (eff.onPanelPointerLeave) {
           try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
         }
@@ -1060,40 +1241,58 @@
       eff.focusKey = '';
       eff.activeHoverKey = null;
       eff.activeRowKey = null;
+      eff.opening = false;
+      eff.pendingFocus = null;
+      eff.inputPending = false;
       eff.onPanelScroll = function () { scheduleScopeSync(eff); };
       try { panel.addEventListener('scroll', eff.onPanelScroll, { passive: true }); } catch (e0) {}
-      eff.onPanelPointerMove = function (ev) {
+      function scopeRowKeyFromTarget(target) {
         var o = null;
         try {
-          if (ev && ev.target && ev.target.closest) o = ev.target.closest('.scope-option');
+          if (target && target.closest) o = target.closest('.scope-option');
         } catch (eP) { o = null; }
-        var key = null;
-        if (o) {
-          key = o.getAttribute('data-scope-key');
-          if (key == null || key === '') {
-            try {
-              var all = panel.querySelectorAll('.scope-option');
-              for (var oi = 0; oi < all.length; oi++) {
-                if (all[oi] === o) { key = '__row_' + oi; break; }
-              }
-            } catch (eP2) {}
-          }
+        if (!o) return null;
+        var key = o.getAttribute('data-scope-key');
+        if (key == null || key === '') {
+          try {
+            var all = panel.querySelectorAll('.scope-option');
+            for (var oi = 0; oi < all.length; oi++) {
+              if (all[oi] === o) { key = '__row_' + oi; break; }
+            }
+          } catch (eP2) {}
         }
+        return key;
+      }
+      eff.onPanelPointerMove = function (ev) {
+        var key = scopeRowKeyFromTarget(ev && ev.target);
         if (key !== eff.activeHoverKey) {
           eff.activeHoverKey = key;
+          eff.inputPending = key != null;
+          scheduleScopeSync(eff);
+        }
+      };
+      eff.onPanelPointerDown = function (ev) {
+        var key = scopeRowKeyFromTarget(ev && ev.target);
+        if (key != null) {
+          eff.activeHoverKey = key;
+          eff.inputPending = true;
           scheduleScopeSync(eff);
         }
       };
       eff.onPanelPointerLeave = function () {
         if (eff.activeHoverKey != null) {
           eff.activeHoverKey = null;
+          eff.inputPending = false;
           scheduleScopeSync(eff);
         }
       };
       eff.onPanelKeyDown = function (ev) {
         var k = ev && ev.key;
-        if ((k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' ||
-             k === 'End' || k === 'Enter') && eff.activeHoverKey != null) {
+        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
+          if (eff.activeHoverKey != null) eff.activeHoverKey = null;
+          eff.inputPending = true;
+          scheduleScopeSync(eff);
+        } else if (k === 'Enter' && eff.activeHoverKey != null) {
           eff.activeHoverKey = null;
           scheduleScopeSync(eff);
         }
@@ -1102,9 +1301,11 @@
         // Filtering/clearing changes the visible row set: stale pointer hover
         // must not outlive the typed query and steal the selected row.
         if (eff.activeHoverKey != null) eff.activeHoverKey = null;
+        eff.inputPending = false;
         scheduleScopeSync(eff);
       };
       try { panel.addEventListener('pointermove', eff.onPanelPointerMove, { passive: true }); } catch (ePm) {}
+      try { panel.addEventListener('pointerdown', eff.onPanelPointerDown, { capture: true, passive: true }); } catch (ePdown) {}
       try { panel.addEventListener('pointerleave', eff.onPanelPointerLeave, { passive: true }); } catch (ePl) {}
       try { panel.addEventListener('keydown', eff.onPanelKeyDown, { passive: true }); } catch (eKd) {}
       try { panel.addEventListener('input', eff.onPanelInput, { passive: true }); } catch (eIn) {}
@@ -1149,6 +1350,7 @@
       rootEl.setAttribute('aria-hidden', 'true');
       rootEl.setAttribute('inert', '');
       rootEl.setAttribute('data-neural-scope-effect', '');
+      rootEl.setAttribute('data-fx-portal', '');
       // Portal outside the reflowing header wrap: fixed viewport coordinates
       // keep opening/closing geometry independent of trigger label width.
       var portal = document.body || wrap;
@@ -1174,7 +1376,12 @@
           overlay: true,
           passive: true,
           onChange: function () { /* animation never mutates model */ },
-          onOpenChange: notifySelectOpen
+          onOpenChange: notifySelectOpen,
+          onOpenComplete: function () {
+            if (scopeEffect && scopeEffect.instance === inst) {
+              onScopeOpenComplete(scopeEffect, scopeEffect.openGen);
+            }
+          }
         });
       } catch (e3) { inst = null; }
       if (!inst) {
@@ -1185,12 +1392,14 @@
         root: rootEl, instance: inst, wrap: wrap, trig: trig, panel: panel,
         popup: rootEl.querySelector('.cui-ps-popup'),
         trigger: rootEl.querySelector('.cui-ps-trigger'),
-        open: false, closing: false, ready: false,
+        open: false, closing: false, ready: false, opening: false,
+        openGen: 0, pendingFocus: null, inputPending: false, openingAreaKey: '',
         itemsKey: null, valueKey: '__none__', layoutKey: null, styleKey: null,
         geomKey: '', focusKey: '', activeHoverKey: null, activeRowKey: null,
         syncRaf: 0, followRaf: 0, closeCheckRaf: 0, closeTimer: 0, followUntil: 0,
         readyFrames: 0, mo: null, ro: null, onPanelScroll: null,
-        onPanelPointerMove: null, onPanelPointerLeave: null,
+        onPanelPointerMove: null, onPanelPointerDown: null,
+        onPanelPointerLeave: null, onPanelKeyDown: null, onPanelInput: null,
         onAnyScroll: null, onViewport: null
       };
       if (eff.trigger) {
@@ -1267,14 +1476,47 @@
       var bT = panel.clientTop || 0;
       var cW = panel.clientWidth || Math.max(1, rect.width - 2 * bL);
       var cH = panel.clientHeight || Math.max(1, rect.height - 2 * bT);
+      var visLeft = rect.left + bL;
+      var visTop = rect.top + bT;
+      var visRight = visLeft + cW;
+      var visBottom = visTop + cH;
+      // Intersect the real list scroller viewport with the actual window.
+      // Rect/portal coordinates are viewport CSS px (no page scroll, DPR or
+      // visualViewport offsets applied a second time).
+      try {
+        var scroller = panel;
+        var vw = root.innerWidth ||
+          (document.documentElement && document.documentElement.clientWidth) || 0;
+        var vh = root.innerHeight ||
+          (document.documentElement && document.documentElement.clientHeight) || 0;
+        if (vw > 0) {
+          visLeft = Math.max(visLeft, 0);
+          visRight = Math.min(visRight, vw);
+        }
+        if (vh > 0) {
+          visTop = Math.max(visTop, 0);
+          visBottom = Math.min(visBottom, vh);
+        }
+        if (scroller && scroller.getBoundingClientRect) {
+          var sr = scroller.getBoundingClientRect();
+          var sl = sr.left + (scroller.clientLeft || 0);
+          var st = sr.top + (scroller.clientTop || 0);
+          visLeft = Math.max(visLeft, sl);
+          visTop = Math.max(visTop, st);
+          if (scroller.clientWidth) visRight = Math.min(visRight, sl + scroller.clientWidth);
+          if (scroller.clientHeight) visBottom = Math.min(visBottom, st + scroller.clientHeight);
+        }
+      } catch (eVis) {}
+      if (!(visRight > visLeft)) { visLeft = rect.left + bL; visRight = visLeft + cW; }
+      if (!(visBottom > visTop)) { visTop = rect.top + bT; visBottom = visTop + cH; }
       return {
         rect: rect, rows: rows,
         activeKey: activeKey == null ? null : String(activeKey),
         focusKey: focusKey == null ? null : String(focusKey),
         borderL: bL, borderT: bT, clientW: cW, clientH: cH,
         visibleRect: {
-          left: rect.left + bL, top: rect.top + bT,
-          right: rect.left + bL + cW, bottom: rect.top + bT + cH
+          left: visLeft, top: visTop,
+          right: visRight, bottom: visBottom
         }
       };
     }
@@ -1444,6 +1686,42 @@
       };
     }
 
+    function listOpeningRect(snap) {
+      var rows = snap.rows.map(function (r) {
+        return scopeRowFocusRect(snap, r);
+      }).filter(Boolean);
+      if (!rows.length) return null;
+      var x = Math.min.apply(null, rows.map(function (r) { return r.x; }));
+      var y = Math.min.apply(null, rows.map(function (r) { return r.y; }));
+      var right = Math.max.apply(null, rows.map(function (r) { return r.x + r.w; }));
+      var bottom = Math.max.apply(null, rows.map(function (r) { return r.y + r.h; }));
+      return { x: x, y: y, w: right - x, h: bottom - y };
+    }
+
+    function openingSide(trigger, panel) {
+      var t = trigger && trigger.getBoundingClientRect
+        ? trigger.getBoundingClientRect() : { top: 0, height: 0 };
+      return panel.top + panel.height / 2 < t.top + t.height / 2 ? 'top' : 'bottom';
+    }
+
+    function scopeRectSig(r) {
+      return r ? [r.x.toFixed(1), r.y.toFixed(1),
+        r.w.toFixed(1), r.h.toFixed(1)].join(',') : '';
+    }
+
+    function onScopeOpenComplete(eff, gen) {
+      if (!eff || scopeEffect !== eff) return;
+      if (gen != null && eff.openGen != null && gen !== eff.openGen) return;
+      if (!eff.open) return;
+      if (!eff.panel || !eff.panel.isConnected) return;
+      eff.opening = false;
+      if (eff.pendingFocus != null) {
+        eff.pendingFocus = null;
+        eff.inputPending = true;
+        scheduleScopeSync(eff);
+      }
+    }
+
     function startScopeFollow(eff) {
       if (eff.followRaf) return;
       var step = function () {
@@ -1457,14 +1735,14 @@
       eff.followRaf = scopeRequestFrame(step);
     }
 
-    function syncScopePanel(eff, panel) {
-      if (!eff || scopeEffect !== eff || !panel || !panel.isConnected) return;
-      if (scopeStaticMode()) { closeScopeEffect(eff, true); return; }
+    function prepareScopePanel(eff, panel) {
+      if (!eff || scopeEffect !== eff || !panel || !panel.isConnected) return null;
+      if (scopeStaticMode()) { closeScopeEffect(eff, true); return null; }
       var snap = scopePanelSnapshot(panel);
-      if (!snap) return;
+      if (!snap) return null;
       if (!panel.hasAttribute('data-placement') && !eff.open) {
         eff.readyFrames += 1;
-        if (eff.readyFrames < 3) { scheduleScopeSync(eff); return; }
+        if (eff.readyFrames < 3) { scheduleScopeSync(eff); return null; }
       }
       eff.readyFrames = 0;
       var geomChanged = setScopeRootGeometry(eff, snap);
@@ -1476,15 +1754,8 @@
           activeRowKey == null ? '' : String(activeRowKey));
       } catch (eAk) {}
       var focusRect = scopeRowFocusRect(snap, activeRow);
-      var focusSig = focusRect
-        ? [focusRect.x.toFixed(1), focusRect.y.toFixed(1),
-           focusRect.w.toFixed(1), focusRect.h.toFixed(1)].join(',')
-        : '';
+      var focusSig = scopeRectSig(focusRect);
       var focusChanged = focusSig !== eff.focusKey;
-      if (focusChanged) {
-        eff.focusKey = focusSig;
-        try { eff.instance.setFocusRect(focusRect); } catch (eFr) {}
-      }
       var items = snap.rows.map(function (r) {
         return { value: r.value, label: r.label };
       });
@@ -1503,7 +1774,7 @@
             (t.top - snap.rect.top).toFixed(1) + ',' +
             t.width.toFixed(1) + ',' + t.height.toFixed(1);
         }).join('|');
-      var changed = focusChanged;
+      var changed = false;
       if (itemsKey !== eff.itemsKey || valueKey !== eff.valueKey) {
         eff.itemsKey = itemsKey;
         eff.valueKey = valueKey;
@@ -1520,35 +1791,121 @@
         applyScopeRowLayout(eff, snap);
         changed = true;
       }
+      var inputPending = !!eff.inputPending;
+      eff.inputPending = false;
+      return {
+        snap: snap, items: items, activeRowKey: activeRowKey,
+        focusRect: focusRect, focusSig: focusSig, focusChanged: focusChanged,
+        geomChanged: geomChanged, changed: changed, inputPending: inputPending
+      };
+    }
+
+    function openScopePanel(eff, prep) {
+      if (!prep.items.length) {
+        closeScopeEffect(eff, true);
+        return;
+      }
+      var area = listOpeningRect(prep.snap);
+      if (!area) return;
+      var gen = (eff.openGen || 0) + 1;
+      eff.openGen = gen;
+      eff.opening = true;
+      eff.pendingFocus = null;
+      eff.focusKey = '';
+      eff.openingAreaKey = scopeRectSig(area);
+      eff.activeRowKey = prep.activeRowKey;
+      try {
+        eff.instance.setOptions({
+          side: openingSide(eff.trig, prep.snap.rect),
+          onOpenComplete: function () { onScopeOpenComplete(eff, gen); }
+        });
+        eff.instance.setFocusRect(area);
+        eff.instance.open();
+        eff.open = true;
+        scopeEffectOpen = true;
+        eff.closing = false;
+        eff.activeRowKey = prep.activeRowKey;
+        var now = (typeof performance !== 'undefined' && performance.now)
+          ? performance.now() : Date.now();
+        eff.followUntil = now + 800;
+        startScopeFollow(eff);
+      } catch (e1) {
+        eff.opening = false;
+        eff.open = false;
+        scopeEffectOpen = false;
+      }
+    }
+
+    function syncScopePanel(eff, panel) {
+      if (!eff || scopeEffect !== eff || !panel || !panel.isConnected) return;
+      var prep = prepareScopePanel(eff, panel);
+      if (!prep) return;
       if (!eff.open) {
-        if (!items.length) return;
-        try {
-          if (focusChanged) eff.instance.setFocusRect(focusRect);
-          eff.instance.open();
-          eff.open = true;
-          scopeEffectOpen = true;
-          eff.closing = false;
-          eff.activeRowKey = activeRowKey;
-          var now = (typeof performance !== 'undefined' && performance.now)
-            ? performance.now() : Date.now();
-          eff.followUntil = now + 800;
-          startScopeFollow(eff);
-        } catch (e1) {}
-      } else {
-        var switched = activeRowKey !== eff.activeRowKey;
-        eff.activeRowKey = activeRowKey;
-        if (geomChanged || changed) {
-          try { eff.instance.relayout(); } catch (e2) {}
+        if (!prep.items.length) {
+          closeScopeEffect(eff, true);
+          return;
         }
-        if (switched && focusRect) {
+        if (eff.opening) {
+          if (prep.inputPending) {
+            eff.pendingFocus = prep.activeRowKey == null ? '' : prep.activeRowKey;
+          }
+          if (prep.geomChanged || prep.changed) {
+            try { eff.instance.relayout(); } catch (eRel) {}
+          }
+          return;
+        }
+        openScopePanel(eff, prep);
+        return;
+      }
+      if (!prep.items.length) {
+        closeScopeEffect(eff, true);
+        return;
+      }
+      if (eff.opening) {
+        // Opening animation owns the whole visible list area; remember only
+        // the last real user input until the transition actually completes.
+        if (prep.inputPending) {
+          eff.pendingFocus = prep.activeRowKey == null ? '' : prep.activeRowKey;
+        }
+        if (prep.geomChanged || prep.changed) {
+          var openArea = listOpeningRect(prep.snap);
+          var openSig = scopeRectSig(openArea);
+          if (openArea && openSig !== eff.openingAreaKey) {
+            eff.openingAreaKey = openSig;
+            try { eff.instance.setFocusRect(openArea); } catch (eArea) {}
+          } else {
+            try { eff.instance.relayout(); } catch (eRel2) {}
+          }
+        }
+        return;
+      }
+      syncScopeFocus(eff, prep);
+    }
+
+    function syncScopeFocus(eff, prep) {
+      var keyChanged = prep.activeRowKey !== eff.activeRowKey;
+      eff.activeRowKey = prep.activeRowKey;
+      if (prep.inputPending) {
+        if (prep.focusChanged && prep.focusRect) {
+          try { eff.instance.setFocusRect(prep.focusRect); } catch (eFr) {}
+        }
+        eff.focusKey = prep.focusSig;
+        if ((keyChanged || prep.focusChanged) && prep.focusRect) {
           try { eff.instance.pulse(); } catch (ePulse) {}
         }
+      }
+      if (prep.geomChanged || prep.changed) {
+        try { eff.instance.relayout(); } catch (e2) {}
       }
     }
 
     function closeScopeEffect(eff, immediate) {
       if (!eff) return;
       detachScopePanel(eff);
+      eff.opening = false;
+      eff.pendingFocus = null;
+      eff.inputPending = false;
+      eff.openGen = (eff.openGen || 0) + 1;
       if (eff.followRaf) { scopeCancelFrame(eff.followRaf); eff.followRaf = 0; }
       if (eff.syncRaf) { scopeCancelFrame(eff.syncRaf); eff.syncRaf = 0; }
       if (eff.open) {
@@ -1614,6 +1971,1073 @@
       syncScopePanel(scopeEffect, panel);
     }
 
+    // ── shared passive Canvas UI layer + list/static choice adapters ───────
+    function portalZFor(host) {
+      var max = 0;
+      try {
+        var el = host;
+        while (el && el !== document.body && el !== document.documentElement) {
+          var cs = getComputedStyle(el);
+          var z = parseInt(cs.zIndex, 10);
+          if (!isNaN(z) && cs.position && cs.position !== 'static') {
+            max = Math.max(max, z);
+          }
+          el = el.parentElement;
+        }
+      } catch (e) {}
+      return Math.max(52, max + 1);
+    }
+
+    function moveFxLayer(layer, rect) {
+      if (!layer || !layer.root || !layer.root.parentNode) return;
+      var w = Math.max(1, rect.width);
+      var h = Math.max(1, rect.height);
+      layer.root.style.position = 'fixed';
+      layer.root.style.left = rect.left.toFixed(2) + 'px';
+      layer.root.style.top = rect.top.toFixed(2) + 'px';
+      layer.root.style.width = w.toFixed(2) + 'px';
+      layer.root.style.height = h.toFixed(2) + 'px';
+      layer.left = rect.left;
+      layer.top = rect.top;
+      layer.width = w;
+      layer.height = h;
+    }
+
+    function createFxLayer(spec) {
+      var host = spec && spec.host;
+      if (!host || !host.isConnected || !root.NeuralVendor) return null;
+      var rootEl = document.createElement('div');
+      rootEl.className = 'nc-scope-select-effect nc-fx-select-effect nc-select ' +
+        (spec.kind === 'choice' ? 'nc-fx-choice-effect' : 'nc-fx-list-effect');
+      rootEl.setAttribute('aria-hidden', 'true');
+      rootEl.setAttribute('inert', '');
+      rootEl.setAttribute('data-fx-portal', '');
+      rootEl.setAttribute('data-fx-portal-kind', spec.kind || 'list');
+      var hostName = String(host.id || host.className || '');
+      if (!hostName && host.hasAttribute) {
+        if (host.hasAttribute('data-roles-list')) hostName = 'roles-list';
+        else if (host.hasAttribute('data-fx-tabs')) hostName = 'fx-tabs';
+      }
+      rootEl.setAttribute('data-fx-host', hostName);
+      rootEl.style.position = 'fixed';
+      rootEl.style.pointerEvents = 'none';
+      rootEl.style.zIndex = String(portalZFor(host));
+      var portal = document.body || host;
+      portal.appendChild(rootEl);
+      var inst = null;
+      var items = (spec.items || []).map(function (it) {
+        return { value: String(it.value), label: String(it.label == null ? it.value : it.label),
+          disabled: !!it.disabled, group: it.group || '' };
+      });
+      try {
+        inst = root.NeuralVendor.createParticleSelect({ root: rootEl }, {
+          items: items,
+          value: spec.value == null ? null : String(spec.value),
+          label: '',
+          placeholder: '',
+          ariaLabel: '',
+          disabled: false,
+          color: '#a9c6ff',
+          mode: 'particle',
+          particleSize: 3,
+          spread: 0.5,
+          turbulence: 0.5,
+          shade: 0.5,
+          speed: 1,
+          swatches: false,
+          side: spec.side || 'bottom',
+          overlay: true,
+          passive: true,
+          onChange: function () { /* animation never mutates model */ },
+          onOpenChange: function (open) {
+            try { notifySelectOpen(open, host); } catch (eN) {}
+          }
+        });
+      } catch (eCreate) { inst = null; }
+      if (!inst) {
+        if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
+        return null;
+      }
+      var popup = rootEl.querySelector('.cui-ps-popup');
+      var trigger = rootEl.querySelector('.cui-ps-trigger');
+      if (trigger) {
+        trigger.setAttribute('tabindex', '-1');
+        trigger.setAttribute('aria-hidden', 'true');
+        trigger.removeAttribute('role');
+        trigger.removeAttribute('aria-haspopup');
+      }
+      if (popup) {
+        popup.setAttribute('aria-hidden', 'true');
+        popup.removeAttribute('role');
+        popup.setAttribute('tabindex', '-1');
+      }
+      var layer = {
+        root: rootEl, instance: inst, popup: popup, trigger: trigger,
+        host: host, kind: spec.kind || 'list', value: spec.value
+      };
+      moveFxLayer(layer, spec.rect);
+      return layer;
+    }
+
+    function destroyFxLayer(layer) {
+      if (!layer) return;
+      try { if (layer.instance) layer.instance.destroy(); } catch (e1) {}
+      try {
+        if (layer.root && layer.root.parentNode) layer.root.parentNode.removeChild(layer.root);
+      } catch (e2) {}
+    }
+
+    function rectSigOf(r) {
+      return r ? [r.x.toFixed(1), r.y.toFixed(1),
+        r.w.toFixed(1), r.h.toFixed(1)].join(',') : '';
+    }
+
+    function specRows(panel, spec) {
+      var list = [];
+      try { list = Array.from(panel.querySelectorAll(spec.rowSelector)); } catch (e) { list = []; }
+      return list;
+    }
+
+    function rowKeyOf(spec, row, index, rows) {
+      var key = null;
+      if (spec.key) {
+        try { key = spec.key(row, index); } catch (eK) {}
+      }
+      if (key == null) {
+        key = row.getAttribute && (row.getAttribute('data-fx-key') ||
+          row.getAttribute('data-key') || row.getAttribute('data-scope-key') ||
+          row.getAttribute('data-palette-item') || row.getAttribute('data-oversight-key') ||
+          row.getAttribute('data-roles-key') || row.getAttribute('data-cog-omni-item') ||
+          row.getAttribute('data-cog-search-item'));
+      }
+      if (key == null) key = row.id || null;
+      if (key == null) {
+        var t = String(row.textContent || '').replace(/\s+/g, ' ').trim();
+        key = t ? t.slice(0, 80) : ('row_' + index);
+      }
+      // Guarantee uniqueness in the visible list while preserving stable keys.
+      var base = String(key);
+      key = base;
+      var dup = 0;
+      for (var i = 0; i < index; i++) {
+        var prev = null;
+        try { prev = rows[i] && rows[i].__fxKey; } catch (eP) {}
+        if (prev === key) { dup++; }
+      }
+      if (dup) key = base + '#' + dup;
+      try { row.__fxKey = key; } catch (eM) {}
+      return String(key);
+    }
+
+    function rowIsSelected(spec, row) {
+      if (spec.selected) {
+        try { return !!spec.selected(row); } catch (e0) {}
+      }
+      try {
+        if (row.getAttribute('aria-selected') === 'true') return true;
+        if (row.getAttribute('aria-checked') === 'true') return true;
+        if (row.getAttribute('aria-pressed') === 'true') return true;
+        if (row.classList && (row.classList.contains('is-active') ||
+            row.classList.contains('active') || row.classList.contains('btn-accent'))) return true;
+        if (row.getAttribute('data-active-filter') === '1') return true;
+      } catch (e1) {}
+      return false;
+    }
+
+    function genericListSnapshot(ad) {
+      var panel = ad.panel;
+      var rect = panel.getBoundingClientRect();
+      if (!(rect.width > 1 && rect.height > 1)) return null;
+      var bL = panel.clientLeft || 0;
+      var bT = panel.clientTop || 0;
+      var cW = panel.clientWidth || Math.max(1, rect.width - 2 * bL);
+      var cH = panel.clientHeight || Math.max(1, rect.height - 2 * bT);
+      var vis = {
+        left: rect.left + bL, top: rect.top + bT,
+        right: rect.left + bL + cW, bottom: rect.top + bT + cH
+      };
+      try {
+        var vw = root.innerWidth ||
+          (document.documentElement && document.documentElement.clientWidth) || 0;
+        var vh = root.innerHeight ||
+          (document.documentElement && document.documentElement.clientHeight) || 0;
+        if (vw > 0) { vis.left = Math.max(vis.left, 0); vis.right = Math.min(vis.right, vw); }
+        if (vh > 0) { vis.top = Math.max(vis.top, 0); vis.bottom = Math.min(vis.bottom, vh); }
+      } catch (eV) {}
+      if (!(vis.right > vis.left)) { vis.left = rect.left + bL; vis.right = vis.left + cW; }
+      if (!(vis.bottom > vis.top)) { vis.top = rect.top + bT; vis.bottom = vis.top + cH; }
+      var rawRows = specRows(panel, ad.spec);
+      var rows = [];
+      for (var i = 0; i < rawRows.length; i++) {
+        var el = rawRows[i];
+        var r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) continue;
+        var l = Math.max(r.left, vis.left);
+        var t = Math.max(r.top, vis.top);
+        var rr = Math.min(r.right, vis.right);
+        var bb = Math.min(r.bottom, vis.bottom);
+        if (rr - l < 2 || bb - t < 2) continue;
+        var key = rowKeyOf(ad.spec, el, i, rawRows);
+        var titleEl = el.querySelector && (el.querySelector('.scope-option__title') ||
+          el.querySelector('.palette-row-title') || el.querySelector('.roles-item__name') ||
+          el.querySelector('.cog-omni__row-title') || el.querySelector('.cog-search-results__title'));
+        var label = String((titleEl && titleEl.textContent) || el.getAttribute('title') ||
+          el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) || key;
+        rows.push({
+          value: key, label: label, el: el, rect: r,
+          clipped: { left: l, top: t, right: rr, bottom: bb },
+          selected: rowIsSelected(ad.spec, el)
+        });
+      }
+      var activeRow = null;
+      if (ad.activeHoverKey != null) {
+        for (var h = 0; h < rows.length; h++) {
+          if (rows[h].value === ad.activeHoverKey) { activeRow = rows[h]; break; }
+        }
+      }
+      if (!activeRow) {
+        for (var s = 0; s < rows.length; s++) {
+          if (rows[s].selected) { activeRow = rows[s]; break; }
+        }
+      }
+      if (!activeRow && ad.spec.focused) {
+        try { activeRow = ad.spec.focused(rows, panel) || null; } catch (eF) {}
+      }
+      if (!activeRow && rows.length) {
+        try {
+          var activeEl = document.activeElement;
+          if (activeEl) {
+            for (var f = 0; f < rows.length; f++) {
+              if (rows[f].el === activeEl || rows[f].el.contains(activeEl)) {
+                activeRow = rows[f]; break;
+              }
+            }
+          }
+        } catch (eA) {}
+      }
+      if (!activeRow) activeRow = rows.length ? rows[0] : null;
+      return {
+        rect: rect, visibleRect: vis, rows: rows,
+        activeKey: activeRow ? activeRow.value : null,
+        activeRow: activeRow
+      };
+    }
+
+    function rowFocusRect(snap, row) {
+      if (!row) return null;
+      var c = row.clipped;
+      var l = Math.max(row.rect.left, snap.visibleRect.left);
+      var t = Math.max(row.rect.top, snap.visibleRect.top);
+      var r = Math.min(row.rect.right, snap.visibleRect.right);
+      var b = Math.min(row.rect.bottom, snap.visibleRect.bottom);
+      if (r - l < 2 || b - t < 2) return null;
+      return {
+        x: l - snap.rect.left, y: t - snap.rect.top,
+        w: r - l, h: b - t
+      };
+    }
+
+    function listOpeningArea(rows, snap) {
+      var rects = [];
+      for (var i = 0; i < rows.length; i++) {
+        var fr = rowFocusRect(snap, rows[i]);
+        if (fr) rects.push(fr);
+      }
+      if (!rects.length) return null;
+      var x = rects[0].x, y = rects[0].y;
+      var right = rects[0].x + rects[0].w, bottom = rects[0].y + rects[0].h;
+      for (var j = 1; j < rects.length; j++) {
+        x = Math.min(x, rects[j].x); y = Math.min(y, rects[j].y);
+        right = Math.max(right, rects[j].x + rects[j].w);
+        bottom = Math.max(bottom, rects[j].y + rects[j].h);
+      }
+      return { x: x, y: y, w: right - x, h: bottom - y };
+    }
+
+    function keyForRowTarget(ad, target) {
+      if (!target) return null;
+      var row = null;
+      try { row = target.closest ? target.closest(ad.spec.rowSelector) : null; } catch (e0) {}
+      if (!row || !ad.panel.contains(row)) return null;
+      var list = specRows(ad.panel, ad.spec);
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] === row) return rowKeyOf(ad.spec, row, i, list);
+      }
+      return null;
+    }
+
+    function listEffectFor(ad) {
+      if (ad.effect) return ad.effect;
+      var snap = genericListSnapshot(ad);
+      if (!snap) return null;
+      ad.effect = createFxLayer({
+        kind: 'list', host: ad.panel, rect: snap.rect,
+        items: snap.rows.map(function (r) { return { value: r.value, label: r.label }; }),
+        value: snap.activeKey, onOpenChange: null
+      });
+      return ad.effect;
+    }
+
+    function openListAdapter(ad, snap) {
+      if (!snap.rows.length) return;
+      listEffectFor(ad);
+      if (!ad.effect) return;
+      var area = listOpeningArea(snap.rows, snap);
+      if (!area) return;
+      var gen = (ad.openGen || 0) + 1;
+      ad.openGen = gen;
+      ad.opening = true;
+      ad.pendingFocus = null;
+      ad.focusKey = '';
+      ad.activeRowKey = snap.activeKey;
+      moveFxLayer(ad.effect, snap.rect);
+      var side = ad.trigger && ad.trigger.getBoundingClientRect
+        ? openingSide(ad.trigger, snap.rect) : 'bottom';
+      try {
+        ad.effect.instance.setOptions({
+          items: snap.rows.map(function (r) { return { value: r.value, label: r.label }; }),
+          value: snap.activeKey,
+          side: side,
+          overlay: true,
+          passive: true,
+          onOpenComplete: function () { onListOpened(ad, gen); }
+        });
+        ad.effect.value = snap.activeKey;
+        ad.effect.instance.setFocusRect(area);
+        ad.effect.instance.open();
+        ad.open = true;
+        var now = (typeof performance !== 'undefined' && performance.now)
+          ? performance.now() : Date.now();
+        ad.followUntil = now + 800;
+        startListFollow(ad);
+      } catch (eOpen) {
+        ad.opening = false;
+        ad.open = false;
+      }
+    }
+
+    function onListOpened(ad, gen) {
+      if (!ad || ad.dead || ad.openGen !== gen || !ad.panel.isConnected) return;
+      if (!ad.open) return;
+      ad.opening = false;
+      if (ad.pendingFocus != null) {
+        ad.pendingFocus = null;
+        ad.inputPending = true;
+        scheduleListAdapter(ad);
+      }
+    }
+
+    function startListFollow(ad) {
+      if (ad.followRaf) return;
+      var step = function () {
+        ad.followRaf = 0;
+        if (ad.dead || !ad.panel.isConnected) return;
+        syncListAdapter(ad);
+        var now = (typeof performance !== 'undefined' && performance.now)
+          ? performance.now() : Date.now();
+        if (now < ad.followUntil) ad.followRaf = scopeRequestFrame(step);
+      };
+      ad.followRaf = scopeRequestFrame(step);
+    }
+
+    function destroyListEffect(ad) {
+      if (!ad) return;
+      if (ad.effect) { destroyFxLayer(ad.effect); ad.effect = null; }
+      ad.open = false;
+      ad.opening = false;
+      ad.pendingFocus = null;
+      ad.openGen = (ad.openGen || 0) + 1;
+      ad.itemsKey = null;
+      ad.valueKey = null;
+      ad.focusKey = '';
+      ad.activeRowKey = null;
+    }
+
+    function syncListAdapter(ad) {
+      if (!ad || ad.dead) return;
+      if (!ad.panel.isConnected) { destroyListAdapter(ad); return; }
+      if (scopeStaticMode()) { destroyListEffect(ad); return; }
+      var snap = genericListSnapshot(ad);
+      if (!snap) { destroyListEffect(ad); return; }
+      if (!snap.rows.length) {
+        destroyListEffect(ad);
+        return;
+      }
+      if (ad.effect) moveFxLayer(ad.effect, snap.rect);
+      if (ad.trigger && ad.trigger.isConnected) {
+        var tr = ad.trigger.getBoundingClientRect();
+        ad.triggerRect = tr;
+      }
+      var inputPending = !!ad.inputPending;
+      ad.inputPending = false;
+      var activeKey = snap.activeKey;
+      var focusRect = rowFocusRect(snap, snap.activeRow);
+      var focusSig = rectSigOf(focusRect);
+      var items = snap.rows.map(function (r) {
+        return { value: r.value, label: r.label };
+      });
+      var itemsKey = snap.rows.map(function (r) {
+        return r.value + '\u0001' + r.label;
+      }).join('\u0002');
+      var valueKey = activeKey;
+      var focusChanged = focusSig !== ad.focusKey;
+      var keyChanged = activeKey !== ad.activeRowKey;
+
+      if (ad.spec.mode === 'selection') {
+        ad.activeRowKey = activeKey;
+        if (!ad.effect) {
+          // permanent lists do not own an opening animation or a live layer
+          // until a real selection change happens.
+          if (inputPending && (keyChanged || focusChanged) && focusRect) {
+            ad.focusKey = focusSig;
+            pulseListRow(ad, snap, focusRect);
+          }
+          return;
+        }
+        if (inputPending) {
+          if (focusRect && (focusChanged || keyChanged)) {
+            try { ad.effect.instance.setFocusRect(focusRect); } catch (eFs) {}
+            ad.focusKey = focusSig;
+            pulseListRow(ad, snap, focusRect);
+          } else if (focusRect) {
+            ad.focusKey = focusSig;
+          }
+        }
+        return;
+      }
+
+      if (!ad.effect) {
+        listEffectFor(ad);
+        if (!ad.effect) return;
+        ad.itemsKey = itemsKey;
+        ad.valueKey = valueKey;
+        try {
+          ad.effect.instance.setOptions({
+            items: items, value: valueKey, disabled: false,
+            overlay: true, passive: true
+          });
+        } catch (eInit) {}
+      }
+      var geomChanged = !ad.effect ||
+        Math.abs((ad.effect.left || 0) - snap.rect.left) > 0.25 ||
+        Math.abs((ad.effect.top || 0) - snap.rect.top) > 0.25 ||
+        Math.abs((ad.effect.width || 0) - snap.rect.width) > 0.25 ||
+        Math.abs((ad.effect.height || 0) - snap.rect.height) > 0.25;
+      if (ad.effect) moveFxLayer(ad.effect, snap.rect);
+      var changed = false;
+      if (itemsKey !== ad.itemsKey || valueKey !== ad.valueKey) {
+        ad.itemsKey = itemsKey;
+        ad.valueKey = valueKey;
+        if (!ad.opening) {
+          try {
+            ad.effect.instance.setOptions({
+              items: items, value: valueKey, disabled: false,
+              overlay: true, passive: true
+            });
+          } catch (e0) {}
+        }
+        changed = true;
+      }
+
+      if (!ad.open) {
+        if (ad.opening) return;
+        openListAdapter(ad, snap);
+        return;
+      }
+      if (ad.opening) {
+        if (inputPending) ad.pendingFocus = activeKey == null ? '' : activeKey;
+        if (geomChanged || changed) {
+          try { ad.effect.instance.relayout(); } catch (eRel) {}
+        }
+        return;
+      }
+      ad.activeRowKey = activeKey;
+      if (inputPending) {
+        if (focusRect && (focusChanged || keyChanged)) {
+          try { ad.effect.instance.setFocusRect(focusRect); } catch (eFr) {}
+          ad.focusKey = focusSig;
+          if (focusRect) {
+            try { ad.effect.instance.pulse(); } catch (eP) {}
+          }
+        }
+      }
+      if (geomChanged || changed) {
+        try { ad.effect.instance.relayout(); } catch (eR2) {}
+      }
+    }
+
+    function pulseListRow(ad, snap, focusRect) {
+      if (!ad.effect) {
+        listEffectFor(ad);
+        if (!ad.effect) return;
+      }
+      try {
+        ad.effect.instance.setOptions({
+          items: snap.rows.map(function (r) { return { value: r.value, label: r.label }; }),
+          value: snap.activeKey,
+          disabled: false, overlay: true, passive: true
+        });
+        ad.effect.instance.setFocusRect(focusRect);
+        ad.effect.instance.pulse();
+      } catch (ePulse) {}
+    }
+
+    function scheduleListAdapter(ad) {
+      if (!ad || ad.dead || ad.raf) return;
+      ad.raf = scopeRequestFrame(function () {
+        ad.raf = 0;
+        if (!ad.dead) syncListAdapter(ad);
+      });
+    }
+
+    function bindAdapterListener(ad, target, type, fn, opts) {
+      try { target.addEventListener(type, fn, opts || false); } catch (e0) {}
+      ad.listeners.push([target, type, fn, opts || false]);
+    }
+
+    function createListAdapter(panel, spec, trigger) {
+      var ad = {
+        panel: panel, spec: spec, trigger: trigger || null, dead: false,
+        effect: null, mo: null, ro: null, raf: 0, followRaf: 0,
+        open: false, opening: false, openGen: 0, pendingFocus: null,
+        inputPending: false, activeHoverKey: null, activeRowKey: null,
+        focusKey: '', itemsKey: null, valueKey: null, followUntil: 0,
+        listeners: []
+      };
+      if (spec.mode === 'selection') ad.effect = null;
+      bindAdapterListener(ad, panel, 'scroll', function () { scheduleListAdapter(ad); }, { passive: true });
+      bindAdapterListener(ad, panel, 'pointermove', function (ev) {
+        var key = keyForRowTarget(ad, ev && ev.target);
+        if (key !== ad.activeHoverKey) {
+          ad.activeHoverKey = key;
+          ad.inputPending = key != null;
+          scheduleListAdapter(ad);
+        }
+      }, { passive: true });
+      bindAdapterListener(ad, panel, 'pointerdown', function (ev) {
+        var key = keyForRowTarget(ad, ev && ev.target);
+        if (key != null) {
+          ad.activeHoverKey = key;
+          ad.inputPending = true;
+          scheduleListAdapter(ad);
+        }
+      }, { capture: true, passive: true });
+      bindAdapterListener(ad, panel, 'pointerleave', function () {
+        if (ad.activeHoverKey != null) {
+          ad.activeHoverKey = null;
+          ad.inputPending = false;
+          scheduleListAdapter(ad);
+        }
+      }, { passive: true });
+      bindAdapterListener(ad, panel, 'keydown', function (ev) {
+        var k = ev && ev.key;
+        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
+          ad.activeHoverKey = null;
+          ad.inputPending = true;
+          scheduleListAdapter(ad);
+        } else if (k === 'Enter' || k === ' ') {
+          ad.activeHoverKey = null;
+          ad.inputPending = true;
+          scheduleListAdapter(ad);
+        }
+      }, { capture: true, passive: true });
+      bindAdapterListener(ad, panel, 'click', function (ev) {
+        var key = keyForRowTarget(ad, ev && ev.target);
+        if (key != null) {
+          ad.activeHoverKey = key;
+          ad.inputPending = true;
+          scheduleListAdapter(ad);
+        }
+      }, { capture: true, passive: true });
+      bindAdapterListener(ad, panel, 'input', function (ev) {
+        // Query/filter typing updates rows/layout keyed; it never replays the
+        // opening nor copies typed text into the effect layer.
+        var t = ev && ev.target;
+        var tag = String((t && t.tagName) || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+          ad.activeHoverKey = null;
+          ad.inputPending = false;
+        }
+        scheduleListAdapter(ad);
+      }, { capture: true, passive: true });
+      if (typeof MutationObserver === 'function') {
+        ad.mo = new MutationObserver(function () { scheduleListAdapter(ad); });
+        try {
+          ad.mo.observe(panel, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'hidden', 'aria-selected',
+              'aria-checked', 'aria-pressed', 'disabled', 'data-placement']
+          });
+        } catch (eMo) {}
+      }
+      if (typeof ResizeObserver === 'function') {
+        ad.ro = new ResizeObserver(function () { scheduleListAdapter(ad); });
+        try { ad.ro.observe(panel); } catch (eRo) {}
+        if (trigger) { try { ad.ro.observe(trigger); } catch (eRo2) {} }
+      }
+      bindAdapterListener(ad, window, 'resize', function () { scheduleListAdapter(ad); }, { passive: true });
+      bindAdapterListener(ad, window, 'orientationchange', function () { scheduleListAdapter(ad); }, { passive: true });
+      try {
+        if (window.visualViewport && window.visualViewport.addEventListener) {
+          bindAdapterListener(ad, window.visualViewport, 'resize', function () { scheduleListAdapter(ad); }, { passive: true });
+          bindAdapterListener(ad, window.visualViewport, 'scroll', function () { scheduleListAdapter(ad); }, { passive: true });
+        }
+      } catch (eVV) {}
+      bindAdapterListener(ad, document, 'scroll', function (ev) {
+        var t = ev && ev.target;
+        if (t && panel.contains && panel.contains(t)) return;
+        scheduleListAdapter(ad);
+      }, { capture: true, passive: true });
+      listAdapters.set(panel, ad);
+      var owner = { kind: 'list', el: panel, panel: panel, trigger: trigger || null,
+        adapter: ad, elements: [panel] };
+      choiceOwners.set(panel, owner);
+      if (trigger) {
+        owner.elements.push(trigger);
+        choiceOwners.set(trigger, owner);
+      }
+      ad.owner = owner;
+      syncListAdapter(ad);
+      return ad;
+    }
+
+    function destroyListAdapter(ad) {
+      if (!ad || ad.dead) return;
+      ad.dead = true;
+      if (ad.raf) { scopeCancelFrame(ad.raf); ad.raf = 0; }
+      if (ad.followRaf) { scopeCancelFrame(ad.followRaf); ad.followRaf = 0; }
+      if (ad.mo) { try { ad.mo.disconnect(); } catch (e0) {} ad.mo = null; }
+      if (ad.ro) { try { ad.ro.disconnect(); } catch (e1) {} ad.ro = null; }
+      for (var i = 0; i < ad.listeners.length; i++) {
+        var l = ad.listeners[i];
+        try { l[0].removeEventListener(l[1], l[2], l[3]); } catch (e2) {}
+      }
+      ad.listeners = [];
+      destroyListEffect(ad);
+      if (listAdapters.get(ad.panel) === ad) listAdapters.delete(ad.panel);
+      var owner = ad.owner || choiceOwners.get(ad.panel);
+      if (owner && owner.adapter === ad) {
+        var els = owner.elements || [ad.panel, owner.trigger];
+        for (var oi = 0; oi < els.length; oi++) {
+          if (els[oi] && choiceOwners.get(els[oi]) === owner) choiceOwners.delete(els[oi]);
+        }
+      }
+    }
+
+    function assignListTrigger(ad, trigger) {
+      if (!ad || !trigger || ad.trigger === trigger) return;
+      var owner = ad.owner || choiceOwners.get(ad.panel);
+      if (ad.trigger && choiceOwners.get(ad.trigger) === owner) {
+        choiceOwners.delete(ad.trigger);
+      }
+      ad.trigger = trigger;
+      if (owner) {
+        owner.trigger = trigger;
+        if (owner.elements.indexOf(trigger) < 0) owner.elements.push(trigger);
+        choiceOwners.set(trigger, owner);
+      }
+    }
+
+    // ── static choice groups (tabs, filters, mode pickers) ─────────────────
+    function staticActiveItem(group) {
+      var items = [];
+      try {
+        items = Array.from(group.querySelectorAll(
+          'button, [role="tab"], [role="radio"], [role="option"], a[role="button"], .shop-segment'
+        ));
+      } catch (e0) { items = []; }
+      var firstVisible = null;
+      for (var i = 0; i < items.length; i++) {
+        var el = items[i];
+        if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+        var r = el.getBoundingClientRect();
+        if (!(r.width > 1 && r.height > 1)) continue;
+        if (!firstVisible) firstVisible = el;
+        if (rowIsSelected({}, el)) return el;
+      }
+      return firstVisible;
+    }
+
+    function pulseStaticChoice(ad, item) {
+      if (!ad || !item || !item.isConnected) return;
+      var r = item.getBoundingClientRect();
+      if (!(r.width > 1 && r.height > 1)) return;
+      var layer = ad.effect;
+      if (!layer) {
+        layer = createFxLayer({
+          kind: 'choice', host: item, rect: r,
+          items: [{ value: 'choice', label: '' }], value: 'choice'
+        });
+        if (!layer) return;
+        ad.effect = layer;
+      } else {
+        if (!layer.root.isConnected && document.body) document.body.appendChild(layer.root);
+        moveFxLayer(layer, r);
+        layer.root.style.zIndex = String(portalZFor(item));
+      }
+      try {
+        layer.instance.setOptions({
+          items: [{ value: 'choice', label: '' }], value: 'choice',
+          disabled: false, overlay: true, passive: true
+        });
+        layer.instance.setFocusRect({ x: 0, y: 0, w: r.width, h: r.height });
+        layer.instance.pulse();
+      } catch (eP) {}
+    }
+
+    function syncStaticChoice(ad) {
+      if (!ad || ad.dead) return;
+      if (!ad.group.isConnected) { destroyStaticChoice(ad); return; }
+      if (scopeStaticMode()) { ad.lastActive = null; return; }
+      var item = staticActiveItem(ad.group);
+      if (!item) return;
+      if (ad.inputPending) {
+        ad.inputPending = false;
+        if (item !== ad.lastActive) {
+          ad.lastActive = item;
+          pulseStaticChoice(ad, item);
+        }
+      } else {
+        ad.lastActive = item;
+      }
+    }
+
+    function scheduleStaticChoice(ad) {
+      if (!ad || ad.dead || ad.raf) return;
+      ad.raf = scopeRequestFrame(function () {
+        ad.raf = 0;
+        if (!ad.dead) syncStaticChoice(ad);
+      });
+    }
+
+    function createStaticChoice(group) {
+      var ad = {
+        group: group, dead: false, raf: 0, inputPending: false,
+        lastActive: null, mo: null, listeners: [], effect: null
+      };
+      var markInput = function (ev) {
+        if (ev && ev.type === 'keydown') {
+          var k = ev.key;
+          if (!(k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' ||
+              k === 'ArrowDown' || k === 'Home' || k === 'End' ||
+              k === 'Enter' || k === ' ')) return;
+        }
+        ad.inputPending = true;
+        scheduleStaticChoice(ad);
+      };
+      try { group.addEventListener('click', markInput, true); } catch (eC) {}
+      try { group.addEventListener('keydown', markInput, true); } catch (eK) {}
+      ad.listeners.push([group, 'click', markInput, true]);
+      ad.listeners.push([group, 'keydown', markInput, true]);
+      if (typeof MutationObserver === 'function') {
+        ad.mo = new MutationObserver(function () { scheduleStaticChoice(ad); });
+        try {
+          ad.mo.observe(group, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'aria-selected', 'aria-checked',
+              'aria-pressed', 'disabled', 'hidden', 'data-active-filter']
+          });
+        } catch (eMo) {}
+      }
+      staticChoices.set(group, ad);
+      choiceOwners.set(group, { kind: 'static', el: group, adapter: ad });
+      syncStaticChoice(ad);
+      return ad;
+    }
+
+    function destroyStaticChoice(ad) {
+      if (!ad || ad.dead) return;
+      ad.dead = true;
+      if (ad.raf) { scopeCancelFrame(ad.raf); ad.raf = 0; }
+      if (ad.mo) { try { ad.mo.disconnect(); } catch (e0) {} ad.mo = null; }
+      for (var i = 0; i < ad.listeners.length; i++) {
+        var l = ad.listeners[i];
+        try { l[0].removeEventListener(l[1], l[2], l[3]); } catch (e2) {}
+      }
+      ad.listeners = [];
+      if (ad.effect) { destroyFxLayer(ad.effect); ad.effect = null; }
+      if (staticChoices.get(ad.group) === ad) staticChoices.delete(ad.group);
+      var owner = choiceOwners.get(ad.group);
+      if (owner && owner.adapter === ad) choiceOwners.delete(ad.group);
+    }
+
+    // ── list/choice discovery and lifecycle ────────────────────────────────
+    function passiveListSpecs() {
+      return [
+        {
+          id: 'oversight', mode: 'dropdown',
+          panelSelector: '.oversight-mobile-panel, #oversight-mobile-panel',
+          triggerSelector: '.oversight-mobile-trigger',
+          rowSelector: '.oversight-mobile-option',
+          key: function (row) {
+            var k = row.getAttribute('data-oversight-key') ||
+              row.getAttribute('data-fx-key');
+            return k != null ? k : String(row.textContent || '').trim();
+          }
+        },
+        {
+          id: 'palette', mode: 'dropdown',
+          panelSelector: '.palette-list', triggerSelector: '#palette-input',
+          rowSelector: '.palette-row',
+          key: function (row) { return row.getAttribute('data-palette-item'); }
+        },
+        {
+          id: 'roles', mode: 'selection',
+          panelSelector: '[data-roles-list]', triggerSelector: null,
+          rowSelector: '.roles-item',
+          key: function (row) {
+            var n = row.querySelector && row.querySelector('.roles-item__name');
+            return row.getAttribute('data-roles-key') ||
+              String((n && n.textContent) || row.textContent || '').trim();
+          }
+        },
+        {
+          id: 'memorySearch', mode: 'dropdown',
+          panelSelector: '[data-cog-search-panel]', triggerSelector: '[data-cog-omni-input]',
+          rowSelector: '.cog-omni__row',
+          key: function (row) {
+            return row.getAttribute('data-cog-omni-item') || row.id ||
+              String(row.textContent || '').trim().slice(0, 80);
+          }
+        },
+        {
+          id: 'memoryResults', mode: 'dropdown',
+          panelSelector: '[data-cog-search-list]', triggerSelector: null,
+          rowSelector: '.cog-search-results__item',
+          key: function (row) {
+            return row.getAttribute('data-cog-search-item') ||
+              String(row.textContent || '').trim().slice(0, 80);
+          }
+        }
+      ];
+    }
+
+    function matchesSelector(el, selector) {
+      if (!el || !selector || !el.matches) return false;
+      try { return el.matches(selector); } catch (e) { return false; }
+    }
+
+    function findListSpec(el) {
+      var specs = passiveListSpecs();
+      for (var i = 0; i < specs.length; i++) {
+        if (matchesSelector(el, specs[i].panelSelector)) return specs[i];
+      }
+      return null;
+    }
+
+    function findTriggerSpec(el) {
+      var specs = passiveListSpecs();
+      for (var i = 0; i < specs.length; i++) {
+        if (specs[i].triggerSelector && matchesSelector(el, specs[i].triggerSelector)) {
+          return specs[i];
+        }
+      }
+      return null;
+    }
+
+    function panelForSpec(spec, trigger) {
+      if (trigger && trigger.getAttribute) {
+        var controls = trigger.getAttribute('aria-controls');
+        if (controls) {
+          var ids = String(controls).trim().split(/\s+/);
+          for (var i = 0; i < ids.length; i++) {
+            try {
+              var byId = document.getElementById(ids[i]);
+              if (byId) return byId;
+            } catch (e0) {}
+          }
+        }
+      }
+      try {
+        var panels = document.querySelectorAll(spec.panelSelector);
+        for (var j = 0; j < panels.length; j++) {
+          if (panels[j].isConnected) return panels[j];
+        }
+      } catch (e1) {}
+      return null;
+    }
+
+    function triggerForSpec(spec, panel) {
+      if (panel && panel.id) {
+        try {
+          var byControls = document.querySelector(
+            '[aria-controls~="' + String(panel.id).replace(/"/g, '\\"') + '"]');
+          if (byControls) return byControls;
+        } catch (e0) {}
+      }
+      if (spec.triggerSelector) {
+        try {
+          var candidates = document.querySelectorAll(spec.triggerSelector);
+          for (var i = 0; i < candidates.length; i++) {
+            var c = candidates[i];
+            if (!c.isConnected) continue;
+            if (!panel || !panel.id) return c;
+            var ctrl = c.getAttribute && c.getAttribute('aria-controls');
+            if (ctrl && ctrl.indexOf(panel.id) >= 0) return c;
+            // Fallback for markup without aria-controls (e.g. legacy palette).
+            if (spec.id === 'palette' && panel.closest && panel.closest('.palette-root')) return c;
+          }
+        } catch (e1) {}
+      }
+      return null;
+    }
+
+    function fallbackListSpec(panel, trigger) {
+      return {
+        id: 'generic',
+        mode: trigger ? 'dropdown' : 'selection',
+        panelSelector: null, triggerSelector: null,
+        rowSelector: '[role="option"], button, li.cog-omni__row',
+        key: function (row, index) {
+          return row.getAttribute('data-fx-key') || row.id ||
+            String(row.textContent || '').trim().slice(0, 80) || ('row_' + index);
+        }
+      };
+    }
+
+    function isScopeOwnedElement(el) {
+      if (!el || !el.closest) return false;
+      try {
+        return !!(el.closest('.scope-wrap, #scope-panel') ||
+          matchesSelector(el, '.scope-trigger, #scope-panel, .scope-panel'));
+      } catch (e) { return false; }
+    }
+
+    function isStaticChoiceCandidate(el) {
+      if (!el || el.tagName === 'SELECT') return false;
+      if (matchesSelector(el, '.cui-ps, [data-fx-portal], .nc-native-select-root')) return false;
+      if (matchesSelector(el, '[role="listbox"], [role="combobox"], [aria-haspopup="listbox"]')) return false;
+      return matchesSelector(el,
+        '[role="radiogroup"], [role="tablist"], .module-filters, .model-tasks__filter, .shop-mode-picker, [data-fx-choice]');
+    }
+
+    function syncChoiceRegistry() {
+      if (destroyed) return;
+      // scope is owned once by its dedicated passive adapter
+      var scopeWrap = document.querySelector ? document.querySelector('.scope-wrap') : null;
+      var scopePanel = document.querySelector ? document.querySelector('#scope-panel') : null;
+      var scopeKey = scopeWrap || scopePanel;
+      if (scopeKey) {
+        if (!choiceOwners.has(scopeKey)) {
+          choiceOwners.set(scopeKey, { kind: 'scope', el: scopeKey, panel: scopePanel });
+        }
+      }
+      var list = [];
+      try { list = choiceCandidates(document); } catch (eC) { list = []; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (!el || !el.isConnected) continue;
+        if (el.tagName === 'SELECT') {
+          attach(el);
+          if (records.has(el) && !choiceOwners.has(el)) {
+            choiceOwners.set(el, { kind: 'select', el: el });
+          }
+          continue;
+        }
+        if (isScopeOwnedElement(el)) {
+          continue;
+        }
+        var panelSpec = findListSpec(el);
+        if (panelSpec) {
+          var p = el;
+          var trig = triggerForSpec(panelSpec, p);
+          if (!listAdapters.has(p)) createListAdapter(p, panelSpec, trig);
+          else {
+            if (trig) assignListTrigger(listAdapters.get(p), trig);
+            scheduleListAdapter(listAdapters.get(p));
+          }
+          continue;
+        }
+        var trigSpec = findTriggerSpec(el);
+        if (trigSpec) {
+          var panel = panelForSpec(trigSpec, el);
+          if (panel && !isScopeOwnedElement(panel)) {
+            if (!listAdapters.has(panel)) createListAdapter(panel, trigSpec, el);
+            else if (el) assignListTrigger(listAdapters.get(panel), el);
+          } else if (!choiceOwners.has(el)) {
+            choiceOwners.set(el, { kind: 'trigger', el: el, trigger: el, panel: null });
+          }
+          continue;
+        }
+        if (matchesSelector(el, '[role="combobox"], [aria-haspopup="listbox"]')) {
+          var cpanel = null;
+          var ctrl = el.getAttribute && el.getAttribute('aria-controls');
+          if (ctrl) {
+            var cids = String(ctrl).trim().split(/\s+/);
+            for (var ci = 0; ci < cids.length; ci++) {
+              try {
+                var cp = document.getElementById(cids[ci]);
+                if (cp && cp.isConnected) { cpanel = cp; break; }
+              } catch (eCi) {}
+            }
+          }
+          if (cpanel && !isScopeOwnedElement(cpanel)) {
+            var cSpec = findListSpec(cpanel) || fallbackListSpec(cpanel, el);
+            if (!listAdapters.has(cpanel)) createListAdapter(cpanel, cSpec, el);
+            else if (el) assignListTrigger(listAdapters.get(cpanel), el);
+          } else if (!choiceOwners.has(el)) {
+            choiceOwners.set(el, { kind: 'trigger', el: el, trigger: el, panel: null });
+          }
+          continue;
+        }
+        if (matchesSelector(el, '[role="listbox"]')) {
+          if (!listAdapters.has(el)) {
+            var lspec = fallbackListSpec(el, null);
+            createListAdapter(el, lspec, null);
+          }
+          continue;
+        }
+        if (isStaticChoiceCandidate(el)) {
+          if (!staticChoices.has(el)) createStaticChoice(el);
+          else scheduleStaticChoice(staticChoices.get(el));
+        }
+      }
+      // Remove adapters whose host disappeared.
+      listAdapters.forEach(function (ad, panel) {
+        if (!panel.isConnected) destroyListAdapter(ad);
+      });
+      staticChoices.forEach(function (ad, group) {
+        if (!group.isConnected) destroyStaticChoice(ad);
+      });
+      choiceOwners.forEach(function (owner, ownerEl) {
+        if (!ownerEl || !ownerEl.isConnected) {
+          if (owner && owner.adapter) {
+            if (owner.kind === 'list') destroyListAdapter(owner.adapter);
+            else if (owner.kind === 'static') destroyStaticChoice(owner.adapter);
+          }
+          choiceOwners.delete(ownerEl);
+        } else if (owner && owner.kind === 'scope' && !scopeKey) {
+          choiceOwners.delete(ownerEl);
+        }
+      });
+    }
+
+    function cleanupChoiceNodesIn(node) {
+      if (!node || node.nodeType !== 1) return;
+      listAdapters.forEach(function (ad, panel) {
+        if (panel === node || (node.contains && node.contains(panel))) destroyListAdapter(ad);
+      });
+      staticChoices.forEach(function (ad, group) {
+        if (group === node || (node.contains && node.contains(group))) destroyStaticChoice(ad);
+      });
+    }
+
+    function destroyAllChoices() {
+      listAdapters.forEach(function (ad) { destroyListAdapter(ad); });
+      staticChoices.forEach(function (ad) { destroyStaticChoice(ad); });
+      listAdapters.clear();
+      staticChoices.clear();
+      choiceOwners.clear();
+      try {
+        var stale = document.querySelectorAll('[data-fx-portal]');
+        for (var i = 0; i < stale.length; i++) {
+          if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+        }
+      } catch (eClean) {}
+    }
+
     function scan() {
       if (destroyed) return;
       records.forEach(function (rec) {
@@ -1625,12 +3049,34 @@
       } catch (e) { list = []; }
       for (var i = 0; i < list.length; i++) attach(list[i]);
       syncScopeEffect();
+      syncChoiceRegistry();
     }
 
     function nodeHasSelect(node) {
       if (!node || node.nodeType !== 1) return false;
       if (node.tagName === 'SELECT') return true;
       return !!(node.querySelector && node.querySelector('select'));
+    }
+    function nodeHasChoice(node) {
+      if (!node || node.nodeType !== 1) return false;
+      try {
+        if (node.matches && node.matches(CHOICES)) return true;
+        return !!(node.querySelector && node.querySelector(CHOICES));
+      } catch (e) { return false; }
+    }
+    function syncSelectsInNode(node) {
+      if (!node || node.nodeType !== 1) return;
+      if (node.tagName === 'SELECT') {
+        var r0 = records.get(node);
+        if (r0) syncContent(r0);
+        return;
+      }
+      if (!node.querySelectorAll) return;
+      var list = node.querySelectorAll('select');
+      for (var i = 0; i < list.length; i++) {
+        var rec = records.get(list[i]);
+        if (rec) syncContent(rec);
+      }
     }
     function eachSelectIn(node, fn) {
       if (!node || node.nodeType !== 1) return;
@@ -1653,8 +3099,10 @@
       if (!node) return false;
       try {
         var el = node.nodeType === 1 ? node : node.parentNode;
-        if (el && el.closest && el.closest('.nc-scope-select-effect')) return true;
-        if (el && el.matches && el.matches('.nc-scope-select-effect')) return true;
+        if (el && el.closest && el.closest(
+          '.nc-scope-select-effect, [data-fx-portal], .nc-native-select-root, .cui-ps')) return true;
+        if (el && el.matches && el.matches(
+          '.nc-scope-select-effect, [data-fx-portal], .nc-native-select-root, .cui-ps')) return true;
       } catch (e) {}
       return false;
     }
@@ -1679,6 +3127,7 @@
       if (destroyed) return;
       var added = [];
       var scopeChanged = false;
+      var choicesChanged = false;
       var fullRescan = false;
       for (var i = 0; i < mutations.length; i++) {
         var m = mutations[i];
@@ -1688,16 +3137,12 @@
           if (inScopeEffect(m.target)) continue;
           if (an === 'data-quality' || an === 'data-reduced') {
             scopeChanged = true;
-            if (m.target && m.target.tagName === 'SELECT') {
-              var recAttr = records.get(m.target);
-              if (recAttr) syncContent(recAttr);
-            }
-          } else if (an === 'class' || an === 'hidden') {
+            syncSelectsInNode(m.target);
+            if (m.target && m.target.querySelector && nodeHasChoice(m.target)) choicesChanged = true;
+          } else if (an === 'class' || an === 'hidden' || an === 'style') {
             if (isScopeSelfOrInside(m.target)) scopeChanged = true;
-            if (m.target && m.target.tagName === 'SELECT') {
-              var recAttr2 = records.get(m.target);
-              if (recAttr2) syncContent(recAttr2);
-            }
+            syncSelectsInNode(m.target);
+            if (nodeHasChoice(m.target)) choicesChanged = true;
           } else if (isScopeSelfOrInside(m.target)) {
             scopeChanged = true;
           }
@@ -1710,6 +3155,7 @@
           fullRescan = true;
         }
         if (isScopeRelated(m.target)) scopeChanged = true;
+        if (nodeHasChoice(m.target)) choicesChanged = true;
         for (var r = 0; r < m.removedNodes.length; r++) {
           var rem = m.removedNodes[r];
           if (!rem || inScopeEffect(rem)) continue;
@@ -1718,6 +3164,8 @@
               var rec = records.get(sel);
               if (rec) destroyRecord(rec);
             });
+            cleanupChoiceNodesIn(rem);
+            if (nodeHasChoice(rem)) choicesChanged = true;
             if (isScopeRelated(rem)) scopeChanged = true;
           }
         }
@@ -1726,6 +3174,7 @@
           if (!add || add.nodeType !== 1 || inScopeEffect(add)) continue;
           if (isScopeRelated(add)) scopeChanged = true;
           if (nodeHasSelect(add)) added.push(add);
+          if (nodeHasChoice(add)) choicesChanged = true;
         }
       }
       if (fullRescan) { scheduleScan(); return; }
@@ -1735,13 +3184,14 @@
         if (!rec.sel.isConnected) destroyRecord(rec);
       });
       if (scopeChanged) syncScopeEffect();
+      if (choicesChanged) scheduleScan();
     }
     var globalMO = new MutationObserver(processMutations);
     try {
       globalMO.observe(document.body, {
         childList: true, subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'hidden', 'data-quality', 'data-reduced']
+        attributeFilter: ['class', 'hidden', 'style', 'data-quality', 'data-reduced']
       });
     } catch (e) {}
 
@@ -1910,6 +3360,11 @@
       scan: scan,
       destroy: destroyAll,
       records: records,
+      choiceOwners: choiceOwners,
+      listAdapters: listAdapters,
+      staticChoices: staticChoices,
+      choiceCandidates: choiceCandidates,
+      CHOICES: CHOICES,
       syncAll: syncAllContent,
       spawnButtonBurst: spawnButtonBurst
     };
@@ -1921,6 +3376,8 @@
     frame: NeuralFrame,
     select: NeuralSelect,
     ascii: NeuralAscii,
-    enhanceSelects: enhanceSelects
+    enhanceSelects: enhanceSelects,
+    choiceCandidates: choiceCandidates,
+    CHOICES: CHOICES
   };
 })(typeof window === 'undefined' ? globalThis : window);

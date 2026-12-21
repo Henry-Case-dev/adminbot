@@ -2305,6 +2305,13 @@ html[data-neural-ui] select.nc-native-select-hidden:focus-visible { outline: non
 }
 .nc-scope-select-effect .cui-ps-option[aria-selected="true"] { font-weight: inherit; }
 .nc-scope-select-effect .cui-ps-check { display: none !important; }
+/* R05B: all passive Particle Select layers are isolated, non-interactive
+   portals above their opaque working surface; local choice pulses are not
+   clipped to the source row. */
+.nc-fx-select-effect { isolation: isolate; }
+.nc-fx-choice-effect { overflow: visible !important; }
+.nc-fx-choice-effect .cui-ps-stage,
+.nc-fx-choice-effect .cui-ps-canvas { overflow: visible !important; }
 
 /* tables and dense admin surfaces */
 html[data-neural-ui] table { border-collapse: collapse; }

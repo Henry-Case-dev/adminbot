@@ -1314,6 +1314,7 @@ void main() {
     let selected = options.value !== void 0 ? options.value : options.defaultValue ?? null;
     let onChange = options.onChange ?? null;
     let onOpenChange = options.onOpenChange ?? null;
+    let onOpenComplete = options.onOpenComplete ?? null;
     const uid = `cui-ps-${++instanceSeed}`;
     const random = createRandom(2654435769 ^ instanceSeed * 2246822507);
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1744,6 +1745,8 @@ void main() {
     let panelReady = false;
     let openedWithParticles = false;
     let replica = null;
+    let openStartT = 0;
+    let openCompletePending = false;
     let tw = 0;
     let th = 0;
     let triggerRadius = 10;
@@ -2104,7 +2107,7 @@ void main() {
         ph = Math.max(1, triggerRect.height);
         popupLeft = triggerRect.left;
         popupTop = triggerRect.top;
-        side = 1;
+        side = config.side === "top" ? -1 : 1;
         popup.style.minWidth = "0";
         popup.style.width = `${pw}px`;
         popup.style.maxWidth = `${pw}px`;
@@ -2524,6 +2527,12 @@ void main() {
     }
     function origin(i, out) {
       out[0] = valueRect.x + rand[i * 6] * valueRect.w;
+      if (surfaceOnly && focusRect) {
+        const edge = side > 0 ? valueRect.y : valueRect.y + valueRect.h;
+        const depth = Math.min(42, valueRect.h * 0.32);
+        out[1] = edge + side * depth * (0.1 + 0.9 * rand[i * 6 + 1]);
+        return;
+      }
       if (config.overlay) {
         out[1] = (side > 0 ? valueRect.y + valueRect.h - cell * 0.8 : valueRect.y + cell * 0.8) + (rand[i * 6 + 1] - 0.5) * cell * 0.6;
         return;
@@ -2568,7 +2577,7 @@ void main() {
           x2 += wobble2 * noiseX(i, t);
           y2 += wobble2 * 0.7 * noiseY(i, t);
         }
-        if (wasHome[i]) {
+        if (wasHome[i] && !surfaceOnly) {
           const focusMode = surfaceOnly && focusRect !== null;
           const boundX = focusMode ? valueRect.x : hostX + PAD;
           const boundW = focusMode ? valueRect.w : pw;
@@ -2688,7 +2697,7 @@ void main() {
           startTex[i] = 0;
           const dist = Math.hypot(tx - o[0], ty - o[1]) / maxDist;
           const across = Math.abs(tx - axis) / reach;
-          t0[i] = t + rand[r + 4] * 0.08 / k;
+          t0[i] = surfaceOnly ? t + (0.015 + 0.15 * dist + 0.04 * rand[r + 4]) / k : t + rand[r + 4] * 0.08 / k;
           dur[i] = (0.4 + 0.28 * dist + 0.1 * rand[r + 5]) / k;
           c1x[i] = (0.6 + 2.6 * spread) * (0.6 + 0.4 * rand[r + 2]);
           c1y[i] = Math.min(0.62, 0.5 * Math.pow(across, 1.1) * (0.75 + 0.5 * rand[r + 3]));
@@ -2867,7 +2876,7 @@ void main() {
           const hx = homeX[i];
           const hy = homeY[i];
           const patch = 0.6 * Math.sin(hx * 0.05 + 0.6 * Math.sin(hy * 0.04)) * Math.cos(hy * 0.07 - 0.8) + 0.4 * Math.sin((hx * 0.7 - hy) * 0.035 + 2.1);
-          const weight = state.alpha * DITHER_INK * (1 + shading * 0.8 * patch) * (leaving ? 1 - state.tex : 1);
+          const weight = state.alpha * (surfaceOnly ? 0.62 : 1) * DITHER_INK * (1 + shading * 0.8 * patch) * (leaving ? 1 - state.tex : 1);
           if (weight <= 2e-3) continue;
           data[o] = state.x - ox;
           data[o + 1] = state.y - oy;
@@ -2895,8 +2904,8 @@ void main() {
             style = Math.floor(hash01(i * 4.1414 + tick * 31.7) * GLYPHS.length);
           }
         }
-        data[o + 2] = state.size;
-        data[o + 3] = state.alpha;
+        data[o + 2] = surfaceOnly ? state.size * 0.9 : state.size;
+        data[o + 3] = state.alpha * (surfaceOnly ? 0.62 : 1);
         data[o + 4] = shadeC[i * 3];
         data[o + 5] = shadeC[i * 3 + 1];
         data[o + 6] = shadeC[i * 3 + 2];
@@ -3017,6 +3026,7 @@ void main() {
       const index = indexOf(selected);
       setHighlight(index >= 0 && !items[index].disabled ? index : enabledFrom(0, 1), false);
       onOpenChange?.(true);
+      openCompletePending = true;
       if (!particlesOn()) {
         if (morphActive) finishAll();
         phase = "open";
@@ -3034,6 +3044,7 @@ void main() {
         }
         requestNativePaint();
         scrollHighlightIntoView();
+        notifyOpenComplete();
         return;
       }
       output.style.display = "block";
@@ -3045,6 +3056,7 @@ void main() {
           output.style.display = "none";
           rendererClear();
           scrollHighlightIntoView();
+          notifyOpenComplete();
           return;
         }
         buildGrid();
@@ -3067,6 +3079,7 @@ void main() {
           panelReady = true;
         }
       }
+      openStartT = t;
       beginOpen(t);
       step(t);
       kick();
@@ -3077,9 +3090,10 @@ void main() {
         if (pick !== void 0) applyPick(pick, true);
         return;
       }
+      openCompletePending = false;
       const t = performance.now() / 1e3;
       const changed = pick !== void 0 && pick >= 0 && items[pick]?.value !== selected;
-      const animated = particlesOn() && (phase === "opening" || openedWithParticles);
+      const animated = !surfaceOnly && particlesOn() && (phase === "opening" || openedWithParticles);
       const oldInk = changed && animated ? inkOf(currentEl) : null;
       if (pick !== void 0) applyPick(pick, false);
       setOpenAttr(false);
@@ -3089,8 +3103,14 @@ void main() {
       const accent = accentFor(indexOf(selected));
       if (surfaceOnly) {
         phase = "closed";
+        openCompletePending = false;
         cancelClosePending();
         if (morphActive) endMorph();
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        hideMenu(true);
         host.style.display = "none";
         output.style.display = "none";
         rendererClear();
@@ -3204,6 +3224,14 @@ void main() {
       beginMorph(performance.now() / 1e3, oldInk, nextInk);
       kick();
     }
+    function notifyOpenComplete() {
+      if (!openCompletePending) return;
+      openCompletePending = false;
+      try {
+        onOpenComplete?.();
+      } catch {
+      }
+    }
     function finishOpen() {
       phase = "open";
       for (let i = 0; i < count; i++) mode[i] = MODE_HOME;
@@ -3219,6 +3247,7 @@ void main() {
         rendererClear();
       }
       scrollHighlightIntoView();
+      notifyOpenComplete();
     }
     function finishClose() {
       phase = "closed";
@@ -3237,6 +3266,7 @@ void main() {
         for (let i = 0; i < count; i++) mode[i] = MODE_HOME;
         hideMenu(false);
         requestNativePaint();
+        notifyOpenComplete();
       } else if (phase === "closing") {
         phase = "closed";
         for (let i = 0; i < count; i++) mode[i] = MODE_GONE;
@@ -3482,6 +3512,8 @@ void main() {
           return;
         }
         const wasOpening = phase === "opening";
+        const prevW = pw;
+        const prevH = ph;
         measure();
         if (!focusGridBounds()) {
           finishAll();
@@ -3490,14 +3522,21 @@ void main() {
           return;
         }
         if (wasOpening) {
-          buildGrid();
-          panelReady = false;
-          uploadGlyphs();
-          shadeAll(accentFor(indexOf(selected)));
-          const t = performance.now() / 1e3;
-          beginOpen(t);
-          step(t);
-          kick();
+          const sizeChanged = Math.abs(pw - prevW) > 0.5 || Math.abs(ph - prevH) > 0.5;
+          if (sizeChanged) {
+            const now = performance.now() / 1e3;
+            const elapsed = Math.max(0, now - openStartT);
+            buildGrid();
+            panelReady = false;
+            uploadGlyphs();
+            shadeAll(accentFor(indexOf(selected)));
+            openStartT = now - elapsed;
+            beginOpen(openStartT);
+            step(now);
+            kick();
+          } else if (!raf) {
+            kick();
+          }
         } else if (raf) {
           kick();
         }
@@ -3650,6 +3689,7 @@ void main() {
         if (destroyed) return;
         if (next.onChange !== void 0) onChange = next.onChange ?? null;
         if (next.onOpenChange !== void 0) onOpenChange = next.onOpenChange ?? null;
+        if (next.onOpenComplete !== void 0) onOpenComplete = next.onOpenComplete ?? null;
         const picked = pickConfig(next);
         const changedKeys = Object.keys(picked).filter(
           (key) => config[key] !== picked[key]
@@ -3698,7 +3738,8 @@ void main() {
       relayout,
       setFocusRect(rect) {
         focusRect = rect && rect.w > 0 && rect.h > 0 ? { x: rect.x, y: rect.y, w: rect.w, h: rect.h } : null;
-        if (surfaceOnly && phase === "open") measure();
+        if (surfaceOnly && phase === "opening") relayout();
+        else if (surfaceOnly && phase === "open") measure();
       },
       pulse() {
         if (destroyed || config.disabled || !surfaceOnly || !focusRect) return;
@@ -3724,9 +3765,11 @@ void main() {
         panelReady = false;
         phase = "opening";
         openedWithParticles = true;
+        openCompletePending = false;
         uploadGlyphs();
         shadeAll(accentFor(index >= 0 ? index : 0));
         const t = performance.now() / 1e3;
+        openStartT = t;
         beginOpen(t);
         step(t);
         kick();

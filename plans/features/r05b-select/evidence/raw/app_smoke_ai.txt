@@ -1,0 +1,2 @@
+SMOKE {"title": "AdminBot \u2014 \u0410\u0434\u043c\u0438\u043d\u043a\u0430", "selects": 0, "roots": 0, "scope": 0, "portal": 0, "hasConsole": true, "records": null} ERR []
+SCOPE {"panel": true, "eff": 1, "rows": 4, "fx": [null]}

@@ -1,0 +1,20 @@
+E         ╚════════════════════════════════════════════════════════════╝
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/scratch/r05-venv312/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/R05B-SELECT-2a7d75e25d4...ight Team                                         ║\n╚════════════════════════════════════════════════════════════╝\n').returncode
+
+tests/test_webapp_evol_w11_controls.py:530: AssertionError
+=============================== warnings summary ===============================
+tests/test_scope_selector_round1025.py::TestSelectorPersistent::test_selector_is_single_listbox_with_search
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_asap_ui02_delta.py::test_no_magic_z_index_outside_decorative_in_card
+FAILED tests/test_webapp_hubs_matrix_ui.py::TestRoleMatrixUi::test_matrix_methods
+FAILED tests/test_webapp_hubs_matrix_ui.py::TestReviewerMinorsR1R4::test_r4_custom_modules_removed
+FAILED tests/test_webapp_evol_w11_controls.py::TestControlTokens::test_one_role_one_component
+FAILED tests/test_webapp_evol_w11_controls.py::TestHonestProgress::test_no_100vh_for_keyboard_layout
+FAILED tests/test_webapp_evol_w11_controls.py::TestAuditAndLive::test_live_render_w11_e2e
+6 failed, 95 passed, 1 warning in 6.28s

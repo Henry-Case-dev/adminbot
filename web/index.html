@@ -858,7 +858,7 @@
                             aria-label="Обновить" title="Обновить">⟳</button>
                   </div>
                   <div class="mem-types mt-2" role="group" aria-label="Тип знаний"
-                       data-memory-filters>
+                       data-memory-filters data-fx-choice>
                     <span class="mem-types__label">Тип знаний</span>
                     <button type="button" v-for="t in memoryCatalogTypes" :key="'mt-' + t.id"
                             class="module-filter-btn mem-filter-btn"
@@ -10827,18 +10827,21 @@
                      @keydown.esc.prevent="oversightMobileClose()">
                   <button ref="oversightMobileTrigger" type="button"
                           class="oversight-mobile-trigger"
-                          aria-haspopup="listbox" aria-label="Раздел аналитики"
+                          aria-haspopup="listbox" aria-controls="oversight-mobile-panel"
+                          aria-label="Раздел аналитики"
                           :aria-expanded="oversightMobileOpen ? 'true' : 'false'"
                           @click="oversightMobileToggle()">
                     <span class="oversight-mobile-dd__label">Раздел:</span>
                     <span class="oversight-mobile-dd__current">{{ oversightTabLabel }}</span>
                     <span class="oversight-mobile-dd__caret" aria-hidden="true">▾</span>
                   </button>
-                  <div v-if="oversightMobileOpen" class="oversight-mobile-panel"
+                  <div v-if="oversightMobileOpen" id="oversight-mobile-panel"
+                       class="oversight-mobile-panel"
                        role="listbox" aria-label="Разделы аналитики">
                     <button v-for="t in oversightMobileTabs" :key="'otm-' + t.id"
                             type="button" role="option"
                             class="oversight-mobile-option"
+                            :data-oversight-key="t.id"
                             :class="{ 'is-active': oversightTab === t.id }"
                             :aria-selected="oversightTab === t.id ? 'true' : 'false'"
                             @click="oversightMobilePick(t.id)">{{ t.label }}</button>
@@ -11129,7 +11132,8 @@
                 </p>
                 <!-- Фильтр ленты: по реальному исходу события (не эвристика). -->
                 <div class="flex items-center gap-2 flex-wrap mb-2"
-                     role="group" aria-label="Фильтр событий историй">
+                     role="group" aria-label="Фильтр событий историй"
+                     data-fx-choice>
                   <button type="button" class="module-filter-btn"
                           :class="{ active: storiesFeedFilter === '' }"
                           :aria-pressed="storiesFeedFilter === '' ? 'true' : 'false'"
@@ -13424,6 +13428,7 @@
                       <div class="roles-page__list" role="listbox" aria-label="Роли" data-roles-list>
                         <button v-for="role in rolesList" :key="role.role_name"
                                 type="button" class="roles-item"
+                                :data-roles-key="role.role_name"
                                 :class="{ 'is-active': role.role_name === roleEditor.roleName }"
                                 role="option"
                                 :aria-selected="role.role_name === roleEditor.roleName ? 'true' : 'false'"
