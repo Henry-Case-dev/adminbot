@@ -198,6 +198,13 @@ class SuitabilityDecision:
 
 # ── Профилирование цели (stage 1, дешёвое; НИКОГДА не отказ) ────────────────
 
+# Law 01 exception (approved owner contract): CFG-06 build plan W2
+# (plans/features/cfg/cfg-06-build-plan.md:49-52) and ASAP-FC-ADMISSION-01
+# (module docstring) explicitly specify a deterministic no-LLM suitability
+# gate/recall core with structured predicate markers, while warnings about
+# nonsense/profanity not being regex blockers are part of that contract.
+# Scope: admission/context gate only, not factual verdict/claim meaning.
+
 # Числа/даты/единицы — структурные маркеры проверяемости.
 _PREDICATE_NUMERIC_RE = re.compile(
     r"\d|\b(тыс|млн|млрд|процент|руб|доллар|евро|килограмм|км|метр)\w*\b",

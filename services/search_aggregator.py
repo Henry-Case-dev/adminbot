@@ -1172,14 +1172,17 @@ class SearchAggregator:
                 continue
             left = _left()
             if left is not None and left <= 0.2:
-                attempts.append({"provider": name, "outcome": "error",
-                                 "reason": "budget",
-                                 "latency_ms": None})
+                # Product budget/deadline exhausted BEFORE provider invocation:
+                # record a budget skip separately from actual provider attempts
+                # (no fabricated attempt/outcome row for an uncalled provider).
                 if trace is not None:
-                    trace.update({"provider": name, "reason": "budget",
+                    skips = list(trace.get("budget_skips") or ())
+                    skips.append({"provider": name, "reason": "budget"})
+                    trace.update({"provider": "", "reason": "budget",
                                   "latency_ms": None,
                                   "levels": list(reasons),
-                                  "attempts": attempts})
+                                  "attempts": attempts,
+                                  "budget_skips": skips})
                 raise AllSearchEnginesFailedException(
                     f"search budget exhausted (tavily → exa → ddg) | "
                     f"query={query!r}", reason="budget")
@@ -1247,14 +1250,11 @@ class SearchAggregator:
                               timeout_budget: float | None = None,
                               trace: dict | None = None
                               ) -> str:
-        """Явный relevance-вход контура фактчека (FC-EVIDQ): тот же каскад
-        с проверкой содержательной релевантности выдачи. Существующие
-        вызовы `search()` (сводки и пр.) не меняются. ``max_symbols`` не
-        режет выдачу (см. ``search``).
-
-        FCT-401 (S3): низкий overlap пака больше не обрывает поиск — при
-        отсутствии лучшего провайдера возвращается сам пак (recall), а
-        доказательность решает claim-aware профиль планировщика."""
+        """Совместимый relevance-вход контура фактчека: делегирует в
+        ``search()``.  Лексическая фильтрация релевантности удалена (Law 01):
+        ``relevance_terms`` принимается только для совместимости сигнатуры и
+        не решает смысловую пригодность; её определяет семантическая оценка
+        планировщика по содержанию.  ``max_symbols`` не режет выдачу."""
         return await self.search(query, max_symbols,
                                  relevance_terms=relevance_terms,
                                  timeout_budget=timeout_budget, trace=trace)

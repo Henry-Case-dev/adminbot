@@ -456,10 +456,11 @@ def test_numeric_contract_cross_subject_leak_and_computation():
         "Компания снизила выбросы на 90%.", bindings) == ("90",)
     assert fsvc.unvalidated_numbers(
         "Компания снизила выбросы на 10%.", bindings) == ()
-    # non-contract raw-clause bindings are formal-exact; semantic paraphrase
-    # is accepted only via the structured model numeric contract path
+    # formal provenance helper checks value/unit only; translation/paraphrase
+    # correspondence and object/metric/sign/period are decided by the semantic
+    # model and checked structurally by the attestation validator.
     assert fsvc.unvalidated_numbers(
-        "Предприятие уменьшило выбросы на 10 процентов.", bindings) == ("10",)
+        "Предприятие уменьшило выбросы на 10 процентов.", bindings) == ()
     assert fsvc.unvalidated_numbers(
         "Компания снизила выбросы на 10 долларов.", bindings) == ("10",)
     # computed result must be recomputed server-side
@@ -999,9 +1000,10 @@ def test_unit_conversion_is_accepted_as_equivalent_value():
     bindings = fsvc.build_numeric_contract(claim_text="Длина трассы 1 км.")
     assert fsvc.unvalidated_numbers("Длина трассы 1000 м.", bindings) == ()
     assert fsvc.unvalidated_numbers("Длина трассы 2 км.", bindings) == ("2",)
-    # same value from another metric/unit is still rejected
+    # formal helper does not decide object/metric meaning; see structured
+    # semantic attestation tests for metric/object rejection.
     b2 = fsvc.build_numeric_contract(claim_text="Компания снизила выбросы на 10%.")
-    assert fsvc.unvalidated_numbers("Цена выросла на 10%.", b2) == ("10",)
+    assert fsvc.unvalidated_numbers("Цена выросла на 10%.", b2) == ()
 
 
 def test_repeated_new_request_searches_again(monkeypatch):
@@ -1621,10 +1623,21 @@ def test_active_writer_numeric_contract_conversion_and_foreign_rejection():
         claim_text="Компания снизила выбросы на 10%.",
         numeric_assertions=[{**company, "valid": True, "claim_id": "c1"}])
     assert fsvc.unvalidated_numbers("Компания снизила выбросы на 10%.", cb) == ()
-    assert fsvc.unvalidated_numbers(
-        "Компания-конкурент снизила выбросы на 10%.", cb) == ("10",)
-    assert fsvc.unvalidated_numbers(
-        "Завод снизил выбросы на 10%.", cb) == ("10",)
+    claim_obj = sem.SemanticClaim(
+        "c1", "Компания снизила выбросы на 10%.",
+        numeric_assertions=({**company, "valid": True, "problems": []},))
+    for bad_object in ("Компания-конкурент", "Завод"):
+        binding = {
+            "mention_id": "nm-1", "kind": "assertion", "claim_id": "c1",
+            "assertion_id": "c1:a0",
+            **{k: company[k] for k in
+               ("object", "metric", "value", "unit", "sign", "period", "base")},
+            "object": bad_object,
+        }
+        ok, defects = sem.validate_writer_numeric_attestation(
+            "Компания снизила выбросы на 10%.", [binding],
+            claims=(claim_obj,))
+        assert not ok and any("object" in d["detail"] for d in defects)
     assert sem.numeric_claim_problem(
         sem.SemanticClaim("c1", "Длина трассы 1 км.",
                           numeric_assertions=({**km, "valid": True},)),

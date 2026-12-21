@@ -100,11 +100,15 @@ def build_source_fragments(text: str, *,
 _NUM_TOKEN_RE = re.compile(
     r"(?<![\w])[-+]?\d[\d\s\u00a0\u202f'.,]*\d|(?<![\w])[-+]?\d")
 _UNIT_HINT_RE = re.compile(
-    r"(?:\s*)(%|процент\w*|п\.?п\.?|руб\w*|доллар\w*|долл\.?|евро|€|\$|"
-    r"тыс\.?|млн|млрд|трлн|тонн\w*|тонна|тонны|километр\w*|км|"
-    r"сантиметр\w*|миллиметр\w*|метр\w*|м|килограмм\w*|кг|грамм\w*|г|"
-    r"человек|чел|год\w*|лет|дн\w*|час\w*|минут\w*|секунд\w*|сек|"
-    r"°|градус\w*)",
+    r"(?:\s*)("
+    r"процент\w*|доллар\w*|долл\.?|руб\w*|евро|"
+    r"тыс\.?|млн|млрд|трлн|"
+    r"тонн\w*|тонна|тонны|километр\w*|сантиметр\w*|миллиметр\w*|"
+    r"метр\w*|килограмм\w*|грамм\w*|градус\w*|"
+    r"человек|чел|год\w*|лет|дн\w*|час\w*|минут\w*|секунд\w*|"
+    r"сообщени\w*|вхожден\w*|автор\w*|штук\w*|"
+    r"п\.?п\.?|сек|км|см|мм|кг|°|%|€|\$|м|г|т|ч|с"
+    r")(?![a-zа-яё])",
     re.IGNORECASE)
 
 
@@ -351,16 +355,21 @@ refute. Учитывай перефразирование, перевод, от�
 """
 
 WRITER_VERIFY_SYSTEM = """Ты — служебный контролёр готового ответа фактчека.
-Тебе дают проверенные утверждения с ID c-N, их вердикты и привязанные
-доказательства (ID, цитаты, даты), а также готовый текст ответа. Текст
-ответа может содержать свободную композицию, иронию, шутки и пересказ —
-это нормально, если каждое фактическое высказывание соответствует
-проверенным данным и не добавляет новых фактов/обвинений/чисел.
+Тебе дают проверенные утверждения с ID c-N (включая их numeric_assertions с
+assertion_id), их вердикты и привязанные доказательства (ID, цитаты, даты),
+серверный список числовых упоминаний ответа number_mentions, а также готовый
+текст ответа. Текст ответа может содержать свободную композицию, иронию,
+шутки, перевод, пересказ и перефразирование — это нормально, если каждое
+фактическое высказывание соответствует проверенным данным и не добавляет
+новых фактов/обвинений/чисел.
 
 Проверь ВЕСЬ текст, включая вступление, заключение, шутки и пропущенные
-оговорки. Не требуй дословного совпадения. Если в тексте есть:
+оговорки. Не требуй дословного совпадения. Смысловое соответствие объектов,
+показателей, единиц, знаков, периодов, баз и вычислений определяй ПО СМЫСЛУ,
+включая перевод и перефразирование. Если в тексте есть:
 - неподтверждённое или опровергнутое фактическое утверждение;
-- инверсия/потеря отрицания, подмена субъекта/объекта/числа/единицы/даты;
+- инверсия/потеря отрицания, подмена субъекта/объекта/показателя/числа/
+  единицы/валюты/знака/периода/базы/операнда или операции;
 - выдуманное число, обвинение, вывод или новая сущность;
 - пропуск существенной оговорки, меняющий смысл;
 - подмена URL/ссылки/атрибуции,
@@ -373,7 +382,17 @@ WRITER_VERIFY_SYSTEM = """Ты — служебный контролёр гот�
               "detail": "конкретный дефект и что должно быть", "claim_id": "c1 или null"}],
  "segments": [{"text": "дословный непрерывный фрагмент текста",
                "claim_ids": ["c1"], "evidence_ids": ["ev-1"],
-               "non_factual": false}]
+               "non_factual": false}],
+ "numeric_bindings": [{
+   "mention_id": "nm-1",
+   "kind": "assertion|measurement|period|source_number",
+   "claim_id": "c1 или null", "evidence_id": "ev-1 или null",
+   "assertion_id": "c1:a0 или null", "measurement_id": "cs:... или null",
+   "object": "...", "metric": "...", "value": 10, "unit": "%",
+   "sign": "+|-|=|±|positive|negative|zero|equal",
+   "period": "...", "base": "...",
+   "operands": [{"value": 0}], "operation": "add|subtract|multiply|divide|percent_change|round"
+ }]
 }
 Правила:
 - segments должны в сумме дословно воспроизводить весь текст ответа по
@@ -381,6 +400,22 @@ WRITER_VERIFY_SYSTEM = """Ты — служебный контролёр гот�
   claim_ids и evidence_ids из проверенной записи. Сегмент без claim_ids
   допустим ТОЛЬКО для чисто голосовой вставки/иронии без нового факта
   (non_factual=true); у него не должно быть evidence_ids.
+- Для КАЖДОГО mention_id из number_mentions верни ровно одну запись
+  numeric_bindings, если число подтверждено проверенной записью. Сопоставляй
+  по смыслу (перевод/перефразирование/иной порядок слов), а в структурные
+  поля возвращай канонические значения проверенной записи, к которой
+  относится число: kind=assertion — assertion_id и поля object/metric/value/
+  unit/sign/period/base/operands/operation той numeric_assertion; kind=
+  measurement — measurement_id, value, unit (и metric/scope, если даны);
+  kind=period — value/unit и claim_id/evidence_id, если число является годом
+  или датой проверенного периода/базы/публикации; kind=source_number — число
+  буквально из текста проверенного тезиса/источника (например количество),
+  с claim_id/evidence_id и его object/metric/sign/period/base. Если число не
+  подтверждено, единица/валюта/показатель/объект/знак/период/база/операция
+  подменены или цитата источника иная — НЕ подставляй чужую запись, а
+  поставь ok=false с дефектом kind="numeric" и точным span. Число из
+  собственного периода тезиса (например год в numeric_assertions.period)
+  допустимо как kind="period".
 - Если ok=false, всё равно верни segments (можно один сегмент).
 - Ирония без нового факта допустима. Не требуй вежливости/нейтральности.
 """
@@ -1053,45 +1088,90 @@ _UNIT_FACTORS = {
     ("h", "s"): Decimal(3600), ("s", "h"): Decimal(3600) ** -1,
 }
 _UNIT_ALIASES = {
+    "%": "%", "процент": "%", "процента": "%", "процентов": "%",
+    "percent": "%",
+    "руб": "rub", "рубль": "rub", "рубля": "rub", "рублей": "rub",
+    "₽": "rub", "rub": "rub", "ruble": "rub", "rouble": "rub",
+    "$": "usd", "доллар": "usd", "доллара": "usd", "долларов": "usd",
+    "долл": "usd", "долл.": "usd", "usd": "usd", "dollar": "usd",
+    "€": "eur", "евро": "eur", "eur": "eur", "euro": "eur",
+    "тыс": "thousand", "тысяч": "thousand", "тысячи": "thousand",
+    "thousand": "thousand",
+    "млн": "million", "миллион": "million", "миллиона": "million",
+    "миллионов": "million", "million": "million",
+    "млрд": "billion", "миллиард": "billion", "миллиарда": "billion",
+    "миллиардов": "billion", "billion": "billion",
+    "трлн": "trillion", "триллион": "trillion", "trillion": "trillion",
     "км": "km", "километр": "km", "километры": "km", "километров": "km",
+    "kilometer": "km", "kilometre": "km",
     "м": "m", "метр": "m", "метры": "m", "метров": "m",
+    "meter": "m", "metre": "m",
     "см": "cm", "сантиметр": "cm", "сантиметры": "cm", "сантиметров": "cm",
+    "centimeter": "cm", "centimetre": "cm",
     "мм": "mm", "миллиметр": "mm", "миллиметры": "mm", "миллиметров": "mm",
+    "millimeter": "mm", "millimetre": "mm",
     "кг": "kg", "килограмм": "kg", "килограммы": "kg", "килограммов": "kg",
-    "г": "g", "грамм": "g", "граммы": "g", "граммов": "g",
+    "kilogram": "kg",
+    "г": "g", "грамм": "g", "граммы": "g", "граммов": "g", "gram": "g",
     "т": "ton", "тонна": "ton", "тонны": "ton", "тонн": "ton",
-    "ч": "h", "час": "h", "часа": "h", "часов": "h",
+    "ton": "ton", "tonne": "ton",
+    "ч": "h", "час": "h", "часа": "h", "часов": "h", "hour": "h",
     "мин": "min", "минута": "min", "минуты": "min", "минут": "min",
+    "minute": "min",
     "с": "s", "сек": "s", "секунда": "s", "секунды": "s", "секунд": "s",
+    "second": "s",
+    "год": "year", "года": "year", "году": "year", "годы": "year",
+    "годов": "year", "лет": "year", "year": "year",
+    "месяц": "month", "месяца": "month", "месяцев": "month",
+    "month": "month",
+    "день": "day", "дня": "day", "дней": "day", "сут": "day",
+    "суток": "day", "day": "day",
+    "сообщение": "messages", "сообщения": "messages",
+    "сообщений": "messages", "messages": "messages",
+    "вхождение": "occurrences", "вхождения": "occurrences",
+    "вхождений": "occurrences", "occurrences": "occurrences",
+    "автор": "authors", "автора": "authors", "авторов": "authors",
+    "authors": "authors",
+    "человек": "people", "чел": "people", "people": "people",
+    "штука": "count", "штуки": "count", "штук": "count", "count": "count",
+    "градус": "degree", "градуса": "degree", "градусов": "degree",
+    "°": "degree", "degree": "degree",
 }
+_UNIT_PREFIXES = (
+    ("процент", "%"),
+    ("руб", "rub"), ("ruble", "rub"), ("rouble", "rub"),
+    ("доллар", "usd"), ("долл", "usd"), ("dollar", "usd"),
+    ("евро", "eur"), ("euro", "eur"),
+    ("тыс", "thousand"), ("миллион", "million"), ("миллиард", "billion"),
+    ("триллион", "trillion"),
+    ("километр", "km"), ("kilomet", "km"),
+    ("метр", "m"), ("meter", "m"), ("metre", "m"),
+    ("сантиметр", "cm"), ("centimet", "cm"),
+    ("миллиметр", "mm"), ("millimet", "mm"),
+    ("килограмм", "kg"), ("kilogram", "kg"),
+    ("грамм", "g"), ("gram", "g"),
+    ("тонн", "ton"), ("tonne", "ton"),
+    ("час", "h"), ("hour", "h"),
+    ("минут", "min"), ("minute", "min"),
+    ("секунд", "s"), ("second", "s"),
+    ("сообщени", "messages"), ("message", "messages"),
+    ("вхожден", "occurrences"), ("occurrence", "occurrences"),
+    ("автор", "authors"), ("author", "authors"),
+    ("человек", "people"),
+    ("штук", "count"),
+    ("градус", "degree"), ("degree", "degree"),
+)
 
 
 def _unit_canon(value) -> str:
-    u = _norm_ws(value)
+    u = _norm_ws(value).replace("ё", "е").strip(" .,")
+    if not u:
+        return ""
     if u in _UNIT_ALIASES:
         return _UNIT_ALIASES[u]
-    if u.startswith(("километр",)):
-        return "km"
-    if u.startswith(("метр",)):
-        return "m"
-    if u.startswith(("сантиметр",)):
-        return "cm"
-    if u.startswith(("миллиметр",)):
-        return "mm"
-    if u.startswith(("килограмм",)):
-        return "kg"
-    if u.startswith(("грамм",)):
-        return "g"
-    if u.startswith(("тонн", "тонна", "тонны")):
-        return "ton"
-    if u.startswith("час"):
-        return "h"
-    if u.startswith("минут"):
-        return "min"
-    if u.startswith("секунд"):
-        return "s"
-    if u.startswith(("процент",)):
-        return "%"
+    for prefix, canon in _UNIT_PREFIXES:
+        if u.startswith(prefix):
+            return canon
     return u
 
 
@@ -1190,12 +1270,527 @@ def numeric_claim_problem(claim, assessment: PassageAssessment,
 
 # ── Writer final semantic verification ──────────────────────────────────────
 
+def _claim_get(claim, field, default=None):
+    if isinstance(claim, dict):
+        return claim.get(field, default)
+    return getattr(claim, field, default)
+
+
+def _sign_canon(value) -> str:
+    text = _norm_ws(value).strip()
+    if not text:
+        return ""
+    if text in ("+", "positive", "plus"):
+        return "+"
+    if text in ("-", "negative", "minus"):
+        return "-"
+    if text in ("±", "plusminus", "plus_minus"):
+        return "±"
+    if text in ("=", "zero", "equal"):
+        return "="
+    return text
+
+
+def _numeric_defect(span, detail, claim_id=None) -> dict:
+    return {
+        "span": str(span or ""),
+        "kind": "numeric",
+        "detail": str(detail or "numeric defect"),
+        "claim_id": str(claim_id) if claim_id else None,
+    }
+
+
+def _timestamp_date_tokens(value) -> set[str]:
+    tokens: set[str] = set()
+    if value is None or value == "":
+        return tokens
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            import datetime
+            dt = datetime.datetime.fromtimestamp(
+                int(value), datetime.timezone.utc)
+            for part in (dt.year, dt.month, dt.day, dt.hour, dt.minute):
+                tokens.add(_canon_num(part))
+        except Exception:
+            pass
+        return tokens
+    text = str(value)
+    for part in re.findall(r"\d+", text):
+        tokens.add(_canon_num(part))
+    for mention in numeric_mentions(text):
+        tokens.add(_canon_num(mention.get("value")))
+        raw = str(mention.get("raw") or "")
+        if any(sep in raw for sep in "./:-"):
+            for piece in re.split(r"[./:-]", raw):
+                if piece.strip():
+                    tokens.add(_canon_num(piece))
+    return tokens
+
+
+def _claim_period_tokens(claim) -> set[str]:
+    tokens: set[str] = set()
+    for field in ("period", "period_text", "timeframe", "valid_from",
+                  "valid_to", "original_posted_at", "period_from",
+                  "period_to", "event_at"):
+        value = _claim_get(claim, field, None)
+        if value is not None and value != "":
+            tokens |= _timestamp_date_tokens(value)
+    for assertion in (_claim_get(claim, "numeric_assertions", ()) or ()):
+        if not isinstance(assertion, dict):
+            continue
+        for field in ("period", "base"):
+            value = assertion.get(field)
+            if value is not None and value != "":
+                tokens |= _timestamp_date_tokens(value)
+    return tokens
+
+
+def _evidence_period_tokens(row: dict) -> set[str]:
+    tokens: set[str] = set()
+    if not isinstance(row, dict):
+        return tokens
+    for field in ("published_at", "event_at", "date"):
+        value = row.get(field)
+        if value is not None and value != "":
+            tokens |= _timestamp_date_tokens(value)
+    return tokens
+
+
+def _formal_source_numbers(text: str) -> list[tuple[str, str]]:
+    pairs: list[tuple[str, str]] = []
+    for mention in numeric_mentions(text):
+        pairs.append((str(mention.get("value") or ""),
+                      str(mention.get("unit") or "")))
+        raw = str(mention.get("raw") or "")
+        if any(sep in raw for sep in "./:-"):
+            for piece in re.split(r"[./:-]", raw):
+                if piece.strip():
+                    pairs.append((_canon_num(piece), ""))
+    return pairs
+
+
+def _mention_matches_binding(mention: dict, binding: dict) -> bool:
+    if not isinstance(binding, dict):
+        return False
+    m_val = _canon_num(mention.get("value"))
+    m_unit = _unit_canon(mention.get("unit") or "")
+    try:
+        b_val = _canon_num(binding.get("value"))
+    except Exception:
+        return False
+    b_unit = _unit_canon(binding.get("unit") or "")
+    if not m_unit:
+        return m_val == b_val
+    if not b_unit:
+        return False
+    return _values_equal_with_units(m_val, m_unit, b_val, b_unit)
+
+
+def _source_number_matches(source_value, source_unit,
+                           binding_value, binding_unit) -> bool:
+    source_unit = _unit_canon(source_unit or "")
+    binding_unit = _unit_canon(binding_unit or "")
+    if source_unit:
+        if not binding_unit:
+            return False
+        return _values_equal_with_units(
+            source_value, source_unit, binding_value, binding_unit)
+    try:
+        return _canon_num(source_value) == _canon_num(binding_value)
+    except Exception:
+        return False
+
+
+def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
+    """Strict structural comparison of a Writer numeric binding to a verified
+    claim numeric assertion.  Returns problem codes (empty = match)."""
+    if not isinstance(assertion, dict) or not isinstance(binding, dict):
+        return ["invalid_assertion"]
+    problems: list[str] = []
+    ok_assertion, assertion_problems = validate_numeric_assertion(assertion)
+    if not ok_assertion:
+        return ["invalid_assertion_reference"] + list(assertion_problems)
+    ok_binding, binding_problems = validate_numeric_assertion(binding)
+    if not ok_binding:
+        problems.extend(["invalid_numeric_binding"] + list(binding_problems))
+    for field in ("object", "metric", "period", "base"):
+        if _norm_ws(binding.get(field)) != _norm_ws(assertion.get(field)):
+            problems.append(f"numeric_{field}_mismatch")
+    if _sign_canon(binding.get("sign")) != _sign_canon(assertion.get("sign")):
+        problems.append("numeric_sign_mismatch")
+    try:
+        values_equal = _values_equal_with_units(
+            binding.get("value"), binding.get("unit"),
+            assertion.get("value"), assertion.get("unit"))
+    except Exception:
+        values_equal = False
+    if not values_equal:
+        problems.append("numeric_value_unit_mismatch")
+    assertion_op = str(assertion.get("operation") or "").strip().lower()
+    binding_op = str(binding.get("operation") or "").strip().lower()
+    if assertion_op or binding_op:
+        if assertion_op != binding_op:
+            problems.append("numeric_operation_mismatch")
+        try:
+            assertion_operands = [
+                _canon_num(x.get("value") if isinstance(x, dict) else x)
+                for x in (assertion.get("operands") or ())]
+            binding_operands = [
+                _canon_num(x.get("value") if isinstance(x, dict) else x)
+                for x in (binding.get("operands") or ())]
+        except Exception:
+            assertion_operands, binding_operands = [], []
+        if assertion_operands != binding_operands:
+            problems.append("numeric_operands_mismatch")
+        if assertion_op:
+            expected = recompute_operation(
+                assertion.get("operands") or (), assertion_op)
+            try:
+                got = _dec(binding.get("value"))
+                if expected is None or abs(got - expected) > Decimal("0.0001"):
+                    problems.append("numeric_operation_result_mismatch")
+            except Exception:
+                problems.append("numeric_operation_result_mismatch")
+    return problems
+
+
+def _valid_claim_assertions(claim) -> list[tuple[int, dict]]:
+    out: list[tuple[int, dict]] = []
+    for idx, assertion in enumerate(
+            _claim_get(claim, "numeric_assertions", ()) or ()):
+        if not isinstance(assertion, dict):
+            continue
+        ok, _ = validate_numeric_assertion(assertion)
+        if ok:
+            out.append((idx, assertion))
+    return out
+
+
+def _measurement_refs(metric_results) -> list[dict]:
+    refs: list[dict] = []
+    try:
+        from services import chat_statistics as _cs
+    except Exception:
+        _cs = None
+    for result in metric_results or ():
+        if _cs is not None and isinstance(result, _cs.MetricResult):
+            if result.value is None or result.status not in (
+                    _cs.STATUS_OK, _cs.STATUS_PARTIAL):
+                continue
+            for claim in _cs.claims_for_result(result):
+                refs.append({
+                    "metric_id": str(claim.metric_id),
+                    "value": claim.value,
+                    "unit": claim.unit,
+                    "scope_key": str(claim.scope_key or ""),
+                    "metric": str(getattr(result, "metric", "") or ""),
+                })
+        elif isinstance(result, dict):
+            value = result.get("value")
+            if value is None:
+                continue
+            status = str(result.get("status") or "ok")
+            if status not in ("ok", "partial"):
+                continue
+            refs.append({
+                "metric_id": str(result.get("metric_id")
+                                 or result.get("id") or ""),
+                "value": value,
+                "unit": str(result.get("unit") or ""),
+                "scope_key": str(result.get("scope_key") or ""),
+                "metric": str(result.get("metric") or ""),
+            })
+    return refs
+
+
+def validate_writer_numeric_attestation(
+        final_text: str, numeric_bindings, *, claims=(),
+        evidence_rows=(), assessments=(), metric_results=(),
+        allowed_claim_ids=None, allowed_evidence_ids=None,
+        claim_evidence_map=None, require_all: bool = True
+) -> tuple[bool, tuple[dict, ...]]:
+    """Server-side integrity check of model numeric attestations.
+
+    The model decides semantic correspondence (translation, paraphrase,
+    object/metric/unit association, period/count provenance) and returns
+    structured bindings for server-owned answer number mentions.  Code never
+    compares surface words or stems: it verifies each binding's structured
+    numeric tuple against current-run claims/evidence/measurements/periods
+    (value, unit/conversion, sign, period, base, operands/operation, IDs) and
+    rejects foreign IDs, missing attestations and substitution mismatches.
+    """
+    bindings_raw = list(numeric_bindings or ())
+    bindings: list[dict] = [b for b in bindings_raw if isinstance(b, dict)]
+    mentions = []
+    for idx, mention in enumerate(numeric_mentions(final_text), 1):
+        mentions.append({
+            "mention_id": f"nm-{idx}",
+            "raw": str(mention.get("raw") or ""),
+            "value": str(mention.get("value") or ""),
+            "unit": str(mention.get("unit") or ""),
+        })
+    if not mentions:
+        for binding in bindings:
+            if str(binding.get("mention_id") or ""):
+                return False, (_numeric_defect(
+                    binding.get("mention_id"),
+                    "numeric binding for unknown mention"),)
+        return True, ()
+    enforce_all = bool(require_all or bindings)
+    if not bindings and not enforce_all:
+        return True, ()
+    defects: list[dict] = []
+
+    claims_by_id: dict[str, object] = {}
+    for claim in claims or ():
+        cid = str(_claim_get(claim, "claim_id", "") or "")
+        if cid and cid not in claims_by_id:
+            claims_by_id[cid] = claim
+    evidence_by_id: dict[str, dict] = {}
+    for row in evidence_rows or ():
+        if not isinstance(row, dict):
+            continue
+        eid = str(row.get("evidence_id") or "")
+        if eid and eid not in evidence_by_id:
+            evidence_by_id[eid] = row
+    allowed_claims = (set(str(x) for x in allowed_claim_ids)
+                      if allowed_claim_ids is not None else set(claims_by_id))
+    allowed_evs = (set(str(x) for x in allowed_evidence_ids)
+                   if allowed_evidence_ids is not None else set(evidence_by_id))
+    link_map = {}
+    if claim_evidence_map is not None:
+        link_map = {str(k): set(str(x) for x in (v or ()))
+                    for k, v in claim_evidence_map.items()}
+    measurements = _measurement_refs(metric_results)
+    by_mention: dict[str, list[dict]] = {}
+    known_mentions = {m["mention_id"]: m for m in mentions}
+    for binding in bindings:
+        mid = str(binding.get("mention_id") or "").strip()
+        if mid not in known_mentions:
+            defects.append(_numeric_defect(
+                mid or binding.get("value"),
+                "numeric binding references unknown mention_id",
+                binding.get("claim_id")))
+            continue
+        by_mention.setdefault(mid, []).append(binding)
+
+    for mention in mentions:
+        mid = mention["mention_id"]
+        rows = by_mention.get(mid, [])
+        if not rows:
+            if enforce_all:
+                defects.append(_numeric_defect(
+                    mention["raw"], "numeric mention has no verified binding"))
+            continue
+        if len(rows) > 1:
+            defects.append(_numeric_defect(
+                mention["raw"], "duplicate numeric bindings for one mention"))
+            continue
+        binding = rows[0]
+        span = mention["raw"]
+        if not _mention_matches_binding(mention, binding):
+            defects.append(_numeric_defect(
+                span, "numeric binding value/unit mismatch with mention",
+                binding.get("claim_id")))
+            continue
+        kind = str(binding.get("kind") or "").strip().lower()
+        claim_id = str(binding.get("claim_id") or "").strip()
+        evidence_id = str(binding.get("evidence_id") or "").strip()
+        if claim_id and (claim_id not in allowed_claims
+                         or claim_id not in claims_by_id):
+            defects.append(_numeric_defect(
+                span, f"foreign claim_id {claim_id}", claim_id))
+            continue
+        if evidence_id and (evidence_id not in allowed_evs
+                            or evidence_id not in evidence_by_id):
+            defects.append(_numeric_defect(
+                span, f"foreign evidence_id {evidence_id}", claim_id or None))
+            continue
+        if claim_id and evidence_id and link_map:
+            linked = link_map.get(claim_id)
+            if linked is not None and evidence_id not in linked:
+                # Evidence references are only valid for claims they are
+                # bound to in the current run.
+                defects.append(_numeric_defect(
+                    span, f"evidence {evidence_id} is not linked to claim "
+                    f"{claim_id}", claim_id))
+                continue
+
+        if kind in ("period", "date"):
+            if not claim_id and not evidence_id:
+                defects.append(_numeric_defect(
+                    span, "numeric period has no current-run source",
+                    claim_id or None))
+                continue
+            tokens: set[str] = set()
+            if claim_id:
+                tokens |= _claim_period_tokens(claims_by_id[claim_id])
+            if evidence_id:
+                tokens |= _evidence_period_tokens(evidence_by_id[evidence_id])
+            binding_value = _canon_num(binding.get("value"))
+            if binding_value not in tokens:
+                defects.append(_numeric_defect(
+                    span, f"period/date {binding_value} is not present in the "
+                    "referenced verified period", claim_id or None))
+            continue
+
+        if kind == "measurement":
+            measurement_id = str(
+                binding.get("measurement_id")
+                or binding.get("metric_id") or "").strip()
+            if not measurement_id:
+                defects.append(_numeric_defect(
+                    span, "measurement binding missing measurement_id",
+                    claim_id or None))
+                continue
+            matching_refs = [r for r in measurements
+                             if r["metric_id"] == measurement_id]
+            if not matching_refs:
+                defects.append(_numeric_defect(
+                    span, f"foreign measurement_id {measurement_id}",
+                    claim_id or None))
+                continue
+            scope_key = str(binding.get("scope_key") or "").strip()
+            matched = False
+            for ref in matching_refs:
+                if scope_key and ref["scope_key"] and \
+                        scope_key != ref["scope_key"]:
+                    continue
+                if _values_equal_with_units(
+                        binding.get("value"), binding.get("unit"),
+                        ref["value"], ref["unit"]):
+                    matched = True
+                    break
+            if not matched:
+                defects.append(_numeric_defect(
+                    span, "measurement bindings mismatch value/unit/scope",
+                    claim_id or None))
+            continue
+
+        if kind == "assertion":
+            assertion_id = str(binding.get("assertion_id") or "").strip()
+            target_claim_id = claim_id
+            assertion_index = None
+            if assertion_id:
+                if ":" in assertion_id:
+                    left, right = assertion_id.rsplit(":", 1)
+                    if right.startswith("a") and right[1:].isdigit():
+                        right = right[1:]
+                    if right.isdigit():
+                        assertion_index = int(right)
+                    if not target_claim_id:
+                        target_claim_id = left
+                    elif left and left != target_claim_id:
+                        defects.append(_numeric_defect(
+                            span, "assertion_id belongs to another claim",
+                            target_claim_id))
+                        continue
+            if not target_claim_id or target_claim_id not in claims_by_id:
+                defects.append(_numeric_defect(
+                    span, "numeric assertion binding has no verified claim",
+                    target_claim_id or None))
+                continue
+            if target_claim_id not in allowed_claims:
+                defects.append(_numeric_defect(
+                    span, f"foreign claim_id {target_claim_id}",
+                    target_claim_id))
+                continue
+            claim = claims_by_id[target_claim_id]
+            raw_assertions = _claim_get(claim, "numeric_assertions", ()) or ()
+            candidates: list[dict] = []
+            if assertion_index is not None:
+                if 0 <= assertion_index < len(raw_assertions) and \
+                        isinstance(raw_assertions[assertion_index], dict):
+                    candidates = [raw_assertions[assertion_index]]
+            else:
+                candidates = [a for _idx, a in _valid_claim_assertions(claim)]
+            if not candidates:
+                defects.append(_numeric_defect(
+                    span, "verified numeric assertion not found",
+                    target_claim_id))
+                continue
+            matched = False
+            last_problems: list[str] = []
+            for assertion in candidates:
+                problems = _assertion_matches_binding(assertion, binding)
+                if not problems:
+                    matched = True
+                    break
+                last_problems = problems
+            if not matched:
+                defects.append(_numeric_defect(
+                    span, "numeric assertion mismatch: "
+                    + ", ".join(last_problems or ["unknown"]),
+                    target_claim_id))
+            continue
+
+        if kind == "source_number":
+            if not claim_id and not evidence_id:
+                defects.append(_numeric_defect(
+                    span, "source_number binding has no verified source",
+                    claim_id or None))
+                continue
+            if not str(binding.get("object") or "").strip() or \
+                    not str(binding.get("metric") or "").strip():
+                defects.append(_numeric_defect(
+                    span, "source_number binding missing object/metric",
+                    claim_id or None))
+                continue
+            source_checked = False
+            assertion_conflict = False
+            if claim_id:
+                claim = claims_by_id[claim_id]
+                claim_text = str(_claim_get(claim, "text", "") or "")
+                for src_value, src_unit in _formal_source_numbers(claim_text):
+                    if _source_number_matches(
+                            src_value, src_unit,
+                            binding.get("value"), binding.get("unit")):
+                        source_checked = True
+                        break
+                matching_assertions = []
+                for _idx, assertion in _valid_claim_assertions(claim):
+                    if _values_equal_with_units(
+                            binding.get("value"), binding.get("unit"),
+                            assertion.get("value"), assertion.get("unit")):
+                        matching_assertions.append(assertion)
+                if matching_assertions:
+                    if not any(not _assertion_matches_binding(a, binding)
+                               for a in matching_assertions):
+                        assertion_conflict = True
+            if evidence_id:
+                row = evidence_by_id[evidence_id]
+                support = str(row.get("support_full")
+                              or row.get("support") or "")
+                for src_value, src_unit in _formal_source_numbers(support):
+                    if _source_number_matches(
+                            src_value, src_unit,
+                            binding.get("value"), binding.get("unit")):
+                        source_checked = True
+                        break
+            if assertion_conflict:
+                defects.append(_numeric_defect(
+                    span, "source_number substitutes contracted numeric "
+                    "fields", claim_id or None))
+                continue
+            if not source_checked:
+                defects.append(_numeric_defect(
+                    span, "numeric value/unit not found in referenced "
+                    "verified source", claim_id or None))
+            continue
+
+        defects.append(_numeric_defect(
+            span, f"unknown numeric binding kind {kind!r}",
+            claim_id or None))
+    return (len(defects) == 0), tuple(defects)
+
+
 @dataclasses.dataclass(frozen=True)
 class WriterVerification:
     ok: bool
     defects: tuple[dict, ...]
     segments: tuple[dict, ...]
     raw_ok: bool = True
+    numeric_bindings: tuple[dict, ...] = ()
 
 
 def _build_verify_payload(*, final_text: str, claims, assessments,
@@ -1206,6 +1801,16 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
         row = _claim_row(c)
         if isinstance(c, dict):
             row.update(c)
+        cid = str(row.get("claim_id") or "")
+        structured_assertions = []
+        for idx, item in enumerate(row.get("numeric_assertions") or ()):
+            if not isinstance(item, dict):
+                continue
+            assertion = dict(item)
+            assertion.setdefault("assertion_id", f"{cid}:a{idx}")
+            structured_assertions.append(assertion)
+        if structured_assertions:
+            row["numeric_assertions"] = structured_assertions
         claim_rows.append(row)
     assessment_rows = []
     for a in assessments or ():
@@ -1233,6 +1838,16 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
     if isinstance(uncertainty, dict):
         caveats = {str(k): v for k, v in uncertainty.items()
                    if str(k) not in ("verified_blocks",)}
+    number_mentions = []
+    for idx, mention in enumerate(numeric_mentions(final_text), 1):
+        number_mentions.append({
+            "mention_id": f"nm-{idx}",
+            "raw": mention.get("raw"),
+            "value": mention.get("value"),
+            "unit": mention.get("unit"),
+            "start": mention.get("start"),
+            "end": mention.get("end"),
+        })
     return (
         "<verified_claims>" + json.dumps(claim_rows, ensure_ascii=False)
         + "</verified_claims>\n"
@@ -1240,6 +1855,8 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
         + "</assessments>\n"
         "<evidence>" + json.dumps(ev_rows, ensure_ascii=False)
         + "</evidence>\n"
+        "<number_mentions>" + json.dumps(number_mentions, ensure_ascii=False)
+        + "</number_mentions>\n"
         "<uncertainty>" + json.dumps(caveats, ensure_ascii=False)
         + "</uncertainty>\n"
         "<search_boundary>" + str(search_boundary or "")
@@ -1340,8 +1957,12 @@ def parse_verification_payload(
                 not any(d.get("span") for d in defects if d):
             defects.append({"span": "", "kind": "invalid",
                             "detail": "verification rejected", "claim_id": None})
+    numeric_bindings = tuple(
+        dict(item) for item in (payload.get("numeric_bindings") or ())
+        if isinstance(item, dict))
     return WriterVerification(ok=bool(ok), defects=tuple(defects),
-                              segments=tuple(segments), raw_ok=raw_ok)
+                              segments=tuple(segments), raw_ok=raw_ok,
+                              numeric_bindings=numeric_bindings)
 
 
 async def verify_writer_text(llm, *, final_text: str, claims, assessments=(),
