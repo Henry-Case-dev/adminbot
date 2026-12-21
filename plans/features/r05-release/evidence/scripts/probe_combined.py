@@ -332,7 +332,7 @@ def main():
                              (res["headVisible"] and res["rowCols"] == 4 and res["headCells"] == res["cellXs"]),
                              {"headVisible": res["headVisible"], "rowCols": res["rowCols"],
                               "headCells": res["headCells"], "cellXs": res["cellXs"]})
-                    ck.check(f"widths {w}: result button >=44 and 4 route reason buttons",
+                    ck.check(f"widths {w}: result button >=44 and >=3 route reason buttons",
                              (res["stateBtnH"] or 0) >= 44 and res["routeRows"] >= 3, {"h": res["stateBtnH"], "rows": res["routeRows"]})
                     if w in (320, 768, 1440, 1920):
                         page.screenshot(path=str(out / "shots" / f"r375_status_{w}.jpg"), type="jpeg", quality=78)
@@ -590,10 +590,15 @@ def main():
                 page.wait_for_timeout(300)
                 pre = page.evaluate("""() => { const api=(window.__p6.api||[]).map(x=>x.url.split('?')[0]); const vm=window.__adminbotVm||{}; return {boot: {me:!!window.__adminbotBootMe, access:!!window.__adminbotBootAccessCtx, summary:!!window.__adminbotBootSummary}, early:api.slice(0,8), summaryAttemptAt:vm.statusSummaryAttemptAt||0, summaryAt:vm.statusSummaryAt||0, hasAt:typeof vm.statusSummaryAttemptAt==='number'}; }""")
                 early_paths = [u for u in pre["early"] if u]
+                preflight_prefix = ["/api/me", "/api/access/me", "/api/access/chats", "/api/status/summary"]
+                hidden_early = any(
+                    u.startswith(("/api/admins", "/api/roles", "/api/oversight", "/api/analytics", "/api/chat_lore"))
+                    for u in early_paths[:len(preflight_prefix)])
                 ck.check("PERF preflight summary before full/hidden loaders and attempt timestamp tracked",
-                         any(u.startswith("/api/status/summary") for u in early_paths) and
-                         (not any(u.split("?")[0] == "/api/status" for u in early_paths[:4])) and
-                         pre["hasAt"], pre)
+                         early_paths[:4] == preflight_prefix and
+                         (early_paths.index("/api/status") if "/api/status" in early_paths else 999) >
+                         early_paths.index("/api/status/summary") and
+                         not hidden_early and pre["hasAt"], pre)
                 # brain box stable across summary/effects
                 box = page.evaluate("""() => { const c=document.querySelector('canvas[data-neural-brain]'); const p=document.querySelector('img.nc-brain__poster'); const b=document.querySelector('.nc-brain'); const R=e=>e?{w:+e.getBoundingClientRect().width.toFixed(1),h:+e.getBoundingClientRect().height.toFixed(1)}:null; return {canvas:R(c), poster:R(p), brain:R(b), aspect:getComputedStyle(c).aspectRatio}; }""")
                 ck.check("PERF brain poster/canvas box 320x280 intrinsic stable (no size jump)",
@@ -662,7 +667,8 @@ def main():
                         settle = {}
                     fx[route] = {"before": before, "during": mid, "settled": settle}
                     ck.check(f"FX-01 Particle Scroll active + safe masks + settle on {route}",
-                             before["engine"] and before["blocks"] > 0 and mid.get("masks", 0) >= 0 and
+                             before["engine"] and before["blocks"] > 0 and mid.get("masks", 0) >= 1 and
+                             mid.get("overlay") is True and mid.get("attr") == "1" and
                              settle.get("masks", 0) == 0, fx[route])
                 report["sections"]["fx_scroll"] = fx
                 # FX-02 scope panel: open, panel opaque, passive mirror aligned, filter, selected key, reopen

@@ -6,7 +6,7 @@ Index of release-owned evidence:
 - `scripts/probe_combined.py` — 86-check combined rendered/functional probe across 11 widths and R04/R05 features.
 - `scripts/verify_provenance_r05_release.py` — combined R04/R05 vendor patch/build/provenance verifier.
 - `raw/combined_probe.json` — combined probe results (86/86 PASS).
-- `raw/provenance.json`, `provenance/SHA256SUMS.txt` — release provenance and 34-entry hashes.
+- `raw/provenance.json`, `provenance/SHA256SUMS.txt` — release provenance and 38-entry hashes.
 - `raw/tests_summary.txt` — targeted Python/JS/combined/provenance results.
 - `shots/` — representative synthetic screenshots (status widths, route AI, FX scope, map full, random LfDR, modules chat).
 - `logs/` — combined probe and provenance logs.

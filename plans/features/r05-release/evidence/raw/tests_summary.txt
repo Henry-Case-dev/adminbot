@@ -1,5 +1,6 @@
 R05-RELEASE 2.58.375 targeted verification summary
-Candidate: release/2.58.375-r05; product commit 4c2eb2ea1e9a45afbbb91de6efba57ed95497cca
+Candidate: release/2.58.375-r05; product runtime commit 4c2eb2ea1e9a45afbbb91de6efba57ed95497cca;
+follow-up test/evidence fix commit recorded as evidence_head in raw/provenance.json and base_commit in raw/combined_probe.json.
 Environment: Python /scratch/r05-venv312/bin/python (3.12.16), Node v22.24.0,
 headless Chromium/SwiftShader, loopback synthetic fixture only.
 Date: 2026-12-21 UTC.
@@ -12,7 +13,9 @@ Python:
 - R05-ROUTE core 3 files (p0c provider routing, model connections, status): 94 passed.
 - R05-PERF targeted 5 files (test_r05_perf_entry, test_r04_04_qrng_api, test_r04_04_qrng_matrix, test_admin_ui_r2_corrective, test_admin_ui_r2_corrective_02): 30 passed (29 branch + inherited 2.58.374 preload test).
 - Updated contracts (test_menu, test_webapp_api, test_webapp_design_tokens_round1025, test_webapp_round1013_f5_ui, test_r05_perf_entry): 258 passed, 1 failed — base-known tests/test_menu.py::TestMenuCommand::test_command_filter_matches_mention (identical base failure recorded in plans/features/r05-perf/evidence/raw; not caused by R05).
-- UX targeted (test_r05_ux_screens, test_model_routing_ui, test_model_routing_render, test_log_ring, test_status_service, test_asap8_v6_c06a_status_ui): 98 passed, 1 skipped.
+- UX targeted 6-file suite (test_r05_ux_screens, test_model_routing_ui, test_model_routing_render, test_log_ring, test_status_service, test_asap8_v6_c06a_status_ui): 98 passed, 1 skipped.
+  test_r05_ux_screens.py::test_map_counters_and_zero_state_contract updated to assert the restored R04 map DB-count contract
+  (db row only when db.known=true and totals exist; no "объём базы не сообщён" invented row; loaded/shown/zero/error states kept).
 - R04 critical group (test_r04_05_vis_preload_live, test_r04_04_qrng_api, test_r04_04_qrng_matrix, test_admin_ui_r2_corrective, test_webapp_round1013_f5_ui, test_r04_05_cognitive_map): 65 passed.
 - R04 scroll/scope/shop/heartbeat group: 27 passed (R04-01 scroll 2, R04-06 shop 3, scope selector 21, heartbeat 1).
 - R05 version/meta registry checks: 40 passed (version_contract + test_webapp_design_tokens_round1025); generator --check OK (768==REGISTRY).
@@ -25,7 +28,8 @@ JavaScript:
 - node --check web/app.js, changed neural JS: OK (see probe/provenance logs).
 
 Combined rendered probe:
-- plans/features/r05-release/evidence/scripts/probe_combined.py -> raw/combined_probe.json: 86/86 checks PASS, ok=true.
+- plans/features/r05-release/evidence/scripts/probe_combined.py -> raw/combined_probe.json: 86/86 checks PASS, ok=true
+  (stronger FX masks>=1/overlay/attr and exact preflight first-4 ordering checks; run at evidence_head recorded in raw/provenance.json).
 - Covers 11 widths (320,360,390,412,640,768,1024,1366,1432,1440,1920), unique fixture trap,
   R04 vis preload/map cold+full+vis failure, R04-04 summary/immediate LfDR/scope,
   FC merged Interfax/fixed fixtures, ROUTE effective slots/purpose/conflict link + controlled primary failure test,
@@ -38,5 +42,5 @@ Provenance:
   cumulative ParticleScroll R04-01 / ParticleSelect R04-03+R05 / ascii.rest heartbeat R04-02 patches exact forward/reverse;
   esbuild 0.28.2 rebuilds canvas-ui.js + ascii-rest.js byte-identically;
   originals/licenses unchanged vs 2.58.374 base; preload template before app.js; version pins 2.58.375;
-  runtime/tests match product commit 4c2eb2ea1; 37-entry SHA256SUMS.
+  runtime web/services/config/handlers match product commit 4c2eb2ea1; tests delta = tests/test_r05_ux_screens.py (B1 contract update); 38-entry SHA256SUMS.
 - Note: did not rerun full repository pytest or native Telegram/Android/Desktop live checks in this container.

@@ -140,8 +140,11 @@ def main():
     check("param_meta_version", "`2.58.375`" in meta)
     check("param_meta_head", PRODUCT_COMMIT[:9] in meta, PRODUCT_COMMIT[:9])
     runtime_delta = git("diff", "--name-only", PRODUCT_COMMIT, "--", "web", "services",
-                        "config", "tests").stdout.splitlines()
-    check("runtime_tests_match_product_commit", runtime_delta == [], runtime_delta)
+                        "config", "handlers").stdout.splitlines()
+    tests_delta = git("diff", "--name-only", PRODUCT_COMMIT, "--", "tests").stdout.splitlines()
+    check("runtime_unchanged_and_expected_ux_test_update",
+          runtime_delta == [] and tests_delta == ["tests/test_r05_ux_screens.py"],
+          {"runtime_delta": runtime_delta, "tests_delta": tests_delta})
 
     vendor = {}
     p1, ok1 = verify_patch(
@@ -216,7 +219,8 @@ def main():
                 "services/status_service.py", "services/provider_routing.py",
                 "services/factcheck_planner.py", "services/factcheck_renderer.py",
                 "services/factcheck_service.py", "services/factcheck_orchestrator.py",
-                "services/mca_random_source.py", "config/settings.py"):
+                "services/mca_random_source.py", "config/settings.py",
+                "tests/test_r05_ux_screens.py"):
         fp = REPO / rel
         product_files[rel] = {"sha256": sha(fp), "bytes": fp.stat().st_size}
 
@@ -246,6 +250,7 @@ def main():
         "plans/features/r05-release/evidence/scripts/verify_provenance_r05_release.py",
         "plans/features/r05-release/evidence/raw/combined_probe.json",
         "plans/features/r05-release/evidence/raw/tests_summary.txt",
+        "tests/test_r05_ux_screens.py",
         "evidence/release-2.58.375-r05-factcheck-routing-ui/README.md",
     ):
         add_sum(rel)
@@ -266,6 +271,7 @@ def main():
             "product_commit": PRODUCT_COMMIT,
             "evidence_head": head,
             "evidence_tree": tree,
+            "note": "evidence_head/evidence_tree record the branch HEAD at provenance generation (product runtime + UX test contract fix); provenance raw/log/SHA256SUMS are committed in the following evidence-only delta with runtime/tests unchanged.",
             "merged_branches": {
                 "feature/r05-fc-factcheck": "742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d",
                 "feature/r05-route-fallback": "a7747fba3bb66669bb8296768f699d2b565c9676",

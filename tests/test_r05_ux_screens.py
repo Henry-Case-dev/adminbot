@@ -80,11 +80,23 @@ def test_status_heartbeat_and_bot_actions():
 
 
 def test_map_counters_and_zero_state_contract():
-    assert "объём базы не сообщён" in APP
-    assert "загружено " in APP and "на экране " in APP
+    # Restored R04-05/2.58.374 map DB-count contract: the DB total row is
+    # emitted only when the server actually supplied totals; no invented
+    # «объём базы не сообщён» row. Loaded fragment and shown nodes remain
+    # separate counters (UX-01), and zero/filter/error states stay honest.
+    assert "объём базы не сообщён" not in APP
+    assert "if (db.known === true)" in APP
+    assert "if (dbBits.length)" in APP
+    assert "out.push({ key: 'db', text: 'в базе ' + dbBits.join(' · ') });" in APP
+    assert "if (db.nodes != null)" in APP and "if (db.edges != null)" in APP
+    assert "key: 'api'" in APP and "загружено " in APP
+    assert "key: 'screen'" in APP and "на экране " in APP
+    assert "(this.cognitionGraphData.nodes || []).length > 0" in APP
     assert "cogCanLoadMore" in APP and 'v-if="cogCanLoadMore"' in INDEX
     assert "data-cog-load-more-empty" in INDEX
     assert "data-cog-count" in INDEX
+    assert "cogNoDataError" in APP and "data-cog-load-error" in INDEX
+    assert "cogFilterEmpty" in APP and "data-cog-load-more-empty" in INDEX
 
 
 def test_ai_models_tabs_and_human_names():
